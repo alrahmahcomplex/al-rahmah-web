@@ -25,8 +25,10 @@
 --
 -- Run it again whenever the agent's reminders have grown stale: it makes
 -- nothing twice, and moves the 10 Applied and 11 Interviewed students' dates
--- so they are 15 to 40 and 8 to 30 days ago again. A student someone has
--- since moved on (visited, paid, declined, closed) is left alone.
+-- so they are 15 to 40 and 8 to 30 days ago again. A student anyone has
+-- touched since (a visit, an interview registration, a follow-up, an edit, a
+-- request, a payment, a decline, a closure mark) is left alone, and a family
+-- contact another child now shares is never moved.
 --
 -- Three guards keep it off any other database:
 --   1. the database must carry the demo marker, a comment set once on the
@@ -39,7 +41,7 @@
 -- It needs the staff logins to exist: the Super Admin's first, then the three
 -- demo staff's. Until they do it makes what it can, says what is missing and
 -- stops without an error. Run it when nobody is using the demo: it treats
--- every time written while it runs as its own.
+-- every time written while it runs, up to that moment, as its own.
 --
 -- The last result lists what it did and what the agent's students look like.
 
@@ -67,17 +69,19 @@ as $f$
     select ((day + at_time) at time zone 'Africa/Dar_es_Salaam') + later;
 $f$;
 
--- Stamps everything written since `run_start` with the moment it would have
--- happened. The functions stamp their rows with now() (the run's start) or
--- the clock (later), so a value at or after the start is one this run just
--- wrote. Triggers are off while it runs: the audit log refuses changes, and
--- closed records refuse updates.
+-- Stamps what this run just wrote with the moment it would have happened.
+-- The functions stamp their rows with now() (the run's start) or the clock
+-- (later), so a value between the run's start and this moment is one this
+-- run wrote. A later value is someone's deadline (a confirmation number's
+-- expiry, say) and is left alone. Triggers are off while it runs: the audit
+-- log refuses changes, and closed records refuse updates.
 create or replace function pg_temp.demo_stamp(run_start timestamptz, happened timestamptz)
 returns void
 language plpgsql
 as $f$
 declare
     col record;
+    until_now constant timestamptz := clock_timestamp();
 begin
     -- Seats are given at commit; give them now, so their rows are stamped too.
     perform public.flush_seat_queue();
@@ -89,16 +93,65 @@ begin
         where c.table_schema = 'public' and t.table_type = 'BASE TABLE'
           and c.data_type = 'timestamp with time zone' and c.is_generated = 'NEVER'
     loop
-        execute format('update public.%1$I set %2$I = $2 + (%2$I - $1) where %2$I >= $1', col.table_name, col.column_name)
-        using run_start, happened;
+        execute format('update public.%1$I set %2$I = $2 + (%2$I - $1) where %2$I >= $1 and %2$I <= $3',
+                       col.table_name, col.column_name)
+        using run_start, happened, until_now;
     end loop;
     set local session_replication_role = origin;
 end;
 $f$;
 
--- Moves every date and time a student's records hold by whole days: the
--- student, the family contact, the form they sent, and every row in a table
--- that belongs to the student.
+-- The tables whose rows belong to one student: the student's own, and every
+-- table with a `lead_id` or `lead` column pointing at it. A column naming
+-- some other student (a sibling, a full payer) does not make a row theirs.
+create or replace function pg_temp.demo_lead_tables()
+returns table (table_name text, key_column text)
+language sql
+as $f$
+    select 'leads', 'id'
+    union all
+    select cl.relname::text, a.attname::text
+    from pg_constraint c
+    join pg_class cl on cl.oid = c.conrelid
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+    where c.contype = 'f' and c.confrelid = 'public.leads'::regclass and cardinality(c.conkey) = 1
+      and cl.relnamespace = 'public'::regnamespace and c.conrelid <> 'public.leads'::regclass
+      and a.attname in ('lead_id', 'lead');
+$f$;
+
+-- The latest time any of a student's rows holds. Anything staff, the family
+-- or the system does to a student after the script's last step leaves a
+-- later time somewhere: an audit entry at the least.
+create or replace function pg_temp.demo_last_touch(student uuid)
+returns timestamptz
+language plpgsql
+as $f$
+declare
+    target record;
+    columns text;
+    found timestamptz;
+    latest timestamptz;
+begin
+    for target in select * from pg_temp.demo_lead_tables() loop
+        select string_agg(format('max(%I)', c.column_name), ', ')
+        into columns
+        from information_schema.columns c
+        where c.table_schema = 'public' and c.table_name = target.table_name
+          and c.data_type = 'timestamp with time zone' and c.is_generated = 'NEVER';
+        if columns is not null then
+            execute format('select greatest(%s) from public.%I where %I = $1', columns, target.table_name, target.key_column)
+            into found
+            using student;
+            latest := greatest(latest, found);
+        end if;
+    end loop;
+    return latest;
+end;
+$f$;
+
+-- Moves every date and time a student's records hold by whole days: every
+-- row that belongs to the student and, when no other child shares the
+-- family contact, the contact and the form that made this student.
 create or replace function pg_temp.demo_shift_lead(student uuid, days integer)
 returns void
 language plpgsql
@@ -112,21 +165,23 @@ begin
     end if;
     set local session_replication_role = replica;
     for target in
-        select 'leads'::text as table_name, 'id'::text as key_column, student as key
+        select t.table_name, t.key_column, student as key, ''::text as and_only
+        from pg_temp.demo_lead_tables() t
         union all
-        select 'guardian_contacts', 'id', l.guardian_contact_id from public.leads l where l.id = student
+        select 'guardian_contacts', 'id', l.guardian_contact_id, ''
+        from public.leads l
+        where l.id = student
+          and not exists (
+              select 1 from public.leads o where o.guardian_contact_id = l.guardian_contact_id and o.id <> l.id
+          )
         union all
-        select 'admission_submissions', 'contact_id', l.guardian_contact_id from public.leads l where l.id = student
-        union all
-        -- Only rows that belong to the student: a column naming some other
-        -- student (a sibling, a full payer) is not one.
-        select cl.relname::text, a.attname::text, student
-        from pg_constraint c
-        join pg_class cl on cl.oid = c.conrelid
-        join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
-        where c.contype = 'f' and c.confrelid = 'public.leads'::regclass and cardinality(c.conkey) = 1
-          and cl.relnamespace = 'public'::regnamespace and c.conrelid <> 'public.leads'::regclass
-          and a.attname in ('lead_id', 'lead')
+        select 'admission_submissions', 'contact_id', l.guardian_contact_id,
+            format(' and outcomes -> ''0'' ->> ''lead_id'' = %L', student::text)
+        from public.leads l
+        where l.id = student
+          and not exists (
+              select 1 from public.leads o where o.guardian_contact_id = l.guardian_contact_id and o.id <> l.id
+          )
     loop
         select string_agg(
             format('%1$I = %1$I + %2$s', c.column_name,
@@ -137,7 +192,7 @@ begin
         where c.table_schema = 'public' and c.table_name = target.table_name
           and c.data_type in ('timestamp with time zone', 'date') and c.is_generated = 'NEVER';
         if sets is not null then
-            execute format('update public.%I set %s where %I = $1', target.table_name, sets, target.key_column)
+            execute format('update public.%I set %s where %I = $1%s', target.table_name, sets, target.key_column, target.and_only)
             using target.key;
         end if;
     end loop;
@@ -174,6 +229,10 @@ declare
     made_students integer := 0;
     moved_students integer := 0;
     left_alone integer := 0;
+    -- Whether the block just run wrote anything, so only then is it stamped.
+    wrote boolean;
+    interview_count integer;
+    waiting_interview public.interviews;
 
     role_spec record;
     the_role uuid;
@@ -239,6 +298,7 @@ begin
 
     -- lib/role-templates.ts: Admissions Staff first, so the Manager's template
     -- finds the role it manages.
+    wrote := false;
     for role_spec in
         select * from (values
             (1, 'Admissions Staff', array[
@@ -261,10 +321,11 @@ begin
             perform public.create_role(
                 role_spec.role_name,
                 role_spec.role_permissions,
-                coalesce((select array_agg(r.id) from public.roles r where r.name = role_spec.manages_role), '{}'::uuid[]),
+                coalesce((select array_agg(r.id) from public.roles r where lower(r.name) = lower(role_spec.manages_role)), '{}'::uuid[]),
                 '{}'::uuid[]
             );
             made_roles := made_roles + 1;
+            wrote := true;
         end if;
     end loop;
 
@@ -276,12 +337,15 @@ begin
         ) as p(staff_name, staff_email, role_name)
     loop
         if not exists (select 1 from public.staff_members m where lower(m.email) = staff_spec.staff_email) then
-            select r.id into the_role from public.roles r where r.name = staff_spec.role_name;
+            select r.id into the_role from public.roles r where lower(r.name) = lower(staff_spec.role_name);
             perform public.invite_staff_member(staff_spec.staff_name, staff_spec.staff_email, the_role);
             made_staff := made_staff + 1;
+            wrote := true;
         end if;
     end loop;
-    perform pg_temp.demo_stamp(run_start, timestamptz '2025-08-11 09:30+03');
+    if wrote then
+        perform pg_temp.demo_stamp(run_start, timestamptz '2025-08-11 09:30+03');
+    end if;
 
     select m.user_id into manager_user from public.staff_members m where lower(m.email) = manager_email and m.active;
     select m.user_id into admissions_user from public.staff_members m where lower(m.email) = admissions_email and m.active;
@@ -320,7 +384,9 @@ begin
         ) as y(school_year, set_up_at, year_start, amounts)
         order by y.school_year
     loop
+        wrote := false;
         if not exists (select 1 from public.fee_schedules f where f.enrollment_year = year_spec.school_year) then
+            wrote := true;
             perform pg_temp.demo_as(accountant_user);
             perform public.save_fee_schedule(year_spec.school_year, year_spec.amounts);
             perform pg_temp.demo_as(manager_user);
@@ -334,20 +400,26 @@ begin
                 where st.enrollment_year = year_spec.school_year and st.class_name = each_class
             ) then
                 perform public.open_stream(year_spec.school_year, each_class, 'A', 'Mixed', 35, gen_random_uuid());
+                wrote := true;
             end if;
         end loop;
-        perform pg_temp.demo_stamp(run_start, year_spec.set_up_at);
+        if wrote then
+            perform pg_temp.demo_stamp(run_start, year_spec.set_up_at);
+        end if;
     end loop;
 
     ---------------------------------------------------------------------------
     -- The agent: access on, self-confirm on, one Approved record from the import
     ---------------------------------------------------------------------------
+    wrote := false;
     perform pg_temp.demo_as(manager_user);
     if not (select a.enabled from public.agent_access() a) then
         perform public.set_agent_access(true);
+        wrote := true;
     end if;
     if not coalesce((select st.self_confirm_enabled from public.agent_access_settings st), false) then
         perform public.set_agent_self_confirm(true);
+        wrote := true;
     end if;
 
     if not exists (select 1 from public.agent_for_code(agent_code)) then
@@ -363,8 +435,11 @@ begin
         if answer ->> 'outcome' <> 'imported' then
             raise exception 'demo_agent_not_imported' using detail = answer::text;
         end if;
+        wrote := true;
     end if;
-    perform pg_temp.demo_stamp(run_start, timestamptz '2025-09-01 11:15+03');
+    if wrote then
+        perform pg_temp.demo_stamp(run_start, timestamptz '2025-09-01 11:15+03');
+    end if;
 
     ---------------------------------------------------------------------------
     -- The students
@@ -431,11 +506,17 @@ begin
         limit 1;
 
         if found then
-            -- A later run: put the two waiting groups' dates back, and leave
-            -- anyone who has moved on since.
+            -- A later run: put the two waiting groups' dates back. Only a
+            -- student still exactly as this script left them is moved: the
+            -- same status, the same interview, and nothing of theirs written
+            -- after the script's last step (a registration, a follow-up, an
+            -- edit, a request: each leaves a later time, an audit entry at
+            -- the least). Anyone else is left alone.
             if s.plan = 'applied' then
-                if lead_row.status = 'Applied' and lead_row.closure is null then
-                    anchor := (lead_row.created_at at time zone 'Africa/Dar_es_Salaam')::date;
+                anchor := (lead_row.created_at at time zone 'Africa/Dar_es_Salaam')::date;
+                if lead_row.status = 'Applied' and lead_row.closure is null and lead_row.visit_date is null
+                   and not exists (select 1 from public.interviews i where i.lead = lead_row.id)
+                   and pg_temp.demo_last_touch(lead_row.id) < pg_temp.demo_at(anchor + 1, time '00:00') then
                     wanted := today - s.applied_ago;
                     if anchor <> wanted then
                         perform pg_temp.demo_shift_lead(lead_row.id, wanted - anchor);
@@ -445,13 +526,18 @@ begin
                     left_alone := left_alone + 1;
                 end if;
             elsif s.plan = 'interviewed' then
-                select i.interview_date into anchor
+                select count(*) into interview_count from public.interviews i where i.lead = lead_row.id;
+                select i.* into waiting_interview
                 from public.interviews i
                 where i.lead = lead_row.id
-                order by i.registered_at desc, i.id desc
+                order by i.registered_at desc, i.serial_number desc
                 limit 1;
-                if lead_row.status = 'Interviewed' and lead_row.closure is null and anchor is not null
-                   and not exists (select 1 from public.school_fee_payments p where p.lead_id = lead_row.id) then
+                anchor := waiting_interview.interview_date;
+                if lead_row.status = 'Interviewed' and lead_row.closure is null
+                   and interview_count = 1 and anchor is not null
+                   and waiting_interview.result = 'Passed' and waiting_interview.fee_status = 'Paid'
+                   and not exists (select 1 from public.school_fee_payments p where p.lead_id = lead_row.id)
+                   and pg_temp.demo_last_touch(lead_row.id) < pg_temp.demo_at(anchor + 1, time '00:00') then
                     wanted := today - s.interviewed_ago;
                     if anchor <> wanted then
                         perform pg_temp.demo_shift_lead(lead_row.id, wanted - anchor);
@@ -607,7 +693,7 @@ from (
             max(public.tanzania_today() - i.interview_date) as interviewed_most
         from public.leads l
         left join lateral (
-            select x.interview_date from public.interviews x where x.lead = l.id order by x.registered_at desc, x.id desc limit 1
+            select x.interview_date from public.interviews x where x.lead = l.id order by x.registered_at desc, x.serial_number desc limit 1
         ) i on true
         where l.referral_code = 'ZHM-214'
         group by l.enrollment_year, l.status

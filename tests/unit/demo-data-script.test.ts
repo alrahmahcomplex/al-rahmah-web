@@ -12,7 +12,13 @@ import { ROLE_TEMPLATES } from "@/lib/role-templates"
 // roles it copies from the templates, and the students the owner asked for.
 
 const root = join(__dirname, "..", "..")
-const sql = readFileSync(join(root, "scripts", "demo-site", "demo-data.sql"), "utf8")
+// Line endings as Git may check them out on Windows.
+const sql = readFileSync(join(root, "scripts", "demo-site", "demo-data.sql"), "utf8").replaceAll("\r\n", "\n")
+// The script without its comments, so a commented-out line never counts.
+const code = sql
+  .split("\n")
+  .filter((line) => !line.trimStart().startsWith("--"))
+  .join("\n")
 
 type Student = {
   n: number
@@ -27,7 +33,7 @@ type Student = {
 }
 
 // The rows of the students' VALUES list: ( n, year, 'plan', ...names..., applied, visited, interviewed, paid, declined, instalments, score)
-const students: Student[] = [...sql.matchAll(/^\s*\(\s*(\d+), (20\d\d), '([a-z_]+)',(.*)\),?$/gm)].map((row) => {
+const students: Student[] = [...code.matchAll(/^\s*\(\s*(\d+), (20\d\d), '([a-z_]+)',(.*)\),?$/gm)].map((row) => {
   const rest = row[4].split(",").map((cell) => cell.trim())
   const numbers = rest.slice(-7)
   return {
@@ -58,7 +64,7 @@ describe("where the demo data lives", () => {
 })
 
 describe("the guards", () => {
-  const body = sql.slice(sql.indexOf("do $demo$"))
+  const body = code.slice(code.indexOf("do $demo$"))
 
   it("refuse a database without the demo marker, or with another project's", () => {
     expect(body).toContain("shobj_description(d.oid, 'pg_database')")
@@ -73,27 +79,34 @@ describe("the guards", () => {
 
   it("come before anything is written or anyone is impersonated", () => {
     const lastGuard = body.lastIndexOf("raise exception 'not_the_demo_database'")
-    for (const write of ["pg_temp.demo_as(", "pg_temp.demo_stamp(", "pg_temp.demo_shift_lead(", "perform public.", "insert into"]) {
-      const first = body.indexOf(write)
-      expect(first, write).toBeGreaterThan(lastGuard)
+    expect(lastGuard).toBeGreaterThan(-1)
+    // Up to its last guard the block only reads: today's date in Tanzania,
+    // the database's comment and the staff list.
+    const reads = ":= public.tanzania_today();"
+    const beforeGuards = body.slice(0, lastGuard)
+    expect(beforeGuards.split(reads)).toHaveLength(2)
+    const rest = beforeGuards.replace(reads, "")
+    // Every way the block reaches something that writes, impersonates or
+    // switches triggers off.
+    for (const write of ["pg_temp.", "perform ", ":= public.", "insert into", "update ", "delete ", "set local ", "set_config", "execute "]) {
+      expect(rest, write).not.toContain(write)
     }
+    // And the writing does start after it.
+    expect(body.indexOf("perform pg_temp.demo_as(", lastGuard)).toBeGreaterThan(lastGuard)
   })
 
   // Before the guards run, only definitions: helpers and a report table that
   // live in the session's temporary schema and change nothing by being made.
   it("defines only temporary helpers before the guards", () => {
-    const before = sql.slice(0, sql.indexOf("do $demo$"))
+    const before = code.slice(0, code.indexOf("do $demo$"))
     const statements = before
       .replace(/\$f\$[\s\S]*?\$f\$/g, "$f$ $f$")
-      .split("\n")
-      .filter((line) => !line.startsWith("--"))
-      .join("\n")
       .split(";")
       .map((statement) => statement.trim())
       .filter(Boolean)
 
-    expect(statements).toHaveLength(5)
-    expect(statements.filter((statement) => statement.startsWith("create or replace function pg_temp.demo_"))).toHaveLength(4)
+    expect(statements).toHaveLength(7)
+    expect(statements.filter((statement) => statement.startsWith("create or replace function pg_temp.demo_"))).toHaveLength(6)
     expect(statements.filter((statement) => /^create temp table demo_report \(.*\) on commit drop$/.test(statement))).toHaveLength(1)
   })
 })
@@ -164,9 +177,68 @@ describe("the students", () => {
     }
   })
 
-  it("a later run moves only students still waiting where the script left them", () => {
-    expect(sql).toContain("if lead_row.status = 'Applied' and lead_row.closure is null then")
-    expect(sql).toContain("if lead_row.status = 'Interviewed' and lead_row.closure is null and anchor is not null")
-    expect(sql).toContain("and not exists (select 1 from public.school_fee_payments p where p.lead_id = lead_row.id) then")
+  // A student anyone has touched since keeps their dates: moving them would
+  // put a registration or a follow-up made today into the future.
+  it("a later run moves only students still exactly as the script left them", () => {
+    const untouched = "and pg_temp.demo_last_touch(lead_row.id) < pg_temp.demo_at(anchor + 1, time '00:00') then"
+    const applied = code.slice(code.indexOf("if s.plan = 'applied' then"), code.indexOf("elsif s.plan = 'interviewed' then"))
+    const interviewed = code.slice(code.indexOf("elsif s.plan = 'interviewed' then"), code.indexOf("-- The family sends") === -1 ? undefined : code.indexOf("answer := public.submit_admission_form_child("))
+
+    expect(applied).toContain("if lead_row.status = 'Applied' and lead_row.closure is null and lead_row.visit_date is null")
+    expect(applied).toContain("and not exists (select 1 from public.interviews i where i.lead = lead_row.id)")
+    expect(applied).toContain(untouched)
+    expect(interviewed).toContain("if lead_row.status = 'Interviewed' and lead_row.closure is null")
+    expect(interviewed).toContain("and interview_count = 1 and anchor is not null")
+    expect(interviewed).toContain("and waiting_interview.result = 'Passed' and waiting_interview.fee_status = 'Paid'")
+    expect(interviewed).toContain("and not exists (select 1 from public.school_fee_payments p where p.lead_id = lead_row.id)")
+    expect(interviewed).toContain(untouched)
+    expect(code.match(/perform pg_temp\.demo_shift_lead\(/g)).toHaveLength(2)
+  })
+})
+
+describe("the helpers that write dates", () => {
+  const helper = (name: string) => {
+    const start = code.indexOf(`create or replace function pg_temp.${name}(`)
+    return code.slice(start, code.indexOf("$f$;", start))
+  }
+
+  // A later time is someone's deadline, such as a confirmation number's expiry.
+  it("stamp only times written between the run's start and now", () => {
+    const stamp = helper("demo_stamp")
+    expect(stamp).toContain("until_now constant timestamptz := clock_timestamp();")
+    expect(stamp).toContain("where %2$I >= $1 and %2$I <= $3")
+    expect(stamp).toContain("using run_start, happened, until_now;")
+  })
+
+  it("stamp a block only when it wrote something", () => {
+    const stamps = [...code.matchAll(/^( *)perform pg_temp\.demo_stamp\(run_start, (timestamptz '[^']+'|year_spec\.set_up_at)\);$/gm)]
+    expect(stamps).toHaveLength(3)
+    for (const stamp of stamps) {
+      const before = code.slice(0, stamp.index).trimEnd().split("\n").at(-1)
+      expect(before?.trim()).toBe("if wrote then")
+    }
+  })
+
+  it("count as a student's own only rows that point at them by lead_id or lead", () => {
+    const tables = helper("demo_lead_tables")
+    expect(tables).toContain("c.confrelid = 'public.leads'::regclass")
+    expect(tables).toContain("c.conrelid <> 'public.leads'::regclass")
+    expect(tables).toContain("a.attname in ('lead_id', 'lead')")
+  })
+
+  it("never move a family contact, or its form, that another child shares", () => {
+    const shift = helper("demo_shift_lead")
+    const shared = "select 1 from public.leads o where o.guardian_contact_id = l.guardian_contact_id and o.id <> l.id"
+    expect(shift.split(shared)).toHaveLength(3)
+    expect(shift).toContain("format(' and outcomes -> ''0'' ->> ''lead_id'' = %L', student::text)")
+  })
+
+  it("switch triggers back on in the same helper that switched them off", () => {
+    for (const name of ["demo_stamp", "demo_shift_lead"]) {
+      const text = helper(name)
+      expect(text.indexOf("set local session_replication_role = replica;"), name).toBeGreaterThan(-1)
+      expect(text.lastIndexOf("set local session_replication_role = origin;"), name).toBeGreaterThan(text.indexOf("set local session_replication_role = replica;"))
+    }
+    expect(code.match(/session_replication_role = replica/g)).toHaveLength(2)
   })
 })

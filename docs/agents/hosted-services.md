@@ -86,6 +86,46 @@ One build-time setting, `NEXT_PUBLIC_SITE_BASE_DOMAIN`, names the domain a deplo
 - **Email templates.** `supabase/templates/*.html` name the school's portal and agents hosts, because a Supabase template can't read the app's settings. `node scripts/email-templates-for-domain.mjs <base-domain> <folder>` writes both templates for another base domain; paste those into the second project, and run it again whenever a template changes.
 - **SMS length.** The approval SMS ends with the agents host and must fit one 160-character message; on `demo.alrahmahcomplex.or.tz` it is 157. A longer base domain needs shorter words first (`tests/unit/site-base-domain.test.ts`).
 
+## Demo sites
+
+A full copy of production with invented data only, for demos and training (owner, 28 Nov 2026). It must look and behave exactly like production: no banner, no "Demo" label, the same app names, icons and manifests. Only the data differs. No row of a real family, student, staff member or agent is ever copied into it.
+
+| | Production | Demo |
+|---|---|---|
+| Public site | `alrahmahcomplex.or.tz` | `demo.alrahmahcomplex.or.tz` |
+| Staff portal | `portal.alrahmahcomplex.or.tz` | `portal.demo.alrahmahcomplex.or.tz` |
+| Agents app | `agents.alrahmahcomplex.or.tz` | `agents.demo.alrahmahcomplex.or.tz` |
+| Vercel project | `al-rahmah-web` | `al-rahmah-demo` |
+| Supabase project | `al-rahmah-web` (`yoxuhbqtqglcvhqxmmnh`) | `al-rahmah-demo` (`biyqegkbqjpvyrxkhvpb`), eu-west-1, Free |
+
+Both Vercel projects build the same repo and branch (`main`), so every merge deploys both and spends two of the day's 100 deployments. The demo project has Preview deployments switched off (`previewDeploymentsDisabled` on the project), so branch pushes cost it nothing. A change to either project's settings is made on that project only; production's two projects were not touched to make the demo.
+
+**Who changes what.** The demo's hosted settings follow the same rule as production's ([Hosted setup](#hosted-setup)): the human owns every change to the demo's Vercel and Supabase projects, and an agent asks for it and says why. The owner approved this setup, and the data script below, on 28 November 2026. An agent runs the data script only when the owner or the lead asks for the demo data to be made or refreshed, and only on the demo project. It is the one case where an agent writes to a hosted database through a dashboard; production's rule in [Releasing](releasing.md#confirm-hosted-migrations) is unchanged.
+
+- **Vercel settings that mirror production:** Node 24.x, functions in `dub1`, Vercel Authentication on every address but the custom domains, the `public-forms` firewall rule (20 per key in 600 seconds, Deny), Web Analytics and Speed Insights on. Its non-secret variables are `NEXT_PUBLIC_SITE_BASE_DOMAIN=demo.alrahmahcomplex.or.tz`, its own `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, production's `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (the same widget: its hostname list covers subdomains of `alrahmahcomplex.or.tz`), `EMAIL_DAILY_CAP`, `STAFF_INVITE_RESERVE`, `AGENT_LINK_PER_EMAIL_LIMIT` and `PUBLIC_EMAIL_HOURLY_BUDGET`.
+- **Secrets are the owner's**, added in Vercel as Sensitive, Production: `SUPABASE_SECRET_KEY` (the demo project's own), `BEEM_API_KEY`, `BEEM_SECRET_KEY`, `BEEM_SENDER_ID`, `TURNSTILE_SECRET_KEY`, and the demo's own `OTP_HMAC_SECRET` and `SEND_SMS_HOOK_SECRET`. A redeploy follows any change. Sign-in on the demo's `vercel.app` address fails, as on production's, because the Turnstile widget allows only the school's domain.
+- **Migrations reach the demo database the same way as production's.** The Supabase GitHub integration is connected to this repo and `main` on both projects (Project Settings → Integrations → GitHub, "Deploy to production" on). A merge applies its new migrations to both. The one `Supabase Preview` check on the merge commit links to whichever project reported last, so confirm each project under its own Database → Migrations ([Releasing](releasing.md#confirm-hosted-migrations)). The demo project has no `rls_auto_enable()` helper; every table still has RLS from its migration.
+- **Auth settings were copied from production's live values on 28 November 2026**, with the demo hosts. Where they differ from a figure elsewhere on this page, production's dashboard is the reference, not this list.
+  - Site URL `https://portal.demo.alrahmahcomplex.or.tz`.
+  - Redirect URLs, exact and no `vercel.app` entry: `https://portal.demo.alrahmahcomplex.or.tz/`, and on both `https://portal.demo.alrahmahcomplex.or.tz` and `https://agents.demo.alrahmahcomplex.or.tz` the paths `/auth/reset-password`, `/auth/confirm` and `/discount-code/set-password`.
+  - Sign-ups off. Email link expiry 86400 s.
+  - Rate limits: token verifications 150 and OTPs 150 per 5 minutes, SMS sent 60 an hour.
+  - Phone provider on with Confirm phone on, 6 digits, 600 s, and 5 s between sends to one number.
+  - The Send SMS hook at `https://portal.demo.alrahmahcomplex.or.tz/api/auth/send-sms`, with a secret of its own.
+  - CAPTCHA on with Turnstile. Until the owner pastes the widget's secret, it holds Cloudflare's public always-pass test secret, so it checks nothing.
+- **Email needs the owner's SMTP password.** Supabase lets a Free project change its email templates, subjects and hourly email limit only with custom SMTP. Until the owner adds it (Authentication → SMTP Settings), the demo sends Supabase's default emails, to the project's team only, two an hour. After it, paste the templates from `node scripts/email-templates-for-domain.mjs demo.alrahmahcomplex.or.tz <folder>`, set production's two subjects and the limit of 50. Production's Resend key would share its 100 emails a day with the demo.
+- **Staff logins** are on the owner's computer, in `Al-Rahmah demo logins.txt` on the Desktop: the Super Admin and one Admissions Manager, Admissions Staff and Accountant, on addresses at `demo.alrahmahcomplex.or.tz` that receive no mail. Their passwords were made in the browser and never passed through a chat or Git.
+
+### Demo data
+
+`scripts/demo-site/demo-data.sql` makes the invented data: the three roles from their templates and their staff records, Fee schedules, Academic-year starts and one Mixed stream of 35 seats per class for 2026 and 2027, and one Approved Marketing Agent from the agent import (`ZHM-214`, Zuberi Hamadi Mwinyimkuu, no mobile and no email) with agent access and self-confirm on. On that agent's code it makes 32 students, each through the functions the app calls and stamped with the day each step would have happened: 2026 has 6 Enrolled and 2 Declined; 2027 has 2 Enrolled, 1 Declined (Did not pass interview), 10 Applied 15 to 40 days ago with no visit, and 11 Interviewed and Passed 8 to 30 days ago with the interview fee Paid and no School-fee payment. Every family's number is `+255 700 000 6xx`.
+
+- **It is not a migration or a seed**, so it never reaches production, a local database or CI. It lives under `scripts/` so the next person can run it again; `tests/unit/demo-data-script.test.ts` holds its guards, its roles and the students' numbers.
+- **It refuses any other database.** It runs only where the database's comment is `demo-site:biyqegkbqjpvyrxkhvpb` (set once, with `comment on database postgres is '…'`), and never where a staff member other than the Super Admin has an address outside the demo domain.
+- **Running it** (on the owner's or the lead's ask, above): as one query in the demo project's SQL editor, when nobody is using the demo, because it treats every time written while it runs as its own. Its last result says what it made and how old the waiting students are.
+- **A later run refreshes the reminders.** It makes nothing twice: it finds each student by the fixed key of the Admission form that made them, so a student staff have renamed is not made again. It moves the 10 Applied and 11 Interviewed students' dates back to 15 to 40 and 8 to 30 days ago. It leaves alone any of them that anyone has touched since: a visit, an interview registration, a changed result or fee, a follow-up, an edit, a request, a payment, a decline or a closure mark. It never moves a family contact that another child now shares.
+- **To show self-confirm again**, a Manager removes the agent's sign-in on the agent's page; the script never touches the agent's login.
+
 ## Plans, email, rate limits and logs
 
 Checked in the signed-in in-app browser on 2026-11-05. Recheck a value in its dashboard before relying on it. Changes to these settings are the human's to approve, like everything under Hosted setup.

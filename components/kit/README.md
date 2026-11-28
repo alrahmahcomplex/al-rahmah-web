@@ -143,7 +143,7 @@ What the browser no longer checks for you, so the server's own refusal (already 
 | `DateField`, `DateTimeField` | `required` | Holds the form with the browser's own message while the field is empty, as a kit `Field` does. |
 | `DateField`, `DateTimeField` | text that is not a date | Holds the form with the part's sentence, `noValidate` forms included (see the contract above). |
 | `Select` | `required` | Holds the form, moves focus to the pill and gives it the invalid look (`aria-invalid`) until a choice, as the prototype does; no sentence. A caller's own `invalid` wins. |
-| `Select` | `size` | None: one 44px size (version 18). |
+| `Select` | `size` | `field` (default), the 44px pill. `chip`, the 30px line chip with the chevron for a choice at a card's top right (the agents' admission year on Home, 28 Nov 2026); its list opens aligned to the chip's right edge, and a 44px tap area surrounds it. |
 | `FilePicker` | `accept` | Filters the file dialog; a dropped file of another type is still taken. |
 
 Under reduced motion the popups appear at once and the tick and chevrons do not move.

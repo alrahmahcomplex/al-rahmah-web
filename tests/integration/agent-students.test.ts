@@ -6,6 +6,7 @@ vi.mock("server-only", () => ({}))
 import { getAgentStudent, getAgentStudents } from "@/lib/services/agent-students"
 import { setAgentDiscount } from "@/lib/services/discount-codes"
 import { changeAgentStatus } from "@/lib/services/marketing-agents"
+import { currentAdmissionYear } from "@/lib/school-calendar"
 
 import { agentWithLogin, studentInterview, studentLead, tanzaniaDaysAgo } from "../support/agent-students"
 import { anonClient, inRolledBackTransaction, signedIn } from "../support/db"
@@ -26,13 +27,14 @@ async function asUser<T>(sql: Client, userId: string, query: string): Promise<T[
 }
 
 describe("the students using an agent's Discount code", () => {
-  test("only the agent's own leads come back, newest first, with only the allowed fields", async () => {
+  test("only the agent's own leads come back, in name order, with only the allowed fields", async () => {
     const agent = await agentWithLogin()
     const other = await agentWithLogin()
-    await studentLead({ name: "Amina Wangu", code: agent.code, createdAt: "2026-09-01 09:00+03" })
     await studentLead({ name: "Baraka Wangu", code: agent.code, status: "Visited", createdAt: "2026-09-02 09:00+03" })
+    await studentLead({ name: "Amina Wangu", code: agent.code, createdAt: "2026-09-01 09:00+03" })
     await studentLead({ name: "Siyo Wangu", code: other.code })
 
+    const year = currentAdmissionYear()
     const result = await getAgentStudents(await signedIn(agent), { search: "", limit: 20, offset: 0 })
     expect(result).toEqual({
       ok: true,
@@ -40,13 +42,18 @@ describe("the students using an agent's Discount code", () => {
         kind: "active",
         code: agent.code,
         phone: expect.stringMatching(/^\+255/),
+        year,
+        currentYear: year,
         total: 2,
+        allTotal: 2,
         matched: 2,
         students: [
+          expect.objectContaining({ name: "Amina Wangu", status: "Applied" }),
           {
             id: expect.stringMatching(/^[0-9a-f-]{36}$/i),
             name: "Baraka Wangu",
             className: "STD 3",
+            enrollmentYear: year,
             status: "Visited",
             notActive: false,
             lastChange: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
@@ -54,9 +61,9 @@ describe("the students using an agent's Discount code", () => {
             interviewRegistered: false,
             result: null,
           },
-          expect.objectContaining({ name: "Amina Wangu", status: "Applied" }),
         ],
         steps: { Applied: 1, Visited: 1, Interviewed: 0, Enrolled: 0, Declined: 0 },
+        years: [{ year, total: 2, enrolled: 0 }],
         reminders: expect.any(Array),
         recent: expect.any(Array),
         discount: 10000,
@@ -79,6 +86,7 @@ describe("the students using an agent's Discount code", () => {
     expect(Object.keys(student).sort()).toEqual([
       "class_name",
       "declined_reason",
+      "enrollment_year",
       "id",
       "interview_registered",
       "interview_result",
@@ -130,8 +138,9 @@ describe("the students using an agent's Discount code", () => {
     expect(today).not.toBe("2026-01-10")
   })
 
-  test("it pages by creation with the total in the same call, and searches by name", async () => {
+  test("it pages in name order, not by creation, with the total in the same call, and searches by name", async () => {
     const agent = await agentWithLogin()
+    // Created in the reverse of name order, so creation order would show 5 first.
     for (let day = 1; day <= 5; day++) {
       await studentLead({ name: `Mtoto ${day} Paging`, code: agent.code, createdAt: `2026-08-0${day} 09:00+03` })
     }
@@ -141,8 +150,8 @@ describe("the students using an agent's Discount code", () => {
     const second = await getAgentStudents(client, { search: "", limit: 2, offset: 2 })
     expect(first).toMatchObject({ ok: true, data: { total: 5, matched: 5 } })
     if (!first.ok || first.data.kind !== "active" || !second.ok || second.data.kind !== "active") throw new Error("not active")
-    expect(first.data.students.map((s) => s.name)).toEqual(["Mtoto 5 Paging", "Mtoto 4 Paging"])
-    expect(second.data.students.map((s) => s.name)).toEqual(["Mtoto 3 Paging", "Mtoto 2 Paging"])
+    expect(first.data.students.map((s) => s.name)).toEqual(["Mtoto 1 Paging", "Mtoto 2 Paging"])
+    expect(second.data.students.map((s) => s.name)).toEqual(["Mtoto 3 Paging", "Mtoto 4 Paging"])
 
     const searched = await getAgentStudents(client, { search: "  mtoto 3 ", limit: 20, offset: 0 })
     expect(searched).toMatchObject({ ok: true, data: { total: 5, matched: 1, students: [{ name: "Mtoto 3 Paging" }] } })
@@ -211,10 +220,14 @@ describe("the students using an agent's Discount code", () => {
         kind: "active",
         code: SEEDED_AGENT.code,
         phone: "+255700000403",
+        year: currentAdmissionYear(),
+        currentYear: currentAdmissionYear(),
         total: 0,
+        allTotal: 0,
         matched: 0,
         students: [],
         steps: { Applied: 0, Visited: 0, Interviewed: 0, Enrolled: 0, Declined: 0 },
+        years: [],
         reminders: [],
         recent: [],
         discount: 10000,
@@ -346,6 +359,7 @@ describe("the agent dashboard's answer", () => {
           id: ownId,
           name: "Single Own",
           className: "STD 3",
+          enrollmentYear: currentAdmissionYear(),
           status: "Applied",
           notActive: false,
           lastChange: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
@@ -391,5 +405,157 @@ describe("the agent dashboard's answer", () => {
     const second = after.data.recent.find((r) => r.id === leadId)
     expect(second?.status).toBe("Interviewed")
     expect(Date.parse(second!.changedAt)).toBeGreaterThan(Date.parse(first!.changedAt))
+  })
+})
+
+// The admission-year view (owner, 28 Nov 2026): the list, its counts and the
+// Home numbers cover one admission year, the current one unless another is
+// asked for; a name search covers every year; reminders and the bell cover
+// the current year only; rows never follow creation order.
+describe("the agent's students by admission year", () => {
+  const at = (days: number) => `${tanzaniaDaysAgo(days)} 09:00+03`
+  const current = currentAdmissionYear()
+  const last = current - 1
+
+  test("opens on the current admission year, even when last year's students are newer records", async () => {
+    const agent = await agentWithLogin()
+    const code = agent.code
+    await studentLead({ name: "Zuhura This Year", code, createdAt: at(30) })
+    await studentLead({ name: "Asha This Year", code, status: "Visited", createdAt: at(29), visitDate: tanzaniaDaysAgo(20) })
+    // Imported yesterday, so the newest records on the code.
+    await studentLead({ name: "Bakari Last Year", code, status: "Enrolled", year: last, createdAt: at(1), visitDate: tanzaniaDaysAgo(300) })
+    await studentLead({ name: "Chausiku Last Year", code, status: "Declined", year: last, createdAt: at(1), visitDate: tanzaniaDaysAgo(300) })
+    await studentLead({ name: "Dotto Last Year", code, status: "Enrolled", year: last, createdAt: at(1), visitDate: tanzaniaDaysAgo(300) })
+
+    const result = await getAgentStudents(await signedIn(agent), { search: "", limit: 20, offset: 0 })
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        year: current,
+        currentYear: current,
+        total: 2,
+        allTotal: 5,
+        matched: 2,
+        students: [
+          { name: "Asha This Year", enrollmentYear: current },
+          { name: "Zuhura This Year", enrollmentYear: current },
+        ],
+        steps: { Applied: 1, Visited: 1, Interviewed: 0, Enrolled: 0, Declined: 0 },
+        years: [
+          { year: current, total: 2, enrolled: 0 },
+          { year: last, total: 3, enrolled: 2 },
+        ],
+      },
+    })
+  })
+
+  test("another year lists only that year's students, with its own counts, in name order", async () => {
+    const agent = await agentWithLogin()
+    const code = agent.code
+    await studentLead({ name: "Kesho This Year", code })
+    await studentLead({ name: "Neema Last Year", code, status: "Enrolled", year: last })
+    await studentLead({ name: "Juma Last Year", code, status: "Declined", year: last })
+    const client = await signedIn(agent)
+
+    const past = await getAgentStudents(client, { search: "", limit: 20, offset: 0, year: last })
+    expect(past).toMatchObject({
+      ok: true,
+      data: {
+        year: last,
+        currentYear: current,
+        total: 2,
+        allTotal: 3,
+        matched: 2,
+        students: [{ name: "Juma Last Year" }, { name: "Neema Last Year" }],
+        steps: { Applied: 0, Enrolled: 1, Declined: 1 },
+      },
+    })
+
+    const enrolled = await getAgentStudents(client, { search: "", limit: 20, offset: 0, year: last, step: "Enrolled" })
+    expect(enrolled).toMatchObject({ ok: true, data: { total: 2, matched: 1, students: [{ name: "Neema Last Year" }] } })
+
+    // A year with none of the agent's students answers empty, not another year's.
+    const empty = await getAgentStudents(client, { search: "", limit: 20, offset: 0, year: current + 1 })
+    expect(empty).toMatchObject({ ok: true, data: { year: current + 1, total: 0, matched: 0, students: [], allTotal: 3 } })
+  })
+
+  test("a name search looks in every year, whatever year is asked for, and each row says its year", async () => {
+    const agent = await agentWithLogin()
+    const other = await agentWithLogin()
+    const code = agent.code
+    await studentLead({ name: "Mwajuma Search Now", code })
+    await studentLead({ name: "Mwajuma Search Before", code, year: last })
+    await studentLead({ name: "Mwajuma Search Other", code: other.code, year: last })
+    const client = await signedIn(agent)
+
+    for (const year of [null, last]) {
+      const found = await getAgentStudents(client, { search: "mwajuma search", limit: 20, offset: 0, year })
+      expect(found).toMatchObject({
+        ok: true,
+        data: {
+          total: 2,
+          matched: 2,
+          students: [
+            { name: "Mwajuma Search Before", enrollmentYear: last },
+            { name: "Mwajuma Search Now", enrollmentYear: current },
+          ],
+        },
+      })
+    }
+  })
+
+  test("reminders and the bell cover the current admission year only, whatever year is shown", async () => {
+    const agent = await agentWithLogin()
+    const code = agent.code
+    await studentLead({ name: "Waiting Now", code, createdAt: at(20) })
+    await studentLead({ name: "Waiting Before", code, year: last, createdAt: at(20) })
+    await studentLead({ name: "Changed Now", code, createdAt: at(1) })
+    await studentLead({ name: "Changed Before", code, year: last, createdAt: at(1) })
+    const client = await signedIn(agent)
+
+    for (const year of [null, last]) {
+      const result = await getAgentStudents(client, { search: "", limit: 20, offset: 0, year })
+      if (!result.ok || result.data.kind !== "active") throw new Error(JSON.stringify(result))
+      expect(result.data.reminders.map((r) => r.name)).toEqual(["Waiting Now"])
+      expect(result.data.recent.map((r) => r.name).sort()).toEqual(["Changed Now", "Waiting Now"])
+    }
+  })
+
+  test("a past year's student page offers no reminder; this year's still does", async () => {
+    const agent = await agentWithLogin()
+    const before = await studentLead({ name: "Page Waiting Before", code: agent.code, year: last, createdAt: at(20) })
+    const now = await studentLead({ name: "Page Waiting Now", code: agent.code, createdAt: at(20) })
+    const client = await signedIn(agent)
+
+    expect(await getAgentStudent(client, before)).toMatchObject({
+      ok: true,
+      data: { student: { name: "Page Waiting Before", enrollmentYear: last, reminder: null } },
+    })
+    expect(await getAgentStudent(client, now)).toMatchObject({
+      ok: true,
+      data: { student: { name: "Page Waiting Now", enrollmentYear: current, reminder: { step: "Applied", days: 20 } } },
+    })
+  })
+
+  test("a year outside 2000 to 2100 is refused, and the year never reaches another agent's students", async () => {
+    const agent = await agentWithLogin()
+    const other = await agentWithLogin()
+    await studentLead({ name: "Foreign Last Year", code: other.code, year: last })
+    const client = await signedIn(agent)
+
+    const wrong = await client.rpc("agent_students", { search: null, page_limit: 20, page_offset: 0, year: 1999 })
+    expect(wrong.error?.message).toBe("invalid")
+
+    const past = await getAgentStudents(client, { search: "", limit: 20, offset: 0, year: last })
+    expect(past).toMatchObject({ ok: true, data: { total: 0, allTotal: 0, students: [], years: [] } })
+    expect(JSON.stringify(past)).not.toMatch(/Foreign Last Year/)
+
+    // Staff and visitors still get nothing for a year.
+    expect(await getAgentStudents(await signedIn(MANAGER), { search: "", limit: 20, offset: 0, year: last })).toEqual({
+      ok: false,
+      error: "not-agent",
+    })
+    const visitor = await anonClient().rpc("agent_students", { search: null, page_limit: 20, page_offset: 0, year: last })
+    expect(visitor.error?.code).toBe("42501")
   })
 })

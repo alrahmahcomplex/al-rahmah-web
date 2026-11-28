@@ -20,6 +20,7 @@
 .kp-sw b { display: block; color: var(--gf-ink); font-size: 12px; font-weight: 600; }
 
 .kp-rowx { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.kp-year-head { justify-content: space-between; max-width: 420px; }
 /* Stat cards as wide as Home's side column, two to a row where they fit. */
 .kp-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 300px)); gap: 14px; }
 /* The prototype's icon grid (v38): each icon over its name; then the three sizes. */

@@ -1,5 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto"
 
+import { currentAdmissionYear } from "@/lib/school-calendar"
+
 import { asSystem, secretClient, signedIn, unusedAdmissionNumber } from "./db"
 import { ADMISSIONS, MANAGER } from "./fixtures"
 
@@ -38,6 +40,8 @@ export type StudentLead = {
   createdAt?: string
   // YYYY-MM-DD; a lead past Applied gets 2026-09-01 without one.
   visitDate?: string
+  // The admission year; the current one (the June rule) without one.
+  year?: number
 }
 
 // A lead carrying `code`, with a family of its own, written as the system. A
@@ -57,7 +61,7 @@ export async function studentLead(spec: StudentLead): Promise<string> {
            admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, visit_date,
            guardian_contact_id, referral_code, declined_reason, declined_explanation, closure, closure_reason, created_at,
            custodian_relationship
-       ) values ($1, $2, 'STD 3', 2027, 'Day', $3, $4, $5, $6, $7, $8, $9, $10, coalesce($11::timestamptz, now()), 'Mother')
+       ) values ($1, $2, 'STD 3', $12, 'Day', $3, $4, $5, $6, $7, $8, $9, $10, coalesce($11::timestamptz, now()), 'Mother')
        returning id`,
       [
         admissionNumber,
@@ -71,6 +75,7 @@ export async function studentLead(spec: StudentLead): Promise<string> {
         spec.closure ?? null,
         spec.closure ? "Family requested closure" : null,
         spec.createdAt ?? null,
+        spec.year ?? currentAdmissionYear(),
       ],
     )
     return inserted.rows[0].id

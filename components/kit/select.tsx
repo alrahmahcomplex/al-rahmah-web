@@ -37,6 +37,12 @@ export type SelectProps = {
   "aria-describedby"?: string
   "aria-label"?: string
   "aria-labelledby"?: string
+  /**
+   * `field` (the default) is the 44px pill field. `chip` is the 30px line chip
+   * with the chevron, for a choice at a card's top right, such as the agents'
+   * admission year on Home; its list opens aligned to the chip's right edge.
+   */
+  size?: "field" | "chip"
   className?: string
   ref?: Ref<HTMLButtonElement>
 }
@@ -63,6 +69,7 @@ export function Select({
   required,
   disabled,
   invalid,
+  size = "field",
   className,
   ref,
   ...aria
@@ -152,15 +159,15 @@ export function Select({
         onKeyDown={() => {
           byPointer.current = false
         }}
-        className={cn("kit-field kit-sel", className)}
+        className={cn(size === "chip" ? "kit-sel kit-sel-chip" : "kit-field kit-sel", className)}
       >
         {prefix && <span className="kit-sel-pre">{prefix}</span>}
         <span className="kit-sel-v">{chosen ? chosen.label : placeholder}</span>
         <Icon name="down" size={16} className="kit-sel-chev" />
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
-        <BaseSelect.Positioner side="bottom" align="start" sideOffset={6} collisionPadding={12} alignItemWithTrigger={false} className="kit-up-pos">
-          <BaseSelect.Popup className="kit-up kit-sel-pop">
+        <BaseSelect.Positioner side="bottom" align={size === "chip" ? "end" : "start"} sideOffset={6} collisionPadding={12} alignItemWithTrigger={false} className="kit-up-pos">
+          <BaseSelect.Popup className={cn("kit-up kit-sel-pop", size === "chip" && "kit-sel-pop-chip")}>
             {placeholder && (
               <p className="kit-sel-head" aria-hidden="true">
                 {placeholder}

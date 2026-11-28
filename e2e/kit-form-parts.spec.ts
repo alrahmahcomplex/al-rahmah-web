@@ -156,6 +156,19 @@ test.describe("the choice list", () => {
   })
 })
 
+test("the year chip opens the years with their counts and shows the one picked", async ({ page }) => {
+  await openKit(page)
+  const card = page.getByRole("region", { name: "Year chip" })
+  await card.scrollIntoViewIfNeeded()
+  const chip = card.getByRole("combobox", { name: "Admission year" })
+  await expect(chip).toHaveText("2027")
+  await chip.click()
+  await expect(page.getByRole("option")).toHaveText([/^2027\s*now · 14 students$/, /^2026\s*9 students$/])
+  await page.getByRole("option", { name: /^2026/ }).click()
+  await expect(chip).toHaveText("2026")
+  await expect(card.getByText("Showing 2026.")).toBeVisible()
+})
+
 test("the empty string is a real choice: Anyone is shown, picked, posted and drawn as chosen", async ({ page }) => {
   await openKit(page)
   const card = page.getByRole("region", { name: "Choice list in a popover" })

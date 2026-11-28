@@ -7,6 +7,7 @@ const base: AgentStudent = {
   id: "1ead0000-0000-4000-8000-000000000001",
   name: "Amina Wangu",
   className: "STD 3",
+  enrollmentYear: 2027,
   status: "Applied",
   notActive: false,
   lastChange: "2026-11-05",

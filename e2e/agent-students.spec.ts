@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto"
 
 import { expect, test, type Page } from "@playwright/test"
 
-import { agentWithLogin, studentInterview, studentLead, type StudentsAgent } from "../tests/support/agent-students"
+import { currentAdmissionYear } from "../lib/school-calendar"
+import { agentWithLogin, studentInterview, studentLead, tanzaniaDaysAgo, type StudentsAgent } from "../tests/support/agent-students"
 import { asSystem, signedIn } from "../tests/support/db"
 import { MANAGER } from "../tests/support/fixtures"
 import { chooseLanguage } from "./discount-code"
@@ -48,7 +49,8 @@ test("the agent lands on /home, sees stats, opens /students and /students/[id] w
   await page.getByRole("link", { name: /Waliojisajili wote/ }).click()
   await expect(page).toHaveURL(/\/students$/)
   const studentRows = page.locator("main a.kit-row")
-  await expect(studentRows).toHaveText([/Tatu Kadi.*haendelei kwa sasa/, /Asha Kadi/, /Juma Kadi/, /Neema Kadi/])
+  // In name order, not by when the record was made.
+  await expect(studentRows).toHaveText([/Asha Kadi/, /Juma Kadi/, /Neema Kadi/, /Tatu Kadi.*haendelei kwa sasa/])
   await expect(page.getByRole("main")).not.toContainText(/Staff-only explanation|Mzazi|\+2556|50,000|50000|Inactive|Family requested closure/)
 
   // Open Tatu Kadi -> shows "haendelei kwa sasa" without exposing closure reason.
@@ -85,7 +87,7 @@ test("the agent lands on /home, sees stats, opens /students and /students/[id] w
   await expect(page.getByRole("heading", { name: "Hello, Rehema!" })).toBeVisible()
 })
 
-test("past one page on /students, Onyesha zaidi shows more, FilterMenu filters by step, and top bar search finds one student", async ({ page }) => {
+test("/students opens on five, Ona wote shows a page, Onyesha zaidi the rest, FilterMenu filters by step, and top bar search finds one student", async ({ page }) => {
   const agent = await agentWithLogin()
   for (let n = 1; n <= 21; n++) {
     await studentLead({ name: `Mtoto ${String(n).padStart(2, "0")} Orodha`, code: agent.code, createdAt: `2026-08-01 ${String(n).padStart(2, "0")}:00+03` })
@@ -94,6 +96,9 @@ test("past one page on /students, Onyesha zaidi shows more, FilterMenu filters b
   await signInAgent(page, agent)
   await page.goto("/students")
 
+  await expect(page.locator("main a.kit-row")).toHaveCount(5)
+  await page.getByRole("link", { name: "Ona wote (22)" }).click()
+  await expect(page).toHaveURL(/\/students\?all=1$/)
   await expect(page.locator("main a.kit-row")).toHaveCount(20)
   await page.getByRole("link", { name: "Onyesha zaidi" }).click()
   await expect(page.locator("main a.kit-row")).toHaveCount(22)
@@ -224,4 +229,64 @@ test("without a session, /home and /discount-code/students send the agent to sig
   await page.goto("/discount-code/students")
   await expect(page).toHaveURL(/\/auth\?from=home$/)
   await expect(page.getByText("Ingia uone wanafunzi uliowaleta.")).toBeVisible()
+})
+
+// The admission-year view (owner, 28 Nov 2026, prototype 93qdTgmXvcfSSBWa8Pw13G v3).
+test("the agent sees this admission year first, opens last year from Miaka iliyopita, and picks a year on Home", async ({ page }) => {
+  const current = currentAdmissionYear()
+  const last = current - 1
+  const agent = await agentWithLogin()
+  const code = agent.code
+  for (const name of ["Amani", "Bahati", "Chiku", "Daudi", "Eliya", "Fatuma"]) {
+    await studentLead({ name: `${name} Mwaka`, code })
+  }
+  // Last year's students are the newest records, as after an import.
+  await studentLead({ name: "Zawadi Jana", code, status: "Enrolled", year: last, visitDate: tanzaniaDaysAgo(300) })
+  await studentLead({ name: "Yusufu Jana", code, status: "Declined", year: last, visitDate: tanzaniaDaysAgo(300) })
+  // Each year has a family waiting 20 days; only this year's reminds.
+  await studentLead({ name: "Gift Mwaka Ngoja", code, createdAt: `${tanzaniaDaysAgo(20)} 09:00+03` })
+  await studentLead({ name: "Xavier Jana Ngoja", code, year: last, createdAt: `${tanzaniaDaysAgo(20)} 09:00+03` })
+
+  await signInAgent(page, agent)
+  const rows = page.locator("main .ag-list-card a.kit-row")
+
+  // Students: this year's first five, Ona wote, and last year below.
+  await page.goto("/students")
+  await expect(page.getByRole("heading", { name: "Wanafunzi", exact: true })).toBeVisible()
+  await expect(page.getByRole("main").getByText(String(current), { exact: true })).toBeVisible()
+  await expect(rows).toHaveText([/Amani Mwaka/, /Bahati Mwaka/, /Chiku Mwaka/, /Daudi Mwaka/, /Eliya Mwaka/])
+  const earlier = page.getByRole("region", { name: "Miaka iliyopita" })
+  await expect(earlier.getByRole("link")).toHaveText([new RegExp(`${last}.*wanafunzi 3 · 1 wamejiunga`)])
+  await page.getByRole("link", { name: "Ona wote (7)" }).click()
+  await expect(rows).toHaveCount(7)
+  await expect(page.getByRole("main")).not.toContainText("Jana")
+
+  // Last year: its own list, a note and the way back.
+  await earlier.getByRole("link", { name: new RegExp(String(last)) }).click()
+  await expect(page).toHaveURL(new RegExp(`/students\\?year=${last}$`))
+  await expect(page.getByRole("heading", { name: String(last) })).toBeVisible()
+  await expect(rows).toHaveText([/Xavier Jana Ngoja/, /Yusufu Jana/, /Zawadi Jana/])
+  await expect(page.getByText(`Hawa ni wanafunzi wa udahili wa ${last}.`)).toBeVisible()
+  await page.getByRole("link", { name: `Rudi ${current}` }).click()
+  await expect(page).toHaveURL(/\/students$/)
+
+  // A search looks in every year and says each student's year.
+  const search = page.getByRole("searchbox", { name: "Tafuta mwanafunzi" }).or(page.getByPlaceholder("Tafuta mwanafunzi"))
+  await search.fill("jana")
+  await search.press("Enter")
+  await expect(rows).toHaveText([new RegExp(`Xavier Jana Ngoja.*${last}`), new RegExp(`Yusufu Jana.*${last}`), new RegExp(`Zawadi Jana.*${last}`)])
+
+  // Home: this year's numbers and reminders; the chip picks last year.
+  await page.goto("/home")
+  const allApplied = page.getByRole("link", { name: /Waliojisajili wote/ })
+  await expect(allApplied).toContainText("7")
+  await expect(page.getByRole("heading", { name: "Wanaweza kukumbushwa (1)" })).toBeVisible()
+  await page.getByRole("combobox", { name: "Mwaka wa udahili" }).click()
+  await page.getByRole("option", { name: new RegExp(`^${last}`) }).click()
+  await expect(page).toHaveURL(new RegExp(`/home\\?year=${last}$`))
+  await expect(allApplied).toContainText("3")
+  await expect(page.getByRole("heading", { name: "Wanaweza kukumbushwa (1)" })).toBeVisible()
+  await allApplied.click()
+  await expect(page).toHaveURL(new RegExp(`/students\\?year=${last}$`))
+  await expect(rows).toHaveCount(3)
 })

@@ -44,6 +44,17 @@ type AgentsCopy = {
   notFoundTitle: string
   notFoundHint: string
   backToStudents: string
+  // The admission-year view (prototype 93qdTgmXvcfSSBWa8Pw13G v3, 28 Nov 2026).
+  yearLabel: string
+  yearHint: (count: number, current: boolean) => string
+  earlier: string
+  earlierCaption: string
+  yearRowCaption: (count: number, enrolled: number) => string
+  pastNote: (year: number, current: number) => string
+  backToYear: (year: number) => string
+  emptyYear: (year: number) => string
+  emptyYearHome: (year: number) => string
+  allYears: string
 }
 
 export const AGENTS_COPY: Record<Language, AgentsCopy> = {
@@ -84,6 +95,16 @@ export const AGENTS_COPY: Record<Language, AgentsCopy> = {
     notFoundTitle: "Mwanafunzi huyu hajapatikana",
     notFoundHint: "Huenda kiungo si sahihi au hakihusu orodha yako.",
     backToStudents: "Rudi kwa wanafunzi",
+    yearLabel: "Mwaka wa udahili",
+    yearHint: (count, current) => `${current ? "sasa · " : ""}${count === 1 ? "mwanafunzi 1" : `wanafunzi ${count}`}`,
+    earlier: "Miaka iliyopita",
+    earlierCaption: "Wanafunzi wa udahili uliopita, kila mwaka peke yake.",
+    yearRowCaption: (count, enrolled) => `${count === 1 ? "mwanafunzi 1" : `wanafunzi ${count}`} · ${enrolled} wamejiunga`,
+    pastNote: (year, current) => `Hawa ni wanafunzi wa udahili wa ${year}. Wanafunzi wa sasa ni wa ${current}.`,
+    backToYear: (year) => `Rudi ${year}`,
+    emptyYear: (year) => `Bado hakuna mwanafunzi wa udahili wa ${year}. Udahili huu ulianza 1 Juni. Wanafunzi wa miaka iliyopita wako chini.`,
+    emptyYearHome: (year) => `Bado hakuna mwanafunzi wa udahili wa ${year}. Udahili huu ulianza 1 Juni.`,
+    allYears: "miaka yote",
   },
   en: {
     navHome: "Home",
@@ -122,6 +143,16 @@ export const AGENTS_COPY: Record<Language, AgentsCopy> = {
     notFoundTitle: "Student not found",
     notFoundHint: "That link may be wrong or not on your list.",
     backToStudents: "Back to students",
+    yearLabel: "Admission year",
+    yearHint: (count, current) => `${current ? "now · " : ""}${count === 1 ? "1 student" : `${count} students`}`,
+    earlier: "Earlier years",
+    earlierCaption: "Students from past admissions, one year at a time.",
+    yearRowCaption: (count, enrolled) => `${count === 1 ? "1 student" : `${count} students`} · ${enrolled} enrolled`,
+    pastNote: (year, current) => `These are your ${year} admissions students. Your current students are ${current}.`,
+    backToYear: (year) => `Back to ${year}`,
+    emptyYear: (year) => `No students for ${year} admissions yet. They opened on 1 June. Earlier years are below.`,
+    emptyYearHome: (year) => `No students for ${year} admissions yet. They opened on 1 June.`,
+    allYears: "all years",
   },
 }
 

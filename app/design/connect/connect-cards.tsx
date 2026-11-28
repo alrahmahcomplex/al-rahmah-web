@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
 
 import { Bento, Card, CodeBlock, CodeChip, ListRow, Note, TabSwitch } from "@/components/kit"
-import { DESIGN_ORIGIN } from "@/lib/site-hosts"
+import { DESIGN_HOST, DESIGN_ORIGIN } from "@/lib/site-hosts"
 
 import "../_kit/kit-page.css"
 import { designKeyForThisBrowser } from "../actions"
@@ -24,7 +24,7 @@ const noSubscribe = () => () => {}
 function useAddresses() {
   const origin = useSyncExternalStore(
     noSubscribe,
-    () => (window.location.hostname === "design.alrahmahcomplex.or.tz" ? DESIGN_ORIGIN : window.location.origin),
+    () => (window.location.hostname === DESIGN_HOST ? DESIGN_ORIGIN : window.location.origin),
     () => DESIGN_ORIGIN,
   )
   return origin === DESIGN_ORIGIN

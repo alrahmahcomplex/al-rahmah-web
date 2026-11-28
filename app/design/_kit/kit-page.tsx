@@ -44,6 +44,7 @@ import { useDesignHref } from "@/app/design/design-href"
 import { usePartSearch } from "@/app/design/part-search"
 import { PART_GROUPS, partsIn, type Part, type PartGroup } from "@/lib/design-site/catalog"
 import { tanzaniaToday } from "@/lib/school-calendar"
+import { DESIGN_ORIGIN, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import type { LeadStatus } from "@/lib/services/leads"
 
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
@@ -782,17 +783,17 @@ function SectionsCard() {
 function CodeBlockCard() {
   return (
     <Card id="code-block" title="Code block">
-      <CodeBlock copyValue="claude mcp add --transport http alrahmah-design https://design.alrahmahcomplex.or.tz/mcp" copyLabel="Copy command" copiedMessage="Copied" copyFailedMessage="Couldn’t copy. The text is selected: press Ctrl+C.">
-        {"claude mcp add --transport http alrahmah-design \\\n  https://design.alrahmahcomplex.or.tz/mcp"}
+      <CodeBlock copyValue={`claude mcp add --transport http alrahmah-design ${DESIGN_ORIGIN}/mcp`} copyLabel="Copy command" copiedMessage="Copied" copyFailedMessage="Couldn’t copy. The text is selected: press Ctrl+C.">
+        {`claude mcp add --transport http alrahmah-design \\\n  ${DESIGN_ORIGIN}/mcp`}
       </CodeBlock>
       <CodeBlock
         label="~/.codex/config.toml"
-        copyValue={'[mcp_servers.alrahmah-design]\nurl = "https://design.alrahmahcomplex.or.tz/mcp"'}
+        copyValue={`[mcp_servers.alrahmah-design]\nurl = "${DESIGN_ORIGIN}/mcp"`}
         copyLabel="Copy settings"
         copiedMessage="Copied"
         copyFailedMessage="Couldn’t copy. The text is selected: press Ctrl+C."
       >
-        {'[mcp_servers.alrahmah-design]\nurl = "https://design.alrahmahcomplex.or.tz/mcp"'}
+        {`[mcp_servers.alrahmah-design]\nurl = "${DESIGN_ORIGIN}/mcp"`}
       </CodeBlock>
       <p className="kp-spec">
         A command or a few lines of settings on Lavender Chrome, with the code chip’s copy button. Long lines scroll sideways inside the block. When the browser refuses
@@ -803,7 +804,7 @@ function CodeBlockCard() {
 }
 
 const SAMPLE_MESSAGE =
-  "Apply today using the link below to get 20,000/= off your child’s interview fee at Al-Rahmah Schools. Instead of paying 50,000/= you pay only 30,000/= if you use this link.\n\nRemember, this discount is for a limited time, so apply today before it ends: https://alrahmahcomplex.or.tz/apply?ref=AS-135"
+  `Apply today using the link below to get 20,000/= off your child’s interview fee at Al-Rahmah Schools. Instead of paying 50,000/= you pay only 30,000/= if you use this link.\n\nRemember, this discount is for a limited time, so apply today before it ends: ${PUBLIC_ORIGIN}/apply?ref=AS-135`
 
 function MessageBoxCard() {
   const [message, setMessage] = useState(SAMPLE_MESSAGE)

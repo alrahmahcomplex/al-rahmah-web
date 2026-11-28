@@ -16,6 +16,7 @@ import {
   TopBarHomeOrBack,
   toast,
 } from "@/components/kit"
+import { PUBLIC_ORIGIN } from "@/lib/site-hosts"
 
 import { useDesignHref } from "../design-href"
 
@@ -66,7 +67,7 @@ export function CodeChipCard() {
         <CodeChip
           code="ABC-123"
           prefix="Your code"
-          copyValue="https://alrahmahcomplex.or.tz/apply?ref=ABC-123"
+          copyValue={`${PUBLIC_ORIGIN}/apply?ref=ABC-123`}
           copyLabel="Copy link"
           copiedMessage="Link copied"
           copyFailedMessage="Could not copy"

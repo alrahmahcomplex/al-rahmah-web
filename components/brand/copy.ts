@@ -1,4 +1,5 @@
 import type { Language } from "@/lib/language"
+import { PUBLIC_ORIGIN } from "@/lib/site-hosts"
 
 // Words for the brand top bar, its menu and the first-visit language card.
 // Swahili and English from the approved prototype (concept C, v2.6 to v2.10).
@@ -54,7 +55,7 @@ export const BADGE_TEXT = {
 export type BadgeVariant = keyof typeof BADGE_TEXT
 
 /** The school's public website, opened by the logo. */
-export const HOME_URL = "https://alrahmahcomplex.or.tz/"
+export const HOME_URL = `${PUBLIC_ORIGIN}/`
 
 export type LanguagePromptCopy = {
   heading: string

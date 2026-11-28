@@ -74,6 +74,18 @@ The order for moving the Admissions Portal to `portal.alrahmahcomplex.or.tz` (#4
 - **Check after the deploy:** `curl -sI https://design.alrahmahcomplex.or.tz/` answers 200 with `x-robots-tag: noindex, nofollow` (the lock screen); `curl -s "https://design.alrahmahcomplex.or.tz/llms.txt"` answers 401, and with `?key=` the text; a POST to `/mcp` with the Bearer header and an `initialize` message answers `serverInfo.name` `alrahmah-design`; `https://portal.alrahmahcomplex.or.tz/staff/kit` answers 307 to the design site.
 - **Rollback:** remove the domain or revert the PR. Nothing else depends on it.
 
+## A copy of the site on another base domain
+
+One build-time setting, `NEXT_PUBLIC_SITE_BASE_DOMAIN`, names the domain a deployment's hosts are built from (`lib/site-hosts.ts`): the public site on the domain itself, the portal on `portal.`, the agents app on `agents.` and the design site on `design.`. Unset or empty, it is `alrahmahcomplex.or.tz`, so production sets nothing. A second Vercel project built from the same repo with `NEXT_PUBLIC_SITE_BASE_DOMAIN=demo.alrahmahcomplex.or.tz` serves `demo.alrahmahcomplex.or.tz`, `portal.demo.…` and `agents.demo.…` with the same redirects, manifests, words and links, each naming its own hosts.
+
+- **Plain domain name only.** No `https://`, path or port. Anything else stops the build, because a typo would put the wrong address in every redirect and every link the app sends.
+- **Each deployment knows only its own hosts.** To the copy, the school's hosts are "every other host" (one site, like a Preview), and the other way round. Neither sends a link to the other's hosts.
+- **Set it for every environment of the second project** and redeploy after changing it: Next.js bakes `NEXT_PUBLIC_*` values in at build.
+- **Kept out of search.** A deployment on any other base domain sends `X-Robots-Tag: noindex, nofollow` on every page, on its own hosts and its `vercel.app` address. Production sends that header only on the design site, as before.
+- **Its own Supabase project.** The copy never points at production's database. Its Auth settings mirror the ones on this page with its own hosts: Site URL, Redirect URLs, the Send SMS hook's URL.
+- **Email templates.** `supabase/templates/*.html` name the school's portal and agents hosts, because a Supabase template can't read the app's settings. `node scripts/email-templates-for-domain.mjs <base-domain> <folder>` writes both templates for another base domain; paste those into the second project, and run it again whenever a template changes.
+- **SMS length.** The approval SMS ends with the agents host and must fit one 160-character message; on `demo.alrahmahcomplex.or.tz` it is 157. A longer base domain needs shorter words first (`tests/unit/site-base-domain.test.ts`).
+
 ## Plans, email, rate limits and logs
 
 Checked in the signed-in in-app browser on 2026-11-05. Recheck a value in its dashboard before relying on it. Changes to these settings are the human's to approve, like everything under Hosted setup.

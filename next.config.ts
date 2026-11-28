@@ -5,6 +5,7 @@ import { LANGUAGE_STATE_PREFIX, languageStateRewrites } from "./lib/language-sta
 import {
   agentsHostRewrites,
   appRootRedirects,
+  copyDeploymentHeaders,
   crossHostRedirects,
   designHostHeaders,
   designRedirects,
@@ -43,7 +44,13 @@ const nextConfig: NextConfig = {
     // A page's address can hold a sign-in link token, a Discount code or a
     // name staff searched for. The next page, and anything measuring it,
     // learns only which site the visitor came from, never the full address.
-    return [{ source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] }, ...designHostHeaders()];
+    return [
+      { source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] },
+      ...designHostHeaders(),
+      // Nothing on the school's own deployment; a copy on another base domain
+      // (the demo sites) stays out of search results (lib/site-hosts.ts).
+      ...copyDeploymentHeaders(),
+    ];
   },
   async redirects() {
     return [

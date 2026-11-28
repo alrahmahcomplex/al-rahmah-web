@@ -7,18 +7,51 @@
 // vercel.app address) is one site serving every page, as before. No rule
 // below matches it, and links built for it stay on it.
 //
+// The hosts are built from one base domain (BASE_DOMAIN below), the school's
+// own unless the deployment sets another. Each deployment knows only its own
+// hosts: to the demo deployment the school's hosts are "every other host",
+// and the other way round.
+//
 // next.config.ts imports this file, so it uses relative imports only.
 
 import { DESIGN_COOKIE } from "./design-site/cookie"
 import { LANGUAGE_STATE_PREFIX, languageRewritesFor, type LanguageRewrite } from "./language-state"
 
-export const PUBLIC_HOST = "alrahmahcomplex.or.tz"
-export const PORTAL_HOST = "portal.alrahmahcomplex.or.tz"
-export const AGENTS_HOST = "agents.alrahmahcomplex.or.tz"
+// The school's own domain, and the base every host is built from when a
+// deployment names no other.
+export const DEFAULT_BASE_DOMAIN = "alrahmahcomplex.or.tz"
+
+// A deployment's base domain, from NEXT_PUBLIC_SITE_BASE_DOMAIN at build time.
+// Unset or empty means the school's own domain, so production needs no
+// setting. A second deployment of the same app (the demo sites) sets its own,
+// such as demo.alrahmahcomplex.or.tz, and serves that domain's hosts instead.
+// A value that is not a plain domain name stops the build: a typo here would
+// put the wrong address in every redirect and every link the app sends.
+export function baseDomainFrom(value: string | undefined): string {
+  const domain = value?.trim().toLowerCase() ?? ""
+  if (!domain) return DEFAULT_BASE_DOMAIN
+  const label = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+  // A host name holds at most 253 characters, and the longest built from the
+  // base puts "portal." (as long as "agents." and "design.") in front of it.
+  if (domain.length > 253 - "portal.".length || !new RegExp(`^(?:${label}\\.)+[a-z]{2,63}$`).test(domain)) {
+    throw new Error(
+      `NEXT_PUBLIC_SITE_BASE_DOMAIN must be a domain name such as demo.alrahmahcomplex.or.tz, with no https://, path or port. It is "${value}".`,
+    )
+  }
+  return domain
+}
+
+// Next.js puts a NEXT_PUBLIC_ value into browser code only where it is read
+// by its full name, so this line reads it that way.
+export const BASE_DOMAIN = baseDomainFrom(process.env.NEXT_PUBLIC_SITE_BASE_DOMAIN)
+
+export const PUBLIC_HOST = BASE_DOMAIN
+export const PORTAL_HOST = `portal.${BASE_DOMAIN}`
+export const AGENTS_HOST = `agents.${BASE_DOMAIN}`
 // The design system (design site, prototype v6): the kit page behind one
 // password, llms.txt and the MCP server. One app with the others; its pages
 // live under /design, which design. serves at its root.
-export const DESIGN_HOST = "design.alrahmahcomplex.or.tz"
+export const DESIGN_HOST = `design.${BASE_DOMAIN}`
 
 export const PUBLIC_ORIGIN = `https://${PUBLIC_HOST}`
 export const PORTAL_ORIGIN = `https://${PORTAL_HOST}`
@@ -319,4 +352,13 @@ export function designRewrites(token: string | null): LanguageRewrite[] {
 // design. is kept out of search results.
 export function designHostHeaders() {
   return [{ source: "/:path*", has: onHost(DESIGN_HOST), headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]
+}
+
+// A deployment on any base domain but the school's own is a copy of the
+// site (the demo sites), so search engines are told to keep every page of it
+// out of their results, on its own domain and on its vercel.app address
+// alike. The school's own deployment gets no such header.
+export function copyDeploymentHeaders() {
+  if (BASE_DOMAIN === DEFAULT_BASE_DOMAIN) return []
+  return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]
 }

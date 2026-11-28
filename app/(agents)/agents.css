@@ -37,6 +37,14 @@
 .ag-stat[data-tone="declined"] b { color: var(--gf-red); }
 @media (prefers-reduced-motion: reduce) { .ag-stat:hover { transform: none; } }
 
+/* ---------- the admission year (prototype 93qdTgmXvcfSSBWa8Pw13G v3) ---------- */
+.ag-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ag-stat-note { margin-top: 12px; }
+.ag-yr { font-weight: 600; color: var(--gf-ink); }
+.ag-earlier { margin-top: 18px; }
+.ag-past-note { margin: 0 0 14px; }
+.ag-ph .kit-ph-act .kit-chip { margin-right: 2px; }
+
 /* ---------- two-column layouts (/home and /students/[id]) ---------- */
 .ag-cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr); gap: 18px; align-items: start; margin-top: 18px; }
 @media (max-width: 1000px) { .ag-cols { grid-template-columns: minmax(0, 1fr); } }

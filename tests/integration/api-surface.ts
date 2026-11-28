@@ -24,6 +24,8 @@
 // API can't use any of them: PostgREST runs none of those commands, and no
 // function an API role can call runs one as its caller.
 
+import { currentAdmissionYear } from "@/lib/school-calendar"
+
 export type ApiRole = "anon" | "authenticated"
 
 export type AgentAnswer =
@@ -176,20 +178,25 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   // The students using the signed-in agent's own code (#195), with their
   // step counts, reminders (#497), phone and 7-day recent changes (#539):
   // their own leads' allowed fields only. The seeded agent's code has none.
-  // Staff and visitors get null.
-  "public.agent_students(search text, page_limit integer, page_offset integer, step text)": {
+  // Staff and visitors get null. One admission year at a time, the current
+  // one by default (28 Nov 2026).
+  "public.agent_students(search text, page_limit integer, page_offset integer, step text, year integer)": {
     roles: ["authenticated"],
-    args: { search: "null", page_limit: "20", page_offset: "0", step: "null" },
+    args: { search: "null", page_limit: "20", page_offset: "0", step: "null", year: "null" },
     agent: {
       returns: [
         {
           state: "active",
           code: "SAM-403",
           phone: "+255700000403",
+          year: currentAdmissionYear(),
+          current_year: currentAdmissionYear(),
           total: 0,
+          all_total: 0,
           matched: 0,
           students: [],
           steps: { Applied: 0, Visited: 0, Interviewed: 0, Enrolled: 0, Declined: 0 },
+          years: [],
           reminders: [],
           recent: [],
           discount: 10000,

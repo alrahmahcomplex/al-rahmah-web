@@ -50,7 +50,7 @@ import { SaveBarCard, ScrollBarCard } from "./save-parts"
 import { ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard } from "./list-tools-parts"
 import { CodeChipCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
-import { FormPartsCard, ListInPopoverCard } from "./form-parts"
+import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
 import "./kit-page.css"
 import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./overlays"
@@ -958,6 +958,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "last-name": LastNameCard,
   "type-ahead": PlaceListsCard,
   "two-choices": TwoChoicesCard,
+  "year-chip": YearChipCard,
   "popover-list": ListInPopoverCard,
   "names-codes": NamesCard,
   "form-parts": FormPartsSlot,

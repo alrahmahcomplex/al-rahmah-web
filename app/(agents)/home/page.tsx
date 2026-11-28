@@ -17,7 +17,9 @@ import { getAgentStudents } from "@/lib/services/agent-students"
 import { createClient } from "@/utils/supabase/server"
 
 import { ACCOUNT_COPY, AGENTS_COPY, DISCOUNT_COPY, discountWords, firstName, STUDENTS_COPY, whatsAppHref } from "../copy"
+import { shownYears, withYear, yearFrom, yearList } from "../year"
 import { HomeMessagePicker, OfficeCallLine, WaitingCodeView, WelcomeFinishView } from "./share-actions"
+import { HomeYearChip } from "./year-chip"
 
 export async function generateMetadata(): Promise<Metadata> {
   const language = await getLanguage()
@@ -58,8 +60,16 @@ function UnavailableCard({ language }: { language: Language }) {
   )
 }
 
-export default async function AgentsHomePage() {
-  const [language, cookieStore, requestHeaders, supabase] = await Promise.all([getLanguage(), cookies(), headers(), createClient()])
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
+
+export default async function AgentsHomePage({ searchParams }: { searchParams: SearchParams }) {
+  const [language, cookieStore, requestHeaders, supabase, params] = await Promise.all([
+    getLanguage(),
+    cookies(),
+    headers(),
+    createClient(),
+    searchParams,
+  ])
   const agent = await getAgentUser(supabase)
 
   if (!agent.ok && (agent.error === "signed-out" || agent.error === "not-agent")) {
@@ -107,14 +117,18 @@ export default async function AgentsHomePage() {
     )
   }
 
-  const list = await getAgentStudents(supabase, { search: "", limit: 1, offset: 0 })
+  const list = await getAgentStudents(supabase, { search: "", limit: 1, offset: 0, year: yearFrom(params.year) })
   if (!list.ok && list.error === "not-agent") redirect("/auth?from=home")
   if (list.ok && list.data.kind === "pending") redirect("/home")
   if (!list.ok || list.data.kind !== "active") {
     return list.ok && isOff(list.data.kind) ? <OffCard language={language} reason={list.data.kind} /> : <UnavailableCard language={language} />
   }
 
-  const { code, total, steps, reminders, discount } = list.data
+  const { code, total, allTotal, steps, reminders, discount } = list.data
+  // The card shows one admission year: the current one, or the one picked on its chip.
+  const { shown: year, current } = shownYears(list.data)
+  const years = yearList(list.data, current)
+  const studentsHref = (step?: string) => withYear("/students", year, current, { step })
   const copy = AGENTS_COPY[language]
   const studentsCopy = STUDENTS_COPY[language]
   const share = DISCOUNT_COPY[language]
@@ -160,32 +174,53 @@ export default async function AgentsHomePage() {
         </a>
       )}
 
-      {total === 0 ? (
+      {allTotal === 0 ? (
         <div className="ag-cols">
           <Note>{studentsCopy.emptyNote}</Note>
           {shareCard}
         </div>
       ) : (
         <>
-          <Card title={studentsCopy.whereFamilies}>
-            <div className="ag-stats">
-              <Link href="/students" className="ag-stat">
-                <small>{copy.allApplied}</small>
-                <b>{total}</b>
-              </Link>
-              <Link href="/students?step=Interviewed" className="ag-stat">
-                <small>{studentsCopy.statuses.Interviewed}</small>
-                <b>{steps.Interviewed}</b>
-              </Link>
-              <Link href="/students?step=Enrolled" className="ag-stat" data-tone="enrolled">
-                <small>{studentsCopy.statuses.Enrolled}</small>
-                <b>{steps.Enrolled}</b>
-              </Link>
-              <Link href="/students?step=Declined" className="ag-stat" data-tone="declined">
-                <small>{studentsCopy.statuses.Declined}</small>
-                <b>{steps.Declined}</b>
-              </Link>
+          <Card aria-labelledby="ag-where">
+            <div className="ag-card-head">
+              <h2 id="ag-where" className="kit-card-title">
+                {studentsCopy.whereFamilies}
+              </h2>
+              <HomeYearChip
+                label={copy.yearLabel}
+                year={year}
+                options={years.map((each) => ({
+                  value: String(each.year),
+                  label: String(each.year),
+                  hint: copy.yearHint(each.total, each.year === current),
+                }))}
+                hrefs={Object.fromEntries(years.map((each) => [String(each.year), withYear("/home", each.year, current)]))}
+              />
             </div>
+            {total === 0 ? (
+              <div className="ag-stat-note">
+                <Note>{copy.emptyYearHome(year)}</Note>
+              </div>
+            ) : (
+              <div className="ag-stats">
+                <Link href={studentsHref()} className="ag-stat">
+                  <small>{copy.allApplied}</small>
+                  <b>{total}</b>
+                </Link>
+                <Link href={studentsHref("Interviewed")} className="ag-stat">
+                  <small>{studentsCopy.statuses.Interviewed}</small>
+                  <b>{steps.Interviewed}</b>
+                </Link>
+                <Link href={studentsHref("Enrolled")} className="ag-stat" data-tone="enrolled">
+                  <small>{studentsCopy.statuses.Enrolled}</small>
+                  <b>{steps.Enrolled}</b>
+                </Link>
+                <Link href={studentsHref("Declined")} className="ag-stat" data-tone="declined">
+                  <small>{studentsCopy.statuses.Declined}</small>
+                  <b>{steps.Declined}</b>
+                </Link>
+              </div>
+            )}
           </Card>
 
           <div className={reminders.length > 0 ? "ag-cols" : "ag-cols ag-cols-single"}>

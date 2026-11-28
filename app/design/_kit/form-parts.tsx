@@ -301,6 +301,32 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
   )
 }
 
+// The agents' Home example: fixed years, so the page never reads the clock.
+const YEARS = [
+  { value: "2027", label: "2027", hint: "now · 14 students" },
+  { value: "2026", label: "2026", hint: "9 students" },
+]
+
+/**
+ * The year chip (`Select size="chip"`): the choice list as a line chip at a
+ * card's top right, as the agents' "Where your families are" card holds the
+ * admission year (28 Nov 2026).
+ */
+export function YearChipCard() {
+  const [year, setYear] = useState("2027")
+  return (
+    <Card id="year-chip" title="Year chip">
+      <div className="kp-rowx kp-year-head">
+        <b className="kit-card-title">Where your families are</b>
+        <Select size="chip" aria-label="Admission year" placeholder="Admission year" options={YEARS} value={year} onValueChange={setYear} />
+      </div>
+      <p className="kp-spec" aria-live="polite" data-year={year}>
+        Showing {year}.
+      </p>
+    </Card>
+  )
+}
+
 /**
  * The choice list inside a kit Popover, as the Reports panel filters hold it
  * (#331), with the Reports panel's words; then the Audit filter's "Who",

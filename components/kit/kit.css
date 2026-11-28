@@ -651,6 +651,8 @@ html.rm .kit-cf { display: none; }
 .kit-sel.kit-sel-chip:hover { background: var(--gf-whisper); }
 .kit-sel.kit-sel-chip[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--gf-indigo), 0 0 0 4px rgb(9 0 187 / 0.12); }
 .kit-sel.kit-sel-chip:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+/* Invalid, as the pill field: the red line and the soft red ring. */
+.kit-sel.kit-sel-chip[aria-invalid="true"] { box-shadow: inset 0 0 0 1.5px var(--gf-red), 0 0 0 4px rgb(200 30 30 / 0.1); }
 
 /* The popups (the list and the calendar): Paper, the thin indigo line, 22px corners, the lifted
    shadow. Above a sheet (61); they scroll inside. */

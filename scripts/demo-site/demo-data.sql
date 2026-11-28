@@ -81,10 +81,11 @@ language plpgsql
 as $f$
 declare
     col record;
-    until_now constant timestamptz := clock_timestamp();
+    until_now timestamptz;
 begin
     -- Seats are given at commit; give them now, so their rows are stamped too.
     perform public.flush_seat_queue();
+    until_now := clock_timestamp();
     set local session_replication_role = replica;
     for col in
         select c.table_name, c.column_name
@@ -121,7 +122,9 @@ $f$;
 
 -- The latest time any of a student's rows holds. Anything staff, the family
 -- or the system does to a student after the script's last step leaves a
--- later time somewhere: an audit entry at the least.
+-- later time somewhere: an audit entry at the least. A correction to the
+-- parent's details writes only an audit entry on the family contact, which
+-- names no student, so the contact's audit entries are read as well.
 create or replace function pg_temp.demo_last_touch(student uuid)
 returns timestamptz
 language plpgsql
@@ -145,7 +148,12 @@ begin
             latest := greatest(latest, found);
         end if;
     end loop;
-    return latest;
+
+    select max(a.created_at) into found
+    from public.leads l
+    join public.audit_log a on a.table_name = 'guardian_contacts' and a.row_id = l.guardian_contact_id
+    where l.id = student;
+    return greatest(latest, found);
 end;
 $f$;
 
@@ -177,6 +185,14 @@ begin
         union all
         select 'admission_submissions', 'contact_id', l.guardian_contact_id,
             format(' and outcomes -> ''0'' ->> ''lead_id'' = %L', student::text)
+        from public.leads l
+        where l.id = student
+          and not exists (
+              select 1 from public.leads o where o.guardian_contact_id = l.guardian_contact_id and o.id <> l.id
+          )
+        union all
+        -- The contact's own audit entries, which name no student.
+        select 'audit_log', 'row_id', l.guardian_contact_id, ' and table_name = ''guardian_contacts'''
         from public.leads l
         where l.id = student
           and not exists (
@@ -245,6 +261,7 @@ declare
 
     s record;
     family_phone text;
+    form_key uuid;
     new_lead uuid;
     lead_row public.leads;
     the_interview uuid;
@@ -497,13 +514,16 @@ begin
     loop
         family_phone := '+2557000006' || lpad(s.n::text, 2, '0');
 
+        -- Each student's Admission form carries a key of its own, the same on
+        -- every run, and the form's record names the student it made. So a
+        -- student is found again whatever staff have since changed: a name,
+        -- a class, the family's number.
+        form_key := md5('al-rahmah-demo-student-' || s.n)::uuid;
+
         select l.* into lead_row
-        from public.leads l
-        join public.guardian_contacts g on g.id = l.guardian_contact_id
-        where g.phone = family_phone
-          and l.student_name_key = public.normalize_student_name(s.first_name || ' ' || s.father_first || ' ' || s.father_last)
-        order by l.created_at
-        limit 1;
+        from public.admission_submissions a
+        join public.leads l on l.id = (a.outcomes -> '0' ->> 'lead_id')::uuid
+        where a.submission_key = form_key;
 
         if found then
             -- A later run: put the two waiting groups' dates back. Only a
@@ -553,7 +573,7 @@ begin
         -- The family sends the Admission form with the agent's code.
         perform pg_temp.demo_as(null, 'service_role');
         answer := public.submit_admission_form_child(
-            gen_random_uuid(),
+            form_key,
             encode(sha256(convert_to('demo-student-' || s.n, 'utf8')), 'hex'),
             1, 0,
             jsonb_build_object(
@@ -565,7 +585,7 @@ begin
                 'father_last', s.father_last, 'class_name', s.school_class, 'enrollment_year', s.school_year,
                 'day_or_boarding', s.boarding, 'gender', s.gender, 'discount_code', agent_code)
         );
-        if answer ->> 'result' <> 'created' then
+        if answer ->> 'result' <> 'created' or (answer ->> 'replayed')::boolean then
             raise exception 'demo_student_not_created' using detail = format('student %s: %s', s.n, answer);
         end if;
         new_lead := (answer ->> 'lead_id')::uuid;

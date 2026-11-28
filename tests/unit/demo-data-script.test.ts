@@ -133,6 +133,18 @@ describe("the students", () => {
     expect(sql).toContain(`family_phone := '+2557000006' || lpad(s.n::text, 2, '0');`)
   })
 
+  // Found by name or number, a student staff had renamed would be made a
+  // second time on the next run.
+  it("are found again by their form's own key, whatever staff have changed since", () => {
+    expect(code).toContain("form_key := md5('al-rahmah-demo-student-' || s.n)::uuid;")
+    expect(code).toMatch(
+      /select l\.\* into lead_row\s+from public\.admission_submissions a\s+join public\.leads l on l\.id = \(a\.outcomes -> '0' ->> 'lead_id'\)::uuid\s+where a\.submission_key = form_key;/,
+    )
+    expect(code).toMatch(/answer := public\.submit_admission_form_child\(\s+form_key,/)
+    expect(code).not.toContain("student_name_key")
+    expect(code).toContain("if answer ->> 'result' <> 'created' or (answer ->> 'replayed')::boolean then")
+  })
+
   it("2026 has 6 Enrolled and 2 Declined", () => {
     expect(of(2026, "enrolled")).toHaveLength(6)
     expect(of(2026, "declined_visited")).toHaveLength(1)
@@ -181,8 +193,14 @@ describe("the students", () => {
   // put a registration or a follow-up made today into the future.
   it("a later run moves only students still exactly as the script left them", () => {
     const untouched = "and pg_temp.demo_last_touch(lead_row.id) < pg_temp.demo_at(anchor + 1, time '00:00') then"
-    const applied = code.slice(code.indexOf("if s.plan = 'applied' then"), code.indexOf("elsif s.plan = 'interviewed' then"))
-    const interviewed = code.slice(code.indexOf("elsif s.plan = 'interviewed' then"), code.indexOf("-- The family sends") === -1 ? undefined : code.indexOf("answer := public.submit_admission_form_child("))
+    const starts = code.indexOf("if s.plan = 'applied' then")
+    const turns = code.indexOf("elsif s.plan = 'interviewed' then")
+    const ends = code.indexOf("answer := public.submit_admission_form_child(")
+    expect(starts).toBeGreaterThan(-1)
+    expect(turns).toBeGreaterThan(starts)
+    expect(ends).toBeGreaterThan(turns)
+    const applied = code.slice(starts, turns)
+    const interviewed = code.slice(turns, ends)
 
     expect(applied).toContain("if lead_row.status = 'Applied' and lead_row.closure is null and lead_row.visit_date is null")
     expect(applied).toContain("and not exists (select 1 from public.interviews i where i.lead = lead_row.id)")
@@ -205,7 +223,9 @@ describe("the helpers that write dates", () => {
   // A later time is someone's deadline, such as a confirmation number's expiry.
   it("stamp only times written between the run's start and now", () => {
     const stamp = helper("demo_stamp")
-    expect(stamp).toContain("until_now constant timestamptz := clock_timestamp();")
+    // Read after the seats are given, so what that writes is stamped as well.
+    expect(stamp.indexOf("until_now := clock_timestamp();")).toBeGreaterThan(stamp.indexOf("perform public.flush_seat_queue();"))
+    expect(stamp.indexOf("until_now := clock_timestamp();")).toBeLessThan(stamp.indexOf("set local session_replication_role = replica;"))
     expect(stamp).toContain("where %2$I >= $1 and %2$I <= $3")
     expect(stamp).toContain("using run_start, happened, until_now;")
   })
@@ -226,10 +246,19 @@ describe("the helpers that write dates", () => {
     expect(tables).toContain("a.attname in ('lead_id', 'lead')")
   })
 
-  it("never move a family contact, or its form, that another child shares", () => {
+  // Correcting a parent's name or number writes only an audit entry on the
+  // family contact, with no student named.
+  it("count a correction to the parent's details as a touch", () => {
+    const touch = helper("demo_last_touch")
+    expect(touch).toContain("join public.audit_log a on a.table_name = 'guardian_contacts' and a.row_id = l.guardian_contact_id")
+    expect(touch).toContain("return greatest(latest, found);")
+  })
+
+  it("never move a family contact, its audit entries or its form, that another child shares", () => {
     const shift = helper("demo_shift_lead")
     const shared = "select 1 from public.leads o where o.guardian_contact_id = l.guardian_contact_id and o.id <> l.id"
-    expect(shift.split(shared)).toHaveLength(3)
+    expect(shift.split(shared)).toHaveLength(4)
+    expect(shift).toContain("select 'audit_log', 'row_id', l.guardian_contact_id, ' and table_name = ''guardian_contacts'''")
     expect(shift).toContain("format(' and outcomes -> ''0'' ->> ''lead_id'' = %L', student::text)")
   })
 

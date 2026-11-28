@@ -359,7 +359,7 @@ describe("the agent dashboard's answer", () => {
           id: ownId,
           name: "Single Own",
           className: "STD 3",
-          enrollmentYear: null,
+          enrollmentYear: currentAdmissionYear(),
           status: "Applied",
           notActive: false,
           lastChange: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
@@ -519,6 +519,22 @@ describe("the agent's students by admission year", () => {
       expect(result.data.reminders.map((r) => r.name)).toEqual(["Waiting Now"])
       expect(result.data.recent.map((r) => r.name).sort()).toEqual(["Changed Now", "Waiting Now"])
     }
+  })
+
+  test("a past year's student page offers no reminder; this year's still does", async () => {
+    const agent = await agentWithLogin()
+    const before = await studentLead({ name: "Page Waiting Before", code: agent.code, year: last, createdAt: at(20) })
+    const now = await studentLead({ name: "Page Waiting Now", code: agent.code, createdAt: at(20) })
+    const client = await signedIn(agent)
+
+    expect(await getAgentStudent(client, before)).toMatchObject({
+      ok: true,
+      data: { student: { name: "Page Waiting Before", enrollmentYear: last, reminder: null } },
+    })
+    expect(await getAgentStudent(client, now)).toMatchObject({
+      ok: true,
+      data: { student: { name: "Page Waiting Now", enrollmentYear: current, reminder: { step: "Applied", days: 20 } } },
+    })
   })
 
   test("a year outside 2000 to 2100 is refused, and the year never reaches another agent's students", async () => {

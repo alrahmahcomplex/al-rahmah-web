@@ -12,7 +12,8 @@
 --   each row carries its `enrollment_year`.
 -- - Rows come in name order (then id), not by when the record was created.
 -- - Reminders and the bell's recent changes cover the current admission year
---   only (owner decision), whatever year is asked for.
+--   only (owner decision), whatever year is asked for. `agent_student`, the
+--   one-student page, follows the same rule (at the end of this file).
 -- - New fields: `year` (the year shown), `current_year`, `all_total` (every
 --   year) and `years`: each admission year with students on the code, with
 --   its count and how many enrolled, newest first.
@@ -291,3 +292,127 @@ $$;
 
 revoke execute on function public.agent_students(text, integer, integer, text, integer) from public, anon;
 grant execute on function public.agent_students(text, integer, integer, text, integer) to authenticated;
+
+-- `agent_student` (one student's page) follows the same reminder rule: only
+-- a student of the current admission year can be due a reminder, so a past
+-- year's student opened from "Miaka iliyopita" offers none. It also returns
+-- the student's `enrollment_year`. Everything else is as in 20270129120100.
+
+create or replace function public.agent_student(lead_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+    agent public.marketing_agents;
+    access_on boolean;
+    state text;
+    today date := public.tanzania_today();
+    current_year integer;
+    student jsonb;
+begin
+    select a.* into agent
+    from public.current_principal() p
+    join public.marketing_agents a on a.id = p.agent_id
+    where p.kind = 'agent';
+    if agent.id is null then
+        return null;
+    end if;
+
+    select acc.enabled into access_on from public.agent_access() acc;
+    state := case
+        when not access_on then 'access_off'
+        when agent.retired_at is not null then 'retired'
+        when agent.switched_off_at is not null then 'switched_off'
+        when agent.status <> 'Approved' then 'not_approved'
+        else 'active'
+    end;
+    if state <> 'active' then
+        return jsonb_build_object('state', state);
+    end if;
+
+    if lead_id is null then
+        return jsonb_build_object('state', 'active', 'student', null);
+    end if;
+
+    -- The school's current admission year, as in agent_students.
+    current_year := date_part('year', today)::integer + case when date_part('month', today) >= 6 then 1 else 0 end;
+
+    with matched as (
+        select l.*
+        from public.agent_for_code(agent.code) ac
+        join public.leads l on l.referral_code = ac.code
+        where ac.id = agent.id
+          and l.id = lead_id
+        limit 1
+    ),
+    enriched as (
+        select
+            m.*,
+            latest.id as latest_interview_id,
+            latest.fee_status as latest_fee_status,
+            latest.result as latest_result,
+            latest.score as latest_score,
+            latest.interview_date as latest_interview_date,
+            case
+                when m.closure is not null then null
+                when m.enrollment_year <> current_year then null
+                when m.status::text = 'Applied' then today - (m.created_at at time zone 'Africa/Dar_es_Salaam')::date
+                when m.status::text = 'Visited' then today - m.visit_date
+                when m.status::text = 'Interviewed'
+                     and latest.fee_status = 'Paid'
+                     and latest.result = 'Passed'
+                     and latest.interview_date is not null
+                    then today - latest.interview_date
+                else null
+            end as wait_days
+        from matched m
+        left join lateral (
+            select i.id, i.fee_status, i.result, i.score, i.interview_date
+            from public.interviews i
+            where i.lead = m.id
+            order by i.registered_at desc, i.id desc
+            limit 1
+        ) latest on true
+    )
+    select jsonb_build_object(
+        'id', e.id,
+        'student_name', e.student_name,
+        'class_name', e.class_name,
+        'enrollment_year', e.enrollment_year,
+        'status', e.status,
+        'not_active', e.closure is not null,
+        'last_change', (
+            greatest(
+                e.created_at,
+                (
+                    select max(al.created_at)
+                    from public.audit_log al
+                    where al.lead_id = e.id and al.table_name in ('leads', 'interviews')
+                )
+            ) at time zone 'Africa/Dar_es_Salaam'
+        )::date,
+        'declined_reason', case when e.status = 'Declined' then e.declined_reason end,
+        'interview_registered', e.latest_interview_id is not null,
+        'interview_result', case when e.latest_fee_status = 'Paid' then e.latest_result end,
+        'interview_score', case when e.latest_fee_status = 'Paid' then e.latest_score end,
+        'reminder_step', case
+            when e.wait_days >= case e.status::text when 'Interviewed' then 7 else 14 end
+                then e.status::text
+        end,
+        'reminder_days', case
+            when e.wait_days >= case e.status::text when 'Interviewed' then 7 else 14 end
+                then e.wait_days
+        end
+    )
+    into student
+    from enriched e;
+
+    return jsonb_build_object('state', 'active', 'student', student);
+end;
+$$;
+
+revoke execute on function public.agent_student(uuid) from public, anon;
+grant execute on function public.agent_student(uuid) to authenticated;

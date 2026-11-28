@@ -16,8 +16,8 @@ export type AgentStudent = {
   id: string
   name: string
   className: string
-  // The admission year the student enrols in. Null from the single-student
-  // read and from a database older than this app, which leave it out.
+  // The admission year the student enrols in. Null only from a database
+  // older than this app, which leaves it out.
   enrollmentYear: number | null
   status: AgentStudentStatus
   // A closure mark is set (never which one or why).

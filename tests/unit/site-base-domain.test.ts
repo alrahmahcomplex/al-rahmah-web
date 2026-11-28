@@ -57,6 +57,13 @@ describe("the setting's value", () => {
     expect(baseDomainFrom(value)).toBe(domain)
   })
 
+  it("takes a base as long as still leaves room for portal. in front of it", () => {
+    const longest = `${"a".repeat(61)}.${"b".repeat(61)}.${"c".repeat(61)}.${"d".repeat(56)}.com`
+
+    expect(longest).toHaveLength(246)
+    expect(baseDomainFrom(longest)).toBe(longest)
+  })
+
   // A typo would put the wrong address in every redirect and emailed link, so
   // the build stops instead of guessing.
   it.each([
@@ -80,6 +87,8 @@ describe("the setting's value", () => {
     "127.0.0.1",
     `${"a".repeat(64)}.example.com`,
     `${"a.".repeat(126)}com`,
+    // 247 characters: with portal. in front it would pass the 253 a host name may hold.
+    `${"a".repeat(61)}.${"b".repeat(61)}.${"c".repeat(61)}.${"d".repeat(57)}.com`,
   ])("refuses %j", (value) => {
     expect(() => baseDomainFrom(value)).toThrow(/NEXT_PUBLIC_SITE_BASE_DOMAIN must be a domain name/)
   })
@@ -236,7 +245,7 @@ describe("a deployment on demo.alrahmahcomplex.or.tz", () => {
   it("keeps every page out of search results, on its own hosts and its vercel.app address", async () => {
     const { open } = await deployment(DEMO)
 
-    for (const url of [`https://${DEMO}/`, `https://${DEMO}/apply`, `https://portal.${DEMO}/auth`, `https://agents.${DEMO}/discount-code`, "https://al-rahmah-demo.vercel.app/"]) {
+    for (const url of [`https://${DEMO}/`, `https://${DEMO}/apply`, `https://portal.${DEMO}/auth`, `https://agents.${DEMO}/discount-code`, `https://design.${DEMO}/`, "https://al-rahmah-demo.vercel.app/"]) {
       expect((await open(url)).headers.get("x-robots-tag"), url).toBe("noindex, nofollow")
     }
   })
@@ -253,14 +262,15 @@ describe("a deployment on demo.alrahmahcomplex.or.tz", () => {
     expect(referralLink(`https://agents.${DEMO}`, "AJM-407")).toBe("https://demo.alrahmahcomplex.or.tz/apply?ref=AJM-407")
   })
 
-  // One SMS is one 160-character segment (lib/services/sms.ts); a longer one
-  // is refused before it is sent, and the demo address is five characters longer.
+  // One SMS is one 160-character GSM-7 message (fitsOneSms); a longer one is
+  // refused before it is sent, and the demo address is five characters longer.
   it("still fits the approval SMS in one message", async () => {
     await deployment(DEMO)
     const { approvalSms } = await import("@/lib/services/agent-approval-sms")
+    const { fitsOneSms } = await import("@/lib/services/sms")
 
     expect(approvalSms()).toContain("https://agents.demo.alrahmahcomplex.or.tz/auth")
-    expect(approvalSms().length).toBeLessThanOrEqual(160)
+    expect(fitsOneSms(approvalSms())).toBe(true)
   })
 })
 

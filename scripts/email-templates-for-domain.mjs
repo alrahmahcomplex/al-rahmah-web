@@ -25,7 +25,8 @@ const prefixLength = (domain) => `https://agents.${domain}/`.length
 
 /** One template's text with the school's hosts swapped for `domain`'s. */
 export function templateForDomain(html, domain) {
-  if (!DOMAIN.test(domain)) throw new Error(`"${domain}" is not a domain name such as demo.${SCHOOL_DOMAIN}`)
+  // 246: the longest base that leaves room for "portal." in a 253-character host name.
+  if (domain.length > 246 || !DOMAIN.test(domain)) throw new Error(`"${domain}" is not a domain name such as demo.${SCHOOL_DOMAIN}`)
 
   const from = prefixLength(SCHOOL_DOMAIN)
   const to = prefixLength(domain)
@@ -42,7 +43,9 @@ export function templateForDomain(html, domain) {
 
   // Anything else that names the school's domain would still point at the
   // school's site from the copy's emails.
-  if (domain !== SCHOOL_DOMAIN && out.replaceAll(domain, "").includes(SCHOOL_DOMAIN)) {
+  // The new domain may hold the school's (demo.<school's>); those are its own.
+  const elsewhere = domain.includes(SCHOOL_DOMAIN) ? out.replaceAll(domain, "") : out
+  if (domain !== SCHOOL_DOMAIN && elsewhere.includes(SCHOOL_DOMAIN)) {
     throw new Error("The template names the school's domain somewhere this script doesn't know; update it.")
   }
   return out
@@ -55,11 +58,15 @@ function main() {
     process.exit(1)
   }
   const root = join(dirname(fileURLToPath(import.meta.url)), "..")
-  mkdirSync(folder, { recursive: true })
-  for (const name of TEMPLATES) {
+  // Both converted before either is written, so a template that fails
+  // leaves no folder holding one new file and one old.
+  const converted = TEMPLATES.map((name) => {
     const html = readFileSync(join(root, "supabase", "templates", `${name}.html`), "utf8")
-    const path = resolve(folder, `${name}.html`)
-    writeFileSync(path, templateForDomain(html, domain.trim().toLowerCase()))
+    return { path: resolve(folder, `${name}.html`), html: templateForDomain(html, domain.trim().toLowerCase()) }
+  })
+  mkdirSync(folder, { recursive: true })
+  for (const { path, html } of converted) {
+    writeFileSync(path, html)
     console.log(path)
   }
 }

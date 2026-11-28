@@ -31,7 +31,9 @@ export function baseDomainFrom(value: string | undefined): string {
   const domain = value?.trim().toLowerCase() ?? ""
   if (!domain) return DEFAULT_BASE_DOMAIN
   const label = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
-  if (domain.length > 253 || !new RegExp(`^(?:${label}\\.)+[a-z]{2,63}$`).test(domain)) {
+  // A host name holds at most 253 characters, and the longest built from the
+  // base puts "portal." (as long as "agents." and "design.") in front of it.
+  if (domain.length > 253 - "portal.".length || !new RegExp(`^(?:${label}\\.)+[a-z]{2,63}$`).test(domain)) {
     throw new Error(
       `NEXT_PUBLIC_SITE_BASE_DOMAIN must be a domain name such as demo.alrahmahcomplex.or.tz, with no https://, path or port. It is "${value}".`,
     )

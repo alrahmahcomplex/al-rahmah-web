@@ -121,7 +121,7 @@ test.describe("the Interviews screen", () => {
 
     // Result takes several: both leads show, and the menu's reset clears it while the menu stays open.
     await page.getByRole("button", { name: "Filter", exact: true }).click()
-    const results = page.getByRole("group", { name: "Result" })
+    const results = page.getByRole("group", { name: "Result", exact: true })
     await results.getByRole("button", { name: "No result yet" }).click()
     await results.getByRole("button", { name: "Passed" }).click()
     await expect(page.getByText("Filtered by No result yet, Passed")).toBeVisible()

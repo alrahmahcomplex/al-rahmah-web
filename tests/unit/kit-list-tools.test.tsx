@@ -162,6 +162,18 @@ describe("the table's headings", () => {
     expect(heads[1]).toHaveAttribute("aria-sort", "ascending")
     expect(screen.getByRole("button", { name: "Sort by Score, highest first" })).toBeInTheDocument()
   })
+
+  it("scroll sideways with the rows, whichever of the two moves", () => {
+    const { container } = render(<Table label="List" rowKey={(r) => r.id} rows={[{ id: "a" }]} columns={columns} sticky />)
+    const head = container.querySelector<HTMLElement>(".kit-tw-head")!
+    const body = container.querySelector<HTMLElement>(".kit-tbl-stick > .kit-tw:not(.kit-tw-head)")!
+    head.scrollLeft = 120
+    fireEvent.scroll(head)
+    expect(body.scrollLeft).toBe(120)
+    body.scrollLeft = 40
+    fireEvent.scroll(body)
+    expect(head.scrollLeft).toBe(40)
+  })
 })
 
 describe("the sortable column heading", () => {

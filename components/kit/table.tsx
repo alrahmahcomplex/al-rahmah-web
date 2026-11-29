@@ -191,7 +191,8 @@ export function Table<Row>({ label, columns, rows, rowKey, onOpen, rowLabel, tot
   return (
     <div className="kit-tbl-stick">
       <div ref={head} className="kit-tbl-head" data-stuck={stuck ? "" : undefined}>
-        <div ref={headScroll} className="kit-tw kit-tw-head">
+        {/* Tabbing to a heading off to the side scrolls the bar; the rows follow it, as it follows them. */}
+        <div ref={headScroll} className="kit-tw kit-tw-head" onScroll={(event) => body.current && (body.current.scrollLeft = event.currentTarget.scrollLeft)}>
           <table className="kit-tbl" role="presentation" data-fixed={fixed ? "" : undefined} style={tableStyle}>
             {colgroup}
             <thead>{headings}</thead>

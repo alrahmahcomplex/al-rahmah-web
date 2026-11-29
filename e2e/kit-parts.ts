@@ -11,7 +11,8 @@ import { showDayFirst } from "../components/kit/dates"
  * design site draws as a listbox too.
  */
 export function choiceList(page: Page): Locator {
-  return page.locator('[role="listbox"]:not(.kit-sr-body)')
+  // getByRole leaves out hidden lists, as before; the CSS only narrows it.
+  return page.getByRole("listbox").and(page.locator(":not(.kit-sr-body)"))
 }
 
 /** Picks `option` in a kit Select: opens the list, clicks the option by its exact name, and waits for the list to close. */

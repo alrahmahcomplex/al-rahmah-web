@@ -3,6 +3,17 @@
    draws the stage around it. */
 
 .kp-part + .kp-part { margin-top: 24px; }
+/* A page of the design docs (29 Nov 2026): the blocks under its header, 24px apart. */
+.kit-ph ~ .kp-part, .kit-ph ~ .kit-bento-w { margin-top: 24px; }
+.kit-ph + .kp-part, .kit-ph + .kit-bento-w { margin-top: 0; }
+/* A rule's text on its own page: reading text, bullets, and code as .kp-spec draws it. */
+.kp-prose { display: flex; flex-direction: column; gap: 12px; max-width: 78ch; font-size: 15px; line-height: 1.55; color: var(--gf-ink); }
+.kp-prose p, .kp-prose ul { margin: 0; }
+.kp-prose ul { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }
+.kp-prose b { font-weight: 600; color: var(--gf-indigo-night); }
+.kp-prose code { font: 600 12.5px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-indigo); background: var(--gf-whisper); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
+.kp-prose a { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.kp-prose a:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
 /* The cards in the catalogue's groups (design site, prototype v6), each group
    under its name in the Section title style; the sidebar jumps to a card. */
 .kp-group { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 16px; }

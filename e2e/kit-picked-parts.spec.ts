@@ -8,8 +8,8 @@ import { expect, test } from "./staff-test"
 // real keyboard: the name boxes, the code box, the tabs and the pages.
 
 async function openKit(page: Page, card: string) {
-  await openDesign(page)
-  await expect(page.getByRole("heading", { level: 1, name: "Design system" })).toBeVisible()
+  await openDesign(page, "/design/all")
+  await expect(page.getByRole("heading", { level: 1, name: "Every part" })).toBeVisible()
   await expect(page.locator('[data-shell="new"][data-live]')).toBeVisible()
   const region = page.getByRole("region", { name: card })
   await region.scrollIntoViewIfNeeded()

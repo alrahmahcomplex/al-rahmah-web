@@ -11,9 +11,11 @@ export type ShellItem = { href: string; label: string; group: string; iconName: 
 
 // A page's sections, listed under its row in the sidebar (design site,
 // prototype v6): groups that open one at a time, each section a link to the
-// card or block with that id on the page.
-export type ShellSectionGroup = { name: string; sections: { id: string; label: string; badge?: string }[] }
-export type ShellSections = { href: string; groups: ShellSectionGroup[] }
+// card or block with that id on the page. A section with an href is a
+// page of its own (the design docs): the link opens that page.
+export type ShellSectionGroup = { name: string; sections: { id: string; label: string; badge?: string; href?: string }[] }
+// `current` is the id of the section whose page is on screen, when sections are pages.
+export type ShellSections = { href: string; groups: ShellSectionGroup[]; current?: string }
 
 export type ShellPerson = { name: string; roleName: string }
 

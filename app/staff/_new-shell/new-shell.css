@@ -117,7 +117,7 @@ html:has(.ns) body { background: var(--gf-paper); }
 }
 .ns-sub-link > span { overflow: hidden; text-overflow: ellipsis; }
 .ns-sub-link:hover { background: var(--gf-chrome); color: var(--gf-indigo); }
-.ns-sub-link[aria-current="location"] { background: var(--gf-whisper); color: var(--gf-indigo); font-weight: 600; }
+.ns-sub-link[aria-current] { background: var(--gf-whisper); color: var(--gf-indigo); font-weight: 600; }
 .ns-sub-link em {
   flex: none; padding: 1px 6px; border-radius: 999px; background: var(--gf-orange-tint); color: var(--gf-orange-deep);
   font: 600 9.5px var(--font-sans), system-ui, sans-serif; font-style: normal;

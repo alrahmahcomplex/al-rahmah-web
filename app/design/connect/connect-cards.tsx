@@ -46,12 +46,15 @@ function setups(mcp: string, secret: string) {
   }
 }
 
+// What an AI opens, a small page at a time: the MCP server's one tool, kit,
+// takes these as its path; the link takes them as &path= (lib/design-site/docs.ts).
 const TOOLS = [
-  { name: "list_parts", what: "every part in the kit", detail: "Name, group, one line on what it is for, and where its code lives.", icon: "filter" },
-  { name: "get_part", what: "one part in full", detail: "Its code, and the rules from DESIGN.md that apply to it.", icon: "search" },
-  { name: "get_tokens", what: "colours, type, corners, shadows", detail: "The values in app/tokens.css, as the app reads them.", icon: "tag" },
-  { name: "get_rules", what: "the design rules", detail: "DESIGN.md, whole or one section or named rule: the Kit First Rule, the One Invitation Rule, Do’s and Don’ts.", icon: "audit" },
-  { name: "get_icons", what: "icons", detail: "Every icon by name with its SVG. For the illustrations, ask get_part for illustrations.", icon: "pen" },
+  { name: "(no path)", what: "the start page", detail: "The rules for every screen, and the four lists below. An AI opens this first.", icon: "house" },
+  { name: "parts", what: "every part’s name", detail: "By group. Then parts/buttons for one part: its import, its example, its code only, its rules.", icon: "filter" },
+  { name: "rules", what: "the design rules", detail: "DESIGN.md by section. Then rules/components/buttons for one section.", icon: "audit" },
+  { name: "tokens", what: "colours, shadows, times", detail: "The token names. Then tokens/values for their values.", icon: "tag" },
+  { name: "icons", what: "icon names", detail: "Then icons/search for one icon’s SVG.", icon: "pen" },
+  { name: "find", what: "search", detail: "One or two words, such as date. The matching parts, rules, icons and tokens.", icon: "search" },
 ] as const
 
 // A code block shows the real setup and selects it when the clipboard is refused; a code chip cannot.

@@ -6,13 +6,14 @@ import { choiceList } from "./kit-parts"
 import { expect, test } from "./staff-test"
 
 // The kit page (#319): the prototype's Design system page rebuilt with
-// components/kit, then the kit's other pieces. Since the design site it is
-// the Design system page there (/design locally), behind the site's password,
-// in the catalogue's groups, drawn in the shell (#322).
+// components/kit, then the kit's other pieces. Since the design docs each
+// part has its own page on the design site; every part is still on one page
+// at /design/all, behind the site's password, in the catalogue's groups,
+// drawn in the shell (#322). These tests run there.
 
 async function openKit(page: Page) {
-  await openDesign(page)
-  await expect(page.getByRole("heading", { level: 1, name: "Design system" })).toBeVisible()
+  await openDesign(page, "/design/all")
+  await expect(page.getByRole("heading", { level: 1, name: "Every part" })).toBeVisible()
   await expect(page.locator('[data-shell="new"][data-live]')).toBeVisible()
 }
 
@@ -26,7 +27,7 @@ test("the old address opens the design site, which asks for its password first",
 
 test("shows both parts on the stage of the new shell, and is not indexed", async ({ page }) => {
   await openKit(page)
-  await expect(page).toHaveTitle("Design system · Al-Rahmah Complex")
+  await expect(page).toHaveTitle("Every part · Al-Rahmah Complex")
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/)
   await expect(page.locator('[data-shell="new"]').getByRole("navigation", { name: "Design system" })).toBeVisible()
 
@@ -80,7 +81,7 @@ test("the controls answer: selectors, filter pills, rows, chip buttons and the p
 
   // #348: a link drawn as a button, a disabled button and the bad note are shown too.
   const states = more.getByRole("region", { name: "Button states" })
-  await expect(states.getByRole("link", { name: "Open Applicants" })).toHaveAttribute("href", "/design")
+  await expect(states.getByRole("link", { name: "Open Applicants" })).toHaveAttribute("href", "/design/all")
   await expect(states.getByRole("button", { name: "Continue" })).toBeDisabled()
   await expect(more.getByRole("region", { name: "Note" }).getByText("The payment form could not open. Check your connection and try again.")).toBeVisible()
 })
@@ -92,12 +93,12 @@ test("the link filter pills: each is a link to ?filter=, the current one is mark
   await expect(pill("All")).toHaveAttribute("aria-current", "page")
 
   await pill("Visited").click()
-  await expect(page).toHaveURL(/\/design\?filter=Visited$/)
+  await expect(page).toHaveURL(/\/design\/all\?filter=Visited$/)
   await expect(pill("Visited")).toHaveAttribute("aria-current", "page")
   await expect(pill("All")).not.toHaveAttribute("aria-current")
 
   await page.goBack()
-  await expect(page).toHaveURL(/\/design$/)
+  await expect(page).toHaveURL(/\/design\/all$/)
   await expect(pill("All")).toHaveAttribute("aria-current", "page")
 })
 

@@ -1,7 +1,8 @@
-import { KitPage } from "./_kit/kit-page"
+import { StartPage } from "./_docs/docs-pages"
 
-// The Design system page: the kit page that was /staff/kit, card for card,
-// in the catalogue's groups (lib/design-site/catalog.ts). Static.
-export default function DesignSystemPage() {
-  return <KitPage />
+// The design site's first page (the design docs, 29 Nov 2026): the rules for
+// every screen, then every part by group, each a link to its own page. The
+// same start page the docs give an AI (lib/design-site/docs.ts). Static.
+export default function DesignStartPage() {
+  return <StartPage />
 }

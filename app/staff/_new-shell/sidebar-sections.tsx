@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type MouseEvent } from "react"
 
@@ -20,7 +21,7 @@ import type { ShellSectionGroup } from "../shell-types"
 // A section asked for from another page, scrolled to once its page is drawn.
 let pendingSection = ""
 
-export function SidebarSections({ id, pageHref, groups, onChoose }: { id: string; pageHref: string; groups: ShellSectionGroup[]; onChoose?: () => void }) {
+function ScrollSections({ id, pageHref, groups, onChoose }: { id: string; pageHref: string; groups: ShellSectionGroup[]; onChoose?: () => void }) {
   const pathname = usePathname()
   const router = useRouter()
   const [open, setOpen] = useState(groups[0]?.name ?? "")
@@ -146,4 +147,69 @@ export function SidebarSections({ id, pageHref, groups, onChoose }: { id: string
       })}
     </div>
   )
+}
+
+/**
+ * The sections as pages of their own (the design docs, 29 Nov 2026): each
+ * link opens its page. The page on screen (`current`) is marked, and its
+ * group opens. The same list, groups and rows as the scrolling sections.
+ */
+function PageSections({ id, groups, current, onChoose }: { id: string; groups: ShellSectionGroup[]; current: string; onChoose?: () => void }) {
+  const here = groups.find((group) => group.sections.some((section) => section.id === current))?.name ?? groups[0]?.name ?? ""
+  // A group the person opened or folded by hand stays so until they open another page.
+  const [chosen, setChosen] = useState<{ at: string; name: string } | null>(null)
+  const open = chosen && chosen.at === current ? chosen.name : here
+  const listRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!current) return
+    // Keep the marked row in sight when the list is taller than the sidebar.
+    listRef.current?.querySelector<HTMLElement>(`[data-section="${CSS.escape(current)}"]`)?.scrollIntoView({ block: "nearest" })
+  }, [current])
+
+  return (
+    <div ref={listRef} id={id} className="ns-sub">
+      {groups.map((group) => {
+        const isOpen = open === group.name
+        const listId = `${id}-${group.name.toLowerCase().replaceAll(" ", "-")}`
+        return (
+          <div key={group.name} className="ns-sub-g">
+            <button type="button" className="ns-sub-h" aria-expanded={isOpen} aria-controls={listId} onClick={() => setChosen({ at: current, name: isOpen ? "" : group.name })}>
+              <Icon name="down" size={16} />
+              {group.name}
+            </button>
+            <ul id={listId} className="ns-sub-list" hidden={!isOpen}>
+              {group.sections.map((section) => (
+                <li key={section.id}>
+                  <Link href={section.href ?? "#"} className="ns-sub-link" data-section={section.id} aria-current={current === section.id ? "page" : undefined} onClick={onChoose}>
+                    <span>{section.label}</span>
+                    {section.badge && <em>{section.badge}</em>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** A page's sections under its row: pages of their own when they carry an `href`, else blocks of one page. */
+export function SidebarSections({
+  id,
+  pageHref,
+  groups,
+  current,
+  onChoose,
+}: {
+  id: string
+  pageHref: string
+  groups: ShellSectionGroup[]
+  /** The section whose page is on screen, when the sections are pages. */
+  current?: string
+  onChoose?: () => void
+}) {
+  const pages = groups.some((group) => group.sections.some((section) => section.href))
+  return pages ? <PageSections id={id} groups={groups} current={current ?? ""} onChoose={onChoose} /> : <ScrollSections id={id} pageHref={pageHref} groups={groups} onChoose={onChoose} />
 }

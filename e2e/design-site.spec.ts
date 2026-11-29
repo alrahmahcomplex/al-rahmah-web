@@ -47,47 +47,25 @@ test.describe("the lock screen", () => {
   })
 })
 
-test.describe("the Design system page", () => {
+test.describe("the design docs", () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
-  test("lists its sections under its row; pressing one scrolls to it and marks it", async ({ page }) => {
+  test("the start page gives the rules, then every part as a link to its own page", async ({ page }) => {
     await openDesign(page)
-    await expect(page.locator('[data-shell="new"][data-live]')).toBeVisible()
-    const sidebar = page.getByRole("complementary", { name: "Sidebar" })
-    await expect(sidebar.getByRole("link", { name: "Design system" })).toHaveAttribute("aria-current", "page")
-    await expect(sidebar.getByRole("link", { name: "Colour" })).toHaveAttribute("aria-current", "location")
+    await expect(page.getByRole("heading", { level: 1, name: "Design system" })).toBeVisible()
+    const rules = page.getByRole("region", { name: "Rules" })
+    await expect(rules.getByRole("link", { name: /Use only kit parts/ })).toBeVisible()
+    // No part is drawn here: the page is a list.
+    await expect(page.getByRole("region", { name: "Password field" })).toHaveCount(0)
 
-    await sidebar.getByRole("button", { name: "Inputs" }).click()
-    await expect(sidebar.getByRole("button", { name: "Inputs" })).toHaveAttribute("aria-expanded", "true")
-    await expect(sidebar.getByRole("button", { name: "Foundations" })).toHaveAttribute("aria-expanded", "false")
-    await sidebar.getByRole("link", { name: /Password field/ }).click()
-    await expect(page.getByRole("region", { name: "Password field" })).toBeInViewport()
-    await expect(sidebar.getByRole("link", { name: /Password field/ })).toHaveAttribute("aria-current", "location")
-
-    // Scrolling the stage moves the mark and opens the group it is in.
-    await page.getByRole("region", { name: "Timeline" }).scrollIntoViewIfNeeded()
-    await page.locator(".ns-scroll").evaluate((el) => el.scrollBy(0, 1))
-    await expect(sidebar.getByRole("button", { name: "Layout and lists" })).toHaveAttribute("aria-expanded", "true")
-
-    // The chevron folds the list away.
-    await sidebar.getByRole("button", { name: "Design system sections" }).click()
-    await expect(sidebar.getByRole("link", { name: "Colour" })).toHaveCount(0)
+    await page.getByRole("region", { name: "Inputs" }).getByRole("link", { name: "Password field" }).click()
+    await expect(page).toHaveURL(/\/design\/parts\/password-field$/)
+    await expect(page.getByRole("heading", { level: 1, name: "Password field" })).toBeVisible()
   })
 
-  test("the search shows only the parts it matches, and says so when none does", async ({ page }) => {
-    await openDesign(page)
-    const search = page.getByRole("searchbox", { name: "Search the design system" })
-    await search.fill("password")
-    await expect(page.getByRole("region", { name: "Password field" })).toBeVisible()
-    await expect(page.getByRole("region", { name: "Colour" })).toHaveCount(0)
-    await search.fill("nothing-is-called-this")
-    await expect(page.getByText("No part matches")).toBeVisible()
-    await search.fill("")
-    await expect(page.getByRole("region", { name: "Colour" })).toBeVisible()
-  })
-
-  test("the password field's eye shows and hides what is typed", async ({ page }) => {
-    await openDesign(page)
+  test("a part's page shows that part alone, how to import it, and its rules", async ({ page }) => {
+    await openDesign(page, "/design/parts/password-field")
+    await expect(page).toHaveTitle("Password field · Al-Rahmah Complex")
     const card = page.getByRole("region", { name: "Password field" })
     const field = card.getByRole("textbox", { name: "Example password, filled" })
     await expect(field).toHaveAttribute("type", "password")
@@ -95,6 +73,77 @@ test.describe("the Design system page", () => {
     await expect(field).toHaveAttribute("type", "text")
     await card.getByRole("button", { name: "Hide password" }).click()
     await expect(field).toHaveAttribute("type", "password")
+    // No other part is on the page.
+    await expect(page.getByRole("region", { name: "Colour" })).toHaveCount(0)
+
+    await expect(page.getByRole("region", { name: "Use it" })).toContainText('import { PasswordField } from "@/components/kit"')
+    await expect(page.getByRole("region", { name: "Use it" })).toContainText("parts/password-field")
+    await page.getByRole("region", { name: "Rules" }).getByRole("link", { name: "Inputs" }).click()
+    await expect(page).toHaveURL(/\/design\/rules\/components\/inputs$/)
+    await expect(page.getByRole("heading", { level: 1, name: "Inputs" })).toBeVisible()
+  })
+
+  test("the sidebar lists the parts as pages, marks the one on screen and opens its group", async ({ page }) => {
+    await openDesign(page, "/design/parts/timeline")
+    const sidebar = page.getByRole("complementary", { name: "Sidebar" })
+    await expect(sidebar.getByRole("link", { name: "Design system" })).toHaveAttribute("aria-current", "page")
+    await expect(sidebar.getByRole("button", { name: "Layout and lists" })).toHaveAttribute("aria-expanded", "true")
+    await expect(sidebar.getByRole("link", { name: "Timeline" })).toHaveAttribute("aria-current", "page")
+
+    await sidebar.getByRole("button", { name: "Inputs" }).click()
+    await expect(sidebar.getByRole("button", { name: "Inputs" })).toHaveAttribute("aria-expanded", "true")
+    await expect(sidebar.getByRole("button", { name: "Layout and lists" })).toHaveAttribute("aria-expanded", "false")
+    await sidebar.getByRole("link", { name: /Password field/ }).click()
+    await expect(page).toHaveURL(/\/design\/parts\/password-field$/)
+    await expect(sidebar.getByRole("link", { name: /Password field/ })).toHaveAttribute("aria-current", "page")
+    await expect(sidebar.locator(".ns-sub-link[aria-current]")).toHaveCount(1)
+
+    // The chevron folds the list away.
+    await sidebar.getByRole("button", { name: "Design system sections" }).click()
+    await expect(sidebar.getByRole("link", { name: /Password field/ })).toHaveCount(0)
+  })
+
+  test("the rules open by section, from the list down to one sub-section", async ({ page }) => {
+    await openDesign(page, "/design/rules")
+    await expect(page.getByRole("heading", { level: 1, name: "Rules" })).toBeVisible()
+    const sidebar = page.getByRole("complementary", { name: "Sidebar" })
+    await expect(sidebar.getByRole("link", { name: "Rules" })).toHaveAttribute("aria-current", "page")
+    await page.getByRole("region", { name: "Sections" }).getByRole("link", { name: "Components" }).click()
+    await expect(page).toHaveURL(/\/design\/rules\/components$/)
+    await expect(page.getByText("The Kit First Rule.")).toBeVisible()
+    await page.getByRole("region", { name: "In this section" }).getByRole("link", { name: "Buttons" }).click()
+    await expect(page).toHaveURL(/\/design\/rules\/components\/buttons$/)
+    await expect(page.getByRole("heading", { level: 1, name: "Buttons" })).toBeVisible()
+    // The page before it is a link in the title's line.
+    await page.getByRole("link", { name: "Components", exact: true }).click()
+    await expect(page).toHaveURL(/\/design\/rules\/components$/)
+  })
+
+  test("the search narrows the parts on the start page, and opens it from another page", async ({ page }) => {
+    await openDesign(page)
+    const search = page.getByRole("searchbox", { name: "Search the design system" })
+    await search.fill("password")
+    await expect(page.getByRole("link", { name: /Password field/ }).last()).toBeVisible()
+    await expect(page.getByRole("region", { name: "Foundations" })).toHaveCount(0)
+    await expect(page.getByRole("region", { name: "Rules" })).toHaveCount(0)
+    await search.fill("nothing-is-called-this")
+    await expect(page.getByText("No part matches")).toBeVisible()
+    await search.fill("")
+    await expect(page.getByRole("region", { name: "Foundations" })).toBeVisible()
+
+    await openDesign(page, "/design/parts/timeline")
+    await page.getByRole("searchbox", { name: "Search the design system" }).fill("toast")
+    await expect(page).toHaveURL(/\/design$/)
+    await expect(page.getByRole("region", { name: "Feedback" }).getByRole("link", { name: /Toast/ })).toBeVisible()
+  })
+
+  test("a page of the docs is locked like every design page", async ({ page }) => {
+    await page.goto("/design/parts/buttons")
+    await expect(page.getByRole("textbox", { name: "Password" })).toBeVisible()
+    await expect(page.getByRole("region", { name: "Buttons" })).toHaveCount(0)
+    await page.goto("/design/rules/components/buttons")
+    await expect(page.getByRole("textbox", { name: "Password" })).toBeVisible()
+    await expect(page.getByText("ShuleFasta")).toHaveCount(0)
   })
 })
 
@@ -118,25 +167,25 @@ test.describe("Connect an AI", () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(`Authorization = "Bearer ${DESIGN_PASSWORD}"`)
   })
 
-  test("a part pressed in the sidebar here opens the Design system page at that part", async ({ page }) => {
+  test("a part pressed in the sidebar here opens that part's page", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await openDesign(page, "/design/connect")
     await expect(page.locator('[data-shell="new"][data-live]')).toBeVisible()
     const sidebar = page.getByRole("complementary", { name: "Sidebar" })
     // No part is on this page, so none is marked.
-    await expect(sidebar.locator('[aria-current="location"]')).toHaveCount(0)
+    await expect(sidebar.locator('.ns-sub-link[aria-current]')).toHaveCount(0)
     await sidebar.getByRole("button", { name: "Inputs" }).click()
     await sidebar.getByRole("link", { name: /Password field/ }).click()
-    await expect(page).toHaveURL(/\/design$/)
-    await expect(page.getByRole("region", { name: "Password field" })).toBeInViewport()
-    await expect(sidebar.getByRole("link", { name: /Password field/ })).toHaveAttribute("aria-current", "location")
+    await expect(page).toHaveURL(/\/design\/parts\/password-field$/)
+    await expect(page.getByRole("region", { name: "Password field" })).toBeVisible()
+    await expect(sidebar.getByRole("link", { name: /Password field/ })).toHaveAttribute("aria-current", "page")
   })
 })
 
 test.describe("llms.txt and the MCP server", () => {
   const address = () => ({ "x-real-ip": `10.${randomUUID()}` })
 
-  test("llms.txt needs the password in the link, then gives the design system, or one part", async ({ request }) => {
+  test("llms.txt needs the password in the link, then gives the start page, one page by its path, or a search", async ({ request }) => {
     const refused = await request.get("/design-api/llms", { headers: address() })
     expect(refused.status()).toBe(401)
 
@@ -144,11 +193,22 @@ test.describe("llms.txt and the MCP server", () => {
     expect(page.status()).toBe(200)
     expect(page.headers()["content-type"]).toContain("text/plain")
     const text = await page.text()
-    expect(text).toContain("# Al-Rahmah Complex design system")
-    expect(text).toContain("The Kit First Rule")
+    expect(text).toContain("# Al-Rahmah Complex design kit")
+    expect(text).toContain("- parts: ")
+    // The start page says how a link opens the paths it names.
+    expect(text).toContain("/design-api/llms?key=<the same password>&path=<path>")
+    // Small: the start page, not the whole design system.
+    expect(text.length).toBeLessThan(2000)
 
-    const part = await request.get(`/design-api/llms?key=${encodeURIComponent(DESIGN_PASSWORD)}&part=code-block`, { headers: address() })
-    expect(await part.text()).toContain("export function CodeBlock")
+    const key = encodeURIComponent(DESIGN_PASSWORD)
+    const part = await request.get(`/design-api/llms?key=${key}&path=parts/code-block`, { headers: address() })
+    expect(await part.text()).toContain('import { CodeBlock } from "@/components/kit"')
+    const code = await request.get(`/design-api/llms?key=${key}&path=parts/code-block/code`, { headers: address() })
+    expect(await code.text()).toContain("export function CodeBlock")
+    const found = await request.get(`/design-api/llms?key=${key}&find=kit+first`, { headers: address() })
+    expect(await found.text()).toContain("- rules/components: The Kit First Rule.")
+    const missing = await request.get(`/design-api/llms?key=${key}&path=parts/rocket`, { headers: address() })
+    expect(missing.status()).toBe(404)
   })
 
   test("the MCP server needs the password in a header, then answers JSON-RPC", async ({ request }) => {
@@ -161,9 +221,14 @@ test.describe("llms.txt and the MCP server", () => {
     expect(await init.json()).toMatchObject({ result: { serverInfo: { name: "alrahmah-design" } } })
     expect((await rpc({ jsonrpc: "2.0", method: "notifications/initialized" })).status()).toBe(202)
 
-    const call = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_part", arguments: { name: "buttons" } } })
-    const reply = await call.json()
-    expect(reply.result.content[0].text).toContain("export function Button")
+    // On the server as it is deployed, the docs read the code from the files that travel with the function.
+    const call = (args: Record<string, string>) => rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "kit", arguments: args } }).then((reply) => reply.json())
+    expect((await call({})).result.content[0].text).toContain("# Al-Rahmah Complex design kit")
+    const part = (await call({ path: "parts/buttons" })).result.content[0].text
+    expect(part).toContain('import { Button, RoundButton } from "@/components/kit"')
+    expect(part).toContain("- parts/buttons/example: ")
+    expect((await call({ path: "parts/buttons/code/button" })).result.content[0].text).toContain("export function Button")
+    expect((await call({ path: "parts/buttons/example" })).result.content[0].text).toContain("function ButtonsCard()")
 
     expect((await request.get("/design-api/mcp")).status()).toBe(405)
   })

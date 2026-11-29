@@ -1,10 +1,11 @@
 import { checkDesignKey } from "@/lib/design-site/access"
-import { llmsText, partOrHelp } from "@/lib/design-site/content"
+import { findDocs, noDoc, openDoc, withLinkHelp } from "@/lib/design-site/docs"
 
-// llms.txt (design site, prototype v6): the whole design system as one
-// plain-text page, for an AI that can only open a link. The password comes in
-// the link (?key=), the owner's choice: the page holds no family data.
-// ?part=<id> gives one part's rules and code. design. serves it at /llms.txt.
+// llms.txt (design docs, 29 Nov 2026): the design docs for an AI that can only
+// open a link, one small page at a time. The password comes in the link
+// (?key=), the owner's choice: the pages hold no family data. No ?path= gives
+// the start page; ?path=<path> one page it names; ?find=<words> a search.
+// design. serves it at /llms.txt.
 
 export const dynamic = "force-dynamic"
 
@@ -23,10 +24,11 @@ export async function GET(request: Request) {
     const [status, message] = REFUSALS[access]
     return new Response(message, { status, headers: HEADERS })
   }
-  const part = url.searchParams.get("part")
-  if (part) {
-    const found = await partOrHelp(part)
-    return new Response(found.text, { status: found.ok ? 200 : 404, headers: HEADERS })
-  }
-  return new Response(await llmsText(url.origin), { headers: HEADERS })
+  const find = url.searchParams.get("find")?.trim()
+  if (find) return new Response(await findDocs(find), { headers: HEADERS })
+  const path = url.searchParams.get("path") ?? ""
+  const doc = await openDoc(path)
+  if (!doc) return new Response(await noDoc(path), { status: 404, headers: HEADERS })
+  // The start page says how to open the paths; the other pages stay as small as they are.
+  return new Response(doc.path === "" ? withLinkHelp(doc.text, url.origin) : doc.text, { headers: HEADERS })
 }

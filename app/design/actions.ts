@@ -10,8 +10,8 @@ import { checkPublicFormLimit } from "@/lib/rate-limit"
 // The design site's lock (design site, prototype v6). No database: the
 // password lives in DESIGN_SITE_PASSWORD, and a browser that gave it keeps a
 // cookie holding its token for 30 days. The routing layer reads the cookie
-// (lib/site-hosts.ts, designGateRewrites), so these actions only set and
-// clear it.
+// (lib/site-hosts.ts, designGateRewrites), so the action here only sets it;
+// app/design-api/lock/route.ts clears it.
 
 export type UnlockResult = { ok: true } | { ok: false; error: "empty" | "wrong" | "tries" | "unset" }
 
@@ -42,12 +42,6 @@ export async function unlockDesign(given: string): Promise<UnlockResult> {
     maxAge: DESIGN_COOKIE_MAX_AGE,
   })
   return { ok: true }
-}
-
-/** Locks the design pages in this browser again. */
-export async function lockDesign(): Promise<void> {
-  const cookieStore = await cookies()
-  cookieStore.delete(DESIGN_COOKIE)
 }
 
 /**

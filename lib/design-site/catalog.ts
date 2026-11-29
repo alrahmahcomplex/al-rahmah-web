@@ -1,8 +1,10 @@
-// The design system's parts, in the groups and order the Design system page
-// shows them (design site, prototype v6). One list for the page, its sidebar
-// sections, llms.txt and the MCP server, so they cannot drift apart. A part
-// added to the kit gets its entry here and its card on the page
-// (DESIGN.md, The Kit First Rule); tests/unit/design-site-catalog.test.ts
+// The design system's parts, in the groups and order the design site shows
+// them (design site, prototype v6). One list for the parts' pages, the
+// sidebar, llms.txt and the MCP server, so they cannot drift apart. A part
+// added to the kit gets its entry here and its card in
+// app/design/_kit/kit-page.tsx (DESIGN.md, The Kit First Rule): the card is
+// the part's page, and the docs read the part's example, components and CSS
+// from it (lib/design-site/docs.ts). tests/unit/design-site-catalog.test.ts
 // fails when a kit file belongs to no part.
 
 export type PartGroup =
@@ -134,6 +136,13 @@ export const PARTS: readonly Part[] = [
 
 export function partsIn(group: PartGroup): Part[] {
   return PARTS.filter((part) => part.group === group)
+}
+
+/** Whether a part matches the top bar's search: its name, group, what it is for, or the files it lives in. */
+export function partMatches(part: Part, query: string): boolean {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const text = [part.id, part.title, part.group, part.summary, ...part.files].join(" ").toLowerCase()
+  return words.every((word) => text.includes(word))
 }
 
 export function findPart(id: string): Part | undefined {

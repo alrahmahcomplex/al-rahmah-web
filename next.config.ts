@@ -22,10 +22,12 @@ const designGateToken = designPass ? designToken(designPass) : null;
 
 const nextConfig: NextConfig = {
   // llms.txt and the MCP server read the design system from the code itself
-  // (lib/design-site/content.ts), so those files go with their functions.
+  // (lib/design-site/docs.ts), so those files go with their functions: the
+  // rules, the tokens, the kit, and the design site's examples of each part.
   outputFileTracingIncludes: {
     "/design-api/*": [
       "./DESIGN.md",
+      "./app/design/_kit/**/*",
       "./app/tokens.css",
       "./app/layout.tsx",
       "./app/staff/_new-shell/**/*",

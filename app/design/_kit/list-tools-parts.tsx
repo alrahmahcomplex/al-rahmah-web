@@ -4,8 +4,11 @@ import { useState } from "react"
 
 import {
   Card,
+  ChipPanel,
+  ChipPicker,
   ColumnHeader,
   DateChoice,
+  EmptyState,
   FilterChoices,
   FilterGroupsMenu,
   Highlight,
@@ -13,6 +16,7 @@ import {
   SearchField,
   Select,
   Table,
+  TextLink,
   type SortDirection,
 } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
@@ -20,25 +24,26 @@ import { formatDate } from "@/lib/school-calendar"
 // The tools of a long list (Interviews revamp, prototype
 // 1MpUKuX27V6pc1CS1z1URz v5), built in components/kit/list-tools.tsx and shown
 // here before a screen uses them (DESIGN.md, The Kit First Rule). Fixture data only.
+// Small select chips, the chip picker, the reset in each popover's foot and
+// the table's fixed, sticky headings come from prototype XmeNSdGyrZk4HWkgc7nJnW v11.
 
 // The page is built ahead of time, so its examples use a fixed day: one read
 // from the clock would differ between the build and the visit, and hydration
 // would not match.
 const EXAMPLE_DAY = "2026-11-19"
 
-const CLASSES = [
-  { value: "KG 1", label: "KG 1", count: 9 },
-  { value: "KG 2", label: "KG 2", count: 14 },
-  { value: "STD 1", label: "STD 1", count: 11 },
-  { value: "STD 3", label: "STD 3", count: 14 },
-  { value: "FORM 1", label: "FORM 1", count: 12 },
-]
 const RESULTS = [
   { value: "none", label: "No result yet", count: 51 },
   { value: "Passed", label: "Passed", count: 55 },
   { value: "Conditional", label: "Conditional", count: 16 },
   { value: "Failed", label: "Failed", count: 20 },
 ]
+const ALL_CLASSES = ["DAY CARE", "KG 1", "KG 2", "STD 1", "STD 2", "STD 3", "STD 4", "STD 5", "STD 6", "STD 7", "FORM 1", "FORM 2", "FORM 3", "FORM 4"].map((name) => ({
+  value: name,
+  label: name,
+}))
+const RESULT_CHIPS = RESULTS.map(({ value, label }) => ({ value, label }))
+const classSummary = (picked: readonly string[]) => (picked.length === 1 ? picked[0] : `${picked.length} classes`)
 
 export function SearchFieldCard() {
   const [q, setQ] = useState("ami")
@@ -58,10 +63,10 @@ export function SearchMatchCard() {
     <Card id="search-match" title="Search match">
       <p className="kp-rowx">
         <span className="kp-name">
-          <Highlight text="Amina Juma Mrisho" marks={[[0, 3]]} />
+          <Highlight text="AMINA JUMA MRISHO" marks={[[0, 3]]} />
         </span>
         <span className="kp-name">
-          <Highlight text="Said Amani Ngowi" marks={[[5, 7]]} />
+          <Highlight text="SAID AMANI NGOWI" marks={[[5, 7]]} />
         </span>
         <span>
           <Highlight text="ADMSN-00142" marks={[[8, 11]]} />
@@ -83,8 +88,9 @@ export function DateChoiceCard() {
         <DateChoice label="Registered on" value={picked} onChange={setPicked} formatDay={formatDate} today={today} />
       </div>
       <p className="kp-spec">
-        The Select&apos;s 44px pill with the calendar icon, opening the kit&apos;s month calendar with Any date and Today at its foot.
-        A picked day turns the pill Lavender Whisper with the indigo line, as a filter that is on. One day at a time.
+        The Select&apos;s 44px pill with the calendar icon, opening the kit&apos;s month calendar with the reset button (Any date) and
+        Today at its foot; the reset stays faded until a day is picked. A picked day turns the pill Lavender Whisper with the indigo
+        line, as a filter that is on. One day at a time.
       </p>
     </Card>
   )
@@ -92,9 +98,9 @@ export function DateChoiceCard() {
 
 type DemoRow = { id: string; sn: number; name: string; className: string; score: number | null }
 const DEMO: DemoRow[] = [
-  { id: "a", sn: 142, name: "Elia Juma Nyoni", className: "FORM 3", score: null },
-  { id: "b", sn: 141, name: "Rajabu Juma Kassim", className: "DAY CARE", score: 64 },
-  { id: "c", sn: 140, name: "Idrisa Juma Kibwana", className: "FORM 1", score: 82 },
+  { id: "a", sn: 142, name: "ELIA JUMA NYONI", className: "FORM 3", score: null },
+  { id: "b", sn: 141, name: "RAJABU JUMA KASSIM", className: "DAY CARE", score: 64 },
+  { id: "c", sn: 140, name: "IDRISA JUMA KIBWANA", className: "FORM 1", score: 82 },
 ]
 
 export function ColumnHeaderCard() {
@@ -115,59 +121,118 @@ export function ColumnHeaderCard() {
         label="Example list"
         rowKey={(row) => row.id}
         rows={rows}
+        minWidth={420}
         columns={[
-          { header: <ColumnHeader label="S/N" sort={dir("sn")} onSort={() => press("sn")} />, ariaSort: dir("sn") === "asc" ? "ascending" : dir("sn") === "desc" || !sort ? "descending" : undefined, cell: (row) => <b>{row.sn}</b> },
+          {
+            header: <ColumnHeader label="S/N" sort={dir("sn")} onSort={() => press("sn")} />,
+            name: "S/N",
+            width: 72,
+            ariaSort: dir("sn") === "asc" ? "ascending" : dir("sn") === "desc" || !sort ? "descending" : undefined,
+            cell: (row) => <b>{row.sn}</b>,
+          },
           { header: "Student", rowHeader: true, cell: (row) => row.name },
           {
             header: (
               <ColumnHeader
                 label="Class"
                 filterOn={classes.length > 0}
-                filter={() => <FilterChoices label="Class" many allLabel="All classes" options={CLASSES.map((c) => ({ ...c, count: undefined }))} value={classes} onChange={setClasses} />}
+                filterWide
+                filter={(close) => (
+                  <ChipPanel label="Class" hint="You can select multiple classes." options={ALL_CLASSES} value={classes} onChange={setClasses} clearLabel="Show every class" onDone={close} />
+                )}
               />
             ),
+            name: "Class",
+            width: 104,
             cell: (row) => row.className,
           },
           {
             header: <ColumnHeader label="Score" sort={dir("score")} onSort={() => press("score")} />,
+            name: "Score",
+            width: 96,
             ariaSort: dir("score") === "asc" ? "ascending" : dir("score") === "desc" ? "descending" : undefined,
             align: "end",
             cell: (row) => (row.score === null ? "–" : `${row.score}%`),
           },
         ]}
+        empty={
+          <EmptyState
+            illustration="search"
+            title="No interviews match these filters."
+            action={<TextLink onClick={() => setClasses([])}>Clear filters</TextLink>}
+          />
+        }
       />
       <p className="kp-spec">
         After a sortable name, two small chevrons, both faint until pressed. First press: lowest first, ˄ bright. Second: highest
         first, ˅ bright. Third: back to the page&apos;s own order. A name with a dotted line opens that column&apos;s filter; an orange
-        dot follows it while the filter is on. The column carries aria-sort.
+        dot follows it while the filter is on. The column carries aria-sort. Every column but the name has a fixed width, so the
+        headings stay put with rows or without: pick KG 2 to see the empty state under them.
       </p>
     </Card>
   )
 }
 
 export function FilterGroupsCard() {
-  const [classes, setClasses] = useState<string[]>(["KG 1"])
-  const [result, setResult] = useState("")
+  const [result, setResult] = useState<string[]>(["Conditional"])
+  const [fee, setFee] = useState("")
   return (
     <Card id="filter-groups" title="Filter button with groups">
       <div className="kp-rowx">
         <FilterGroupsMenu
+          title="Filter interviews by"
           onClear={() => {
-            setClasses([])
-            setResult("")
+            setResult([])
+            setFee("")
           }}
           groups={[
-            { key: "class", label: "Class", many: true, look: "chips", options: CLASSES, value: classes, onChange: setClasses },
-            { key: "result", label: "Result", options: RESULTS, value: result, onChange: setResult },
+            { key: "result", label: "Result", hint: "You can select multiple results.", many: true, look: "grid", wideFirst: 2, options: RESULT_CHIPS, value: result, onChange: setResult },
+            { key: "fee", label: "Interview fee", look: "grid", options: [{ value: "Paid", label: "Paid" }, { value: "Not Paid", label: "Not Paid" }], value: fee, onChange: setFee },
           ]}
         />
         <p className="kp-spec">
-          On: <b>{[classes.join(", "), RESULTS.find((r) => r.value === result)?.label].filter(Boolean).join(" · ") || "nothing"}</b>
+          On: <b>{[RESULTS.filter((r) => result.includes(r.value)).map((r) => r.label).join(", "), fee].filter(Boolean).join(" · ") || "nothing"}</b>
         </p>
       </div>
       <p className="kp-spec">
-        The 40px Filter button with the orange dot while any filter is on. Each group under its name: rows with counts for one
-        choice, chips you turn on and off for several. Clear filters and Done at the foot; a choice applies at once.
+        The 40px Filter button with the orange dot while any filter is on, opening a title (Filter, what the page lists, by) and
+        each group under its name. A group that takes several choices has a faint italic line after its name. Its choices are
+        small select chips with no counts; the line under the list says how many match. The reset button (faded until a filter is
+        on) and Done sit at the foot; a choice applies at once and the menu stays open.
+      </p>
+    </Card>
+  )
+}
+
+export function SelectChipsCard() {
+  const [one, setOne] = useState("STD 1")
+  const [many, setMany] = useState<string[]>(["KG 1", "FORM 2"])
+  return (
+    <Card id="select-chips" title="Small select chips">
+      <FilterChoices label="One class" look="grid" options={ALL_CLASSES.slice(3, 5)} value={one} onChange={setOne} />
+      <FilterChoices label="Several results" many look="grid" wideFirst={2} options={RESULT_CHIPS} value={many} onChange={setMany} />
+      <p className="kp-spec">
+        The forms&apos; rounded rectangle (10px corners) at 36px, three across in a grid, or two across for longer words
+        (<code>wideFirst</code>). A pick is Rahmah Indigo with white words, with no tick. All comes first and clears the group. One
+        choice or several; no counts.
+      </p>
+    </Card>
+  )
+}
+
+export function ChipPickerCard() {
+  const [none, setNone] = useState<string[]>([])
+  const [picked, setPicked] = useState<string[]>(["KG 1", "STD 3", "FORM 4"])
+  return (
+    <Card id="chip-picker" title="Chip picker">
+      <div className="kp-rowx">
+        <ChipPicker label="Class" hint="You can select multiple classes." options={ALL_CLASSES} value={none} onChange={setNone} summary={classSummary} clearLabel="Show every class" />
+        <ChipPicker label="Class" hint="You can select multiple classes." options={ALL_CLASSES} value={picked} onChange={setPicked} summary={classSummary} clearLabel="Show every class" />
+      </div>
+      <p className="kp-spec">
+        The Select&apos;s pill for a filter that takes several choices: its name on the left, what is picked by the arrow (All, the
+        one choice, or how many). It opens the small select chips with the reset and Done. A pick turns it Lavender Whisper with
+        the indigo line, as the date choice does.
       </p>
     </Card>
   )
@@ -194,6 +259,7 @@ export function ListToolbarCard() {
   const today = EXAMPLE_DAY
   const [q, setQ] = useState("")
   const [year, setYear] = useState("2027")
+  const [classes, setClasses] = useState<string[]>([])
   const [day, setDay] = useState("")
   return (
     <Card id="list-toolbar" title="List toolbar" data-bento="full">
@@ -211,13 +277,20 @@ export function ListToolbarCard() {
             { value: "2028", label: "2028", hint: "· 2 interviews" },
           ]}
         />
+        <ChipPicker label="Class" hint="You can select multiple classes." options={ALL_CLASSES} value={classes} onChange={setClasses} summary={classSummary} clearLabel="Show every class" />
         <DateChoice label="Registered on" value={day} onChange={setDay} formatDay={formatDate} today={today} />
-        <FilterGroupsMenu onClear={() => {}} groups={[{ key: "result", label: "Result", options: RESULTS, value: "", onChange: () => {} }]} />
+        <FilterGroupsMenu
+          title="Filter interviews by"
+          onClear={() => {}}
+          groups={[{ key: "result", label: "Result", hint: "You can select multiple results.", many: true, look: "grid", wideFirst: 2, options: RESULT_CHIPS, value: [], onChange: () => {} }]}
+        />
       </div>
       <p className="kp-spec">
-        One row, edge to edge: the search field takes the room the others leave. The Select can name itself inside the pill
-        (<code>prefix</code>) and add a quiet note to each choice in its list (<code>hint</code>). On a phone the search takes the
-        first line and the pill shows the value alone.
+        One row, edge to edge: the search field takes the room the others leave. The year&apos;s Select fits its words; it names
+        itself inside the pill (<code>prefix</code>) and adds a quiet note to each choice in its list (<code>hint</code>). The chip
+        picker follows it. On a page, wrap the row (and the filter line) in <code>StickyTools</code>: once the title scrolls away,
+        it stays at the top of the stage, and a <code>sticky</code> Table keeps its headings just under it while the rows scroll.
+        On a phone the search takes the first line and the year&apos;s pill shows the value alone.
       </p>
     </Card>
   )

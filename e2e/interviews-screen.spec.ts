@@ -13,9 +13,10 @@ import { claimInterviewYear, type InterviewYearClaim } from "../tests/support/in
 import { axeProblems } from "./axe"
 import { signInOnce } from "./log-in"
 
-// The Interviews screen (prototype 1MpUKuX27V6pc1CS1z1URz v5): the whole year
-// searched, sorted and filtered as staff type, and the interview in a side
-// sheet. Each test registers leads of its own in a year the file claims.
+// The Interviews screen (prototype 1MpUKuX27V6pc1CS1z1URz v5; filters and
+// table from XmeNSdGyrZk4HWkgc7nJnW v11): the whole year searched, sorted and
+// filtered as staff type, and the interview in a side sheet. Each test
+// registers leads of its own in a year the file claims.
 
 // 2001 is before any intake the tests or seeds register interviews for.
 const EMPTY_YEAR = 2001
@@ -101,19 +102,33 @@ test.describe("the Interviews screen", () => {
     expect(ascending).toEqual([...ascending].sort((a, b) => a - b))
     await expect(yearList(page, year).getByRole("columnheader", { name: /S\/N/ })).toHaveAttribute("aria-sort", "ascending")
 
-    // The Class heading filters, several classes at once; the Filter button agrees.
-    await yearList(page, year).getByRole("button", { name: "Filter by Class" }).click()
-    await page.getByRole("button", { name: "KG 1" }).click()
+    // The Class heading filters with the class chips, several at once; the Class box in the toolbar agrees.
+    await page.getByRole("button", { name: "Filter by Class" }).click()
+    await page.getByRole("group", { name: "Class" }).getByRole("button", { name: "KG 1" }).click()
     await page.keyboard.press("Escape")
     await expect(page.getByText("Filtered by KG 1")).toBeVisible()
-    for (const cell of await listRows(page, year).locator("td:nth-child(5)").allTextContents()) expect(cell).toBe("KG 1")
-    await page.getByRole("button", { name: /^Filter: Class on/ }).click()
-    await expect(page.getByRole("group", { name: "Class" }).getByRole("button", { name: "KG 1" })).toHaveAttribute("aria-pressed", "true")
-    await page.getByRole("group", { name: "Interview fee" }).getByRole("button", { name: /Not Paid/ }).click()
+    await expect(page.getByRole("button", { name: "Class: KG 1" })).toBeVisible()
+    for (const cell of await listRows(page, year).locator("td:nth-child(4)").allTextContents()) expect(cell).toBe("KG 1")
+
+    // The Filter menu: Interview fee takes one choice.
+    await page.getByRole("button", { name: "Filter", exact: true }).click()
+    await page.getByRole("group", { name: "Interview fee" }).getByRole("button", { name: "Not Paid" }).click()
     await page.getByRole("button", { name: "Done" }).click()
     await expect(page.getByText("Filtered by KG 1 · Not Paid")).toBeVisible()
     for (const fee of await listRows(page, year).locator(FEE_CELL).allTextContents()) expect(fee).toBe("Not Paid")
     await page.getByRole("button", { name: "Clear filters" }).first().click()
+    await expect(page.getByText(/Filtered by/)).toHaveCount(0)
+
+    // Result takes several: both leads show, and the menu's reset clears it while the menu stays open.
+    await page.getByRole("button", { name: "Filter", exact: true }).click()
+    const results = page.getByRole("group", { name: "Result" })
+    await results.getByRole("button", { name: "No result yet" }).click()
+    await results.getByRole("button", { name: "Passed" }).click()
+    await expect(page.getByText("Filtered by No result yet, Passed")).toBeVisible()
+    await expect(listRows(page, year).filter({ hasText: older.admissionNumber })).toHaveCount(1)
+    await expect(listRows(page, year).filter({ hasText: newer.admissionNumber })).toHaveCount(1)
+    await page.getByRole("dialog", { name: "Filter interviews by" }).getByRole("button", { name: "Clear filters" }).click()
+    await expect(results.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true")
     await expect(page.getByText(/Filtered by/)).toHaveCount(0)
   })
 
@@ -181,6 +196,9 @@ test.describe("the Interviews screen", () => {
 
     await page.goto(`/staff/interviews?year=${year}&q=${lead.admissionNumber}&sent=not-sent`)
     await expect(page.getByText(`No one matching “${lead.admissionNumber}” is on the ${year} list with these filters.`)).toBeVisible()
+    // The headings stay over the empty state, so staff can see which filter emptied the list.
+    await expect(yearList(page, year).getByRole("columnheader", { name: "Result sent" })).toBeAttached()
+    await expect(page.getByRole("button", { name: "Filter by Result sent, on" })).toBeVisible()
     await page.goto(`/staff/interviews?year=${year}&q=${lead.admissionNumber}&sent=sent`)
     await expect(listRows(page, year).locator(SENT_CELL)).toHaveText(formatDate(tanzaniaToday()))
   })

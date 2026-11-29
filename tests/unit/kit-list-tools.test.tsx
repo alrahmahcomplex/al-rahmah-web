@@ -1,8 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 
-import { ColumnHeader, FilterChoices, Highlight, ListFoot, PageHeader, SearchField, Select, Table } from "@/components/kit"
+import { ChipPanel, ChipPicker, ChoicesPanel, ColumnHeader, DatePanel, FilterChoices, Highlight, ListFoot, PageHeader, SearchField, Select, Table } from "@/components/kit"
 
 // The list tools (Interviews revamp, prototype 1MpUKuX27V6pc1CS1z1URz v5):
 // what each part does with what it is given. The browser test on Interviews
@@ -59,8 +59,8 @@ describe("the filter choices", () => {
     expect(onChange).toHaveBeenCalledWith("")
   })
 
-  it("adds and removes values in a many-choice group, as rows or chips", () => {
-    function Classes({ look }: { look: "rows" | "chips" }) {
+  it("adds and removes values in a many-choice group, as rows, chips or small select chips", () => {
+    function Classes({ look }: { look: "rows" | "chips" | "grid" }) {
       const [value, setValue] = useState<string[]>(["KG 1"])
       return (
         <FilterChoices
@@ -77,7 +77,7 @@ describe("the filter choices", () => {
         />
       )
     }
-    for (const look of ["rows", "chips"] as const) {
+    for (const look of ["rows", "chips", "grid"] as const) {
       const { unmount } = render(<Classes look={look} />)
       const kg1 = screen.getByRole("button", { name: "KG 1" })
       const kg2 = screen.getByRole("button", { name: "KG 2" })
@@ -91,6 +91,76 @@ describe("the filter choices", () => {
       expect(screen.getByRole("button", { name: "All classes" })).toHaveAttribute("aria-pressed", "true")
       unmount()
     }
+  })
+})
+
+describe("the reset in a popover's foot (prototype XmeNSdGyrZk4HWkgc7nJnW)", () => {
+  it("is named for what it does, and does nothing until there is something to clear", () => {
+    const onChange = vi.fn()
+    const { rerender } = render(
+      <ChipPanel label="Class" options={[{ value: "KG 1", label: "KG 1" }]} value={[]} onChange={onChange} clearLabel="Show every class" onDone={() => {}} />,
+    )
+    const reset = screen.getByRole("button", { name: "Show every class" })
+    expect(reset).toBeDisabled()
+    rerender(<ChipPanel label="Class" options={[{ value: "KG 1", label: "KG 1" }]} value={["KG 1"]} onChange={onChange} clearLabel="Show every class" onDone={() => {}} />)
+    fireEvent.click(screen.getByRole("button", { name: "Show every class" }))
+    expect(onChange).toHaveBeenCalledWith([])
+  })
+
+  it("clears a column's rows, one choice or several", () => {
+    const one = vi.fn()
+    const { unmount } = render(<ChoicesPanel label="Fee" options={[{ value: "Paid", label: "Paid" }]} value="Paid" onChange={one} clearLabel="Clear the fee filter" onDone={() => {}} />)
+    fireEvent.click(screen.getByRole("button", { name: "Clear the fee filter" }))
+    expect(one).toHaveBeenCalledWith("")
+    unmount()
+    const many = vi.fn()
+    render(<ChoicesPanel label="Result" many options={[{ value: "Passed", label: "Passed" }]} value={["Passed"]} onChange={many} clearLabel="Clear the Result filter" onDone={() => {}} />)
+    fireEvent.click(screen.getByRole("button", { name: "Clear the Result filter" }))
+    expect(many).toHaveBeenCalledWith([])
+  })
+
+  it("brings back any date from the calendar's foot", () => {
+    const onPick = vi.fn()
+    const { rerender } = render(<DatePanel value="" onPick={onPick} today="2026-11-19" />)
+    expect(screen.getByRole("button", { name: "Any date" })).toBeDisabled()
+    rerender(<DatePanel value="2026-11-10" onPick={onPick} today="2026-11-19" />)
+    fireEvent.click(screen.getByRole("button", { name: "Any date" }))
+    expect(onPick).toHaveBeenCalledWith("")
+  })
+})
+
+describe("the chip picker", () => {
+  it("says All, the one choice, or the summary, and names what is picked", () => {
+    const summary = (v: readonly string[]) => (v.length === 1 ? v[0] : `${v.length} classes`)
+    const props = { label: "Class", options: [{ value: "KG 1", label: "KG 1" }], onChange: () => {}, clearLabel: "Show every class", summary }
+    const { rerender } = render(<ChipPicker {...props} value={[]} />)
+    expect(screen.getByRole("button", { name: "Class: all" })).toHaveTextContent("ClassAll")
+    rerender(<ChipPicker {...props} value={["KG 1"]} />)
+    expect(screen.getByRole("button", { name: "Class: KG 1" })).toHaveTextContent("ClassKG 1")
+    rerender(<ChipPicker {...props} value={["KG 1", "STD 3"]} />)
+    expect(screen.getByRole("button", { name: "Class: KG 1, STD 3" })).toHaveTextContent("Class2 classes")
+  })
+})
+
+describe("the table's headings", () => {
+  const columns = [
+    { header: "Name", width: 120, cell: (r: { id: string }) => r.id },
+    { header: <ColumnHeader label="Score" sort="asc" onSort={() => {}} />, name: "Score", ariaSort: "ascending" as const, cell: () => "1" },
+  ]
+
+  it("stay over the empty state when there are no rows", () => {
+    render(<Table label="List" rowKey={(r) => r.id} rows={[]} columns={columns} empty={<p>Nobody matches</p>} />)
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Name", expect.stringContaining("Score")])
+    expect(screen.getByText("Nobody matches").closest("td")).toHaveAttribute("colspan", "2")
+  })
+
+  it("keep their names and sort for a screen reader when they stick", () => {
+    render(<Table label="List" rowKey={(r) => r.id} rows={[{ id: "a" }]} columns={columns} sticky />)
+    const table = screen.getByRole("table", { name: "List" })
+    const heads = within(table).getAllByRole("columnheader")
+    expect(heads.map((h) => h.textContent)).toEqual(["Name", "Score"])
+    expect(heads[1]).toHaveAttribute("aria-sort", "ascending")
+    expect(screen.getByRole("button", { name: "Sort by Score, highest first" })).toBeInTheDocument()
   })
 })
 

@@ -49,7 +49,7 @@ import type { LeadStatus } from "@/lib/services/leads"
 
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
 import { KeyHintCard, SearchResultsCard } from "./search-parts"
-import { ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard } from "./list-tools-parts"
+import { ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
 import { CodeChipCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
@@ -994,6 +994,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "date-choice": DateChoiceCard,
   "column-header": ColumnHeaderCard,
   "filter-groups": FilterGroupsCard,
+  "select-chips": SelectChipsCard,
+  "chip-picker": ChipPickerCard,
   "list-foot": ListFootCard,
   "list-toolbar": ListToolbarCard,
   chips: ChipsCard,

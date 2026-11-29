@@ -44,6 +44,23 @@ export { PasswordField, type PasswordFieldProps } from "./password-field"
 export { StepTrack, type StepTrackItem, type StepTrackState } from "./step-track"
 export { MenuProfileRow, ProfileHeader, type MenuProfileRowProps } from "./menu-profile-row"
 export { TopBarHomeOrBack, type TopBarHomeOrBackProps } from "./top-bar-home-or-back"
-export { ColumnHeader, DateChoice, DatePanel, FilterChoices, FilterGroupsMenu, Highlight, ListFoot, SearchField, type FilterChoice, type FilterGroup, type SortDirection } from "./list-tools"
+export {
+  ChipPanel,
+  ChipPicker,
+  ChoicesPanel,
+  ColumnHeader,
+  DateChoice,
+  DatePanel,
+  FilterChoices,
+  FilterGroupsMenu,
+  Highlight,
+  ListFoot,
+  PopFoot,
+  SearchField,
+  StickyTools,
+  type FilterChoice,
+  type FilterGroup,
+  type SortDirection,
+} from "./list-tools"
 export { KeyCap, KeyHint, type KeyCapProps, type KeyHintKey } from "./key-hint"
 export { SearchResults, type SearchResultGroup, type SearchResultRow, type SearchResultsProps, type SearchResultsWords } from "./search-results"

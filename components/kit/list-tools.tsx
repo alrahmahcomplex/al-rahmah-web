@@ -1,7 +1,7 @@
 "use client"
 
 import { Popover as BasePopover } from "@base-ui/react/popover"
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -17,6 +17,9 @@ import { Pagination, type PaginationProps } from "./pagination"
 // v5): a search box that narrows the list on every letter, the letters it
 // matched, a day to show, a column heading that sorts and filters, a Filter
 // button with groups, and the count with page numbers under the list.
+// Reworked in prototype XmeNSdGyrZk4HWkgc7nJnW v11: small select chips, a
+// chip picker, the reset button in every popover's foot, and tools that stay
+// at the top of the stage.
 
 /**
  * The compact field with the search icon and a round Clear button that shows
@@ -80,6 +83,45 @@ export function SearchField({
           <Icon name="x" size={16} />
         </button>
       )}
+    </div>
+  )
+}
+
+/**
+ * A list's tools (search, choices, the filter line) that stay at the top of
+ * the stage once the page title scrolls away (prototype XmeNSdGyrZk4HWkgc7nJnW
+ * v9). It tells its parent its height (--kit-tools-h), so a sticky Table
+ * below keeps its headings just under it.
+ */
+export function StickyTools({ children, className }: { children: ReactNode; className?: string }) {
+  const bar = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    const el = bar.current
+    const scroller = el?.closest<HTMLElement>("[data-stage-scroll]")
+    if (!el || !scroller) return
+    const measure = () => {
+      el.parentElement?.style.setProperty("--kit-tools-h", `${el.offsetHeight}px`)
+      const stage = (scroller.parentElement ?? scroller).getBoundingClientRect()
+      el.style.setProperty("--kit-stage-w", `${stage.width}px`)
+      el.style.setProperty("--kit-stage-h", `${stage.height}px`)
+      el.style.setProperty("--kit-stage-x", `${el.getBoundingClientRect().left - stage.left}px`)
+    }
+    const check = () => setStuck(scroller.scrollTop > 0 && el.getBoundingClientRect().top <= scroller.getBoundingClientRect().top + 0.5)
+    measure()
+    check()
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => (measure(), check()))
+    watch?.observe(el)
+    watch?.observe(scroller)
+    scroller.addEventListener("scroll", check, { passive: true })
+    return () => {
+      watch?.disconnect()
+      scroller.removeEventListener("scroll", check)
+    }
+  }, [])
+  return (
+    <div ref={bar} className={cn("kit-stick", className)} data-stuck={stuck ? "" : undefined}>
+      {children}
     </div>
   )
 }
@@ -167,7 +209,35 @@ export function DateChoice({
   )
 }
 
-/** The month calendar with Any date and Today under it: the body of a DateChoice, or of a date column's filter. */
+/**
+ * A popover's foot (prototype XmeNSdGyrZk4HWkgc7nJnW v3): the forms' round
+ * reset button on the left, faded until there is something to clear, then
+ * the right-hand button, Done or Today. The reset names itself for a screen
+ * reader and on hover, since it shows only its icon.
+ */
+export function PopFoot({
+  onReset,
+  resetLabel,
+  canReset,
+  children,
+}: {
+  onReset: () => void
+  /** What the reset does, such as "Clear filters" or "Any date". */
+  resetLabel: string
+  /** False fades the reset: nothing is picked. */
+  canReset: boolean
+  /** The right-hand button. */
+  children: ReactNode
+}) {
+  return (
+    <div className="kit-pop-foot">
+      <RoundButton icon="reset" size={40} label={resetLabel} disabled={!canReset} onClick={onReset} />
+      {children}
+    </div>
+  )
+}
+
+/** The month calendar with the reset (Any date) and Today under it: the body of a DateChoice, or of a date column's filter. */
 export function DatePanel({
   value,
   onPick,
@@ -185,14 +255,11 @@ export function DatePanel({
   return (
     <>
       <MonthGrid value={value} onPick={onPick} autoFocus />
-      <div className="kit-pop-foot">
-        <button type="button" className="kit-link" onClick={() => onPick("")}>
-          {anyLabel}
-        </button>
+      <PopFoot onReset={() => onPick("")} resetLabel={anyLabel} canReset={value !== ""}>
         <Button variant="ghost" size="small" onClick={() => onPick(today)}>
           {todayLabel}
         </Button>
-      </div>
+      </PopFoot>
     </>
   )
 }
@@ -205,12 +272,19 @@ type ChoicesBase = {
   options: readonly FilterChoice[]
   /** The first row or chip, which clears the group, such as "All" or "All classes". */
   allLabel?: string
-  /** Rows (with counts) or wrapping chips. */
-  look?: "rows" | "chips"
+  /**
+   * Rows (with counts), wrapping pill chips, or a grid of small select chips
+   * three across (prototype XmeNSdGyrZk4HWkgc7nJnW): no counts, the indigo
+   * fill alone shows a pick.
+   */
+  look?: "rows" | "chips" | "grid"
+  /** In a grid, how many chips from the start (All included) sit two across, for longer words. */
+  wideFirst?: number
 }
 
 /**
- * One filter's choices, as rows with their counts or as chips. A one-choice
+ * One filter's choices, as rows with their counts, as chips, or as a grid of
+ * small select chips. A one-choice
  * group (`many` left out) keeps one value, "" for all; a `many` group keeps
  * any number, [] for all, each row with a tick box or each chip pressed.
  */
@@ -229,6 +303,25 @@ export function FilterChoices(
   const all: FilterChoice = { value: "", label: allLabel }
   const items = [all, ...options]
 
+  if (look === "grid") {
+    const wide = props.wideFirst ?? 0
+    return (
+      <div role="group" aria-label={label} className="kit-sgrid">
+        {items.map((option, i) => (
+          <button
+            key={option.value}
+            type="button"
+            className="kit-schip"
+            data-wide={i < wide ? "" : undefined}
+            aria-pressed={option.value === "" ? none : chosen(option.value)}
+            onClick={() => choose(option.value)}
+          >
+            <span>{option.label}</span>
+          </button>
+        ))}
+      </div>
+    )
+  }
   if (look === "chips") {
     return (
       <div role="group" aria-label={label} className="kit-fchips">
@@ -262,18 +355,41 @@ export function FilterChoices(
   )
 }
 
-export type FilterGroup = ChoicesBase & { key: string } & (
+export type FilterGroup = ChoicesBase & {
+  key: string
+  /** A faint italic line after the group's name, such as "You can select multiple classes." */
+  hint?: string
+} & (
     | { many?: false; value: string; onChange: (value: string) => void }
     | { many: true; value: readonly string[]; onChange: (value: string[]) => void }
   )
 
+const groupOn = (group: { many?: boolean; value: string | readonly string[] }) => group.value.length > 0
+
+/** A group's name, with its hint after a dot on the same line. */
+function GroupHead({ label, hint }: { label: string; hint?: string }) {
+  return (
+    <p className="kit-fgroup-h" aria-hidden="true">
+      {label}
+      {hint && (
+        <>
+          <span className="kit-fgroup-dot">·</span>
+          <span className="kit-fgroup-hint">{hint}</span>
+        </>
+      )}
+    </p>
+  )
+}
+
 /**
  * The 40px Filter button with the orange dot while any filter is on, opening
- * the filter's groups, each under its name, with Clear filters and Done at
- * the foot. A choice applies at once; the menu stays open for the next one.
+ * a title (such as "Filter interviews by") and the filter's groups, each
+ * under its name, with the reset button and Done at the foot. A choice
+ * applies at once; the menu stays open for the next one, and after a reset.
  */
 export function FilterGroupsMenu({
   label = "Filter",
+  title,
   groups,
   onClear,
   clearLabel = "Clear filters",
@@ -281,14 +397,17 @@ export function FilterGroupsMenu({
   className,
 }: {
   label?: string
+  /** The menu's heading: "Filter", what the page lists, "by". */
+  title?: string
   groups: readonly FilterGroup[]
+  /** Clears the groups in this menu. */
   onClear: () => void
   clearLabel?: string
   doneLabel?: string
   className?: string
 }) {
   const [open, setOpen] = useState(false)
-  const on = groups.filter((group) => (group.many ? group.value.length > 0 : group.value !== ""))
+  const on = groups.filter(groupOn)
   return (
     <span className={cn("kit-filter-wrap", className)}>
       <BasePopover.Root open={open} onOpenChange={setOpen} modal="trap-focus">
@@ -298,30 +417,131 @@ export function FilterGroupsMenu({
         {on.length > 0 && <i className="kit-filter-pip" aria-hidden="true" />}
         <BasePopover.Portal>
           <BasePopover.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={16} className="kit-pop-pos">
-            <BasePopover.Popup aria-label={label} className="kit-pop kit-fgroups">
+            <BasePopover.Popup aria-label={title ?? label} className="kit-pop kit-fgroups">
+              {title && (
+                <p className="kit-fgroups-t" aria-hidden="true">
+                  {title}
+                </p>
+              )}
               <div className="kit-fgroups-body">
-                {groups.map(({ key, ...group }) => (
+                {groups.map(({ key, hint, ...group }) => (
                   <section key={key} className="kit-fgroup">
-                    <p className="kit-fgroup-h" aria-hidden="true">
-                      {group.label}
-                    </p>
+                    <GroupHead label={group.label} hint={hint} />
                     <FilterChoices {...group} />
                   </section>
                 ))}
               </div>
-              <div className="kit-pop-foot">
-                <button type="button" className="kit-link" onClick={onClear}>
-                  {clearLabel}
-                </button>
+              <PopFoot onReset={onClear} resetLabel={clearLabel} canReset={on.length > 0}>
                 <Button variant="ghost" size="small" onClick={() => setOpen(false)}>
                   {doneLabel}
                 </Button>
-              </div>
+              </PopFoot>
             </BasePopover.Popup>
           </BasePopover.Positioner>
         </BasePopover.Portal>
       </BasePopover.Root>
     </span>
+  )
+}
+
+type ChipPanelProps = {
+  /** The group's name, such as "Class". */
+  label: string
+  /** A faint italic line after the name, such as "You can select multiple classes." */
+  hint?: string
+  options: readonly FilterChoice[]
+  value: readonly string[]
+  onChange: (value: string[]) => void
+  allLabel?: string
+  /** What the reset does, such as "Show every class". */
+  clearLabel: string
+  doneLabel?: string
+}
+
+/**
+ * One many-choice group as small select chips three across, with the reset
+ * and Done under it: the body of a ChipPicker, or of a column's filter.
+ */
+export function ChipPanel({ label, hint, options, value, onChange, allLabel = "All", clearLabel, doneLabel = "Done", onDone }: ChipPanelProps & { onDone: () => void }) {
+  return (
+    <div className="kit-chippanel">
+      <section className="kit-fgroup">
+        <GroupHead label={label} hint={hint} />
+        <FilterChoices label={label} many look="grid" allLabel={allLabel} options={options} value={value} onChange={onChange} />
+      </section>
+      <PopFoot onReset={() => onChange([])} resetLabel={clearLabel} canReset={value.length > 0}>
+        <Button variant="ghost" size="small" onClick={onDone}>
+          {doneLabel}
+        </Button>
+      </PopFoot>
+    </div>
+  )
+}
+
+/**
+ * A many-choice filter in a list's toolbar (prototype XmeNSdGyrZk4HWkgc7nJnW
+ * v6): the Select's 44px pill, its name on the left and what is picked by
+ * the arrow (All, the one choice, or a count), opening a ChipPanel. A pick
+ * turns the pill Lavender Whisper with the indigo line, like the date choice.
+ */
+export function ChipPicker({
+  summary,
+  className,
+  ...panel
+}: ChipPanelProps & {
+  /** What the pill says is picked, such as "3 classes"; the All label when nothing is. */
+  summary: (value: readonly string[]) => string
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const said = panel.value.length ? summary(panel.value) : (panel.allLabel ?? "All")
+  return (
+    <BasePopover.Root open={open} onOpenChange={setOpen} modal="trap-focus">
+      <BasePopover.Trigger
+        render={
+          <button
+            type="button"
+            className={cn("kit-field kit-sel kit-chippick", className)}
+            data-on={panel.value.length ? "" : undefined}
+            aria-label={`${panel.label}: ${panel.value.length ? panel.value.join(", ") : said.toLowerCase()}`}
+          >
+            <span className="kit-sel-pre">{panel.label}</span>
+            <span className="kit-sel-v">{said}</span>
+            <Icon name="down" size={16} className="kit-sel-chev" />
+          </button>
+        }
+      />
+      <BasePopover.Portal>
+        <BasePopover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={16} className="kit-pop-pos">
+          <BasePopover.Popup aria-label={panel.label} className="kit-pop kit-chippick-pop">
+            <ChipPanel {...panel} onDone={() => setOpen(false)} />
+          </BasePopover.Popup>
+        </BasePopover.Positioner>
+      </BasePopover.Portal>
+    </BasePopover.Root>
+  )
+}
+
+/**
+ * A column's filter as rows (FilterChoices), with the reset and Done under
+ * them. A one-choice list closes on a pick; a many-choice list stays open.
+ */
+export function ChoicesPanel({
+  clearLabel,
+  doneLabel = "Done",
+  onDone,
+  ...choices
+}: Parameters<typeof FilterChoices>[0] & { clearLabel: string; doneLabel?: string; onDone: () => void }) {
+  const reset = () => (choices.many ? choices.onChange([]) : choices.onChange(""))
+  return (
+    <>
+      <FilterChoices {...choices} />
+      <PopFoot onReset={reset} resetLabel={clearLabel} canReset={groupOn(choices)}>
+        <Button variant="ghost" size="small" onClick={onDone}>
+          {doneLabel}
+        </Button>
+      </PopFoot>
+    </>
   )
 }
 

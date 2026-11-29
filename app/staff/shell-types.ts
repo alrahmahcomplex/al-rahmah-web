@@ -29,7 +29,7 @@ export type ShellProps = {
   folded: boolean
   /** The sidebar's open width when the document loads, from its cookie, clamped on the server; null for the narrowest. */
   sidebarWidth: number | null
-  /** Whether the top bar's search may open Applicants. */
+  /** Whether the top bar shows its search: the person may open one of the pages it searches. */
   canSearch: boolean
   children: ReactNode
 }

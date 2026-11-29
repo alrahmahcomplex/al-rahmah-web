@@ -7,6 +7,7 @@ import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import { streamName, type ClassStreams, type PlacedChild, type Stream, type YearStreams } from "@/lib/services/streams"
 
+import { seatsAnchor } from "../_new-shell/search-anchors"
 import { declineHref } from "../applicants/decline-link"
 import { BringUpButton, ChangeStreamButton, OpenStreamButton, RequestStreamButton, TakesTag } from "./stream-sheets"
 import { bringUpPlan, seatNeeds, tanzaniaTime, type SeatNeed } from "./stream-rules"
@@ -129,7 +130,7 @@ function ClassCard({
   const add = who.manages ? <OpenStreamButton year={year} className={className} streams={streams} label="Add a stream" /> : null
   if (streams.length === 0) {
     return (
-      <Card className="st-class">
+      <Card className="st-class" id={seatsAnchor(className)}>
         <header className="st-class-head">
           <div>
             <h2 className="kit-card-title">{className}</h2>
@@ -144,7 +145,7 @@ function ClassCard({
   const held = streams.reduce((sum, s) => sum + s.placed, 0)
   const seats = streams.reduce((sum, s) => sum + s.seats, 0)
   return (
-    <Card className="st-class">
+    <Card className="st-class" id={seatsAnchor(className)}>
       <header className="st-class-head">
         <div>
           <h2 className="kit-card-title">{className}</h2>

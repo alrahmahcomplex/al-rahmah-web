@@ -1,0 +1,10 @@
+/* ---------- key hint: keycaps (top bar search, prototype KiK2z8WYtqW3ujuhKijF5u v5) ---------- */
+.kit-key {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px;
+  background: var(--gf-paper); border: var(--gf-stroke) solid var(--gf-line-strong); border-bottom-width: 2px; color: var(--gf-ink-soft);
+  font: 600 11px/1 var(--font-sans), system-ui, sans-serif; font-style: normal; white-space: nowrap;
+}
+.kit-key .gf-ic { width: 12px; height: 12px; stroke-width: 2.2; }
+.kit-key[data-size="small"] { min-width: 20px; height: 20px; padding: 0 5px; }
+.kit-keyhint { display: inline-flex; align-items: center; gap: 4px; pointer-events: none; }
+.kit-keyhint > i { font: 600 11px var(--font-sans), system-ui, sans-serif; font-style: normal; color: var(--gf-quiet); }

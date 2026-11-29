@@ -11,6 +11,7 @@ import { navFor, STAFF_HOME } from "./navigation"
 import { requireStaff } from "./session"
 import { parseSidebarCookies, SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE } from "./shell-cookies"
 import { NewShell } from "./_new-shell/new-shell"
+import { SEARCH_PAGE_HREFS } from "./_new-shell/search-areas"
 import type { ShellBell, ShellItem } from "./shell-types"
 
 // Kept out of search results. The not-found and forbidden notices are drawn by
@@ -45,7 +46,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         bell={bell}
         folded={sidebar.folded}
         sidebarWidth={sidebar.width}
-        canSearch={entries.some((entry) => entry.href === "/staff/applicants")}
+        canSearch={entries.some((entry) => SEARCH_PAGE_HREFS.includes(entry.href))}
       >
         {children}
       </NewShell>

@@ -48,6 +48,7 @@ import { DESIGN_ORIGIN, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import type { LeadStatus } from "@/lib/services/leads"
 
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
+import { KeyHintCard, SearchResultsCard } from "./search-parts"
 import { ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard } from "./list-tools-parts"
 import { CodeChipCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
@@ -314,7 +315,7 @@ function CompactFieldsCard() {
   return (
     <Card id="compact-fields" title="Compact and search fields">
       <Field size="compact" icon="search" alignStart placeholder="Admission Number, e.g. DMSN-90005" aria-label="Admission Number" />
-      <Field size="search" icon="search" placeholder="Search a name or Admission Number" aria-label="Search applicants" />
+      <Field size="search" icon="search" placeholder="Search a student, an agent code, or something else" aria-label="Search the staff app" />
     </Card>
   )
 }
@@ -1012,6 +1013,8 @@ const CARDS: Record<string, () => ReactNode> = {
   avatars: AvatarsCard,
   "code-chip": CodeChipCard,
   "top-bar-swap": TopBarSwapCard,
+  "key-hint": KeyHintCard,
+  "search-results": SearchResultsCard,
 }
 
 /** A group's anchor: "Forms and steps" is #group-forms-and-steps. */

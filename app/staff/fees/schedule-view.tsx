@@ -4,6 +4,7 @@ import { Card, KeyValueList, Table } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
 import { BAND_NAMES, FEE_BANDS, type FeeBand, type FeeSchedule } from "@/lib/services/fees"
 
+import { feeAnchor } from "../_new-shell/search-anchors"
 import { bandClasses, formatShillings, INSTALMENTS } from "./format"
 
 type Instalment = (typeof INSTALMENTS)[number]
@@ -22,7 +23,7 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
               {
                 header: "Band",
                 cell: (band) => (
-                  <span className="fs-band">
+                  <span className="fs-band" id={feeAnchor(band)}>
                     <b>{BAND_NAMES[band]}</b>
                     <small>{bandClasses(band)}</small>
                   </span>

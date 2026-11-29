@@ -53,6 +53,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
 | `Sheet`, `InlineEditor` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
 | `Popover`, `PopoverClose` | `ui/popover`, `ui/dropdown-menu` |
+| `SearchResults` | a hand-made list of search results under a search box |
+| `KeyHint`, `KeyCap` | a bare `<kbd>`, a shortcut written out in words |
 | `toast` and `Toaster` from the kit | `toast` from `sonner`, `ui/sonner` |
 | `rainConfetti` | the Admission form's `Confetti` (that burst stays on the Admission form until it moves to v38) |
 

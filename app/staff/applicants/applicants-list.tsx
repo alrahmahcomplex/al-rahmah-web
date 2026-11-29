@@ -111,7 +111,8 @@ export function ApplicantsList({
     setChosen(next)
     // A status leaves a Sibling follow-up list for the everyday one.
     const href = leadsHref({ ...next, importBatchId: search.importBatchId, siblingFollowUp: undefined, page: 1 })
-    // The top bar's search carries these until their page arrives.
+    // Kept for the top bar, which carried these into its search until it
+    // searched the whole app; nothing reads them now (left to the Applicants redesign).
     setPendingFilters({ href, fields: [...new URLSearchParams(href.split("?")[1] ?? "")] })
     router.push(href)
   }

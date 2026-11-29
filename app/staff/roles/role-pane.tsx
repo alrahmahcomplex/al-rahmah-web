@@ -8,6 +8,7 @@ import { PERMISSION_NEEDS } from "@/lib/permissions"
 import { refusal, type PermissionOption } from "@/lib/services/staff-admin"
 
 import { TickBox } from "../_form-parts/tick-box"
+import { staffAnchor } from "../_new-shell/search-anchors"
 import {
   correctStaffMemberName,
   deactivateStaffMember,
@@ -570,7 +571,7 @@ function PersonRow({
   const describedBy = reasons.length > 0 ? reasonsId : undefined
 
   return (
-    <li aria-label={person.name} className="ro-person">
+    <li id={staffAnchor(person.id)} aria-label={person.name} className="ro-person">
       <div className="ro-person-top">
         <div className="ro-person-who">
           <p className="ro-person-name" data-off={!person.active || undefined}>

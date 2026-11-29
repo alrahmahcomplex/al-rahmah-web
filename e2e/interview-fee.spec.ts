@@ -52,12 +52,10 @@ test.describe("the interview fee", () => {
     const lead = await registeredLead()
     await signIn(page, ACCOUNTANT)
 
-    // Slice 2's lead search, as at the counter.
-    await page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: "Applicants" }).click()
-    await page.getByLabel("Search applicants").fill(lead.admissionNumber)
-    await page.getByLabel("Search applicants").press("Enter")
-    await page.getByRole("row", { name: new RegExp(lead.name) }).click()
-    await page.getByRole("dialog", { name: lead.name }).getByRole("link", { name: "Open full record" }).click()
+    // The top bar search, as at the counter: the Admission Number opens the record.
+    await page.getByRole("combobox", { name: "Search the staff app" }).fill(lead.admissionNumber)
+    const applicants = page.getByRole("listbox", { name: "Search results" }).getByRole("group", { name: "Applicants", exact: true })
+    await applicants.getByRole("option", { name: new RegExp(lead.name) }).click({ timeout: 20_000 })
     await expect(page).toHaveURL(new RegExp(`/staff/applicants/${lead.id}$`))
     await openLeadTab(page, "Interview")
 

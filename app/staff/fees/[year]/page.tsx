@@ -1,10 +1,12 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { Suspense } from "react"
 
 import { Card, Note, PageHeader, pageTitle } from "@/components/kit"
 import { getFeeSchedule } from "@/lib/services/fees"
 import { createClient } from "@/utils/supabase/server"
 
+import { ScrollToAnchor } from "../../_new-shell/scroll-to-anchor"
 import StaffForbidden from "../../forbidden"
 import StaffNotFound from "../../not-found"
 import { requireStaff } from "../../session"
@@ -51,6 +53,10 @@ export default async function FeeSchedulePage({ params }: { params: Promise<{ ye
         All years
       </Link>
       <PageHeader title={`Fee schedule ${year}`} />
+      {/* A band opened from the top bar search. */}
+      <Suspense>
+        <ScrollToAnchor block="center" />
+      </Suspense>
 
       <div className="fs-stack">
         {schedule === null ? (

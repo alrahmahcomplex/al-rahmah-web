@@ -391,7 +391,7 @@ export function NewShell({
                 />
                 {topBarEnd ?? (
                   <>
-                    {canSearch && <TopBarSearch />}
+                    {canSearch && <TopBarSearch pages={items} />}
                     <span className="ns-spacer" />
                     {bell && <Bell pending={bell.pending} />}
                     {person && <PersonMenu person={person} />}

@@ -19,6 +19,12 @@ vi.mock("@/app/staff/agents/discount-actions", () => ({
   readStandardDiscountImpact: actions.standardImpact,
   saveStandardDiscount: actions.saveStandard,
 }))
+// The address the Promo codes page reads: ?open=<id> opens that code's sheet (top bar search).
+const address = vi.hoisted(() => ({ search: "" }))
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useSearchParams: () => new URLSearchParams(address.search),
+}))
 vi.mock("@/app/staff/promo-codes/actions", () => ({
   checkPromoCode: actions.checkPromo,
   createPromo: actions.createPromo,
@@ -243,6 +249,22 @@ describe("the Promo code sheet", () => {
     row.focus()
     await user.keyboard("{Enter}")
     expect(await screen.findByRole("dialog", { name: PROMO.code })).toBeInTheDocument()
+  })
+
+  it("opens the code named in ?open=, as the top bar search does, and takes it out of the address on close", async () => {
+    const user = userEvent.setup()
+    address.search = `open=${PROMO.id}`
+    const replaced = vi.spyOn(window.history, "replaceState")
+    try {
+      render(<PromoCodes codes={[PROMO]} highestAgentAmount={null} canManage today="2026-11-12" origin={null} />)
+      const sheet = await screen.findByRole("dialog", { name: PROMO.code })
+      await user.click(within(sheet).getByRole("button", { name: "Close" }))
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: PROMO.code })).toBeNull())
+      expect(replaced).toHaveBeenCalledWith(null, "", "/staff/promo-codes")
+    } finally {
+      address.search = ""
+      replaced.mockRestore()
+    }
   })
 })
 

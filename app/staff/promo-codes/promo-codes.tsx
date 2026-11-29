@@ -1,5 +1,6 @@
 "use client"
 
+import { useSearchParams } from "next/navigation"
 import { useOptimistic, useState, useTransition } from "react"
 
 import { Button, Card, EmptyState, PageHeader, Table, toast } from "@/components/kit"
@@ -41,14 +42,32 @@ export function PromoCodes({
   const [statePending, startStateChange] = useTransition()
   const promo = sheet.id === "new" ? null : (shown.find((code) => code.id === sheet.id) ?? null)
 
+  // ?open=<id> opens that code's sheet, as the top bar search does. Closing
+  // the sheet takes it out of the address, so the same code can open again.
+  const asked = useSearchParams().get("open")
+  const [openedFor, setOpenedFor] = useState<string | null>(null)
+  if (asked !== openedFor) {
+    setOpenedFor(asked)
+    if (asked && shown.some((code) => code.id === asked)) {
+      setStateRefusal(null)
+      setSheet((current) => ({ id: asked, opening: current.opening + 1, open: true }))
+    }
+  }
+
   function openSheet(id: string | "new") {
     setStateRefusal(null)
     setSheet((current) => ({ id, opening: current.opening + 1, open: true }))
   }
 
+  function closeSheet() {
+    setSheet((current) => ({ ...current, open: false }))
+    if (asked) window.history.replaceState(null, "", "/staff/promo-codes")
+  }
+
   function changeOpen(open: boolean) {
     if (statePending) return
-    setSheet((current) => ({ ...current, open }))
+    if (open) setSheet((current) => ({ ...current, open }))
+    else closeSheet()
   }
 
   function changeState(id: string, code: string, to: PromoState, reason: string) {
@@ -62,7 +81,7 @@ export function PromoCodes({
         outcome = { status: "refused", message: PROMO_LOST }
       }
       if (outcome.status === "refused") return setStateRefusal(outcome.message)
-      setSheet((current) => ({ ...current, open: false }))
+      closeSheet()
       toast(outcome.message)
     })
   }
@@ -137,7 +156,7 @@ export function PromoCodes({
         statePending={statePending}
         stateRefusal={stateRefusal}
         onChangeState={(to, reason) => promo && changeState(promo.id, promo.code, to, reason)}
-        onSaved={() => setSheet((current) => ({ ...current, open: false }))}
+        onSaved={closeSheet}
       />
     </div>
   )

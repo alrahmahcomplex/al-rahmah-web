@@ -15,7 +15,12 @@ export function useDesignBase(): string {
   return useSyncExternalStore(noSubscribe, browserBase, () => "/design")
 }
 
-/** A design page's address in this browser: "" is the Design system page. */
-export function useDesignHref(page: "" | "/connect"): string {
-  return `${useDesignBase()}${page}` || "/"
+
+/**
+ * The address of the design page on screen, for an example whose links come
+ * back to its own page (?tab=, ?filter=). Drawn with "/design"; the browser's
+ * own address takes over once the page is live.
+ */
+export function useDesignPage(): string {
+  return useSyncExternalStore(noSubscribe, () => window.location.pathname, () => "/design")
 }

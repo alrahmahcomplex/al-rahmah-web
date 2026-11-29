@@ -40,9 +40,9 @@ import {
   TaskCard,
   TextLink,
 } from "@/components/kit"
-import { useDesignHref } from "@/app/design/design-href"
+import { useDesignPage } from "@/app/design/design-href"
 import { usePartSearch } from "@/app/design/part-search"
-import { PART_GROUPS, partsIn, type Part, type PartGroup } from "@/lib/design-site/catalog"
+import { PART_GROUPS, partMatches, partsIn, type Part, type PartGroup } from "@/lib/design-site/catalog"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { DESIGN_ORIGIN, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -251,7 +251,7 @@ function ButtonsCard() {
 }
 
 function ButtonStatesCard() {
-  const page = useDesignHref("")
+  const page = useDesignPage()
   const [finding, setFinding] = useState(false)
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -387,7 +387,7 @@ function ClassPickerCard() {
 
 /** The form parts read the page's ?tab= and today's date in the browser, so the page stays static. */
 function FormPartsLive() {
-  const page = useDesignHref("")
+  const page = useDesignPage()
   const tab = useSearchParams().get("tab") ?? ""
   const today = useToday()
   if (!today) return <FormPartsCard page={page} tab="" today={tanzaniaToday()} />
@@ -395,7 +395,7 @@ function FormPartsLive() {
 }
 
 function FormPartsSlot() {
-  const page = useDesignHref("")
+  const page = useDesignPage()
   return (
     <Suspense fallback={<FormPartsCard page={page} tab="" today={tanzaniaToday()} />}>
       <FormPartsLive />
@@ -549,7 +549,7 @@ function PageHeaderCard() {
 }
 
 function FilterTableCard({ linkFilter }: { linkFilter: string }) {
-  const page = useDesignHref("")
+  const page = useDesignPage()
   const { setPicked } = useContext(PickedApplicant)
   const [filter, setFilter] = useState("All")
   const rows = APPLICANTS.filter((a) => filter === "All" || a.status === filter)
@@ -1039,13 +1039,22 @@ function Group({ group, parts }: { group: PartGroup; parts: Part[] }) {
 /** Every card exists for every part of the catalogue (tests/unit/design-site-catalog.test.ts). */
 export const KIT_CARD_IDS = Object.keys(CARDS)
 
-/** Whether a part matches the top bar's search: its name, group, what it is for, or the files it lives in. */
-export function partMatches(part: Part, query: string): boolean {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const text = [part.id, part.title, part.group, part.summary, ...part.files].join(" ").toLowerCase()
-  return words.every((word) => text.includes(word))
+/** One part's card alone, on the part's own page (the design docs, 29 Nov 2026). */
+export function PartDemo({ id }: { id: string }) {
+  const [picked, setPicked] = useState(APPLICANTS[0].number)
+  const Draw = CARDS[id]
+  if (!Draw) return null
+  return (
+    <PickedApplicant.Provider value={{ picked, setPicked }}>
+      <Bento className="kp-ds" data-rise="group">
+        <Draw />
+      </Bento>
+    </PickedApplicant.Provider>
+  )
 }
 
+// Every part on one page, as the Design system page was before each part got
+// its own (the design docs). The browser tests of the kit's parts run here.
 // Drawn in the shell, which holds the stage, the page column and the kit Toaster.
 export function KitPage() {
   const [picked, setPicked] = useState(APPLICANTS[0].number)
@@ -1053,7 +1062,7 @@ export function KitPage() {
   const groups = PART_GROUPS.map((group) => ({ group, parts: partsIn(group).filter((part) => partMatches(part, query)) })).filter((g) => g.parts.length > 0)
   return (
     <PickedApplicant.Provider value={{ picked, setPicked }}>
-      <PageHeader title="Design system" subtitle="Every piece below is copied from the Admission form’s code, so the staff side and the parent side stay one family." />
+      <PageHeader title="Every part" subtitle="Every piece below is copied from the Admission form’s code, so the staff side and the parent side stay one family." />
       {groups.map(({ group, parts }) => (
         <Group key={group} group={group} parts={parts} />
       ))}

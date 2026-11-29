@@ -18,6 +18,9 @@ const LOCAL = "http://localhost:3000"
 const PASSWORD = "sample-password"
 const TOKEN = designToken(PASSWORD)
 
+// The design docs' pages (29 Nov 2026), as design. serves them at its root.
+const DOCS_PAGES = ["/rules", "/rules/components", "/rules/components/buttons", "/parts/buttons", "/all"]
+
 const withPassword: NextConfig = {
   ...nextConfig,
   async rewrites() {
@@ -34,6 +37,8 @@ describe("design.alrahmahcomplex.or.tz", () => {
     const opened = { cookies: { [DESIGN_COOKIE]: TOKEN } }
     expect(getRewrittenUrl(await open(`${DESIGN}/`, opened, withPassword))).toBe(`${DESIGN}/design`)
     expect(getRewrittenUrl(await open(`${DESIGN}/connect`, opened, withPassword))).toBe(`${DESIGN}/design/connect`)
+    // The design docs: the rules and one page per part.
+    for (const page of DOCS_PAGES) expect(getRewrittenUrl(await open(`${DESIGN}${page}`, opened, withPassword)), page).toBe(`${DESIGN}/design${page}`)
     expect(getRewrittenUrl(await open(`${DESIGN}/llms.txt?key=x`, undefined, withPassword))).toBe(`${DESIGN}/design-api/llms?key=x`)
     expect(getRewrittenUrl(await open(`${DESIGN}/mcp`, undefined, withPassword))).toBe(`${DESIGN}/design-api/mcp`)
   })
@@ -42,6 +47,10 @@ describe("design.alrahmahcomplex.or.tz", () => {
     for (const cookies of [undefined, { [DESIGN_COOKIE]: "not-the-token" }, { [DESIGN_COOKIE]: designToken("an-old-password") }]) {
       expect(getRewrittenUrl(await open(`${DESIGN}/`, { cookies }, withPassword))).toBe(`${DESIGN}/design-unlock`)
       expect(getRewrittenUrl(await open(`${DESIGN}/connect`, { cookies }, withPassword))).toBe(`${DESIGN}/design-unlock`)
+      for (const page of DOCS_PAGES) {
+        expect(getRewrittenUrl(await open(`${DESIGN}${page}`, { cookies }, withPassword)), page).toBe(`${DESIGN}/design-unlock`)
+        expect(getRewrittenUrl(await open(`${LOCAL}/design${page}`, { cookies }, withPassword)), page).toBe(`${LOCAL}/design-unlock`)
+      }
     }
   })
 
@@ -53,12 +62,17 @@ describe("design.alrahmahcomplex.or.tz", () => {
   it("locks every design page when no password is set", async () => {
     expect(getRewrittenUrl(await open(`${DESIGN}/`, { cookies: { [DESIGN_COOKIE]: TOKEN } }))).toBe(`${DESIGN}/design-unlock`)
     expect(getRewrittenUrl(await open(`${LOCAL}/design/connect`, { cookies: { [DESIGN_COOKIE]: TOKEN } }))).toBe(`${LOCAL}/design-unlock`)
+    for (const page of DOCS_PAGES) expect(getRewrittenUrl(await open(`${DESIGN}${page}`, { cookies: { [DESIGN_COOKIE]: TOKEN } })), page).toBe(`${DESIGN}/design-unlock`)
   })
 
   it("sends the design pages' app addresses to their root addresses", async () => {
     for (const [from, to] of [
       ["/design", "/"],
       ["/design/connect", "/connect"],
+      ["/design/rules", "/rules"],
+      ["/design/rules/components/buttons", "/rules/components/buttons"],
+      ["/design/parts/buttons", "/parts/buttons"],
+      ["/design/all", "/all"],
       ["/design-unlock", "/"],
     ]) {
       const response = await open(`${DESIGN}${from}`)
@@ -99,6 +113,8 @@ describe("the kit page's move from /staff/kit", () => {
   it("sends the design pages on the other production hosts to design.", async () => {
     expect(getRedirectUrl(await open(`${PORTAL_ORIGIN}/design`))).toBe(`${DESIGN}/`)
     expect(getRedirectUrl(await open(`${PUBLIC_ORIGIN}/design/connect`))).toBe(`${DESIGN}/connect`)
+    expect(getRedirectUrl(await open(`${PORTAL_ORIGIN}/design/parts/buttons`))).toBe(`${DESIGN}/parts/buttons`)
+    expect(getRedirectUrl(await open(`${AGENTS_ORIGIN}/design/rules/colors/primary`))).toBe(`${DESIGN}/rules/colors/primary`)
     expect(getRedirectUrl(await open(`${AGENTS_ORIGIN}/design-unlock`))).toBe(`${DESIGN}/`)
   })
 })

@@ -18,9 +18,9 @@ const CARD = "Form parts on the student’s record"
 const WRONG_DATE = "Type the date as day/month/year, for example 25/09/2026."
 const WRONG_TIME = "Type the time as hours:minutes, for example 14:30."
 
-async function openKit(page: Page, path = "/design") {
+async function openKit(page: Page, path = "/design/all") {
   await openDesign(page, path)
-  await expect(page.getByRole("heading", { level: 1, name: "Design system" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Every part" })).toBeVisible()
   await expect(page.locator('[data-shell="new"][data-live]')).toBeVisible()
   const card = page.getByRole("region", { name: CARD })
   await card.scrollIntoViewIfNeeded()
@@ -393,7 +393,7 @@ test("in a plain GET form, an unreadable date stops the search and focus moves t
   // A real date is sent as YYYY-MM-DD, with "" for Anyone.
   await from.fill(dayFirst("2026-11-02"))
   await form.getByRole("button", { name: "Apply" }).click()
-  await expect(page).toHaveURL(/\/design\?from=2026-11-02&actor=$/)
+  await expect(page).toHaveURL(/\/design\/all\?from=2026-11-02&actor=$/)
 })
 
 test.describe("in a time zone behind UTC", () => {
@@ -498,7 +498,7 @@ test("tabs are links; the current one is marked", async ({ page }) => {
   const nav = card.getByRole("navigation", { name: "Student record sections" })
   await expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page")
   await nav.getByRole("link", { name: "Interview" }).click()
-  await expect(page).toHaveURL(/\/design\?tab=interview$/)
+  await expect(page).toHaveURL(/\/design\/all\?tab=interview$/)
   const interview = nav.getByRole("link", { name: "Interview" })
   await expect(interview).toHaveAttribute("aria-current", "page")
   await expect(card.getByText("Showing: Interview")).toBeVisible()

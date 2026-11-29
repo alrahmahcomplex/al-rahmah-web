@@ -18,7 +18,7 @@ import {
 } from "@/components/kit"
 import { PUBLIC_ORIGIN } from "@/lib/site-hosts"
 
-import { useDesignHref } from "../design-href"
+import { useDesignPage } from "../design-href"
 
 // Kit parts introduced for the agents app (#539, prototype v5). Every part is
 // built in components/kit/ and showcased here before any screen uses it
@@ -79,7 +79,7 @@ export function CodeChipCard() {
 }
 
 export function TopBarSwapCard() {
-  const page = useDesignHref("")
+  const page = useDesignPage()
   const [onHome, setOnHome] = useState(true)
   return (
     <Card id="top-bar-swap" title="Top bar logo and back swap">
@@ -142,7 +142,7 @@ export function StepTrackCard() {
 }
 
 export function LinkRowsCard() {
-  const page = useDesignHref("")
+  const page = useDesignPage()
   return (
     <Card id="link-rows" title="Link-row list">
       <ListRow inset icon="followups" title="Faraji Juma Mwita · STD 3" caption="Remind the family about the interview." href={page} />

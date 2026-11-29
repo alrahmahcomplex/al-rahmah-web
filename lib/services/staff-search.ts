@@ -152,7 +152,7 @@ export function studentFilters(query: string): string[] | null {
   })
 }
 
-type Reads = { supabase: SupabaseClient; query: string; filters: string[] | null; today: string }
+type Reads = { supabase: SupabaseClient; query: string; filters: string[] | null; today: string; managedRoles: readonly string[] | "all" }
 
 async function searchApplicants({ supabase, filters }: Reads): Promise<AreaHits<StudentHit> | null> {
   if (!filters) return { count: 0, rows: [] }
@@ -377,9 +377,11 @@ async function searchSeats({ supabase, query, today }: Reads): Promise<AreaHits<
   return hitsOf(hits)
 }
 
-// The people the caller manages (row-level security returns only those, and
-// their own record) by name or email, then the roles by name.
-async function searchStaffAndRoles({ supabase, query }: Reads): Promise<AreaHits<StaffHit> | null> {
+// The people in the roles the caller manages, by name or email, then the
+// roles by name. Row-level security also returns the caller's own record,
+// which Staff and roles shows only in a role they manage, so it is left out
+// elsewhere.
+async function searchStaffAndRoles({ supabase, query, managedRoles }: Reads): Promise<AreaHits<StaffHit> | null> {
   const words = searchWords(query)
   if (words.length === 0) return { count: 0, rows: [] }
   const overview = await getStaffAndRoles(supabase)
@@ -387,6 +389,7 @@ async function searchStaffAndRoles({ supabase, query }: Reads): Promise<AreaHits
   const typed = query.trim().toLowerCase()
   const roleName = new Map(overview.data.roles.map((role) => [role.id, role.name]))
   const people: StaffHit[] = overview.data.staff
+    .filter((person) => managedRoles === "all" || managedRoles.includes(person.roleId))
     .filter((person) => wordsStart(person.name, words) || person.email.toLowerCase().startsWith(typed))
     .map((person) => ({ kind: "person", id: person.id, name: person.name, email: person.email, roleId: person.roleId, roleName: roleName.get(person.roleId) ?? "", active: person.active }))
   const roles: StaffHit[] = overview.data.roles
@@ -409,16 +412,18 @@ const READERS: { [A in SearchArea]: (reads: Reads) => Promise<StaffSearchResults
 /**
  * Searches each of `areas` for the query. An area that can't be read is
  * left out of the results rather than failing the others; when every area
- * asked for fails, the search is unavailable. `today` is Tanzania's date.
+ * asked for fails, the search is unavailable. `today` is Tanzania's date;
+ * `managedRoles` the roles whose people the caller manages ("all" for the
+ * Super Admin), the people Staff and roles lists.
  */
 export async function searchStaffApp(
   supabase: SupabaseClient,
   query: string,
-  { areas, today }: { areas: readonly SearchArea[]; today: string },
+  { areas, today, managedRoles = [] }: { areas: readonly SearchArea[]; today: string; managedRoles?: readonly string[] | "all" },
 ): Promise<Result<StaffSearchResults, "unavailable">> {
   const trimmed = query.trim().slice(0, SEARCH_QUERY_MAX)
   if (trimmed === "" || areas.length === 0) return { ok: true, data: {} }
-  const reads: Reads = { supabase, query: trimmed, filters: studentFilters(trimmed), today }
+  const reads: Reads = { supabase, query: trimmed, filters: studentFilters(trimmed), today, managedRoles }
   const wanted = SEARCH_AREAS.filter((area) => areas.includes(area))
   const found = await Promise.all(wanted.map((area) => READERS[area](reads)))
   if (found.every((hits) => hits === null)) return { ok: false, error: "unavailable" }

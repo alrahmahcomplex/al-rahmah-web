@@ -1,3 +1,4 @@
+import Link from "next/link"
 import type { CSSProperties, ReactNode, Ref } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
@@ -33,11 +34,12 @@ export type SearchResultGroup = {
   title: string
   /** How many match on the page, which may be more than the rows given. */
   count: number
-  /** At the head's end, such as an "Open in Applicants" link. */
-  action?: ReactNode
+  /** At the head's end: a link to the page's own search, such as "Open in Applicants". The arrows reach it after the group's rows. */
+  openIn?: { id: string; label: string; href: string; onFollow?: () => void }
   rows: readonly SearchResultRow[]
-  /** How many more rows "Show N more" opens; none when 0. */
+  /** How many more rows "Show N more" opens; none when 0. The arrows reach it after the rows, by `moreId`. */
   more?: number
+  moreId?: string
   onMore?: () => void
 }
 
@@ -65,11 +67,11 @@ export type SearchResultsProps = {
   /** `results` draws the groups; `waiting` the first search's line; `empty` and `failed` the kit EmptyState. */
   state: "results" | "waiting" | "empty" | "failed"
   groups?: readonly SearchResultGroup[]
-  /** The row the keyboard or the pointer is on. */
+  /** The row, "Show N more" or "Open in …" the keyboard or the pointer is on, by id. */
   activeId?: string | null
   onPick?: (row: SearchResultRow) => void
-  /** The pointer moved onto a row. */
-  onPoint?: (row: SearchResultRow) => void
+  /** The pointer moved onto a row, a "Show N more" or an "Open in …", by id. */
+  onPoint?: (id: string) => void
   /** The empty or failed state's title and hint. */
   emptyTitle?: ReactNode
   emptyHint?: ReactNode
@@ -85,8 +87,8 @@ export type SearchResultsProps = {
  * The search results popover: 22px corners, the lift shadow. A row is the
  * page's icon in a Lavender Whisper disc, the name in Geist 600, one quiet
  * line and the page's tag; the active row takes the Whisper fill and its
- * icon's detail turns orange. A press inside keeps the focus in the search
- * box.
+ * icon's detail turns orange. "Show N more" and "Open in …" are options too,
+ * so the arrows reach them. A press inside keeps the focus in the search box.
  */
 export function SearchResults({
   id,
@@ -126,7 +128,21 @@ export function SearchResults({
                 <p>
                   {group.title} · {group.count}
                 </p>
-                {group.action}
+                {group.openIn && (
+                  <Link
+                    id={group.openIn.id}
+                    href={group.openIn.href}
+                    role="option"
+                    aria-selected={group.openIn.id === activeId}
+                    tabIndex={-1}
+                    className="kit-link kit-sr-in"
+                    data-on={group.openIn.id === activeId ? "" : undefined}
+                    onClick={group.openIn.onFollow}
+                    onMouseMove={() => group.openIn && group.openIn.id !== activeId && onPoint?.(group.openIn.id)}
+                  >
+                    {group.openIn.label}
+                  </Link>
+                )}
               </div>
               {group.rows.map((row) => (
                 <div
@@ -138,7 +154,7 @@ export function SearchResults({
                   data-icon-host=""
                   data-on={row.id === activeId ? "" : undefined}
                   onClick={() => onPick?.(row)}
-                  onMouseMove={() => row.id !== activeId && onPoint?.(row)}
+                  onMouseMove={() => row.id !== activeId && onPoint?.(row.id)}
                 >
                   <span className="kit-row-disc">
                     <Icon name={row.icon} size={18} />
@@ -151,10 +167,19 @@ export function SearchResults({
                 </div>
               ))}
               {!!group.more && group.more > 0 && (
-                <button type="button" tabIndex={-1} className="kit-sr-more" data-icon-host="" onClick={group.onMore}>
+                <div
+                  id={group.moreId}
+                  role="option"
+                  aria-selected={!!group.moreId && group.moreId === activeId}
+                  className="kit-sr-more"
+                  data-icon-host=""
+                  data-on={group.moreId && group.moreId === activeId ? "" : undefined}
+                  onClick={group.onMore}
+                  onMouseMove={() => group.moreId && group.moreId !== activeId && onPoint?.(group.moreId)}
+                >
                   <Icon name="down" size={16} />
                   {words.more(group.more)}
-                </button>
+                </div>
               )}
             </div>
           ))}

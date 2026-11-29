@@ -50,8 +50,12 @@ beforeAll(async () => {
   if (!planned.ok) throw new Error(`Could not plan a follow-up: ${JSON.stringify(planned.error)}`)
 })
 
+// The Manager manages Admissions Staff (supabase/seeds/00_base.sql).
+const ADMISSIONS_STAFF_ROLE = "7e000000-0000-4000-8000-000000000001"
+const MANAGES: Record<string, readonly string[]> = { [MANAGER.email]: [ADMISSIONS_STAFF_ROLE] }
+
 async function search(person: FixtureStaff, query: string, areas: readonly SearchArea[] = SEARCH_AREAS) {
-  const found = await searchStaffApp(await signedIn(person), query, { areas, today })
+  const found = await searchStaffApp(await signedIn(person), query, { areas, today, managedRoles: MANAGES[person.email] ?? [] })
   if (!found.ok) throw new Error(`The search failed: ${found.error}`)
   return found.data
 }
@@ -115,8 +119,10 @@ describe("the other areas", () => {
     const manager = await search(MANAGER, "test", ["roles"])
     const people = manager.roles!.rows.filter((row) => row.kind === "person").map((row) => row.name)
     expect(people).toContain("Test Admissions")
-    // The Manager manages Admissions Staff only; row-level security keeps the Accountant out.
+    // The Manager manages Admissions Staff only; row-level security keeps the Accountant out,
+    // and their own record, in a role they don't manage, has no row to open.
     expect(people).not.toContain("Test Accountant")
+    expect(people).not.toContain("Test Manager")
 
     const roles = await search(MANAGER, "accountant", ["roles"])
     expect(roles.roles?.rows).toContainEqual(expect.objectContaining({ kind: "role", name: "Accountant" }))

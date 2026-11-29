@@ -20,7 +20,11 @@ export async function searchStaffAppAction(query: string): Promise<{ ok: true; g
   const typed = typeof query === "string" ? query.trim().slice(0, SEARCH_QUERY_MAX) : ""
   const areas = searchAreasFor(staff.permissions, managesStaff(staff))
   if (typed === "" || areas.length === 0) return { ok: true, groups: [] }
-  const found = await searchStaffApp(await createClient(), typed, { areas, today: tanzaniaToday() })
+  const found = await searchStaffApp(await createClient(), typed, {
+    areas,
+    today: tanzaniaToday(),
+    managedRoles: staff.superAdmin ? "all" : staff.managedRoleIds,
+  })
   if (!found.ok) return { ok: false }
   return { ok: true, groups: searchViewGroups(typed, found.data) }
 }

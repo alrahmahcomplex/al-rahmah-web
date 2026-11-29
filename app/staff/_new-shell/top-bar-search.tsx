@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
 import { createPortal } from "react-dom"
@@ -47,6 +46,9 @@ export function isSearchShortcut(event: Pick<globalThis.KeyboardEvent, "key" | "
 }
 
 type Found = { query: string; groups: SearchViewGroup[] } | { query: string; failed: true }
+
+// One stop of the arrows: a row or an "Open in …" (both open a page), or a "Show N more".
+type Item = { id: string; kind: "go"; href: string } | { id: string; kind: "more"; area: string }
 
 function MarkedText({ value }: { value: Marked }) {
   return <Highlight text={value.text} marks={value.marks} />
@@ -124,15 +126,26 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
   const open = focused && typed !== ""
   const current = currentNavHref(pathname, pages.map((page) => page.href))
   const pagesGroup = pageGroup(typed, pages)
-  const served = found && "groups" in found ? found.groups : null
+  // Only the answer to the words in the box is shown or chosen: while the
+  // next one is on its way the results wait, so Enter can't open a row of
+  // the words before.
+  const answered = found !== null && found.query === typed
+  const served = answered && "groups" in found ? found.groups : null
   const groups = served ? orderGroups(pagesGroup ? [...served, pagesGroup] : served, current) : []
-  const state: "results" | "waiting" | "empty" | "failed" =
-    found === null ? "waiting" : groups.length > 0 ? "results" : "failed" in found && found.query === typed ? "failed" : found.query === typed ? "empty" : "waiting"
+  const state: "results" | "waiting" | "empty" | "failed" = !answered ? "waiting" : groups.length > 0 ? "results" : "failed" in found ? "failed" : "empty"
 
   const rowId = (row: SearchViewRow) => `${listId}-${row.key}`
+  const moreId = (area: string) => `${listId}-more-${area}`
+  const openId = (area: string) => `${listId}-open-${area}`
   const visible = groups.map((group) => ({ group, rows: expanded.has(group.area) ? group.rows : group.rows.slice(0, SHOWN) }))
-  const flat = visible.flatMap(({ rows }) => rows)
-  const at = flat.length > 0 ? Math.min(active, flat.length - 1) : -1
+  // What the arrows move through: each group's rows, then its "Show N more",
+  // then its "Open in …". Nothing moved to yet means the first row.
+  const items: Item[] = visible.flatMap(({ group, rows }) => [
+    ...rows.map((row): Item => ({ id: rowId(row), kind: "go", href: row.href })),
+    ...(!expanded.has(group.area) && group.rows.length > SHOWN ? [{ id: moreId(group.area), kind: "more" as const, area: group.area }] : []),
+    ...(group.openIn ? [{ id: openId(group.area), kind: "go" as const, href: group.openIn.href }] : []),
+  ])
+  const at = items.length > 0 ? Math.min(active, items.length - 1) : -1
 
   // The results sit under the box, as wide as it and at least 560px, inside the window; on a phone, the window's width.
   useLayoutEffect(() => {
@@ -157,7 +170,7 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
   }, [open])
 
   // The active row stays in view as the arrows move.
-  const activeId = at >= 0 ? rowId(flat[at]) : null
+  const activeId = at >= 0 ? items[at].id : null
   useEffect(() => {
     if (activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: "nearest" })
   }, [activeId])
@@ -176,15 +189,26 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
     router.push(href)
   }
 
+  function expand(area: string) {
+    setExpanded((now) => new Set(now).add(area))
+  }
+
+  // A row or an "Open in …" opens its page; "Show N more" opens the group, and
+  // the arrows stay where it was, on the first row it showed.
+  function choose(item: Item) {
+    if (item.kind === "go") go(item.href)
+    else expand(item.area)
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault()
-      if (!open || flat.length === 0) return
+      if (!open || items.length === 0) return
       const step = event.key === "ArrowDown" ? 1 : -1
-      setActive((at + step + flat.length) % flat.length)
+      setActive((at + step + items.length) % items.length)
     } else if (event.key === "Enter") {
       event.preventDefault()
-      if (open && at >= 0) go(flat[at].href)
+      if (open && at >= 0) choose(items[at])
     } else if (event.key === "Escape") {
       event.preventDefault()
       if (value !== "") clear()
@@ -196,11 +220,15 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
     key: group.area,
     title: group.title,
     count: group.count,
-    action: group.openIn && (
-      <Link href={group.openIn.href} className="kit-link" tabIndex={-1} onClick={() => clear()}>
-        {group.openIn.label}
-      </Link>
-    ),
+    openIn: group.openIn && {
+      id: openId(group.area),
+      label: group.openIn.label,
+      href: group.openIn.href,
+      onFollow: () => {
+        clear()
+        inputRef.current?.blur()
+      },
+    },
     rows: rows.map(
       (row): SearchResultRow => ({
         id: rowId(row),
@@ -216,9 +244,10 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
       }),
     ),
     more: expanded.has(group.area) ? 0 : group.rows.length - SHOWN,
-    onMore: () => setExpanded((now) => new Set(now).add(group.area)),
+    moreId: moreId(group.area),
+    onMore: () => expand(group.area),
   }))
-  const byId = new Map(flat.map((row) => [rowId(row), row]))
+  const byId = new Map(items.map((item) => [item.id, item]))
 
   return (
     <div ref={boxRef} role="search" className="ns-search">
@@ -279,9 +308,9 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
             activeId={activeId}
             onPick={(row) => {
               const picked = byId.get(row.id)
-              if (picked) go(picked.href)
+              if (picked) choose(picked)
             }}
-            onPoint={(row) => setActive(flat.findIndex((each) => rowId(each) === row.id))}
+            onPoint={(id) => setActive(items.findIndex((item) => item.id === id))}
             emptyTitle={state === "failed" ? "The search could not be run." : `Nothing matches “${typed}”.`}
             emptyHint={state === "failed" ? "Try again in a moment." : "Check the spelling, or try part of a name or a code."}
             className="ns-results"

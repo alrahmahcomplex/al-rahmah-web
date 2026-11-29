@@ -53,6 +53,7 @@ test.describe("the interview fee", () => {
     await signIn(page, ACCOUNTANT)
 
     // The top bar search, as at the counter: the Admission Number opens the record.
+    await page.locator('[data-shell="new"][data-live]').waitFor()
     await page.getByRole("combobox", { name: "Search the staff app" }).fill(lead.admissionNumber)
     const applicants = page.getByRole("listbox", { name: "Search results" }).getByRole("group", { name: "Applicants", exact: true })
     await applicants.getByRole("option", { name: new RegExp(lead.name) }).click({ timeout: 20_000 })

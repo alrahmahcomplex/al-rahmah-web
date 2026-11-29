@@ -49,11 +49,7 @@ export function SearchResultsCard() {
       key: "applicants",
       title: "Applicants",
       count: STUDENTS.length,
-      action: (
-        <a href="#search-results" className="kit-link">
-          Open in Applicants
-        </a>
-      ),
+      openIn: { id: "kp-sr-open", label: "Open in Applicants", href: "#search-results" },
       rows: students.map((student) => ({
         id: `kp-sr-${student.id}`,
         icon: "applicants",
@@ -62,6 +58,7 @@ export function SearchResultsCard() {
         trailing: <StatusChip status={student.status} />,
       })),
       more: more ? 0 : STUDENTS.length - 3,
+      moreId: "kp-sr-more",
       onMore: () => setMore(true),
     },
     {
@@ -87,7 +84,7 @@ export function SearchResultsCard() {
   return (
     <Card id="search-results" title="Search results" data-bento="full">
       <div className="kp-sr">
-        <SearchResults id="kp-sr" state="results" groups={groups} activeId={active} onPick={(row) => setActive(row.id)} onPoint={(row) => setActive(row.id)} />
+        <SearchResults id="kp-sr" state="results" groups={groups} activeId={active} onPick={(row) => setActive(row.id)} onPoint={setActive} />
         <SearchResults id="kp-sr-wait" state="waiting" keys={false} />
         <SearchResults
           id="kp-sr-none"

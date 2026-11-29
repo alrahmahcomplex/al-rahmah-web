@@ -21,6 +21,8 @@ const box = (page: Page) => page.getByRole("combobox", { name: "Search the staff
 const results = (page: Page) => page.getByRole("listbox", { name: "Search results" })
 const group = (page: Page, name: string) => results(page).getByRole("group", { name, exact: true })
 const hint = (page: Page) => page.getByRole("search").locator(".kit-keyhint")
+// A group's result rows, without its "Show N more" and "Open in …" (both options too).
+const students = (page: Page) => group(page, "Applicants").getByRole("option", { name: /Fixture/ })
 // The search runs on the server after a pause; with the sidebar's pages
 // prefetching beside it on a busy test server, the first answer can take seconds.
 const ANSWER = { timeout: 20_000 }
@@ -41,9 +43,9 @@ test.describe("the top bar search", () => {
     await expect(box(page)).toHaveAttribute("aria-expanded", "true")
     const applicants = group(page, "Applicants")
     await expect(applicants.getByText("Applicants · 6")).toBeVisible(ANSWER)
-    await expect(applicants.getByRole("option")).toHaveCount(3)
-    await applicants.getByRole("button", { name: "Show 3 more" }).click()
-    await expect(applicants.getByRole("option")).toHaveCount(6)
+    await expect(students(page)).toHaveCount(3)
+    await applicants.getByRole("option", { name: "Show 3 more" }).click()
+    await expect(students(page)).toHaveCount(6)
     // The click kept the box's focus.
     await expect(box(page)).toBeFocused()
   })
@@ -77,12 +79,12 @@ test.describe("the top bar search", () => {
   test("arrows move, Enter opens the first row when nothing was moved to, and the box empties", async ({ page }) => {
     await open(page, ADMISSIONS)
     await box(page).fill("fixture")
-    const first = group(page, "Applicants").getByRole("option").first()
+    const first = students(page).first()
     await expect(first).toHaveAttribute("aria-selected", "true", ANSWER)
     await expect(box(page)).toHaveAttribute("aria-activedescendant", (await first.getAttribute("id"))!)
 
     await box(page).press("ArrowDown")
-    const second = group(page, "Applicants").getByRole("option").nth(1)
+    const second = students(page).nth(1)
     await expect(second).toHaveAttribute("aria-selected", "true")
     await expect(box(page)).toHaveAttribute("aria-activedescendant", (await second.getAttribute("id"))!)
     await box(page).press("ArrowUp")
@@ -92,6 +94,57 @@ test.describe("the top bar search", () => {
     await expect(page).toHaveURL(/\/staff\/applicants\/[0-9a-f-]{36}$/)
     await expect(page.getByRole("main").getByRole("heading", { level: 1, name: /Fixture$/ })).toBeVisible()
     await expect(box(page)).toHaveValue("")
+  })
+
+  test("the arrows reach Show N more and Open in, and Enter uses them", async ({ page }) => {
+    await open(page, ADMISSIONS)
+    await box(page).fill("fixture")
+    await expect(students(page).first()).toHaveAttribute("aria-selected", "true", ANSWER)
+    const more = group(page, "Applicants").getByRole("option", { name: "Show 3 more" })
+    for (let i = 0; i < 3; i++) await box(page).press("ArrowDown")
+    await expect(more).toHaveAttribute("aria-selected", "true")
+    await expect(box(page)).toHaveAttribute("aria-activedescendant", (await more.getAttribute("id"))!)
+
+    // Enter opens the group; the arrows stay on the first row it showed.
+    await box(page).press("Enter")
+    await expect(students(page)).toHaveCount(6)
+    await expect(students(page).nth(3)).toHaveAttribute("aria-selected", "true")
+
+    const openIn = group(page, "Applicants").getByRole("option", { name: "Open in Applicants" })
+    for (let i = 0; i < 3; i++) await box(page).press("ArrowDown")
+    await expect(openIn).toHaveAttribute("aria-selected", "true")
+    await box(page).press("Enter")
+    await expect(page).toHaveURL(/\/staff\/applicants\?q=fixture$/)
+    await expect(box(page)).toHaveValue("")
+  })
+
+  test("while the next words are searched, the results wait and Enter opens nothing", async ({ page }) => {
+    await open(page, ADMISSIONS)
+    await box(page).fill("baraka fixture")
+    await expect(students(page).filter({ hasText: "Baraka Fixture" })).toBeVisible(ANSWER)
+
+    // The next search's answer is held back.
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    let holding = false
+    await page.route("**/staff", async (route) => {
+      if (route.request().method() === "POST" && route.request().headers()["next-action"]) {
+        holding = true
+        await held
+      }
+      await route.continue().catch(() => {})
+    })
+    await box(page).fill("neema fixture")
+    await expect.poll(() => holding, ANSWER).toBe(true)
+    await expect(page.locator(".kit-sr").getByText("Searching…")).toBeVisible()
+    await expect(students(page)).toHaveCount(0)
+    await box(page).press("Enter")
+    await expect(page).toHaveURL(/\/staff$/)
+
+    release()
+    await expect(students(page).filter({ hasText: "Neema Fixture" })).toBeVisible(ANSWER)
+    await expect(students(page).filter({ hasText: "Baraka Fixture" })).toHaveCount(0)
+    await page.unrouteAll({ behavior: "ignoreErrors" })
   })
 
   test("Esc clears the words, then leaves the box", async ({ page }) => {
@@ -138,7 +191,7 @@ test.describe("the top bar search", () => {
   test("Open in Applicants takes the words to the page's own search", async ({ page }) => {
     await open(page, ADMISSIONS)
     await box(page).fill("Fixture")
-    await group(page, "Applicants").getByRole("link", { name: "Open in Applicants" }).click(ANSWER)
+    await group(page, "Applicants").getByRole("option", { name: "Open in Applicants" }).click(ANSWER)
     await expect(page).toHaveURL(/\/staff\/applicants\?q=Fixture$/)
     await expect(page.getByRole("main").getByText("Search: Fixture", { exact: true })).toBeVisible()
     await expect(box(page)).toHaveValue("")

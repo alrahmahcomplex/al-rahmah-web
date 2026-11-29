@@ -14,7 +14,13 @@ export function ScrollToAnchor({ block = "start" }: { block?: ScrollLogicalPosit
   const pathname = usePathname()
   const search = useSearchParams().toString()
   useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1))
+    let id: string
+    try {
+      id = decodeURIComponent(window.location.hash.slice(1))
+    } catch {
+      // A hand-typed anchor that isn't valid encoding names nothing.
+      return
+    }
     if (!id) return
     const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block }))
     return () => cancelAnimationFrame(frame)

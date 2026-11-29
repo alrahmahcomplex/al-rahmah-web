@@ -93,7 +93,6 @@ describe("checkInView", () => {
       visitedOn: "14 Nov",
       href: "/staff/applicants/d",
     })
-    expect(checkInView("ADMSN-00117", answer([], { leadId: "d", studentName: "Juma", visitDate: null }), TODAY, mayCheckIn)).toMatchObject({ visitedOn: null })
     expect(checkInView("zzq", answer([]), TODAY, mayCheckIn)).toEqual({ kind: "none" })
   })
 

@@ -8,7 +8,7 @@ import { studentFullName } from "@/lib/names"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { submitAdmissionForm } from "@/lib/services/admission-form"
 import { searchCheckIn } from "@/lib/services/check-in-search"
-import { markLead } from "@/lib/services/lead-closure"
+import { declineLead, markLead } from "@/lib/services/lead-closure"
 import { createLead, recordVisit } from "@/lib/services/leads"
 
 import { anonClient, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
@@ -139,9 +139,14 @@ describe("nothing waiting matches", () => {
     expect((await search(desk.admissionNumber)).checkedIn).toMatchObject({ leadId: desk.leadId, visitDate: today })
   })
 
-  test("a name, or the number of a lead closed before its visit, finds nothing and no checked-in applicant", async () => {
+  test("a name, or the number of a lead closed or declined before its visit, finds nothing and no checked-in applicant", async () => {
     expect(await search(visited.names[0])).toEqual({ count: 0, rows: [], checkedIn: null })
     expect(await search(closed.numbers[0])).toEqual({ count: 0, rows: [], checkedIn: null })
+
+    const declined = await sendForm([word("Rashidi")], word("Ck"))
+    const done = await declineLead(await signedIn(MANAGER), declined.leadIds[0], { reason: "Family changed plans" })
+    if (!done.ok) throw new Error(`decline failed: ${JSON.stringify(done.error)}`)
+    expect(await search(declined.numbers[0])).toEqual({ count: 0, rows: [], checkedIn: null })
   })
 })
 

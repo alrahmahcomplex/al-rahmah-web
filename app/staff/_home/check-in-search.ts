@@ -22,7 +22,7 @@ export type CheckInRowView = {
 
 export type CheckInView =
   | { kind: "rows"; count: number; rows: CheckInRowView[] }
-  | { kind: "checked-in"; name: string; visitedOn: string | null; href: string }
+  | { kind: "checked-in"; name: string; visitedOn: string; href: string }
   | { kind: "none" }
 
 const plain = (text: string): Marked => ({ text, marks: [] })
@@ -53,7 +53,7 @@ export function checkInView(query: string, found: CheckInSearch, today: string, 
   const record = (leadId: string) => `/staff/applicants/${leadId}`
   if (found.rows.length === 0) {
     const done = found.checkedIn
-    return done ? { kind: "checked-in", name: done.studentName.toUpperCase(), visitedOn: done.visitDate && dayLabel(done.visitDate, today), href: record(done.leadId) } : { kind: "none" }
+    return done ? { kind: "checked-in", name: done.studentName.toUpperCase(), visitedOn: dayLabel(done.visitDate, today), href: record(done.leadId) } : { kind: "none" }
   }
   const words = searchWords(query)
   const exact = /^(admsn[\s-]*)?\d{5}$/i.test(query.trim())

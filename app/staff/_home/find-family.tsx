@@ -196,7 +196,7 @@ export function FindFamily() {
     view?.kind === "checked-in"
       ? {
           title: `${view.name} is already checked in.`,
-          hint: view.visitedOn ? `Their visit was on ${view.visitedOn}.` : undefined,
+          hint: `Their visit was on ${view.visitedOn}.`,
           action: (
             <ButtonLink href={view.href} variant="ghost" size="small">
               Open the record

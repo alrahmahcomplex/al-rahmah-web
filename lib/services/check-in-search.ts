@@ -2,7 +2,7 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import type { LeadClass, LeadStatus } from "./leads"
+import type { LeadClass } from "./leads"
 import { parseAdmissionNumber } from "./leads"
 import type { Result } from "./result"
 import { SEARCH_QUERY_MAX, studentFilters } from "./staff-search"
@@ -13,8 +13,12 @@ import { SEARCH_QUERY_MAX, studentFilters } from "./staff-search"
 // When none matches and the words are one applicant's full Admission
 // Number, whether that applicant has already been checked in.
 
-/** The most rows one search returns; "Show N more" shows them all. */
-export const CHECK_IN_SEARCH_ROWS = 50
+/**
+ * The most rows one search returns; "Show N more" shows them all. More than
+ * this many children waiting under the same words is past any school's
+ * day: the head still counts them all, and more words narrow the list.
+ */
+export const CHECK_IN_SEARCH_ROWS = 200
 
 export type WaitingChild = {
   leadId: string
@@ -28,7 +32,7 @@ export type WaitingChild = {
 }
 
 /** An applicant whose visit is already recorded, found by their full Admission Number. */
-export type CheckedIn = { leadId: string; studentName: string; visitDate: string | null }
+export type CheckedIn = { leadId: string; studentName: string; visitDate: string }
 
 export type CheckInSearch = { count: number; rows: WaitingChild[]; checkedIn: CheckedIn | null }
 
@@ -99,16 +103,17 @@ export async function searchCheckIn(supabase: SupabaseClient, query: string): Pr
   )
   if (rows.length > 0 || !("number" in asked)) return { ok: true, data: { count: count ?? rows.length, rows, checkedIn: null } }
 
-  // Nothing waiting has this number: say so when its applicant has had their visit.
+  // Nothing waiting has this number: say so when its applicant's visit is
+  // recorded. A lead declined before its visit has none (decline_lead).
   const lead = await supabase
     .from("leads")
-    .select("id, student_name, status, visit_date")
+    .select("id, student_name, visit_date")
     .eq("admission_number", asked.number)
-    .maybeSingle<{ id: string; student_name: string; status: LeadStatus; visit_date: string | null }>()
+    .maybeSingle<{ id: string; student_name: string; visit_date: string | null }>()
   if (lead.error) {
     console.error("Could not read an Admission Number's applicant", lead.error)
     return { ok: false, error: "unavailable" }
   }
-  const checkedIn = lead.data && lead.data.status !== "Applied" ? { leadId: lead.data.id, studentName: lead.data.student_name, visitDate: lead.data.visit_date } : null
+  const checkedIn = lead.data && lead.data.visit_date !== null ? { leadId: lead.data.id, studentName: lead.data.student_name, visitDate: lead.data.visit_date } : null
   return { ok: true, data: { count: 0, rows: [], checkedIn } }
 }

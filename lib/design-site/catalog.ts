@@ -125,7 +125,7 @@ export const PARTS: readonly Part[] = [
   { id: "sheet", title: "Sheet", group: "Overlays", summary: "A sheet from the bottom or the centre, with its head, body and foot.", files: [KIT("sheet.tsx")], rules: ["Sheets and dialogs"] },
   { id: "side-sheet", title: "Side sheet", group: "Overlays", summary: "A record in a sheet from the right, with inline editors.", files: [KIT("sheet.tsx")], rules: ["Sheets and dialogs"] },
   { id: "popover", title: "Popover", group: "Overlays", summary: "A small panel opening from its button's corner.", files: [KIT("popover.tsx")], rules: ["Menus and popovers"] },
-  { id: "search-results", title: "Search results", group: "Overlays", summary: "The top bar search's popover: a group per page with its rows, Show N more, Open in, and the keys under them.", files: [KIT("search-results.tsx"), KIT("search-results.css")], rules: ["Top bar parts", "Menus and popovers"] },
+  { id: "search-results", title: "Search results", group: "Overlays", summary: "The popover under a search box (the top bar, Home's check-in bar): a group per page with its rows, Show N more, Open in, and the keys under them; its empty state may hold one action.", files: [KIT("search-results.tsx"), KIT("search-results.css")], rules: ["Top bar parts", "Menus and popovers"] },
   { id: "profile-row", title: "Menu profile row and profile sheet", group: "Overlays", summary: "The profile row in a menu and the sheet it opens.", files: [KIT("menu-profile-row.tsx"), KIT("agents-parts.css")], rules: ["Menus and popovers"] },
 
   // App parts

@@ -64,7 +64,7 @@ const WORDS: SearchResultsWords = {
 export type SearchResultsProps = {
   /** The listbox's id, which the search box names in aria-controls. */
   id: string
-  /** `results` draws the groups; `waiting` the first search's line; `empty` and `failed` the kit EmptyState. */
+  /** `results` draws the groups; `waiting` the first search's line; `empty` and `failed` the kit EmptyState, `empty` with `emptyAction` when given. */
   state: "results" | "waiting" | "empty" | "failed"
   groups?: readonly SearchResultGroup[]
   /** The row, "Show N more" or "Open in …" the keyboard or the pointer is on, by id. */
@@ -75,6 +75,8 @@ export type SearchResultsProps = {
   /** The empty or failed state's title and hint. */
   emptyTitle?: ReactNode
   emptyHint?: ReactNode
+  /** The empty state's one action, such as "Open the record". A press on it keeps the focus in the search box. */
+  emptyAction?: ReactNode
   /** The ↑ ↓ Enter Esc line under the results. Leave it out on a phone. */
   keys?: boolean
   words?: Partial<SearchResultsWords>
@@ -99,6 +101,7 @@ export function SearchResults({
   onPoint,
   emptyTitle,
   emptyHint,
+  emptyAction,
   keys = true,
   words: given,
   className,
@@ -118,7 +121,7 @@ export function SearchResults({
         )}
         {(state === "empty" || state === "failed") && (
           <div role="status">
-            <EmptyState illustration={state === "failed" ? "oops" : "search"} title={emptyTitle} hint={emptyHint} />
+            <EmptyState illustration={state === "failed" ? "oops" : "search"} title={emptyTitle} hint={emptyHint} action={state === "empty" ? emptyAction : undefined} />
           </div>
         )}
         {state === "results" &&

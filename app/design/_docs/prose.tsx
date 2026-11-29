@@ -3,8 +3,8 @@ import { Fragment, type ReactNode } from "react"
 import { Table } from "@/components/kit"
 
 // A rule's text from DESIGN.md on its own page (the design docs, 29 Nov
-// 2026). DESIGN.md writes paragraphs, bullet lists, one table, bold, code and
-// links; this draws those and nothing else. Reading text only: every control
+// 2026). DESIGN.md writes paragraphs, bullet and numbered lists, one table,
+// bold, code and links; this draws those and nothing else. Reading text only: every control
 // on the page is a kit part.
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|<https?:\/\/[^>\s]+>|\[[^\]]+\]\([^)\s]+\))/
@@ -36,9 +36,12 @@ const cells = (line: string) =>
     .split("|")
     .map((cell) => cell.trim())
 
-type Block = { kind: "p"; text: string } | { kind: "ul"; items: string[] } | { kind: "table"; head: string[]; rows: string[][] }
+type Block = { kind: "p"; text: string } | { kind: "ul"; items: string[] } | { kind: "ol"; items: string[] } | { kind: "table"; head: string[]; rows: string[][] }
 
-/** The blocks of a text: paragraphs, bullet lists (a line that starts "- ") and tables (lines that start "|"). */
+const BULLET = /^[-*] /
+const NUMBER = /^\d+\. /
+
+/** The blocks of a text: paragraphs, bullet lists (a line that starts "- "), numbered lists ("1. ") and tables (lines that start "|"). */
 export function proseBlocks(text: string): Block[] {
   const blocks: Block[] = []
   for (const chunk of text.split(/\n{2,}/)) {
@@ -56,16 +59,18 @@ export function proseBlocks(text: string): Block[] {
         while (lines[i + 1]?.startsWith("|")) table.push(lines[++i])
         const [head, , ...rows] = table
         blocks.push({ kind: "table", head: cells(head), rows: rows.map(cells) })
-      } else if (/^[-*] /.test(line)) {
+      } else if (BULLET.test(line) || NUMBER.test(line)) {
         flush()
-        const items = [line.slice(2)]
-        // A bullet runs on over the lines under it until the next bullet.
-        while (lines[i + 1] !== undefined && !/^[-*] /.test(lines[i + 1]) && !lines[i + 1].startsWith("|")) items[items.length - 1] += ` ${lines[++i].trim()}`
-        while (lines[i + 1] !== undefined && /^[-*] /.test(lines[i + 1])) {
-          items.push(lines[++i].slice(2))
-          while (lines[i + 1] !== undefined && !/^[-*] /.test(lines[i + 1]) && !lines[i + 1].startsWith("|")) items[items.length - 1] += ` ${lines[++i].trim()}`
+        const mark = BULLET.test(line) ? BULLET : NUMBER
+        const starts = (next: string | undefined) => next !== undefined && (BULLET.test(next) || NUMBER.test(next) || next.startsWith("|"))
+        const items: string[] = []
+        i--
+        while (lines[i + 1] !== undefined && mark.test(lines[i + 1])) {
+          items.push(lines[++i].replace(mark, ""))
+          // An item runs on over the lines under it until the next item.
+          while (lines[i + 1] !== undefined && !starts(lines[i + 1])) items[items.length - 1] += ` ${lines[++i].trim()}`
         }
-        blocks.push({ kind: "ul", items })
+        blocks.push({ kind: mark === BULLET ? "ul" : "ol", items })
       } else {
         rest.push(line.trim())
       }
@@ -80,13 +85,14 @@ export function Prose({ text, label }: { text: string; label: string }) {
     <div className="kp-prose">
       {proseBlocks(text).map((block, i) => {
         if (block.kind === "p") return <p key={i}>{inline(block.text)}</p>
-        if (block.kind === "ul") {
+        if (block.kind === "ul" || block.kind === "ol") {
+          const List = block.kind
           return (
-            <ul key={i}>
+            <List key={i}>
               {block.items.map((item, j) => (
                 <li key={j}>{inline(item)}</li>
               ))}
-            </ul>
+            </List>
           )
         }
         return (

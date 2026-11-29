@@ -70,6 +70,20 @@ describe("the design docs", () => {
     expect(code.length).toBeLessThan(3500)
   })
 
+  it("gives a part the components its file passes on from another file, and the CSS of a class built in a template", async () => {
+    const selectors = await factsOf(PARTS.find((part) => part.id === "selectors")!)
+    expect(selectors.imports).toEqual(['import { ChoiceTiles, DefaultTile } from "@/components/kit"'])
+    expect(selectors.components).toEqual([{ file: "components/guided-form/controls.tsx", names: ["ChoiceTiles", "DefaultTile"] }])
+    // Row builds its class as `kit-${kind}-row`.
+    const tick = (await openDoc("parts/form-parts/code/switch"))!.text
+    expect(tick).toContain(".kit-sw-row")
+    // Every part that is a component says how to import it.
+    for (const part of PARTS) {
+      const facts = await factsOf(part)
+      if (facts.components.length) expect(facts.imports.length, part.id).toBeGreaterThan(0)
+    }
+  })
+
   it("splits a big part into its components, each a page of its own", async () => {
     const index = (await openDoc("parts/form-parts/code"))!.text
     expect(index).toContain("- parts/form-parts/code/datefield: DateField, ")

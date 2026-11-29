@@ -8,8 +8,10 @@
 .kit-ph + .kp-part, .kit-ph + .kit-bento-w { margin-top: 0; }
 /* A rule's text on its own page: reading text, bullets, and code as .kp-spec draws it. */
 .kp-prose { display: flex; flex-direction: column; gap: 12px; max-width: 78ch; font-size: 15px; line-height: 1.55; color: var(--gf-ink); }
-.kp-prose p, .kp-prose ul { margin: 0; }
-.kp-prose ul { display: grid; gap: 6px; padding-left: 20px; list-style: disc; }
+.kp-prose p, .kp-prose ul, .kp-prose ol { margin: 0; }
+.kp-prose ul, .kp-prose ol { display: grid; gap: 6px; padding-left: 22px; }
+.kp-prose ul { list-style: disc; }
+.kp-prose ol { list-style: decimal; }
 .kp-prose b { font-weight: 600; color: var(--gf-indigo-night); }
 .kp-prose code { font: 600 12.5px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-indigo); background: var(--gf-whisper); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
 .kp-prose a { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }

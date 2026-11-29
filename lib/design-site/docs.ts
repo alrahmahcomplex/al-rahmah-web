@@ -10,7 +10,7 @@ import { DESIGN_ORIGIN } from "@/lib/site-hosts"
 
 import { PART_GROUPS, PARTS, findPart, partsIn, type Part } from "./catalog"
 import { HOME_RULES, HOME_TITLE, HOME_LEAD } from "./home"
-import { blocksFor, classesInCss, cssFor, topLevelBlocks, wordsIn, type Block } from "./slices"
+import { blocksFor, classesInCss, classesNamed, cssFor, reExports, topLevelBlocks, wordsIn, type Block } from "./slices"
 
 // The design system as small pages (design docs, 29 Nov 2026), read from the
 // code itself. One tree of paths feeds the design site's pages, llms.txt and
@@ -241,19 +241,47 @@ function ranges(blocks: readonly Block[]): string {
 
 /** The CSS of the kit for the classes a piece of code names, a section per stylesheet. */
 async function cssOf(code: string): Promise<{ sections: string[]; sources: string[] }> {
-  const named = new Set(code.match(/[a-z][a-z0-9]*(?:-[a-z0-9]+)+/g) ?? [])
   const sections: string[] = []
   const sources: string[] = []
   for (const file of KIT_CSS) {
     const source = await repoFile(file)
     if (!source) continue
-    const classes = new Set([...classesInCss(source)].filter((name) => named.has(name)))
+    const classes = classesNamed(code, classesInCss(source))
     const css = classes.size ? cssFor(source, classes) : null
     if (!css) continue
     sources.push(`${file} (${plural(css.lines, "line")} of ${lineCount(source)})`)
     sections.push(`## ${file}\n\n\`\`\`css\n${css.text}\n\`\`\``)
   }
   return { sections, sources }
+}
+
+/** The file a module path names, from the file that imports it: "@/components/kit/x" or "./x". Null when it is not a file here. */
+async function moduleFile(from: string, importer: string): Promise<string | null> {
+  const base = from.startsWith("@/") ? from.slice(2) : from.startsWith(".") ? join(importer, "..", from).replaceAll("\\", "/") : null
+  if (!base) return null
+  for (const file of [`${base}.tsx`, `${base}.ts`]) if ((await repoFile(file)) !== null) return file
+  return null
+}
+
+/** A component of a part: the file that holds its code, and the file of the part that gives it its name. */
+type Piece = { name: string; original: string; codeFile: string; givenBy: string; blocks: Block[] }
+
+/** The components a part's file gives that its example uses: declared in the file, or passed on from another file. */
+async function piecesOf(file: string, used: ReadonlySet<string>): Promise<Piece[]> {
+  const source = await repoFile(file)
+  if (!source) return []
+  const component = (name: string) => /^[A-Z]/.test(name) && used.has(name)
+  const blocks = topLevelBlocks(source)
+  const pieces: Piece[] = blocks
+    .filter((block) => block.exported && block.kind !== "type" && block.kind !== "interface" && component(block.name))
+    .map((block) => ({ name: block.name, original: block.name, codeFile: file, givenBy: file, blocks }))
+  for (const passed of reExports(source)) {
+    if (!component(passed.name)) continue
+    const codeFile = await moduleFile(passed.from, file)
+    const theirs = codeFile ? topLevelBlocks((await repoFile(codeFile)) ?? "") : []
+    if (codeFile && theirs.some((block) => block.name === passed.original)) pieces.push({ name: passed.name, original: passed.original, codeFile, givenBy: file, blocks: theirs })
+  }
+  return pieces
 }
 
 /** One page of a part's code: the whole part, or one component or file of a big part. */
@@ -287,27 +315,32 @@ export async function partFacts(part: Part): Promise<PartFacts> {
   const each: CodePage[] = []
   let wholeCode = ""
   const pairs: { name: string; place: string }[] = []
+  const pieces: Piece[] = []
   for (const file of part.files.filter(isCode)) {
-    const source = await repoFile(file)
-    if (!source) continue
-    const blocks = topLevelBlocks(source)
-    const names = blocks.filter((block) => block.exported && block.kind !== "type" && block.kind !== "interface" && /^[A-Z]/.test(block.name) && used.has(block.name)).map((block) => block.name)
-    if (names.length === 0) continue
-    components.push({ file, names })
-    for (const name of names) pairs.push({ name, place: await importPath(file, name) })
-    const own = blocksFor(blocks, names)
+    for (const piece of await piecesOf(file, used)) if (!pieces.some((one) => one.codeFile === piece.codeFile && one.original === piece.original)) pieces.push(piece)
+  }
+  // By the file that holds the code, in the order the part names its files.
+  for (const file of [...new Set(pieces.map((piece) => piece.codeFile))]) {
+    const mine = pieces.filter((piece) => piece.codeFile === file)
+    const blocks = mine[0].blocks
+    components.push({ file, names: mine.map((piece) => piece.name) })
+    for (const piece of mine) pairs.push({ name: piece.name, place: await importPath(piece.givenBy, piece.name) })
+    const own = blocksFor(
+      blocks,
+      mine.map((piece) => piece.original),
+    )
     sources.push(`${file}:${ranges(own)}`)
     const text = own.map((block) => block.text).join("\n\n")
     wholeCode += `${text}\n`
     whole.push(`## ${file}\n\n\`\`\`tsx\n${text}\n\`\`\``)
-    for (const name of names) {
-      const mine = blocksFor(blocks, [name])
-      const code = mine.map((block) => block.text).join("\n\n")
+    for (const piece of mine) {
+      const theirs = blocksFor(blocks, [piece.original])
+      const code = theirs.map((block) => block.text).join("\n\n")
       const css = await cssOf(code)
       each.push({
-        leaf: name.toLowerCase(),
-        label: name,
-        text: [`# ${part.title}: ${name}`, "", `## ${file}:${ranges(mine)}`, "", "```tsx", code, "```", ...css.sections.flatMap((section) => ["", section])].join("\n"),
+        leaf: piece.name.toLowerCase(),
+        label: piece.name,
+        text: [`# ${part.title}: ${piece.name}`, "", `## ${file}:${ranges(theirs)}`, "", "```tsx", code, "```", ...css.sections.flatMap((section) => ["", section])].join("\n"),
       })
     }
   }

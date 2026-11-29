@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 
-import { blocksFor, classesInCss, cssFor, cssItems, topLevelBlocks } from "@/lib/design-site/slices"
+import { blocksFor, classesInCss, classesNamed, cssFor, cssItems, reExports, topLevelBlocks } from "@/lib/design-site/slices"
 
 // lib/design-site/slices.ts cuts one part out of a shared file: a
 // component's declarations out of a .tsx file, its rules out of a stylesheet.
@@ -53,6 +53,15 @@ describe("topLevelBlocks", () => {
     expect(blocksFor(blocks, ["Note"], false).map((block) => block.name)).toEqual(["Note"])
     expect(blocksFor(blocks, ["Missing"])).toEqual([])
   })
+
+  it("finds the names a file gives from another file, types left out", () => {
+    const source = 'export { ChoiceTiles, DefaultTile, type ChoiceOption } from "@/components/guided-form/controls"\nexport { Row as Line } from "./row"\nexport function Own() {}\n'
+    expect(reExports(source)).toEqual([
+      { name: "ChoiceTiles", original: "ChoiceTiles", from: "@/components/guided-form/controls" },
+      { name: "DefaultTile", original: "DefaultTile", from: "@/components/guided-form/controls" },
+      { name: "Line", original: "Row", from: "./row" },
+    ])
+  })
 })
 
 const CSS = `/* ---------- notes ---------- */
@@ -102,5 +111,12 @@ describe("the CSS of one part", () => {
     // kit-note is not kit-notebook.
     expect(css.text).not.toContain("kit-notebook")
     expect(cssFor(CSS, new Set(["kit-nothing"]))).toBeNull()
+  })
+
+  it("names the classes a piece of code writes out, and the ones it builds around a made part", () => {
+    const inCss = new Set(["kit-tick", "kit-sw-row", "kit-ck-row", "kit-row", "kit-sw-row-end", "gf-seg", "gf-grid", "aria-label"])
+    const code = 'cn("kit-tick", `kit-${kind}-row`, className); cn("gf-seg", `gf-${layout}`); aria-label="x"; "kit-unknown"'
+    // aria-label is in the code as an attribute; it counts only because this stylesheet has a class of that name.
+    expect([...classesNamed(code, inCss)].sort()).toEqual(["aria-label", "gf-seg", "kit-ck-row", "kit-sw-row", "kit-tick"])
   })
 })

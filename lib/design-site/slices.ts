@@ -44,6 +44,18 @@ export function topLevelBlocks(source: string): Block[] {
   })
 }
 
+/** The names a file gives from another file: export { ChoiceTiles, Row as Line } from "./controls". Types are left out. */
+export function reExports(source: string): { name: string; original: string; from: string }[] {
+  const found: { name: string; original: string; from: string }[] = []
+  for (const list of source.matchAll(/^export\s*\{([^}]+)\}\s*from\s*"([^"]+)"/gm)) {
+    for (const entry of list[1].split(",")) {
+      const match = /^\s*(?!type\s)([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?\s*$/.exec(entry)
+      if (match) found.push({ name: match[2] ?? match[1], original: match[1], from: list[2] })
+    }
+  }
+  return found
+}
+
 const WORD = /[A-Za-z_$][\w$]*/g
 
 /** The words a piece of code holds: names of anything it could use. */
@@ -142,6 +154,25 @@ export function classesInCss(source: string): Set<string> {
 }
 
 const selectorHas = (selector: string, classes: ReadonlySet<string>) => [...selector.matchAll(CLASS)].some((match) => classes.has(match[1]))
+
+const PLAIN_CLASS = /[a-z][a-z0-9]*(?:-[a-z0-9]+)+/g
+// A class with a made part in its middle: kit-${kind}-row in a template is kit-sw-row and kit-ck-row.
+const MADE_CLASS = /([a-z][a-z0-9]*(?:-[a-z0-9]+)*-)\$\{[^}]*\}((?:-[a-z0-9]+)+)/g
+
+/**
+ * The classes of a stylesheet that a piece of code names: written out, or
+ * built in a template with one made part between a written start and end. A
+ * template that ends in its made part (gf-${layout}) names no class here: it
+ * would match every class with that start.
+ */
+export function classesNamed(code: string, inCss: ReadonlySet<string>): Set<string> {
+  const named = new Set((code.match(PLAIN_CLASS) ?? []).filter((name) => inCss.has(name)))
+  for (const made of code.matchAll(MADE_CLASS)) {
+    const fits = new RegExp("^" + made[1] + "[a-z0-9]+" + made[2] + "$")
+    for (const name of inCss) if (fits.test(name)) named.add(name)
+  }
+  return named
+}
 
 /**
  * The rules of a stylesheet whose selectors name one of these classes: plain

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Card, Highlight, KeyCap, KeyHint, SearchResults, StatusChip, Tag, type SearchResultGroup } from "@/components/kit"
+import { Button, Card, Highlight, KeyCap, KeyHint, SearchResults, StatusChip, Tag, type SearchResultGroup } from "@/components/kit"
 
 // The top bar search's parts (prototype KiK2z8WYtqW3ujuhKijF5u v5), built in
 // components/kit/key-hint.tsx and components/kit/search-results.tsx and shown
@@ -92,11 +92,23 @@ export function SearchResultsCard() {
           emptyTitle="Nothing matches “zzq”."
           emptyHint="Check the spelling, or try part of a name or a code."
         />
+        <SearchResults
+          id="kp-sr-done"
+          state="empty"
+          emptyTitle="JUMA ALI MWINYI is already checked in."
+          emptyHint="Their visit was on 14 Nov."
+          emptyAction={
+            <Button type="button" variant="ghost" size="small">
+              Open the record
+            </Button>
+          }
+        />
       </div>
       <p className="kp-spec">
         The popover under the top bar search, after the first letter typed: a group per page, the page you are on first, 3 rows and “Show N more”, with “Open in …”
         where the page has its own search. The row pointed at or moved to takes the Whisper fill and its icon’s detail turns orange; the typed letters use the search
-        match. While the first search runs it says Searching…; when nothing matches it holds the kit EmptyState with its search picture.
+        match. While the first search runs it says Searching…; when nothing matches it holds the kit EmptyState with its search picture, and at most one action, such as Home’s Open the record for an
+        applicant already checked in.
       </p>
     </Card>
   )

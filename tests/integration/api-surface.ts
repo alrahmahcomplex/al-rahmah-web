@@ -268,6 +268,12 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { rows: "'[]'::jsonb" },
     agent: { refused: "not_permitted" },
   },
+  // Home's check-in bar as you type: the Admission form children still waiting for their visit.
+  "public.check_in_waiting()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { refused: "not_permitted" },
+  },
   "public.check_marketing_agent(full_name text, phone text, whatsapp text, email text, code text)": {
     roles: ["authenticated"],
     args: {

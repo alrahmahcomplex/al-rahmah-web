@@ -66,6 +66,11 @@ test.describe("finding a family from the search bar", () => {
     allowConsoleError(/^console\.error: Failed to load resource: net::ERR_CONNECTION_FAILED \(http:\/\/[^)]+\/staff\)$/, "this test drops the first lookup")
     await signIn(page, ADMISSIONS)
 
+    const field = searchBar(page).getByLabel("Admission Number")
+    await field.fill("ADMSN-90002")
+    // The search as you type answers first; the lookup is the next request.
+    await expect(searchBar(page).getByText("BARAKA FIXTURE is already checked in.")).toBeVisible()
+
     let dropped = false
     await page.route("**/staff", async (route) => {
       if (route.request().method() === "POST" && !dropped) {
@@ -76,8 +81,6 @@ test.describe("finding a family from the search bar", () => {
       await route.continue()
     })
 
-    const field = searchBar(page).getByLabel("Admission Number")
-    await field.fill("ADMSN-90002")
     await searchBar(page).getByRole("button", { name: "Find the family" }).click()
     await expect(searchBar(page).getByRole("alert")).toHaveText("The lookup could not be completed. Check your connection and try again.")
     await expect(field).toHaveValue("ADMSN-90002")

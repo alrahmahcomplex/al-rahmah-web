@@ -266,6 +266,20 @@ describe("the Promo code sheet", () => {
       replaced.mockRestore()
     }
   })
+
+  it("closes the sheet ?open= opened when Back takes ?open= away", async () => {
+    address.search = `open=${PROMO.id}`
+    try {
+      const props = { codes: [PROMO], highestAgentAmount: null, canManage: true, today: "2026-11-12", origin: null }
+      const { rerender } = render(<PromoCodes {...props} />)
+      expect(await screen.findByRole("dialog", { name: PROMO.code })).toBeInTheDocument()
+      address.search = ""
+      rerender(<PromoCodes {...props} />)
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: PROMO.code })).toBeNull())
+    } finally {
+      address.search = ""
+    }
+  })
 })
 
 describe("sharing a Promo code", () => {

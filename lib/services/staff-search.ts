@@ -2,7 +2,6 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { boxHyphenTwin, cleanDiscountCode } from "@/lib/discount-code-rules"
 import { defaultSeatsYear, tanzaniaToday } from "@/lib/school-calendar"
 import {
   asksForFees,
@@ -257,12 +256,10 @@ async function searchFollowUps({ supabase, filters, today }: Reads): Promise<Are
 type AgentRow = { id: string; full_name: string; code: string; phone: string | null; status: AgentStatus; switched_off_at: string | null; lead_count: number }
 
 // As the Marketing Agents page searches (agentSearchPatterns), so "Open in
-// Marketing Agents" lists the same agents; a code typed without its hyphen
-// finds it too. Retired records stay on that page's Retired filter.
+// Marketing Agents" lists the same agents. Retired records stay on that
+// page's Retired filter.
 async function searchAgents({ supabase, query }: Reads): Promise<AreaHits<AgentHit> | null> {
   const patterns = agentSearchPatterns(query)
-  const twin = boxHyphenTwin(cleanDiscountCode(query))
-  if (twin && /^[\p{L}\d.-]+$/u.test(twin)) patterns.push(twin.toLowerCase())
   if (patterns.length === 0) return { count: 0, rows: [] }
   const { data, count, error } = await supabase
     .from("marketing_agents")
@@ -339,18 +336,21 @@ async function searchFees({ supabase, query }: Reads): Promise<AreaHits<FeeHit> 
 // Streams are counted from the year the Seats page opens on; earlier years are history.
 async function searchSeats({ supabase, query, today }: Reads): Promise<AreaHits<SeatHit> | null> {
   const words = searchWords(query)
-  if (words.length === 0) return { count: 0, rows: [] }
+  const { years: typedYears, rest } = splitYears(words)
+  const classes = namedClasses(LEAD_CLASSES, rest)
+  const waiting = asksForWaiting(rest)
+  const typed = rest.join(" ")
+  // A stream ("Form 1 A") starts with its class. Words that name no class,
+  // stream, waiting list or year (a student's name) read nothing here.
+  const mayName = classes.length > 0 || waiting || (rest.length === 0 && typedYears.length > 0) || LEAD_CLASSES.some((each) => squeezedStart(typed, each))
+  if (!mayName) return { count: 0, rows: [] }
   const schedules = await listFeeSchedules(supabase)
   if (!schedules.ok) return null
   const all = schedules.data.map((schedule) => schedule.year)
   const from = defaultSeatsYear(all, today)
-  const { years: typedYears, rest } = splitYears(words)
   const years = all.filter((year) => from !== null && year >= from && (typedYears.length === 0 || typedYears.includes(year)))
   const reads = await Promise.all(years.map((year) => getYearStreams(supabase, year)))
   const hits: SeatHit[] = []
-  const classes = namedClasses(LEAD_CLASSES, rest)
-  const waiting = asksForWaiting(rest)
-  const typed = rest.join(" ")
   for (const read of reads) {
     if (!read.ok) return null
     for (const each of read.data.classes) {

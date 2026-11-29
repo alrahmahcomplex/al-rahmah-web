@@ -51,6 +51,9 @@ export function PromoCodes({
     if (asked && shown.some((code) => code.id === asked)) {
       setStateRefusal(null)
       setSheet((current) => ({ id: asked, opening: current.opening + 1, open: true }))
+    } else if (!asked && openedFor && sheet.id === openedFor) {
+      // Back from the address that opened it closes the sheet.
+      setSheet((current) => ({ ...current, open: false }))
     }
   }
 

@@ -2,6 +2,7 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { boxHyphenTwin, cleanDiscountCode } from "@/lib/discount-code-rules"
 import { emailTakenFrom, type EmailTaken } from "@/lib/email-in-use"
 
 import type { Result } from "./result"
@@ -119,7 +120,9 @@ const AGENT_COLUMNS =
 // reads as a phone number also matches by its digits, however it was typed:
 // 0700 000 401, +255 700 000 401 and 700000401 all find +255700000401. A
 // query that reads as a code also matches without its spaces, as the
-// database's code normalizer reads it: ZNM -401 finds ZNM-401.
+// database's code normalizer reads it: ZNM -401 finds ZNM-401. A code typed
+// without the hyphen after its three letters finds it too: znm401 finds
+// ZNM-401 (boxHyphenTwin), as the top bar search does.
 export function agentSearchPatterns(query: string): string[] {
   // Only characters a name, code or phone holds, so nothing in the query
   // can act as a pattern or filter character.
@@ -134,6 +137,9 @@ export function agentSearchPatterns(query: string): string[] {
   if (code !== text && code.length <= 20 && /^[\p{L}\d.-]+$/u.test(code) && /\p{L}/u.test(code) && /[\d.-]/.test(code)) {
     patterns.push(code)
   }
+  const cleaned = cleanDiscountCode(text).toUpperCase()
+  const twin = /^[A-Z]{3}[0-9]/.test(cleaned) ? boxHyphenTwin(cleaned) : null
+  if (twin && /^[A-Z\d.-]+$/.test(twin)) patterns.push(twin.toLowerCase())
   if (/^[+\d\s().-]+$/.test(text)) {
     const digits = text.replace(/\D/g, "").replace(/^0+/, "")
     if (digits.length >= 3 && digits !== text) patterns.push(digits)

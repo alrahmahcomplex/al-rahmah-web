@@ -108,11 +108,17 @@ describe("the filters", () => {
 
   it("keeps the day registered, the result, the fee and whether the result was sent", () => {
     expect(kept(state({ date: "2026-11-10" }))).toEqual(["KG 1", "KG 2"])
-    expect(kept(state({ result: "none" }))).toEqual(["KG 2"])
-    expect(kept(state({ result: "Failed" }))).toEqual(["STD 3"])
+    expect(kept(state({ result: ["none"] }))).toEqual(["KG 2"])
+    expect(kept(state({ result: ["Failed"] }))).toEqual(["STD 3"])
     expect(kept(state({ fee: "Not Paid" }))).toEqual(["KG 2"])
     expect(kept(state({ sent: "sent" }))).toEqual(["KG 1"])
     expect(kept(state({ sent: "not-sent" }))).toEqual(["KG 2", "STD 3"])
+  })
+
+  it("keeps the rows of any of the results picked, no result yet included", () => {
+    expect(kept(state({ result: ["Passed", "Failed"] }))).toEqual(["KG 1", "STD 3"])
+    expect(kept(state({ result: ["none", "Failed"] }))).toEqual(["KG 2", "STD 3"])
+    expect(kept(state({ result: [] }))).toEqual(["KG 1", "KG 2", "STD 3"])
   })
 
   it("applies the filters together, and leaves one out for that filter's own counts", () => {
@@ -126,6 +132,7 @@ describe("the filters", () => {
     expect(narrowed(state({ q: "  " }))).toBe(false)
     expect(narrowed(state({ q: "ami" }))).toBe(true)
     expect(narrowed(state({ classes: ["KG 1"] }))).toBe(true)
+    expect(narrowed(state({ result: ["Conditional"] }))).toBe(true)
   })
 })
 
@@ -169,13 +176,13 @@ describe("the pages", () => {
 describe("the address", () => {
   it("reads the search, filters, sort, page and open sheet", () => {
     const params = new URLSearchParams(
-      "q=amina&date=2026-11-10&class=KG 2,KG 1,NURSERY&result=passed&fee=not-paid&sent=not-sent&sort=score&dir=desc&page=2&open=00000000-0000-4000-8000-000000000001",
+      "q=amina&date=2026-11-10&class=KG 2,KG 1,NURSERY&result=failed,passed,maybe&fee=not-paid&sent=not-sent&sort=score&dir=desc&page=2&open=00000000-0000-4000-8000-000000000001",
     )
     expect(parseBoard(params)).toEqual({
       q: "amina",
       date: "2026-11-10",
       classes: ["KG 2", "KG 1"],
-      result: "Passed",
+      result: ["Passed", "Failed"],
       fee: "Not Paid",
       sent: "not-sent",
       sort: { key: "score", dir: "desc" },
@@ -194,6 +201,7 @@ describe("the address", () => {
     expect(parseBoard(boardQuery(s))).toEqual({ ...s, classes: ["KG 1", "KG 2"] })
     expect(interviewsHref(2027)).toBe("/staff/interviews?year=2027")
     expect(interviewsHref(2027, state({ fee: "Paid" }))).toBe("/staff/interviews?year=2027&fee=paid")
+    expect(interviewsHref(2027, state({ result: ["Failed", "none"] }))).toBe("/staff/interviews?year=2027&result=none%2Cfailed")
   })
 
   it("reads the year, refusing anything else", () => {

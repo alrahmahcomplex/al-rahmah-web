@@ -1,13 +1,13 @@
 /* Interviews: the toolbar, the table's cells and the side sheet's details (DESIGN.md, Lists). Tokens only. */
 .iv-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
-/* One row, edge to edge: the search takes what the year, the date and Filter leave. */
+/* One row, edge to edge: the search takes what the year, Class, the date and Filter leave.
+   The year box fits its words (prototype XmeNSdGyrZk4HWkgc7nJnW v6). */
 .iv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .iv-search { flex: 1 1 260px; }
-.iv-year { flex: none; width: 270px; }
+.iv-toolbar .iv-year { flex: none; width: auto; gap: 8px; padding-right: 12px; }
 @media (max-width: 860px) {
   .iv-search { flex-basis: 100%; }
-  .iv-year { width: auto; }
 }
 
 .iv-fline { margin: -4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--gf-ink-soft); }
@@ -17,9 +17,12 @@
 .iv-sn { font-weight: 700; }
 .iv-nowrap { white-space: nowrap; }
 .iv-quiet { color: var(--gf-quiet); }
-.iv-student { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 150px; }
-.iv-name { color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+/* The name in plain ink (the whole row opens the sheet), its Admission Number under it (v9). */
+.iv-student { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.iv-student-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.iv-name { color: var(--gf-ink); font-weight: 600; overflow-wrap: anywhere; }
 .iv-name[data-closed] { color: var(--gf-ink-soft); }
+.iv-adm { font-size: 12.5px; font-weight: 500; color: var(--kit-quiet, var(--gf-quiet)); letter-spacing: 0.01em; }
 
 /* The side sheet. */
 .iv-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }

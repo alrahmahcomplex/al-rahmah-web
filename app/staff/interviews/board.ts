@@ -5,7 +5,8 @@ import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 // browser over the whole enrollment year (prototype 1MpUKuX27V6pc1CS1z1URz
 // v5). Pure, so the screen and its tests share one set of rules. The state
 // lives in the address (year, q, date, class, result, fee, sent, sort, dir,
-// page, open), so a list can be shared and Back works.
+// page, open), so a list can be shared and Back works. Class and Result take
+// several values, comma-separated (prototype XmeNSdGyrZk4HWkgc7nJnW).
 
 // Which results the list shows: no result yet, Passed, Conditional or Failed.
 export type InterviewResultFilter = "none" | InterviewResult
@@ -39,7 +40,8 @@ export type BoardState = {
   // "YYYY-MM-DD" registered on that day, or "" for any day.
   date: string
   classes: LeadClass[]
-  result: InterviewResultFilter | ""
+  // Any of these results; [] for every result.
+  result: InterviewResultFilter[]
   fee: InterviewFeeStatus | ""
   sent: SentFilter | ""
   // null: the page's own order, the newest registration first.
@@ -49,7 +51,7 @@ export type BoardState = {
   open: string | null
 }
 
-export const EMPTY_BOARD: BoardState = { q: "", date: "", classes: [], result: "", fee: "", sent: "", sort: null, page: 1, open: null }
+export const EMPTY_BOARD: BoardState = { q: "", date: "", classes: [], result: [], fee: "", sent: "", sort: null, page: 1, open: null }
 
 export const ROWS_PER_PAGE = 50
 
@@ -123,7 +125,7 @@ export type FilterKey = "date" | "classes" | "result" | "fee" | "sent"
 export function passes(row: BoardRow, state: BoardState, terms: readonly string[], skip?: FilterKey): boolean {
   if (skip !== "date" && state.date && row.registeredOn !== state.date) return false
   if (skip !== "classes" && state.classes.length > 0 && !state.classes.includes(row.className)) return false
-  if (skip !== "result" && state.result && (state.result === "none" ? row.result !== null : row.result !== state.result)) return false
+  if (skip !== "result" && state.result.length > 0 && !state.result.some((want) => (want === "none" ? row.result === null : row.result === want))) return false
   if (skip !== "fee" && state.fee && row.feeStatus !== state.fee) return false
   if (skip !== "sent" && state.sent && (state.sent === "sent") !== (row.sentOn !== null)) return false
   return matchesSearch(row, terms)
@@ -131,7 +133,7 @@ export function passes(row: BoardRow, state: BoardState, terms: readonly string[
 
 /** Whether anything narrows the list: the search or any filter. */
 export function narrowed(state: BoardState): boolean {
-  return state.q.trim() !== "" || state.date !== "" || state.classes.length > 0 || state.result !== "" || state.fee !== "" || state.sent !== ""
+  return state.q.trim() !== "" || state.date !== "" || state.classes.length > 0 || state.result.length > 0 || state.fee !== "" || state.sent !== ""
 }
 
 // ---------- sort ----------
@@ -194,6 +196,8 @@ type Params = { get(name: string): string | null }
 
 const RESULT_PARAMS: Record<string, InterviewResultFilter> = { none: "none", passed: "Passed", conditional: "Conditional", failed: "Failed" }
 const RESULT_PARAM: Record<InterviewResultFilter, string> = { none: "none", Passed: "passed", Conditional: "conditional", Failed: "failed" }
+// The results in the order the list names them.
+export const RESULT_FILTERS: readonly InterviewResultFilter[] = ["none", "Passed", "Conditional", "Failed"]
 const FEE_PARAMS: Record<string, InterviewFeeStatus> = { paid: "Paid", "not-paid": "Not Paid" }
 const FEE_PARAM: Record<InterviewFeeStatus, string> = { Paid: "paid", "Not Paid": "not-paid" }
 const SORT_KEYS: readonly SortKey[] = ["sn", "registered", "class", "result", "score", "fee", "sent"]
@@ -214,7 +218,7 @@ export function parseBoard(params: Params): BoardState {
     q: (params.get("q") ?? "").slice(0, 100),
     date: DAY.test(params.get("date") ?? "") ? params.get("date")! : "",
     classes: [...new Set(classes)],
-    result: RESULT_PARAMS[params.get("result") ?? ""] ?? "",
+    result: RESULT_FILTERS.filter((want) => (params.get("result") ?? "").split(",").some((part) => RESULT_PARAMS[part] === want)),
     fee: FEE_PARAMS[params.get("fee") ?? ""] ?? "",
     sent: sent === "sent" || sent === "not-sent" ? sent : "",
     sort: sortKey && SORT_KEYS.includes(sortKey) && (dir === "asc" || dir === "desc") ? { key: sortKey, dir } : null,
@@ -229,7 +233,7 @@ export function boardQuery(state: BoardState): URLSearchParams {
   if (state.q.trim()) params.set("q", state.q)
   if (state.date) params.set("date", state.date)
   if (state.classes.length > 0) params.set("class", [...state.classes].sort((a, b) => LEAD_CLASSES.indexOf(a) - LEAD_CLASSES.indexOf(b)).join(","))
-  if (state.result) params.set("result", RESULT_PARAM[state.result])
+  if (state.result.length > 0) params.set("result", RESULT_FILTERS.filter((want) => state.result.includes(want)).map((want) => RESULT_PARAM[want]).join(","))
   if (state.fee) params.set("fee", FEE_PARAM[state.fee])
   if (state.sent) params.set("sent", state.sent)
   if (state.sort) {

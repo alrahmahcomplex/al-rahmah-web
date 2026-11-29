@@ -1,6 +1,6 @@
 "use client"
 
-import type { KeyboardEvent, ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -9,6 +9,8 @@ import "./kit.css"
 export type TableColumn<Row> = {
   /** The heading text. */
   header: ReactNode
+  /** The heading as plain words, when `header` is a control (a ColumnHeader): a sticky table names its columns with it. */
+  name?: string
   /** What the cell shows. */
   cell: (row: Row) => ReactNode
   /** `end` right-aligns and never wraps: money and counts. */
@@ -17,6 +19,12 @@ export type TableColumn<Row> = {
   rowHeader?: boolean
   /** The column the rows are sorted by, and which way (aria-sort). Pair it with a ColumnHeader. */
   ariaSort?: "ascending" | "descending"
+  /**
+   * A fixed width in px. Give every column but one a width and the headings
+   * stay put whatever the rows hold, with rows or without; the column left
+   * without one takes the rest.
+   */
+  width?: number
 }
 
 export type TableProps<Row> = {
@@ -33,66 +41,165 @@ export type TableProps<Row> = {
   rowLabel?: (row: Row) => string
   /** A bold total row over a thin Indigo Line, one cell per column. */
   total?: ReactNode[]
+  /** What shows under the headings when there are no rows (an EmptyState); the headings stay. */
+  empty?: ReactNode
+  /**
+   * The headings stay at the top of the stage while the rows scroll under
+   * them, below a StickyTools bar when the page has one. Give the columns widths.
+   */
+  sticky?: boolean
+  /** With fixed widths: below this width the table scrolls sideways. */
+  minWidth?: number
   className?: string
 }
+
+const plainName = <Row,>(column: TableColumn<Row>) => column.name ?? (typeof column.header === "string" ? column.header : "")
 
 /**
  * A table inside a card (DESIGN.md, Lists): 14px Geist with tabular figures,
  * 12px Slate Quiet headings, a Lavender Mist line between rows. A wide table
- * scrolls sideways inside its card.
+ * scrolls sideways inside its card. With `empty`, no rows leave the headings
+ * in place over the empty state; with `sticky`, the headings stay in view
+ * while the page scrolls (prototype XmeNSdGyrZk4HWkgc7nJnW v9).
  */
-export function Table<Row>({ label, columns, rows, rowKey, onOpen, rowLabel, total, className }: TableProps<Row>) {
+export function Table<Row>({ label, columns, rows, rowKey, onOpen, rowLabel, total, empty, sticky = false, minWidth, className }: TableProps<Row>) {
+  const body = useRef<HTMLDivElement>(null)
+  const head = useRef<HTMLDivElement>(null)
+  const headScroll = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
+  const fixed = columns.some((column) => column.width !== undefined)
+  const tableStyle: CSSProperties | undefined = fixed ? { minWidth } : undefined
+
+  // The empty state stays centred in the part of a wide table that shows.
+  useEffect(() => {
+    const scroller = body.current
+    if (!scroller || typeof ResizeObserver === "undefined") return
+    const fit = () => scroller.style.setProperty("--kit-tw-w", `${scroller.clientWidth}px`)
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(scroller)
+    return () => watch.disconnect()
+  }, [])
+
+  // A sticky heading knows when it has left its place, to show its shadow.
+  useEffect(() => {
+    const bar = head.current
+    const stage = bar?.closest<HTMLElement>("[data-stage-scroll]")
+    if (!sticky || !bar || !stage) return
+    const check = () => {
+      const place = bar.parentElement?.getBoundingClientRect().top ?? 0
+      setStuck(bar.getBoundingClientRect().top - place > 1)
+    }
+    check()
+    stage.addEventListener("scroll", check, { passive: true })
+    return () => stage.removeEventListener("scroll", check)
+  }, [sticky])
+
   const open = (row: Row) => (event: KeyboardEvent<HTMLTableRowElement>) => {
     if (event.key !== "Enter" || event.target !== event.currentTarget) return
     event.preventDefault()
     onOpen?.(row)
   }
-  return (
-    // A wide table scrolls sideways; when no row takes focus, the scroll area does, so a keyboard can scroll it.
-    <div className={cn("kit-tw", className)} role={onOpen ? undefined : "region"} aria-label={onOpen ? undefined : label} tabIndex={onOpen ? undefined : 0}>
-      <table className="kit-tbl" aria-label={label}>
-        <thead>
+  const colgroup = fixed && (
+    <colgroup>
+      {columns.map((column, i) => (
+        <col key={i} style={column.width !== undefined ? { width: column.width } : undefined} />
+      ))}
+    </colgroup>
+  )
+  const headings = (
+    <tr>
+      {columns.map((column, i) => (
+        <th key={i} scope={sticky ? undefined : "col"} aria-sort={sticky ? undefined : column.ariaSort} data-align={column.align === "end" ? "end" : undefined}>
+          {column.header}
+        </th>
+      ))}
+    </tr>
+  )
+  const table = (
+    <table className="kit-tbl" aria-label={label} data-fixed={fixed ? "" : undefined} style={tableStyle}>
+      {colgroup}
+      {sticky ? (
+        // The headings a screen reader reads; the ones shown sit in the bar above.
+        <thead className="kit-sr-head">
           <tr>
             {columns.map((column, i) => (
-              <th key={i} scope="col" aria-sort={column.ariaSort} data-align={column.align === "end" ? "end" : undefined}>
-                {column.header}
+              <th key={i} scope="col" aria-sort={column.ariaSort}>
+                <span>{plainName(column)}</span>
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              key={rowKey(row)}
-              className={onOpen ? "kit-tr-open" : undefined}
-              tabIndex={onOpen ? 0 : undefined}
-              aria-label={onOpen ? rowLabel?.(row) : undefined}
-              onClick={onOpen ? () => onOpen(row) : undefined}
-              onKeyDown={onOpen ? open(row) : undefined}
-            >
-              {columns.map((column, i) => {
-                const Cell = column.rowHeader ? "th" : "td"
-                return (
-                  <Cell key={i} scope={column.rowHeader ? "row" : undefined} data-align={column.align === "end" ? "end" : undefined}>
-                    {column.cell(row)}
-                  </Cell>
-                )
-              })}
-            </tr>
-          ))}
-        </tbody>
-        {total && (
-          <tfoot>
-            <tr>
-              {total.map((cell, i) => (
-                <td key={i} data-align={columns[i]?.align === "end" ? "end" : undefined}>
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          </tfoot>
+      ) : (
+        <thead>{headings}</thead>
+      )}
+      <tbody>
+        {rows.map((row) => (
+          <tr
+            key={rowKey(row)}
+            className={onOpen ? "kit-tr-open" : undefined}
+            tabIndex={onOpen ? 0 : undefined}
+            aria-label={onOpen ? rowLabel?.(row) : undefined}
+            onClick={onOpen ? () => onOpen(row) : undefined}
+            onKeyDown={onOpen ? open(row) : undefined}
+          >
+            {columns.map((column, i) => {
+              const Cell = column.rowHeader ? "th" : "td"
+              return (
+                <Cell key={i} scope={column.rowHeader ? "row" : undefined} data-align={column.align === "end" ? "end" : undefined}>
+                  {column.cell(row)}
+                </Cell>
+              )
+            })}
+          </tr>
+        ))}
+        {rows.length === 0 && empty && (
+          <tr className="kit-tr-empty">
+            <td colSpan={columns.length}>
+              <div className="kit-tr-empty-in">{empty}</div>
+            </td>
+          </tr>
         )}
-      </table>
+      </tbody>
+      {total && (
+        <tfoot>
+          <tr>
+            {total.map((cell, i) => (
+              <td key={i} data-align={columns[i]?.align === "end" ? "end" : undefined}>
+                {cell}
+              </td>
+            ))}
+          </tr>
+        </tfoot>
+      )}
+    </table>
+  )
+  const scrollArea = (
+    // A wide table scrolls sideways; when no row takes focus, the scroll area does, so a keyboard can scroll it.
+    <div
+      ref={body}
+      className={cn("kit-tw", className)}
+      role={onOpen ? undefined : "region"}
+      aria-label={onOpen ? undefined : label}
+      tabIndex={onOpen ? undefined : 0}
+      onScroll={sticky ? (event) => headScroll.current && (headScroll.current.scrollLeft = event.currentTarget.scrollLeft) : undefined}
+    >
+      {table}
+    </div>
+  )
+  if (!sticky) return scrollArea
+  return (
+    <div className="kit-tbl-stick">
+      <div ref={head} className="kit-tbl-head" data-stuck={stuck ? "" : undefined}>
+        {/* Tabbing to a heading off to the side scrolls the bar; the rows follow it, as it follows them. */}
+        <div ref={headScroll} className="kit-tw kit-tw-head" onScroll={(event) => body.current && (body.current.scrollLeft = event.currentTarget.scrollLeft)}>
+          <table className="kit-tbl" role="presentation" data-fixed={fixed ? "" : undefined} style={tableStyle}>
+            {colgroup}
+            <thead>{headings}</thead>
+          </table>
+        </div>
+      </div>
+      {scrollArea}
     </div>
   )
 }

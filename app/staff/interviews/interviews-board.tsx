@@ -5,17 +5,20 @@ import { useMemo, type ReactNode } from "react"
 
 import {
   Card,
+  ChipPanel,
+  ChipPicker,
+  ChoicesPanel,
   ColumnHeader,
   DateChoice,
   DatePanel,
   EmptyState,
-  FilterChoices,
   FilterGroupsMenu,
   Highlight,
   ListFoot,
   PageHeader,
   SearchField,
   Select,
+  StickyTools,
   Table,
   Tag,
   TextLink,
@@ -36,6 +39,7 @@ import {
   pageOf,
   parseBoard,
   passes,
+  RESULT_FILTERS,
   searchTerms,
   sortRows,
   type BoardRow,
@@ -65,11 +69,18 @@ const SENT_CHOICES: { value: SentFilter; label: string }[] = [
   { value: "not-sent", label: "Not sent" },
 ]
 
+const CLASS_HINT = "You can select multiple classes."
+const RESULT_HINT = "You can select multiple results."
+
+/** What the Class box says: the one class picked, or how many. */
+const classSummary = (picked: readonly string[]) => (picked.length === 1 ? picked[0] : `${picked.length} classes`)
+
 /**
- * The Interviews list (prototype 1MpUKuX27V6pc1CS1z1URz v5): the whole
- * enrollment year, searched, filtered, sorted and paged here as staff type.
- * The state is the address, written with replaceState, so nothing goes back to
- * the server until the year changes or a save refreshes the rows.
+ * The Interviews list (prototype 1MpUKuX27V6pc1CS1z1URz v5; filters, toolbar
+ * and table reworked in XmeNSdGyrZk4HWkgc7nJnW v11): the whole enrollment
+ * year, searched, filtered, sorted and paged here as staff type. The state is
+ * the address, written with replaceState, so nothing goes back to the server
+ * until the year changes or a save refreshes the rows.
  */
 export function InterviewsBoard({
   year,
@@ -103,24 +114,34 @@ export function InterviewsBoard({
   const shown = useMemo(() => sortRows(rows.filter((row) => passes(row, state, terms)), state.sort), [rows, state, terms])
   const { page, rows: pageRows, from } = pageOf(shown, state.page)
   const count = (key: FilterKey, test: (row: BoardRow) => boolean) => rows.filter((row) => passes(row, state, terms, key) && test(row)).length
-  const present = LEAD_CLASSES.filter((name) => rows.some((row) => row.className === name))
 
+  // The chips show every class, always, so they never move, and carry no
+  // numbers (the owner's picks on the prototype's questions 2 and 3); the
+  // lists under the column names keep theirs.
+  const chips = {
+    classes: LEAD_CLASSES.map((name): FilterChoice => ({ value: name, label: name })),
+    result: RESULT_CHOICES,
+    fee: FEE_CHOICES,
+    sent: SENT_CHOICES,
+  }
   const choices = {
-    classes: present.map((name): FilterChoice => ({ value: name, label: name, count: count("classes", (row) => row.className === name) })),
     result: RESULT_CHOICES.map((c): FilterChoice => ({ ...c, count: count("result", (row) => (c.value === "none" ? row.result === null : row.result === c.value)) })),
     fee: FEE_CHOICES.map((c): FilterChoice => ({ ...c, count: count("fee", (row) => row.feeStatus === c.value) })),
     sent: SENT_CHOICES.map((c): FilterChoice => ({ ...c, count: count("sent", (row) => (c.value === "sent") === (row.sentOn !== null)) })),
   }
+  const pickedClasses = [...state.classes].sort((a, b) => LEAD_CLASSES.indexOf(a) - LEAD_CLASSES.indexOf(b))
   const setClasses = (value: string[]) => set({ classes: value as LeadClass[] })
-  const setResult = (value: string) => set({ result: value as InterviewResultFilter | "" })
+  const setResult = (value: string[]) => set({ result: RESULT_FILTERS.filter((each) => value.includes(each)) })
   const setFee = (value: string) => set({ fee: value as InterviewFeeStatus | "" })
   const setSent = (value: string) => set({ sent: value as SentFilter | "" })
-  const clearFilters = () => set({ date: "", classes: [], result: "", fee: "", sent: "" })
+  const clearFilters = () => set({ date: "", classes: [], result: [], fee: "", sent: "" })
+  // The Filter menu's reset clears only the menu's own groups.
+  const clearMenu = () => set({ result: [], fee: "", sent: "" })
 
   const on = [
     state.date && `Registered ${formatDate(state.date)}`,
-    state.classes.length > 0 && [...state.classes].sort((a, b) => LEAD_CLASSES.indexOf(a) - LEAD_CLASSES.indexOf(b)).join(", "),
-    state.result && RESULT_CHOICES.find((c) => c.value === state.result)?.label,
+    pickedClasses.length > 0 && pickedClasses.join(", "),
+    state.result.length > 0 && RESULT_CHOICES.filter((c) => state.result.includes(c.value)).map((c) => c.label).join(", "),
     state.fee,
     state.sent && `Result ${state.sent === "sent" ? "sent" : "not sent"}`,
   ].filter(Boolean) as string[]
@@ -141,9 +162,12 @@ export function InterviewsBoard({
     />
   )
 
+  // Fixed widths, so the headings never move; Student takes the rest (prototype XmeNSdGyrZk4HWkgc7nJnW v9).
   const columns: TableColumn<BoardRow>[] = [
-    { header: header("S/N", "sn"), ariaSort: ariaSort("sn"), cell: (row) => <span className="iv-sn">{row.serialNumber}</span> },
+    { header: header("S/N", "sn"), name: "S/N", width: 64, ariaSort: ariaSort("sn"), cell: (row) => <span className="iv-sn">{row.serialNumber}</span> },
     {
+      name: "Registered",
+      width: 120,
       header: header("Registered", "registered", {
         on: state.date !== "",
         wide: true,
@@ -161,45 +185,72 @@ export function InterviewsBoard({
       ariaSort: ariaSort("registered"),
       cell: (row) => <span className="iv-nowrap">{formatDate(row.registeredOn)}</span>,
     },
-    { header: "Admission Number", cell: (row) => <span className="iv-nowrap"><Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} /></span> },
     {
+      // The name, and its Admission Number under it; the whole row opens the sheet.
       header: "Student",
       rowHeader: true,
       cell: (row) => (
         <span className="iv-student">
-          <span className="iv-name" data-closed={row.closed ? "" : undefined}>
-            <Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />
+          <span className="iv-student-top">
+            <span className="iv-name" data-closed={row.closed ? "" : undefined}>
+              <Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />
+            </span>
+            {row.closed && <Tag tone={row.closed.declined ? "bad" : "line"}>{row.closed.text}</Tag>}
           </span>
-          {row.closed && <Tag tone={row.closed.declined ? "bad" : "line"}>{row.closed.text}</Tag>}
+          <span className="iv-adm">
+            <Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />
+          </span>
         </span>
       ),
     },
     {
+      name: "Class",
+      width: 92,
       header: header("Class", "class", {
         on: state.classes.length > 0,
-        draw: () => <FilterChoices label="Class" many allLabel="All classes" options={choices.classes} value={state.classes} onChange={setClasses} />,
+        wide: true,
+        draw: (close) => (
+          <ChipPanel label="Class" hint={CLASS_HINT} options={chips.classes} value={pickedClasses} onChange={setClasses} clearLabel="Show every class" onDone={close} />
+        ),
       }),
       ariaSort: ariaSort("class"),
       cell: (row) => <span className="iv-nowrap">{row.className}</span>,
     },
     {
+      name: "Result",
+      width: 120,
       header: header("Result", "result", {
-        on: state.result !== "",
-        draw: (close) => <FilterChoices label="Result" options={choices.result} value={state.result} onChange={(v) => (setResult(v), close())} />,
+        on: state.result.length > 0,
+        draw: (close) => (
+          <ChoicesPanel label="Result" many options={choices.result} value={state.result} onChange={setResult} clearLabel="Clear the Result filter" onDone={close} />
+        ),
       }),
       ariaSort: ariaSort("result"),
       cell: (row) => (row.result === null ? <span className="iv-quiet iv-nowrap">No result yet</span> : <ResultTag result={row.result} />),
     },
     {
+      name: "Score",
+      width: 76,
       header: header("Score", "score"),
       ariaSort: ariaSort("score"),
       align: "end",
       cell: (row) => (row.score === null ? <span className="iv-quiet">–</span> : `${row.score}%`),
     },
     {
+      name: "Interview fee",
+      width: 120,
       header: header("Interview fee", "fee", {
         on: state.fee !== "",
-        draw: (close) => <FilterChoices label="Interview fee" options={choices.fee} value={state.fee} onChange={(v) => (setFee(v), close())} />,
+        draw: (close) => (
+          <ChoicesPanel
+            label="Interview fee"
+            options={choices.fee}
+            value={state.fee}
+            onChange={(v) => (setFee(v), close())}
+            clearLabel="Clear the Interview fee filter"
+            onDone={close}
+          />
+        ),
       }),
       ariaSort: ariaSort("fee"),
       cell: (row) => (
@@ -209,9 +260,20 @@ export function InterviewsBoard({
       ),
     },
     {
+      name: "Result sent",
+      width: 120,
       header: header("Result sent", "sent", {
         on: state.sent !== "",
-        draw: (close) => <FilterChoices label="Result sent" options={choices.sent} value={state.sent} onChange={(v) => (setSent(v), close())} />,
+        draw: (close) => (
+          <ChoicesPanel
+            label="Result sent"
+            options={choices.sent}
+            value={state.sent}
+            onChange={(v) => (setSent(v), close())}
+            clearLabel="Clear the Result sent filter"
+            onDone={close}
+          />
+        ),
       }),
       ariaSort: ariaSort("sent"),
       cell: (row) => (
@@ -230,102 +292,113 @@ export function InterviewsBoard({
     <>
       <PageHeader title="Interviews" count={rows.length} countLabel={`${rows.length} ${rows.length === 1 ? "interview" : "interviews"} for ${year}`} />
       <div className="iv-stack">
-        <div className="iv-toolbar">
-          <SearchField
-            value={state.q}
-            onChange={(q) => set({ q })}
-            label={`Search the ${year} interviews by name or Admission Number`}
-            placeholder="Search a name or Admission Number"
-            className="iv-search"
-          />
-          <Select
-            aria-label="Enrollment year"
-            prefix="Enrollment year"
-            className="iv-year"
-            value={String(year)}
-            options={years.map((each) => ({ value: String(each.year), label: String(each.year), hint: `· ${each.count} ${each.count === 1 ? "interview" : "interviews"}` }))}
-            onValueChange={(value) => router.push(interviewsHref(Number(value)))}
-          />
-          <DateChoice label="Registered on" value={state.date} onChange={(date) => set({ date })} formatDay={formatDate} today={today} />
-          <FilterGroupsMenu
-            onClear={clearFilters}
-            groups={[
-              { key: "class", label: "Class", many: true, look: "chips", options: choices.classes, value: state.classes, onChange: setClasses },
-              { key: "result", label: "Result", options: choices.result, value: state.result, onChange: setResult },
-              { key: "fee", label: "Interview fee", options: choices.fee, value: state.fee, onChange: setFee },
-              { key: "sent", label: "Result sent", options: choices.sent, value: state.sent, onChange: setSent },
-            ]}
-          />
-        </div>
+        <StickyTools>
+          <div className="iv-toolbar">
+            <SearchField
+              value={state.q}
+              onChange={(q) => set({ q })}
+              label={`Search the ${year} interviews by name or Admission Number`}
+              placeholder="Search a name or Admission Number"
+              className="iv-search"
+            />
+            <Select
+              aria-label="Enrollment year"
+              prefix="Enrollment year"
+              className="iv-year"
+              value={String(year)}
+              options={years.map((each) => ({ value: String(each.year), label: String(each.year), hint: `· ${each.count} ${each.count === 1 ? "interview" : "interviews"}` }))}
+              onValueChange={(value) => router.push(interviewsHref(Number(value)))}
+            />
+            <ChipPicker
+              label="Class"
+              hint={CLASS_HINT}
+              options={chips.classes}
+              value={pickedClasses}
+              onChange={setClasses}
+              summary={classSummary}
+              clearLabel="Show every class"
+            />
+            <DateChoice label="Registered on" value={state.date} onChange={(date) => set({ date })} formatDay={formatDate} today={today} />
+            <FilterGroupsMenu
+              title="Filter interviews by"
+              onClear={clearMenu}
+              groups={[
+                { key: "result", label: "Result", hint: RESULT_HINT, many: true, look: "grid", wideFirst: 2, options: chips.result, value: state.result, onChange: setResult },
+                { key: "fee", label: "Interview fee", look: "grid", options: chips.fee, value: state.fee, onChange: setFee },
+                { key: "sent", label: "Result sent", look: "grid", options: chips.sent, value: state.sent, onChange: setSent },
+              ]}
+            />
+          </div>
 
-        {on.length > 0 && (
-          <p className="iv-fline">
-            Filtered by <b>{on.join(" · ")}</b>
-            <TextLink onClick={clearFilters}>Clear filters</TextLink>
+          {on.length > 0 && (
+            <p className="iv-fline">
+              Filtered by <b>{on.join(" · ")}</b>
+              <TextLink onClick={clearFilters}>Clear filters</TextLink>
+            </p>
+          )}
+          <p className="sr-only" aria-live="polite">
+            {matching ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : ""}
           </p>
-        )}
-        <p className="sr-only" aria-live="polite">
-          {matching ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : ""}
-        </p>
+        </StickyTools>
 
-        {shown.length === 0 ? (
-          <Card role="status">
-            <EmptyState
-              illustration="search"
-              title={
-                rows.length === 0
-                  ? `No one is registered for interview for ${year} yet.`
-                  : search
-                    ? `No one matching “${search}” is on the ${year} list${on.length ? " with these filters" : ""}.`
-                    : "No interviews match these filters."
-              }
-              hint={rows.length > 0 && search ? "Check the spelling, or search by the Admission Number." : undefined}
-              action={
-                rows.length > 0 && (
-                  <span className="iv-acts">
-                    {search && <TextLink onClick={() => set({ q: "" })}>Clear the search</TextLink>}
-                    {on.length > 0 && <TextLink onClick={clearFilters}>Clear filters</TextLink>}
-                  </span>
-                )
-              }
-            />
-          </Card>
-        ) : (
-          <>
-            <Card>
-              <Table
-                label={`Interviews for ${year}`}
-                columns={columns}
-                rows={pageRows}
-                rowKey={(row) => row.id}
-                onOpen={(row) => set({ open: row.id })}
-                rowLabel={(row) => `${row.studentName}, S/N ${row.serialNumber}: open the interview`}
+        {/* The headings stay with rows or without, and stay in view as the rows scroll (v5, v9). */}
+        <Card role={shown.length === 0 ? "status" : undefined}>
+          <Table
+            label={`Interviews for ${year}`}
+            columns={columns}
+            rows={pageRows}
+            rowKey={(row) => row.id}
+            onOpen={(row) => set({ open: row.id })}
+            rowLabel={(row) => `${row.studentName}, ${row.admissionNumber}, S/N ${row.serialNumber}: open the interview`}
+            sticky
+            minWidth={900}
+            empty={
+              <EmptyState
+                illustration="search"
+                title={
+                  rows.length === 0
+                    ? `No one is registered for interview for ${year} yet.`
+                    : search
+                      ? `No one matching “${search}” is on the ${year} list${on.length ? " with these filters" : ""}.`
+                      : "No interviews match these filters."
+                }
+                hint={rows.length > 0 && search ? "Check the spelling, or search by the Admission Number." : undefined}
+                action={
+                  rows.length > 0 && (
+                    <span className="iv-acts">
+                      {search && <TextLink onClick={() => set({ q: "" })}>Clear the search</TextLink>}
+                      {on.length > 0 && <TextLink onClick={clearFilters}>Clear filters</TextLink>}
+                    </span>
+                  )
+                }
               />
-            </Card>
-            <ListFoot
-              summary={
-                <>
-                  Showing{" "}
-                  <b>
-                    {from + 1}–{from + pageRows.length}
-                  </b>{" "}
-                  of <b>{shown.length}</b> {matching ? `matching ${shown.length === 1 ? "interview" : "interviews"}` : shown.length === 1 ? "interview" : "interviews"}
-                </>
-              }
-              pagination={{
-                label: "Interview pages",
-                page,
-                pageCount: pageCount(shown.length),
-                onPage: (each) => {
-                  set({ page: each })
-                  document.querySelector("[data-stage-scroll]")?.scrollTo({ top: 0 })
-                },
-                previousLabel: "Previous page",
-                nextLabel: "Next page",
-                pageLabel: (each) => `Page ${each}`,
-              }}
-            />
-          </>
+            }
+          />
+        </Card>
+        {shown.length > 0 && (
+          <ListFoot
+            summary={
+              <>
+                Showing{" "}
+                <b>
+                  {from + 1}–{from + pageRows.length}
+                </b>{" "}
+                of <b>{shown.length}</b> {matching ? `matching ${shown.length === 1 ? "interview" : "interviews"}` : shown.length === 1 ? "interview" : "interviews"}
+              </>
+            }
+            pagination={{
+              label: "Interview pages",
+              page,
+              pageCount: pageCount(shown.length),
+              onPage: (each) => {
+                set({ page: each })
+                document.querySelector("[data-stage-scroll]")?.scrollTo({ top: 0 })
+              },
+              previousLabel: "Previous page",
+              nextLabel: "Next page",
+              pageLabel: (each) => `Page ${each}`,
+            }}
+          />
         )}
       </div>
 

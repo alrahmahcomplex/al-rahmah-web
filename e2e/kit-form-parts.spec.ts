@@ -2,7 +2,7 @@ import { type Locator, type Page } from "@playwright/test"
 
 import { axeProblems, settled } from "./axe"
 import { openDesign } from "./design"
-import { chooseOption, dayFirst } from "./kit-parts"
+import { choiceList, chooseOption, dayFirst } from "./kit-parts"
 import { expect, test } from "./staff-test"
 
 // The kit's form parts on the kit page (#358): the prototype's card "Form
@@ -53,7 +53,7 @@ test.describe("the choice list", () => {
     expect((await posted(card)).payment_type).toBe("")
 
     await list.click()
-    const popup = page.getByRole("listbox")
+    const popup = choiceList(page)
     await expect(popup.getByRole("option")).toHaveText(["Full payment", "Initial deposit", "First instalment", "Second instalment", "Third instalment"])
     // The placeholder is the quiet heading, not an item.
     await expect(page.locator(".kit-sel-head")).toHaveText("Choose a type")
@@ -72,7 +72,7 @@ test.describe("the choice list", () => {
     const list = card.getByRole("combobox", { name: "Payment type" })
     await list.focus()
     await page.keyboard.press("ArrowDown")
-    const popup = page.getByRole("listbox")
+    const popup = choiceList(page)
     await expect(popup).toBeVisible()
     const active = popup.locator("[data-highlighted]")
     await expect(active).toHaveText("Full payment")
@@ -104,9 +104,9 @@ test.describe("the choice list", () => {
     await settled(sheet)
     const reason = sheet.getByRole("combobox", { name: "Reason" })
     await reason.click()
-    await expect(page.getByRole("listbox")).toBeVisible()
+    await expect(choiceList(page)).toBeVisible()
     await page.keyboard.press("Escape")
-    await expect(page.getByRole("listbox")).toBeHidden()
+    await expect(choiceList(page)).toBeHidden()
     await expect(sheet).toBeVisible()
     await expect(reason).toBeFocused()
 
@@ -115,7 +115,7 @@ test.describe("the choice list", () => {
     await expect(reason).toHaveAttribute("aria-invalid", "true")
     await expect(reason).toBeFocused()
     await reason.click()
-    await page.getByRole("option", { name: "Other" }).click()
+    await choiceList(page).getByRole("option", { name: "Other" }).click()
     await expect(reason).not.toHaveAttribute("aria-invalid", "true")
     await expect(sheet.getByText("Required for Other.")).toBeVisible()
     await page.keyboard.press("Escape")
@@ -133,22 +133,22 @@ test.describe("the choice list", () => {
     const period = pop.getByRole("combobox", { name: "Period" })
     await expect(period).toHaveText("All time")
     await period.click()
-    await expect(page.getByRole("option")).toHaveText(["All time", "Date", "Week", "Month", "Year"])
-    await page.getByRole("option", { name: "Week" }).click()
+    await expect(choiceList(page).getByRole("option")).toHaveText(["All time", "Date", "Week", "Month", "Year"])
+    await choiceList(page).getByRole("option", { name: "Week" }).click()
     await expect(period).toHaveText("Week")
     // The filter is on: the button keeps its name and shows its on state.
     await expect(filter).toHaveAttribute("data-on", "")
 
     await period.click()
-    await expect(page.getByRole("listbox")).toBeVisible()
-    await page.getByRole("option", { name: "All time" }).click()
+    await expect(choiceList(page)).toBeVisible()
+    await choiceList(page).getByRole("option", { name: "All time" }).click()
     await expect(period).toHaveText("All time")
     await expect(filter).not.toHaveAttribute("data-on")
 
     await period.click()
-    await expect(page.getByRole("option", { name: "All time" })).toHaveAttribute("aria-selected", "true")
+    await expect(choiceList(page).getByRole("option", { name: "All time" })).toHaveAttribute("aria-selected", "true")
     await page.keyboard.press("Escape")
-    await expect(page.getByRole("listbox")).toBeHidden()
+    await expect(choiceList(page)).toBeHidden()
     await expect(pop).toBeVisible()
     await page.keyboard.press("Escape")
     await expect(pop).toBeHidden()
@@ -163,8 +163,8 @@ test("the year chip opens the years with their counts and shows the one picked",
   const chip = card.getByRole("combobox", { name: "Admission year" })
   await expect(chip).toHaveText("2027")
   await chip.click()
-  await expect(page.getByRole("option")).toHaveText([/^2027\s*now · 14 students$/, /^2026\s*9 students$/])
-  await page.getByRole("option", { name: /^2026/ }).click()
+  await expect(choiceList(page).getByRole("option")).toHaveText([/^2027\s*now · 14 students$/, /^2026\s*9 students$/])
+  await choiceList(page).getByRole("option", { name: /^2026/ }).click()
   await expect(chip).toHaveText("2026")
   await expect(card.getByText("Showing 2026.")).toBeVisible()
 })
@@ -185,13 +185,13 @@ test("the empty string is a real choice: Anyone is shown, picked, posted and dra
   expect(await actor()).toBe("system")
 
   await who.click()
-  const anyone = page.getByRole("option", { name: "Anyone" })
+  const anyone = choiceList(page).getByRole("option", { name: "Anyone" })
   await anyone.click()
   await expect(who).toHaveText("Anyone")
   expect(await actor()).toBe("")
   await who.click()
   await expect(anyone).toHaveAttribute("aria-selected", "true")
-  await expect(page.getByRole("option", { name: "System" })).toHaveAttribute("aria-selected", "false")
+  await expect(choiceList(page).getByRole("option", { name: "System" })).toHaveAttribute("aria-selected", "false")
   await page.keyboard.press("Escape")
 })
 
@@ -522,7 +522,7 @@ test("axe finds nothing in the form parts card or its open popups", { tag: "@nig
   expect(await axeProblems(page, `[data-kit-form="form-parts"]`)).toEqual([])
 
   await card.getByRole("combobox", { name: "Payment type" }).click()
-  await expect(page.getByRole("listbox")).toBeVisible()
+  await expect(choiceList(page)).toBeVisible()
   expect(await axeProblems(page, ".kit-sel-pop[data-open]")).toEqual([])
   await page.keyboard.press("Escape")
 
@@ -535,7 +535,7 @@ test("axe finds nothing in the form parts card or its open popups", { tag: "@nig
   const sheet = page.getByRole("dialog", { name: "Decline Yusuf Ali Hassan" })
   await settled(sheet)
   await sheet.getByRole("combobox", { name: "Reason" }).click()
-  await expect(page.getByRole("listbox")).toBeVisible()
+  await expect(choiceList(page)).toBeVisible()
   expect(await axeProblems(page, ".kit-sel-pop[data-open]")).toEqual([])
   await page.keyboard.press("Escape")
   await page.keyboard.press("Escape")
@@ -543,6 +543,6 @@ test("axe finds nothing in the form parts card or its open popups", { tag: "@nig
   const pc = page.getByRole("region", { name: "Choice list in a popover" })
   await pc.getByRole("button", { name: "Filter Visited applicants" }).click()
   await page.getByRole("dialog", { name: "Visited applicants" }).getByRole("combobox", { name: "Period" }).click()
-  await expect(page.getByRole("listbox")).toBeVisible()
+  await expect(choiceList(page)).toBeVisible()
   expect(await axeProblems(page, ".kit-sel-pop[data-open]")).toEqual([])
 })

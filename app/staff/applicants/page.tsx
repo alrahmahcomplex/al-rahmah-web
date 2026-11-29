@@ -36,8 +36,9 @@ const WHEN = new Intl.DateTimeFormat("en-GB", {
 })
 
 // Every applicant, from Applied to Enrolled, in the new shell (#324,
-// prototype v38). The top bar's search searches here; a row opens the side
-// sheet, which links to the full record.
+// prototype v38). It searches from the address (?q=), as the top bar's Open in
+// Applicants and older links bring it; a row opens the side sheet, which
+// links to the full record.
 export default async function ApplicantsPage({
   searchParams,
 }: {

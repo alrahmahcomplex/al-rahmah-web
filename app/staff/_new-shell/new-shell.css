@@ -164,8 +164,16 @@ html:has(.ns) body { background: var(--gf-paper); }
 .ns-main { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .ns-tb { position: relative; z-index: 30; flex: none; height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 2px 2px 0; }
 .ns-spacer { flex: 1; }
-.ns-search { position: relative; flex: 0 1 340px; min-width: 0; margin: 0; }
-.ns-search .kit-fieldwrap { width: 100%; }
+/* The top bar search (prototype KiK2z8WYtqW3ujuhKijF5u v5): 520px, the key hint at rest and the Clear × while typing,
+   each inside the box's right end; 112px of right padding keeps the words clear of the hint. */
+.ns-search { position: relative; flex: 0 1 520px; min-width: 0; margin: 0; }
+.ns-search > .kit-field[data-size="search"] { padding: 0 112px 0 40px; }
+.ns-search > .kit-field::-webkit-search-cancel-button { appearance: none; display: none; }
+.ns-search > .ns-search-ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; pointer-events: none; }
+.ns-search-keys { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+.ns-search > .ns-search-x { right: 4px; }
+/* Above the stage and the shell's other layers, under the toaster. */
+.ns-results { z-index: 60; }
 
 /* The sidebar toggle: no outline at rest, a Lavender Whisper circle while the sidebar is open. */
 .ns .ns-tog { border-color: transparent; background: transparent; color: var(--gf-ink-soft); }
@@ -288,6 +296,9 @@ html:has(.ns) body { background: var(--gf-paper); }
   .ns-scroll:has(> .ns-page > [data-stage-fill]) { padding-bottom: 12px; }
   .ns-me { padding: 0 4px; }
   .ns-me span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* No keyboard to hint at on a phone: no key hint, no keys under the results. */
+  .ns-search-keys, .ns-results .kit-sr-foot { display: none; }
+  .ns-search > .kit-field[data-size="search"] { padding-right: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

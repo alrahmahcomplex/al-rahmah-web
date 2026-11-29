@@ -57,7 +57,7 @@ test.describe("on a desktop", () => {
     await expect(page.getByRole("main")).toContainText("Reopening requests")
     await expect(sidebar(page).getByText("Al-Rahmah Complex")).toBeVisible()
     await expect(sidebar(page).getByText("Admissions Portal")).toBeVisible()
-    await expect(page.getByRole("searchbox", { name: "Search applicants" }).or(page.getByRole("textbox", { name: "Search applicants" }))).toBeVisible()
+    await expect(page.getByRole("combobox", { name: "Search the staff app" })).toBeVisible()
   })
 
   test("draws the staff 404 in the shell, and its sidebar leads on", async ({ page }) => {
@@ -69,14 +69,6 @@ test.describe("on a desktop", () => {
     await expect(page).toHaveURL(/\/staff\/reopenings$/)
     await expect(shell(page)).toBeVisible()
     await expect(page.getByRole("heading", { level: 1, name: "Reopening requests" })).toBeVisible()
-  })
-
-  test("searching opens Applicants with the term", async ({ page }) => {
-    await open(page, MANAGER, "/staff/reopenings")
-    const search = page.getByRole("search").getByRole("textbox", { name: "Search applicants" })
-    await search.fill("Asha")
-    await search.press("Enter")
-    await expect(page).toHaveURL(/\/staff\/applicants\?q=Asha$/)
   })
 
   test("the toggle folds the sidebar to its icons, across a reload and a link", async ({ page }) => {

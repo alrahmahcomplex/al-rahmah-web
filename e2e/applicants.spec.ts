@@ -8,20 +8,21 @@ import { signInOnce } from "./log-in"
 
 // The Applicants screen, as staff use it, against the seeded leads. No other
 // test makes a lead named "... Fixture", so a search for it finds exactly the
-// six seeded ones. The search is the top bar's; a row opens the side sheet.
+// six seeded ones. The search comes in the address (?q=), as the top bar's
+// Open in Applicants and older links bring it; a row opens the side sheet.
 
 async function signIn(page: Page, person: FixtureStaff) {
   await signInOnce(page, person.email, person.password)
   await expect(page).toHaveURL(/\/staff$/)
 }
 
-function searchBox(page: Page) {
-  return page.getByRole("search").getByRole("textbox", { name: "Search applicants" })
+async function searchFor(page: Page, typed: string) {
+  await page.goto(`/staff/applicants?q=${encodeURIComponent(typed)}`)
 }
 
-async function searchFor(page: Page, typed: string) {
-  await searchBox(page).fill(typed)
-  await searchBox(page).press("Enter")
+// The "Search: … Clear" line over the list.
+function searchLine(page: Page) {
+  return page.getByRole("main").getByText(/^Search: /)
 }
 
 // The rows of the results table, without its header.
@@ -53,7 +54,7 @@ test.describe("the Applicants screen", () => {
     await page.goto("/staff/applicants")
 
     await searchFor(page, " admsn-90005 ")
-    await expect(page).toHaveURL(/q=\+?admsn-90005/)
+    await expect(page).toHaveURL(/q=(%20)?admsn-90005/)
     await expect(page.getByRole("main").getByText("Search: admsn-90005", { exact: true })).toBeVisible()
     const rows = resultRows(page)
     await expect(rows).toHaveCount(1)
@@ -148,7 +149,7 @@ test.describe("the Applicants screen", () => {
     // Clear returns to the everyday list.
     await page.getByRole("main").getByRole("link", { name: "Clear" }).click()
     await expect(page).toHaveURL(/\/staff\/applicants$/)
-    await expect(searchBox(page)).toHaveValue("")
+    await expect(searchLine(page)).toHaveCount(0)
   })
 
   test("the list leaves out closed leads until a filter asks for them", async ({ page }) => {
@@ -182,61 +183,6 @@ test.describe("the Applicants screen", () => {
     await expect(rows.getByText("Declined", { exact: true })).toHaveCount(await rows.count())
   })
 
-  test("a search made straight after a filter change keeps that filter for Clear", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await page.goto("/staff/applicants")
-
-    // The filter's page is held back until the search has gone, so the search
-    // is made while the address still has the old filters.
-    let release = () => {}
-    const held = new Promise<void>((resolve) => (release = resolve))
-    let holding = false
-    const filterPage = /\/staff\/applicants\?closure=Inactive(&_rsc=|$)/
-    await page.route(filterPage, async (route) => {
-      holding = true
-      await held
-      await route.continue().catch(() => {})
-    })
-    await chooseOption(closure(page), "Inactive")
-    await expect.poll(() => holding).toBe(true)
-    await searchFor(page, "Fixture")
-    await expect(page).toHaveURL(/q=Fixture/)
-    release()
-    await page.unroute(filterPage)
-    await expect(resultRows(page)).toHaveCount(6)
-
-    await page.getByRole("main").getByRole("link", { name: "Clear" }).click()
-    await expect(page).toHaveURL(/\/staff\/applicants\?closure=Inactive$/)
-    await expect(closure(page)).toHaveText("Inactive")
-    await expect(searchBox(page)).toHaveValue("")
-
-    // Back and forward bring the box to the search each page shows.
-    await page.goBack()
-    await expect(page).toHaveURL(/q=Fixture/)
-    await expect(searchBox(page)).toHaveValue("Fixture")
-    await page.goForward()
-    await expect(page).toHaveURL(/\/staff\/applicants\?closure=Inactive$/)
-    await expect(searchBox(page)).toHaveValue("")
-    await expect(closure(page)).toHaveText("Inactive")
-  })
-
-  test("a filter left with Back is not carried by the next search", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await page.goto("/staff/applicants")
-
-    await statusPill(page, "Applied").click()
-    await expect(page).toHaveURL(/\/staff\/applicants\?status=Applied$/)
-    // Choosing what is already shown changes nothing.
-    await statusPill(page, "Applied").click()
-    await page.goBack()
-    await expect(page).toHaveURL(/\/staff\/applicants$/)
-
-    await searchFor(page, "Fixture")
-    await expect(page).toHaveURL(/\/staff\/applicants\?q=Fixture$/)
-    await page.getByRole("main").getByRole("link", { name: "Clear" }).click()
-    await expect(page).toHaveURL(/\/staff\/applicants$/)
-  })
-
   test("the last filter chosen wins, even before the first one's page arrives", async ({ page }) => {
     await signIn(page, ADMISSIONS)
     await page.goto("/staff/applicants")
@@ -260,11 +206,6 @@ test.describe("the Applicants screen", () => {
     // The list stays on All once Applied's page is let through.
     await expect(page).toHaveURL(/\/staff\/applicants$/)
     await expect(statusPill(page, "All")).toHaveAttribute("aria-pressed", "true")
-
-    await searchFor(page, "Fixture")
-    await expect(page).toHaveURL(/\/staff\/applicants\?q=Fixture$/)
-    await page.getByRole("main").getByRole("link", { name: "Clear" }).click()
-    await expect(page).toHaveURL(/\/staff\/applicants$/)
   })
 
   test("opening Applicants again forgets a filter whose page never came", async ({ page }) => {
@@ -288,9 +229,6 @@ test.describe("the Applicants screen", () => {
     release()
     await page.unroute(filterPage)
     await expect(page).toHaveURL(/\/staff\/applicants$/)
-
-    await searchFor(page, "Fixture")
-    await expect(page).toHaveURL(/\/staff\/applicants\?q=Fixture$/)
   })
 
   test("old /staff/leads addresses go to the same place under /staff/applicants", async ({ page, request }) => {

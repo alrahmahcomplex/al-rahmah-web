@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 
 import { Note, PageHeader, pageTitle, Tabs } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
@@ -6,6 +7,7 @@ import { listFeeSchedules } from "@/lib/services/fees"
 import { getYearStreamChildren, getYearStreams } from "@/lib/services/streams"
 import { createClient } from "@/utils/supabase/server"
 
+import { ScrollToAnchor } from "../_new-shell/scroll-to-anchor"
 import { parseScheduleYear } from "../fees/years"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
@@ -77,13 +79,19 @@ export default async function SeatsPage({ searchParams }: { searchParams: Promis
     )
   }
   return (
-    <StreamsView
+    <>
+      {/* A class opened from the top bar search. */}
+      <Suspense>
+        <ScrollToAnchor />
+      </Suspense>
+      <StreamsView
       data={streams.data}
       previous={previous?.ok ? previous.data : null}
       who={{ manages, mayDecline: manages && staff.permissions.includes("leads.decline") }}
       tabs={tabs}
       // Without the children the Change sheet can’t say who moves, so the pencils hide; the page still shows.
       placed={children?.ok ? children.data : null}
-    />
+      />
+    </>
   )
 }

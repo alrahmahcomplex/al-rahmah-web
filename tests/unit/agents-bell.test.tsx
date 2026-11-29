@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/app/actions/session", () => ({ signOutLocalAndReturn: vi.fn() }))
+// The shell's top bar search calls a server action, which reads server-only services.
+vi.mock("@/app/staff/_new-shell/search-actions", () => ({ searchStaffAppAction: vi.fn() }))
 
 import { AgentsBell } from "@/app/(agents)/agents-shell"
 import {

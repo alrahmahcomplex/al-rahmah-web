@@ -129,3 +129,6 @@
   .kp-grow { flex-basis: 100%; }
   .kp-year { width: auto; }
 }
+
+/* The search results card: the popover and its states side by side, as the top bar shows them. */
+.kp-sr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; align-items: start; }

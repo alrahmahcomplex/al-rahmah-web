@@ -1,10 +1,12 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-admin"
 import { managesStaff } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
+import { ScrollToAnchor } from "../_new-shell/scroll-to-anchor"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
 import { History } from "./history"
@@ -53,6 +55,10 @@ export default async function StaffAndRolesPage({ searchParams }: { searchParams
   return (
     <>
       {heading}
+      {/* A person opened from the top bar search. */}
+      <Suspense>
+        <ScrollToAnchor block="center" />
+      </Suspense>
       <div className="ro-grid" data-stage-fill="">
         <RoleRail roles={overview.data.roles} selectedId={selectedId} yourRoleId={yourRoleId ?? null} viewer={viewer} />
         {role && (

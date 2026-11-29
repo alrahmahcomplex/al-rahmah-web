@@ -62,6 +62,9 @@ describe("agent search", () => {
   it("matches the text lowercased, with filter characters dropped", () => {
     expect(agentSearchPatterns("  Zawadi   NEEMA ")).toEqual(["zawadi neema"])
     expect(agentSearchPatterns("ZNM-401")).toEqual(["znm-401"])
+    // Without the hyphen after the three letters, the hyphened code too.
+    expect(agentSearchPatterns("znm401")).toEqual(["znm401", "znm-401"])
+    expect(agentSearchPatterns("ZNM 401")).toEqual(["znm 401", "znm401", "znm-401"])
     // A code typed with spaces matches as the code normalizer reads it.
     expect(agentSearchPatterns("ZNM -401")).toEqual(["znm -401", "znm-401"])
     expect(agentSearchPatterns(" znm - 401 ")).toEqual(["znm - 401", "znm-401"])

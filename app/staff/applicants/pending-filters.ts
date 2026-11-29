@@ -1,4 +1,6 @@
 // The Applicants filters just chosen, while their page is still on its way.
+// Nothing reads them since the top bar search reaches the whole staff app
+// (prototype KiK2z8WYtqW3ujuhKijF5u v5); the Applicants redesign removes this.
 // The top bar's search carries the list's filters so Clear returns to them;
 // it reads the address, which still holds the old filters until the page
 // arrives. A search made in that moment reads them from here instead (#324).

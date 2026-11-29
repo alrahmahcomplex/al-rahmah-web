@@ -1,0 +1,206 @@
+import Link from "next/link"
+import type { CSSProperties, ReactNode, Ref } from "react"
+
+import { Icon, type IconName } from "@/components/icons"
+import { cn } from "@/lib/utils"
+
+import { KeyCap } from "./key-hint"
+import "./kit.css"
+import "./search-results.css"
+import { EmptyState } from "./states"
+
+// The results under the top bar search (prototype KiK2z8WYtqW3ujuhKijF5u v5):
+// a popover of groups, one per page, each with its head, its rows and "Show N
+// more", and the keys under them. It draws what it is given; the search box
+// owns the text, the keyboard and where the panel sits. The box is a
+// combobox: it keeps the focus, names this listbox in aria-controls and the
+// active row in aria-activedescendant.
+
+export type SearchResultRow = {
+  /** The row's element id, for aria-activedescendant; unique on the page. */
+  id: string
+  /** The page's set 1 icon, in the 36px Lavender Whisper disc. */
+  icon: IconName
+  title: ReactNode
+  /** One quiet line under the title. */
+  caption: ReactNode
+  /** The page's own tag or chips, at the row's end. */
+  trailing?: ReactNode
+}
+
+export type SearchResultGroup = {
+  key: string
+  /** The page's name. The head reads "Applicants · 12". */
+  title: string
+  /** How many match on the page, which may be more than the rows given. */
+  count: number
+  /** At the head's end: a link to the page's own search, such as "Open in Applicants". The arrows reach it after the group's rows. */
+  openIn?: { id: string; label: string; href: string; onFollow?: () => void }
+  rows: readonly SearchResultRow[]
+  /** How many more rows "Show N more" opens; none when 0. The arrows reach it after the rows, by `moreId`. */
+  more?: number
+  moreId?: string
+  onMore?: () => void
+}
+
+export type SearchResultsWords = {
+  label: string
+  waiting: string
+  more: (count: number) => string
+  move: string
+  open: string
+  close: string
+}
+
+const WORDS: SearchResultsWords = {
+  label: "Search results",
+  waiting: "Searching…",
+  more: (count) => `Show ${count} more`,
+  move: "move",
+  open: "open",
+  close: "close",
+}
+
+export type SearchResultsProps = {
+  /** The listbox's id, which the search box names in aria-controls. */
+  id: string
+  /** `results` draws the groups; `waiting` the first search's line; `empty` and `failed` the kit EmptyState. */
+  state: "results" | "waiting" | "empty" | "failed"
+  groups?: readonly SearchResultGroup[]
+  /** The row, "Show N more" or "Open in …" the keyboard or the pointer is on, by id. */
+  activeId?: string | null
+  onPick?: (row: SearchResultRow) => void
+  /** The pointer moved onto a row, a "Show N more" or an "Open in …", by id. */
+  onPoint?: (id: string) => void
+  /** The empty or failed state's title and hint. */
+  emptyTitle?: ReactNode
+  emptyHint?: ReactNode
+  /** The ↑ ↓ Enter Esc line under the results. Leave it out on a phone. */
+  keys?: boolean
+  words?: Partial<SearchResultsWords>
+  className?: string
+  style?: CSSProperties
+  ref?: Ref<HTMLDivElement>
+}
+
+/**
+ * The search results popover: 22px corners, the lift shadow. A row is the
+ * page's icon in a Lavender Whisper disc, the name in Geist 600, one quiet
+ * line and the page's tag; the active row takes the Whisper fill and its
+ * icon's detail turns orange. "Show N more" and "Open in …" are options too,
+ * so the arrows reach them. A press inside keeps the focus in the search box.
+ */
+export function SearchResults({
+  id,
+  state,
+  groups = [],
+  activeId,
+  onPick,
+  onPoint,
+  emptyTitle,
+  emptyHint,
+  keys = true,
+  words: given,
+  className,
+  style,
+  ref,
+}: SearchResultsProps) {
+  const words = { ...WORDS, ...given }
+  return (
+    <div ref={ref} className={cn("kit-sr", className)} style={style} onMouseDown={(event) => event.preventDefault()}>
+      {/* A listbox only while it holds rows; the waiting and empty lines are status messages. */}
+      <div className="kit-sr-body" role={state === "results" ? "listbox" : undefined} id={id} aria-label={state === "results" ? words.label : undefined}>
+        {state === "waiting" && (
+          <p role="status" className="kit-sr-wait">
+            <span className="kit-sr-spin" aria-hidden="true" />
+            {words.waiting}
+          </p>
+        )}
+        {(state === "empty" || state === "failed") && (
+          <div role="status">
+            <EmptyState illustration={state === "failed" ? "oops" : "search"} title={emptyTitle} hint={emptyHint} />
+          </div>
+        )}
+        {state === "results" &&
+          groups.map((group) => (
+            <div key={group.key} role="group" aria-label={group.title} className="kit-sr-group">
+              <div className="kit-sr-h" role="presentation">
+                <p>
+                  {group.title} · {group.count}
+                </p>
+                {group.openIn && (
+                  <Link
+                    id={group.openIn.id}
+                    href={group.openIn.href}
+                    role="option"
+                    aria-selected={group.openIn.id === activeId}
+                    tabIndex={-1}
+                    className="kit-link kit-sr-in"
+                    data-on={group.openIn.id === activeId ? "" : undefined}
+                    onClick={group.openIn.onFollow}
+                    onMouseMove={() => group.openIn && group.openIn.id !== activeId && onPoint?.(group.openIn.id)}
+                  >
+                    {group.openIn.label}
+                  </Link>
+                )}
+              </div>
+              {group.rows.map((row) => (
+                <div
+                  key={row.id}
+                  id={row.id}
+                  role="option"
+                  aria-selected={row.id === activeId}
+                  className="kit-sr-row"
+                  data-icon-host=""
+                  data-on={row.id === activeId ? "" : undefined}
+                  onClick={() => onPick?.(row)}
+                  onMouseMove={() => row.id !== activeId && onPoint?.(row.id)}
+                >
+                  <span className="kit-row-disc">
+                    <Icon name={row.icon} size={18} />
+                  </span>
+                  <span className="kit-sr-txt">
+                    <b>{row.title}</b>
+                    <small>{row.caption}</small>
+                  </span>
+                  {row.trailing && <span className="kit-sr-end">{row.trailing}</span>}
+                </div>
+              ))}
+              {!!group.more && group.more > 0 && (
+                <div
+                  id={group.moreId}
+                  role="option"
+                  aria-selected={!!group.moreId && group.moreId === activeId}
+                  className="kit-sr-more"
+                  data-icon-host=""
+                  data-on={group.moreId && group.moreId === activeId ? "" : undefined}
+                  onClick={group.onMore}
+                  onMouseMove={() => group.moreId && group.moreId !== activeId && onPoint?.(group.moreId)}
+                >
+                  <Icon name="down" size={16} />
+                  {words.more(group.more)}
+                </div>
+              )}
+            </div>
+          ))}
+      </div>
+      {keys && state === "results" && groups.length > 0 && (
+        <div className="kit-sr-foot" aria-hidden="true">
+          <span>
+            <KeyCap size="small">↑</KeyCap>
+            <KeyCap size="small">↓</KeyCap>
+            {words.move}
+          </span>
+          <span>
+            <KeyCap size="small">Enter</KeyCap>
+            {words.open}
+          </span>
+          <span>
+            <KeyCap size="small">Esc</KeyCap>
+            {words.close}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}

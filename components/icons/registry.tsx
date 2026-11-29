@@ -320,6 +320,12 @@ export const smscode = icon({
   ),
 })
 
+// The Shift key, for the key hint (top bar search, prototype KiK2z8WYtqW3ujuhKijF5u
+// v5): an outlined up arrow. A utility glyph, one line with no detail.
+export const shift = icon({
+  outline: <path d="M12 3.5 3.5 12.5H8V20h8v-7.5h4.5z" />,
+})
+
 export const ICONS = {
   today,
   checkin,
@@ -374,6 +380,7 @@ export const ICONS = {
   mail,
   smscode,
   tag,
+  shift,
 } satisfies Record<string, IconDef>
 
 export type IconName = keyof typeof ICONS

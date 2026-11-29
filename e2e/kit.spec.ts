@@ -2,6 +2,7 @@ import { type Locator, type Page } from "@playwright/test"
 
 import { axeProblems, settled } from "./axe"
 import { openDesign } from "./design"
+import { choiceList } from "./kit-parts"
 import { expect, test } from "./staff-test"
 
 // The kit page (#319): the prototype's Design system page rebuilt with
@@ -149,7 +150,7 @@ for (const width of [1280, 390]) {
     await expect(empty).toHaveText(/Choose a type/)
     expect(await axeProblems(page, '[data-kit-form="form-parts"] .kit-sel[data-empty]')).toEqual([])
     await empty.click()
-    await expect(page.getByRole("listbox")).toBeVisible()
+    await expect(choiceList(page)).toBeVisible()
     expect(await axeProblems(page, '[data-kit-form="form-parts"] .kit-sel[data-empty]')).toEqual([])
     expect(await axeProblems(page, ".kit-sel-pop")).toEqual([])
   })

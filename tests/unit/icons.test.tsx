@@ -28,15 +28,17 @@ const AGENTS_APP = ["copy", "chat", "signout"]
 const SIGN_UP = ["lock", "mail", "smscode"]
 // A stream’s label in the Change sheet (prototype v4, 26 Nov 2026).
 const LABELS = ["tag"]
-const ONE_LINE = ["back", "right", "check", "plus", "x", "phone", "down", "up"]
+// The Shift key in the top bar search's key hint (prototype KiK2z8WYtqW3ujuhKijF5u v5).
+const KEYS = ["shift"]
+const ONE_LINE = ["back", "right", "check", "plus", "x", "phone", "down", "up", "shift"]
 const names = Object.keys(ICONS) as IconName[]
 
 // @ts-expect-error: the registry type rejects an icon without an outline.
 icon({ detail: <path d="M0 0" /> })
 
 describe("icon registry", () => {
-  it("holds set 1, the Admission form's glyphs, the password eyes, the streams' two, the region pin, the agents app glyphs, the sign-up discs and the label tag, nothing else", () => {
-    expect(names).toEqual([...SET_1, ...FORM_ONLY, ...FORM_PARTS, ...PASSWORD, ...STREAMS, ...PLACES, ...AGENTS_APP, ...SIGN_UP, ...LABELS])
+  it("holds set 1, the Admission form's glyphs, the password eyes, the streams' two, the region pin, the agents app glyphs, the sign-up discs, the label tag and the Shift key, nothing else", () => {
+    expect(names).toEqual([...SET_1, ...FORM_ONLY, ...FORM_PARTS, ...PASSWORD, ...STREAMS, ...PLACES, ...AGENTS_APP, ...SIGN_UP, ...LABELS, ...KEYS])
   })
 
   it("gives every icon a second line except the one-line glyphs", () => {

@@ -148,7 +148,7 @@ export function ClassroomMapCard() {
               size="narrow"
               closeLabel="Close"
               open={open === i}
-              onOpenChange={(next) => setOpen(next ? i : null)}
+              onOpenChange={(next) => setOpen((current) => (next ? i : current === i ? null : current))}
               title={seat.kind === "empty" ? "Empty seat" : KIND_NAME[seat.kind]}
               description={seat.number ? `Admission Number ${seat.number}` : undefined}
               trigger={<Seat kind={seat.kind} number={seat.number} locked={seat.locked} label={seatLabel(seat)} on={open === i} />}

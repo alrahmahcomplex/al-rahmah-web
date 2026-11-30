@@ -136,7 +136,7 @@ export type SeatProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"
   SeatInfo & {
     /** What a screen reader hears: the kind, the number, whether it is fully paid. */
     label: string
-    /** The seat whose popover is open; an uncontrolled kit `Popover` marks its trigger itself. */
+    /** The seat whose popover is open; a kit `Popover` marks its trigger itself. */
     on?: boolean
     ref?: Ref<HTMLButtonElement>
   }

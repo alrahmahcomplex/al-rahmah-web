@@ -81,7 +81,6 @@ describe("ClassroomMap", () => {
     expect(order).toEqual(Array.from({ length: 33 }, (_, i) => i))
     expect(screen.getAllByRole("button")).toHaveLength(33)
     expect(screen.getByText("Front of the class")).toBeInTheDocument()
-    // The first row holds the first seven desks in its three groups.
     const rows = [...document.querySelectorAll<HTMLElement>(".kit-room-row")]
     expect(rows).toHaveLength(5)
     // The first row holds the first seven desks in its three groups, 2 | 3 | 2.
@@ -95,8 +94,9 @@ describe("ClassroomMap", () => {
   it("passes a broken number of seats as none, and a fraction as the whole seats", () => {
     const { rerender } = render(<ClassroomMap seats={Number.NaN} front="Front" seat={(i) => <Seat kind="empty" label={`Seat ${i + 1}`} />} />)
     expect(screen.queryAllByRole("button")).toHaveLength(0)
-    rerender(<ClassroomMap seats={3.7} front="Front" seat={(i) => <Seat kind="empty" label={`Seat ${i + 1}`} />} />)
-    expect(screen.getAllByRole("button")).toHaveLength(3)
+    // 33.7 lays out as 33, whose last row has two spare places: none of them becomes a desk.
+    rerender(<ClassroomMap seats={33.7} front="Front" seat={(i) => <Seat kind="empty" label={`Seat ${i + 1}`} />} />)
+    expect(screen.getAllByRole("button")).toHaveLength(33)
   })
 })
 

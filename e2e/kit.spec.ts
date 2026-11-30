@@ -131,36 +131,41 @@ test("the link filter pills: each is a link to ?filter=, the current one is mark
 })
 
 for (const width of [1280, 390]) {
-  test(`axe finds nothing but the accepted white-on-orange contrast on any part's page at ${width}px`, { tag: "@nightly" }, async ({ page }) => {
-    // Every part of the catalogue, one page after the other. A page that
-    // stalls fails in 30 seconds and names its part, well inside the run's time.
-    test.setTimeout(8 * 60_000)
-    page.setDefaultTimeout(30_000)
-    page.setDefaultNavigationTimeout(30_000)
-    await page.setViewportSize({ width, height: 900 })
-    // Every page is read before the test fails, so one run names every finding.
-    const found: Record<string, string[]> = {}
-    for (const part of PARTS) {
-      await openPart(page, part.id)
-      // The guided form's first question fades in; mid-fade its colours are blended.
-      if (part.id === "guided-form") await settled(page.locator(".kit-guided"))
-      // A page that never comes to rest is a finding too, named by its part.
-      const problems = await axeProblems(page).catch((error: unknown) => [`not scanned: ${String(error).split("\n")[0]}`])
-      if (problems.length > 0) found[part.id] = problems
-    }
-    // Soft, so the hovered rows below are still read when a page has a finding.
-    expect.soft(found).toEqual({})
+  test.describe(`every part's page at ${width}px`, () => {
+    // A scan gives the same answer twice, and this one is long: no second run.
+    test.describe.configure({ retries: 0 })
 
-    // #380: quiet text on a hovered row's Lavender Chrome (the tinted boxes on Whisper, Chrome and Mist are in the scans above).
-    const table = await openPart(page, "filter-table")
-    await table.getByRole("row", { name: "Baraka Mfano" }).hover()
-    expect(await axeProblems(page, ".kit-tr-open:hover")).toEqual([])
-    const rows = await openPart(page, "list-row")
-    await rows.locator("button.kit-row").first().hover()
-    expect(await axeProblems(page, "button.kit-row:hover")).toEqual([])
-    const selectors = await openPart(page, "selectors")
-    await selectors.getByText("Not a sibling", { exact: true }).hover()
-    expect(await axeProblems(page, ".gf-choice:hover")).toEqual([])
+    test(`axe finds nothing but the accepted white-on-orange contrast on any part's page at ${width}px`, { tag: "@nightly" }, async ({ page }) => {
+      // Every part of the catalogue, one page after the other. A page that
+      // stalls fails in 30 seconds and names its part, well inside the run's time.
+      test.setTimeout(8 * 60_000)
+      page.setDefaultTimeout(30_000)
+      page.setDefaultNavigationTimeout(30_000)
+      await page.setViewportSize({ width, height: 900 })
+      // Every page is read before the test fails, so one run names every finding.
+      const found: Record<string, string[]> = {}
+      for (const part of PARTS) {
+        await openPart(page, part.id)
+        // The guided form's first question fades in; mid-fade its colours are blended.
+        if (part.id === "guided-form") await settled(page.locator(".kit-guided"))
+        // A page that never comes to rest is a finding too, named by its part.
+        const problems = await axeProblems(page).catch((error: unknown) => [`not scanned: ${String(error).split("\n").filter((line) => line.trim()).slice(0, 4).join(" | ")}`])
+        if (problems.length > 0) found[part.id] = problems
+      }
+      // Soft, so the hovered rows below are still read when a page has a finding.
+      expect.soft(found).toEqual({})
+
+      // #380: quiet text on a hovered row's Lavender Chrome (the tinted boxes on Whisper, Chrome and Mist are in the scans above).
+      const table = await openPart(page, "filter-table")
+      await table.getByRole("row", { name: "Baraka Mfano" }).hover()
+      expect(await axeProblems(page, ".kit-tr-open:hover")).toEqual([])
+      const rows = await openPart(page, "list-row")
+      await rows.locator("button.kit-row").first().hover()
+      expect(await axeProblems(page, "button.kit-row:hover")).toEqual([])
+      const selectors = await openPart(page, "selectors")
+      await selectors.getByText("Not a sibling", { exact: true }).hover()
+      expect(await axeProblems(page, ".gf-choice:hover")).toEqual([])
+    })
   })
 
   test(`axe finds nothing in the open sheets and popover at ${width}px`, { tag: "@nightly" }, async ({ page }) => {

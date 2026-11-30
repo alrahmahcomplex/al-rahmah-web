@@ -27,7 +27,7 @@ export type Part = {
   summary: string
   /** Its code, from the repository root. */
   files: readonly string[]
-  /** The DESIGN.md sections (### headings) that hold its rules. */
+  /** The rule sections that hold its rules, by heading ("Buttons" is design/components/buttons.md). */
   rules: readonly string[]
 }
 

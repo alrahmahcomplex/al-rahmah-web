@@ -1,0 +1,16 @@
+### Buttons
+- **Go:** Sunrise Orange pill, 44px, 22px side padding, white Exo 600 italic 16px, Sun lift. Hover: Sunrise Ember and a 2px rise. Press: scale 0.96. Pending: 70% opacity, no rise, and the label says what is happening ("Saving…"). A Continue button always ends with the `right` chevron.
+- **Ghost:** white pill, thin Line Strong outline, indigo label. Hover: Lavender Whisper. The other way forward ("Review", "Yes, add a student").
+- **Bad:** white pill, thin Alert Red outline, red label. Hover: Red Tint. A step that removes, declines or clears ("Decline application", "Yes, clear the form").
+- **Warn:** white pill, thin Sunrise Deep (`#b35500`) outline and label. Hover: Orange Tint. A step back that can be undone ("Withdraw request").
+- **Only Go is filled.** No button is ever filled red. The `destructive` variant of `components/ui/button.tsx` is outlined too.
+- **Small:** 36px tall, 16px padding, 14px label. For actions inside a card or a page header.
+- **Wide:** full width, at least 52px, 18px label. At the foot of a task card or sheet. A wide ghost that adds something is 64px with 24px corners.
+- **Round:** a 44px outlined circle in a guided form (Back, Start over, the brand menu). A 40px outlined circle in the staff top bar (the bell, the Menu button). A 36px borderless circle to close a sheet. Hover: Lavender Whisper. Press: scale 0.92.
+- **Text link:** indigo, 600, 14px, underlined 3px below ("Edit", "Add", "Clear").
+
+**Focus**
+- Buttons, choices, links and rows show a 3px indigo outline at 47% (`--gf-focus-ring`), 2px out: 3.16:1 on Paper and 3.07:1 on Lavender Whisper, over the 3:1 a focus ring needs.
+- The guided form draws the same ring everywhere, the public forms included (#403). Its choices, round buttons and switch draw it in `guided-form.css`. `ContinuePill`, `ChangeLink`, `OfferPill`, `InfoButton`, the sheet's close button and the brand menu draw it through `ring-(color:--gf-focus-ring)` (they were 40%, 2.59:1 on Paper).
+- The `orange` button variant of `components/ui/button.tsx` and the Discount code pages' own links and buttons draw the same `--gf-focus-ring` ring (#451).
+- Fields are different: their outline turns solid indigo, with a 4px ring at 12% (see Inputs).

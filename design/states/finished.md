@@ -1,0 +1,7 @@
+### Finished
+- A finished task replaces its form with a task card.
+- In this order: the finish mark, a Question-style title that says what happened ("2 students registered"), a hint that says what to do next, the results (each Admission Number on a Lavender Whisper row with 20px corners), any notes, the next actions.
+- The finish mark is the live Admission form's: an 84px Green Tint circle whose 3px green line draws itself in 700ms, then a 5px tick drawn left to right in 420ms.
+- The confetti bursts from it once the tick ends (see Confetti).
+- Under reduced motion the mark is drawn at once.
+- Inside a sheet, a save that keeps the sheet open shows `SuccessMark`: a check drawing itself in 420ms in a 64px Green Tint disc.

@@ -5,8 +5,8 @@ import { ruleSections, ruleTree } from "@/lib/design-site/docs"
 
 import { RulePage, type RulePageFacts } from "../../_docs/docs-pages"
 
-// The rules as pages (the design docs, 29 Nov 2026): /rules lists DESIGN.md's
-// sections, /rules/<section> and /rules/<section>/<sub> each show one. The
+// The rules as pages (the design docs, 29 Nov 2026): /rules lists the rule
+// sections (the files under design/ that DESIGN.md names), /rules/<section> and /rules/<section>/<sub> each show one. The
 // same pages the docs give an AI at rules/... (lib/design-site/docs.ts).
 // Static: one page per section, built with the app.
 

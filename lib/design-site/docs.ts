@@ -21,7 +21,7 @@ import { blocksFor, classesInCss, classesNamed, cssFor, reExports, topLevelBlock
 //   parts/<id>              one part: what it is, its import, where to go next
 //   parts/<id>/example      the part's example on the design site
 //   parts/<id>/code         the part's own code and CSS, cut out of shared files
-//   rules                   DESIGN.md's sections
+//   rules                   the rule files that DESIGN.md lists (design/)
 //   rules/<section>[/<sub>] one section
 //   tokens, tokens/values   the token names; their values
 //   icons, icons/<name>     the icon names; one icon's SVG
@@ -68,7 +68,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 /** What a text costs an AI to read, to the nearest 50 tokens: "about 350 tokens". */
 export const cost = (text: string) => `about ${Math.max(50, Math.round(text.length / 200) * 50)} tokens`
 
-// ---------- rules: DESIGN.md by section ----------
+// ---------- rules: the files DESIGN.md lists, by section ----------
 
 export type RuleSection = {
   /** "rules/components/buttons". */
@@ -88,9 +88,37 @@ export const slug = (heading: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
 
-/** DESIGN.md as a tree: its ## sections, each with its ### sections. */
+/** The rule files DESIGN.md lists, in its order: "design/components/buttons.md". */
+export const ruleFiles = once(async (): Promise<string[]> => {
+  const index = (await repoFile("DESIGN.md")) ?? ""
+  // Only the list under "## Rule files": the index's other sections link rule files too.
+  const list = /\n## Rule files\n([\s\S]*?)(?=\n## |$)/.exec(index)?.[1]
+  const files = [...(list ?? "").matchAll(/\]\((design\/[\w./-]+\.md)\)/g)].map((match) => match[1])
+  if (files.length === 0) throw new Error('DESIGN.md lists no rule file under "## Rule files"')
+  return files
+})
+
+/**
+ * The design rules as one text. DESIGN.md is a short index; each section is a
+ * file of its own under design/, which starts with its heading (## for a
+ * section, ### for a sub-section). Joined in the index's order they read as
+ * one document.
+ */
+async function rulesText(): Promise<string> {
+  const files = await ruleFiles()
+  const texts = await Promise.all(files.map((file) => repoFile(file)))
+  return texts
+    .map((text, i) => {
+      // Without its file a section's sub-sections would hang on the section before it, under wrong paths: fail instead.
+      if (!text?.trim()) throw new Error(`The rule file ${files[i]} is missing or empty`)
+      return text.trim()
+    })
+    .join("\n\n")
+}
+
+/** The rules as a tree: the ## sections, each with its ### sections. */
 export const ruleTree = once(async (): Promise<RuleSection[]> => {
-  const lines = ((await repoFile("DESIGN.md")) ?? "").split("\n")
+  const lines = (await rulesText()).split("\n")
   const tree: RuleSection[] = []
   let current: RuleSection | null = null
   let fenced = false
@@ -126,7 +154,7 @@ export async function ruleSections(): Promise<RuleSection[]> {
   return (await ruleTree()).flatMap((section) => [section, ...section.children])
 }
 
-/** The named rules DESIGN.md writes in bold ("**The Kit First Rule.** …"), each with the section that holds it. */
+/** The named rules the rule files write in bold ("**The Kit First Rule.** …"), each with the section that holds it. */
 export const namedRules = once(async (): Promise<{ name: string; text: string; path: string }[]> => {
   const rules: { name: string; text: string; path: string }[] = []
   for (const section of await ruleSections()) {
@@ -663,6 +691,9 @@ export async function findDocs(query: string, most = 8): Promise<string> {
   const left = named.length - shown.length
   return [`# Find: ${query.trim()}`, "", ...shown.map((hit) => `- ${hit.path}: ${hit.line}`), ...(left > 0 ? ["", `${left} more. Use more words to see fewer.`] : [])].join("\n")
 }
+
+/** What an AI is told when a page's files cannot be read on this server. */
+export const DOCS_UNREADABLE = "The design docs could not be read just now. Try again in a moment. If it keeps failing, tell the person who looks after the site."
 
 /** What to say for a path that has no page: the nearest pages, or where to start. */
 export async function noDoc(path: string): Promise<string> {

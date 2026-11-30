@@ -1,0 +1,16 @@
+### Sheets and dialogs
+- A sheet opens a row's record, a review or a confirmation, over a frosted Indigo Night backdrop (40%, 6px blur).
+- Small edits inside an open sheet (a fee, a name, a previous school) open inline in that sheet's body, not as a second sheet.
+- Escape and the backdrop close it.
+- Focus moves to the title on open and returns to the opener on close. Tab stays inside.
+- Opening takes 320ms.
+
+**Placements** (one component, three placements)
+- **Bottom** (always on a phone): rises from the bottom, up to 520px wide and 92% of the screen tall, 28px top corners, the Sheet shadow.
+- **Centre** (from 720px): a 28px-cornered card in the middle. It settles from 96% scale.
+- **Side** (from 720px): 440px wide, 12px from the right, top and bottom of the window, 28px corners. It slides in from the right.
+
+**Parts** (every sheet has three)
+- **Head:** stays at the top, over a 1px Lavender Mist line: the title in the Question style (left-aligned), an optional hint and chips, and a 36px round Close button in the top-right corner.
+- **Body:** the only part that scrolls, with a thin Lavender Mist scrollbar and `overscroll-behavior: contain`.
+- **Foot:** stays at the bottom, over a 1px Lavender Mist line: the Go button, then the Ghost button, both wide.

@@ -74,6 +74,9 @@ const SENT_CHOICES: { value: SentFilter; label: string }[] = [
   { value: "not-sent", label: "Not sent" },
 ]
 
+// What the Student column's sort button says the next press does.
+const NAME_SORT_WORDS = { lowest: "A to Z", highest: "Z to A", usual: "back to the newest first" }
+
 const CLASS_HINT = "You can select multiple classes."
 const RESULT_HINT = "You can select multiple results."
 
@@ -214,8 +217,10 @@ export function InterviewsBoard({
       cell: (row) => <span className="iv-nowrap">{formatDate(row.registeredOn)}</span>,
     },
     {
-      // The name, and its Admission Number under it; the whole row opens the sheet.
-      header: "Student",
+      // The name, and its Admission Number under it; the whole row opens the sheet. It sorts A to Z, Z to A, then back to the newest first.
+      name: "Student",
+      header: <ColumnHeader label="Student" sort={sortOf("name")} onSort={() => set({ sort: nextSort(state.sort, "name") })} sortWords={NAME_SORT_WORDS} />,
+      ariaSort: ariaSort("name"),
       rowHeader: true,
       cell: (row) => (
         <span className="iv-student">

@@ -135,6 +135,9 @@
 @media (max-width: 860px) {
   .kp-grow { flex-basis: 100%; }
   .kp-year { width: auto; }
+  /* As on Interviews: one row under the search, the chip picker taking the room left. */
+  .kp-toolbar { gap: 8px; }
+  .kp-toolbar .kit-sel.kit-chippick { flex: 1 1 0; min-width: 0; max-width: none; }
 }
 
 /* The search results card: the popover and its states side by side, as the top bar shows them. */

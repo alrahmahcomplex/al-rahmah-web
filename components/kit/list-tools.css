@@ -40,6 +40,8 @@
   .kit-datec > :not(.kit-datec-ic):not(.kit-datec-pip) { display: none; }
   .kit-datec .kit-datec-ic { width: 19px; height: 19px; }
   .kit-datec-pip { display: block; }
+  /* A 44px tap area around the 40px button, as the kit's other round buttons have. */
+  .kit-field.kit-datec::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
 }
 
 /* A popover's foot (PopFoot): the round reset on the left, a small ghost button on the right. */
@@ -116,10 +118,13 @@
 .kit-chippick:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
 /* On a phone (v14): the name and the value close together, the arrow at the end; once something is picked, the value alone. */
 @media (max-width: 860px) {
+  .kit-sel.kit-chippick { gap: 6px; padding: 0 10px 0 14px; overflow: hidden; }
   .kit-chippick .kit-sel-pre { display: inline; margin-right: 0; }
   .kit-chippick .kit-sel-v { flex: 1 1 auto; min-width: 0; text-align: left; }
   .kit-chippick[data-on] .kit-sel-pre { display: none; }
 }
+/* The narrowest phones keep only the value, so it is never squeezed out. */
+@media (max-width: 360px) { .kit-chippick .kit-sel-pre { display: none; } }
 /* On a short screen the chips scroll between the name and the foot, which stay. */
 .kit-chippick-pop, .kit-colpop:has(> .kit-chippanel) { display: flex; flex-direction: column; max-height: min(560px, var(--available-height, 560px)); overflow: hidden; }
 .kit-chippanel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -160,7 +165,7 @@
 .kit-pop:is(.kit-fgroups, .kit-chippick-pop, .kit-colpop:has(> .kit-chippanel)) { width: min(312px, calc(100vw - 24px)); max-width: none; padding: 14px; }
 
 /* ---------- list foot ---------- */
-/* The count on the left, the page numbers on the right (v12); on a phone the numbers wrap under it, still on the right. */
+/* The count on the left, the page numbers on the right (v12); on a phone both are centred (v14, below). */
 .kit-lfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .kit-lfoot > .kit-pga { margin-left: auto; }
 /* On a phone (v14): the count, then the page numbers under it, both centred. */

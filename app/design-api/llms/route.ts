@@ -1,5 +1,5 @@
 import { checkDesignKey } from "@/lib/design-site/access"
-import { findDocs, noDoc, openDoc, withLinkHelp } from "@/lib/design-site/docs"
+import { DOCS_UNREADABLE, findDocs, noDoc, openDoc, withLinkHelp } from "@/lib/design-site/docs"
 
 // llms.txt (design docs, 29 Nov 2026): the design docs for an AI that can only
 // open a link, one small page at a time. The password comes in the link
@@ -24,11 +24,17 @@ export async function GET(request: Request) {
     const [status, message] = REFUSALS[access]
     return new Response(message, { status, headers: HEADERS })
   }
-  const find = url.searchParams.get("find")?.trim()
-  if (find) return new Response(await findDocs(find), { headers: HEADERS })
-  const path = url.searchParams.get("path") ?? ""
-  const doc = await openDoc(path)
-  if (!doc) return new Response(await noDoc(path), { status: 404, headers: HEADERS })
-  // The start page says how to open the paths; the other pages stay as small as they are.
-  return new Response(doc.path === "" ? withLinkHelp(doc.text, url.origin) : doc.text, { headers: HEADERS })
+  try {
+    const find = url.searchParams.get("find")?.trim()
+    if (find) return new Response(await findDocs(find), { headers: HEADERS })
+    const path = url.searchParams.get("path") ?? ""
+    const doc = await openDoc(path)
+    if (!doc) return new Response(await noDoc(path), { status: 404, headers: HEADERS })
+    // The start page says how to open the paths; the other pages stay as small as they are.
+    return new Response(doc.path === "" ? withLinkHelp(doc.text, url.origin) : doc.text, { headers: HEADERS })
+  } catch (error) {
+    // A page that cannot be read (a rule file missing from the deployment): say so in words, not a bare 500.
+    console.error("design docs: a page could not be read", error)
+    return new Response(DOCS_UNREADABLE, { status: 500, headers: HEADERS })
+  }
 }

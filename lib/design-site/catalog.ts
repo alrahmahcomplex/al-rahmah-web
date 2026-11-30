@@ -106,6 +106,8 @@ export const PARTS: readonly Part[] = [
   { id: "sections-kv", title: "Sections and key-value list", group: "Layout and lists", summary: "Sections inside a card or sheet, and the key-value grid.", files: [KIT("details.tsx")], rules: ["Lists"] },
   { id: "accordion", title: "Accordion: separate cards", group: "Layout and lists", summary: "Questions that fold open, each in its own card.", files: [KIT("accordion.tsx"), KIT("picked.css")], rules: ["Lists"] },
   { id: "timeline", title: "Timeline", group: "Layout and lists", summary: "What happened, newest first.", files: [KIT("timeline.tsx"), KIT("timeline.css")], rules: ["Lists"] },
+  { id: "seat-tiles", title: "Seat tiles", group: "Layout and lists", summary: "The kinds of seat with their counts, for one stream or a whole class.", files: [KIT("seat-tiles.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
+  { id: "stream-table", title: "Stream table", group: "Layout and lists", summary: "A class's streams: the name as a link over the whole row, a bar in the seat colours, the seats and how many of each kind.", files: [KIT("stream-table.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
   { id: "code-block", title: "Code block", group: "Layout and lists", summary: "A command or a few lines of settings, with a copy button.", files: [KIT("code-block.tsx"), KIT("kit.css")], rules: ["Cards"] },
   { id: "message-box", title: "Message box", group: "Inputs", summary: "A ready message to send, which the person can change, with a copy button.", files: [KIT("message-box.tsx"), KIT("message-box.css")], rules: ["Inputs"] },
 
@@ -133,6 +135,9 @@ export const PARTS: readonly Part[] = [
   { id: "avatars", title: "Avatars: soft tints", group: "App parts", summary: "Initials in soft tints, alone or stacked with a count.", files: [KIT("avatar.tsx"), KIT("picked.css")], rules: ["Top bar parts"] },
   { id: "code-chip", title: "Code chip with copy", group: "App parts", summary: "A Discount code in an outlined pill with a copy button.", files: [KIT("code-chip.tsx"), KIT("agents-parts.css")], rules: ["Chips"] },
   { id: "key-hint", title: "Key hint", group: "App parts", summary: "A shortcut as small keycaps, [⇧ Shift] + [S], in the top bar search at rest.", files: [KIT("key-hint.tsx"), KIT("key-hint.css")], rules: ["Top bar parts"] },
+  { id: "seat", title: "Seat", group: "App parts", summary: "A desk with the Admission Number and a chair: Empty, Occupied, Booked, Taken, and Taken with the padlock when the whole fee is paid.", files: [KIT("seat.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
+  { id: "classroom-map", title: "Classroom map", group: "App parts", summary: "A room with thin walls, the door, two windows a side and the whiteboard; five rows of desks in groups; the same on a phone, smaller.", files: [KIT("classroom-map.tsx"), KIT("classroom-door.tsx"), KIT("seat-layout.ts"), KIT("seat-map.css")], rules: ["Seat map"] },
+  { id: "class-picture", title: "Class picture", group: "App parts", summary: "The image parents get, 1080 wide: logo, school pill, ISO mark, the class, the key, the classroom and the closing lines. Admission Numbers only.", files: [KIT("class-picture.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
   { id: "top-bar-swap", title: "Top bar logo and back swap", group: "App parts", summary: "The round logo on Home, a Back button everywhere else.", files: [KIT("top-bar-home-or-back.tsx")], rules: ["Top bar parts"] },
 ]
 

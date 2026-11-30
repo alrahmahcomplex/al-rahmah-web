@@ -73,6 +73,7 @@ One design language for parents and staff: an open invitation, from the Admissio
   - [Confetti](design/components/confetti.md)
   - [Brand top bar](design/components/brand-top-bar.md)
   - [Offer and price (Admission form)](design/components/offer-and-price-admission-form.md)
+  - [Seat map](design/components/seat-map.md)
   - [Icons](design/components/icons.md)
   - [Illustrations](design/components/illustrations.md)
 - [States](design/states.md)

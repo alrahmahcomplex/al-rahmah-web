@@ -238,8 +238,13 @@ export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): Bo
   }
 }
 
-/** The address's query for a list, without the year: defaults are left out. */
-export function boardQuery(state: BoardState): URLSearchParams {
+/**
+ * The address's query for a list, without the year: defaults are left out.
+ * Rows per page is left out only when it equals `remembered`, the size the
+ * list would show anyway (this computer's pick, or 50); null always writes it.
+ * So `rows=50` stays in an address while the computer remembers 25.
+ */
+export function boardQuery(state: BoardState, remembered: RowsPerPage | null = DEFAULT_ROWS): URLSearchParams {
   const params = new URLSearchParams()
   if (state.q.trim()) params.set("q", state.q)
   if (state.date) params.set("date", state.date)
@@ -252,14 +257,14 @@ export function boardQuery(state: BoardState): URLSearchParams {
     params.set("dir", state.sort.dir)
   }
   if (state.page > 1) params.set("page", String(state.page))
-  if (state.rows !== DEFAULT_ROWS) params.set("rows", String(state.rows))
+  if (state.rows !== remembered) params.set("rows", String(state.rows))
   if (state.open) params.set("open", state.open)
   return params
 }
 
 /** The Interviews address for a year and a list. */
-export function interviewsHref(year: number, state: BoardState = EMPTY_BOARD): string {
-  const rest = boardQuery(state).toString()
+export function interviewsHref(year: number, state: BoardState = EMPTY_BOARD, remembered: RowsPerPage | null = DEFAULT_ROWS): string {
+  const rest = boardQuery(state, remembered).toString()
   return `/staff/interviews?year=${year}${rest ? `&${rest}` : ""}`
 }
 

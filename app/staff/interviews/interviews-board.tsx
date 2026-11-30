@@ -128,7 +128,7 @@ export function InterviewsBoard({
     // A new search or filter starts at the first page.
     const page = "page" in changes ? changes.page! : changes.open !== undefined || changes.sort !== undefined ? state.page : 1
     const next = { ...state, ...changes, page }
-    window.history.replaceState(null, "", interviewsHref(year, next))
+    window.history.replaceState(null, "", interviewsHref(year, next, rowsHere))
   }
 
   const shown = useMemo(() => sortRows(rows.filter((row) => passes(row, state, terms)), state.sort), [rows, state, terms])
@@ -429,7 +429,7 @@ export function InterviewsBoard({
         row={open}
         canRecord={canRecord}
         canMarkFee={canMarkFee}
-        fullRecordHref={(row) => recordFromInterviews(row.leadId, interviewsHref(year, { ...state, open: null }))}
+        fullRecordHref={(row) => recordFromInterviews(row.leadId, interviewsHref(year, { ...state, open: null }, rowsHere))}
         onClose={() => set({ open: null })}
       />
     </>

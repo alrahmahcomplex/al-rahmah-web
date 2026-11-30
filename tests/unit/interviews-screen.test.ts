@@ -214,6 +214,13 @@ describe("the address", () => {
     expect(interviewsHref(2027, state({ rows: 50 }))).toBe("/staff/interviews?year=2027")
   })
 
+  it("keeps a size the address names when this computer remembers another", () => {
+    // Remembered 25, the address says 50 on page 2: rewriting it must keep rows=50, or page 2 becomes rows 26-50.
+    expect(interviewsHref(2027, state({ rows: 50, page: 2 }), 25)).toBe("/staff/interviews?year=2027&page=2&rows=50")
+    expect(interviewsHref(2027, state({ rows: 25 }), 25)).toBe("/staff/interviews?year=2027")
+    expect(interviewsHref(2027, state({ rows: 50 }), null)).toBe("/staff/interviews?year=2027&rows=50")
+  })
+
   it("drops anything it can't read", () => {
     expect(parseBoard(new URLSearchParams("date=2026-13-40&result=x&fee=y&sent=z&sort=name&dir=asc&page=-3&open=not-an-id"))).toEqual(EMPTY_BOARD)
     expect(parseBoard(new URLSearchParams("sort=score"))).toEqual(EMPTY_BOARD)
@@ -246,6 +253,12 @@ describe("View full record and back", () => {
     expect(interviewsBackHref("interviews")).toBe("/staff/interviews")
     expect(interviewsBackHref("year=2027&next=https://example.com")).toBe("/staff/interviews?year=2027")
     expect(interviewsBackHref(undefined)).toBeNull()
+  })
+
+  it("brings back the rows per page the list's address named, 50 included", () => {
+    expect(interviewsBackHref("year=2027&page=2&rows=50")).toBe("/staff/interviews?year=2027&page=2&rows=50")
+    expect(interviewsBackHref("year=2027&rows=25")).toBe("/staff/interviews?year=2027&rows=25")
+    expect(interviewsBackHref("year=2027&page=2")).toBe("/staff/interviews?year=2027&page=2")
   })
 })
 

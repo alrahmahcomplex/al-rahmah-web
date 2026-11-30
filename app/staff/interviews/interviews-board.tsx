@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { useMemo, type ReactNode } from "react"
+import { useMemo, useSyncExternalStore, type ReactNode } from "react"
 
 import {
   Card,
@@ -16,6 +16,8 @@ import {
   Highlight,
   ListFoot,
   PageHeader,
+  parseRows,
+  RowsChip,
   SearchField,
   Select,
   StickyTools,
@@ -23,6 +25,7 @@ import {
   Tag,
   TextLink,
   type FilterChoice,
+  type RowsPerPage,
   type TableColumn,
 } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
@@ -36,6 +39,7 @@ import {
   narrowed,
   nextSort,
   pageCount,
+  pageKeeping,
   pageOf,
   parseBoard,
   passes,
@@ -49,6 +53,7 @@ import {
   type SentFilter,
   type SortKey,
 } from "./board"
+import { LIST_ROWS_COOKIE, readCookie, sidebarCookie } from "../shell-cookies"
 import { InterviewSheet } from "./interview-sheet"
 import { recordFromInterviews } from "./record-link"
 import "./interviews.css"
@@ -75,6 +80,15 @@ const RESULT_HINT = "You can select multiple results."
 /** What the Class box says: the one class picked, or how many. */
 const classSummary = (picked: readonly string[]) => (picked.length === 1 ? picked[0] : `${picked.length} classes`)
 
+// Told when the Rows chip saves a new rows per page in its cookie.
+const rowsSaved = new Set<() => void>()
+const onRowsSaved = (listener: () => void) => {
+  rowsSaved.add(listener)
+  return () => {
+    rowsSaved.delete(listener)
+  }
+}
+
 /**
  * The Interviews list (prototype 1MpUKuX27V6pc1CS1z1URz v5; filters, toolbar
  * and table reworked in XmeNSdGyrZk4HWkgc7nJnW v11): the whole enrollment
@@ -89,6 +103,7 @@ export function InterviewsBoard({
   today,
   canRecord,
   canMarkFee,
+  savedRows,
 }: {
   year: number
   // Each year with its number of registrations, oldest first.
@@ -98,21 +113,34 @@ export function InterviewsBoard({
   today: string
   canRecord: boolean
   canMarkFee: boolean
+  // Rows per page this computer last picked (its cookie), for an address that doesn't say.
+  savedRows: RowsPerPage
 }) {
   const router = useRouter()
   const params = useSearchParams()
-  const state = parseBoard(params)
+  // The cookie as the browser holds it now, so a list Back brings from the router's cache (with an older savedRows)
+  // still shows what was picked last; the server's value only for the first paint.
+  const rowsHere = useSyncExternalStore(onRowsSaved, () => parseRows(readCookie(document.cookie, LIST_ROWS_COOKIE)) ?? savedRows, () => savedRows)
+  const state = parseBoard(params, rowsHere)
   const terms = useMemo(() => searchTerms(state.q), [state.q])
 
   const set = (changes: Partial<BoardState>) => {
     // A new search or filter starts at the first page.
     const page = "page" in changes ? changes.page! : changes.open !== undefined || changes.sort !== undefined ? state.page : 1
     const next = { ...state, ...changes, page }
-    window.history.replaceState(null, "", interviewsHref(year, next))
+    // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
+    window.history.replaceState(null, "", interviewsHref(year, next, null))
   }
 
   const shown = useMemo(() => sortRows(rows.filter((row) => passes(row, state, terms)), state.sort), [rows, state, terms])
-  const { page, rows: pageRows, from } = pageOf(shown, state.page)
+  const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)
+
+  // A new rows per page keeps the first row on screen in view, and this computer remembers it.
+  const setRows = (next: RowsPerPage) => {
+    document.cookie = sidebarCookie(LIST_ROWS_COOKIE, String(next))
+    set({ rows: next, page: pageKeeping(from, next) })
+    rowsSaved.forEach((listener) => listener())
+  }
   const count = (key: FilterKey, test: (row: BoardRow) => boolean) => rows.filter((row) => passes(row, state, terms, key) && test(row)).length
 
   // The chips show every class, always, so they never move, and carry no
@@ -379,17 +407,13 @@ export function InterviewsBoard({
           <ListFoot
             summary={
               <>
-                Showing{" "}
-                <b>
-                  {from + 1}–{from + pageRows.length}
-                </b>{" "}
-                of <b>{shown.length}</b> {matching ? `matching ${shown.length === 1 ? "interview" : "interviews"}` : shown.length === 1 ? "interview" : "interviews"}
+                Showing <RowsChip from={from + 1} to={from + pageRows.length} value={state.rows} onChange={setRows} /> of <b>{shown.length}</b> {matching ? `matching ${shown.length === 1 ? "interview" : "interviews"}` : shown.length === 1 ? "interview" : "interviews"}
               </>
             }
             pagination={{
               label: "Interview pages",
               page,
-              pageCount: pageCount(shown.length),
+              pageCount: pageCount(shown.length, state.rows),
               onPage: (each) => {
                 set({ page: each })
                 document.querySelector("[data-stage-scroll]")?.scrollTo({ top: 0 })
@@ -406,7 +430,7 @@ export function InterviewsBoard({
         row={open}
         canRecord={canRecord}
         canMarkFee={canMarkFee}
-        fullRecordHref={(row) => recordFromInterviews(row.leadId, interviewsHref(year, { ...state, open: null }))}
+        fullRecordHref={(row) => recordFromInterviews(row.leadId, interviewsHref(year, { ...state, open: null }, null))}
         onClose={() => set({ open: null })}
       />
     </>

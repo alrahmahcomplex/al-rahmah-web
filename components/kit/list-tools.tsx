@@ -12,6 +12,8 @@ import { MonthGrid } from "./calendar"
 import "./kit.css"
 import "./list-tools.css"
 import { Pagination, type PaginationProps } from "./pagination"
+import { ROWS_CHOICES, type RowsPerPage } from "./rows"
+import { Select } from "./select"
 
 // The tools of a long list (Interviews revamp, prototype 1MpUKuX27V6pc1CS1z1URz
 // v5): a search box that narrows the list on every letter, the letters it
@@ -100,14 +102,19 @@ export function StickyTools({ children, className }: { children: ReactNode; clas
     const el = bar.current
     const scroller = el?.closest<HTMLElement>("[data-stage-scroll]")
     if (!el || !scroller) return
+    const stageBox = () => (scroller.parentElement ?? scroller).getBoundingClientRect()
     const measure = () => {
       el.parentElement?.style.setProperty("--kit-tools-h", `${el.offsetHeight}px`)
-      const stage = (scroller.parentElement ?? scroller).getBoundingClientRect()
+      const stage = stageBox()
       el.style.setProperty("--kit-stage-w", `${stage.width}px`)
       el.style.setProperty("--kit-stage-h", `${stage.height}px`)
       el.style.setProperty("--kit-stage-x", `${el.getBoundingClientRect().left - stage.left}px`)
     }
-    const check = () => setStuck(scroller.scrollTop > 0 && el.getBoundingClientRect().top <= scroller.getBoundingClientRect().top + 0.5)
+    const check = () => {
+      // The wash behind the tools is always there; this keeps it lined up with the stage's as the tools move up to their place.
+      el.style.setProperty("--kit-stage-y", `${Math.max(0, el.getBoundingClientRect().top - stageBox().top)}px`)
+      setStuck(scroller.scrollTop > 0 && el.getBoundingClientRect().top <= scroller.getBoundingClientRect().top + 0.5)
+    }
     measure()
     check()
     const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => (measure(), check()))
@@ -611,6 +618,45 @@ export function ColumnHeader({
         </button>
       )}
     </span>
+  )
+}
+
+/**
+ * The rows on show ("1–50") in a small outlined chip inside the list foot's
+ * count (prototype XmeNSdGyrZk4HWkgc7nJnW v12). It opens "Rows per page" with
+ * 25, 50 and 100: the kit Select at its chip size, so the keyboard and screen
+ * readers treat it as a choice list.
+ */
+export function RowsChip({
+  from,
+  to,
+  value,
+  onChange,
+  heading = "Rows per page",
+  optionLabel = (rows) => `${rows} rows`,
+}: {
+  /** The first and last row on show, counted from 1. */
+  from: number
+  to: number
+  value: RowsPerPage
+  onChange: (rows: RowsPerPage) => void
+  heading?: string
+  optionLabel?: (rows: RowsPerPage) => string
+}) {
+  return (
+    <Select
+      size="chip"
+      align="start"
+      options={ROWS_CHOICES.map((rows) => ({ value: String(rows), label: optionLabel(rows) }))}
+      value={String(value)}
+      onValueChange={(next) => {
+        const rows = ROWS_CHOICES.find((each) => String(each) === next)
+        if (rows) onChange(rows)
+      }}
+      placeholder={heading}
+      valueText={`${from}–${to}`}
+      aria-label={`Rows ${from} to ${to}. ${heading}: ${value}`}
+    />
   )
 }
 

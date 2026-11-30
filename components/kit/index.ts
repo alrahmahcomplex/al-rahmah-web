@@ -56,11 +56,13 @@ export {
   Highlight,
   ListFoot,
   PopFoot,
+  RowsChip,
   SearchField,
   StickyTools,
   type FilterChoice,
   type FilterGroup,
   type SortDirection,
 } from "./list-tools"
+export { DEFAULT_ROWS, ROWS_CHOICES, parseRows, type RowsPerPage } from "./rows"
 export { KeyCap, KeyHint, type KeyCapProps, type KeyHintKey } from "./key-hint"
 export { SearchResults, type SearchResultGroup, type SearchResultRow, type SearchResultsProps, type SearchResultsWords } from "./search-results"

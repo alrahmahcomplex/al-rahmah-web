@@ -9,6 +9,10 @@ export const SIDEBAR_RAIL_COOKIE = "staff-sidebar-rail"
 // No cookie means the narrowest width, which the browser measures.
 export const SIDEBAR_WIDTH_COOKIE = "staff-sidebar-width"
 export const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+// How many rows a long list shows a page (25, 50 or 100), as last picked in
+// its Rows chip, so the next visit starts there (prototype XmeNSdGyrZk4HWkgc7nJnW
+// v13, the owner's answer B). Read by the list's page with parseRows.
+export const LIST_ROWS_COOKIE = "staff-list-rows"
 
 // What the server accepts from the width cookie. The real limits depend on
 // the labels and the window, so the browser clamps again to those; this
@@ -25,6 +29,15 @@ export function parseSidebarCookies(rail: string | undefined, width: string | un
     folded: rail === "1",
     width: Number.isFinite(pixels) && pixels > 0 ? Math.min(SIDEBAR_WIDTH_BOUNDS.max, Math.max(SIDEBAR_WIDTH_BOUNDS.min, pixels)) : null,
   }
+}
+
+/** One cookie's value from a `document.cookie` string, or undefined. */
+export function readCookie(cookies: string, name: string): string | undefined {
+  for (const part of cookies.split(";")) {
+    const at = part.indexOf("=")
+    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim()
+  }
+  return undefined
 }
 
 /** A cookie the browser keeps for a year on every staff page. */

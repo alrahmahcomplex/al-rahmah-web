@@ -564,6 +564,13 @@ The design system has its own site (prototype v6, owner, 27 Nov 2026). The shell
 - The person can change the message before sending it.
 - Copying confirms with a toast. When the browser refuses the clipboard, the message is selected so it can be copied by hand.
 
+**Choice list** (`Select`, prototype XmeNSdGyrZk4HWkgc7nJnW v12)
+- The pill field as a button with a turning chevron. It opens its own list.
+- The list's rows have 14px corners.
+- Under the pointer and the keyboard, a row is Lavender Mist.
+- The chosen row is Lavender Whisper with Indigo words (700) and an indigo tick, never a solid indigo fill.
+- This is the column lists' look, on every Select in the app.
+
 **Confirmation number** (`ConfirmationNumber`, #503)
 - Six 44 × 56 boxes, 16px corners, 8px apart (40 × 52 and 6px under 360px).
 - Geist 600 24px tabular figures, orange caret, the field focus. A filled box gets the stronger line.
@@ -653,7 +660,7 @@ From the Admission form, unchanged:
 - **Filter pills:** 36px outlined pills with a 13px indigo label, in a row above a list, `aria-pressed`. Pressed: indigo with white Exo 700 italic.
 - **Search match:** the letters a search matched, in Orange Tint with Sunrise Deep text, 4px corners. Only what matched, never the whole name.
 - **Date choice:** the Select's 44px pill with the calendar icon. It opens the month calendar, with Any date (text link) and Today (small ghost) at its foot. A picked day turns the pill Lavender Whisper with the indigo line. One day at a time.
-- **List foot:** under a long list: "Showing 1–50 of 142 interviews" in Slate Soft with the numbers in Ink, then the page numbers. With a search or filter on, it counts the matches.
+- **List foot:** under a long list. On the left: "Showing 1–50 of 142 interviews" in Slate Soft with the numbers in Ink. On the right: the page numbers (under the words on a phone, still on the right). With a search or filter on, it counts the matches. The rows on show ("1–50") sit in the Rows chip.
 - **Page title count and trail:** a total may follow the page title in a pill of the title's height (32px, Paper, the strong Indigo Line, Exo 800 italic 17px). A record opened from a list may lead its title with that list's name as a link in the title's size, then a chevron: "Interviews › Amina Juma Mrisho".
 
 **List toolbar**
@@ -664,6 +671,12 @@ From the Admission form, unchanged:
 - A Select may name itself inside its pill (`prefix`, Slate Quiet 13px, hidden on a phone) and add a quiet note to each choice in its open list (`hint`).
 - The list changes on every letter typed. There is no Search button.
 - On a phone the search takes the first line.
+
+**Rows chip** (`RowsChip`, prototype XmeNSdGyrZk4HWkgc7nJnW v13)
+- It holds the rows on show ("1–50") in the list foot.
+- It is the Select's 30px line chip. It opens "Rows per page" with 25, 50 and 100.
+- A new size keeps the first row on screen in view.
+- The address carries the size (`rows`). The computer remembers it for the next visit (the `staff-list-rows` cookie).
 
 **Year chip** (`Select size="chip"`, agents' Home, 28 Nov 2026)
 - A choice at a card's top right.

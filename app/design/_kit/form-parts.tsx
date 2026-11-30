@@ -209,7 +209,7 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
           <Labelled id={ids.pay} label="Payment type">
             <Select id={ids.pay} name="payment_type" required placeholder="Choose a type" options={PAYMENT_TYPES} />
           </Labelled>
-          <p className="kp-spec">Hover is lavender. The chosen item is indigo with a tick.</p>
+          <p className="kp-spec">Hover is Lavender Mist. The chosen item is Lavender Whisper with indigo words and an indigo tick.</p>
         </div>
         <div className="kp-fpc">
           <h3>Date</h3>

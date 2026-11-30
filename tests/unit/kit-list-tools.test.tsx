@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 
-import { ChipPanel, ChipPicker, ChoicesPanel, ColumnHeader, DatePanel, FilterChoices, Highlight, ListFoot, PageHeader, SearchField, Select, Table } from "@/components/kit"
+import userEvent from "@testing-library/user-event"
+
+import { ChipPanel, ChipPicker, ChoicesPanel, ColumnHeader, DatePanel, FilterChoices, Highlight, ListFoot, PageHeader, RowsChip, SearchField, Select, Table } from "@/components/kit"
 
 // The list tools (Interviews revamp, prototype 1MpUKuX27V6pc1CS1z1URz v5):
 // what each part does with what it is given. The browser test on Interviews
@@ -225,6 +227,18 @@ describe("the list foot and the Select's name inside", () => {
     expect(screen.queryByRole("navigation", { name: "Pages" })).toBeNull()
     rerender(<ListFoot summary="Showing 1–50 of 142 interviews" pagination={{ label: "Pages", page: 1, pageCount: 3, onPage: () => {}, previousLabel: "Previous", nextLabel: "Next" }} />)
     expect(screen.getByRole("navigation", { name: "Pages" })).toBeInTheDocument()
+  })
+
+  it("shows the rows on show in the Rows chip, which offers 25, 50 and 100 a page", async () => {
+    const onChange = vi.fn()
+    render(<RowsChip from={51} to={100} value={50} onChange={onChange} />)
+    const chip = screen.getByRole("combobox", { name: "Rows 51 to 100. Rows per page: 50" })
+    expect(chip).toHaveTextContent("51–100")
+    await userEvent.click(chip)
+    const list = await screen.findByRole("listbox")
+    expect(within(list).getAllByRole("option").map((o) => o.textContent)).toEqual(["25 rows", "50 rows", "100 rows"])
+    await userEvent.click(within(list).getByRole("option", { name: "25 rows" }))
+    expect(onChange).toHaveBeenCalledWith(25)
   })
 
   it("shows its prefix in the pill beside the chosen value", () => {

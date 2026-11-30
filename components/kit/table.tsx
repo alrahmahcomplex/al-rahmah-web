@@ -81,18 +81,31 @@ export function Table<Row>({ label, columns, rows, rowKey, onOpen, rowLabel, tot
     return () => watch.disconnect()
   }, [])
 
-  // A sticky heading knows when it has left its place, to show its shadow.
+  // A sticky heading knows when it has left its place, to show its shadow, and where the stage is,
+  // so the wash outside its corners lines up with the stage's own (v13).
   useEffect(() => {
     const bar = head.current
-    const stage = bar?.closest<HTMLElement>("[data-stage-scroll]")
-    if (!sticky || !bar || !stage) return
+    const scroller = bar?.closest<HTMLElement>("[data-stage-scroll]")
+    if (!sticky || !bar || !scroller) return
     const check = () => {
+      const stage = (scroller.parentElement ?? scroller).getBoundingClientRect()
+      const box = bar.getBoundingClientRect()
+      bar.style.setProperty("--kit-stage-w", `${stage.width}px`)
+      bar.style.setProperty("--kit-stage-h", `${stage.height}px`)
+      bar.style.setProperty("--kit-head-x", `${box.left - stage.left}px`)
+      bar.style.setProperty("--kit-head-y", `${box.top - stage.top}px`)
       const place = bar.parentElement?.getBoundingClientRect().top ?? 0
-      setStuck(bar.getBoundingClientRect().top - place > 1)
+      setStuck(box.top - place > 1)
     }
     check()
-    stage.addEventListener("scroll", check, { passive: true })
-    return () => stage.removeEventListener("scroll", check)
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(check)
+    watch?.observe(bar)
+    watch?.observe(scroller)
+    scroller.addEventListener("scroll", check, { passive: true })
+    return () => {
+      watch?.disconnect()
+      scroller.removeEventListener("scroll", check)
+    }
   }, [sticky])
 
   const open = (row: Row) => (event: KeyboardEvent<HTMLTableRowElement>) => {

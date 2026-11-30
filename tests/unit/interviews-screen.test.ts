@@ -11,6 +11,7 @@ import {
   narrowed,
   nextSort,
   pageCount,
+  pageKeeping,
   pageOf,
   parseBoard,
   parseYear,
@@ -171,6 +172,17 @@ describe("the pages", () => {
     expect(pageOf(rows, 9).page).toBe(3)
     expect(pageOf(rows, 0).page).toBe(1)
   })
+
+  it("shows 25 or 100 a page when asked, and a new size keeps the first row on screen in view", () => {
+    const rows = Array.from({ length: 142 }, (_, i) => i)
+    expect(pageCount(142, 25)).toBe(6)
+    expect(pageOf(rows, 6, 25).rows).toHaveLength(17)
+    expect(pageOf(rows, 2, 100)).toMatchObject({ page: 2, from: 100 })
+    // Rows 51-75 (page 3 of 25) were on screen: at 100 a page that is page 1, at 50 page 2.
+    expect(pageKeeping(50, 100)).toBe(1)
+    expect(pageKeeping(50, 50)).toBe(2)
+    expect(pageKeeping(100, 25)).toBe(5)
+  })
 })
 
 describe("the address", () => {
@@ -187,8 +199,19 @@ describe("the address", () => {
       sent: "not-sent",
       sort: { key: "score", dir: "desc" },
       page: 2,
+      rows: 50,
       open: "00000000-0000-4000-8000-000000000001",
     })
+  })
+
+  it("reads the rows per page from the address, else what this computer last picked", () => {
+    expect(parseBoard(new URLSearchParams("rows=25")).rows).toBe(25)
+    expect(parseBoard(new URLSearchParams("rows=25"), 100).rows).toBe(25)
+    expect(parseBoard(new URLSearchParams(""), 100).rows).toBe(100)
+    expect(parseBoard(new URLSearchParams("rows=40"), 25).rows).toBe(25)
+    expect(parseBoard(new URLSearchParams("rows=40")).rows).toBe(50)
+    expect(interviewsHref(2027, state({ rows: 100 }))).toBe("/staff/interviews?year=2027&rows=100")
+    expect(interviewsHref(2027, state({ rows: 50 }))).toBe("/staff/interviews?year=2027")
   })
 
   it("drops anything it can't read", () => {

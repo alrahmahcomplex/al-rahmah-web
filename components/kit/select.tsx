@@ -43,6 +43,10 @@ export type SelectProps = {
    * admission year on Home; its list opens aligned to the chip's right edge.
    */
   size?: "field" | "chip"
+  /** What the closed box shows instead of the chosen option's label, such as the rows on show ("1–50") in the Rows chip. */
+  valueText?: string
+  /** Which edge of the box the open list lines up with. The chip's list lines up with its right edge unless this says start. */
+  align?: "start" | "end"
   className?: string
   ref?: Ref<HTMLButtonElement>
 }
@@ -50,9 +54,10 @@ export type SelectProps = {
 /**
  * The choice list (DESIGN.md, Inputs; prototype version 18): the 44px pill
  * field as a button with a chevron that turns, opening our own list as wide as
- * the field, below it or above it when there is no room. Items are pills:
- * Lavender Mist under the pointer and the keyboard, the chosen one indigo with
- * a white tick. Keyboard: arrows, Home, End, Enter, Space and type-ahead;
+ * the field, below it or above it when there is no room. Items are rounded
+ * rows: Lavender Mist under the pointer and the keyboard, the chosen one
+ * Lavender Whisper with indigo words and an indigo tick (prototype
+ * XmeNSdGyrZk4HWkgc7nJnW v12, the column lists' look). Keyboard: arrows, Home, End, Enter, Space and type-ahead;
  * Escape closes the list only, never the Sheet or Popover around it. Built on
  * base-ui's Select, so it is announced as a form field and posts its value
  * like a native select.
@@ -70,6 +75,8 @@ export function Select({
   disabled,
   invalid,
   size = "field",
+  valueText,
+  align,
   className,
   ref,
   ...aria
@@ -162,11 +169,11 @@ export function Select({
         className={cn(size === "chip" ? "kit-sel kit-sel-chip" : "kit-field kit-sel", className)}
       >
         {prefix && <span className="kit-sel-pre">{prefix}</span>}
-        <span className="kit-sel-v">{chosen ? chosen.label : placeholder}</span>
+        <span className="kit-sel-v">{chosen ? (valueText ?? chosen.label) : placeholder}</span>
         <Icon name="down" size={16} className="kit-sel-chev" />
       </BaseSelect.Trigger>
       <BaseSelect.Portal>
-        <BaseSelect.Positioner side="bottom" align={size === "chip" ? "end" : "start"} sideOffset={6} collisionPadding={12} alignItemWithTrigger={false} className="kit-up-pos">
+        <BaseSelect.Positioner side="bottom" align={align ?? (size === "chip" ? "end" : "start")} sideOffset={6} collisionPadding={12} alignItemWithTrigger={false} className="kit-up-pos">
           <BaseSelect.Popup className={cn("kit-up kit-sel-pop", size === "chip" && "kit-sel-pop-chip")}>
             {placeholder && (
               <p className="kit-sel-head" aria-hidden="true">

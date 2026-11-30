@@ -1,7 +1,7 @@
 "use client"
 
 import { useSearchParams } from "next/navigation"
-import { createContext, Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 
 import { ChangeLink, GuidedHead, Icon as GuidedIcon, OfferPill, SummaryRow } from "@/components/guided-form"
 import { ProgressBar, type ProgressGroup } from "@/components/guided-form/progress-bar"
@@ -41,8 +41,6 @@ import {
   TextLink,
 } from "@/components/kit"
 import { useDesignPage } from "@/app/design/design-href"
-import { usePartSearch } from "@/app/design/part-search"
-import { PART_GROUPS, partMatches, partsIn, type Part, type PartGroup } from "@/lib/design-site/catalog"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { DESIGN_ORIGIN, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -59,12 +57,12 @@ import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
 
-// The approved prototype's "Design system" page (version 13), rebuilt with
-// the kit, then the kit's other pieces, filled with the prototype's own
-// example data. Since the design site (prototype v6) the cards sit in the
-// groups of lib/design-site/catalog.ts, each card's id its part's, so the
-// sidebar's sections can jump to it. Fixture text only. The page is static:
-// the date and the ?tab= and ?filter= links are read in the browser.
+// The cards of the approved prototype's "Design system" page (version 13),
+// rebuilt with the kit, then the kit's other pieces, filled with the
+// prototype's own example data. Each card's id is its part's in
+// lib/design-site/catalog.ts, and each card is drawn alone on its part's page
+// (PartDemo). Fixture text only. The pages are static: the date and the ?tab=
+// and ?filter= links are read in the browser.
 
 const ICON_NAMES = Object.keys(ICONS) as IconName[]
 
@@ -522,9 +520,6 @@ function SummaryRowsCard() {
 
 // ---------- Layout and lists ----------
 
-/** The applicant the table last opened, shown by the Sections card. */
-const PickedApplicant = createContext<{ picked: string; setPicked: (number: string) => void }>({ picked: APPLICANTS[0].number, setPicked: () => {} })
-
 function PageHeaderCard() {
   return (
     <Card id="page-header" title="Page header" data-bento="full">
@@ -550,7 +545,6 @@ function PageHeaderCard() {
 
 function FilterTableCard({ linkFilter }: { linkFilter: string }) {
   const page = useDesignPage()
-  const { setPicked } = useContext(PickedApplicant)
   const [filter, setFilter] = useState("All")
   const rows = APPLICANTS.filter((a) => filter === "All" || a.status === filter)
   const filterHref = (f: string) => (f === "All" ? page : `${page}?filter=${f}`)
@@ -566,7 +560,8 @@ function FilterTableCard({ linkFilter }: { linkFilter: string }) {
           rows={rows}
           rowKey={(a) => a.number}
           rowLabel={(a) => a.name}
-          onOpen={(a) => setPicked(a.number)}
+          // On a screen a row opens its record (see the Side sheet part). Here it only shows the row that opens.
+          onOpen={() => {}}
           columns={[
             {
               header: "Student",
@@ -765,11 +760,9 @@ function ApplicantDetail({ a }: { a: Applicant }) {
 }
 
 function SectionsCard() {
-  const { picked } = useContext(PickedApplicant)
-  const current = APPLICANTS.find((a) => a.number === picked) ?? APPLICANTS[0]
   return (
     <Card id="sections-kv" title="Sections and key-value list">
-      <ApplicantDetail a={current} />
+      <ApplicantDetail a={APPLICANTS[0]} />
       <div className="kp-tints">
         {TINTS.map(([surface, name]) => (
           <div key={surface} data-surface={surface}>
@@ -941,7 +934,7 @@ function ShellCard() {
   )
 }
 
-// ---------- the page ----------
+// ---------- the cards by part ----------
 
 const CARDS: Record<string, () => ReactNode> = {
   colour: ColourCard,
@@ -1019,60 +1012,16 @@ const CARDS: Record<string, () => ReactNode> = {
   "search-results": SearchResultsCard,
 }
 
-/** A group's anchor: "Forms and steps" is #group-forms-and-steps. */
-export const groupId = (group: PartGroup) => `group-${group.toLowerCase().replaceAll(" ", "-")}`
-
-function Group({ group, parts }: { group: PartGroup; parts: Part[] }) {
-  return (
-    <section className="kp-group" id={groupId(group)} aria-labelledby={`${groupId(group)}-h`}>
-      <h2 className="kp-group-title" id={`${groupId(group)}-h`}>
-        {group}
-      </h2>
-      <Bento className="kp-ds" data-rise="group">
-        {parts.map((part) => {
-          const Draw = CARDS[part.id]
-          return <Draw key={part.id} />
-        })}
-      </Bento>
-    </section>
-  )
-}
-
 /** Every card exists for every part of the catalogue (tests/unit/design-site-catalog.test.ts). */
 export const KIT_CARD_IDS = Object.keys(CARDS)
 
 /** One part's card alone, on the part's own page (the design docs, 29 Nov 2026). */
 export function PartDemo({ id }: { id: string }) {
-  const [picked, setPicked] = useState(APPLICANTS[0].number)
   const Draw = CARDS[id]
   if (!Draw) return null
   return (
-    <PickedApplicant.Provider value={{ picked, setPicked }}>
-      <Bento className="kp-ds" data-rise="group">
-        <Draw />
-      </Bento>
-    </PickedApplicant.Provider>
-  )
-}
-
-// Every part on one page, as the Design system page was before each part got
-// its own (the design docs). The browser tests of the kit's parts run here.
-// Drawn in the shell, which holds the stage, the page column and the kit Toaster.
-export function KitPage() {
-  const [picked, setPicked] = useState(APPLICANTS[0].number)
-  const query = usePartSearch()
-  const groups = PART_GROUPS.map((group) => ({ group, parts: partsIn(group).filter((part) => partMatches(part, query)) })).filter((g) => g.parts.length > 0)
-  return (
-    <PickedApplicant.Provider value={{ picked, setPicked }}>
-      <PageHeader title="Every part" subtitle="Every piece below is copied from the Admission form’s code, so the staff side and the parent side stay one family." />
-      {groups.map(({ group, parts }) => (
-        <Group key={group} group={group} parts={parts} />
-      ))}
-      {groups.length === 0 && (
-        <Card className="kp-group">
-          <EmptyState illustration="search" title="No part matches" hint="Clear the search to see every part." />
-        </Card>
-      )}
-    </PickedApplicant.Provider>
+    <Bento className="kp-ds" data-rise="group">
+      <Draw />
+    </Bento>
   )
 }

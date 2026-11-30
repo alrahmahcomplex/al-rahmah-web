@@ -1,31 +1,25 @@
 import { type Locator, type Page } from "@playwright/test"
 
 import { axeProblems, settled } from "./axe"
-import { openDesign } from "./design"
+import { openPart } from "./design"
 import { choiceList, chooseOption, dayFirst } from "./kit-parts"
 import { expect, test } from "./staff-test"
 
-// The kit's form parts on the kit page (#358): the prototype's card "Form
-// parts on the student's record" (version 18), its "See them in a sheet",
-// and the choice list inside a popover. The card is one plain form whose
-// parts are all uncontrolled, so each test reads what it would post.
+// The kit's form parts on their pages of the design site (#358): the
+// prototype's card "Form parts on the student's record" (version 18), its
+// "See them in a sheet", and the choice list inside a popover. The card is
+// one plain form whose parts are all uncontrolled, so each test reads what it
+// would post.
 
-// Staff are in Tanzania, and the kit page takes Tanzania's date in the browser: the device's
+// Staff are in Tanzania, and the part's page takes Tanzania's date in the browser: the device's
 // today matches it at any hour. The block behind UTC sets its own zone.
 test.use({ timezoneId: "Africa/Dar_es_Salaam" })
 
-const CARD = "Form parts on the student’s record"
 const WRONG_DATE = "Type the date as day/month/year, for example 25/09/2026."
 const WRONG_TIME = "Type the time as hours:minutes, for example 14:30."
 
-async function openKit(page: Page, path = "/design/all") {
-  await openDesign(page, path)
-  await expect(page.getByRole("heading", { level: 1, name: "Every part" })).toBeVisible()
-  await expect(page.locator('[data-shell="new"][data-live]')).toBeVisible()
-  const card = page.getByRole("region", { name: CARD })
-  await card.scrollIntoViewIfNeeded()
-  return card
-}
+/** The card "Form parts on the student's record", on its part's page. */
+const openKit = (page: Page) => openPart(page, "form-parts")
 
 /** What the card's form would post, as the browser builds it. */
 const posted = (card: Locator) =>
@@ -123,9 +117,7 @@ test.describe("the choice list", () => {
   })
 
   test("in a popover, Escape closes the list first, then the popover", async ({ page }) => {
-    await openKit(page)
-    const card = page.getByRole("region", { name: "Choice list in a popover" })
-    await card.scrollIntoViewIfNeeded()
+    const card = await openPart(page, "popover-list")
     const filter = card.getByRole("button", { name: "Filter Visited applicants" })
     await filter.click()
     const pop = page.getByRole("dialog", { name: "Visited applicants" })
@@ -157,9 +149,7 @@ test.describe("the choice list", () => {
 })
 
 test("the year chip opens the years with their counts and shows the one picked", async ({ page }) => {
-  await openKit(page)
-  const card = page.getByRole("region", { name: "Year chip" })
-  await card.scrollIntoViewIfNeeded()
+  const card = await openPart(page, "year-chip")
   const chip = card.getByRole("combobox", { name: "Admission year" })
   await expect(chip).toHaveText("2027")
   await chip.click()
@@ -170,9 +160,7 @@ test("the year chip opens the years with their counts and shows the one picked",
 })
 
 test("the empty string is a real choice: Anyone is shown, picked, posted and drawn as chosen", async ({ page }) => {
-  await openKit(page)
-  const card = page.getByRole("region", { name: "Choice list in a popover" })
-  await card.scrollIntoViewIfNeeded()
+  const card = await openPart(page, "popover-list")
   const form = card.locator('form[data-kit-form="who"]')
   const actor = () => form.evaluate((el: HTMLFormElement) => new FormData(el).get("actor"))
   const who = card.getByRole("combobox", { name: "Who" })
@@ -379,9 +367,8 @@ test("a required list with nothing chosen holds the form, takes the invalid look
 })
 
 test("in a plain GET form, an unreadable date stops the search and focus moves to the field from the clicked Apply", async ({ page }) => {
-  await openKit(page)
-  const form = page.getByRole("form", { name: "Filter the audit" })
-  await form.scrollIntoViewIfNeeded()
+  const card = await openPart(page, "popover-list")
+  const form = card.getByRole("form", { name: "Filter the audit" })
   const from = form.getByLabel("From")
   await from.fill("31/02/2026")
   const before = page.url()
@@ -393,7 +380,7 @@ test("in a plain GET form, an unreadable date stops the search and focus moves t
   // A real date is sent as YYYY-MM-DD, with "" for Anyone.
   await from.fill(dayFirst("2026-11-02"))
   await form.getByRole("button", { name: "Apply" }).click()
-  await expect(page).toHaveURL(/\/design\/all\?from=2026-11-02&actor=$/)
+  await expect(page).toHaveURL(/\/design\/parts\/popover-list\?from=2026-11-02&actor=$/)
 })
 
 test.describe("in a time zone behind UTC", () => {
@@ -498,7 +485,7 @@ test("tabs are links; the current one is marked", async ({ page }) => {
   const nav = card.getByRole("navigation", { name: "Student record sections" })
   await expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page")
   await nav.getByRole("link", { name: "Interview" }).click()
-  await expect(page).toHaveURL(/\/design\/all\?tab=interview$/)
+  await expect(page).toHaveURL(/\/design\/parts\/form-parts\?tab=interview$/)
   const interview = nav.getByRole("link", { name: "Interview" })
   await expect(interview).toHaveAttribute("aria-current", "page")
   await expect(card.getByText("Showing: Interview")).toBeVisible()
@@ -540,7 +527,7 @@ test("axe finds nothing in the form parts card or its open popups", { tag: "@nig
   await page.keyboard.press("Escape")
   await page.keyboard.press("Escape")
 
-  const pc = page.getByRole("region", { name: "Choice list in a popover" })
+  const pc = await openPart(page, "popover-list")
   await pc.getByRole("button", { name: "Filter Visited applicants" }).click()
   await page.getByRole("dialog", { name: "Visited applicants" }).getByRole("combobox", { name: "Period" }).click()
   await expect(choiceList(page)).toBeVisible()

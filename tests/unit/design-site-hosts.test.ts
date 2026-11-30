@@ -19,7 +19,7 @@ const PASSWORD = "sample-password"
 const TOKEN = designToken(PASSWORD)
 
 // The design docs' pages (29 Nov 2026), as design. serves them at its root.
-const DOCS_PAGES = ["/rules", "/rules/components", "/rules/components/buttons", "/parts/buttons", "/all"]
+const DOCS_PAGES = ["/rules", "/rules/components", "/rules/components/buttons", "/parts/buttons"]
 
 const withPassword: NextConfig = {
   ...nextConfig,
@@ -72,13 +72,20 @@ describe("design.alrahmahcomplex.or.tz", () => {
       ["/design/rules", "/rules"],
       ["/design/rules/components/buttons", "/rules/components/buttons"],
       ["/design/parts/buttons", "/parts/buttons"],
-      ["/design/all", "/all"],
       ["/design-unlock", "/"],
     ]) {
       const response = await open(`${DESIGN}${from}`)
       expect(response.status, from).toBe(307)
       expect(getRedirectUrl(response), from).toBe(`${DESIGN}${to}`)
     }
+  })
+
+  // Every part on one page (/all) went with the design docs' second round (30 Nov 2026).
+  it("no longer serves every part on one page", async () => {
+    const opened = { cookies: { [DESIGN_COOKIE]: TOKEN } }
+    expect(getRewrittenUrl(await open(`${DESIGN}/all`, opened, withPassword))).toBeNull()
+    expect((await open(`${DESIGN}/design/all`, opened, withPassword)).status).not.toBe(307)
+    expect(getRewrittenUrl(await open(`${LOCAL}/design/all`, undefined, withPassword))).toBe(`${LOCAL}/design-unlock`)
   })
 
   it("serves nothing else: staff, agent and Admission form pages go to their hosts", async () => {

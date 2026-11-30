@@ -21,6 +21,7 @@ describe("seatLayout", () => {
     expect(seatLayout(60)).toEqual({ cols: 12, groups: [2, 2, 2, 2, 2, 2], rows: 5 })
     for (let n = 1; n <= 120; n++) {
       const layout = seatLayout(n)
+      expect(layout.cols, `${n}`).toBe(Math.ceil(n / 5))
       expect(layout.groups.reduce((a, b) => a + b, 0), `${n}`).toBe(layout.cols)
       if (layout.cols > 3) for (const g of layout.groups) expect([2, 3], `${n}`).toContain(g)
       expect(layout.rows, `${n}`).toBeLessThanOrEqual(5)
@@ -28,8 +29,10 @@ describe("seatLayout", () => {
     }
   })
 
-  it("draws no rows for a stream with no seats", () => {
+  it("draws no rows for a stream with no seats, and counts a broken number as none", () => {
     expect(seatLayout(0).rows).toBe(0)
+    expect(seatLayout(Number.NaN)).toEqual({ cols: 1, groups: [1], rows: 0 })
+    expect(seatLayout(33.7)).toEqual(seatLayout(33))
   })
 })
 
@@ -50,6 +53,16 @@ describe("Seat", () => {
     expect(screen.getByRole("button", { name: "Taken" }).querySelector("[data-padlock]")).toBeNull()
     expect(screen.getByRole("button", { name: "Taken, fully paid" }).querySelector("[data-padlock]")).not.toBeNull()
   })
+
+  it("gives each padlock gradients of its own, so two locked desks never share an id", () => {
+    const { container } = render(
+      <>
+        <Seat kind="taken" number="77140" locked label="One" />
+        <Seat kind="taken" number="51922" locked label="Two" />
+      </>,
+    )
+    expectSvgIdsSound(container)
+  })
 })
 
 describe("ClassroomMap", () => {
@@ -69,10 +82,34 @@ describe("ClassroomMap", () => {
     expect(screen.getAllByRole("button")).toHaveLength(33)
     expect(screen.getByText("Front of the class")).toBeInTheDocument()
     // The first row holds the first seven desks in its three groups.
-    const firstRow = screen.getByRole("button", { name: "Seat 1" }).closest(".kit-room-row") as HTMLElement
-    expect(within(firstRow).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Seat 1", "Seat 2", "Seat 3", "Seat 4", "Seat 5", "Seat 6", "Seat 7"])
+    const rows = [...document.querySelectorAll<HTMLElement>(".kit-room-row")]
+    expect(rows).toHaveLength(5)
+    // The first row holds the first seven desks in its three groups, 2 | 3 | 2.
+    expect([...rows[0].querySelectorAll(".kit-room-group")].map((g) => within(g as HTMLElement).getAllByRole("button").length)).toEqual([2, 3, 2])
+    expect(within(rows[0]).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Seat 1", "Seat 2", "Seat 3", "Seat 4", "Seat 5", "Seat 6", "Seat 7"])
+    // The last row fills from the left: five desks, then two hidden places.
+    const last = [...rows[4].querySelectorAll(".kit-seat")]
+    expect(last.map((el) => (el.hasAttribute("data-gap") ? "gap" : el.getAttribute("aria-label")))).toEqual(["Seat 29", "Seat 30", "Seat 31", "Seat 32", "Seat 33", "gap", "gap"])
+  })
+
+  it("passes a broken number of seats as none, and a fraction as the whole seats", () => {
+    const { rerender } = render(<ClassroomMap seats={Number.NaN} front="Front" seat={(i) => <Seat kind="empty" label={`Seat ${i + 1}`} />} />)
+    expect(screen.queryAllByRole("button")).toHaveLength(0)
+    rerender(<ClassroomMap seats={3.7} front="Front" seat={(i) => <Seat kind="empty" label={`Seat ${i + 1}`} />} />)
+    expect(screen.getAllByRole("button")).toHaveLength(3)
   })
 })
+
+/** Every id is used once, and every url(#…) points at one that is there. */
+function expectSvgIdsSound(root: HTMLElement) {
+  const ids = [...root.querySelectorAll("[id]")].map((el) => el.id)
+  expect(new Set(ids).size).toBe(ids.length)
+  const refs = [...root.querySelectorAll("[style], [filter]")].flatMap((el) =>
+    [...`${el.getAttribute("style")} ${el.getAttribute("filter")}`.matchAll(/url\(["']?#([^)"']+)/g)].map((m) => m[1]),
+  )
+  expect(refs.length).toBeGreaterThan(0)
+  for (const ref of refs) expect(ids, ref).toContain(ref)
+}
 
 describe("SeatTiles", () => {
   it("lists each kind with its count", () => {
@@ -126,6 +163,7 @@ describe("ClassPicture", () => {
     expect(picture).toHaveTextContent("4 seats · 1 empty · As of 30 Nov 2026")
     expect(picture).toHaveTextContent("2027 class seats are filling up fast.")
     expect(picture.querySelectorAll("[data-padlock]")).toHaveLength(2) // the desk's and the key's
+    expectSvgIdsSound(picture.parentElement!)
   })
 
   it("speaks Kiswahili when asked, the closing line naming the year", () => {

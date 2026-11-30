@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 
 import { DoorShapes } from "./classroom-door"
 import { SeatDrawing, useSvgId } from "./seat"
-import { seatLayout } from "./seat-layout"
+import { seatCount, seatLayout } from "./seat-layout"
 import "./seat-map.css"
 
 export type ClassroomMapProps = {
@@ -27,7 +27,8 @@ export type ClassroomMapProps = {
  * nothing else is drawn. The same on a phone, smaller: the room reads its
  * own width.
  */
-export function ClassroomMap({ seats, seat, front, className }: ClassroomMapProps) {
+export function ClassroomMap({ seats: given, seat, front, className }: ClassroomMapProps) {
+  const seats = seatCount(given)
   const layout = seatLayout(seats)
   const doorId = useSvgId()
   const rows: ReactNode[] = []

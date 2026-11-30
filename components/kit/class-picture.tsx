@@ -173,8 +173,8 @@ export function ClassPicture({ seats, words, ref, className }: ClassPictureProps
 
   return (
     <svg ref={ref} className={cn("kit-picture", className)} viewBox={`0 0 ${CLASS_PICTURE_WIDTH} ${height}`} role="img" aria-label={words.label}>
+      <PadlockDefs id={id} />
       <defs>
-        <PadlockDefs id={id} />
         <filter id={`${id}-drop`} x="-5%" y="-5%" width="110%" height="116%">
           <feDropShadow dx="0" dy="12" stdDeviation="11" style={{ floodColor: "var(--gf-room-shade)", floodOpacity: 0.26 }} />
         </filter>

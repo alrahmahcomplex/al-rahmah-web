@@ -25,8 +25,13 @@ const GROUPS: Record<number, readonly number[]> = {
   10: [2, 3, 3, 2],
 }
 
+/** A whole number of seats, 0 or more; anything else counts as 0. */
+export function seatCount(seats: number): number {
+  return Number.isFinite(seats) ? Math.max(0, Math.floor(seats)) : 0
+}
+
 export function seatLayout(seats: number): SeatLayout {
-  const count = Math.max(0, Math.floor(seats))
+  const count = seatCount(seats)
   const cols = Math.max(1, Math.ceil(count / 5))
   let groups = GROUPS[cols]
   if (!groups) {

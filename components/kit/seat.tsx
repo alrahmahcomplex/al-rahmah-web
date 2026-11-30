@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, type ButtonHTMLAttributes, type CSSProperties } from "react"
+import { useId, type ButtonHTMLAttributes, type CSSProperties, type Ref } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -132,12 +132,13 @@ export function SeatDrawing({ kind, number, locked, className }: SeatInfo & { cl
   )
 }
 
-export type SeatProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> &
+export type SeatProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label"> &
   SeatInfo & {
     /** What a screen reader hears: the kind, the number, whether it is fully paid. */
     label: string
-    /** The seat whose popover is open. */
+    /** The seat whose popover is open; an uncontrolled kit `Popover` marks its trigger itself. */
     on?: boolean
+    ref?: Ref<HTMLButtonElement>
   }
 
 /** A desk as a button, such as the trigger of a kit `Popover` that says who sits there. */

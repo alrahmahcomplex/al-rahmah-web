@@ -10,8 +10,8 @@
 }
 .kit-seat-svg { display: block; width: 100%; height: auto; overflow: visible; }
 button.kit-seat > .kit-seat-svg { transition: transform var(--gf-t-fast) var(--gf-ease-out); }
-button.kit-seat:hover > .kit-seat-svg, button.kit-seat[data-on] > .kit-seat-svg { transform: translateY(-2px); }
-button.kit-seat[data-on], button.kit-seat:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 3px; }
+button.kit-seat:hover > .kit-seat-svg, button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: translateY(-2px); }
+button.kit-seat:is([data-on], [data-popup-open]), button.kit-seat:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 3px; }
 .kit-seat[data-gap] { visibility: hidden; }
 
 /* ---------- Classroom map ---------- */
@@ -144,7 +144,7 @@ button.kit-seat[data-on], button.kit-seat:focus-visible { outline: 3px solid var
 
 @media (prefers-reduced-motion: reduce) {
   button.kit-seat > .kit-seat-svg, .kit-streams-row { transition: none; }
-  button.kit-seat:hover > .kit-seat-svg, button.kit-seat[data-on] > .kit-seat-svg { transform: none; }
+  button.kit-seat:hover > .kit-seat-svg, button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: none; }
 }
 html.rm button.kit-seat > .kit-seat-svg, html.rm .kit-streams-row { transition: none; }
-html.rm button.kit-seat:hover > .kit-seat-svg, html.rm button.kit-seat[data-on] > .kit-seat-svg { transform: none; }
+html.rm button.kit-seat:hover > .kit-seat-svg, html.rm button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: none; }

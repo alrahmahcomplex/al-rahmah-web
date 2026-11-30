@@ -24,6 +24,8 @@ The tier governs planning, skill use, local checks, evidence, review and complet
 
 Use `handoff` for an unfinished session, with the tier, current commit, evidence and remaining work.
 
+**Models** for building, review and escalation come from your brief, the owner's current instructions or your memory. When none of these names a model for a job, ask the owner before starting it. Fallback reviewers follow [Workflow → Review and acceptance](docs/agents/workflow.md#review-and-acceptance). Model picks live outside the repo, so the owner can switch models without a docs change.
+
 ## Invariants
 
 Next.js App Router with TypeScript, Tailwind v4, shadcn `base-nova`, Supabase, Vercel and npm.

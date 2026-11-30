@@ -236,6 +236,8 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-card[data-fill] > .kit-card-body::-webkit-scrollbar { display: none; }
 /* The sheet body's keyboard ring. The inherited corners keep it inside the card's clipped edge. */
 .kit-card[data-fill] > .kit-card-body { outline: none; border-radius: inherit; }
+/* Above a foot the ring's bottom edge is straight, where it meets the foot's line. */
+.kit-card[data-fill] > .kit-card-body:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .kit-card[data-fill] > .kit-card-body:focus-visible { box-shadow: inset 0 0 0 3px var(--gf-focus-ring); }
 .kit-card-wrap > .kit-vbar { right: -10px; top: 18px; bottom: 18px; }
 

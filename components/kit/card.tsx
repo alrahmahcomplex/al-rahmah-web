@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from "react"
+import { useCallback, useId, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -33,6 +33,11 @@ export function Card({ title, caption, titleId, fill, foot, className, children,
   const bodyRef = useRef<HTMLDivElement | null>(null)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
   const scrolls = useScrolls(body)
+  // One function for the card's life: a new one each render would detach and attach the body again.
+  const holdBody = useCallback((el: HTMLDivElement | null) => {
+    bodyRef.current = el
+    setBody(el)
+  }, [])
   const content = (
     <>
       {title && (
@@ -56,10 +61,7 @@ export function Card({ title, caption, titleId, fill, foot, className, children,
       <section aria-labelledby={title ? headingId : undefined} className={cn("kit-card", className)} data-fill {...props}>
         {/* In the tab order only while it scrolls, so the keyboard can scroll a body that holds only text. */}
         <div
-          ref={(el) => {
-            bodyRef.current = el
-            setBody(el)
-          }}
+          ref={holdBody}
           className="kit-card-body"
           tabIndex={scrolls ? 0 : undefined}
         >

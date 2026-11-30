@@ -69,7 +69,7 @@ export function ResetPasswordForm({
             {words.after}
           </span>
         </Note>
-        <a href={href} className="kit-btn kit-go kit-wide !min-h-[52px] !text-[16px]">
+        <a href={href} className="kit-btn kit-go kit-slim">
           <span>{cta}</span>
           <Icon name="right" size={18} />
         </a>

@@ -124,7 +124,10 @@
   .kit-chippick[data-on] .kit-sel-pre { display: none; }
 }
 /* The narrowest phones keep only the value, so it is never squeezed out. */
-@media (max-width: 360px) { .kit-chippick .kit-sel-pre { display: none; } }
+@media (max-width: 360px) {
+  .kit-chippick .kit-sel-pre { display: none; }
+  .kit-sel.kit-chippick { gap: 2px; padding: 0 6px 0 10px; }
+}
 /* On a short screen the chips scroll between the name and the foot, which stay. */
 .kit-chippick-pop, .kit-colpop:has(> .kit-chippanel) { display: flex; flex-direction: column; max-height: min(560px, var(--available-height, 560px)); overflow: hidden; }
 .kit-chippanel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }

@@ -13,7 +13,10 @@
   .iv-toolbar { gap: 8px; }
   .iv-toolbar .kit-sel.kit-chippick { flex: 1 1 0; min-width: 0; max-width: none; }
 }
-@media (max-width: 360px) { .iv-toolbar { gap: 6px; } }
+@media (max-width: 360px) {
+  .iv-toolbar { gap: 6px; }
+  .iv-toolbar .iv-year { gap: 4px; padding: 0 8px 0 14px; }
+}
 
 .iv-fline { margin: -4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--gf-ink-soft); }
 .iv-fline b { color: var(--gf-ink); font-weight: 600; }

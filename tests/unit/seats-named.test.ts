@@ -59,6 +59,12 @@ describe("the Seats capsules", () => {
     ])
   })
 
+  it("open each class's class page once the year is known (#581)", () => {
+    const classes = [figures("FORM 1", [figure(20, 8, 2, 2)]), figures("KG 2", [figure(25, 6, 0, 4)])]
+    expect(namedSeatsTab(classes, 2027)?.points.map((p) => p.href)).toEqual(["/staff/seats/2027/kg-2", "/staff/seats/2027/form-1"])
+    expect(namedSeatsTab(classes)?.points.map((p) => p.href)).toEqual([undefined, undefined])
+  })
+
   it("leave out a class with seat holders but no streams, and show nothing for a year with no streams", () => {
     expect(namedSeatsTab([figures("STD 1", [])])).toBeNull()
     expect(namedSeatsTab([])).toBeNull()

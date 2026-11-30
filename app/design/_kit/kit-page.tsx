@@ -838,6 +838,8 @@ function ChipsCard() {
         <Tag tone="bad">Overdue</Tag>
         <Tag tone="line">Tomorrow</Tag>
         <Tag tone="wait">Not known yet</Tag>
+        <Tag>Year 2027</Tag>
+        <Tag tone="taken">Taken and locked</Tag>
       </div>
     </Card>
   )

@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react"
 
@@ -108,7 +109,7 @@ function SeatKey() {
       </li>
       <li>
         <i data-k="free" aria-hidden="true" />
-        Free
+        Empty
       </li>
     </ul>
   )
@@ -323,30 +324,56 @@ function StatusBars({ tab }: { tab: StatusTab }) {
  * a red "Full" over it.
  */
 function SeatCapsules({ tab, mark }: { tab: SeatsTab; mark: Mark }) {
+  // Each class opens its class page (#581) once the year is known: the whole
+  // capsule is the link, with the class's name under it.
+  const opens = tab.points.every((point) => point.href)
   return (
     <>
-      <div className="hm-ch-caps" style={{ "--n": tab.points.length } as CSSProperties}>
+      <div className="hm-ch-caps" data-go={opens ? "" : undefined} style={{ "--n": tab.points.length } as CSSProperties}>
         {tab.points.map((point) => {
           const room = Math.max(point.seats, point.value)
           const held = room === 0 ? 0 : (point.value / room) * 100
+          const words = point.full ? "Full" : `${point.free} empty`
+          const stack =
+            point.value > 0 ? (
+              <span className="hm-ch-stack" style={{ height: `${Math.max(6, held)}%` }}>
+                {point.paid > 0 && <i data-k="paid" style={{ flexGrow: point.paid }} />}
+                {point.partial > 0 && <i data-k="partial" style={{ flexGrow: point.partial }} />}
+              </span>
+            ) : null
+          const em = (
+            <em className="kit-num" data-full={point.full ? "" : undefined}>
+              {words}
+            </em>
+          )
+          if (opens && point.href) {
+            return (
+              <Link
+                key={point.label}
+                href={point.href}
+                className="hm-ch-cap hm-ch-go"
+                aria-label={`${spoken(point.tip)}, ${words}`}
+                {...mark(point.label, point.tip)}
+              >
+                {em}
+                <span className="hm-ch-track" data-anchor="">
+                  {stack}
+                </span>
+                <small className="hm-ch-cap-name">{point.short}</small>
+              </Link>
+            )
+          }
           return (
             <div key={point.label} className="hm-ch-cap">
-              <em className="kit-num" data-full={point.full ? "" : undefined}>
-                {point.full ? "Full" : `${point.free} free`}
-              </em>
+              {em}
               <span role="img" aria-label={spoken(point.tip)} className="hm-ch-track" {...mark(point.label, point.tip)}>
-                {point.value > 0 && (
-                  <span className="hm-ch-stack" style={{ height: `${Math.max(6, held)}%` }}>
-                    {point.paid > 0 && <i data-k="paid" style={{ flexGrow: point.paid }} />}
-                    {point.partial > 0 && <i data-k="partial" style={{ flexGrow: point.partial }} />}
-                  </span>
-                )}
+                {stack}
               </span>
             </div>
           )
         })}
       </div>
-      <Axis points={tab.points} gap={10} />
+      {!opens && <Axis points={tab.points} gap={10} />}
     </>
   )
 }

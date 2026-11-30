@@ -231,8 +231,11 @@ test.describe("the chart card", () => {
     await expect(panel.getByRole("listitem")).toHaveText([/^Applied\d+$/, /^Visited\d+$/, /^Interviewed\d+$/, /^Enrolled\d+$/, /^Declined\d+$/])
 
     await tab(page, "Seats").click()
-    await expect(panel.getByRole("img").first()).toHaveAccessibleName(/^\d+ of \d+, .+ · \d+ paid in full, \d+ partial payment$/)
-    await expect(charts(page).getByRole("list", { name: "Seats key" }).getByRole("listitem")).toHaveText(["Paid in full", "Partial payment", "Free"])
+    // Each class is a link to its class page (#581), named by its figures.
+    const capsule = panel.getByRole("link").first()
+    await expect(capsule).toHaveAccessibleName(/^\d+ of \d+, .+ · \d+ paid in full, \d+ partial payment, (\d+ empty|Full)$/)
+    await expect(capsule).toHaveAttribute("href", /^\/staff\/seats\/\d{4}\/[a-z0-9-]+$/)
+    await expect(charts(page).getByRole("list", { name: "Seats key" }).getByRole("listitem")).toHaveText(["Paid in full", "Partial payment", "Empty"])
   })
 
   test("the arrow keys move along the tabs, and a mark shows its number on keyboard focus", async ({ page }) => {

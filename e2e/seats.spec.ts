@@ -72,7 +72,7 @@ test("a child no stream can take can't pay until the Manager opens a stream, and
   await expect(page.getByRole("status").filter({ hasText: `${className} B (Boys) is open with 2 seats.` })).toBeVisible()
   await expect(streams).toHaveCount(2)
   await expect(streams.nth(1)).toContainText(`${className} B`)
-  await expect(streams.nth(1)).toContainText("2 free")
+  await expect(streams.nth(1)).toContainText("2 empty")
   await expect(main.getByText(`Open a new ${className} stream for boys.`)).toHaveCount(0)
 
   // The payment now goes through, and places him in the new stream.

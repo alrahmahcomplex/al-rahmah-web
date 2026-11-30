@@ -121,7 +121,7 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
         { header: "First instalment", align: "end", cell: (row) => figure(row, (s) => s.firstInstalment, (e) => e.firstInstalment) },
         { header: "Deposit", align: "end", cell: (row) => figure(row, (s) => s.deposit, (e) => e.deposit) },
         {
-          header: "Free",
+          header: "Empty",
           align: "end",
           cell: (row) =>
             row.kind === "total" && row.entry.streams.length === 0 ? (

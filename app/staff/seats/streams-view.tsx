@@ -10,6 +10,7 @@ import { streamName, type ClassStreams, type PlacedChild, type Stream, type Year
 import { seatsAnchor } from "../_new-shell/search-anchors"
 import { declineHref } from "../applicants/decline-link"
 import { BringUpButton, ChangeStreamButton, OpenStreamButton, RequestStreamButton, TakesTag } from "./stream-sheets"
+import { classHref, streamHref } from "./seat-map-routes"
 import { bringUpPlan, seatNeeds, tanzaniaTime, type SeatNeed } from "./stream-rules"
 
 // Seats once streams are on (#449, prototype v42): the notices, the children
@@ -148,9 +149,13 @@ function ClassCard({
     <Card className="st-class" id={seatsAnchor(className)}>
       <header className="st-class-head">
         <div>
-          <h2 className="kit-card-title">{className}</h2>
+          <h2 className="kit-card-title">
+            <Link href={classHref(year, className)} className="st-cls-link">
+              {className}
+            </Link>
+          </h2>
           <p className="kit-card-cap st-num">
-            {held} of {seats} seats taken · {streams.length} {streams.length === 1 ? "stream" : "streams"}
+            {held} of {seats} seats filled · {streams.length} {streams.length === 1 ? "stream" : "streams"}
           </p>
         </div>
         {add}
@@ -160,12 +165,12 @@ function ClassCard({
           const free = Math.max(0, stream.seats - stream.placed)
           const full = stream.seats === 0 || free === 0
           return (
-            <li key={stream.id} data-full={full || undefined}>
+            <li key={stream.id} className="st-open" data-full={full || undefined}>
               <span className="st-pos">{i + 1}</span>
               <span className="st-stream">
-                <b>
+                <Link href={streamHref(year, className, stream.id)} className="st-link">
                   {stream.label ? `${className} ${stream.label}` : className}
-                </b>
+                </Link>
                 <TakesTag takes={stream.takes} />
                 {mixLine(stream) && <span className="st-mix st-num">{mixLine(stream)}</span>}
               </span>
@@ -177,7 +182,7 @@ function ClassCard({
                 />
               </span>
               <span className="st-count st-num">
-                {stream.seats === 0 ? <Tag tone="wait">Type the places</Tag> : free === 0 ? <Tag tone="bad">Full</Tag> : `${free} free`}
+                {stream.seats === 0 ? <Tag tone="wait">Type the places</Tag> : free === 0 ? <Tag tone="bad">Full</Tag> : `${free} empty`}
                 <small>
                   {stream.placed} of {stream.seats}
                 </small>

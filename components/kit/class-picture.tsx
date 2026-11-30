@@ -46,6 +46,105 @@ export type ClassPictureProps = {
   className?: string
 }
 
+const VAR = /var\((--[\w-]+)\s*(?:,\s*([^()]*(?:\([^()]*\)[^()]*)*))?\)/g
+
+/** Every var(--token) in `text` replaced by its value on `from`, a token inside a value too. */
+function resolveTokens(text: string, from: CSSStyleDeclaration): string {
+  let out = text
+  for (let pass = 0; pass < 4 && out.includes("var("); pass++) {
+    out = out.replace(VAR, (_, name: string, fallback?: string) => from.getPropertyValue(name).trim() || (fallback ?? "").trim())
+  }
+  return out
+}
+
+async function asDataUrl(url: string): Promise<string> {
+  const blob = await (await fetch(url)).blob()
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+const familiesOf = (value: string) => value.split(",").map((name) => name.trim().replace(/^["']|["']$/g, "")).filter(Boolean)
+
+/** The page's @font-face rules for the families the picture uses, with each font file inlined. */
+async function fontFaces(families: Set<string>): Promise<string> {
+  const rules: CSSFontFaceRule[] = []
+  for (const sheet of Array.from(document.styleSheets)) {
+    let list: CSSRuleList
+    try {
+      list = sheet.cssRules
+    } catch {
+      continue
+    }
+    for (const rule of Array.from(list)) {
+      if (rule instanceof CSSFontFaceRule && familiesOf(rule.style.getPropertyValue("font-family")).some((name) => families.has(name))) rules.push(rule)
+    }
+  }
+  const faces = await Promise.all(
+    rules.map(async (rule) => {
+      const src = /url\(["']?([^"')]+)["']?\)/.exec(rule.style.getPropertyValue("src"))?.[1]
+      if (!src) return ""
+      const data = await asDataUrl(new URL(src, document.baseURI).href)
+      const style = rule.style
+      return `@font-face{font-family:${style.getPropertyValue("font-family")};src:url(${data});font-style:${style.getPropertyValue("font-style") || "normal"};font-weight:${style.getPropertyValue("font-weight") || "400"};}`
+    }),
+  )
+  return faces.join("")
+}
+
+/**
+ * The drawn picture as a PNG, 1080 wide, for sharing. An image drawn from SVG
+ * reads none of the page's styles, fonts or files, so the tokens are written
+ * in as values, the logo and the ISO mark as data, and the two fonts as
+ * @font-face rules with their files inside.
+ */
+export async function classPictureImage(svg: SVGSVGElement): Promise<Blob> {
+  const live = getComputedStyle(svg)
+  const copy = svg.cloneNode(true) as SVGSVGElement
+  const [, , width, height] = (copy.getAttribute("viewBox") ?? "").split(/\s+/).map(Number)
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg")
+  copy.setAttribute("width", String(width))
+  copy.setAttribute("height", String(height))
+  copy.removeAttribute("class")
+  const families = new Set<string>()
+  for (const element of [copy, ...Array.from(copy.querySelectorAll("*"))]) {
+    for (const name of ["style", "fill", "stroke", "filter"]) {
+      const value = element.getAttribute(name)
+      if (value?.includes("var(")) element.setAttribute(name, resolveTokens(value, live))
+    }
+    const family = (element as SVGElement).style?.fontFamily
+    if (family) for (const name of familiesOf(family)) families.add(name)
+  }
+  await Promise.all(
+    Array.from(copy.querySelectorAll("image")).map(async (image) => {
+      const href = image.getAttribute("href")
+      if (href && !href.startsWith("data:")) image.setAttribute("href", await asDataUrl(new URL(href, document.baseURI).href))
+    }),
+  )
+  const style = document.createElementNS("http://www.w3.org/2000/svg", "style")
+  style.textContent = await fontFaces(families)
+  copy.insertBefore(style, copy.firstChild)
+
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: "image/svg+xml" }))
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    const canvas = document.createElement("canvas")
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext("2d")
+    if (!context) throw new Error("No canvas")
+    context.drawImage(image, 0, 0, width, height)
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No image"))), "image/png"))
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 const SANS = 'var(--font-sans), "Geist", system-ui, sans-serif'
 const EXO = 'var(--font-exo), "Exo", system-ui, sans-serif'
 const display = { fontFamily: EXO, fontStyle: "italic", fontWeight: 800 } as const

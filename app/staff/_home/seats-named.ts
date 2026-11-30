@@ -3,6 +3,7 @@ import type { FullClass } from "@/lib/services/home-activity"
 import { LEAD_CLASSES } from "@/lib/services/leads"
 import { streamName, type YearStreams } from "@/lib/services/streams"
 
+import { classHref } from "../seats/seat-map-routes"
 import { afterQueue, seatNeeds } from "../seats/stream-rules"
 import { seatsTabOf, type SeatsTab } from "./charts"
 
@@ -17,7 +18,7 @@ const sum = <T>(items: readonly T[], value: (item: T) => number) => items.reduce
  * First instalment). A class reads Full only when none of its streams has a
  * free seat, so FORM 1 still shows seats while its Girls stream has some.
  */
-export function namedSeatsTab(classes: readonly ClassStreamFigures[]): SeatsTab | null {
+export function namedSeatsTab(classes: readonly ClassStreamFigures[], year?: number | null): SeatsTab | null {
   return seatsTabOf(
     classes
       .filter((entry) => entry.streams.length > 0)
@@ -31,6 +32,8 @@ export function namedSeatsTab(classes: readonly ClassStreamFigures[]): SeatsTab 
           partial: sum(streams, (stream) => stream.firstInstalment + stream.deposit),
           free,
           full: free === 0,
+          // The class page (#581), once the year is known.
+          href: year ? classHref(year, className) : undefined,
         }
       }),
   )

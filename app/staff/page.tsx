@@ -103,7 +103,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
     counts && classesTab(counts),
     counts && monthsTab(counts, today, open),
     counts && statusTab(counts),
-    canSeeSeats && seats?.ok && seats.data.figures ? namedSeatsTab(seats.data.figures) : null,
+    canSeeSeats && seats?.ok && seats.data.figures ? namedSeatsTab(seats.data.figures, seats.data.year) : null,
   ].filter((tab): tab is ChartTab => !!tab)
 
   return (

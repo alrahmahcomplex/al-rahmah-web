@@ -47,7 +47,8 @@ export function ShareClassSheet({
   // The picture as a PNG, made while the sheet is open and made again when
   // what it shows changes, so Share the class hands it over inside the click
   // (a share or a copy needs the click). `made` names what it shows.
-  const [image, setImage] = useState<{ made: string; blob: Blob } | null>(null)
+  // A blob of null: the picture could not be made.
+  const [image, setImage] = useState<{ made: string; blob: Blob | null } | null>(null)
 
   const suggested = classMessage({ title, year, counts }, language)
   const message = edits[language] ?? suggested
@@ -59,21 +60,32 @@ export function ShareClassSheet({
     let current = true
     classPictureImage(picture).then(
       (blob) => current && setImage({ made, blob }),
-      (error) => console.error("Could not make the class picture", error),
+      (error) => {
+        console.error("Could not make the class picture", error)
+        if (current) setImage({ made, blob: null })
+      },
     )
     return () => {
       current = false
     }
   }, [open, picture, made])
 
+  // Share waits for the picture of what is on screen, so the click hands it
+  // over at once: a share or a copy is allowed only right after the click.
+  const ready = image?.made === made ? image.blob : null
+  const failed = image?.made === made && image.blob === null
+
   async function share() {
+    if (!ready) {
+      toast("Couldn’t share the class. Try again.", { tone: "bad" })
+      return
+    }
     setBusy(true)
     try {
-      if (!picture) throw new Error("The picture is not drawn yet")
-      const blob = image?.made === made ? image.blob : await classPictureImage(picture)
-      const outcome = await shareClassPicture({ picture: blob, fileName: `${short.toLowerCase().replace(/\s+/g, "-")}-${year}.png`, message })
+      const outcome = await shareClassPicture({ picture: ready, fileName: `${short.toLowerCase().replace(/\s+/g, "-")}-${year}.png`, message })
       if (outcome === "copied") toast("Picture copied. Paste it in the chat.", { tone: "good" })
       if (outcome === "saved") toast("Picture saved. Attach it in the chat.", { tone: "good" })
+      if (outcome === "too_long") toast("The message is too long for WhatsApp. Shorten it and try again.", { tone: "bad" })
     } catch (error) {
       console.error("Could not share the class", error)
       toast("Couldn’t share the class. Try again.", { tone: "bad" })
@@ -92,7 +104,7 @@ export function ShareClassSheet({
       closeLabel="Close"
       foot={
         <>
-          <Button size="wide" icon="chat" pending={busy} onClick={share}>
+          <Button size="wide" icon="chat" pending={busy} disabled={!ready && !failed} onClick={share}>
             Share the class
           </Button>
           <Button variant="ghost" size="wide" onClick={() => onOpenChange(false)}>

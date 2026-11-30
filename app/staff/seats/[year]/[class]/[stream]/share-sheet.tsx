@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 
 import { Button, ChipButtons, ClassPicture, classPictureImage, MessageBox, Note, Section, Sheet, TextLink, toast, type SeatCounts, type SeatInfo } from "@/components/kit"
 import { classPictureWords } from "@/lib/class-picture"
@@ -42,32 +42,35 @@ export function ShareClassSheet({
   // A changed message per language; none until the person types.
   const [edits, setEdits] = useState<Partial<Record<Language, string>>>({})
   const [busy, setBusy] = useState(false)
-  const picture = useRef<SVGSVGElement>(null)
-  // The picture as a PNG, made while the sheet is open, so Share the class
-  // hands it over inside the click (a share or a copy needs the click).
-  const [image, setImage] = useState<{ language: Language; blob: Blob } | null>(null)
+  // The drawn picture, once the sheet has put it on screen.
+  const [picture, setPicture] = useState<SVGSVGElement | null>(null)
+  // The picture as a PNG, made while the sheet is open and made again when
+  // what it shows changes, so Share the class hands it over inside the click
+  // (a share or a copy needs the click). `made` names what it shows.
+  const [image, setImage] = useState<{ made: string; blob: Blob } | null>(null)
 
   const suggested = classMessage({ title, year, counts }, language)
   const message = edits[language] ?? suggested
   const words = classPictureWords({ title, seats: counts.seats, empty: counts.empty, year, day }, language)
+  const made = JSON.stringify([language, words, desks])
 
   useEffect(() => {
-    if (!open || !picture.current) return
+    if (!open || !picture) return
     let current = true
-    const svg = picture.current
-    classPictureImage(svg).then(
-      (blob) => current && setImage({ language, blob }),
+    classPictureImage(picture).then(
+      (blob) => current && setImage({ made, blob }),
       (error) => console.error("Could not make the class picture", error),
     )
     return () => {
       current = false
     }
-  }, [open, language])
+  }, [open, picture, made])
 
   async function share() {
     setBusy(true)
     try {
-      const blob = image?.language === language ? image.blob : await classPictureImage(picture.current!)
+      if (!picture) throw new Error("The picture is not drawn yet")
+      const blob = image?.made === made ? image.blob : await classPictureImage(picture)
       const outcome = await shareClassPicture({ picture: blob, fileName: `${short.toLowerCase().replace(/\s+/g, "-")}-${year}.png`, message })
       if (outcome === "copied") toast("Picture copied. Paste it in the chat.", { tone: "good" })
       if (outcome === "saved") toast("Picture saved. Attach it in the chat.", { tone: "good" })
@@ -100,7 +103,7 @@ export function ShareClassSheet({
     >
       <div className="sm-share-body">
         <Section title="Picture">
-          <ClassPicture ref={picture} seats={desks} words={words} />
+          <ClassPicture ref={setPicture} seats={desks} words={words} />
         </Section>
         <Section title="Message">
           <div className="sm-share-msg">

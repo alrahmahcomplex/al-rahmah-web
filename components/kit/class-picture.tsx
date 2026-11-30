@@ -58,7 +58,9 @@ function resolveTokens(text: string, from: CSSStyleDeclaration): string {
 }
 
 async function asDataUrl(url: string): Promise<string> {
-  const blob = await (await fetch(url)).blob()
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Could not read ${url}: ${response.status}`)
+  const blob = await response.blob()
   return await new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result))
@@ -71,7 +73,8 @@ const familiesOf = (value: string) => value.split(",").map((name) => name.trim()
 
 /** The page's @font-face rules for the families the picture uses, with each font file inlined. */
 async function fontFaces(families: Set<string>): Promise<string> {
-  const rules: CSSFontFaceRule[] = []
+  // Each rule with the address its own stylesheet reads a relative url() from.
+  const rules: { rule: CSSFontFaceRule; base: string }[] = []
   for (const sheet of Array.from(document.styleSheets)) {
     let list: CSSRuleList
     try {
@@ -80,14 +83,16 @@ async function fontFaces(families: Set<string>): Promise<string> {
       continue
     }
     for (const rule of Array.from(list)) {
-      if (rule instanceof CSSFontFaceRule && familiesOf(rule.style.getPropertyValue("font-family")).some((name) => families.has(name))) rules.push(rule)
+      if (rule instanceof CSSFontFaceRule && familiesOf(rule.style.getPropertyValue("font-family")).some((name) => families.has(name))) {
+        rules.push({ rule, base: sheet.href ?? document.baseURI })
+      }
     }
   }
   const faces = await Promise.all(
-    rules.map(async (rule) => {
+    rules.map(async ({ rule, base }) => {
       const src = /url\(["']?([^"')]+)["']?\)/.exec(rule.style.getPropertyValue("src"))?.[1]
       if (!src) return ""
-      const data = await asDataUrl(new URL(src, document.baseURI).href)
+      const data = await asDataUrl(new URL(src, base).href)
       const style = rule.style
       return `@font-face{font-family:${style.getPropertyValue("font-family")};src:url(${data});font-style:${style.getPropertyValue("font-style") || "normal"};font-weight:${style.getPropertyValue("font-weight") || "400"};}`
     }),

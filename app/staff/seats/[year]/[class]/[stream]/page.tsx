@@ -9,7 +9,7 @@ import { createClient } from "@/utils/supabase/server"
 import { parseScheduleYear } from "../../../../fees/years"
 import StaffForbidden from "../../../../forbidden"
 import { requireStaff } from "../../../../session"
-import { readClassSeats } from "../../../seat-map-data"
+import { readStreamSeats } from "../../../seat-map-data"
 import { classFromSlug, classHref, shortStreamName } from "../../../seat-map-routes"
 import { seatTiles } from "../../../seat-map-words"
 import { TakesTag } from "../../../stream-sheets"
@@ -38,7 +38,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
   const className = classFromSlug(slug)
   if (year === null || className === null || !UUID.test(streamId)) notFound()
 
-  const read = await readClassSeats(await createClient(), year, className)
+  const read = await readStreamSeats(await createClient(), year, className, streamId)
   if (!read.ok && read.error === "not_found") notFound()
   if (!read.ok && read.error === "forbidden") return <StaffForbidden />
   const trail = [
@@ -55,9 +55,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
       </>
     )
   }
-  const entry = read.data.streams.find((each) => each.stream.id === streamId)
-  if (!entry) notFound()
-  const { stream, held, desks, counts } = entry
+  const { stream, held, desks, counts } = read.data
   const title = streamName(className, stream.label, stream.takes)
   const mayViewLeads = staff.permissions.includes("leads.view")
   // What a desk's popover says, by desk; names only for staff who may view leads (the read leaves them out otherwise).

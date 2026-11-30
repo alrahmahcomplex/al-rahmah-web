@@ -198,7 +198,7 @@ When the filter is a page or a search param, give each option an `href` and pass
 
 ## Chips
 
-`StatusChip status="Visited"` for a lead's status or closure mark, the only place a status is styled. `Tag tone="wait" | "ok" | "bad" | "line"` for everything else; other tags on a lead use `line`.
+`StatusChip status="Visited"` for a lead's status or closure mark, the only place a status is styled. `Tag tone="wait" | "ok" | "bad" | "line" | "taken"` for everything else; other tags on a lead use `line`, a Taken seat `taken`, and a plain fact (a year, a count) no tone.
 
 ## Cards, header and lists
 

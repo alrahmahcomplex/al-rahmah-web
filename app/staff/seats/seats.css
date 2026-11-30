@@ -41,7 +41,7 @@
 .st-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--gf-indigo); }
 .st-streams > li[data-full] .st-meter > i { background: var(--gf-red); }
 .st-count { display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; font-weight: 600; color: var(--gf-ink-soft); white-space: nowrap; }
-.st-count > small { font-weight: 400; color: var(--gf-quiet); font-size: 12px; }
+.st-count > small { font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12px; }
 .st-edit { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--gf-indigo); }
 .st-edit:hover { background: var(--gf-whisper); }
 .st-edit:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }

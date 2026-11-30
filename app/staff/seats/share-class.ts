@@ -11,10 +11,10 @@ import { buildWhatsAppLink } from "@/lib/whatsapp"
 
 export type ShareOutcome = "shared" | "cancelled" | "copied" | "saved"
 
-function onPhone(file: File): boolean {
-  if (typeof navigator.canShare !== "function" || !window.matchMedia("(pointer: coarse)").matches) return false
+function onPhone(file: File, text: string): boolean {
+  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function" || !window.matchMedia("(pointer: coarse)").matches) return false
   try {
-    return navigator.canShare({ files: [file] })
+    return navigator.canShare({ files: [file], text })
   } catch {
     return false
   }
@@ -33,7 +33,7 @@ function save(blob: Blob, fileName: string) {
 
 export async function shareClassPicture({ picture, fileName, message }: { picture: Blob; fileName: string; message: string }): Promise<ShareOutcome> {
   const file = new File([picture], fileName, { type: "image/png" })
-  if (onPhone(file)) {
+  if (onPhone(file, message)) {
     try {
       await navigator.share({ files: [file], text: message })
       return "shared"

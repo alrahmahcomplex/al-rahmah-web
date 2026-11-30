@@ -2,9 +2,13 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { actAsStaff, createThrowawayStaff, inRolledBackTransaction } from "../support/db"
-import { MANAGER } from "../support/fixtures"
-import { asOwner, holder, named, open, refusal, streamYears } from "../support/streams"
+import { randomUUID } from "node:crypto"
+
+import { recordPayment } from "@/lib/services/school-fee-payments"
+
+import { actAsStaff, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
+import { ACCOUNTANT, MANAGER } from "../support/fixtures"
+import { asOwner, child, daysAgo, holder, named, open, refusal, streamYears } from "../support/streams"
 
 // The seat map (#581, slice A2): stream_seats(stream_id), one stream's seats
 // desk by desk, for staff who may view payments. Names only for staff who
@@ -54,6 +58,31 @@ describe("stream_seats", () => {
         expect(row.admission_number).toMatch(/^ADMSN-\d+$/)
         expect(row.student_name).toMatch(/^Stream /)
       }
+    })
+  })
+
+  test("keeps a child at the desk booked first when they later pay in full, and breaks a same-day tie by the payment recorded first", async () => {
+    const { year, classes: [className] } = await yearAndClasses(1, PRIMARY)
+    // Booked 9 days ago with a Deposit, then paid the rest 2 days ago: still the first desk, now locked.
+    const early = await holder(year, className, "Girl", 9)
+    const later = await holder(year, className, "Boy", 6, { payment: { type: "first_instalment", amount: 800_000 } })
+    const rest = await recordPayment(await signedIn(ACCOUNTANT), early, { type: "second_instalment", amount: 1_700_000, paidOn: daysAgo(2) }, randomUUID())
+    if (!rest.ok) throw new Error(`payment failed: ${JSON.stringify(rest.error)}`)
+    // Two children booking on the same day: the one created first (the lower Admission Number) pays second.
+    const createdFirst = await child(year, className, "Girl")
+    const paysFirst = await holder(year, className, "Boy", 4)
+    const late = await recordPayment(await signedIn(ACCOUNTANT), createdFirst, { type: "initial_deposit", amount: 300_000, paidOn: daysAgo(4) }, randomUUID())
+    if (!late.ok) throw new Error(`payment failed: ${JSON.stringify(late.error)}`)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const stream = await open(sql, year, className, "A", "Mixed", 6)
+      const { rows } = await sql.query<Row>("select * from public.stream_seats($1)", [stream.id])
+      expect(rows.map((r) => [r.lead_id, r.kind, r.locked])).toEqual([
+        [early, "taken", true],
+        [later, "taken", false],
+        [paysFirst, "booked", false],
+        [createdFirst, "booked", false],
+      ])
     })
   })
 

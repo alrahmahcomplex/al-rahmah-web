@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { paidLine } from "@/app/staff/seats/[year]/[class]/[stream]/stream-view"
 import { classFromSlug, classHref, classSlug, shortStreamName, streamHref } from "@/app/staff/seats/seat-map-routes"
 import { classMessage, countSeats, deskLabel, deskSeats, seatDigits } from "@/lib/seat-map"
 import type { StreamSeat } from "@/lib/services/stream-seats"
@@ -96,5 +97,13 @@ describe("the seat map's addresses", () => {
   it("names a stream without who it takes, or the class alone without a label", () => {
     expect(shortStreamName("FORM 1", "C")).toBe("FORM 1 C")
     expect(shortStreamName("STD 1", "")).toBe("STD 1")
+  })
+})
+
+describe("what a desk's popover says is paid", () => {
+  it("says the fee is waived for a Qualified orphan, what is paid of the fee, or that nothing is paid yet", () => {
+    expect(paidLine({ paid: 0, schoolFee: 0 }, 2027)).toBe("School fee waived.")
+    expect(paidLine({ paid: 800_000, schoolFee: 2_000_000 }, 2027)).toBe("Paid TZS 800,000 of TZS 2,000,000.")
+    expect(paidLine({ paid: 0, schoolFee: 2_000_000 }, 2027)).toBe("Nothing paid for 2027 yet.")
   })
 })

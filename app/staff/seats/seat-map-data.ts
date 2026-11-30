@@ -25,6 +25,23 @@ function addCounts(all: SeatCounts[]): SeatCounts {
   return total
 }
 
+/** One stream of a class with its desks; not_found when the class has no such stream that year. */
+export async function readStreamSeats(
+  supabase: SupabaseClient,
+  year: number,
+  className: LeadClass,
+  streamId: string,
+): Promise<{ ok: true; data: StreamSeats } | { ok: false; error: SeatMapError }> {
+  const streams = await getYearStreams(supabase, year)
+  if (!streams.ok) return { ok: false, error: streams.error === "forbidden" ? "forbidden" : "unavailable" }
+  const stream = streams.data.classes.find((each) => each.className === className)?.streams.find((each) => each.id === streamId)
+  if (!stream) return { ok: false, error: "not_found" }
+  const held = await getStreamSeats(supabase, stream.id)
+  if (!held.ok) return { ok: false, error: held.error }
+  const desks = deskSeats(held.data, stream.seats)
+  return { ok: true, data: { stream, held: held.data, desks, counts: countSeats(desks) } }
+}
+
 /** A class's streams in their order, each with its desks; not_found when the class has no stream that year. */
 export async function readClassSeats(
   supabase: SupabaseClient,
@@ -39,7 +56,7 @@ export async function readClassSeats(
   const seats = await Promise.all(ordered.map((stream) => getStreamSeats(supabase, stream.id)))
   const rows: StreamSeats[] = []
   for (const [i, read] of seats.entries()) {
-    if (!read.ok) return { ok: false, error: read.error === "forbidden" ? "forbidden" : "unavailable" }
+    if (!read.ok) return { ok: false, error: read.error }
     const desks = deskSeats(read.data, ordered[i].seats)
     rows.push({ stream: ordered[i], held: read.data, desks, counts: countSeats(desks) })
   }

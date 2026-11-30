@@ -320,7 +320,7 @@ function StatusBars({ tab }: { tab: StatusTab }) {
 
 /**
  * Seats: each capsule is the whole class; the seats held stack up from its
- * foot, paid in full first, then partial payment, flat on top; "N free" or
+ * foot, paid in full first, then partial payment, flat on top; "N empty" or
  * a red "Full" over it.
  */
 function SeatCapsules({ tab, mark }: { tab: SeatsTab; mark: Mark }) {

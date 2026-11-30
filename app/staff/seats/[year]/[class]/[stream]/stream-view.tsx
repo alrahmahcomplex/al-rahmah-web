@@ -20,6 +20,13 @@ export type DeskDetail = {
 
 const tzs = (amount: number) => `TZS ${amount.toLocaleString("en-US")}`
 
+/** What is paid towards the school fee; a Qualified orphan's waived fee is 0 and holds a locked seat. */
+export function paidLine(detail: Pick<DeskDetail, "paid" | "schoolFee">, year: number): string {
+  if (detail.schoolFee === 0) return "School fee waived."
+  if (detail.paid > 0 && detail.schoolFee) return `Paid ${tzs(detail.paid)} of ${tzs(detail.schoolFee)}.`
+  return `Nothing paid for ${year} yet.`
+}
+
 function DeskChip({ desk }: { desk: SeatInfo }) {
   if (desk.kind === "occupied") return <Tag tone="wait">Occupied</Tag>
   if (desk.kind === "booked") return <Tag tone="ok">Booked</Tag>
@@ -45,7 +52,7 @@ function DeskPopover({ desk, detail, year }: { desk: SeatInfo; detail: DeskDetai
         <span>
           <DeskChip desk={desk} />
         </span>
-        <p>{detail.paid > 0 && detail.schoolFee ? `Paid ${tzs(detail.paid)} of ${tzs(detail.schoolFee)}.` : `Nothing paid for ${year} yet.`}</p>
+        <p>{paidLine(detail, year)}</p>
         {detail.leadId && (
           <Link href={`/staff/applicants/${detail.leadId}`} className="kit-link">
             Open the application

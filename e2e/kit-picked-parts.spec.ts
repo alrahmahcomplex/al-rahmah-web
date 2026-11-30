@@ -84,9 +84,13 @@ test("the tabs and the pages work from the keyboard", async ({ page }) => {
 })
 
 // Axe scans run nightly (docs/agents/workflow.md, Axe scans).
-test("axe finds nothing in the picked parts' cards", { tag: "@nightly" }, async ({ page }) => {
+test("axe finds nothing on the picked parts' pages", { tag: "@nightly" }, async ({ page }) => {
+  // Seven pages, one after the other. The whole page is read: a part's card
+  // keeps the page's finished rise on itself, so a scan of the card alone
+  // would wait for it for ever.
+  test.slow()
   for (const id of ["tabs", "pagination", "avatars", "tooltips", "slider", "accordion", "names-codes"]) {
     await openPart(page, id)
-    expect(await axeProblems(page, `main [id="${id}"]`), id).toEqual([])
+    expect(await axeProblems(page), id).toEqual([])
   }
 })

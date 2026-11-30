@@ -1,7 +1,7 @@
 "use client"
 
 import { useSearchParams } from "next/navigation"
-import { createContext, Suspense, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 
 import { ChangeLink, GuidedHead, Icon as GuidedIcon, OfferPill, SummaryRow } from "@/components/guided-form"
 import { ProgressBar, type ProgressGroup } from "@/components/guided-form/progress-bar"
@@ -520,9 +520,6 @@ function SummaryRowsCard() {
 
 // ---------- Layout and lists ----------
 
-/** The applicant the table last opened, shown by the Sections card. */
-const PickedApplicant = createContext<{ picked: string; setPicked: (number: string) => void }>({ picked: APPLICANTS[0].number, setPicked: () => {} })
-
 function PageHeaderCard() {
   return (
     <Card id="page-header" title="Page header" data-bento="full">
@@ -548,7 +545,6 @@ function PageHeaderCard() {
 
 function FilterTableCard({ linkFilter }: { linkFilter: string }) {
   const page = useDesignPage()
-  const { setPicked } = useContext(PickedApplicant)
   const [filter, setFilter] = useState("All")
   const rows = APPLICANTS.filter((a) => filter === "All" || a.status === filter)
   const filterHref = (f: string) => (f === "All" ? page : `${page}?filter=${f}`)
@@ -564,7 +560,8 @@ function FilterTableCard({ linkFilter }: { linkFilter: string }) {
           rows={rows}
           rowKey={(a) => a.number}
           rowLabel={(a) => a.name}
-          onOpen={(a) => setPicked(a.number)}
+          // On a screen a row opens its record (see the Side sheet part). Here it only shows the row that opens.
+          onOpen={() => {}}
           columns={[
             {
               header: "Student",
@@ -763,11 +760,9 @@ function ApplicantDetail({ a }: { a: Applicant }) {
 }
 
 function SectionsCard() {
-  const { picked } = useContext(PickedApplicant)
-  const current = APPLICANTS.find((a) => a.number === picked) ?? APPLICANTS[0]
   return (
     <Card id="sections-kv" title="Sections and key-value list">
-      <ApplicantDetail a={current} />
+      <ApplicantDetail a={APPLICANTS[0]} />
       <div className="kp-tints">
         {TINTS.map(([surface, name]) => (
           <div key={surface} data-surface={surface}>
@@ -1022,14 +1017,11 @@ export const KIT_CARD_IDS = Object.keys(CARDS)
 
 /** One part's card alone, on the part's own page (the design docs, 29 Nov 2026). */
 export function PartDemo({ id }: { id: string }) {
-  const [picked, setPicked] = useState(APPLICANTS[0].number)
   const Draw = CARDS[id]
   if (!Draw) return null
   return (
-    <PickedApplicant.Provider value={{ picked, setPicked }}>
-      <Bento className="kp-ds" data-rise="group">
-        <Draw />
-      </Bento>
-    </PickedApplicant.Provider>
+    <Bento className="kp-ds" data-rise="group">
+      <Draw />
+    </Bento>
   )
 }

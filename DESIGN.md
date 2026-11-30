@@ -533,8 +533,8 @@ The design system has its own site (prototype v6, owner, 27 Nov 2026). The shell
 **Focus**
 - Buttons, choices, links and rows show a 3px indigo outline at 47% (`--gf-focus-ring`), 2px out: 3.16:1 on Paper and 3.07:1 on Lavender Whisper, over the 3:1 a focus ring needs.
 - The guided form draws the same ring everywhere, the public forms included (#403). Its choices, round buttons and switch draw it in `guided-form.css`. `ContinuePill`, `ChangeLink`, `OfferPill`, `InfoButton`, the sheet's close button and the brand menu draw it through `ring-(color:--gf-focus-ring)` (they were 40%, 2.59:1 on Paper).
+- The `orange` button variant of `components/ui/button.tsx` and the Discount code pages' own links and buttons draw the same `--gf-focus-ring` ring (#451).
 - Fields are different: their outline turns solid indigo, with a 4px ring at 12% (see Inputs).
-- The `orange` button variant of `components/ui/button.tsx` and the Discount code pages' own links and buttons draw the ring the same way (#451).
 
 ### Inputs
 - **Pill field:** 52px, thin Indigo Line, Paper, 17px Geist, centred text, orange caret, 20px padding (48px with a field icon, which sits 18px in, Rahmah Indigo). Focus: solid indigo outline and a 4px indigo ring at 12%. Invalid (`aria-invalid="true"`): Alert Red outline and a 4px red ring at 10%, with an error line under the field. The error line folds open, has `role="alert"` and says what to do.

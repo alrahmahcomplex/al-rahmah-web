@@ -132,15 +132,24 @@ test("the link filter pills: each is a link to ?filter=, the current one is mark
 
 for (const width of [1280, 390]) {
   test(`axe finds nothing but the accepted white-on-orange contrast on any part's page at ${width}px`, { tag: "@nightly" }, async ({ page }) => {
-    // Every part of the catalogue, one page after the other.
-    test.setTimeout(15 * 60_000)
+    // Every part of the catalogue, one page after the other. A page that
+    // stalls fails in 30 seconds and names its part, well inside the run's time.
+    test.setTimeout(8 * 60_000)
+    page.setDefaultTimeout(30_000)
+    page.setDefaultNavigationTimeout(30_000)
     await page.setViewportSize({ width, height: 900 })
+    // Every page is read before the test fails, so one run names every finding.
+    const found: Record<string, string[]> = {}
     for (const part of PARTS) {
       await openPart(page, part.id)
       // The guided form's first question fades in; mid-fade its colours are blended.
       if (part.id === "guided-form") await settled(page.locator(".kit-guided"))
-      expect(await axeProblems(page), part.id).toEqual([])
+      // A page that never comes to rest is a finding too, named by its part.
+      const problems = await axeProblems(page).catch((error: unknown) => [`not scanned: ${String(error).split("\n")[0]}`])
+      if (problems.length > 0) found[part.id] = problems
     }
+    // Soft, so the hovered rows below are still read when a page has a finding.
+    expect.soft(found).toEqual({})
 
     // #380: quiet text on a hovered row's Lavender Chrome (the tinted boxes on Whisper, Chrome and Mist are in the scans above).
     const table = await openPart(page, "filter-table")

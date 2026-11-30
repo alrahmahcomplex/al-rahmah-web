@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
 
 import { Card, Note, PageHeader, pageTitle, SeatTiles, Tag } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
@@ -8,6 +7,7 @@ import { createClient } from "@/utils/supabase/server"
 
 import { parseScheduleYear } from "../../../../fees/years"
 import StaffForbidden from "../../../../forbidden"
+import StaffNotFound from "../../../../not-found"
 import { requireStaff } from "../../../../session"
 import { readStreamSeats } from "../../../seat-map-data"
 import { classFromSlug, classHref, shortStreamName } from "../../../seat-map-routes"
@@ -36,10 +36,10 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
   const { year: yearText, class: slug, stream: streamId } = await params
   const year = parseScheduleYear(yearText)
   const className = classFromSlug(slug)
-  if (year === null || className === null || !UUID.test(streamId)) notFound()
+  if (year === null || className === null || !UUID.test(streamId)) return <StaffNotFound />
 
   const read = await readStreamSeats(await createClient(), year, className, streamId)
-  if (!read.ok && read.error === "not_found") notFound()
+  if (!read.ok && read.error === "not_found") return <StaffNotFound />
   if (!read.ok && read.error === "forbidden") return <StaffForbidden />
   const trail = [
     { label: "Seats", href: `/staff/seats?year=${year}` },

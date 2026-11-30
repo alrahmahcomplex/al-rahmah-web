@@ -54,6 +54,8 @@ export function ShareClassSheet({
   const message = edits[language] ?? suggested
   const words = classPictureWords({ title, seats: counts.seats, empty: counts.empty, year, day }, language)
   const made = JSON.stringify([language, words, desks])
+  // Counts the tries after a failed picture, so a click on Share makes it again.
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!open || !picture) return
@@ -68,7 +70,7 @@ export function ShareClassSheet({
     return () => {
       current = false
     }
-  }, [open, picture, made])
+  }, [open, picture, made, attempt])
 
   // Share waits for the picture of what is on screen, so the click hands it
   // over at once: a share or a copy is allowed only right after the click.
@@ -77,7 +79,10 @@ export function ShareClassSheet({
 
   async function share() {
     if (!ready) {
+      // The picture failed: say so and make it again, for the next click.
       toast("Couldn’t share the class. Try again.", { tone: "bad" })
+      setImage(null)
+      setAttempt((n) => n + 1)
       return
     }
     setBusy(true)

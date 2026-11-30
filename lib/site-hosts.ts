@@ -63,9 +63,8 @@ export const DESIGN_ORIGIN = `https://${DESIGN_HOST}`
 export const DESIGN_PREFIX = "/design"
 export const DESIGN_UNLOCK_PATH = "/design-unlock"
 // The design pages design. serves at its root: "" is the start page, then
-// the rules and one page per part (the design docs), Connect an AI, and
-// every part on one page for the browser tests.
-const DESIGN_PAGES = ["", "/connect", "/rules", "/rules/:path+", "/parts/:part", "/all"] as const
+// the rules and one page per part (the design docs), and Connect an AI.
+const DESIGN_PAGES = ["", "/connect", "/rules", "/rules/:path+", "/parts/:part"] as const
 
 // The staff portal's pages: staff screens and sign-in (/auth is shared with
 // agents., except /auth/confirm which belongs to staff).

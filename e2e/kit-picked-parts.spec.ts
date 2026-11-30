@@ -1,23 +1,13 @@
-import { type Page } from "@playwright/test"
-
 import { axeProblems } from "./axe"
-import { openDesign } from "./design"
+import { openPart } from "./design"
 import { expect, test } from "./staff-test"
 
-// The parts the owner picked on prototype v38 (#402), on the kit page, with a
-// real keyboard: the name boxes, the code box, the tabs and the pages.
-
-async function openKit(page: Page, card: string) {
-  await openDesign(page, "/design/all")
-  await expect(page.getByRole("heading", { level: 1, name: "Every part" })).toBeVisible()
-  await expect(page.locator('[data-shell="new"][data-live]')).toBeVisible()
-  const region = page.getByRole("region", { name: card })
-  await region.scrollIntoViewIfNeeded()
-  return region
-}
+// The parts the owner picked on prototype v38 (#402), each on its own page
+// of the design site, with a real keyboard: the name boxes, the code box, the
+// tabs and the pages.
 
 test("the name boxes take capitals, move on at a space, spread a paste and go back on Backspace", async ({ page }) => {
-  const card = await openKit(page, "Names and codes")
+  const card = await openPart(page, "names-codes")
   const person = card.getByRole("group", { name: "Agent or custodian" })
   const first = person.getByRole("textbox", { name: "First name" })
   const middle = person.getByRole("textbox", { name: "Middle name" })
@@ -44,7 +34,7 @@ test("the name boxes take capitals, move on at a space, spread a paste and go ba
 })
 
 test("the code box adds its hyphen, and the full-name box asks for two names", async ({ page }) => {
-  const card = await openKit(page, "Names and codes")
+  const card = await openPart(page, "names-codes")
   const code = card.getByRole("textbox", { name: "Discount code" })
   await code.click()
   await page.keyboard.type("aan132")
@@ -73,7 +63,7 @@ test("the code box adds its hyphen, and the full-name box asks for two names", a
 })
 
 test("the tabs and the pages work from the keyboard", async ({ page }) => {
-  const tabsCard = await openKit(page, "Tabs: sliding track")
+  const tabsCard = await openPart(page, "tabs")
   await tabsCard.getByRole("tab", { name: "Overview" }).focus()
   await page.keyboard.press("ArrowRight")
   await expect(tabsCard.getByRole("tab", { name: "Interview" })).toBeFocused()
@@ -81,7 +71,7 @@ test("the tabs and the pages work from the keyboard", async ({ page }) => {
   await page.keyboard.press("End")
   await expect(tabsCard.getByRole("tab", { name: "Follow-ups" })).toHaveAttribute("aria-selected", "true")
 
-  const pages = page.getByRole("region", { name: "Pagination: numbered pills" })
+  const pages = await openPart(page, "pagination")
   const nav = pages.getByRole("navigation", { name: "Applicant pages" })
   await expect(nav.getByRole("button", { name: "Page 3" })).toHaveAttribute("aria-current", "page")
   await nav.getByRole("button", { name: "Next page" }).focus()
@@ -95,10 +85,8 @@ test("the tabs and the pages work from the keyboard", async ({ page }) => {
 
 // Axe scans run nightly (docs/agents/workflow.md, Axe scans).
 test("axe finds nothing in the picked parts' cards", { tag: "@nightly" }, async ({ page }) => {
-  await openKit(page, "Tabs: sliding track")
-  const cards = ["Tabs: sliding track", "Pagination: numbered pills", "Avatars: soft tints", "Tooltips: light", "Slider: steps with labels", "Accordion: separate cards", "Names and codes"]
-  for (const [i, card] of cards.entries()) {
-    await page.getByRole("region", { name: card }).evaluate((el, n) => el.setAttribute("data-axe", String(n)), i)
-    expect(await axeProblems(page, `[data-axe="${i}"]`), card).toEqual([])
+  for (const id of ["tabs", "pagination", "avatars", "tooltips", "slider", "accordion", "names-codes"]) {
+    await openPart(page, id)
+    expect(await axeProblems(page, `main [id="${id}"]`), id).toEqual([])
   }
 })

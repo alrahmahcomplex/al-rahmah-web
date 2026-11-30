@@ -23,3 +23,14 @@ export async function openDesign(page: Page, path = "/design") {
   await page.goto(path)
   await page.locator('[data-shell="new"][data-live]').waitFor()
 }
+
+/**
+ * Opens one part's page (/design/parts/<id> locally), where the part's card is
+ * drawn alone, and gives that card. `query` is the page's own "?tab=…".
+ */
+export async function openPart(page: Page, id: string, query = "") {
+  await openDesign(page, `/design/parts/${id}${query}`)
+  const card = page.locator(`main [id="${id}"]`)
+  await card.waitFor()
+  return card
+}

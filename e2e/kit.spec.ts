@@ -1,21 +1,47 @@
 import { type Locator, type Page } from "@playwright/test"
 
 import { axeProblems, settled } from "./axe"
-import { openDesign } from "./design"
+import { PARTS } from "../lib/design-site/catalog"
+import { openPart } from "./design"
 import { choiceList } from "./kit-parts"
 import { expect, test } from "./staff-test"
 
-// The kit page (#319): the prototype's Design system page rebuilt with
-// components/kit, then the kit's other pieces. Since the design docs each
-// part has its own page on the design site; every part is still on one page
-// at /design/all, behind the site's password, in the catalogue's groups,
-// drawn in the shell (#322). These tests run there.
+// The kit's parts (#319): the prototype's Design system page rebuilt with
+// components/kit, then the kit's other pieces. Each part's card is drawn
+// alone on the part's own page of the design site (/design/parts/<id>),
+// behind the site's password, in the shell (#322). Each test opens the page
+// of the part it works; the page of every part on one screen is gone (30 Nov
+// 2026).
 
-async function openKit(page: Page) {
-  await openDesign(page, "/design/all")
-  await expect(page.getByRole("heading", { level: 1, name: "Every part" })).toBeVisible()
-  await expect(page.locator('[data-shell="new"][data-live]')).toBeVisible()
-}
+// The cards of the prototype's Design system page, then the kit's other pieces: a part's id and its card's title.
+const CARDS = [
+  ["icons", "Icons: indigo at rest, the detail orange in use"],
+  ["illustrations", "Illustrations"],
+  ["colour", "Colour"],
+  ["type", "Type"],
+  ["buttons", "Buttons"],
+  ["fields", "Fields"],
+  ["selectors", "Selectors"],
+  ["stepper", "Stepper: chip bar"],
+  ["cards-chips", "Cards and chips"],
+  ["summary-rows", "Summary rows"],
+  ["page-header", "Page header"],
+  ["filter-table", "Filter pills and table"],
+  ["table", "Table"],
+  ["list-row", "List row"],
+  ["chips", "Chips"],
+  ["note", "Note"],
+  ["empty-state", "Empty state"],
+  ["loading-state", "Loading state"],
+  ["skeleton", "Skeleton"],
+  ["task-finished", "Task card and finished state"],
+  ["guided-form", "Guided form"],
+  ["sheet", "Sheet"],
+  ["side-sheet", "Side sheet"],
+  ["popover", "Popover"],
+  ["toast", "Toast"],
+  ["finish", "Finish"],
+] as const
 
 test("the old address opens the design site, which asks for its password first", async ({ page }) => {
   await page.goto("/staff/kit")
@@ -25,113 +51,120 @@ test("the old address opens the design site, which asks for its password first",
   await expect(page.getByRole("heading", { name: "Colour", exact: true })).toHaveCount(0)
 })
 
-test("shows both parts on the stage of the new shell, and is not indexed", async ({ page }) => {
-  await openKit(page)
-  await expect(page).toHaveTitle("Every part · Al-Rahmah Complex")
+test("a part's page sits on the stage of the new shell, and is not indexed", async ({ page }) => {
+  await openPart(page, "colour")
+  await expect(page).toHaveTitle("Colour · Al-Rahmah Complex")
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/)
   await expect(page.locator('[data-shell="new"]').getByRole("navigation", { name: "Design system" })).toBeVisible()
-
-  const top = page.locator("main")
-  for (const title of ["Icons: indigo at rest, the detail orange in use", "Illustrations", "Colour", "Type", "Buttons", "Fields", "Selectors", "Stepper: chip bar", "Cards and chips", "Summary rows"])
-    await expect(top.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible()
   // The swatches read their values from app/tokens.css.
-  await expect(top.getByText("#0900bb")).toBeVisible()
-
-  const more = page.locator("main")
-  for (const title of ["Page header", "Filter pills and table", "Table", "List row", "Chips", "Note", "Empty state", "Loading state", "Skeleton", "Task card and finished state", "Guided form", "Sheet", "Side sheet", "Popover", "Toast", "Finish"])
-    await expect(more.getByRole("heading", { level: 2, name: title, exact: true })).toBeVisible()
+  await expect(page.locator("main").getByText("#0900bb")).toBeVisible()
 })
 
-test("the controls answer: selectors, filter pills, rows, chip buttons and the pending button", async ({ page }) => {
-  await openKit(page)
-  const top = page.locator("main")
-  const tile = top.getByRole("button", { name: /FORM 1/ })
+test("each card of the Design system page and each of the kit's other pieces is on its part's page", async ({ page }) => {
+  // 26 pages, one after the other.
+  test.slow()
+  for (const [id, title] of CARDS) {
+    const card = await openPart(page, id)
+    await expect(card.getByRole("heading", { level: 2, name: title, exact: true }), id).toBeVisible()
+  }
+})
+
+test("the controls answer: selectors, filter pills, chip buttons and the pending button", async ({ page }) => {
+  // Seven parts, each on its own page.
+  test.slow()
+  const selectors = await openPart(page, "selectors")
+  const tile = selectors.getByRole("button", { name: /FORM 1/ })
   await expect(tile).toHaveAttribute("aria-pressed", "true")
   await tile.click()
   await expect(tile).toHaveAttribute("aria-pressed", "false")
-  await top.getByRole("radio", { name: "STD 6" }).focus()
+  await selectors.getByRole("radio", { name: "STD 6" }).focus()
   await page.keyboard.press("ArrowRight")
-  await expect(top.getByRole("radio", { name: "STD 7" })).toBeChecked()
-  await expect(top.getByRole("textbox", { name: "Example field with an error" })).toHaveAccessibleDescription("Type the full name, at least two names.")
+  await expect(selectors.getByRole("radio", { name: "STD 7" })).toBeChecked()
 
-  const more = page.locator("main")
-  const detail = more.getByRole("region", { name: "Sections and key-value list" })
+  const fields = await openPart(page, "fields")
+  await expect(fields.getByRole("textbox", { name: "Example field with an error" })).toHaveAccessibleDescription("Type the full name, at least two names.")
+
+  // The sections show the first applicant. (A row that opens its record with Enter is in the side sheet's tests.)
+  const detail = await openPart(page, "sections-kv")
   await expect(detail).toContainText("DMSN-90001")
-  const row = more.getByRole("row", { name: "Baraka Mfano" })
-  await row.focus()
-  await page.keyboard.press("Enter")
-  await expect(detail).toContainText("DMSN-90002")
 
-  await more.getByRole("button", { name: "Applied", exact: true }).click()
-  await expect(more.getByRole("button", { name: "Applied", exact: true })).toHaveAttribute("aria-pressed", "true")
-  const filtered = more.getByRole("region", { name: "Filter pills and table" })
+  const filtered = await openPart(page, "filter-table")
+  await filtered.getByRole("button", { name: "Applied", exact: true }).click()
+  await expect(filtered.getByRole("button", { name: "Applied", exact: true })).toHaveAttribute("aria-pressed", "true")
   await expect(filtered.getByText("No applicant matches")).toBeVisible()
   await expect(filtered.getByRole("table", { name: "Applicants" })).toHaveCount(0)
   await filtered.getByRole("button", { name: "Clear" }).click()
   await expect(filtered.getByRole("table", { name: "Applicants" })).toBeVisible()
 
-  const deposit = more.getByRole("group", { name: "What kind of payment is it?" }).getByRole("button", { name: "Initial deposit" })
+  const chips = await openPart(page, "chip-buttons")
+  const deposit = chips.getByRole("group", { name: "What kind of payment is it?" }).getByRole("button", { name: "Initial deposit" })
   await deposit.click()
   await expect(deposit).toHaveAttribute("aria-pressed", "true")
 
-  await more.getByRole("button", { name: "Find the family" }).click()
-  const pending = more.getByRole("button", { name: "Finding the family…" })
+  const states = await openPart(page, "button-states")
+  await states.getByRole("button", { name: "Find the family" }).click()
+  const pending = states.getByRole("button", { name: "Finding the family…" })
   await expect(pending).toHaveAttribute("aria-busy", "true")
-  await expect(more.getByRole("button", { name: "Find the family" })).toBeVisible()
+  await expect(states.getByRole("button", { name: "Find the family" })).toBeVisible()
 
   // #348: a link drawn as a button, a disabled button and the bad note are shown too.
-  const states = more.getByRole("region", { name: "Button states" })
-  await expect(states.getByRole("link", { name: "Open Applicants" })).toHaveAttribute("href", "/design/all")
+  await expect(states.getByRole("link", { name: "Open Applicants" })).toHaveAttribute("href", "/design/parts/button-states")
   await expect(states.getByRole("button", { name: "Continue" })).toBeDisabled()
-  await expect(more.getByRole("region", { name: "Note" }).getByText("The payment form could not open. Check your connection and try again.")).toBeVisible()
+  const note = await openPart(page, "note")
+  await expect(note.getByText("The payment form could not open. Check your connection and try again.")).toBeVisible()
 })
 
 test("the link filter pills: each is a link to ?filter=, the current one is marked, and Back returns (#419)", async ({ page }) => {
-  await openKit(page)
+  await openPart(page, "filter-table")
   const pills = page.getByRole("navigation", { name: "Filter by status, as links" })
   const pill = (name: string) => pills.getByRole("link", { name, exact: true })
   await expect(pill("All")).toHaveAttribute("aria-current", "page")
 
   await pill("Visited").click()
-  await expect(page).toHaveURL(/\/design\/all\?filter=Visited$/)
+  await expect(page).toHaveURL(/\/design\/parts\/filter-table\?filter=Visited$/)
   await expect(pill("Visited")).toHaveAttribute("aria-current", "page")
   await expect(pill("All")).not.toHaveAttribute("aria-current")
 
   await page.goBack()
-  await expect(page).toHaveURL(/\/design\/all$/)
+  await expect(page).toHaveURL(/\/design\/parts\/filter-table$/)
   await expect(pill("All")).toHaveAttribute("aria-current", "page")
 })
 
 for (const width of [1280, 390]) {
-  test(`axe finds nothing but the accepted white-on-orange contrast at ${width}px`, { tag: "@nightly" }, async ({ page }) => {
+  test(`axe finds nothing but the accepted white-on-orange contrast on any part's page at ${width}px`, { tag: "@nightly" }, async ({ page }) => {
+    // Every part of the catalogue, one page after the other.
+    test.setTimeout(15 * 60_000)
     await page.setViewportSize({ width, height: 900 })
-    await openKit(page)
-    // The guided form's first question fades in; mid-fade its colours are blended.
-    await settled(page.locator(".kit-guided"))
-    expect(await axeProblems(page)).toEqual([])
+    for (const part of PARTS) {
+      await openPart(page, part.id)
+      // The guided form's first question fades in; mid-fade its colours are blended.
+      if (part.id === "guided-form") await settled(page.locator(".kit-guided"))
+      expect(await axeProblems(page), part.id).toEqual([])
+    }
 
-    // #380: quiet text on a hovered row's Lavender Chrome (the tinted boxes on Whisper, Chrome and Mist are in the scan above).
-    const more = page.locator("main")
-    await more.getByRole("row", { name: "Baraka Mfano" }).hover()
+    // #380: quiet text on a hovered row's Lavender Chrome (the tinted boxes on Whisper, Chrome and Mist are in the scans above).
+    const table = await openPart(page, "filter-table")
+    await table.getByRole("row", { name: "Baraka Mfano" }).hover()
     expect(await axeProblems(page, ".kit-tr-open:hover")).toEqual([])
-    await more.getByRole("region", { name: "List row" }).locator("button.kit-row").first().hover()
+    const rows = await openPart(page, "list-row")
+    await rows.locator("button.kit-row").first().hover()
     expect(await axeProblems(page, "button.kit-row:hover")).toEqual([])
-    await page.locator("main").getByText("Not a sibling", { exact: true }).hover()
+    const selectors = await openPart(page, "selectors")
+    await selectors.getByText("Not a sibling", { exact: true }).hover()
     expect(await axeProblems(page, ".gf-choice:hover")).toEqual([])
   })
 
   test(`axe finds nothing in the open sheets and popover at ${width}px`, { tag: "@nightly" }, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    await openKit(page)
-    const more = page.locator("main")
-
-    await more.getByRole("region", { name: "Sheet", exact: true }).getByRole("button", { name: "Review" }).first().click()
+    const sheets = await openPart(page, "sheet")
+    await sheets.getByRole("button", { name: "Review" }).first().click()
     await expect(page.getByRole("dialog", { name: "Sibling · 10%" })).toBeVisible()
     expect(await axeProblems(page, '[role="dialog"]')).toEqual([])
     await page.keyboard.press("Escape")
     await expect(page.getByRole("dialog")).toHaveCount(0)
 
-    await more.getByRole("row", { name: "Zuhura Ali Mussa Khamis" }).click()
+    const records = await openPart(page, "side-sheet")
+    await records.getByRole("row", { name: "Zuhura Ali Mussa Khamis" }).click()
     const sheet = page.getByRole("dialog", { name: "Zuhura Ali Mussa Khamis" })
     await sheet.getByRole("button", { name: "Edit fee" }).click()
     await sheet.locator("label", { hasText: "Full fee" }).click()
@@ -140,13 +173,15 @@ for (const width of [1280, 390]) {
     await page.keyboard.press("Escape")
     await expect(page.getByRole("dialog")).toHaveCount(0)
 
-    await more.getByRole("region", { name: "Popover" }).getByRole("button", { name: "New requests" }).click()
+    const popovers = await openPart(page, "popover")
+    await popovers.getByRole("button", { name: "New requests" }).click()
     await expect(page.getByRole("dialog", { name: "New requests" })).toBeVisible()
     expect(await axeProblems(page, '[role="dialog"]')).toEqual([])
     await page.keyboard.press("Escape")
     await expect(page.getByRole("dialog")).toHaveCount(0)
 
     // #414: a choice list with nothing chosen shows its placeholder as text, closed and open.
+    await openPart(page, "form-parts")
     const empty = page.getByRole("combobox", { name: "Payment type" })
     await expect(empty).toHaveText(/Choose a type/)
     expect(await axeProblems(page, '[data-kit-form="form-parts"] .kit-sel[data-empty]')).toEqual([])
@@ -169,8 +204,7 @@ async function tabStaysInside(page: Page, overlay: Locator, presses: number) {
 
 test("a centre sheet: focus on the title, Tab stays inside, Escape and Close return focus, a decision shows the toast", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
-  await openKit(page)
-  const card = page.locator("main").getByRole("region", { name: "Sheet", exact: true })
+  const card = await openPart(page, "sheet")
   const review = card.getByRole("button", { name: "Review" }).first()
 
   await review.click()
@@ -202,8 +236,8 @@ test("a centre sheet: focus on the title, Tab stays inside, Escape and Close ret
 // #375: the body takes focus only while it scrolls, so the keyboard can scroll a long one and skips one that fits.
 test("a sheet's body is in the tab order only while it scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await openKit(page)
-  await page.locator("main").getByRole("region", { name: "Sheet", exact: true }).getByRole("button", { name: "Review" }).first().click()
+  const sheets = await openPart(page, "sheet")
+  await sheets.getByRole("button", { name: "Review" }).first().click()
   const review = page.getByRole("dialog", { name: "Sibling · 10%" })
   await expect(review.getByRole("heading", { name: "Sibling · 10%" })).toBeFocused()
   await page.keyboard.press("Tab")
@@ -215,7 +249,8 @@ test("a sheet's body is in the tab order only while it scrolls", async ({ page }
 
   // On a phone the record's body is longer than the sheet: Tab reaches it, so the keyboard can scroll it.
   await page.setViewportSize({ width: 360, height: 640 })
-  await page.locator("main").getByRole("row", { name: "Rehema Said Abdallah" }).click()
+  const records = await openPart(page, "side-sheet")
+  await records.getByRole("row", { name: "Rehema Said Abdallah" }).click()
   const record = page.getByRole("dialog", { name: "Rehema Said Abdallah" })
   await expect(record.getByRole("heading", { name: "Rehema Said Abdallah" })).toBeFocused()
   await page.keyboard.press("Tab")
@@ -226,8 +261,8 @@ test("a sheet's body is in the tab order only while it scrolls", async ({ page }
 
 test("a side sheet's inline editors: the fee with its reason, and the father's name", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 640 })
-  await openKit(page)
-  const row = page.locator("main").getByRole("row", { name: "Zuhura Ali Mussa Khamis" })
+  const records = await openPart(page, "side-sheet")
+  const row = records.getByRole("row", { name: "Zuhura Ali Mussa Khamis" })
   await row.click()
   const sheet = page.getByRole("dialog", { name: "Zuhura Ali Mussa Khamis" })
   await expect(sheet.getByRole("heading", { name: "Zuhura Ali Mussa Khamis" })).toBeFocused()
@@ -276,8 +311,8 @@ test("a side sheet's inline editors: the fee with its reason, and the father's n
 
 test("on a phone, the record sheet adds a Previous school inline and Record payment records the payment", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 })
-  await openKit(page)
-  const row = page.locator("main").getByRole("row", { name: "Rehema Said Abdallah" })
+  const records = await openPart(page, "side-sheet")
+  const row = records.getByRole("row", { name: "Rehema Said Abdallah" })
   await row.click()
   const record = page.getByRole("dialog", { name: "Rehema Said Abdallah" })
   // The keyboard works the same on a bottom sheet: title first, Tab stays inside, Escape returns focus.
@@ -319,8 +354,7 @@ test("on a phone, the record sheet adds a Previous school inline and Record paym
 
 test("the popovers: the bell's new requests and the account menu", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await openKit(page)
-  const card = page.locator("main").getByRole("region", { name: "Popover" })
+  const card = await openPart(page, "popover")
   const bell = card.getByRole("button", { name: "New requests" })
   await expect(card.locator(".kp-pip")).toHaveText("2")
 
@@ -370,8 +404,7 @@ test("the guided form folds each answer, finishes its groups and ends on the fin
   // 32 s on CI against the 30 s default (#459). Three times the default.
   test.slow()
   await page.setViewportSize({ width: 1280, height: 900 })
-  await openKit(page)
-  const card = page.locator("main").getByRole("region", { name: "Guided form" })
+  const card = await openPart(page, "guided-form")
   const open = card.locator(".gf-step.gf-open")
   const bar = card.locator(".gf-bar-row")
   const question = (name: string) => open.getByRole("heading", { level: 2, name })
@@ -480,8 +513,7 @@ test("the guided form folds each answer, finishes its groups and ends on the fin
 test("under reduced motion the staff guided form can be answered to the end", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width: 390, height: 844 })
-  await openKit(page)
-  const card = page.locator("main").getByRole("region", { name: "Guided form" })
+  const card = await openPart(page, "guided-form")
   const open = card.locator(".gf-step.gf-open")
   await answerNames(open, ["Neema", "Juma", "Salim"])
   await expect(open.getByRole("heading", { name: "Which class is Neema joining?" })).toBeVisible()
@@ -498,8 +530,7 @@ test("under reduced motion the staff guided form can be answered to the end", as
 
 test("removing a student keeps the names being typed for another", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await openKit(page)
-  const card = page.locator("main").getByRole("region", { name: "Guided form" })
+  const card = await openPart(page, "guided-form")
   const open = card.locator(".gf-step.gf-open")
   await answerNames(open, ["Neema", "Juma", "Salim"])
   await pick(open, "STD 5")

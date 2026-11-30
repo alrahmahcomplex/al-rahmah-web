@@ -115,9 +115,12 @@ export function ConnectCards() {
                 </CodeBlock>
               ),
             },
-            { value: "other", label: "Other", panel: <CodeBlock copyValue={real?.other ?? null} copyLabel="Copy settings" {...COPY_BLOCK}>{shown.other}</CodeBlock> },
           ]}
         />
+        {/* Not a fourth tab: four names do not fit the track on a phone, and a cut name is no name. */}
+        <CodeBlock label="Any other agent" copyValue={real?.other ?? null} copyLabel="Copy settings for another agent" {...COPY_BLOCK}>
+          {shown.other}
+        </CodeBlock>
       </Card>
 
       <Card id="tools" title="What an AI can ask for" caption="Read only. Nothing an AI does here changes the app or touches family records." data-bento="full">

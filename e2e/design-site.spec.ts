@@ -163,17 +163,21 @@ test.describe("Connect an AI", () => {
     expect((await page.request.get(link, { headers: { "x-real-ip": `10.${randomUUID()}` } })).status()).toBe(200)
 
     await page.getByRole("tab", { name: "Codex" }).click()
-    await page.getByRole("button", { name: "Copy settings" }).click()
+    await page.getByRole("button", { name: "Copy settings", exact: true }).click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(`Authorization = "Bearer ${DESIGN_PASSWORD}"`)
 
     // Antigravity's settings file names the address serverUrl.
     await page.getByRole("tab", { name: "Antigravity" }).click()
     await expect(page.getByRole("tabpanel", { name: "Antigravity" })).toContainText("~/.gemini/config/mcp_config.json")
-    await page.getByRole("button", { name: "Copy settings" }).click()
+    await page.getByRole("button", { name: "Copy settings", exact: true }).click()
     // The copy is written a moment after the press: wait for Antigravity's settings, not Codex's from above.
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("serverUrl")
     const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText())) as { mcpServers: Record<string, { serverUrl: string; headers: Record<string, string> }> }
     expect(copied.mcpServers["alrahmah-design"]).toEqual({ serverUrl: "http://localhost:3100/design-api/mcp", headers: { Authorization: `Bearer ${DESIGN_PASSWORD}` } })
+
+    // Any other agent's settings sit under the tabs, with a copy button of their own.
+    await page.getByRole("button", { name: "Copy settings for another agent" }).click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('"url": "http://localhost:3100/design-api/mcp"')
   })
 
   test("a part pressed in the sidebar here opens that part's page", async ({ page }) => {

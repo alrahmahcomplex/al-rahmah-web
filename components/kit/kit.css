@@ -46,6 +46,8 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-wide.kit-ghost:hover { background: var(--gf-whisper); }
 /* Slim: plain actions stacked in a card (Share, Copy). Every variant keeps its full pill. */
 .kit-slim { width: 100%; height: auto; min-height: 52px; font-size: 16px; padding: 0 24px; }
+.kit-slim.kit-ghost { background: transparent; }
+.kit-slim.kit-ghost:hover { background: var(--gf-whisper); }
 /* Delete and warning (v38): outlined, never filled. Red removes or closes; dark orange is a step back that can be undone. */
 .kit-bad { background: var(--gf-paper); color: var(--gf-red); box-shadow: inset 0 0 0 var(--gf-stroke) var(--gf-red); }
 .kit-bad:hover { background: var(--gf-red-tint); }

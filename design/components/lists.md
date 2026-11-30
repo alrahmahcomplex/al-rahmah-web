@@ -5,8 +5,8 @@
 - **Section:** inside a card or sheet. 14px padding, a 1px Lavender Mist line between sections, a Section title on top.
 - **Filter pills:** 36px outlined pills with a 13px indigo label, in a row above a list, `aria-pressed`. Pressed: indigo with white Exo 700 italic.
 - **Search match:** the letters a search matched, in Orange Tint with Sunrise Deep text, 4px corners. Only what matched, never the whole name.
-- **Date choice:** the Select's 44px pill with the calendar icon. It opens the month calendar, with Any date (text link) and Today (small ghost) at its foot. A picked day turns the pill Lavender Whisper with the indigo line. One day at a time.
-- **List foot:** under a long list. On the left: "Showing 1–50 of 142 interviews" in Slate Soft with the numbers in Ink. On the right: the page numbers (under the words on a phone, still on the right). With a search or filter on, it counts the matches. The rows on show ("1–50") sit in the Rows chip.
+- **Date choice:** the Select's 44px pill with the calendar icon. It opens the month calendar, with Any date (text link) and Today (small ghost) at its foot. A picked day turns the pill Lavender Whisper with the indigo line. One day at a time. On a phone it is a 40px round white button with the calendar alone, like Filter, with a 44px tap area. A picked day shows only the orange dot. The button's name still says the day.
+- **List foot:** under a long list. On the left: "Showing 1–50 of 142 interviews" in Slate Soft with the numbers in Ink. On the right: the page numbers. On a phone the words, then the page numbers under them, both centred. With a search or filter on, it counts the matches. The rows on show ("1–50") sit in the Rows chip.
 - **Page title count and trail:** a total may follow the page title in a pill of the title's height (32px, Paper, the strong Indigo Line, Exo 800 italic 17px). A record opened from a list may lead its title with that list's name as a link in the title's size, then a chevron: "Interviews › Amina Juma Mrisho".
 
 **List toolbar**
@@ -16,7 +16,8 @@
 - A round 32px Clear shows once something is typed. Escape clears too.
 - A Select may name itself inside its pill (`prefix`, Slate Quiet 13px, hidden on a phone) and add a quiet note to each choice in its open list (`hint`).
 - The list changes on every letter typed. There is no Search button.
-- On a phone the search takes the first line.
+- On a phone the search takes the first line. The rest share one row under it, as wide as the search: the year's pill with its value alone, the chip picker taking the room left (so it keeps one size), the round date button and Filter.
+- Chip picker on a phone: its name and value close together. Once something is picked, the value alone. At 360px and under, always the value alone.
 
 **Rows chip** (`RowsChip`, prototype XmeNSdGyrZk4HWkgc7nJnW v13)
 - It holds the rows on show ("1–50") in the list foot.
@@ -36,7 +37,8 @@
 - First press: lowest first (˄ full). Second: highest first (˅ full). Third: back to the page's own order.
 - The column carries `aria-sort`.
 - A name with a dotted underline opens that column's filter in a popover. An orange 6px dot follows the name while the filter is on.
-- A column staff find by searching (a name, a number) neither sorts nor filters.
+- A name column sorts too: A to Z, then Z to A, then back to the page's own order. It has no filter; staff find a name by searching.
+- A number staff find by searching (an Admission Number) neither sorts nor filters.
 
 **Filter button with groups**
 - The 40px round Filter button, with the orange dot while any filter is on.

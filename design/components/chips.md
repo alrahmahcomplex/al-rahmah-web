@@ -1,0 +1,21 @@
+### Chips
+- One component shows a lead's status wherever staff see it.
+- A chip is a 24px pill, 10px side padding, Geist 600 12px.
+- Each status has one tint with dark text, all at least 4.5:1.
+
+| Chip | Background | Text |
+|---|---|---|
+| Applied | `#f1f5f9` | `#314158` |
+| Visited | Lavender Whisper | Indigo Deep |
+| Interviewed | `#fff4ec` | `#9f2d00` |
+| Enrolled, and "ok" tags | `#f0fdf4` | `#016630` |
+| Declined, and "bad" tags | `#fef2f2` | `#c10007` |
+| Waiting, Not known yet | Orange Tint | Sunrise Deep |
+| Inactive (closure) | Paper, thin Indigo Line | `#45556c` |
+| Archived (closure) | `#e2e8f0` | `#314158` |
+| Line (a time, a search term) | Paper, thin Indigo Line | Rahmah Indigo |
+| Boys, who a stream takes | `#e3f0ff` | `#0b4c8c` |
+| Girls, who a stream takes | `#fde8f1` | `#9c1c5a` |
+
+- The lifecycle colours mean only lifecycle.
+- Other tags on a lead (Returning family, Initially declined, Seat priority) use the Line chip, and so does a Mixed stream.

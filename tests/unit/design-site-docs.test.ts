@@ -1,9 +1,11 @@
 // @vitest-environment node
+import { readdirSync, readFileSync } from "node:fs"
+
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-const { allPaths, factsOf, openDoc, PAGE_CHARS, pagesOf, ruleSections } = await import("@/lib/design-site/docs")
+const { allPaths, factsOf, openDoc, PAGE_CHARS, pagesOf, ruleFiles, ruleSections, slug } = await import("@/lib/design-site/docs")
 const { PARTS } = await import("@/lib/design-site/catalog")
 const { HOME_RULES } = await import("@/lib/design-site/home")
 
@@ -128,12 +130,44 @@ describe("the design docs", () => {
   })
 
   // A rule's page draws paragraphs, flat lists, tables, bold, code and links (app/design/_docs/prose.tsx).
-  it("writes DESIGN.md only in what a rule's page can draw: no nested list, no deeper heading", async () => {
+  it("writes the rule files only in what a rule's page can draw: no nested list, no deeper heading", async () => {
     for (const section of await ruleSections()) {
       for (const line of section.body.split("\n")) {
         expect(line, `${section.path}: a nested list or an indented line`).not.toMatch(/^\s+\S/)
         expect(line, `${section.path}: a heading below ###`).not.toMatch(/^#{4,} /)
       }
     }
+  })
+
+  // DESIGN.md is a short index; each rule is a file of its own under design/ (30 Nov 2026).
+  it("keeps DESIGN.md a short index that lists every rule file once, each named by its heading", async () => {
+    const index = readFileSync("DESIGN.md", "utf8")
+    // An agent that opens the index pays for it every time: it stays small.
+    expect(index.length).toBeLessThan(8000)
+
+    const listed = await ruleFiles()
+    expect(new Set(listed).size).toBe(listed.length)
+    const onDisk = (readdirSync("design", { recursive: true }) as string[]).map((file) => `design/${file.replaceAll("\\", "/")}`).filter((file) => file.endsWith(".md"))
+    expect([...listed].sort()).toEqual(onDisk.sort())
+
+    for (const file of listed) {
+      const [first, ...rest] = readFileSync(file, "utf8").split("\n")
+      const steps = file.replace(/^design\//, "").replace(/\.md$/, "").split("/")
+      // A section's file starts "## Heading"; a sub-section's, in its section's folder, "### Heading".
+      const heading = new RegExp(`^${"#".repeat(steps.length + 1)} (.+)$`).exec(first)
+      expect(heading, `${file}: the first line is its heading`).not.toBeNull()
+      expect(slug(heading![1]), file).toBe(steps[steps.length - 1])
+      // One heading in a file: its own.
+      expect(rest.filter((line) => /^#{1,3} /.test(line)), file).toEqual([])
+      // A sub-section's folder is its section's file name.
+      if (steps.length === 2) expect(listed, file).toContain(`design/${steps[0]}.md`)
+    }
+    // The page a file gives is the file's own path: design/components/buttons.md is rules/components/buttons.
+    expect((await ruleSections()).map((section) => section.path)).toEqual(listed.map((file) => file.replace(/^design\//, "rules/").replace(/\.md$/, "")))
+  })
+
+  it("gives the rules for every screen in DESIGN.md word for word as the start page does", () => {
+    const index = readFileSync("DESIGN.md", "utf8")
+    for (const rule of HOME_RULES) expect(index, rule.text).toContain(rule.text)
   })
 })

@@ -165,6 +165,13 @@ test.describe("Connect an AI", () => {
     await page.getByRole("tab", { name: "Codex" }).click()
     await page.getByRole("button", { name: "Copy settings" }).click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(`Authorization = "Bearer ${DESIGN_PASSWORD}"`)
+
+    // Antigravity's settings file names the address serverUrl.
+    await page.getByRole("tab", { name: "Antigravity" }).click()
+    await expect(page.getByRole("tabpanel", { name: "Antigravity" })).toContainText("~/.gemini/config/mcp_config.json")
+    await page.getByRole("button", { name: "Copy settings" }).click()
+    const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText())) as { mcpServers: Record<string, { serverUrl: string; headers: Record<string, string> }> }
+    expect(copied.mcpServers["alrahmah-design"]).toEqual({ serverUrl: "http://localhost:3100/design-api/mcp", headers: { Authorization: `Bearer ${DESIGN_PASSWORD}` } })
   })
 
   test("a part pressed in the sidebar here opens that part's page", async ({ page }) => {

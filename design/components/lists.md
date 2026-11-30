@@ -1,0 +1,48 @@
+### Lists
+- **List row:** 12px gap, 11px vertical padding, a 1px Lavender Mist line between rows (none above the first). An optional 36px Lavender Whisper disc with an 18px icon. The title in Row title style over a Caption. At the end: a chip, a small button or a 16px indigo chevron. A row that opens something is a link or button with Lavender Chrome on hover.
+- **Table:** 14px Geist. Headings: 12px 600 Slate Quiet, padded 6px × 12px × 10px. Cells: padded 12px, with a 1px Lavender Mist top line. A row that opens a sheet is focusable, opens with Enter, and gets Lavender Chrome on hover. Money is right-aligned and never wraps. A total row is bold over a thin Indigo Line. Wide tables scroll sideways inside their card.
+- **Key-value list:** a grid of `minmax(110px, 0.8fr) minmax(0, 1.4fr)`, 8px × 14px gaps, 14px. The key in Slate Quiet, the value 600. A reason line under a value is 12.5px Slate Quiet.
+- **Section:** inside a card or sheet. 14px padding, a 1px Lavender Mist line between sections, a Section title on top.
+- **Filter pills:** 36px outlined pills with a 13px indigo label, in a row above a list, `aria-pressed`. Pressed: indigo with white Exo 700 italic.
+- **Search match:** the letters a search matched, in Orange Tint with Sunrise Deep text, 4px corners. Only what matched, never the whole name.
+- **Date choice:** the Select's 44px pill with the calendar icon. It opens the month calendar, with Any date (text link) and Today (small ghost) at its foot. A picked day turns the pill Lavender Whisper with the indigo line. One day at a time.
+- **List foot:** under a long list. On the left: "Showing 1–50 of 142 interviews" in Slate Soft with the numbers in Ink. On the right: the page numbers (under the words on a phone, still on the right). With a search or filter on, it counts the matches. The rows on show ("1–50") sit in the Rows chip.
+- **Page title count and trail:** a total may follow the page title in a pill of the title's height (32px, Paper, the strong Indigo Line, Exo 800 italic 17px). A record opened from a list may lead its title with that list's name as a link in the title's size, then a chevron: "Interviews › Amina Juma Mrisho".
+
+**List toolbar**
+- One row above a long list, edge to edge with the table.
+- Order: the search field, then any Select, the date choice and the 40px Filter button.
+- The search field is the compact field with the search icon. It takes the room the others leave.
+- A round 32px Clear shows once something is typed. Escape clears too.
+- A Select may name itself inside its pill (`prefix`, Slate Quiet 13px, hidden on a phone) and add a quiet note to each choice in its open list (`hint`).
+- The list changes on every letter typed. There is no Search button.
+- On a phone the search takes the first line.
+
+**Rows chip** (`RowsChip`, prototype XmeNSdGyrZk4HWkgc7nJnW v13)
+- It holds the rows on show ("1–50") in the list foot.
+- It is the Select's 30px line chip. It opens "Rows per page" with 25, 50 and 100.
+- A new size keeps the first row on screen in view.
+- The address carries the size (`rows`). The computer remembers it for the next visit (the `staff-list-rows` cookie).
+
+**Year chip** (`Select size="chip"`, agents' Home, 28 Nov 2026)
+- A choice at a card's top right.
+- Drawn as the 30px line chip (Paper, the thin indigo line, Indigo Geist 600 13px) with the turning chevron.
+- Hover turns it Lavender Whisper. Open, it takes the indigo ring.
+- Its list is the Select's own. It opens under the chip, aligned to its right edge, each year with a quiet count.
+- A 44px tap area surrounds the chip.
+
+**Sortable column heading**
+- After a sortable name: two 10px chevrons, ˄ over ˅, at 30% while the column is not the sort.
+- First press: lowest first (˄ full). Second: highest first (˅ full). Third: back to the page's own order.
+- The column carries `aria-sort`.
+- A name with a dotted underline opens that column's filter in a popover. An orange 6px dot follows the name while the filter is on.
+- A column staff find by searching (a name, a number) neither sorts nor filters.
+
+**Filter button with groups**
+- The 40px round Filter button, with the orange dot while any filter is on.
+- It opens a popover with each group under a 12.5px Slate Quiet name.
+- One choice: rows with counts. The chosen row is Lavender Whisper with a check.
+- Several choices: wrapping 32px chips, or tick-box rows.
+- Foot: Clear filters and Done.
+- A choice applies at once.
+- A line under the toolbar says what is on ("Filtered by …"), with Clear filters.

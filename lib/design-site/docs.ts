@@ -21,7 +21,7 @@ import { blocksFor, classesInCss, classesNamed, cssFor, reExports, topLevelBlock
 //   parts/<id>              one part: what it is, its import, where to go next
 //   parts/<id>/example      the part's example on the design site
 //   parts/<id>/code         the part's own code and CSS, cut out of shared files
-//   rules                   DESIGN.md's sections
+//   rules                   the rule files that DESIGN.md lists (design/)
 //   rules/<section>[/<sub>] one section
 //   tokens, tokens/values   the token names; their values
 //   icons, icons/<name>     the icon names; one icon's SVG
@@ -68,7 +68,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 /** What a text costs an AI to read, to the nearest 50 tokens: "about 350 tokens". */
 export const cost = (text: string) => `about ${Math.max(50, Math.round(text.length / 200) * 50)} tokens`
 
-// ---------- rules: DESIGN.md by section ----------
+// ---------- rules: the files DESIGN.md lists, by section ----------
 
 export type RuleSection = {
   /** "rules/components/buttons". */
@@ -88,9 +88,27 @@ export const slug = (heading: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
 
-/** DESIGN.md as a tree: its ## sections, each with its ### sections. */
+/** The rule files DESIGN.md lists, in its order: "design/components/buttons.md". */
+export const ruleFiles = once(async (): Promise<string[]> => {
+  const index = (await repoFile("DESIGN.md")) ?? ""
+  const start = index.indexOf("\n## Rule files")
+  return [...index.slice(start < 0 ? 0 : start).matchAll(/\]\((design\/[\w./-]+\.md)\)/g)].map((match) => match[1])
+})
+
+/**
+ * The design rules as one text. DESIGN.md is a short index; each section is a
+ * file of its own under design/, which starts with its heading (## for a
+ * section, ### for a sub-section). Joined in the index's order they read as
+ * one document.
+ */
+async function rulesText(): Promise<string> {
+  const texts = await Promise.all((await ruleFiles()).map((file) => repoFile(file)))
+  return texts.map((text) => (text ?? "").trim()).join("\n\n")
+}
+
+/** The rules as a tree: the ## sections, each with its ### sections. */
 export const ruleTree = once(async (): Promise<RuleSection[]> => {
-  const lines = ((await repoFile("DESIGN.md")) ?? "").split("\n")
+  const lines = (await rulesText()).split("\n")
   const tree: RuleSection[] = []
   let current: RuleSection | null = null
   let fenced = false

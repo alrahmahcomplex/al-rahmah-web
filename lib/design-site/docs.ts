@@ -91,8 +91,10 @@ export const slug = (heading: string) =>
 /** The rule files DESIGN.md lists, in its order: "design/components/buttons.md". */
 export const ruleFiles = once(async (): Promise<string[]> => {
   const index = (await repoFile("DESIGN.md")) ?? ""
-  const start = index.indexOf("\n## Rule files")
-  return [...index.slice(start < 0 ? 0 : start).matchAll(/\]\((design\/[\w./-]+\.md)\)/g)].map((match) => match[1])
+  // Only the list under "## Rule files": the index's other sections link rule files too.
+  const list = /\n## Rule files\n([\s\S]*?)(?=\n## |$)/.exec(index)?.[1]
+  if (!list) throw new Error('DESIGN.md has no "## Rule files" list')
+  return [...list.matchAll(/\]\((design\/[\w./-]+\.md)\)/g)].map((match) => match[1])
 })
 
 /**
@@ -102,8 +104,15 @@ export const ruleFiles = once(async (): Promise<string[]> => {
  * one document.
  */
 async function rulesText(): Promise<string> {
-  const texts = await Promise.all((await ruleFiles()).map((file) => repoFile(file)))
-  return texts.map((text) => (text ?? "").trim()).join("\n\n")
+  const files = await ruleFiles()
+  const texts = await Promise.all(files.map((file) => repoFile(file)))
+  return texts
+    .map((text, i) => {
+      // Without its file a section's sub-sections would hang on the section before it, under wrong paths: fail instead.
+      if (!text?.trim()) throw new Error(`The rule file ${files[i]} is missing or empty`)
+      return text.trim()
+    })
+    .join("\n\n")
 }
 
 /** The rules as a tree: the ## sections, each with its ### sections. */
@@ -144,7 +153,7 @@ export async function ruleSections(): Promise<RuleSection[]> {
   return (await ruleTree()).flatMap((section) => [section, ...section.children])
 }
 
-/** The named rules DESIGN.md writes in bold ("**The Kit First Rule.** …"), each with the section that holds it. */
+/** The named rules the rule files write in bold ("**The Kit First Rule.** …"), each with the section that holds it. */
 export const namedRules = once(async (): Promise<{ name: string; text: string; path: string }[]> => {
   const rules: { name: string; text: string; path: string }[] = []
   for (const section of await ruleSections()) {

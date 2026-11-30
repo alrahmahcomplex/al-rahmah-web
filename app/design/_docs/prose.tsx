@@ -2,9 +2,9 @@ import { Fragment, type ReactNode } from "react"
 
 import { Table } from "@/components/kit"
 
-// A rule's text from DESIGN.md on its own page (the design docs, 29 Nov
-// 2026). DESIGN.md writes paragraphs, bullet and numbered lists, one table,
-// bold, code and links; this draws those and nothing else. Reading text only: every control
+// A rule's text, from its file under design/, on its own page (the design
+// docs, 29 Nov 2026). The rule files write paragraphs, flat bullet and
+// numbered lists, tables, bold, code and links; this draws those and nothing else. Reading text only: every control
 // on the page is a kit part.
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|<https?:\/\/[^>\s]+>|\[[^\]]+\]\([^)\s]+\))/

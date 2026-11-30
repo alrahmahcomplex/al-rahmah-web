@@ -170,6 +170,8 @@ test.describe("Connect an AI", () => {
     await page.getByRole("tab", { name: "Antigravity" }).click()
     await expect(page.getByRole("tabpanel", { name: "Antigravity" })).toContainText("~/.gemini/config/mcp_config.json")
     await page.getByRole("button", { name: "Copy settings" }).click()
+    // The copy is written a moment after the press: wait for Antigravity's settings, not Codex's from above.
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("serverUrl")
     const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText())) as { mcpServers: Record<string, { serverUrl: string; headers: Record<string, string> }> }
     expect(copied.mcpServers["alrahmah-design"]).toEqual({ serverUrl: "http://localhost:3100/design-api/mcp", headers: { Authorization: `Bearer ${DESIGN_PASSWORD}` } })
   })

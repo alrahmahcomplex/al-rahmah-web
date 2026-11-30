@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-const { allPaths, factsOf, openDoc, PAGE_CHARS, pagesOf, ruleFiles, ruleSections, slug } = await import("@/lib/design-site/docs")
+const { allPaths, factsOf, namedRules, openDoc, PAGE_CHARS, pagesOf, ruleFiles, ruleSections, slug } = await import("@/lib/design-site/docs")
 const { PARTS } = await import("@/lib/design-site/catalog")
 const { HOME_RULES } = await import("@/lib/design-site/home")
 
@@ -147,7 +147,10 @@ describe("the design docs", () => {
 
     const listed = await ruleFiles()
     expect(new Set(listed).size).toBe(listed.length)
-    const onDisk = (readdirSync("design", { recursive: true }) as string[]).map((file) => `design/${file.replaceAll("\\", "/")}`).filter((file) => file.endsWith(".md"))
+    // Every file under design/ is a rule file: nothing else lives there.
+    const onDisk = readdirSync("design", { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => `${entry.parentPath.replaceAll("\\", "/")}/${entry.name}`)
     expect([...listed].sort()).toEqual(onDisk.sort())
 
     for (const file of listed) {
@@ -157,6 +160,8 @@ describe("the design docs", () => {
       const heading = new RegExp(`^${"#".repeat(steps.length + 1)} (.+)$`).exec(first)
       expect(heading, `${file}: the first line is its heading`).not.toBeNull()
       expect(slug(heading![1]), file).toBe(steps[steps.length - 1])
+      // The index names the file by its heading.
+      expect(index, file).toContain(`- [${heading![1]}](${file})`)
       // One heading in a file: its own.
       expect(rest.filter((line) => /^#{1,3} /.test(line)), file).toEqual([])
       // A sub-section's folder is its section's file name.
@@ -166,8 +171,26 @@ describe("the design docs", () => {
     expect((await ruleSections()).map((section) => section.path)).toEqual(listed.map((file) => file.replace(/^design\//, "rules/").replace(/\.md$/, "")))
   })
 
-  it("gives the rules for every screen in DESIGN.md word for word as the start page does", () => {
-    const index = readFileSync("DESIGN.md", "utf8")
-    for (const rule of HOME_RULES) expect(index, rule.text).toContain(rule.text)
+  /** The lines under one "## Heading" of the index. */
+  const indexSection = (name: string) => (new RegExp(`\\n## ${name}\\n([\\s\\S]*?)(?=\\n## |$)`).exec(readFileSync("DESIGN.md", "utf8"))?.[1] ?? "").split("\n").filter((line) => line.trim())
+  const fileOf = (path: string) => path.replace(/^rules\//, "design/") + ".md"
+
+  it("gives the same rules for every screen in DESIGN.md as the start page does: the same nine, in order, each with its file", () => {
+    const lines = indexSection("Rules for every screen")
+    // Each line: "1. The rule. (where its full text is)".
+    expect(lines.map((line) => line.replace(/^\d+\. /, "").replace(/ \(.*\)$/, ""))).toEqual(HOME_RULES.map((rule) => rule.text))
+    HOME_RULES.forEach((rule, i) => {
+      if (rule.path?.startsWith("rules/")) expect(lines[i], rule.text).toContain(`](${fileOf(rule.path)})`)
+    })
+  })
+
+  it("names each named rule's file in DESIGN.md, and links only files that exist", async () => {
+    const rules = await namedRules()
+    expect(indexSection("Named rules")).toEqual(rules.map((rule) => `- ${rule.name}: [${fileOf(rule.path)}](${fileOf(rule.path)})`))
+
+    const listed = await ruleFiles()
+    const linked = [...readFileSync("DESIGN.md", "utf8").matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1])
+    expect(linked.length).toBeGreaterThan(listed.length)
+    for (const link of linked) expect(listed, link).toContain(link)
   })
 })

@@ -145,8 +145,8 @@ const RESULT_ORDER: readonly InterviewResult[] = ["Passed", "Conditional", "Fail
 const SORT_VALUE: Record<SortKey, (row: BoardRow) => string | number | null> = {
   sn: (row) => row.serialNumber,
   registered: (row) => row.registeredOn,
-  // Alphabetical, A to Z; names are kept in capitals, so case never splits the order.
-  name: (row) => row.studentName.trim().toUpperCase(),
+  // Alphabetical, A to Z, read as search reads it: case and accents never split the order (Élia sorts with E).
+  name: (row) => plain(row.studentName).trim(),
   class: (row) => LEAD_CLASSES.indexOf(row.className),
   result: (row) => (row.result === null ? null : RESULT_ORDER.indexOf(row.result)),
   score: (row) => row.score,

@@ -1,6 +1,10 @@
 ---
-bump: patch
+bump: minor
 ---
+
+### NEW
+
+- On Interviews, the Student column sorts too: press it for A to Z, again for Z to A, and once more for the usual order, newest first.
 
 ### IMPROVED
 

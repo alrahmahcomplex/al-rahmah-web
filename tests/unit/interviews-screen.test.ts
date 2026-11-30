@@ -163,6 +163,9 @@ describe("the order", () => {
     expect(sns(sortRows([zuhura, amina, baraka, amina2], { key: "name", dir: "desc" }))).toEqual([1, 3, 4, 2])
     expect(sns(sortRows([zuhura, amina, baraka, amina2], null))).toEqual([4, 3, 2, 1])
     expect(parseBoard(new URLSearchParams("sort=name&dir=desc")).sort).toEqual({ key: "name", dir: "desc" })
+    // An accent never sends a name past Z.
+    const elia = row({ serialNumber: 5, studentName: "ÉLIA MUSA" })
+    expect(sns(sortRows([zuhura, elia, baraka], { key: "name", dir: "asc" }))).toEqual([3, 5, 1])
   })
 
   it("moves each column through lowest first, highest first and back to the page's own order", () => {

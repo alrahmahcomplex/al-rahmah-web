@@ -17,7 +17,7 @@
 - A Select may name itself inside its pill (`prefix`, Slate Quiet 13px, hidden on a phone) and add a quiet note to each choice in its open list (`hint`).
 - The list changes on every letter typed. There is no Search button.
 - On a phone the search takes the first line. The rest share one row under it, as wide as the search: the year's pill with its value alone, the chip picker taking the room left (so it keeps one size), the round date button and Filter.
-- Chip picker on a phone: its name and value close together. Once something is picked, the value alone. At 360px and under, always the value alone.
+- Chip picker on a phone: its name and value close together. Once something is picked, the value alone. At 380px and under it takes less inner room so the longest class name fits; at 360px and under, always the value alone.
 
 **Rows chip** (`RowsChip`, prototype XmeNSdGyrZk4HWkgc7nJnW v13)
 - It holds the rows on show ("1–50") in the list foot.

@@ -139,6 +139,15 @@
   .kp-toolbar { gap: 8px; }
   .kp-toolbar .kit-sel.kit-chippick { flex: 1 1 0; min-width: 0; max-width: none; }
 }
+/* The example sits inside a card, so it tightens a little sooner than Interviews does. */
+@media (max-width: 420px) {
+  .kp-toolbar { gap: 6px; }
+  .kp-toolbar .kp-year { gap: 4px; padding: 0 8px 0 14px; }
+  .kp-toolbar .kit-sel.kit-chippick { gap: 2px; padding: 0 6px 0 10px; }
+  .kp-toolbar .kit-chippick .kit-sel-pre { display: none; }
+  /* Never squeezed past its value: on the narrowest phones the example wraps instead. */
+  .kp-toolbar .kit-sel.kit-chippick { min-width: 72px; }
+}
 
 /* The search results card: the popover and its states side by side, as the top bar shows them. */
 .kp-sr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; align-items: start; }

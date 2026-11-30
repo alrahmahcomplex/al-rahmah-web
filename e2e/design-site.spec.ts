@@ -178,6 +178,9 @@ test.describe("Connect an AI", () => {
     // Any other agent's settings sit under the tabs, with a copy button of their own.
     await page.getByRole("button", { name: "Copy settings for another agent" }).click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('"url": "http://localhost:3100/design-api/mcp"')
+    // The copy holds the real password, where the page shows dots.
+    const other = JSON.parse(await page.evaluate(() => navigator.clipboard.readText())) as Record<string, { url: string; headers: Record<string, string> }>
+    expect(other["alrahmah-design"]).toEqual({ url: "http://localhost:3100/design-api/mcp", headers: { Authorization: `Bearer ${DESIGN_PASSWORD}` } })
   })
 
   test("a part pressed in the sidebar here opens that part's page", async ({ page }) => {

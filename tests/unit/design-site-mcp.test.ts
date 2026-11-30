@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
@@ -108,6 +108,9 @@ describe("the MCP server", () => {
 })
 
 describe("a page that cannot be read", () => {
+  // Whatever the test does, the next one gets the real tool and the real console back.
+  afterEach(() => vi.restoreAllMocks())
+
   // A rule file missing from a deployment makes the docs throw: the call says so in its own answer.
   it("is that call's error in the answer's own shape, and the rest of a batch still answers", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {})
@@ -119,9 +122,10 @@ describe("a page that cannot be read", () => {
     expect(replies).toHaveLength(2)
     expect(failed(replies[0])).toBe(true)
     expect(textOf(replies[0])).toContain("could not be read")
+    // The caller is told nothing of the server's own files: that goes to the log.
+    expect(textOf(replies[0])).not.toContain("design/colors.md")
     expect(replies[1]).toMatchObject({ id: 2, result: {} })
     expect(logged).toHaveBeenCalledOnce()
-    vi.restoreAllMocks()
   })
 })
 

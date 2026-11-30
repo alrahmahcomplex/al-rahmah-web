@@ -126,4 +126,14 @@ describe("the design docs", () => {
     expect(paths).toContain("rules/typography/named-rules")
     expect(paths).toContain("rules/dos-and-donts/dont")
   })
+
+  // A rule's page draws paragraphs, flat lists, tables, bold, code and links (app/design/_docs/prose.tsx).
+  it("writes DESIGN.md only in what a rule's page can draw: no nested list, no deeper heading", async () => {
+    for (const section of await ruleSections()) {
+      for (const line of section.body.split("\n")) {
+        expect(line, `${section.path}: a nested list or an indented line`).not.toMatch(/^\s+\S/)
+        expect(line, `${section.path}: a heading below ###`).not.toMatch(/^#{4,} /)
+      }
+    }
+  })
 })

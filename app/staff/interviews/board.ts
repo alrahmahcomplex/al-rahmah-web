@@ -240,9 +240,10 @@ export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): Bo
 
 /**
  * The address's query for a list, without the year: defaults are left out.
- * Rows per page is left out only when it equals `remembered`, the size the
- * list would show anyway (this computer's pick, or 50); null always writes it.
- * So `rows=50` stays in an address while the computer remembers 25.
+ * Rows per page is left out only when it equals `remembered`; null always
+ * writes it. The list writes its own address with null, so a shared or saved
+ * address shows the same rows on any computer; a link into the list from
+ * elsewhere leaves 50 out, so the computer's own pick applies.
  */
 export function boardQuery(state: BoardState, remembered: RowsPerPage | null = DEFAULT_ROWS): URLSearchParams {
   const params = new URLSearchParams()

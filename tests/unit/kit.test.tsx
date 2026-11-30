@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import {
@@ -394,6 +394,22 @@ describe("details", () => {
     const value = screen.getByRole("definition")
     expect(value).toHaveTextContent("TZS 1,800,000Full fee")
     expect(value).toHaveClass("kit-num")
+  })
+
+  it("keeps a row with an action a valid definition list: the action is a second definition", () => {
+    const { container } = render(
+      <KeyValueList
+        items={[
+          { key: "Class", value: "STD 3", action: <TextLink>Change</TextLink> },
+          { key: "Father", value: "JUMA", action: null },
+        ]}
+      />,
+    )
+    const rows = [...container.querySelectorAll("dl > div")]
+    expect(rows).toHaveLength(2)
+    // A div in a dl may hold only dt and dd (axe's definition-list rule).
+    expect(rows.map((row) => [...row.children].map((child) => child.tagName))).toEqual([["DT", "DD", "DD"], ["DT", "DD"]])
+    expect(within(rows[0].lastElementChild as HTMLElement).getByRole("button", { name: "Change" })).toBeInTheDocument()
   })
 
   it("heads a section with an h3", () => {

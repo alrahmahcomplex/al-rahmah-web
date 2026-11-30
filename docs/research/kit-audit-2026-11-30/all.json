@@ -1,0 +1,5936 @@
+[
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "shell-frame-stage",
+  "name": "Shell frame and stage",
+  "verdict": "new-part",
+  "nearest": "shell",
+  "size": "L",
+  "screens": [
+   "All staff pages",
+   "Agents site",
+   "Design site"
+  ],
+  "files": [
+   "app/staff/_new-shell/new-shell.tsx",
+   "app/staff/_new-shell/new-shell.css",
+   "app/staff/layout.tsx",
+   "app/design/_kit/kit-page.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "sidebar-nav",
+  "name": "Sidebar (head, groups, rows, folded rail, fallback)",
+  "verdict": "new-part",
+  "nearest": "shell",
+  "size": "M",
+  "screens": [
+   "Shell"
+  ],
+  "files": [
+   "app/staff/_new-shell/sidebar.tsx",
+   "app/staff/_new-shell/new-shell.css",
+   "app/staff/_new-shell/new-shell.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "sidebar-sections",
+  "name": "A page's sections under its sidebar row",
+  "verdict": "new-part",
+  "nearest": "shell",
+  "size": "M",
+  "screens": [
+   "Shell",
+   "Design site"
+  ],
+  "files": [
+   "app/staff/_new-shell/sidebar-sections.tsx",
+   "app/staff/_new-shell/sidebar.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "sidebar-resize-remembered",
+  "name": "Sidebar resize handle and remembered sidebar",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "Shell"
+  ],
+  "files": [
+   "app/staff/_new-shell/new-shell.tsx",
+   "app/staff/_new-shell/sidebar-width.ts",
+   "app/staff/shell-cookies.ts",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "phone-drawer",
+  "name": "Phone drawer",
+  "verdict": "variant",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "Shell"
+  ],
+  "files": [
+   "app/staff/_new-shell/new-shell.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "sidebar-toggle",
+  "name": "Sidebar toggle (quiet round button, pressed)",
+  "verdict": "variant",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "Shell"
+  ],
+  "files": [
+   "app/staff/_new-shell/new-shell.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "count-pip",
+  "name": "Count pip on the bell",
+  "verdict": "new-part",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "Shell top bar"
+  ],
+  "files": [
+   "app/staff/_new-shell/top-bar-parts.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "person-pill",
+  "name": "Signed-in person's pill",
+  "verdict": "new-part",
+  "nearest": "avatars",
+  "size": "S",
+  "screens": [
+   "Shell top bar"
+  ],
+  "files": [
+   "app/staff/_new-shell/top-bar-parts.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "bell-popover-states",
+  "name": "Bell popover's loading and empty lines",
+  "verdict": "use-kit",
+  "nearest": "empty-state",
+  "size": "S",
+  "screens": [
+   "Shell top bar"
+  ],
+  "files": [
+   "app/staff/_new-shell/top-bar-parts.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "popover-scroll-list",
+  "name": "Scrolling list inside a popover",
+  "verdict": "variant",
+  "nearest": "popover",
+  "size": "S",
+  "screens": [
+   "Shell top bar"
+  ],
+  "files": [
+   "app/staff/_new-shell/top-bar-parts.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "top-bar-search-field",
+  "name": "Search field with combobox props and an end slot",
+  "verdict": "variant",
+  "nearest": "search-field",
+  "size": "M",
+  "screens": [
+   "Shell top bar",
+   "Home"
+  ],
+  "files": [
+   "app/staff/_new-shell/top-bar-search.tsx",
+   "app/staff/_home/find-family.tsx",
+   "app/staff/_new-shell/new-shell.css",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "search-combobox",
+  "name": "Live search combobox behaviour",
+  "verdict": "behaviour",
+  "nearest": "search-results",
+  "size": "M",
+  "screens": [
+   "Shell top bar",
+   "Home"
+  ],
+  "files": [
+   "app/staff/_new-shell/top-bar-search.tsx",
+   "app/staff/_home/find-family.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "key-shortcut",
+  "name": "Global key shortcut (Shift+S)",
+  "verdict": "behaviour",
+  "nearest": "key-hint",
+  "size": "S",
+  "screens": [
+   "Shell top bar"
+  ],
+  "files": [
+   "app/staff/_new-shell/top-bar-search.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "results-anchor",
+  "name": "Results panel anchored under its box",
+  "verdict": "behaviour",
+  "nearest": "search-results",
+  "size": "S",
+  "screens": [
+   "Shell top bar",
+   "Home"
+  ],
+  "files": [
+   "app/staff/_new-shell/top-bar-search.tsx",
+   "app/staff/_home/find-family.tsx",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "search-results-overrides",
+  "name": "Screens hiding parts of SearchResults on a phone",
+  "verdict": "kit-override",
+  "nearest": "search-results",
+  "size": "S",
+  "screens": [
+   "Shell top bar",
+   "Home"
+  ],
+  "files": [
+   "app/staff/_new-shell/new-shell.css",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "stage-scroll-memory",
+  "name": "Stage scroll kept per history entry, focus after a page change",
+  "verdict": "behaviour",
+  "nearest": "shell",
+  "size": "S",
+  "screens": [
+   "Shell"
+  ],
+  "files": [
+   "app/staff/_new-shell/scroll-memory.ts",
+   "app/staff/_new-shell/new-shell.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "scroll-to-anchor",
+  "name": "Scroll to the address's #anchor",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Fee schedule",
+   "Seats",
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/_new-shell/scroll-to-anchor.tsx",
+   "app/staff/_new-shell/search-anchors.ts"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "page-notice-error",
+  "name": "Page notice and page error states",
+  "verdict": "new-part",
+  "nearest": "empty-state",
+  "size": "S",
+  "screens": [
+   "Error",
+   "Not found",
+   "Forbidden"
+  ],
+  "files": [
+   "app/staff/_new-shell/page-states.tsx",
+   "app/staff/error.tsx",
+   "app/staff/not-found.tsx",
+   "app/staff/forbidden.tsx",
+   "app/staff/[...rest]/page.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "brand-lockup",
+  "name": "Round logo and brand lockup",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Shell",
+   "Bare shell"
+  ],
+  "files": [
+   "app/staff/_new-shell/sidebar.tsx",
+   "app/staff/_new-shell/bare-shell.tsx",
+   "app/staff/_new-shell/new-shell.css",
+   "components/brand/brand-top-bar.tsx",
+   "components/kit/top-bar-home-or-back.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "page-rise",
+  "name": "Page-change rise",
+  "verdict": "behaviour",
+  "nearest": "shell",
+  "size": "S",
+  "screens": [
+   "All staff pages",
+   "Home"
+  ],
+  "files": [
+   "app/staff/_new-shell/new-shell.css",
+   "app/staff/page.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "use-hydrated",
+  "name": "Running-in-the-browser flag",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Shell",
+   "Register students"
+  ],
+  "files": [
+   "app/staff/_new-shell/new-shell.tsx",
+   "app/staff/check-in/new/register-students.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "new-badge",
+  "name": "New badge",
+  "verdict": "variant",
+  "nearest": "chips",
+  "size": "S",
+  "screens": [
+   "Shell (design site sections)"
+  ],
+  "files": [
+   "app/staff/_new-shell/sidebar-sections.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "date-eyebrow",
+  "name": "Date eyebrow line",
+  "verdict": "new-part",
+  "nearest": "type",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/page.tsx",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "check-in-bar",
+  "name": "Check-in bar (search bar with a label and an action)",
+  "verdict": "new-part",
+  "nearest": "search-field",
+  "size": "M",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/find-family.tsx",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "tall-button",
+  "name": "Tall 56px button that can wrap",
+  "verdict": "variant",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "Home",
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/_home/register-button.tsx",
+   "app/staff/_home/home.css",
+   "app/staff/check-in/new/register-students.tsx",
+   "app/staff/check-in/new/register.css",
+   "app/staff/_home/activity-list.tsx",
+   "app/staff/_home/activity.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "folding-fab",
+  "name": "Register students that folds into a floating round button",
+  "verdict": "new-part",
+  "nearest": "buttons",
+  "size": "M",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/register-button.tsx",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "stat-card-reveal-action",
+  "name": "Stat card action that shows on hover",
+  "verdict": "variant",
+  "nearest": "stat-card",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/stat-card.tsx",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "sparkline",
+  "name": "Sparkline (7-day line)",
+  "verdict": "new-part",
+  "nearest": "stat-card",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/stat-card.tsx",
+   "app/staff/_home/spark.ts",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "chart-tooltip",
+  "name": "Chart tooltip (number over words)",
+  "verdict": "variant",
+  "nearest": "tooltips",
+  "size": "M",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/stat-card.tsx",
+   "app/staff/_home/chart.css",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "chart-grid-axis",
+  "name": "Chart grid and axis",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/charts.ts",
+   "app/staff/_home/chart.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "chart-columns",
+  "name": "Column chart (Classes)",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/chart.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "chart-line",
+  "name": "Line chart with glow (Months)",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/charts.ts",
+   "app/staff/_home/chart.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "chart-status-bars",
+  "name": "Horizontal bar list (Status)",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/chart.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "chart-seat-capsules",
+  "name": "Seat capsules and their key",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/chart.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "chart-ring",
+  "name": "Donut ring with its legend (Sources)",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/charts.ts",
+   "app/staff/_home/chart.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "chart-card-overrides",
+  "name": "Chart card's changes to Card and TabSwitch",
+  "verdict": "kit-override",
+  "nearest": "tabs",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/chart.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "year-pick",
+  "name": "Admission year picker on the chart card",
+  "verdict": "use-kit",
+  "nearest": "year-chip",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/chart.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "chart-empty-line",
+  "name": "No applicants for the year line",
+  "verdict": "variant",
+  "nearest": "empty-state",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/chart-card.tsx",
+   "app/staff/_home/chart.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "quick-action-tile",
+  "name": "Quick action tile",
+  "verdict": "variant",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/quick-actions.tsx",
+   "app/staff/page.tsx",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "note-title-list-actions",
+  "name": "Note with a title, a list and actions",
+  "verdict": "variant",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "Home",
+   "Family"
+  ],
+  "files": [
+   "app/staff/_home/notices.tsx",
+   "app/staff/_home/home.css",
+   "app/staff/family/custodian-sheet.tsx",
+   "app/staff/family/family.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "activity-log-list",
+  "name": "Activity log list (a timeline in columns)",
+  "verdict": "new-part",
+  "nearest": "timeline",
+  "size": "M",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/activity-list.tsx",
+   "app/staff/_home/activity-log.tsx",
+   "app/staff/_home/activity.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "activity-card-overrides",
+  "name": "Activity log's changes to Card and Pagination",
+  "verdict": "kit-override",
+  "nearest": "cards-chips",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/activity.css",
+   "app/staff/_home/activity-list.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "date-helpers-duplicate",
+  "name": "Date helpers written again",
+  "verdict": "use-kit",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "Home"
+  ],
+  "files": [
+   "app/staff/_home/stats.ts",
+   "app/staff/_home/stat-card.tsx",
+   "components/kit/dates.ts"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "display-formatters",
+  "name": "Display formatting helpers (money, counts, lists, names, dates)",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "Home",
+   "Register students",
+   "Check-in",
+   "Family",
+   "Shell",
+   "Agents",
+   "Applicants",
+   "Apply",
+   "Discount code"
+  ],
+  "files": [
+   "app/staff/check-in/new/model.ts",
+   "app/staff/check-in/new/questions.tsx",
+   "app/staff/_home/stats.ts",
+   "app/staff/_home/activity.ts",
+   "app/staff/_home/check-in-search.ts",
+   "app/staff/family/page.tsx",
+   "app/staff/family/student-card.tsx",
+   "app/staff/_new-shell/top-bar-parts.tsx",
+   "app/staff/agents/discount-outcome.ts",
+   "app/staff/agents/fee-impact.tsx",
+   "app/staff/applicants/[id]/interview-outcome.ts",
+   "app/staff/applicants/[id]/referral-outcome.ts",
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/applicants/[id]/sibling-actions.ts",
+   "app/staff/fees/format.ts",
+   "app/apply/questions.tsx",
+   "app/discount-code/copy.ts"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "latest-answer-wins",
+  "name": "Latest answer wins (debounced lookups, stale answers dropped)",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Home",
+   "Register students",
+   "Check-in",
+   "Shell top bar"
+  ],
+  "files": [
+   "app/staff/_home/activity-list.tsx",
+   "app/staff/check-in/new/questions.tsx",
+   "app/staff/check-in/new/interview-sheet.tsx",
+   "app/staff/_new-shell/top-bar-search.tsx",
+   "app/staff/_home/find-family.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "back-pill",
+  "name": "Back pill above a sub-page",
+  "verdict": "variant",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in",
+   "Family"
+  ],
+  "files": [
+   "app/staff/check-in/new/page.tsx",
+   "app/staff/check-in/[id]/page.tsx",
+   "app/staff/family/page.tsx",
+   "app/staff/check-in/new/register.css",
+   "app/staff/family/family.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "year-band",
+  "name": "Joining in year band with Change Year",
+  "verdict": "variant",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx",
+   "app/staff/check-in/new/register.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "live-preview-line",
+  "name": "Live preview line (Student's full name)",
+  "verdict": "variant",
+  "nearest": "names-codes",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in",
+   "Family"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx",
+   "app/staff/family/name-sheet.tsx",
+   "app/staff/check-in/new/register.css",
+   "app/staff/family/family.css",
+   "app/design/_kit/place-parts.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "compare-pair",
+  "name": "Two values side by side",
+  "verdict": "new-part",
+  "nearest": "sections-kv",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx",
+   "app/staff/check-in/new/register.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "text-link-target",
+  "name": "Text link with a full tap target",
+  "verdict": "variant",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx",
+   "app/staff/check-in/new/register.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "table-two-line-cell",
+  "name": "Table cell with a title over a caption, and a smaller table",
+  "verdict": "variant",
+  "nearest": "table",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx",
+   "app/staff/check-in/new/register.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "interview-row",
+  "name": "Row in the Register for interview sheet",
+  "verdict": "use-kit",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/check-in/new/interview-sheet.tsx",
+   "app/staff/check-in/new/register.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "tag-with-icon",
+  "name": "Tag with an icon (Registered for interview)",
+  "verdict": "variant",
+  "nearest": "chips",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in",
+   "Family"
+  ],
+  "files": [
+   "app/staff/check-in/new/interview-sheet.tsx",
+   "app/staff/check-in/new/register-students.tsx",
+   "app/staff/family/student-card.tsx",
+   "app/staff/check-in/new/register.css",
+   "app/staff/family/family.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "form-draft",
+  "name": "Form draft kept in the tab",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/check-in/new/draft.ts",
+   "app/staff/check-in/new/register-students.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "choice-answer-on-pick",
+  "name": "A choice that answers on a tap, and again after Change",
+  "verdict": "behaviour",
+  "nearest": "selectors",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx",
+   "app/design/_kit/guided-demo.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "focus-after-reveal",
+  "name": "Focus a field once its reveal has opened",
+  "verdict": "behaviour",
+  "nearest": "guided-form",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "flag-lead",
+  "name": "Country flag in the type-ahead field",
+  "verdict": "variant",
+  "nearest": "type-ahead",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in",
+   "Family",
+   "Applicants"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx",
+   "app/staff/family/detail-sheets.tsx",
+   "app/staff/applicants/[id]/father-school.tsx",
+   "app/design/_kit/place-parts.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "previous-school-fields",
+  "name": "Previous school fields",
+  "verdict": "new-part",
+  "nearest": "type-ahead",
+  "size": "M",
+  "screens": [
+   "Register students",
+   "Check-in",
+   "Family",
+   "Applicants"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx",
+   "app/staff/family/detail-sheets.tsx",
+   "app/staff/applicants/[id]/father-school.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "note-field-textarea",
+  "name": "Long note typed in a one-line field",
+  "verdict": "use-kit",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in"
+  ],
+  "files": [
+   "app/staff/check-in/new/questions.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "record-card-head",
+  "name": "Student card head (avatar, name, number, chips)",
+  "verdict": "new-part",
+  "nearest": "cards-chips",
+  "size": "S",
+  "screens": [
+   "Family"
+  ],
+  "files": [
+   "app/staff/family/student-card.tsx",
+   "app/staff/family/family.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "contact-block",
+  "name": "Contact block (custodian with numbers)",
+  "verdict": "new-part",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "Family"
+  ],
+  "files": [
+   "app/staff/family/custodians-card.tsx",
+   "app/staff/family/family.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "total-band",
+  "name": "Total band",
+  "verdict": "new-part",
+  "nearest": "table",
+  "size": "S",
+  "screens": [
+   "Family"
+  ],
+  "files": [
+   "app/staff/family/page.tsx",
+   "app/staff/family/family.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "kv-empty-value",
+  "name": "Not recorded yet value in a key-value list",
+  "verdict": "variant",
+  "nearest": "sections-kv",
+  "size": "S",
+  "screens": [
+   "Family"
+  ],
+  "files": [
+   "app/staff/family/student-card.tsx",
+   "app/staff/family/family.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "sheet-quiet-label",
+  "name": "Quiet label for a question in a sheet",
+  "verdict": "use-kit",
+  "nearest": "guided-form",
+  "size": "S",
+  "screens": [
+   "Family"
+  ],
+  "files": [
+   "app/staff/family/custodian-sheet.tsx",
+   "app/staff/family/detail-sheets.tsx",
+   "app/staff/family/family.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "sheet-save-lock",
+  "name": "Sheet save that locks its form",
+  "verdict": "behaviour",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "Family"
+  ],
+  "files": [
+   "app/staff/family/saving.ts",
+   "app/staff/family/custodian-sheet.tsx",
+   "app/staff/family/detail-sheets.tsx",
+   "app/staff/family/name-sheet.tsx"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "form-part-wrappers",
+  "name": "Thin wrappers around kit parts",
+  "verdict": "use-kit",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "Reports",
+   "Roles"
+  ],
+  "files": [
+   "app/staff/_form-parts/choice-list.tsx",
+   "app/staff/_form-parts/date-field.tsx",
+   "app/staff/_form-parts/day-picker.tsx",
+   "app/staff/_form-parts/disclosure.tsx",
+   "app/staff/_form-parts/filter-button.tsx",
+   "app/staff/_form-parts/tick-box.tsx",
+   "app/staff/reports/_dashboard/panel-filter.tsx",
+   "app/staff/reports/_dashboard/seats-year-filter.tsx",
+   "app/staff/roles/history.tsx",
+   "app/staff/roles/new-role-form.tsx",
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/reports/reports.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "sub-page-layout",
+  "name": "Sub-page opened in place on Home",
+  "verdict": "layout-part",
+  "nearest": "page-header",
+  "size": "S",
+  "screens": [
+   "Register students",
+   "Check-in",
+   "Family"
+  ],
+  "files": [
+   "app/staff/check-in/new/page.tsx",
+   "app/staff/check-in/[id]/page.tsx",
+   "app/staff/family/page.tsx",
+   "app/staff/check-in/new/loading.tsx",
+   "app/staff/family/loading.tsx",
+   "app/staff/check-in/new/register.css",
+   "app/staff/family/family.css"
+  ]
+ },
+ {
+  "area": "1",
+  "areaName": "Shell and front desk",
+  "id": "two-column-page",
+  "name": "Two-column page grid",
+  "verdict": "layout-part",
+  "nearest": "cards-chips",
+  "size": "S",
+  "screens": [
+   "Family",
+   "Home"
+  ],
+  "files": [
+   "app/staff/family/family.css",
+   "app/staff/_home/home.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "labelled-field",
+  "name": "Field with its label above, a hint under it, and its error",
+  "verdict": "new-part",
+  "nearest": "fields",
+  "size": "M",
+  "screens": [
+   "record",
+   "record sheets",
+   "export sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead-editors.tsx",
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/applicants/applicants.css",
+   "app/staff/applicants/export-sheet.tsx",
+   "app/staff/applicants/[id]/decide-discount.tsx",
+   "app/staff/applicants/[id]/decide-reopening.tsx",
+   "app/staff/applicants/[id]/decline-lead.tsx",
+   "app/staff/applicants/[id]/mark-lead.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/applicants/[id]/reopen/request-form.tsx",
+   "app/staff/applicants/[id]/follow-up-dialogs.tsx",
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/adjust-payment.tsx",
+   "app/staff/applicants/[id]/prior-sibling.tsx",
+   "app/staff/applicants/[id]/request-discount.tsx",
+   "app/staff/applicants/[id]/referral-editor.tsx",
+   "app/staff/applicants/[id]/interview-result.tsx",
+   "app/staff/applicants/[id]/record-visit.tsx",
+   "app/staff/applicants/[id]/gender-sheet.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "error-line",
+  "name": "Red error sentence under a field",
+  "verdict": "use-kit",
+  "nearest": "fields",
+  "size": "S",
+  "screens": [
+   "record",
+   "record sheets"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/applicants/[id]/decide-discount.tsx",
+   "app/staff/applicants/[id]/decide-reopening.tsx",
+   "app/staff/applicants/[id]/decline-lead.tsx",
+   "app/staff/applicants/[id]/father-school.tsx",
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/applicants/[id]/mark-lead.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/withdraw-reopening.tsx",
+   "app/staff/applicants/[id]/reopening-section.tsx",
+   "app/staff/applicants/[id]/reopen/request-form.tsx",
+   "app/staff/applicants/[id]/referral-editor.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "text-styles",
+  "name": "The screens' own text classes",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "record",
+   "applicants list",
+   "interviews",
+   "re-applications",
+   "history"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/applicants/applicants.css",
+   "app/staff/interviews/interviews.css",
+   "app/staff/re-applications/re-applications.css",
+   "app/staff/applicants/[id]/history/history.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "saved-line",
+  "name": "Green saved sentence after an inline save",
+  "verdict": "use-kit",
+  "nearest": "toast",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead-editors.tsx",
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/applicants/[id]/follow-up-dialogs.tsx",
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/adjust-payment.tsx",
+   "app/staff/applicants/[id]/family-panel.tsx",
+   "app/staff/applicants/[id]/record-visit.tsx",
+   "app/staff/applicants/[id]/referral-editor.tsx",
+   "app/staff/applicants/[id]/interview-result.tsx",
+   "app/staff/applicants/[id]/interview-fee.tsx",
+   "app/staff/applicants/[id]/register-interview.tsx",
+   "app/staff/applicants/[id]/group-invitation-send.tsx",
+   "app/staff/applicants/[id]/result-release-send.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "warn-line",
+  "name": "Orange warning sentence",
+  "verdict": "use-kit",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/applicants/[id]/pre-form-one-programme.tsx",
+   "app/staff/applicants/[id]/pre-form-one-tick-section.tsx",
+   "app/staff/applicants/[id]/group-invitation-section.tsx",
+   "app/staff/applicants/[id]/result-release-send.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "card-heading-action",
+  "name": "Card title with one action on the right",
+  "verdict": "variant",
+  "nearest": "cards-chips",
+  "size": "S",
+  "screens": [
+   "record",
+   "reopen"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead-card.tsx",
+   "app/staff/applicants/[id]/overview-panels.tsx",
+   "app/staff/applicants/[id]/lead-editors.tsx",
+   "app/staff/applicants/[id]/reopen/lead-summary.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "hand-made-card",
+  "name": "Record panels drawn as kit-card divs and sections",
+  "verdict": "use-kit",
+  "nearest": "cards-chips",
+  "size": "M",
+  "screens": [
+   "record",
+   "reopen",
+   "re-application"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead-card.tsx",
+   "app/staff/applicants/[id]/page.tsx",
+   "app/staff/applicants/[id]/next-step-card.tsx",
+   "app/staff/applicants/[id]/closed-lead-banner.tsx",
+   "app/staff/applicants/[id]/reopen/lead-summary.tsx",
+   "app/staff/applicants/[id]/discount-section.tsx",
+   "app/staff/applicants/[id]/family-section.tsx",
+   "app/staff/applicants/[id]/follow-up-section.tsx",
+   "app/staff/applicants/[id]/group-invitation-section.tsx",
+   "app/staff/applicants/[id]/interview-section.tsx",
+   "app/staff/applicants/[id]/pre-form-one-tick-section.tsx",
+   "app/staff/applicants/[id]/re-application-section.tsx",
+   "app/staff/applicants/[id]/reopening-section.tsx",
+   "app/staff/applicants/[id]/reopened-note.tsx",
+   "app/staff/applicants/[id]/referral-section.tsx",
+   "app/staff/applicants/[id]/school-fee-section.tsx",
+   "app/staff/applicants/[id]/overview-panels.tsx",
+   "app/staff/applicants/[id]/lead-editors.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/re-applications/[id]/page.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "card-sub-heading",
+  "name": "Sub-heading inside a card",
+  "verdict": "use-kit",
+  "nearest": "sections-kv",
+  "size": "S",
+  "screens": [
+   "record",
+   "follow-ups"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/closure-details.tsx",
+   "app/staff/applicants/[id]/discount-section.tsx",
+   "app/staff/applicants/[id]/earlier-interviews.tsx",
+   "app/staff/applicants/[id]/follow-up-section.tsx",
+   "app/staff/applicants/[id]/reopening-section.tsx",
+   "app/staff/applicants/[id]/result-release-section.tsx",
+   "app/staff/applicants/[id]/school-fee-section.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/follow-ups/page.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "card-part",
+  "name": "A later part of a card below a Mist line",
+  "verdict": "use-kit",
+  "nearest": "sections-kv",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/follow-up-section.tsx",
+   "app/staff/applicants/[id]/result-release-section.tsx",
+   "app/staff/applicants/[id]/school-fee-section.tsx",
+   "app/staff/applicants/[id]/referral-section.tsx",
+   "app/staff/applicants/[id]/discount-section.tsx",
+   "app/staff/applicants/[id]/reopening-section.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "inset-box",
+  "name": "Outlined box inside a card and its waiting tint",
+  "verdict": "new-part",
+  "nearest": "cards-chips",
+  "size": "M",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/interview-section.tsx",
+   "app/staff/applicants/[id]/earlier-interviews.tsx",
+   "app/staff/applicants/[id]/pre-form-one-programme.tsx",
+   "app/staff/applicants/[id]/pre-form-one-tick-section.tsx",
+   "app/staff/applicants/[id]/register-interview.tsx",
+   "app/staff/applicants/[id]/family-panel.tsx",
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "record-header",
+  "name": "The record's header",
+  "verdict": "variant",
+  "nearest": "page-header",
+  "size": "M",
+  "screens": [
+   "record",
+   "reopen"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead-header.tsx",
+   "app/staff/applicants/[id]/page.tsx",
+   "app/staff/applicants/[id]/reopen/lead-summary.tsx",
+   "app/staff/applicants/[id]/loading.tsx",
+   "app/staff/applicants/[id]/reopen/loading.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "initials-disc",
+  "name": "Solid indigo initials disc, 48px",
+  "verdict": "variant",
+  "nearest": "avatars",
+  "size": "S",
+  "screens": [
+   "record",
+   "reopen"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead-header.tsx",
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/applicants/[id]/loading.tsx",
+   "app/staff/applicants/[id]/reopen/loading.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "next-step-banner",
+  "name": "Next-step card and closed-application banner",
+  "verdict": "variant",
+  "nearest": "cards-chips",
+  "size": "M",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/next-step-card.tsx",
+   "app/staff/applicants/[id]/closed-lead-banner.tsx",
+   "app/staff/applicants/[id]/mark-agreement.tsx",
+   "app/staff/applicants/[id]/record-visit.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "text-link-href",
+  "name": "A text link that goes somewhere, and a phone link",
+  "verdict": "variant",
+  "nearest": "button-states",
+  "size": "S",
+  "screens": [
+   "record",
+   "applicants list",
+   "re-applications",
+   "reopenings",
+   "follow-ups"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/overview-panels.tsx",
+   "app/staff/applicants/[id]/family-panel.tsx",
+   "app/staff/applicants/[id]/group-invitation-section.tsx",
+   "app/staff/applicants/[id]/group-invitation-send.tsx",
+   "app/staff/applicants/[id]/result-release-send.tsx",
+   "app/staff/applicants/[id]/re-application-section.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/lead-editors.tsx",
+   "app/staff/applicants/applicants-list.tsx",
+   "app/staff/re-applications/[id]/page.tsx",
+   "app/staff/re-applications/re-applications-table.tsx",
+   "app/staff/re-applications/[id]/apply-field.tsx",
+   "app/staff/reopenings/requests-table.tsx",
+   "app/staff/follow-ups/page.tsx",
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/re-applications/re-applications.css",
+   "app/staff/reopenings/reopenings.css",
+   "app/staff/follow-ups/follow-ups.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "kv-hand-made",
+  "name": "Key-value lists written as raw dl.kit-kv",
+  "verdict": "variant",
+  "nearest": "sections-kv",
+  "size": "M",
+  "screens": [
+   "record",
+   "applicants sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/school-fee-section.tsx",
+   "app/staff/applicants/[id]/pre-form-one-programme.tsx",
+   "app/staff/applicants/[id]/interview-section.tsx",
+   "app/staff/applicants/[id]/earlier-interviews.tsx",
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/father-school.tsx",
+   "app/staff/applicants/[id]/overview-panels.tsx",
+   "app/staff/applicants/applicant-sheet.tsx",
+   "app/staff/applicants/applicants.css",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "kv-key-small-override",
+  "name": "Screen CSS that styles the kit key-value key",
+  "verdict": "kit-override",
+  "nearest": "sections-kv",
+  "size": "S",
+  "screens": [
+   "record",
+   "interviews sheet",
+   "applicants sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/applicants/applicants.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "inline-edit",
+  "name": "Inline editor on a card",
+  "verdict": "variant",
+  "nearest": "side-sheet",
+  "size": "L",
+  "screens": [
+   "record",
+   "applicants sheet",
+   "interviews sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead-editors.tsx",
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/applicants/[id]/father-school.tsx",
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/interview-result.tsx",
+   "app/staff/applicants/[id]/prior-sibling.tsx",
+   "app/staff/applicants/[id]/request-discount.tsx",
+   "app/staff/applicants/[id]/referral-editor.tsx",
+   "app/staff/applicants/[id]/record-visit.tsx",
+   "app/staff/applicants/[id]/family-panel.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "confirm-sheet",
+  "name": "Decision sheet",
+  "verdict": "new-part",
+  "nearest": "sheet",
+  "size": "M",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/decide-discount.tsx",
+   "app/staff/applicants/[id]/decide-reopening.tsx",
+   "app/staff/applicants/[id]/mark-lead.tsx",
+   "app/staff/applicants/[id]/decline-lead.tsx",
+   "app/staff/applicants/[id]/withdraw-reopening.tsx",
+   "app/staff/applicants/[id]/referral-editor.tsx",
+   "app/staff/applicants/[id]/result-release-send.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "sheet-busy",
+  "name": "A sheet that will not close while it saves",
+  "verdict": "variant",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "record",
+   "applicants list"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/decide-discount.tsx",
+   "app/staff/applicants/[id]/decide-reopening.tsx",
+   "app/staff/applicants/[id]/decline-lead.tsx",
+   "app/staff/applicants/[id]/mark-lead.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/adjust-payment.tsx",
+   "app/staff/applicants/[id]/follow-up-dialogs.tsx",
+   "app/staff/applicants/[id]/father-flow.tsx",
+   "app/staff/applicants/export-sheet.tsx",
+   "app/staff/applicants/import-sheet.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "import-steps",
+  "name": "Steps line in a sheet head",
+  "verdict": "new-part",
+  "nearest": "step-track",
+  "size": "S",
+  "screens": [
+   "applicants import sheet"
+  ],
+  "files": [
+   "app/staff/applicants/import-sheet.tsx",
+   "app/staff/applicants/applicants.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "compare-pair",
+  "name": "Two names side by side",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "record",
+   "applicants sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/father-flow.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "sibling-member-list",
+  "name": "Sibling group member rows",
+  "verdict": "variant",
+  "nearest": "list-row",
+  "size": "M",
+  "screens": [
+   "record",
+   "applicants sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/applicant-sheet.tsx",
+   "app/staff/applicants/[id]/overview-panels.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "change-preview",
+  "name": "Before you save / If you grant it preview",
+  "verdict": "new-part",
+  "nearest": "sections-kv",
+  "size": "M",
+  "screens": [
+   "record",
+   "applicants sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "message-preview",
+  "name": "Fixed message shown before sending",
+  "verdict": "variant",
+  "nearest": "message-box",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/group-invitation-section.tsx",
+   "app/staff/applicants/[id]/result-release-section.tsx",
+   "app/staff/applicants/[id]/result-release-send.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "copy-action",
+  "name": "Copy to clipboard with a Copied line",
+  "verdict": "behaviour",
+  "nearest": "code-chip",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/result-release-send.tsx",
+   "app/staff/applicants/[id]/group-invitation-send.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "whatsapp-handoff",
+  "name": "Open WhatsApp in a new tab with the blocked-tab fallback",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/result-release-send.tsx",
+   "app/staff/applicants/[id]/group-invitation-send.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "request-block",
+  "name": "A waiting request",
+  "verdict": "new-part",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/discount-section.tsx",
+   "app/staff/applicants/[id]/reopening-section.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "dated-entry-lists",
+  "name": "Hand-made lists of dated entries",
+  "verdict": "use-kit",
+  "nearest": "timeline",
+  "size": "M",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/overview-panels.tsx",
+   "app/staff/applicants/[id]/discount-section.tsx",
+   "app/staff/applicants/[id]/reopening-section.tsx",
+   "app/staff/applicants/[id]/follow-up-section.tsx",
+   "app/staff/applicants/[id]/re-application-section.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "payment-row",
+  "name": "Payment row",
+  "verdict": "new-part",
+  "nearest": "list-row",
+  "size": "M",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/payment-list.tsx",
+   "app/staff/applicants/[id]/school-fee-section.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "change-trail",
+  "name": "Trail of changes under an entry",
+  "verdict": "variant",
+  "nearest": "timeline",
+  "size": "S",
+  "screens": [
+   "record",
+   "history"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/payment-list.tsx",
+   "app/staff/applicants/[id]/history/page.tsx",
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/applicants/[id]/history/history.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "key-figure",
+  "name": "A big figure with its label and tag",
+  "verdict": "new-part",
+  "nearest": "stat-card",
+  "size": "S",
+  "screens": [
+   "record",
+   "interviews sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/interview-section.tsx",
+   "app/staff/interviews/interview-sheet.tsx",
+   "app/staff/applicants/[id]/follow-up-section.tsx",
+   "app/staff/applicants/[id]/referral-section.tsx",
+   "app/staff/interviews/interviews.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "code-field",
+  "name": "Referral code typed into a plain field",
+  "verdict": "use-kit",
+  "nearest": "names-codes",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/referral-editor.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "debounced-lookup",
+  "name": "Look up as the person types",
+  "verdict": "behaviour",
+  "nearest": "type-ahead",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/referral-editor.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "note-title",
+  "name": "Note with a bold first sentence",
+  "verdict": "variant",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "record",
+   "applicants import sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/seat-card.tsx",
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/gender-sheet.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/follow-up-section.tsx",
+   "app/staff/applicants/[id]/father-flow.tsx",
+   "app/staff/applicants/import-sheet.tsx",
+   "app/staff/applicants/applicants.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "note-action",
+  "name": "Note with an action inside",
+  "verdict": "variant",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/follow-up-dialogs.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "affected-records-list",
+  "name": "The children a change also reaches",
+  "verdict": "new-part",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "record",
+   "re-application"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/family-panel.tsx",
+   "app/staff/applicants/[id]/lead-editors.tsx",
+   "app/staff/re-applications/[id]/page.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "checkbox-value-line",
+  "name": "A chosen value under a tick box",
+  "verdict": "variant",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/prior-sibling.tsx",
+   "app/staff/applicants/[id]/lead.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "region-chip-finder",
+  "name": "Region finder: a field then six region chips",
+  "verdict": "use-kit",
+  "nearest": "type-ahead",
+  "size": "S",
+  "screens": [
+   "record",
+   "applicants sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/father-school.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "guided-icon-on-staff",
+  "name": "The guided form's one-colour icon on a staff screen",
+  "verdict": "old-part",
+  "nearest": "icons",
+  "size": "S",
+  "screens": [
+   "record",
+   "applicants sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/father-school.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "field-width-tailwind",
+  "name": "Kit fields narrowed with Tailwind",
+  "verdict": "kit-override",
+  "nearest": "fields",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/adjust-payment.tsx",
+   "app/staff/applicants/[id]/interview-result.tsx",
+   "app/staff/applicants/[id]/referral-editor.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "pick-to-advance",
+  "name": "Pick an answer and move on",
+  "verdict": "behaviour",
+  "nearest": "guided-form",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/father-flow.tsx",
+   "app/staff/applicants/[id]/gender-sheet.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "sheet-steps",
+  "name": "Steps inside one sheet, with Back",
+  "verdict": "behaviour",
+  "nearest": "sheet",
+  "size": "M",
+  "screens": [
+   "record",
+   "applicants import sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/decline-lead.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/import-sheet.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "fresh-form-per-open",
+  "name": "A fresh form and request id each time a sheet opens",
+  "verdict": "behaviour",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/follow-up-dialogs.tsx",
+   "app/staff/applicants/[id]/adjust-payment.tsx",
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/fee-edit.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "save-with-lost-fallback",
+  "name": "Save with a could-not-be-confirmed fallback",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "record",
+   "applicants list"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead-editors.tsx",
+   "app/staff/applicants/[id]/decide-discount.tsx",
+   "app/staff/applicants/[id]/decide-reopening.tsx",
+   "app/staff/applicants/[id]/decline-lead.tsx",
+   "app/staff/applicants/[id]/father-school.tsx",
+   "app/staff/applicants/[id]/father-flow.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/adjust-payment.tsx",
+   "app/staff/applicants/[id]/interview-result.tsx",
+   "app/staff/applicants/[id]/group-invitation-send.tsx",
+   "app/staff/applicants/import-sheet.tsx",
+   "app/staff/applicants/applicants-list.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "open-with-today",
+  "name": "Opening… before a form opens",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/applicants/[id]/interview-result.tsx",
+   "app/staff/applicants/[id]/record-visit.tsx",
+   "app/staff/applicants/[id]/follow-up-dialogs.tsx",
+   "app/staff/applicants/[id]/adjust-payment.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "focus-handling",
+  "name": "Focus moves the screens do by hand",
+  "verdict": "behaviour",
+  "nearest": "side-sheet",
+  "size": "S",
+  "screens": [
+   "record",
+   "applicants import sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/record-visit.tsx",
+   "app/staff/applicants/import-sheet.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "latest-request-wins",
+  "name": "Only the latest answer counts",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "applicants list",
+   "interviews",
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/applicants-list.tsx",
+   "app/staff/interviews/interview-sheet.tsx",
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/applicants/[id]/sibling-group.tsx",
+   "app/staff/applicants/[id]/gender-sheet.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "sheet-keeps-content",
+  "name": "A side sheet keeps its row while it slides out",
+  "verdict": "behaviour",
+  "nearest": "side-sheet",
+  "size": "S",
+  "screens": [
+   "interviews",
+   "applicants list"
+  ],
+  "files": [
+   "app/staff/interviews/interview-sheet.tsx",
+   "app/staff/applicants/applicants-list.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "sheet-loading-skeleton",
+  "name": "Hand-made loading inside the Interviews sheet",
+  "verdict": "use-kit",
+  "nearest": "loading-state",
+  "size": "S",
+  "screens": [
+   "interviews"
+  ],
+  "files": [
+   "app/staff/interviews/interview-sheet.tsx",
+   "app/staff/interviews/interviews.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "file-download",
+  "name": "Download a file from the page",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "applicants list"
+  ],
+  "files": [
+   "app/staff/applicants/import-sheet.tsx",
+   "app/staff/applicants/export-sheet.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "display-formatters",
+  "name": "Date, money and phone formatting for display",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "applicants list",
+   "record",
+   "history",
+   "follow-ups",
+   "re-applications"
+  ],
+  "files": [
+   "app/staff/applicants/page.tsx",
+   "app/staff/applicants/import-sheet.tsx",
+   "app/staff/applicants/[id]/payment-list.tsx",
+   "app/staff/applicants/[id]/history/page.tsx",
+   "app/staff/applicants/[id]/fee-edit.tsx",
+   "app/staff/re-applications/format.ts",
+   "app/staff/fees/format.ts"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "lead-chips",
+  "name": "Status chip with closure chip and line tags",
+  "verdict": "variant",
+  "nearest": "chips",
+  "size": "S",
+  "screens": [
+   "applicants list",
+   "applicants sheet",
+   "record",
+   "re-applications",
+   "reopenings",
+   "interviews sheet"
+  ],
+  "files": [
+   "app/staff/applicants/applicants-list.tsx",
+   "app/staff/applicants/applicant-sheet.tsx",
+   "app/staff/applicants/[id]/lead-header.tsx",
+   "app/staff/applicants/[id]/family-panel.tsx",
+   "app/staff/re-applications/lead-badges.tsx",
+   "app/staff/reopenings/requests-table.tsx",
+   "app/staff/interviews/interview-sheet.tsx",
+   "app/staff/applicants/applicants.css",
+   "app/staff/re-applications/re-applications.css",
+   "app/staff/reopenings/reopenings.css",
+   "app/staff/interviews/interviews.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "result-tag",
+  "name": "Interview result chip",
+  "verdict": "variant",
+  "nearest": "chips",
+  "size": "S",
+  "screens": [
+   "interviews",
+   "interviews sheet",
+   "record"
+  ],
+  "files": [
+   "app/staff/interviews/result-tag.tsx",
+   "app/staff/interviews/interviews-board.tsx",
+   "app/staff/interviews/interview-sheet.tsx",
+   "app/staff/applicants/[id]/interview-section.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "quiet-empty-line",
+  "name": "Nothing yet as a quiet line",
+  "verdict": "variant",
+  "nearest": "empty-state",
+  "size": "S",
+  "screens": [
+   "record",
+   "history",
+   "applicants sheet"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/history/page.tsx",
+   "app/staff/applicants/[id]/overview-panels.tsx",
+   "app/staff/applicants/[id]/school-fee-section.tsx",
+   "app/staff/applicants/[id]/follow-up-section.tsx",
+   "app/staff/applicants/[id]/referral-section.tsx",
+   "app/staff/applicants/[id]/group-invitation-section.tsx",
+   "app/staff/applicants/[id]/family-panel.tsx",
+   "app/staff/applicants/[id]/discount-section.tsx",
+   "app/staff/applicants/[id]/interview-section.tsx",
+   "app/staff/applicants/applicant-sheet.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "more-actions-menu",
+  "name": "More menu with stacked action buttons",
+  "verdict": "variant",
+  "nearest": "popover",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead-more-menu.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "tick-saves-at-once",
+  "name": "Tick boxes that save the moment they change",
+  "verdict": "use-kit",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "record"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/pre-form-one-tick.tsx",
+   "app/staff/applicants/[id]/prior-sibling.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "actions-row",
+  "name": "Row of small buttons",
+  "verdict": "layout-part",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "record",
+   "interviews",
+   "re-application"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/interviews/interviews.css",
+   "app/staff/re-applications/re-applications.css",
+   "app/staff/applicants/[id]/decide-discount.tsx",
+   "app/staff/applicants/[id]/family-panel.tsx",
+   "app/staff/applicants/[id]/record-payment.tsx",
+   "app/staff/interviews/interviews-board.tsx",
+   "app/staff/re-applications/[id]/mark-reviewed.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "page-stack",
+  "name": "Column stacks with gaps",
+  "verdict": "layout-part",
+  "nearest": "bento",
+  "size": "S",
+  "screens": [
+   "record",
+   "applicants list",
+   "interviews",
+   "re-applications",
+   "follow-ups"
+  ],
+  "files": [
+   "app/staff/applicants/[id]/lead.css",
+   "app/staff/applicants/applicants.css",
+   "app/staff/interviews/interviews.css",
+   "app/staff/re-applications/re-applications.css",
+   "app/staff/follow-ups/follow-ups.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "page-skeleton",
+  "name": "Loading pages drawn by hand",
+  "verdict": "layout-part",
+  "nearest": "skeleton",
+  "size": "S",
+  "screens": [
+   "applicants list",
+   "interviews",
+   "follow-ups",
+   "re-applications",
+   "reopenings",
+   "record",
+   "history",
+   "reopen"
+  ],
+  "files": [
+   "app/staff/applicants/loading.tsx",
+   "app/staff/interviews/loading.tsx",
+   "app/staff/follow-ups/loading.tsx",
+   "app/staff/re-applications/loading.tsx",
+   "app/staff/re-applications/[id]/loading.tsx",
+   "app/staff/reopenings/loading.tsx",
+   "app/staff/applicants/[id]/loading.tsx",
+   "app/staff/applicants/[id]/history/loading.tsx",
+   "app/staff/applicants/[id]/reopen/loading.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "filter-line",
+  "name": "What the list is filtered by, with Clear",
+  "verdict": "new-part",
+  "nearest": "filter-groups",
+  "size": "S",
+  "screens": [
+   "applicants list",
+   "interviews"
+  ],
+  "files": [
+   "app/staff/applicants/applicants-list.tsx",
+   "app/staff/interviews/interviews-board.tsx",
+   "app/staff/applicants/applicants.css",
+   "app/staff/interviews/interviews.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "tag-wrap-override",
+  "name": "A Tag made to wrap",
+  "verdict": "kit-override",
+  "nearest": "chips",
+  "size": "S",
+  "screens": [
+   "applicants list"
+  ],
+  "files": [
+   "app/staff/applicants/applicants.css",
+   "app/staff/applicants/applicants-list.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "list-count",
+  "name": "The count over a list and the page numbers under it, apart",
+  "verdict": "use-kit",
+  "nearest": "list-foot",
+  "size": "S",
+  "screens": [
+   "applicants list",
+   "re-applications",
+   "follow-ups"
+  ],
+  "files": [
+   "app/staff/applicants/applicants-list.tsx",
+   "app/staff/re-applications/page.tsx",
+   "app/staff/applicants/applicants.css",
+   "app/staff/re-applications/re-applications.css",
+   "app/staff/follow-ups/follow-ups.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "toolbar-row",
+  "name": "The row of list tools",
+  "verdict": "layout-part",
+  "nearest": "list-toolbar",
+  "size": "S",
+  "screens": [
+   "applicants list",
+   "interviews",
+   "re-applications"
+  ],
+  "files": [
+   "app/staff/applicants/applicants-list.tsx",
+   "app/staff/interviews/interviews-board.tsx",
+   "app/staff/re-applications/page.tsx",
+   "app/staff/applicants/applicants.css",
+   "app/staff/interviews/interviews.css",
+   "app/staff/re-applications/re-applications.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "toolbar-overrides",
+  "name": "Screen CSS that resizes kit tools",
+  "verdict": "kit-override",
+  "nearest": "list-toolbar",
+  "size": "S",
+  "screens": [
+   "applicants list",
+   "interviews"
+  ],
+  "files": [
+   "app/staff/applicants/applicants.css",
+   "app/staff/interviews/interviews.css",
+   "app/staff/applicants/applicants-list.tsx",
+   "app/staff/interviews/interviews-board.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "two-line-cell",
+  "name": "A table cell with a name over a caption and tags",
+  "verdict": "variant",
+  "nearest": "table",
+  "size": "S",
+  "screens": [
+   "applicants list",
+   "interviews",
+   "applicants import sheet",
+   "re-applications",
+   "reopenings"
+  ],
+  "files": [
+   "app/staff/applicants/applicants-list.tsx",
+   "app/staff/interviews/interviews-board.tsx",
+   "app/staff/applicants/import-sheet.tsx",
+   "app/staff/re-applications/re-applications-table.tsx",
+   "app/staff/re-applications/[id]/comparison-table.tsx",
+   "app/staff/reopenings/requests-table.tsx",
+   "app/staff/applicants/applicants.css",
+   "app/staff/interviews/interviews.css",
+   "app/staff/re-applications/re-applications.css",
+   "app/staff/reopenings/reopenings.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "sheet-foot-summary",
+  "name": "A live summary line in a sheet's foot",
+  "verdict": "variant",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "applicants export sheet"
+  ],
+  "files": [
+   "app/staff/applicants/export-sheet.tsx",
+   "app/staff/applicants/applicants.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "list-state-in-address",
+  "name": "A list's filters in the address",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "applicants list",
+   "interviews"
+  ],
+  "files": [
+   "app/staff/applicants/applicants-list.tsx",
+   "app/staff/interviews/interviews-board.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "rows-remembered",
+  "name": "Rows per page remembered by a cookie",
+  "verdict": "behaviour",
+  "nearest": "list-foot",
+  "size": "S",
+  "screens": [
+   "interviews"
+  ],
+  "files": [
+   "app/staff/interviews/interviews-board.tsx",
+   "app/staff/interviews/page.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "scroll-stage-top",
+  "name": "Back to the top of the stage on a new page",
+  "verdict": "behaviour",
+  "nearest": "pagination",
+  "size": "S",
+  "screens": [
+   "interviews"
+  ],
+  "files": [
+   "app/staff/interviews/interviews-board.tsx"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "empty-two-links",
+  "name": "Empty state with two actions",
+  "verdict": "variant",
+  "nearest": "empty-state",
+  "size": "S",
+  "screens": [
+   "interviews"
+  ],
+  "files": [
+   "app/staff/interviews/interviews-board.tsx",
+   "app/staff/interviews/interviews.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "follow-up-row",
+  "name": "Follow-up row: a row link with a phone link inside",
+  "verdict": "variant",
+  "nearest": "list-row",
+  "size": "M",
+  "screens": [
+   "follow-ups"
+  ],
+  "files": [
+   "app/staff/follow-ups/page.tsx",
+   "app/staff/follow-ups/follow-ups.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "listrow-overrides",
+  "name": "Screen CSS that restyles ListRow",
+  "verdict": "kit-override",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "follow-ups"
+  ],
+  "files": [
+   "app/staff/follow-ups/follow-ups.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "back-link",
+  "name": "Link back to the list above the page title",
+  "verdict": "use-kit",
+  "nearest": "page-header",
+  "size": "S",
+  "screens": [
+   "re-application"
+  ],
+  "files": [
+   "app/staff/re-applications/[id]/page.tsx",
+   "app/staff/re-applications/re-applications.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "review-toggle",
+  "name": "One button that swaps Reviewed and Unreviewed",
+  "verdict": "use-kit",
+  "nearest": "filter-pills",
+  "size": "S",
+  "screens": [
+   "re-applications"
+  ],
+  "files": [
+   "app/staff/re-applications/page.tsx",
+   "app/staff/re-applications/re-applications.css"
+  ]
+ },
+ {
+  "area": "2",
+  "areaName": "Admissions",
+  "id": "field-error-override",
+  "name": "Screen CSS that shrinks FieldError",
+  "verdict": "kit-override",
+  "nearest": "fields",
+  "size": "S",
+  "screens": [
+   "re-application"
+  ],
+  "files": [
+   "app/staff/re-applications/re-applications.css",
+   "app/staff/re-applications/[id]/apply-field.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "labelled-field",
+  "name": "Field with its label above, hint and error under",
+  "verdict": "new-part",
+  "nearest": "fields",
+  "size": "M",
+  "screens": [
+   "Marketing Agents",
+   "Import agents",
+   "Promo codes",
+   "WhatsApp groups",
+   "Fee schedule",
+   "Seats",
+   "Staff and roles",
+   "Audit",
+   "Reports"
+  ],
+  "files": [
+   "app/staff/agents/agent-fields.tsx",
+   "app/staff/agents/agent-invite.tsx",
+   "app/staff/agents/agent-status-actions.tsx",
+   "app/staff/agents/claim-queue.tsx",
+   "app/staff/agents/discount-fields.tsx",
+   "app/staff/agents/recreate-agent.tsx",
+   "app/staff/agents/page.tsx",
+   "app/staff/promo-codes/promo-sheet.tsx",
+   "app/staff/group-links/link-form.tsx",
+   "app/staff/group-links/page.tsx",
+   "app/staff/fees/field-label.tsx",
+   "app/staff/fees/schedule-editor.tsx",
+   "app/staff/fees/academic-year-editor.tsx",
+   "app/staff/fees/page.tsx",
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/roles/new-role-form.tsx",
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/audit/audit-filters.tsx",
+   "app/staff/reports/_dashboard/panel-filter.tsx",
+   "app/staff/agents/agents.css",
+   "app/staff/fees/fees.css",
+   "app/staff/seats/seats.css",
+   "app/staff/roles/roles.css",
+   "app/staff/reports/reports.css",
+   "app/staff/audit/audit.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "text-link-href",
+  "name": "Text link that is a real link (current, quiet, bad)",
+  "verdict": "variant",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Import agents",
+   "WhatsApp groups",
+   "Reports",
+   "Discount requests",
+   "Seats",
+   "Fee schedule"
+  ],
+  "files": [
+   "app/staff/agents/page.tsx",
+   "app/staff/agents/import/page.tsx",
+   "app/staff/agents/claim-queue.tsx",
+   "app/staff/agents/create-agent.tsx",
+   "app/staff/agents/invite-batch-report.tsx",
+   "app/staff/agents/agents-table.tsx",
+   "app/staff/agents/discount-fields.tsx",
+   "app/staff/agents/fee-impact.tsx",
+   "app/staff/group-links/page.tsx",
+   "app/staff/reports/_dashboard/panel.tsx",
+   "app/staff/reports/_dashboard/seats-by-class.tsx",
+   "app/staff/discounts/review-discount.tsx",
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/fees/[year]/page.tsx",
+   "app/staff/agents/agents.css",
+   "app/staff/reports/reports.css",
+   "app/staff/discounts/discounts.css",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "back-link-trail",
+  "name": "Way back link above the page title",
+  "verdict": "use-kit",
+  "nearest": "page-header",
+  "size": "S",
+  "screens": [
+   "Import agents",
+   "Fee schedule year"
+  ],
+  "files": [
+   "app/staff/agents/import/page.tsx",
+   "app/staff/fees/[year]/page.tsx",
+   "app/staff/agents/agents.css",
+   "app/staff/fees/fees.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "card-head-actions",
+  "name": "Card header with actions on the right",
+  "verdict": "variant",
+  "nearest": "cards-chips",
+  "size": "M",
+  "screens": [
+   "Seats",
+   "WhatsApp groups",
+   "Staff and roles",
+   "Reports"
+  ],
+  "files": [
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/group-links/page.tsx",
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/reports/_dashboard/panel.tsx",
+   "app/staff/reports/_dashboard/seats-by-class.tsx",
+   "app/staff/seats/seats.css",
+   "app/staff/roles/roles.css",
+   "app/staff/reports/reports.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "section-heading-raw",
+  "name": "Section heading and fieldset legend in the section style",
+  "verdict": "variant",
+  "nearest": "sections-kv",
+  "size": "S",
+  "screens": [
+   "Reports",
+   "Staff and roles",
+   "Seats",
+   "Fee schedule"
+  ],
+  "files": [
+   "app/staff/reports/_dashboard/dashboard.tsx",
+   "app/staff/roles/role-rail.tsx",
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/fees/schedule-editor.tsx",
+   "app/staff/fees/fees.css",
+   "app/staff/roles/roles.css",
+   "app/staff/reports/reports.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "button-pending-by-hand",
+  "name": "Pending button drawn with disabled and a label swap",
+  "verdict": "use-kit",
+  "nearest": "button-states",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Fee schedule",
+   "Seats",
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/agents/agent-invite.tsx",
+   "app/staff/agents/agent-status-actions.tsx",
+   "app/staff/agents/claim-queue.tsx",
+   "app/staff/agents/create-agent.tsx",
+   "app/staff/agents/invite-batch.tsx",
+   "app/staff/agents/approve-agent.tsx",
+   "app/staff/agents/recreate-agent.tsx",
+   "app/staff/fees/academic-year-editor.tsx",
+   "app/staff/fees/schedule-editor.tsx",
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/roles/new-role-form.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "inline-loading-line",
+  "name": "One-line Finding… loading text in a sheet",
+  "verdict": "variant",
+  "nearest": "loading-state",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Promo codes"
+  ],
+  "files": [
+   "app/staff/agents/discount-fields.tsx",
+   "app/staff/agents/fee-impact.tsx",
+   "app/staff/agents/remove-sign-in.tsx",
+   "app/staff/agents/recreate-agent.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "load-error-line",
+  "name": "Could not be loaded as a red paragraph",
+  "verdict": "use-kit",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "WhatsApp groups",
+   "Reports",
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/group-links/page.tsx",
+   "app/staff/reports/_dashboard/dashboard.tsx",
+   "app/staff/reports/_dashboard/seats-by-class.tsx",
+   "app/staff/roles/history.tsx",
+   "app/staff/reports/reports.css",
+   "app/staff/roles/roles.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "row-list-lines",
+  "name": "A list of ListRows inside ul/ol",
+  "verdict": "variant",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "Discount requests",
+   "Fee schedule",
+   "Staff and roles",
+   "Reports"
+  ],
+  "files": [
+   "app/staff/discounts/page.tsx",
+   "app/staff/fees/page.tsx",
+   "app/staff/roles/role-rail.tsx",
+   "app/staff/reports/sibling-follow-up.tsx",
+   "app/staff/discounts/discounts.css",
+   "app/staff/fees/fees.css",
+   "app/staff/roles/roles.css",
+   "app/staff/reports/reports.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "two-line-cell",
+  "name": "Table cell with a main line and a quiet line",
+  "verdict": "variant",
+  "nearest": "table",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Promo codes",
+   "Fee schedule",
+   "Audit"
+  ],
+  "files": [
+   "app/staff/agents/agents-table.tsx",
+   "app/staff/agents/agent-invite.tsx",
+   "app/staff/promo-codes/promo-codes.tsx",
+   "app/staff/fees/schedule-view.tsx",
+   "app/staff/audit/audit-table.tsx",
+   "app/staff/agents/agents.css",
+   "app/staff/fees/fees.css",
+   "app/staff/audit/audit.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "eat-date-format",
+  "name": "Date and time in East Africa Time",
+  "verdict": "behaviour",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Import agents",
+   "WhatsApp groups",
+   "Staff and roles",
+   "Audit"
+  ],
+  "files": [
+   "app/staff/agents/page.tsx",
+   "app/staff/agents/access-banner.tsx",
+   "app/staff/agents/claim-queue.tsx",
+   "app/staff/agents/import/page.tsx",
+   "app/staff/agents/remove-sign-in.tsx",
+   "app/staff/group-links/page.tsx",
+   "app/staff/roles/history.tsx",
+   "app/staff/_audit-words/format.ts"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "money-phone-format",
+  "name": "TZS amount and +255 phone display helpers",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Promo codes",
+   "Fee schedule",
+   "Audit"
+  ],
+  "files": [
+   "app/staff/agents/discount-outcome.ts",
+   "app/staff/agents/fee-impact.tsx",
+   "app/staff/fees/format.ts",
+   "app/staff/_audit-words/format.ts",
+   "app/staff/agents/page.tsx",
+   "app/staff/agents/claim-queue.tsx",
+   "app/staff/agents/create-agent.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "keep-in-view-on-focus",
+  "name": "Keep the focused field in view",
+  "verdict": "use-kit",
+  "nearest": "guided-form",
+  "size": "S",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/agent-fields.tsx",
+   "app/staff/agents/agent-status-actions.tsx",
+   "app/staff/agents/recreate-agent.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "latest-answer-lookup",
+  "name": "Debounced lookup that keeps only the latest answer",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "Marketing Agents",
+   "Promo codes",
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/agents/discount-fields.tsx",
+   "app/staff/promo-codes/promo-sheet.tsx",
+   "app/staff/agents/create-agent.tsx",
+   "app/staff/roles/role-pane.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "optimistic-saves",
+  "name": "Optimistic row value that goes back on refusal",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Promo codes"
+  ],
+  "files": [
+   "app/staff/agents/discount-sheet.tsx",
+   "app/staff/promo-codes/promo-codes.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "sheet-steps-focus",
+  "name": "One sheet that steps between views, focus to the title",
+  "verdict": "behaviour",
+  "nearest": "sheet",
+  "size": "M",
+  "screens": [
+   "Marketing Agents",
+   "Promo codes",
+   "Discount requests",
+   "Seats"
+  ],
+  "files": [
+   "app/staff/agents/create-agent.tsx",
+   "app/staff/agents/recreate-agent.tsx",
+   "app/staff/promo-codes/share-view.tsx",
+   "app/staff/promo-codes/promo-sheet.tsx",
+   "app/staff/discounts/review-discount.tsx",
+   "app/staff/seats/stream-sheets.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "confirm-sheet",
+  "name": "Confirmation sheet with no body",
+  "verdict": "variant",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/agents/approve-agent.tsx",
+   "app/staff/roles/role-pane.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "action-menu",
+  "name": "Menu of actions in a popover",
+  "verdict": "new-part",
+  "nearest": "popover",
+  "size": "M",
+  "screens": [
+   "Marketing Agents",
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/agents/remove-sign-in.tsx",
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/roles/roles.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "note-title-lines",
+  "name": "Note with a bold first line and lines under it",
+  "verdict": "variant",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Import agents",
+   "Staff and roles",
+   "Seats"
+  ],
+  "files": [
+   "app/staff/agents/access-banner.tsx",
+   "app/staff/agents/import/agent-import.tsx",
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/agents/agents.css",
+   "app/staff/roles/roles.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "change-from-to",
+  "name": "Was → now change value",
+  "verdict": "new-part",
+  "nearest": "sections-kv",
+  "size": "S",
+  "screens": [
+   "Audit",
+   "Staff and roles",
+   "Import agents",
+   "Marketing Agents",
+   "Seats"
+  ],
+  "files": [
+   "app/staff/audit/audit-table.tsx",
+   "app/staff/roles/history.tsx",
+   "app/staff/agents/import/agent-import.tsx",
+   "app/staff/agents/fee-impact.tsx",
+   "app/staff/agents/discount-fields.tsx",
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/audit/audit.css",
+   "app/staff/roles/roles.css",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "year-picker-field",
+  "name": "Year typed in a box with Open year",
+  "verdict": "use-kit",
+  "nearest": "year-chip",
+  "size": "S",
+  "screens": [
+   "WhatsApp groups",
+   "Fee schedule"
+  ],
+  "files": [
+   "app/staff/group-links/page.tsx",
+   "app/staff/fees/page.tsx",
+   "app/staff/agents/agents.css",
+   "app/staff/fees/fees.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "skeleton-page-stack",
+  "name": "Loading page stack",
+  "verdict": "layout-part",
+  "nearest": "skeleton",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Import agents",
+   "Promo codes",
+   "WhatsApp groups",
+   "Fee schedule",
+   "Seats",
+   "Discount requests",
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/agents/loading.tsx",
+   "app/staff/agents/import/loading.tsx",
+   "app/staff/promo-codes/loading.tsx",
+   "app/staff/group-links/loading.tsx",
+   "app/staff/fees/loading.tsx",
+   "app/staff/fees/[year]/loading.tsx",
+   "app/staff/seats/loading.tsx",
+   "app/staff/discounts/loading.tsx",
+   "app/staff/roles/loading.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "card-body-stack",
+  "name": "Body stack under a card's title",
+  "verdict": "layout-part",
+  "nearest": "cards-chips",
+  "size": "S",
+  "screens": [
+   "Import agents",
+   "Marketing Agents",
+   "WhatsApp groups",
+   "Fee schedule"
+  ],
+  "files": [
+   "app/staff/agents/import/agent-import.tsx",
+   "app/staff/agents/import/page.tsx",
+   "app/staff/agents/claim-queue.tsx",
+   "app/staff/agents/invite-batch-report.tsx",
+   "app/staff/group-links/page.tsx",
+   "app/staff/fees/schedule-view.tsx",
+   "app/staff/fees/[year]/page.tsx",
+   "app/staff/fees/page.tsx",
+   "app/staff/agents/agents.css",
+   "app/staff/fees/fees.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "action-error-line",
+  "name": "Red line under a row action",
+  "verdict": "use-kit",
+  "nearest": "toast",
+  "size": "S",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/approve-agent.tsx",
+   "app/staff/agents/agent-invite.tsx",
+   "app/staff/agents/claim-queue.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "agents-search-form",
+  "name": "Agents search: labelled box with a Search button",
+  "verdict": "use-kit",
+  "nearest": "search-field",
+  "size": "M",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/page.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "hand-pagination",
+  "name": "Previous · Page n of m · Next",
+  "verdict": "use-kit",
+  "nearest": "list-foot",
+  "size": "S",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/page.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "result-count-line",
+  "name": "Count line above the list",
+  "verdict": "use-kit",
+  "nearest": "list-foot",
+  "size": "S",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/page.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "setting-line-card",
+  "name": "Standard discount setting line",
+  "verdict": "use-kit",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/standard-discount-sheet.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "cell-button",
+  "name": "Quiet button in a table cell",
+  "verdict": "new-part",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/discount-sheet.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "code-text",
+  "name": "Code shown in monospace capitals",
+  "verdict": "variant",
+  "nearest": "code-chip",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Import agents",
+   "Promo codes"
+  ],
+  "files": [
+   "app/staff/agents/agents-table.tsx",
+   "app/staff/agents/approve-agent.tsx",
+   "app/staff/agents/claim-queue.tsx",
+   "app/staff/agents/create-agent.tsx",
+   "app/staff/agents/discount-sheet.tsx",
+   "app/staff/agents/agent-fields.tsx",
+   "app/staff/agents/import/agent-import.tsx",
+   "app/staff/promo-codes/promo-codes.tsx",
+   "app/staff/promo-codes/promo-sheet.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "compact-family-list",
+  "name": "Scrolling list of families a change moves",
+  "verdict": "new-part",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Promo codes"
+  ],
+  "files": [
+   "app/staff/agents/discount-fields.tsx",
+   "app/staff/agents/fee-impact.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "read-aloud-box",
+  "name": "Read this to each family box",
+  "verdict": "new-part",
+  "nearest": "message-box",
+  "size": "S",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/fee-impact.tsx",
+   "app/staff/agents/discount-fields.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "disclosure-body-padding",
+  "name": "Padding added inside a boxed Disclosure",
+  "verdict": "kit-override",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Promo codes"
+  ],
+  "files": [
+   "app/staff/agents/discount-fields.tsx",
+   "app/staff/promo-codes/promo-sheet.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "money-field",
+  "name": "Amount field with TZS inside and right-aligned figures",
+  "verdict": "variant",
+  "nearest": "fields",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Promo codes",
+   "Fee schedule"
+  ],
+  "files": [
+   "app/staff/agents/discount-fields.tsx",
+   "app/staff/agents/discount-sheet.tsx",
+   "app/staff/agents/standard-discount-sheet.tsx",
+   "app/staff/promo-codes/promo-sheet.tsx",
+   "app/staff/fees/schedule-editor.tsx",
+   "app/staff/fees/page.tsx",
+   "app/staff/agents/agents.css",
+   "app/staff/fees/fees.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "claim-attempt-box",
+  "name": "Claim card and its attempt boxes",
+  "verdict": "new-part",
+  "nearest": "cards-chips",
+  "size": "M",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/claim-queue.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "import-review-row",
+  "name": "Import check row card",
+  "verdict": "new-part",
+  "nearest": "cards-chips",
+  "size": "M",
+  "screens": [
+   "Import agents"
+  ],
+  "files": [
+   "app/staff/agents/import/agent-import.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "sticky-card-foot",
+  "name": "Sticky foot at the bottom of an ordinary card",
+  "verdict": "variant",
+  "nearest": "save-bar",
+  "size": "S",
+  "screens": [
+   "Import agents"
+  ],
+  "files": [
+   "app/staff/agents/import/agent-import.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "csv-download",
+  "name": "Download a CSV built in the browser",
+  "verdict": "behaviour",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "Import agents"
+  ],
+  "files": [
+   "app/staff/agents/import/agent-import.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "finished-focus-title",
+  "name": "Finished card's title takes focus",
+  "verdict": "variant",
+  "nearest": "task-finished",
+  "size": "S",
+  "screens": [
+   "Import agents"
+  ],
+  "files": [
+   "app/staff/agents/import/agent-import.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "earlier-imports-list",
+  "name": "Earlier imports list",
+  "verdict": "use-kit",
+  "nearest": "link-rows",
+  "size": "S",
+  "screens": [
+   "Import agents"
+  ],
+  "files": [
+   "app/staff/agents/import/page.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "filter-pill-counts",
+  "name": "Filter pill with a tabular count",
+  "verdict": "variant",
+  "nearest": "filter-table",
+  "size": "S",
+  "screens": [
+   "Marketing Agents",
+   "Import agents"
+  ],
+  "files": [
+   "app/staff/agents/page.tsx",
+   "app/staff/agents/import/agent-import.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "filterpills-margin-override",
+  "name": "FilterPills bottom margin removed",
+  "verdict": "kit-override",
+  "nearest": "filter-table",
+  "size": "S",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/page.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "link-sentence-current",
+  "name": "Invite batch counts as a sentence of links",
+  "verdict": "use-kit",
+  "nearest": "filter-table",
+  "size": "S",
+  "screens": [
+   "Marketing Agents"
+  ],
+  "files": [
+   "app/staff/agents/invite-batch-report.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "open-from-address",
+  "name": "Open a record's sheet from ?open=<id>",
+  "verdict": "behaviour",
+  "nearest": "search-results",
+  "size": "M",
+  "screens": [
+   "Promo codes"
+  ],
+  "files": [
+   "app/staff/promo-codes/promo-codes.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "chipbuttons-align",
+  "name": "ChipButtons left-aligned",
+  "verdict": "kit-override",
+  "nearest": "chip-buttons",
+  "size": "S",
+  "screens": [
+   "Promo codes"
+  ],
+  "files": [
+   "app/staff/promo-codes/share-view.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "inline-confirm",
+  "name": "Confirm that opens in place under a dashed line",
+  "verdict": "variant",
+  "nearest": "side-sheet",
+  "size": "M",
+  "screens": [
+   "Promo codes",
+   "Seats"
+  ],
+  "files": [
+   "app/staff/promo-codes/promo-sheet.tsx",
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "code-entry-field",
+  "name": "Promo code box with a live free/taken line",
+  "verdict": "variant",
+  "nearest": "names-codes",
+  "size": "S",
+  "screens": [
+   "Promo codes"
+  ],
+  "files": [
+   "app/staff/promo-codes/promo-sheet.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "saved-link-block",
+  "name": "Saved group link with who set it",
+  "verdict": "use-kit",
+  "nearest": "code-block",
+  "size": "S",
+  "screens": [
+   "WhatsApp groups"
+  ],
+  "files": [
+   "app/staff/group-links/page.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "year-links-nav",
+  "name": "Saved years as a row of links",
+  "verdict": "use-kit",
+  "nearest": "tabs",
+  "size": "S",
+  "screens": [
+   "WhatsApp groups"
+  ],
+  "files": [
+   "app/staff/group-links/page.tsx",
+   "app/staff/agents/agents.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "saved-status-line",
+  "name": "Saved status line beside the button",
+  "verdict": "use-kit",
+  "nearest": "toast",
+  "size": "S",
+  "screens": [
+   "WhatsApp groups",
+   "Fee schedule"
+  ],
+  "files": [
+   "app/staff/group-links/link-form.tsx",
+   "app/staff/fees/academic-year-editor.tsx",
+   "app/staff/fees/schedule-editor.tsx",
+   "app/staff/fees/fees.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "read-edit-toggle",
+  "name": "Read-only view with Edit, swapping to a form in place",
+  "verdict": "new-part",
+  "nearest": "side-sheet",
+  "size": "M",
+  "screens": [
+   "Fee schedule"
+  ],
+  "files": [
+   "app/staff/fees/schedule-editor.tsx",
+   "app/staff/fees/academic-year-editor.tsx",
+   "app/staff/fees/fees.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "scroll-to-anchor",
+  "name": "Scroll to the record a search opened",
+  "verdict": "behaviour",
+  "nearest": "shell",
+  "size": "S",
+  "screens": [
+   "Fee schedule",
+   "Seats",
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/fees/[year]/page.tsx",
+   "app/staff/seats/page.tsx",
+   "app/staff/roles/page.tsx",
+   "app/staff/fees/schedule-view.tsx",
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/roles/role-pane.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "takes-tag",
+  "name": "Boys and Girls stream tag",
+  "verdict": "kit-override",
+  "nearest": "chips",
+  "size": "S",
+  "screens": [
+   "Seats",
+   "Reports"
+  ],
+  "files": [
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/reports/_dashboard/seats-by-class.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "note-with-action",
+  "name": "Note with a button at its end",
+  "verdict": "variant",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "stream-capacity-row",
+  "name": "Stream row with position, name, meter and free count",
+  "verdict": "new-part",
+  "nearest": "list-row",
+  "size": "M",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "capacity-meter",
+  "name": "Capacity meter",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "hand-round-pencil",
+  "name": "Pencil button drawn by hand",
+  "verdict": "use-kit",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "ranked-waiting-list",
+  "name": "Waiting for a stream: ranked rows",
+  "verdict": "new-part",
+  "nearest": "list-row",
+  "size": "M",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "move-list",
+  "name": "Who moves where / streams coming up",
+  "verdict": "new-part",
+  "nearest": "list-row",
+  "size": "M",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "icon-recolour",
+  "name": "Kit icon repainted grey",
+  "verdict": "kit-override",
+  "nearest": "icons",
+  "size": "S",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "choice-legend-question",
+  "name": "Question above a ChoiceTiles group",
+  "verdict": "use-kit",
+  "nearest": "guided-form",
+  "size": "S",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "danger-section",
+  "name": "Delete section at a sheet's end",
+  "verdict": "variant",
+  "nearest": "sections-kv",
+  "size": "S",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "sheet-foot-wrapper",
+  "name": "Extra wrapper around a sheet's foot buttons",
+  "verdict": "kit-override",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/stream-sheets.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "class-card-grid",
+  "name": "Class cards two across",
+  "verdict": "use-kit",
+  "nearest": "cards-chips",
+  "size": "S",
+  "screens": [
+   "Seats"
+  ],
+  "files": [
+   "app/staff/seats/streams-view.tsx",
+   "app/staff/seats/seats.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "caption-truncate",
+  "name": "ListRow caption cut to one line with who asked",
+  "verdict": "variant",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "Discount requests"
+  ],
+  "files": [
+   "app/staff/discounts/page.tsx",
+   "app/staff/discounts/discounts.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "count-tile",
+  "name": "Dashboard count tile",
+  "verdict": "variant",
+  "nearest": "stat-card",
+  "size": "M",
+  "screens": [
+   "Reports"
+  ],
+  "files": [
+   "app/staff/reports/_dashboard/panel.tsx",
+   "app/staff/reports/_dashboard/dashboard.tsx",
+   "app/staff/reports/reports.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "panel-filter-popover",
+  "name": "Panel filter popover",
+  "verdict": "variant",
+  "nearest": "filter-groups",
+  "size": "M",
+  "screens": [
+   "Reports"
+  ],
+  "files": [
+   "app/staff/reports/_dashboard/panel-filter.tsx",
+   "app/staff/reports/_dashboard/seats-year-filter.tsx",
+   "app/staff/reports/reports.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "address-filter-state",
+  "name": "Filter shown at once, ahead of the page for it",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "Reports"
+  ],
+  "files": [
+   "app/staff/reports/_dashboard/panel-filter.tsx",
+   "app/staff/reports/_dashboard/seats-year-filter.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "form-parts-wrappers",
+  "name": "_form-parts pass-through wrappers",
+  "verdict": "use-kit",
+  "nearest": "select",
+  "size": "S",
+  "screens": [
+   "Reports",
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/_form-parts/filter-button.tsx",
+   "app/staff/_form-parts/choice-list.tsx",
+   "app/staff/_form-parts/day-picker.tsx",
+   "app/staff/_form-parts/tick-box.tsx",
+   "app/staff/_form-parts/disclosure.tsx",
+   "app/staff/_form-parts/date-field.tsx",
+   "app/staff/reports/_dashboard/panel-filter.tsx",
+   "app/staff/reports/_dashboard/seats-year-filter.tsx",
+   "app/staff/roles/history.tsx",
+   "app/staff/roles/new-role-form.tsx",
+   "app/staff/roles/role-pane.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "dashboard-grid",
+  "name": "Dashboard grid: tiles beside a tall table",
+  "verdict": "layout-part",
+  "nearest": "cards-chips",
+  "size": "M",
+  "screens": [
+   "Reports"
+  ],
+  "files": [
+   "app/staff/reports/_dashboard/dashboard.tsx",
+   "app/staff/reports/loading.tsx",
+   "app/staff/reports/reports.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "table-wrap-override",
+  "name": "End-aligned table cells allowed to wrap",
+  "verdict": "kit-override",
+  "nearest": "table",
+  "size": "S",
+  "screens": [
+   "Reports"
+  ],
+  "files": [
+   "app/staff/reports/_dashboard/leads-by-class.tsx",
+   "app/staff/reports/_dashboard/seats-by-class.tsx",
+   "app/staff/reports/reports.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "table-group-rows",
+  "name": "Table with class heading rows and subtotal rows",
+  "verdict": "variant",
+  "nearest": "table",
+  "size": "M",
+  "screens": [
+   "Reports"
+  ],
+  "files": [
+   "app/staff/reports/_dashboard/seats-by-class.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "listrow-trailing-count",
+  "name": "ListRow with a big number at its end",
+  "verdict": "variant",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "Reports"
+  ],
+  "files": [
+   "app/staff/reports/sibling-follow-up.tsx",
+   "app/staff/reports/reports.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "rail-list-strip",
+  "name": "Role rail: side list that becomes a strip on a phone",
+  "verdict": "new-part",
+  "nearest": "list-row",
+  "size": "M",
+  "screens": [
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/roles/role-rail.tsx",
+   "app/staff/roles/page.tsx",
+   "app/staff/roles/roles.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "leave-guard",
+  "name": "Ask before leaving unsaved changes",
+  "verdict": "behaviour",
+  "nearest": "save-bar",
+  "size": "L",
+  "screens": [
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/roles/leave-guard.ts",
+   "app/staff/roles/new-role-form.tsx"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "card-scroll-top",
+  "name": "Scroll a filling card back to its top",
+  "verdict": "behaviour",
+  "nearest": "save-bar",
+  "size": "S",
+  "screens": [
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/roles/roles.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "tick-list-changes",
+  "name": "Permission tick list with Added and Removed tags",
+  "verdict": "new-part",
+  "nearest": "form-parts",
+  "size": "M",
+  "screens": [
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/roles/roles.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "person-row",
+  "name": "Person in a role: name, email, status and actions",
+  "verdict": "new-part",
+  "nearest": "list-row",
+  "size": "M",
+  "screens": [
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/roles/roles.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "fieldset-disabled-dim",
+  "name": "Disabled form dimmed by the screen",
+  "verdict": "kit-override",
+  "nearest": "fields",
+  "size": "S",
+  "screens": [
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/roles/role-pane.tsx",
+   "app/staff/roles/roles.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "history-timeline",
+  "name": "Staff and roles history list",
+  "verdict": "use-kit",
+  "nearest": "timeline",
+  "size": "S",
+  "screens": [
+   "Staff and roles"
+  ],
+  "files": [
+   "app/staff/roles/history.tsx",
+   "app/staff/roles/roles.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "audit-filter-row",
+  "name": "Audit filter row with Apply and reset",
+  "verdict": "variant",
+  "nearest": "list-toolbar",
+  "size": "M",
+  "screens": [
+   "Audit"
+  ],
+  "files": [
+   "app/staff/audit/audit-filters.tsx",
+   "app/staff/audit/loading.tsx",
+   "app/staff/audit/audit.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "table-phone-stack",
+  "name": "Table rows as two short lines on a phone",
+  "verdict": "kit-override",
+  "nearest": "table",
+  "size": "M",
+  "screens": [
+   "Audit"
+  ],
+  "files": [
+   "app/staff/audit/audit-table.tsx",
+   "app/staff/audit/audit.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "table-foot",
+  "name": "Entry count and pages under the table",
+  "verdict": "use-kit",
+  "nearest": "list-foot",
+  "size": "S",
+  "screens": [
+   "Audit"
+  ],
+  "files": [
+   "app/staff/audit/page.tsx",
+   "app/staff/audit/audit.css"
+  ]
+ },
+ {
+  "area": "3",
+  "areaName": "Agents, money and admin",
+  "id": "pageheader-margin",
+  "name": "PageHeader bottom margin removed",
+  "verdict": "kit-override",
+  "nearest": "page-header",
+  "size": "S",
+  "screens": [
+   "Audit"
+  ],
+  "files": [
+   "app/staff/audit/page.tsx",
+   "app/staff/audit/audit.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "agents-bell",
+  "name": "Agents' bell with news pip",
+  "verdict": "variant",
+  "nearest": "shell",
+  "size": "M",
+  "screens": [
+   "agents shell"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/staff/_new-shell/top-bar-parts.tsx",
+   "app/staff/_new-shell/new-shell.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "account-menu",
+  "name": "Account menu popover",
+  "verdict": "new-part",
+  "nearest": "profile-row",
+  "size": "M",
+  "screens": [
+   "agents shell"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "menu-item-danger",
+  "name": "Red menu item",
+  "verdict": "new-part",
+  "nearest": "filter-menu",
+  "size": "S",
+  "screens": [
+   "agents shell",
+   "brand menu"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/(agents)/agents.css",
+   "components/brand/brand-menu.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "agents-top-search",
+  "name": "Agents' top bar search form",
+  "verdict": "variant",
+  "nearest": "shell",
+  "size": "S",
+  "screens": [
+   "agents shell"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "filled-red-button",
+  "name": "Filled red Sign out button",
+  "verdict": "kit-override",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "agents shell"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "sheet-confirm-no-body",
+  "name": "Confirmation sheet with no body",
+  "verdict": "variant",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "agents shell"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "stat-tiles",
+  "name": "Linked stat tiles",
+  "verdict": "variant",
+  "nearest": "stat-card",
+  "size": "M",
+  "screens": [
+   "agents Home"
+  ],
+  "files": [
+   "app/(agents)/home/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "card-head-action",
+  "name": "Card title with an action at its right",
+  "verdict": "variant",
+  "nearest": "cards-chips",
+  "size": "S",
+  "screens": [
+   "agents Home"
+  ],
+  "files": [
+   "app/(agents)/home/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "external-button-link",
+  "name": "Button-looking external link",
+  "verdict": "variant",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "agents Home",
+   "agents student",
+   "sign-in",
+   "reset password",
+   "moved notice"
+  ],
+  "files": [
+   "app/(agents)/home/page.tsx",
+   "app/(agents)/home/share-actions.tsx",
+   "app/(agents)/students/[id]/reminder-actions.tsx",
+   "app/auth/moved-notice.tsx",
+   "app/auth/reset-password/reset-password-form.tsx",
+   "app/auth/login-form.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "wide-ghost-pill",
+  "name": "Wide outlined pill 52px",
+  "verdict": "variant",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "agents Home",
+   "agents student",
+   "sign-in",
+   "Discount code confirmation"
+  ],
+  "files": [
+   "app/(agents)/agents.css",
+   "app/(agents)/home/share-actions.tsx",
+   "app/(agents)/students/[id]/reminder-actions.tsx",
+   "app/auth/login-form.tsx",
+   "app/discount-code/registration-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "message-text-box",
+  "name": "Read-only message box",
+  "verdict": "variant",
+  "nearest": "message-box",
+  "size": "S",
+  "screens": [
+   "agents Home",
+   "agents student"
+  ],
+  "files": [
+   "app/(agents)/home/share-actions.tsx",
+   "app/(agents)/students/[id]/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "status-word",
+  "name": "Coloured status word in a caption",
+  "verdict": "variant",
+  "nearest": "chips",
+  "size": "S",
+  "screens": [
+   "agents Students"
+  ],
+  "files": [
+   "app/(agents)/students/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "row-title-meta",
+  "name": "Quiet suffix after a row title",
+  "verdict": "variant",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "agents Home",
+   "agents Reminders",
+   "agents Students",
+   "Admission form"
+  ],
+  "files": [
+   "app/(agents)/home/page.tsx",
+   "app/(agents)/reminders/page.tsx",
+   "app/(agents)/students/page.tsx",
+   "app/apply/questions.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "list-card-override",
+  "name": "List in a card, padding and first line changed",
+  "verdict": "kit-override",
+  "nearest": "list-row",
+  "size": "S",
+  "screens": [
+   "agents Reminders",
+   "agents Students"
+  ],
+  "files": [
+   "app/(agents)/reminders/page.tsx",
+   "app/(agents)/students/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "page-header-override",
+  "name": "Page header kept on one line on a phone",
+  "verdict": "kit-override",
+  "nearest": "page-header",
+  "size": "S",
+  "screens": [
+   "agents Home",
+   "agents Students"
+  ],
+  "files": [
+   "app/(agents)/home/page.tsx",
+   "app/(agents)/students/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "load-more",
+  "name": "Show more button under a list",
+  "verdict": "use-kit",
+  "nearest": "pagination",
+  "size": "S",
+  "screens": [
+   "agents Students"
+  ],
+  "files": [
+   "app/(agents)/students/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "no-match-line",
+  "name": "Nothing matches line",
+  "verdict": "use-kit",
+  "nearest": "empty-state",
+  "size": "S",
+  "screens": [
+   "agents Students"
+  ],
+  "files": [
+   "app/(agents)/students/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "filter-summary-line",
+  "name": "Results/filter summary line",
+  "verdict": "new-part",
+  "nearest": "list-toolbar",
+  "size": "S",
+  "screens": [
+   "agents Students"
+  ],
+  "files": [
+   "app/(agents)/students/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "declined-step",
+  "name": "Declined state in place of the step track",
+  "verdict": "variant",
+  "nearest": "step-track",
+  "size": "S",
+  "screens": [
+   "agents student"
+  ],
+  "files": [
+   "app/(agents)/students/[id]/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "kv-separator-and-note",
+  "name": "Rule above a key-value list; quiet note",
+  "verdict": "use-kit",
+  "nearest": "sections-kv",
+  "size": "S",
+  "screens": [
+   "agents student"
+  ],
+  "files": [
+   "app/(agents)/students/[id]/page.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "mono-code-value",
+  "name": "Monospace code value",
+  "verdict": "use-kit",
+  "nearest": "code-chip",
+  "size": "S",
+  "screens": [
+   "agents profile sheet"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "bell-seen-memory",
+  "name": "Remembered last-opened for the bell",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "agents shell"
+  ],
+  "files": [
+   "app/(agents)/bell-state.ts",
+   "app/(agents)/agents-shell.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "finished-state-variants",
+  "name": "Result panel",
+  "verdict": "variant",
+  "nearest": "task-finished",
+  "size": "M",
+  "screens": [
+   "agents Home",
+   "Discount code confirmation",
+   "moved notice",
+   "reset password",
+   "Admission form confirmation"
+  ],
+  "files": [
+   "app/(agents)/home/page.tsx",
+   "app/(agents)/home/share-actions.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/auth/moved-notice.tsx",
+   "app/auth/reset-password/reset-password-form.tsx",
+   "app/apply/confirmation.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "icon-disc",
+  "name": "Icon in a Lavender Whisper disc",
+  "verdict": "use-kit",
+  "nearest": "sign-up-steps",
+  "size": "S",
+  "screens": [
+   "agents Home",
+   "moved notice"
+  ],
+  "files": [
+   "app/(agents)/home/page.tsx",
+   "app/auth/moved-notice.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "screen-title",
+  "name": "Big task title",
+  "verdict": "new-part",
+  "nearest": "task-finished",
+  "size": "S",
+  "screens": [
+   "agents Home",
+   "Discount code",
+   "sign-in",
+   "Admission form",
+   "landing",
+   "404",
+   "500"
+  ],
+  "files": [
+   "app/(agents)/home/page.tsx",
+   "app/(agents)/home/share-actions.tsx",
+   "app/discount-code/self-confirm-flow.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/discount-code/link-request-form.tsx",
+   "app/discount-code/set-password/set-password-form.tsx",
+   "app/apply/confirmation.tsx",
+   "components/auth-card.tsx",
+   "app/auth/login-form.tsx",
+   "app/auth/confirm/confirm-form.tsx",
+   "app/by-language/[state]/page.tsx",
+   "app/not-found.tsx",
+   "app/error.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "code-display",
+  "name": "Big dashed code box",
+  "verdict": "new-part",
+  "nearest": "code-chip",
+  "size": "S",
+  "screens": [
+   "agents Home (waiting)",
+   "Discount code confirmation",
+   "moved notice"
+  ],
+  "files": [
+   "app/(agents)/home/share-actions.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/auth/moved-notice.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "link-box",
+  "name": "Referral link box",
+  "verdict": "variant",
+  "nearest": "code-block",
+  "size": "S",
+  "screens": [
+   "agents profile sheet",
+   "agents Home (waiting)",
+   "Discount code confirmation"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/(agents)/home/share-actions.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "call-office",
+  "name": "Call-the-office line",
+  "verdict": "use-kit",
+  "nearest": "sign-up-steps",
+  "size": "S",
+  "screens": [
+   "agents Home",
+   "Discount code confirmation",
+   "forgot password",
+   "Admission form confirmation",
+   "moved notice",
+   "landing"
+  ],
+  "files": [
+   "app/(agents)/home/share-actions.tsx",
+   "app/(agents)/home/page.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/discount-code/link-request-form.tsx",
+   "app/auth/forgot-password-card.tsx",
+   "app/apply/confirmation.tsx",
+   "app/auth/moved-notice.tsx",
+   "app/by-language/[state]/page.tsx",
+   "components/guided-form/controls.tsx",
+   "app/(agents)/agents.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "text-links",
+  "name": "Hand-made text links",
+  "verdict": "variant",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "agents Home",
+   "agents Students",
+   "Discount code",
+   "sign-in",
+   "forgot password",
+   "reset password",
+   "confirm",
+   "landing",
+   "404",
+   "500"
+  ],
+  "files": [
+   "app/(agents)/home/page.tsx",
+   "app/(agents)/students/page.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/discount-code/set-password/set-password-form.tsx",
+   "app/discount-code/link-request-form.tsx",
+   "app/discount-code/account-message.tsx",
+   "app/discount-code/self-confirm-flow.tsx",
+   "app/auth/forgot-password-flow.tsx",
+   "app/auth/login-form.tsx",
+   "app/auth/reset-password/reset-password-form.tsx",
+   "app/auth/confirm/confirm-form.tsx",
+   "app/auth/moved-notice.tsx",
+   "app/by-language/[state]/page.tsx",
+   "app/not-found.tsx",
+   "app/error.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "copy-to-clipboard",
+  "name": "Copy with confirmation",
+  "verdict": "behaviour",
+  "nearest": "code-chip",
+  "size": "S",
+  "screens": [
+   "agents shell",
+   "agents Home",
+   "agents student",
+   "Discount code confirmation",
+   "Admission form confirmation"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/(agents)/home/share-actions.tsx",
+   "app/(agents)/students/[id]/reminder-actions.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/apply/confirmation.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "whatsapp-link-helper",
+  "name": "WhatsApp share link builder",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "agents app",
+   "Discount code confirmation",
+   "Admission form confirmation"
+  ],
+  "files": [
+   "app/(agents)/copy.ts",
+   "app/staff/promo-codes/share-messages.ts",
+   "lib/discount-code-share.ts",
+   "app/apply/confirmation.tsx",
+   "lib/whatsapp.ts"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "tanzania-dates-money",
+  "name": "Display formatting: dates, TZS, counts",
+  "verdict": "behaviour",
+  "nearest": "form-parts",
+  "size": "M",
+  "screens": [
+   "agents student",
+   "Admission form"
+  ],
+  "files": [
+   "app/(agents)/copy.ts",
+   "app/(agents)/students/[id]/page.tsx",
+   "app/apply/questions.tsx",
+   "app/apply/sheets.tsx",
+   "lib/live-apply.ts"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "initials-helper",
+  "name": "Initials from a name",
+  "verdict": "behaviour",
+  "nearest": "avatars",
+  "size": "S",
+  "screens": [
+   "agents shell"
+  ],
+  "files": [
+   "app/(agents)/agents-shell.tsx",
+   "app/staff/_new-shell/top-bar-parts.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "public-page-frame",
+  "name": "Public page frame with lavender wash",
+  "verdict": "layout-part",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Discount code",
+   "Admission form",
+   "sign-in",
+   "confirm",
+   "landing",
+   "404",
+   "500"
+  ],
+  "files": [
+   "app/discount-code/frame.tsx",
+   "app/discount-code/page.tsx",
+   "app/discount-code/account-shell.tsx",
+   "app/by-language/[state]/apply/page.tsx",
+   "components/auth-card.tsx",
+   "app/auth/confirm/confirm-form.tsx",
+   "app/by-language/[state]/page.tsx",
+   "app/not-found.tsx",
+   "app/error.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "handmade-task-card",
+  "name": "Task card drawn in Tailwind",
+  "verdict": "use-kit",
+  "nearest": "task-finished",
+  "size": "S",
+  "screens": [
+   "Discount code",
+   "Admission form"
+  ],
+  "files": [
+   "app/discount-code/frame.tsx",
+   "app/discount-code/account-shell.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/discount-code/self-confirm-flow.tsx",
+   "app/apply/admission-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "old-buttons",
+  "name": "shadcn and hand-made buttons on public pages",
+  "verdict": "old-part",
+  "nearest": "buttons",
+  "size": "M",
+  "screens": [
+   "sign-in",
+   "forgot password",
+   "reset password",
+   "confirm",
+   "Discount code",
+   "Admission form",
+   "landing",
+   "404",
+   "500"
+  ],
+  "files": [
+   "components/auth-fields.tsx",
+   "app/auth/login-form.tsx",
+   "app/auth/forgot-password-flow.tsx",
+   "app/auth/reset-password/reset-password-form.tsx",
+   "app/discount-code/link-request-form.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/auth/confirm/confirm-form.tsx",
+   "app/by-language/[state]/page.tsx",
+   "app/not-found.tsx",
+   "app/error.tsx",
+   "app/apply/sheets.tsx",
+   "app/apply/confirmation.tsx",
+   "app/discount-code/account-message.tsx",
+   "app/auth/other-session-notice.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "lucide-icons",
+  "name": "lucide icons on public pages",
+  "verdict": "old-part",
+  "nearest": "icons",
+  "size": "M",
+  "screens": [
+   "Discount code",
+   "sign-in",
+   "Admission form",
+   "landing"
+  ],
+  "files": [
+   "app/discount-code/registration-form.tsx",
+   "app/discount-code/self-confirm-flow.tsx",
+   "app/discount-code/link-request-form.tsx",
+   "app/discount-code/set-password/set-password-form.tsx",
+   "app/auth/login-form.tsx",
+   "app/auth/forgot-password-flow.tsx",
+   "app/auth/confirm/confirm-form.tsx",
+   "components/auth-fields.tsx",
+   "app/apply/questions.tsx",
+   "app/apply/sheets.tsx",
+   "app/apply/confirmation.tsx",
+   "app/by-language/[state]/page.tsx",
+   "components/ui/sonner.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "sonner-toasts",
+  "name": "shadcn toasts on public pages",
+  "verdict": "old-part",
+  "nearest": "toast",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "Discount code"
+  ],
+  "files": [
+   "app/layout.tsx",
+   "components/ui/sonner.tsx",
+   "app/apply/admission-form.tsx",
+   "app/discount-code/registration-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "bottom-sheet-use",
+  "name": "Guided-form BottomSheet on public pages",
+  "verdict": "use-kit",
+  "nearest": "sheet",
+  "size": "M",
+  "screens": [
+   "Admission form",
+   "Discount code"
+  ],
+  "files": [
+   "app/apply/sheets.tsx",
+   "app/discount-code/registration-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "start-over-sheet",
+  "name": "Clear the form confirmation",
+  "verdict": "new-part",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "Discount code",
+   "brand menu"
+  ],
+  "files": [
+   "app/apply/sheets.tsx",
+   "app/discount-code/registration-form.tsx",
+   "components/brand/brand-menu.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "optional-field-reveal",
+  "name": "Different WhatsApp number reveal",
+  "verdict": "new-part",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "Discount code"
+  ],
+  "files": [
+   "app/apply/questions.tsx",
+   "app/discount-code/registration-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "label-above-optional",
+  "name": "Label above a field with (optional)",
+  "verdict": "variant",
+  "nearest": "fields",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "Discount code"
+  ],
+  "files": [
+   "app/apply/questions.tsx",
+   "app/discount-code/registration-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "radio-repick",
+  "name": "Picking the chosen answer again moves on",
+  "verdict": "behaviour",
+  "nearest": "selectors",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "Discount code"
+  ],
+  "files": [
+   "app/discount-code/registration-form.tsx",
+   "app/apply/admission-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "form-draft-storage",
+  "name": "Draft and step in sessionStorage",
+  "verdict": "behaviour",
+  "nearest": "guided-form",
+  "size": "M",
+  "screens": [
+   "Admission form",
+   "Discount code"
+  ],
+  "files": [
+   "app/apply/draft.ts",
+   "app/discount-code/draft.ts",
+   "app/discount-code/flow-state.ts"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "security-check",
+  "name": "Quiet security check",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "Discount code",
+   "sign-in",
+   "forgot password",
+   "Admission form"
+  ],
+  "files": [
+   "app/discount-code/quiet-check.tsx",
+   "components/turnstile-widget.tsx",
+   "app/discount-code/registration-form.tsx",
+   "app/discount-code/self-confirm-flow.tsx",
+   "app/auth/login-form.tsx",
+   "app/auth/forgot-password-flow.tsx",
+   "app/discount-code/link-request-form.tsx",
+   "app/apply/questions.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "resend-countdown",
+  "name": "Send again countdown",
+  "verdict": "behaviour",
+  "nearest": "confirmation-number",
+  "size": "S",
+  "screens": [
+   "Discount code self-confirm",
+   "forgot password"
+  ],
+  "files": [
+   "app/discount-code/self-confirm-flow.tsx",
+   "app/auth/forgot-password-flow.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "guided-part-overrides",
+  "name": "Guided-form parts restyled by Tailwind",
+  "verdict": "kit-override",
+  "nearest": "guided-form",
+  "size": "S",
+  "screens": [
+   "Discount code",
+   "Admission form"
+  ],
+  "files": [
+   "app/discount-code/registration-form.tsx",
+   "app/apply/questions.tsx",
+   "app/discount-code/self-confirm-flow.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "dead-discount-screens",
+  "name": "Old Discount code account screens",
+  "verdict": "old-part",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "none (unused)"
+  ],
+  "files": [
+   "app/discount-code/account-off.tsx",
+   "app/discount-code/students/dashboard.tsx",
+   "app/discount-code/students/waiting.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "brand-card",
+  "name": "Brand card with logo and name band",
+  "verdict": "new-part",
+  "nearest": "none",
+  "size": "M",
+  "screens": [
+   "sign-in",
+   "forgot password",
+   "reset password",
+   "confirm",
+   "landing",
+   "404",
+   "500"
+  ],
+  "files": [
+   "components/auth-card.tsx",
+   "app/auth/page.tsx",
+   "app/auth/forgot-password-card.tsx",
+   "app/auth/reset-password/page.tsx",
+   "app/auth/confirm/confirm-form.tsx",
+   "app/by-language/[state]/page.tsx",
+   "app/not-found.tsx",
+   "app/error.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "error-message-line",
+  "name": "Red message line under a form",
+  "verdict": "use-kit",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "sign-in",
+   "forgot password",
+   "reset password",
+   "confirm",
+   "Discount code"
+  ],
+  "files": [
+   "app/discount-code/account-message.tsx",
+   "app/auth/login-form.tsx",
+   "app/auth/other-session-notice.tsx",
+   "app/auth/confirm/confirm-form.tsx",
+   "components/turnstile-widget.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "handmade-password-fields",
+  "name": "Password boxes with show/hide eye",
+  "verdict": "use-kit",
+  "nearest": "password-field",
+  "size": "M",
+  "screens": [
+   "sign-in",
+   "forgot password",
+   "reset password",
+   "confirm",
+   "Discount code set password",
+   "Discount code self-confirm"
+  ],
+  "files": [
+   "components/auth-fields.tsx",
+   "app/discount-code/set-password/set-password-form.tsx",
+   "app/auth/confirm/confirm-form.tsx",
+   "app/discount-code/self-confirm-flow.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "auth-icon-field",
+  "name": "Sign-in icon field",
+  "verdict": "use-kit",
+  "nearest": "fields",
+  "size": "S",
+  "screens": [
+   "sign-in",
+   "forgot password",
+   "Discount code link request"
+  ],
+  "files": [
+   "components/auth-fields.tsx",
+   "app/auth/login-form.tsx",
+   "app/auth/forgot-password-flow.tsx",
+   "app/discount-code/link-request-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "sent-status-line",
+  "name": "We sent you a link line",
+  "verdict": "use-kit",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "forgot password",
+   "Discount code link request"
+  ],
+  "files": [
+   "app/discount-code/link-request-form.tsx",
+   "app/auth/forgot-password-flow.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "kit-class-important-overrides",
+  "name": "Kit buttons forced with ! classes",
+  "verdict": "kit-override",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "sign-in",
+   "moved notice",
+   "reset password"
+  ],
+  "files": [
+   "app/auth/login-form.tsx",
+   "app/auth/moved-notice.tsx",
+   "app/auth/reset-password/reset-password-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "language-switch",
+  "name": "Kiswahili | English switch",
+  "verdict": "new-part",
+  "nearest": "selectors",
+  "size": "M",
+  "screens": [
+   "sign-in",
+   "landing",
+   "agents menu",
+   "brand menu",
+   "language prompt"
+  ],
+  "files": [
+   "components/language-switch.tsx",
+   "components/auth-card.tsx",
+   "app/by-language/[state]/page.tsx",
+   "app/(agents)/agents-shell.tsx",
+   "components/brand/brand-menu.tsx",
+   "components/brand/language-prompt.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "apply-finish-mark",
+  "name": "Admission form's own finish mark",
+  "verdict": "use-kit",
+  "nearest": "finish",
+  "size": "S",
+  "screens": [
+   "Admission form confirmation"
+  ],
+  "files": [
+   "app/apply/confirmation.tsx",
+   "app/apply/apply.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "admission-number-results",
+  "name": "Admission Number rows with Copy",
+  "verdict": "variant",
+  "nearest": "task-finished",
+  "size": "S",
+  "screens": [
+   "Admission form confirmation"
+  ],
+  "files": [
+   "app/apply/confirmation.tsx",
+   "app/apply/apply.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "already-sent-box",
+  "name": "Already sent warm box",
+  "verdict": "use-kit",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "Admission form confirmation"
+  ],
+  "files": [
+   "app/apply/confirmation.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "joining-year-line",
+  "name": "Joining-year line with Change",
+  "verdict": "new-part",
+  "nearest": "summary-rows",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/questions.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "fee-summary",
+  "name": "Interview fee breakdown",
+  "verdict": "new-part",
+  "nearest": "sections-kv",
+  "size": "M",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/questions.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "offer-details-sheet",
+  "name": "Offer details sheet body",
+  "verdict": "new-part",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/sheets.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "class-sheet-handmade",
+  "name": "Class sheet drawn by hand",
+  "verdict": "use-kit",
+  "nearest": "class-picker",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/sheets.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "student-subhead",
+  "name": "Student sub-heading with Remove",
+  "verdict": "variant",
+  "nearest": "guided-form",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/questions.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "field-with-button",
+  "name": "Code box with a Check button",
+  "verdict": "variant",
+  "nearest": "names-codes",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/questions.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "notice-pending",
+  "name": "Checking note with a spinner",
+  "verdict": "variant",
+  "nearest": "note",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/questions.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "live-announcer",
+  "name": "Polite announcer for step changes",
+  "verdict": "behaviour",
+  "nearest": "guided-form",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/admission-form.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "step-in-address-and-cookie",
+  "name": "Step in the address; remembered Discount code",
+  "verdict": "behaviour",
+  "nearest": "list-foot",
+  "size": "M",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/admission-form.tsx",
+   "lib/referral-link.ts"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "reduced-motion-handling",
+  "name": "Reduced motion and buzz",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "app/apply/admission-form.tsx",
+   "components/guided-form/motion.ts",
+   "app/apply/apply.css"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "error-page-state",
+  "name": "500 page state",
+  "verdict": "use-kit",
+  "nearest": "empty-state",
+  "size": "S",
+  "screens": [
+   "500"
+  ],
+  "files": [
+   "app/error.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "shadcn-ui-files",
+  "name": "components/ui shadcn files",
+  "verdict": "old-part",
+  "nearest": "buttons",
+  "size": "S",
+  "screens": [
+   "sign-in",
+   "confirm",
+   "Discount code",
+   "landing",
+   "404",
+   "500",
+   "root layout"
+  ],
+  "files": [
+   "components/ui/button.tsx",
+   "components/ui/sonner.tsx",
+   "components/ui/alert-dialog.tsx",
+   "components/ui/alert.tsx",
+   "components/ui/badge.tsx",
+   "components/ui/calendar.tsx",
+   "components/ui/card.tsx",
+   "components/ui/checkbox.tsx",
+   "components/ui/collapsible.tsx",
+   "components/ui/dialog.tsx",
+   "components/ui/dropdown-menu.tsx",
+   "components/ui/input.tsx",
+   "components/ui/label.tsx",
+   "components/ui/popover.tsx",
+   "components/ui/radio-group.tsx",
+   "components/ui/scroll-area.tsx",
+   "components/ui/select.tsx",
+   "components/ui/sheet.tsx",
+   "components/ui/skeleton.tsx",
+   "components/ui/table.tsx",
+   "components/ui/textarea.tsx",
+   "components/ui/tooltip.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "motion-provider",
+  "name": "Motion provider",
+  "verdict": "behaviour",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "staff layout",
+   "design layout"
+  ],
+  "files": [
+   "components/motion-provider.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "brand-top-bar-menu",
+  "name": "Brand top bar and its menu",
+  "verdict": "not-catalogued",
+  "nearest": "top-bar-swap",
+  "size": "M",
+  "screens": [
+   "Admission form",
+   "Discount code"
+  ],
+  "files": [
+   "components/brand/brand-top-bar.tsx",
+   "components/brand/brand-menu.tsx",
+   "components/brand/copy.ts",
+   "components/brand/language-cookie.ts",
+   "components/brand/index.ts"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "language-prompt",
+  "name": "First-visit language card",
+  "verdict": "not-catalogued",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "Discount code"
+  ],
+  "files": [
+   "components/brand/language-prompt.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "logo-loader-mark",
+  "name": "Logo loader and logo mark",
+  "verdict": "not-catalogued",
+  "nearest": "loading-state",
+  "size": "S",
+  "screens": [
+   "none (unused)"
+  ],
+  "files": [
+   "components/brand/logo-loader.tsx",
+   "components/brand/logo-loader.module.css",
+   "components/brand/logo-mark.tsx",
+   "components/brand/emblem-paths.ts"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "bottom-sheet-file",
+  "name": "Guided-form BottomSheet",
+  "verdict": "not-catalogued",
+  "nearest": "sheet",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "Discount code"
+  ],
+  "files": [
+   "components/guided-form/bottom-sheet.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "code-picker",
+  "name": "Code picker",
+  "verdict": "not-catalogued",
+  "nearest": "type-ahead",
+  "size": "S",
+  "screens": [
+   "staff check-in"
+  ],
+  "files": [
+   "components/guided-form/code-picker.tsx",
+   "components/guided-form/code-list.ts"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "form-confetti",
+  "name": "Admission form confetti",
+  "verdict": "not-catalogued",
+  "nearest": "finish",
+  "size": "S",
+  "screens": [
+   "Admission form confirmation"
+  ],
+  "files": [
+   "components/guided-form/confetti.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "guided-icon",
+  "name": "Guided-form Icon",
+  "verdict": "not-catalogued",
+  "nearest": "icons",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "Discount code",
+   "staff check-in",
+   "staff family sheet",
+   "staff applicant"
+  ],
+  "files": [
+   "components/guided-form/icons.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "keep-in-view",
+  "name": "Keep the focused field above the keyboard",
+  "verdict": "not-catalogued",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "every page"
+  ],
+  "files": [
+   "components/guided-form/keep-in-view.ts",
+   "app/layout.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "motion-helpers",
+  "name": "buzz, foldMs, prefersReducedMotion",
+  "verdict": "not-catalogued",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "components/guided-form/motion.ts"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "switch-row-reveal",
+  "name": "SwitchRow and Reveal",
+  "verdict": "not-catalogued",
+  "nearest": "form-parts",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "staff family sheet"
+  ],
+  "files": [
+   "components/guided-form/switch-row.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "typing-helpers",
+  "name": "Name and code typing helpers",
+  "verdict": "not-catalogued",
+  "nearest": "names-codes",
+  "size": "S",
+  "screens": [
+   "Admission form",
+   "Discount code",
+   "staff agents"
+  ],
+  "files": [
+   "components/guided-form/typing.ts"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "offer-price-parts",
+  "name": "Offer and price parts",
+  "verdict": "not-catalogued",
+  "nearest": "none",
+  "size": "S",
+  "screens": [
+   "Admission form"
+  ],
+  "files": [
+   "components/guided-form/controls.tsx"
+  ]
+ },
+ {
+  "area": "4",
+  "areaName": "Public pages, agents' app, sign-in",
+  "id": "guided-exports-no-card",
+  "name": "Other guided-form exports with no card",
+  "verdict": "not-catalogued",
+  "nearest": "names-codes",
+  "size": "S",
+  "screens": [
+   "Discount code",
+   "Admission form",
+   "staff applicant"
+  ],
+  "files": [
+   "components/guided-form/names.tsx",
+   "components/guided-form/stack.tsx",
+   "components/guided-form/controls.tsx"
+  ]
+ }
+]

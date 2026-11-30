@@ -31,6 +31,15 @@ export function parseSidebarCookies(rail: string | undefined, width: string | un
   }
 }
 
+/** One cookie's value from a `document.cookie` string, or undefined. */
+export function readCookie(cookies: string, name: string): string | undefined {
+  for (const part of cookies.split(";")) {
+    const at = part.indexOf("=")
+    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim()
+  }
+  return undefined
+}
+
 /** A cookie the browser keeps for a year on every staff page. */
 export function sidebarCookie(name: string, value: string): string {
   return `${name}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; samesite=lax`

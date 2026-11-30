@@ -3,13 +3,15 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
+import { AGENT_CODE_PATTERN } from "@/lib/discount-code-rules"
 import { ROLE_TEMPLATES } from "@/lib/role-templates"
 
 // scripts/demo-site/demo-data.sql makes the demo sites' invented data
 // (docs/agents/hosted-services.md, "Demo sites"). It runs by hand on the demo
 // Supabase project only, so no database test covers it. These checks hold the
 // parts a careless edit would break: where the file lives, its guards, the
-// roles it copies from the templates, and the students the owner asked for.
+// roles it copies from the templates, the agents and their students, and the
+// 2026 school the owner asked for.
 
 const root = join(__dirname, "..", "..")
 // Line endings as Git may check them out on Windows.
@@ -24,6 +26,9 @@ type Student = {
   n: number
   year: number
   plan: string
+  agent: string
+  className: string
+  gender: string
   applied: number
   visited: number
   interviewed: number
@@ -32,14 +37,17 @@ type Student = {
   instalments: boolean
 }
 
-// The rows of the students' VALUES list: ( n, year, 'plan', ...names..., applied, visited, interviewed, paid, declined, instalments, score)
-const students: Student[] = [...code.matchAll(/^\s*\(\s*(\d+), (20\d\d), '([a-z_]+)',(.*)\),?$/gm)].map((row) => {
-  const rest = row[4].split(",").map((cell) => cell.trim())
+// The rows of the agents' students: ( n, year, 'plan', 'CODE', ...names..., applied, visited, interviewed, paid, declined, instalments, score)
+const students: Student[] = [...code.matchAll(/^\s*\(\s*(\d+), (20\d\d), '([a-z_]+)',\s+'([A-Z]{3}-\d{3})',(.*)\),?$/gm)].map((row) => {
+  const rest = row[5].split(",").map((cell) => cell.trim().replaceAll("'", ""))
   const numbers = rest.slice(-7)
   return {
     n: Number(row[1]),
     year: Number(row[2]),
     plan: row[3],
+    agent: row[4],
+    gender: rest[1],
+    className: rest[9],
     applied: Number(numbers[0]),
     visited: Number(numbers[1]),
     interviewed: Number(numbers[2]),
@@ -49,15 +57,35 @@ const students: Student[] = [...code.matchAll(/^\s*\(\s*(\d+), (20\d\d), '([a-z_
   }
 })
 
-const of = (year: number, plan: string) => students.filter((s) => s.year === year && s.plan === plan)
+const agents = ["ZHM-214", "AAC-000"]
+const of = (agent: string, year: number, plan: string) => students.filter((s) => s.agent === agent && s.year === year && s.plan === plan)
+
+// The 2026 streams: ( place, 'CLASS', 'label', 'takes', children)
+type Stream = { place: number; className: string; label: string; takes: string; children: number }
+const streams: Stream[] = [...code.matchAll(/^\s*\(\s*(\d+), '([A-Z0-9 ]+)',\s+'([A-Z])', '(Boys|Girls|Mixed)',\s+(\d+)\),?$/gm)].map((row) => ({
+  place: Number(row[1]),
+  className: row[2],
+  label: row[3],
+  takes: row[4],
+  children: Number(row[5]),
+}))
+const finalPlaces = (className: string) => (className.startsWith("FORM ") ? 45 : 40)
+
+// The rest of the school: ( place, 'CLASS', boys, girls, boarding_every)
+type ClassSpec = { className: string; boys: number; girls: number }
+const school: ClassSpec[] = [...code.matchAll(/^\s*\(\s*\d+, '([A-Z0-9 ]+)',\s+(\d+), (\d+), \d\),?$/gm)].map((row) => ({
+  className: row[1],
+  boys: Number(row[2]),
+  girls: Number(row[3]),
+}))
 
 describe("where the demo data lives", () => {
-  it("is not a migration or a seed, and neither names the demo agent's code", () => {
+  it("is not a migration or a seed, and neither names the demo agents' codes", () => {
     for (const folder of ["migrations", "seeds"]) {
       for (const file of readdirSync(join(root, "supabase", folder))) {
         const text = readFileSync(join(root, "supabase", folder, file), "utf8")
         expect(text, file).not.toContain("demo-site:")
-        expect(text, file).not.toContain("ZHM-214")
+        for (const agent of agents) expect(text, file).not.toContain(agent)
       }
     }
   })
@@ -88,15 +116,15 @@ describe("the guards", () => {
     const rest = beforeGuards.replace(reads, "")
     // Every way the block reaches something that writes, impersonates or
     // switches triggers off.
-    for (const write of ["pg_temp.", "perform ", ":= public.", "insert into", "update ", "delete ", "set local ", "set_config", "execute "]) {
+    for (const write of ["pg_temp.", "perform ", ":= public.", "insert into", "update ", "delete ", "create ", "set local ", "set_config", "execute "]) {
       expect(rest, write).not.toContain(write)
     }
     // And the writing does start after it.
     expect(body.indexOf("perform pg_temp.demo_as(", lastGuard)).toBeGreaterThan(lastGuard)
   })
 
-  // Before the guards run, only definitions: helpers and a report table that
-  // live in the session's temporary schema and change nothing by being made.
+  // Before the guards run, only definitions: helpers and tables that live in
+  // the session's temporary schema and change nothing by being made.
   it("defines only temporary helpers before the guards", () => {
     const before = code.slice(0, code.indexOf("do $demo$"))
     const statements = before
@@ -105,9 +133,9 @@ describe("the guards", () => {
       .map((statement) => statement.trim())
       .filter(Boolean)
 
-    expect(statements).toHaveLength(7)
-    expect(statements.filter((statement) => statement.startsWith("create or replace function pg_temp.demo_"))).toHaveLength(6)
-    expect(statements.filter((statement) => /^create temp table demo_report \(.*\) on commit drop$/.test(statement))).toHaveLength(1)
+    expect(statements).toHaveLength(11)
+    expect(statements.filter((statement) => statement.startsWith("create or replace function pg_temp.demo_"))).toHaveLength(8)
+    expect(statements.filter((statement) => /^create temp table demo_[a-z_]+ \(.*\) on commit drop$/.test(statement))).toHaveLength(3)
   })
 })
 
@@ -127,9 +155,30 @@ describe("the roles", () => {
   })
 })
 
-describe("the students", () => {
-  it("are 32, numbered 1 to 32, each with a family number of its own", () => {
-    expect(students.map((s) => s.n)).toEqual(Array.from({ length: 32 }, (_, index) => index + 1))
+describe("the agents", () => {
+  it("are ZUBERI and ADAM, three names in capitals each, made through the agent import", () => {
+    expect(code).toContain("(1, 'ZHM-214', 'ZUBERI HAMADI MWINYIMKUU')")
+    expect(code).toContain("(2, 'AAC-000', 'ADAM AL-RAHMAH COMPLEX')")
+    for (const agent of agents) expect(agent).toMatch(AGENT_CODE_PATTERN)
+    expect(code).toContain("verdict := public.check_agent_import(import_rows) -> 0 -> 'verdict';")
+    expect(code).toContain("answer := public.confirm_agent_import(")
+    expect(code).toContain("'phone', null, 'whatsapp', null, 'email', null));")
+  })
+
+  // The owner's mobile is freed for a new sign-up, once: a sign-in made
+  // after any removal is somebody's demo and stays.
+  it("ZUBERI's sign-in is removed once, as the Agents screen removes it, with email self-confirm left open", () => {
+    expect(code).toContain("if not exists (select 1 from public.agent_sign_in_removals r where r.agent_id = zuberi_id) then")
+    expect(code).toContain("select si.login into zuberi_login from public.agent_sign_in(zuberi_id) si;")
+    expect(code).toContain("answer := public.remove_agent_sign_in(zuberi_id, false, zuberi_login);")
+    expect(code.match(/remove_agent_sign_in\(/g)).toHaveLength(1)
+  })
+})
+
+describe("the agents' students", () => {
+  it("are 64, numbered 1 to 64, 32 on each code, each with a family number of its own", () => {
+    expect(students.map((s) => s.n)).toEqual(Array.from({ length: 64 }, (_, index) => index + 1))
+    for (const agent of agents) expect(students.filter((s) => s.agent === agent), agent).toHaveLength(32)
     expect(sql).toContain(`family_phone := '+2557000006' || lpad(s.n::text, 2, '0');`)
   })
 
@@ -145,32 +194,41 @@ describe("the students", () => {
     expect(code).toContain("if answer ->> 'result' <> 'created' or (answer ->> 'replayed')::boolean then")
   })
 
-  it("2026 has 6 Enrolled and 2 Declined", () => {
-    expect(of(2026, "enrolled")).toHaveLength(6)
-    expect(of(2026, "declined_visited")).toHaveLength(1)
-    expect(of(2026, "declined_passed")).toHaveLength(1)
-    expect(students.filter((s) => s.year === 2026)).toHaveLength(8)
+  it.each(agents)("%s: 2026 has 6 Enrolled and 2 Declined", (agent) => {
+    expect(of(agent, 2026, "enrolled")).toHaveLength(6)
+    expect(of(agent, 2026, "declined_visited")).toHaveLength(1)
+    expect(of(agent, 2026, "declined_passed")).toHaveLength(1)
+    expect(students.filter((s) => s.agent === agent && s.year === 2026)).toHaveLength(8)
   })
 
-  it("2027 has 2 Enrolled, 1 Declined for the interview, 10 Applied and 11 Interviewed", () => {
-    expect(of(2027, "enrolled")).toHaveLength(2)
-    expect(of(2027, "declined_failed")).toHaveLength(1)
-    expect(of(2027, "applied")).toHaveLength(10)
-    expect(of(2027, "interviewed")).toHaveLength(11)
-    expect(students.filter((s) => s.year === 2027)).toHaveLength(24)
+  it.each(agents)("%s: 2027 has 2 Enrolled, 1 Declined for the interview, 10 Applied and 11 Interviewed", (agent) => {
+    expect(of(agent, 2027, "enrolled")).toHaveLength(2)
+    expect(of(agent, 2027, "declined_failed")).toHaveLength(1)
+    expect(of(agent, 2027, "applied")).toHaveLength(10)
+    expect(of(agent, 2027, "interviewed")).toHaveLength(11)
+    expect(students.filter((s) => s.agent === agent && s.year === 2027)).toHaveLength(24)
     expect(sql).toContain("perform public.decline_lead(new_lead, 'Did not pass interview', null);")
   })
 
+  // The owner asked for ADAM's two in November 2026: under 30 days before a
+  // run in early December.
+  it("ADAM's 2027 Enrolled pay once, less than 30 days before the run", () => {
+    for (const s of of("AAC-000", 2027, "enrolled")) {
+      expect(s.instalments, `student ${s.n}`).toBe(false)
+      expect(s.paid, `student ${s.n}`).toBeLessThan(30)
+    }
+  })
+
   // The agent's reminders: 14 days waiting after applying, 7 after a Passed interview.
-  it("the Applied applied 15 to 40 days ago and never visited", () => {
-    const applied = of(2027, "applied")
+  it.each(agents)("%s: the Applied applied 15 to 40 days ago and never visited", (agent) => {
+    const applied = of(agent, 2027, "applied")
     expect(Math.min(...applied.map((s) => s.applied))).toBe(15)
     expect(Math.max(...applied.map((s) => s.applied))).toBe(40)
     expect(applied.every((s) => s.visited === 0 && s.interviewed === 0 && s.paid === 0 && s.declined === 0)).toBe(true)
   })
 
-  it("the Interviewed were interviewed 8 to 30 days ago and have paid no School fee", () => {
-    const interviewed = of(2027, "interviewed")
+  it.each(agents)("%s: the Interviewed were interviewed 8 to 30 days ago and have paid no School fee", (agent) => {
+    const interviewed = of(agent, 2027, "interviewed")
     expect(Math.min(...interviewed.map((s) => s.interviewed))).toBe(8)
     expect(Math.max(...interviewed.map((s) => s.interviewed))).toBe(30)
     expect(interviewed.every((s) => s.paid === 0 && s.declined === 0)).toBe(true)
@@ -214,6 +272,85 @@ describe("the students", () => {
   })
 })
 
+describe("the 2026 school", () => {
+  const total = (list: Stream[]) => list.reduce((sum, s) => sum + s.children, 0)
+  const secondary = streams.filter((s) => s.className.startsWith("FORM "))
+  const primary = streams.filter((s) => !s.className.startsWith("FORM "))
+
+  it("has the owner's 22 streams: 395 primary children, 482 secondary, 877 in all", () => {
+    expect(streams.map((s) => s.place)).toEqual(Array.from({ length: 22 }, (_, index) => index + 1))
+    expect(total(primary)).toBe(395)
+    expect(total(secondary)).toBe(482)
+    expect(total(streams)).toBe(877)
+  })
+
+  it("gives a primary stream 40 places and a secondary one 45, and fills none past them", () => {
+    expect(code).toContain("case when v.class_name like 'FORM %' then 45 else 40 end as final_seats")
+    for (const s of streams) expect(s.children, `${s.className} ${s.label} ${s.takes}`).toBeLessThanOrEqual(finalPlaces(s.className))
+  })
+
+  // The script checks the same before it writes (demo_plan_mismatch).
+  it("plans the boys and girls each class's streams take, the agents' Enrolled included", () => {
+    expect(school).toHaveLength(14)
+    for (const spec of school) {
+      const enrolled = students.filter((s) => s.year === 2026 && s.plan === "enrolled" && s.className === spec.className)
+      const inClass = streams.filter((s) => s.className === spec.className)
+      const boys = spec.boys + enrolled.filter((s) => s.gender === "Boy").length
+      const girls = spec.girls + enrolled.filter((s) => s.gender === "Girl").length
+      expect(boys + girls, spec.className).toBe(total(inClass))
+      if (!inClass.some((s) => s.takes === "Mixed")) {
+        expect(boys, `${spec.className} boys`).toBe(total(inClass.filter((s) => s.takes === "Boys")))
+        expect(girls, `${spec.className} girls`).toBe(total(inClass.filter((s) => s.takes === "Girls")))
+      }
+    }
+    expect(code).toContain("raise exception 'demo_plan_mismatch'")
+  })
+
+  it("brings each student in through the form, the interview and School-fee payments, with a number of their own", () => {
+    const loop = code.slice(code.indexOf("for s in select * from demo_school c order by c.n loop"))
+    expect(loop).toContain("family_phone := '+25570001' || lpad(s.n::text, 4, '0');")
+    for (const step of [
+      "public.submit_admission_form_child(",
+      "public.register_for_interview(new_lead)",
+      "public.set_interview_fee_status(the_interview, 'Paid')",
+      "public.record_interview_result(the_interview, s.interviewed_on, 'Passed', s.score)",
+      "public.release_result(the_interview, 'sms')",
+      "public.record_school_fee_payment(",
+    ]) {
+      expect(loop, step).toContain(step)
+    }
+    // School numbers start at 101, after the agents' students.
+    expect(code).toContain("100 + d.i as n,")
+  })
+
+  // The SQL editor gives up on a long query: a run stops before the next
+  // student once its time is spent, and the next run carries on.
+  it("stops a run between students once its time is spent", () => {
+    expect(code).toContain("time_budget constant interval := interval '40 seconds';")
+    expect(code).toMatch(/if clock_timestamp\(\) - run_start > time_budget then\s+out_of_time := true;\s+exit;/)
+  })
+
+  it("shapes streams only through the Seats screen's functions, and seats nobody by hand", () => {
+    const shape = code.slice(code.indexOf("create or replace function pg_temp.demo_shape_2026("), code.indexOf("create temp table demo_report"))
+    for (const call of ["public.change_stream(", "public.open_stream(", "public.delete_stream("]) expect(shape, call).toContain(call)
+    // No row is written by hand: every update is a helper's time shift.
+    expect(code).not.toMatch(/insert into public\./)
+    expect(code).not.toMatch(/delete from public\./)
+    for (const update of code.matchAll(/update public\.([^\s]+)/g)) expect(update[1], update[0]).toBe("%I")
+  })
+})
+
+describe("2027", () => {
+  it("keeps only streams that hold a placed child, without their label", () => {
+    const tidy = code.slice(code.indexOf("for a_stream in"), code.indexOf("The 2026 streams, shaped for the school"))
+    expect(tidy).toContain("and not exists (select 1 from public.seat_placements p where p.stream_id = st.id)")
+    expect(tidy).toContain("perform public.delete_stream(a_stream.id);")
+    expect(tidy).toContain("perform public.change_stream(a_stream.id, null, a_stream.seats, a_stream.takes);")
+    // No stream is opened for 2027.
+    expect(code).toContain("if year_spec.school_year = 2026 then")
+  })
+})
+
 describe("the helpers that write dates", () => {
   const helper = (name: string) => {
     const start = code.indexOf(`create or replace function pg_temp.${name}(`)
@@ -226,16 +363,35 @@ describe("the helpers that write dates", () => {
     // Read after the seats are given, so what that writes is stamped as well.
     expect(stamp.indexOf("until_now := clock_timestamp();")).toBeGreaterThan(stamp.indexOf("perform public.flush_seat_queue();"))
     expect(stamp.indexOf("until_now := clock_timestamp();")).toBeLessThan(stamp.indexOf("set local session_replication_role = replica;"))
-    expect(stamp).toContain("where %2$I >= $1 and %2$I <= $3")
-    expect(stamp).toContain("using run_start, happened, until_now;")
+    expect(stamp).toContain("case when %1$I >= $1 and %1$I <= $3 then $2 + (%1$I - $1) else %1$I end")
+    expect(stamp).toContain("(%1$I >= $1 and %1$I <= $3)")
+    expect(stamp).toContain("execute stamp_sql using run_start, happened, until_now;")
   })
 
-  it("stamp a block only when it wrote something", () => {
+  // Only tables written since the last stamp are read; the counts the stamp
+  // leaves include its own updates.
+  it("read only the tables this run has written since the last stamp", () => {
+    const stamp = helper("demo_stamp")
+    expect(stamp).toContain("from pg_stat_xact_user_tables s")
+    expect(stamp).toContain("and s.n_tup_ins + s.n_tup_upd > coalesce(w.writes, 0)")
+    expect(stamp.lastIndexOf("on conflict (relid) do update set writes = excluded.writes;")).toBeGreaterThan(
+      stamp.indexOf("set local session_replication_role = origin;"),
+    )
+  })
+
+  // The safety net for a table the counts miss: the whole run is refused.
+  it("refuse the run when any time it wrote is still its own", () => {
+    const check = helper("demo_check_stamped")
+    expect(check).toContain("raise exception 'demo_time_not_stamped'")
+    expect(code.indexOf("perform pg_temp.demo_check_stamped(now());")).toBeGreaterThan(code.indexOf("$demo$;"))
+  })
+
+  it("stamp a block at a fixed time only when it wrote something", () => {
     const stamps = [...code.matchAll(/^( *)perform pg_temp\.demo_stamp\(run_start, (timestamptz '[^']+'|year_spec\.set_up_at)\);$/gm)]
-    expect(stamps).toHaveLength(3)
+    expect(stamps).toHaveLength(6)
     for (const stamp of stamps) {
-      const before = code.slice(0, stamp.index).trimEnd().split("\n").at(-1)
-      expect(before?.trim()).toBe("if wrote then")
+      const before = code.slice(0, stamp.index).trimEnd().split("\n").at(-1)?.trim()
+      expect(before === "if wrote then" || /^if pg_temp\.demo_shape_2026\(.*\) then$/.test(before ?? ""), before).toBe(true)
     }
   })
 

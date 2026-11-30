@@ -3,32 +3,68 @@
 -- local database or in CI. Run it only on the demo Supabase project, as one
 -- query, from that project's SQL editor.
 --
--- What it makes, every person and number invented (+255 700 000 6xx):
+-- Run order: run the whole file, then run it again until the first line of
+-- its result begins with DONE. Each run works for about 40 seconds (the SQL
+-- editor gives up on a long query) and keeps what it made; the next run
+-- carries on from there. A run that ends in an error keeps nothing of its
+-- own, so running it again is always safe.
+--
+-- What it makes, every person and number invented (+255 700 000 6xx for the
+-- agents' families, +255 700 01x xxx for the rest of the school):
 --   - the roles Admissions Manager, Admissions Staff and Accountant from
 --     their templates (lib/role-templates.ts), and one staff record each;
---   - Fee schedules, Academic-year starts and one Mixed stream per class for
---     2026 and 2027;
---   - one Approved Marketing Agent from the agent import, with three names,
---     a Discount code, no mobile and no email, and agent access and
---     self-confirm switched on;
---   - 32 students on that agent's code, each taken through the same database
+--   - Fee schedules and Academic-year starts for 2026 and 2027;
+--   - two Approved Marketing Agents from the agent import, each with three
+--     names, a Discount code, no mobile and no email, and agent access and
+--     self-confirm switched on: ZHM-214 ZUBERI HAMADI MWINYIMKUU and AAC-000
+--     ADAM AL-RAHMAH COMPLEX;
+--   - 32 students on each agent's code, each taken through the same database
 --     functions the app calls (Admission form, visit, interview, interview
 --     fee, result, School-fee payments, decline), so statuses, Enrolled,
---     seats and history come out by the real rules:
+--     seats and history come out by the real rules. For each agent:
 --       2026:  6 Enrolled, 2 Declined
 --       2027:  2 Enrolled, 1 Declined (Did not pass interview),
 --             10 Applied 15 to 40 days ago with no visit,
 --             11 Interviewed and Passed 8 to 30 days ago, interview fee
---                Paid, no School-fee payment.
+--                Paid, no School-fee payment;
+--     so each agent shows 21 reminders;
+--   - a full school in 2026: 877 Enrolled students placed in streams, the
+--     agents' 12 among them. The other 865 come through the same functions,
+--     applied between June and December 2025 and paid by May 2026.
+--
+-- The 2026 streams (places: 40 a primary stream, 45 a secondary one), and
+-- the children placed in each:
+--   DAY CARE A Mixed 30, KG 1 A Mixed 36, KG 2 A Mixed 38, STD 1 A Mixed 40,
+--   STD 2 A Mixed 40, STD 3 A Mixed 39, STD 4 A Mixed 40, STD 5 A Mixed 37,
+--   STD 6 A Mixed 40, STD 7 A Boys 28 and A Girls 27,
+--   FORM 1 A Boys 45, B Boys 45, A Girls 44 and B Girls 42,
+--   FORM 2 A Girls 45, B Girls 43 and A Boys 45,
+--   FORM 3 A Boys 41 and A Girls 44, FORM 4 A Boys 43 and A Girls 45.
+-- They are shaped through open_stream, change_stream and delete_stream, as
+-- the Seats screen does. While the school is being filled each stream holds
+-- exactly the places it is to fill, so the placement rule (the first stream
+-- in order that takes the child and has a free seat) puts each child where
+-- the plan says; once every student is made, each stream gets its 40 or 45
+-- places. No stream ever holds more children than places.
+--
+-- 2027 is left with as few streams as the rules allow, for the bring-up
+-- demo: every empty 2027 stream is deleted, and a class's only stream left
+-- (one holding a placed child) loses its label, so streams brought up from
+-- 2026 keep theirs.
 --
 -- Every step is stamped with the day it would have happened, not today.
 --
--- Run it again whenever the agent's reminders have grown stale: it makes
--- nothing twice, and moves the 10 Applied and 11 Interviewed students' dates
+-- Run it again whenever the agents' reminders have grown stale: it makes
+-- nothing twice, and moves the Applied and Interviewed agent students' dates
 -- so they are 15 to 40 and 8 to 30 days ago again. A student anyone has
 -- touched since (a visit, an interview registration, a follow-up, an edit, a
 -- request, a payment, a decline, a closure mark) is left alone, and a family
 -- contact another child now shares is never moved.
+--
+-- Once only, it removes the sign-in someone made on ZUBERI's code, with the
+-- function behind the Agents screen's Remove this sign-in, as the demo
+-- Manager, without closing email self-confirm. It never removes a sign-in
+-- made after a removal.
 --
 -- Three guards keep it off any other database:
 --   1. the database must carry the demo marker, a comment set once on the
@@ -43,7 +79,8 @@
 -- stops without an error. Run it when nobody is using the demo: it treats
 -- every time written while it runs, up to that moment, as its own.
 --
--- The last result lists what it did and what the agent's students look like.
+-- The last result lists what it did, the 2026 and 2027 streams, and what the
+-- agents' students look like.
 
 -- The signed-in person, as the API would hand it to the database.
 create or replace function pg_temp.demo_as(who uuid, as_role text default 'authenticated')
@@ -75,18 +112,72 @@ $f$;
 -- run wrote. A later value is someone's deadline (a confirmation number's
 -- expiry, say) and is left alone. Triggers are off while it runs: the audit
 -- log refuses changes, and closed records refuse updates.
+--
+-- Only tables this run has written to since the last stamp can hold such a
+-- value, so only those are read: the database counts each table's inserted
+-- and updated rows in this transaction (pg_stat_xact_user_tables), and
+-- demo_written keeps the counts as the last stamp left them. A table the
+-- counts miss would keep the run's time; demo_check_stamped refuses the run
+-- if any does.
 create or replace function pg_temp.demo_stamp(run_start timestamptz, happened timestamptz)
 returns void
 language plpgsql
 as $f$
 declare
-    col record;
+    tab record;
+    stamp_sql text;
     until_now timestamptz;
 begin
     -- Seats are given at commit; give them now, so their rows are stamped too.
     perform public.flush_seat_queue();
     until_now := clock_timestamp();
     set local session_replication_role = replica;
+    for tab in
+        select s.relid, s.relname
+        from pg_stat_xact_user_tables s
+        left join demo_written w on w.relid = s.relid
+        where s.schemaname = 'public'
+          and s.n_tup_ins + s.n_tup_upd > coalesce(w.writes, 0)
+    loop
+        -- Each table's time columns, read once and kept for the run.
+        if not exists (select 1 from demo_time_columns t where t.relid = tab.relid) then
+            insert into demo_time_columns (relid, sets, hits)
+            select tab.relid,
+                string_agg(format('%1$I = case when %1$I >= $1 and %1$I <= $3 then $2 + (%1$I - $1) else %1$I end', c.column_name), ', '),
+                string_agg(format('(%1$I >= $1 and %1$I <= $3)', c.column_name), ' or ')
+            from information_schema.columns c
+            where c.table_schema = 'public' and c.table_name = tab.relname
+              and c.data_type = 'timestamp with time zone' and c.is_generated = 'NEVER';
+        end if;
+        select format('update public.%I set %s where %s', tab.relname, t.sets, t.hits) into stamp_sql
+        from demo_time_columns t
+        where t.relid = tab.relid and t.sets is not null;
+        if stamp_sql is not null then
+            execute stamp_sql using run_start, happened, until_now;
+        end if;
+        stamp_sql := null;
+    end loop;
+    set local session_replication_role = origin;
+    -- The counts as this stamp leaves them, its own updates included.
+    insert into demo_written (relid, writes)
+    select s.relid, s.n_tup_ins + s.n_tup_upd
+    from pg_stat_xact_user_tables s
+    where s.schemaname = 'public'
+    on conflict (relid) do update set writes = excluded.writes;
+end;
+$f$;
+
+-- Refuses the run when any time this run wrote is still the run's own: a
+-- write the stamps missed. Read across every table, once, at the end.
+create or replace function pg_temp.demo_check_stamped(run_start timestamptz)
+returns void
+language plpgsql
+as $f$
+declare
+    col record;
+    missed boolean;
+    until_now timestamptz := clock_timestamp();
+begin
     for col in
         select c.table_name, c.column_name
         from information_schema.columns c
@@ -94,11 +185,14 @@ begin
         where c.table_schema = 'public' and t.table_type = 'BASE TABLE'
           and c.data_type = 'timestamp with time zone' and c.is_generated = 'NEVER'
     loop
-        execute format('update public.%1$I set %2$I = $2 + (%2$I - $1) where %2$I >= $1 and %2$I <= $3',
-                       col.table_name, col.column_name)
-        using run_start, happened, until_now;
+        execute format('select exists (select 1 from public.%1$I where %2$I >= $1 and %2$I <= $2)', col.table_name, col.column_name)
+        into missed
+        using run_start, until_now;
+        if missed then
+            raise exception 'demo_time_not_stamped'
+                using detail = format('%s.%s still holds a time from this run. Nothing was kept.', col.table_name, col.column_name);
+        end if;
     end loop;
-    set local session_replication_role = origin;
 end;
 $f$;
 
@@ -216,7 +310,75 @@ begin
 end;
 $f$;
 
+-- Brings the 2026 streams to the plan in demo_streams: each planned stream
+-- found by its label and who it takes, or made from a stream the plan has
+-- no use for (change_stream), or opened (open_stream); a stream the plan
+-- has no use for and nobody sits in is deleted (delete_stream). `final_places`:
+-- every planned stream gets its 40 or 45 places; otherwise exactly the
+-- children it is to hold. Never below the children placed in it. True when
+-- it changed anything.
+create or replace function pg_temp.demo_shape_2026(final_places boolean)
+returns boolean
+language plpgsql
+as $f$
+declare
+    want record;
+    have public.streams;
+    places integer;
+    placed integer;
+    changed boolean := false;
+begin
+    for want in select * from demo_streams w order by w.place loop
+        places := case when final_places then want.final_seats else want.children end;
+        select st.* into have
+        from public.streams st
+        where st.enrollment_year = 2026 and st.class_name = want.class_name
+          and coalesce(st.label, '') = want.label and st.takes = want.takes;
+        if not found then
+            select st.* into have
+            from public.streams st
+            where st.enrollment_year = 2026 and st.class_name = want.class_name
+              and not exists (
+                  select 1 from demo_streams w
+                  where w.class_name = st.class_name and w.label = coalesce(st.label, '') and w.takes = st.takes
+              )
+            order by st.position
+            limit 1;
+            if found then
+                perform public.change_stream(have.id, want.label, places, want.takes);
+            else
+                perform public.open_stream(2026, want.class_name, want.label, want.takes, places, gen_random_uuid());
+            end if;
+            changed := true;
+        else
+            select count(*) into placed from public.seat_placements p where p.stream_id = have.id;
+            if have.seats <> greatest(places, placed) then
+                perform public.change_stream(have.id, have.label, greatest(places, placed), have.takes);
+                changed := true;
+            end if;
+        end if;
+    end loop;
+
+    for have in
+        select st.* from public.streams st
+        where st.enrollment_year = 2026
+          and not exists (
+              select 1 from demo_streams w
+              where w.class_name = st.class_name and w.label = coalesce(st.label, '') and w.takes = st.takes
+          )
+          and not exists (select 1 from public.seat_placements p where p.stream_id = st.id)
+        order by st.class_name, st.position desc
+    loop
+        perform public.delete_stream(have.id);
+        changed := true;
+    end loop;
+    return changed;
+end;
+$f$;
+
 create temp table demo_report (line_number serial, line text) on commit drop;
+create temp table demo_written (relid oid primary key, writes bigint not null) on commit drop;
+create temp table demo_time_columns (relid oid primary key, sets text, hits text) on commit drop;
 
 do $demo$
 declare
@@ -228,8 +390,10 @@ declare
     admissions_email constant text := 'admissions@' || staff_domain;
     accountant_email constant text := 'accountant@' || staff_domain;
 
-    agent_code constant text := 'ZHM-214';
-    agent_name constant text := 'Zuberi Hamadi Mwinyimkuu';
+    zuberi_code constant text := 'ZHM-214';
+    -- How long a run makes the school's students before it stops for the
+    -- next run, well inside the SQL editor's patience.
+    time_budget constant interval := interval '40 seconds';
 
     run_start constant timestamptz := now();
     today constant date := public.tanzania_today();
@@ -242,9 +406,17 @@ declare
     missing text[] := '{}';
     made_roles integer := 0;
     made_staff integer := 0;
+    made_agents integer := 0;
     made_students integer := 0;
+    made_school integer := 0;
+    school_size integer;
+    school_left integer;
     moved_students integer := 0;
     left_alone integer := 0;
+    removed_sign_in text;
+    deleted_2027 integer := 0;
+    unlabelled_2027 integer := 0;
+    out_of_time boolean := false;
     -- Whether the block just run wrote anything, so only then is it stamped.
     wrote boolean;
     interview_count integer;
@@ -254,10 +426,14 @@ declare
     the_role uuid;
     staff_spec record;
     year_spec record;
+    agent_spec record;
     each_class public.lead_class;
     import_rows jsonb;
     verdict jsonb;
     answer jsonb;
+    zuberi_id uuid;
+    zuberi_login uuid;
+    a_stream public.streams;
 
     s record;
     family_phone text;
@@ -295,6 +471,228 @@ begin
         raise exception 'not_the_demo_database'
             using detail = 'A staff member here has an address outside the demo domain.';
     end if;
+
+    ---------------------------------------------------------------------------
+    -- The plan, checked against itself before anything is written
+    ---------------------------------------------------------------------------
+    -- The 2026 streams in the order the Seats screen shows them: who each
+    -- takes, how many children it is to hold, and its places.
+    create temp table demo_streams on commit drop as
+    select v.place, v.class_name::public.lead_class as class_name, v.label, v.takes::public.stream_takes as takes,
+           v.children, case when v.class_name like 'FORM %' then 45 else 40 end as final_seats
+    from (values
+        ( 1, 'DAY CARE', 'A', 'Mixed', 30),
+        ( 2, 'KG 1',     'A', 'Mixed', 36),
+        ( 3, 'KG 2',     'A', 'Mixed', 38),
+        ( 4, 'STD 1',    'A', 'Mixed', 40),
+        ( 5, 'STD 2',    'A', 'Mixed', 40),
+        ( 6, 'STD 3',    'A', 'Mixed', 39),
+        ( 7, 'STD 4',    'A', 'Mixed', 40),
+        ( 8, 'STD 5',    'A', 'Mixed', 37),
+        ( 9, 'STD 6',    'A', 'Mixed', 40),
+        (10, 'STD 7',    'A', 'Boys',  28),
+        (11, 'STD 7',    'A', 'Girls', 27),
+        (12, 'FORM 1',   'A', 'Boys',  45),
+        (13, 'FORM 1',   'B', 'Boys',  45),
+        (14, 'FORM 1',   'A', 'Girls', 44),
+        (15, 'FORM 1',   'B', 'Girls', 42),
+        (16, 'FORM 2',   'A', 'Girls', 45),
+        (17, 'FORM 2',   'B', 'Girls', 43),
+        (18, 'FORM 2',   'A', 'Boys',  45),
+        (19, 'FORM 3',   'A', 'Boys',  41),
+        (20, 'FORM 3',   'A', 'Girls', 44),
+        (21, 'FORM 4',   'A', 'Boys',  43),
+        (22, 'FORM 4',   'A', 'Girls', 45)
+    ) as v(place, class_name, label, takes, children);
+
+    -- The agents' students. plan: enrolled | declined_visited |
+    -- declined_passed | declined_failed | applied | interviewed. The numbers
+    -- are days before today: applied, visited (0 = came first on interview
+    -- day), interviewed, paid in full, declined. `instalments` pays a deposit
+    -- and three instalments 12 days apart instead of one Full payment, the
+    -- last on the `paid` day. For `applied` the applied day, and for
+    -- `interviewed` the interview day, is what a later run restores.
+    create temp table demo_agent_students on commit drop as
+    select * from (values
+        -- ZHM-214, 2026: 6 Enrolled
+        ( 1, 2026, 'enrolled',         'ZHM-214', 'AMANI',    'Boy',  'JUMA',      'KHAMIS',   'MWAKYUSA',  'REHEMA',    'SAIDI',    'MWAKYUSA',  'Mother',   'STD 1',  'Day',      430, 415, 400, 352,   0, false, 78.5),
+        ( 2, 2026, 'enrolled',         'ZHM-214', 'NEEMA',    'Girl', 'OMARI',     'ALLY',     'KILONZO',   'OMARI',     'ALLY',     'KILONZO',   'Father',   'KG 2',   'Day',      425,   0, 398, 345,   0, true,  84.0),
+        ( 3, 2026, 'enrolled',         'ZHM-214', 'BARAKA',   'Boy',  'SHABANI',   'HAMZA',    'MRISHO',    'SHABANI',   'HAMZA',    'MRISHO',    'Father',   'STD 4',  'Boarding', 418, 410, 396, 340,   0, false, 71.0),
+        ( 4, 2026, 'enrolled',         'ZHM-214', 'ZAWADI',   'Girl', 'HASSANI',   'MWINYI',   'NYIRENDA',  'MWANAIDI',  'KASSIMU',  'NYIRENDA',  'Mother',   'FORM 1', 'Boarding', 410,   0, 390, 331,   0, false, 88.5),
+        ( 5, 2026, 'enrolled',         'ZHM-214', 'IDRISA',   'Boy',  'RASHIDI',   'SUDI',     'SHAURI',    'RASHIDI',   'SUDI',     'SHAURI',    'Father',   'STD 6',  'Day',      402, 395, 384, 318,   0, true,  66.5),
+        ( 6, 2026, 'enrolled',         'ZHM-214', 'SALMA',    'Girl', 'SELEMANI',  'MOHAMEDI', 'MFAUME',    'ZAINABU',   'ISSA',     'MFAUME',    'Mother',   'STD 2',  'Day',      396,   0, 379, 322,   0, false, 92.0),
+        -- ZHM-214, 2026: 2 Declined
+        ( 7, 2026, 'declined_visited', 'ZHM-214', 'HAMISI',   'Boy',  'ABDALLAH',  'KHAMIS',   'KOMBO',     'ABDALLAH',  'KHAMIS',   'KOMBO',     'Father',   'STD 3',  'Day',      421, 409,   0,   0, 371, false, null),
+        ( 8, 2026, 'declined_passed',  'ZHM-214', 'TUMAINI',  'Girl', 'ATHUMANI',  'ALLY',     'MAKAME',    'SUBIRA',    'HAMZA',    'MAKAME',    'Guardian', 'FORM 2', 'Boarding', 407, 399, 388,   0, 301, false, 69.0),
+        -- ZHM-214, 2027: 2 Enrolled
+        ( 9, 2027, 'enrolled',         'ZHM-214', 'IMANI',    'Girl', 'MUSSA',     'SAIDI',    'MNYAMPALA', 'MUSSA',     'SAIDI',    'MNYAMPALA', 'Father',   'STD 1',  'Day',       82,  70,  58,  41,   0, false, 81.5),
+        (10, 2027, 'enrolled',         'ZHM-214', 'FARAJA',   'Boy',  'RAMADHANI', 'MWINYI',   'LUGENDO',   'KHADIJA',   'SUDI',     'LUGENDO',   'Mother',   'FORM 1', 'Boarding',  76,   0,  55,  12,   0, true,  74.0),
+        -- ZHM-214, 2027: 1 Declined, Did not pass interview
+        (11, 2027, 'declined_failed',  'ZHM-214', 'JUMA',     'Boy',  'SALUMU',    'KASSIMU',  'KIHIYO',    'SALUMU',    'KASSIMU',  'KIHIYO',    'Father',   'STD 5',  'Day',       64,  52,  46,   0,  40, false, 31.5),
+        -- ZHM-214, 2027: 10 Applied 15 to 40 days ago, no visit
+        (12, 2027, 'applied',          'ZHM-214', 'UPENDO',   'Girl', 'YUSUFU',    'HAMZA',    'MBWANA',    'HALIMA',    'ALLY',     'MBWANA',    'Mother',   'KG 1',   'Day',       15,   0,   0,   0,   0, false, null),
+        (13, 2027, 'applied',          'ZHM-214', 'FURAHA',   'Girl', 'ISSA',      'MOHAMEDI', 'CHANDE',    'ISSA',      'MOHAMEDI', 'CHANDE',    'Father',   'STD 2',  'Day',       17,   0,   0,   0,   0, false, null),
+        (14, 2027, 'applied',          'ZHM-214', 'OMARI',    'Boy',  'JUMA',      'SUDI',     'MTORO',     'TATU',      'KHAMIS',   'MTORO',     'Mother',   'STD 3',  'Boarding',  19,   0,   0,   0,   0, false, null),
+        (15, 2027, 'applied',          'ZHM-214', 'REHEMA',   'Girl', 'BAKARI',    'SAIDI',    'KISOMA',    'BAKARI',    'SAIDI',    'KISOMA',    'Father',   'STD 7',  'Day',       22,   0,   0,   0,   0, false, null),
+        (16, 2027, 'applied',          'ZHM-214', 'BAKARI',   'Boy',  'HAMISI',    'ALLY',     'NGWALE',    'ASHA',      'MWINYI',   'NGWALE',    'Mother',   'FORM 1', 'Boarding',  24,   0,   0,   0,   0, false, null),
+        (17, 2027, 'applied',          'ZHM-214', 'MARIAMU',  'Girl', 'OMARI',     'KASSIMU',  'MWAKYUSA',  'OMARI',     'KASSIMU',  'MWAKYUSA',  'Father',   'KG 2',   'Day',       27,   0,   0,   0,   0, false, null),
+        (18, 2027, 'applied',          'ZHM-214', 'RASHIDI',  'Boy',  'SHABANI',   'MOHAMEDI', 'KILONZO',   'SAIDA',     'HAMZA',    'KILONZO',   'Mother',   'STD 4',  'Day',       30,   0,   0,   0,   0, false, null),
+        (19, 2027, 'applied',          'ZHM-214', 'LATIFA',   'Girl', 'HASSANI',   'KHAMIS',   'MRISHO',    'HASSANI',   'KHAMIS',   'MRISHO',    'Father',   'STD 1',  'Day',       33,   0,   0,   0,   0, false, null),
+        (20, 2027, 'applied',          'ZHM-214', 'ABDALLAH', 'Boy',  'RASHIDI',   'ALLY',     'NYIRENDA',  'MWANAIDI',  'SUDI',     'NYIRENDA',  'Guardian', 'FORM 2', 'Boarding',  36,   0,   0,   0,   0, false, null),
+        (21, 2027, 'applied',          'ZHM-214', 'NURU',     'Girl', 'SELEMANI',  'SAIDI',    'SHAURI',    'SELEMANI',  'SAIDI',    'SHAURI',    'Father',   'STD 6',  'Day',       40,   0,   0,   0,   0, false, null),
+        -- ZHM-214, 2027: 11 Interviewed and Passed 8 to 30 days ago, interview fee Paid, no School-fee payment
+        (22, 2027, 'interviewed',      'ZHM-214', 'ZAINABU',  'Girl', 'ABDALLAH',  'HAMZA',    'MFAUME',    'ABDALLAH',  'HAMZA',    'MFAUME',    'Father',   'STD 1',  'Day',       21,  14,   8,   0,   0, false, 77.0),
+        (23, 2027, 'interviewed',      'ZHM-214', 'SELEMANI', 'Boy',  'ATHUMANI',  'MWINYI',   'KOMBO',     'REHEMA',    'KASSIMU',  'KOMBO',     'Mother',   'STD 2',  'Day',       24,   0,   9,   0,   0, false, 83.5),
+        (24, 2027, 'interviewed',      'ZHM-214', 'KHADIJA',  'Girl', 'MUSSA',     'MOHAMEDI', 'MAKAME',    'MUSSA',     'MOHAMEDI', 'MAKAME',    'Father',   'KG 2',   'Day',       27,  18,  11,   0,   0, false, 90.0),
+        (25, 2027, 'interviewed',      'ZHM-214', 'HASSANI',  'Boy',  'RAMADHANI', 'KHAMIS',   'MNYAMPALA', 'ZAWADI',    'ALLY',     'MNYAMPALA', 'Mother',   'STD 5',  'Boarding',  30,   0,  13,   0,   0, false, 68.5),
+        (26, 2027, 'interviewed',      'ZHM-214', 'SUBIRA',   'Girl', 'SALUMU',    'SUDI',     'LUGENDO',   'SALUMU',    'SUDI',     'LUGENDO',   'Father',   'FORM 1', 'Boarding',  33,  22,  15,   0,   0, false, 72.0),
+        (27, 2027, 'interviewed',      'ZHM-214', 'SHABANI',  'Boy',  'YUSUFU',    'SAIDI',    'KIHIYO',    'NEEMA',     'HAMZA',    'KIHIYO',    'Mother',   'STD 3',  'Day',       35,   0,  17,   0,   0, false, 86.5),
+        (28, 2027, 'interviewed',      'ZHM-214', 'ASHA',     'Girl', 'ISSA',      'ALLY',     'MBWANA',    'ISSA',      'ALLY',     'MBWANA',    'Father',   'STD 4',  'Day',       38,  27,  20,   0,   0, false, 79.5),
+        (29, 2027, 'interviewed',      'ZHM-214', 'SAIDA',    'Girl', 'JUMA',      'KASSIMU',  'CHANDE',    'JUMA',      'KASSIMU',  'CHANDE',    'Father',   'FORM 1', 'Day',       40,   0,  22,   0,   0, false, 64.0),
+        (30, 2027, 'interviewed',      'ZHM-214', 'ATHUMANI', 'Boy',  'BAKARI',    'MWINYI',   'MTORO',     'HALIMA',    'MOHAMEDI', 'MTORO',     'Mother',   'STD 6',  'Boarding',  44,  31,  25,   0,   0, false, 75.0),
+        (31, 2027, 'interviewed',      'ZHM-214', 'MWANAIDI', 'Girl', 'HAMISI',    'KHAMIS',   'KISOMA',    'HAMISI',    'KHAMIS',   'KISOMA',    'Father',   'STD 7',  'Day',       47,   0,  28,   0,   0, false, 93.5),
+        (32, 2027, 'interviewed',      'ZHM-214', 'ISSA',     'Boy',  'OMARI',     'SUDI',     'NGWALE',    'TATU',      'SAIDI',    'NGWALE',    'Guardian', 'KG 1',   'Day',       49,  36,  30,   0,   0, false, 70.5),
+        -- AAC-000, 2026: 6 Enrolled
+        (33, 2026, 'enrolled',         'AAC-000', 'HUSSEINI', 'Boy',  'JABIRI',    'RAJABU',   'MSUYA',     'JABIRI',    'RAJABU',   'MSUYA',     'Father',   'KG 1',   'Day',      440, 428, 412, 360,   0, false, 80.0),
+        (34, 2026, 'enrolled',         'AAC-000', 'AMINA',    'Girl', 'NASSORO',   'HEMEDI',   'KIMARO',    'FATUMA',    'SHAFII',   'KIMARO',    'Mother',   'STD 3',  'Day',      436,   0, 409, 356,   0, true,  87.5),
+        (35, 2026, 'enrolled',         'AAC-000', 'IBRAHIMU', 'Boy',  'MAULIDI',   'TWAHA',    'MASSAWE',   'MAULIDI',   'TWAHA',    'MASSAWE',   'Father',   'STD 5',  'Boarding', 431, 420, 405, 349,   0, false, 73.0),
+        (36, 2026, 'enrolled',         'AAC-000', 'HIDAYA',   'Girl', 'KHALFANI',  'MASOUD',   'LYIMO',     'ZUHURA',    'HABIBU',   'LYIMO',     'Mother',   'STD 7',  'Day',      427,   0, 401, 344,   0, false, 85.0),
+        (37, 2026, 'enrolled',         'AAC-000', 'YAHYA',    'Boy',  'OTHMANI',   'FADHILI',  'MREMA',     'OTHMANI',   'FADHILI',  'MREMA',     'Father',   'FORM 2', 'Boarding', 422, 414, 397, 340,   0, true,  76.5),
+        (38, 2026, 'enrolled',         'AAC-000', 'RUKIA',    'Girl', 'ISMAILI',   'ZAKARIA',  'TEMBA',     'HAWA',      'YAHYA',    'TEMBA',     'Mother',   'FORM 3', 'Boarding', 418,   0, 393, 336,   0, false, 90.5),
+        -- AAC-000, 2026: 2 Declined
+        (39, 2026, 'declined_visited', 'AAC-000', 'ZAKARIA',  'Boy',  'SHAFII',    'NASSORO',  'MOSHA',     'SHAFII',    'NASSORO',  'MOSHA',     'Father',   'STD 2',  'Day',      424, 411,   0,   0, 368, false, null),
+        (40, 2026, 'declined_passed',  'AAC-000', 'SHARIFA',  'Girl', 'HEMEDI',    'JABIRI',   'MALISA',    'AISHA',     'RAJABU',   'MALISA',    'Mother',   'FORM 4', 'Boarding', 409, 398, 385,   0, 296, false, 71.5),
+        -- AAC-000, 2027: 2 Enrolled, paid in November 2026
+        (41, 2027, 'enrolled',         'AAC-000', 'MUNIRA',   'Girl', 'HABIBU',    'KHALFANI', 'KWEKA',     'HABIBU',    'KHALFANI', 'KWEKA',     'Father',   'STD 1',  'Day',       74,  63,  50,  18,   0, false, 82.5),
+        (42, 2027, 'enrolled',         'AAC-000', 'NASSORO',  'Boy',  'RAJABU',    'MAULIDI',  'SWAI',      'SALAMA',    'OTHMANI',  'SWAI',      'Mother',   'FORM 1', 'Boarding',  69,   0,  47,  11,   0, false, 78.0),
+        -- AAC-000, 2027: 1 Declined, Did not pass interview
+        (43, 2027, 'declined_failed',  'AAC-000', 'TWAHA',    'Boy',  'MASOUD',    'ISMAILI',  'NGONYANI',  'MASOUD',    'ISMAILI',  'NGONYANI',  'Father',   'STD 4',  'Day',       66,  54,  45,   0,  39, false, 34.0),
+        -- AAC-000, 2027: 10 Applied 15 to 40 days ago, no visit
+        (44, 2027, 'applied',          'AAC-000', 'ZAITUNI',  'Girl', 'FADHILI',   'HUSSEINI', 'KAPINGA',   'FADHILI',   'HUSSEINI', 'KAPINGA',   'Father',   'KG 1',   'Day',       16,   0,   0,   0,   0, false, null),
+        (45, 2027, 'applied',          'AAC-000', 'RAJABU',   'Boy',  'TWAHA',     'IBRAHIMU', 'MAPUNDA',   'MWAJUMA',   'SHAFII',   'MAPUNDA',   'Mother',   'STD 1',  'Day',       18,   0,   0,   0,   0, false, null),
+        (46, 2027, 'applied',          'AAC-000', 'JAMILA',   'Girl', 'ZAKARIA',   'OTHMANI',  'KOMBA',     'ZAKARIA',   'OTHMANI',  'KOMBA',     'Father',   'STD 2',  'Day',       15,   0,   0,   0,   0, false, null),
+        (47, 2027, 'applied',          'AAC-000', 'HABIBU',   'Boy',  'NASSORO',   'JABIRI',   'MBUNDA',    'NASSORO',   'JABIRI',   'MBUNDA',    'Father',   'STD 5',  'Boarding',  21,   0,   0,   0,   0, false, null),
+        (48, 2027, 'applied',          'AAC-000', 'SABRA',    'Girl', 'HEMEDI',    'MASOUD',   'NJOVU',     'ASIA',      'HABIBU',   'NJOVU',     'Mother',   'FORM 1', 'Boarding',  25,   0,   0,   0,   0, false, null),
+        (49, 2027, 'applied',          'AAC-000', 'ISMAILI',  'Boy',  'KHALFANI',  'YAHYA',    'MAGANGA',   'KHALFANI',  'YAHYA',    'MAGANGA',   'Father',   'KG 2',   'Day',       28,   0,   0,   0,   0, false, null),
+        (50, 2027, 'applied',          'AAC-000', 'WARDA',    'Girl', 'MAULIDI',   'RAJABU',   'KAMBI',     'MAULIDI',   'RAJABU',   'KAMBI',     'Father',   'STD 3',  'Day',       31,   0,   0,   0,   0, false, null),
+        (51, 2027, 'applied',          'AAC-000', 'FADHILI',  'Boy',  'SHAFII',    'TWAHA',    'NDUMBARO',  'MWANASHA',  'ISMAILI',  'NDUMBARO',  'Guardian', 'FORM 2', 'Boarding',  34,   0,   0,   0,   0, false, null),
+        (52, 2027, 'applied',          'AAC-000', 'ASIA',     'Girl', 'OTHMANI',   'ZAKARIA',  'MAHENGE',   'OTHMANI',   'ZAKARIA',  'MAHENGE',   'Father',   'STD 6',  'Day',       37,   0,   0,   0,   0, false, null),
+        (53, 2027, 'applied',          'AAC-000', 'KHALFANI', 'Boy',  'RAJABU',    'HEMEDI',   'HAJI',      'NASRA',     'MASOUD',   'HAJI',      'Mother',   'STD 7',  'Day',       40,   0,   0,   0,   0, false, null),
+        -- AAC-000, 2027: 11 Interviewed and Passed 8 to 30 days ago, interview fee Paid, no School-fee payment
+        (54, 2027, 'interviewed',      'AAC-000', 'AISHA',    'Girl', 'JABIRI',    'NASSORO',  'VUAI',      'JABIRI',    'NASSORO',  'VUAI',      'Father',   'STD 1',  'Day',       22,  15,   8,   0,   0, false, 79.0),
+        (55, 2027, 'interviewed',      'AAC-000', 'MASOUD',   'Boy',  'HABIBU',    'FADHILI',  'AMEIR',     'SALAMA',    'KHALFANI', 'AMEIR',     'Mother',   'STD 2',  'Day',       25,   0,  10,   0,   0, false, 84.5),
+        (56, 2027, 'interviewed',      'AAC-000', 'SALAMA',   'Girl', 'ISMAILI',   'MAULIDI',  'JUMBE',     'ISMAILI',   'MAULIDI',  'JUMBE',     'Father',   'KG 2',   'Day',       28,  19,  12,   0,   0, false, 88.0),
+        (57, 2027, 'interviewed',      'AAC-000', 'OTHMANI',  'Boy',  'TWAHA',     'RAJABU',   'MSUYA',     'HAWA',      'NASSORO',  'MSUYA',     'Mother',   'STD 5',  'Boarding',  31,   0,  14,   0,   0, false, 69.5),
+        (58, 2027, 'interviewed',      'AAC-000', 'NASRA',    'Girl', 'FADHILI',   'SHAFII',   'KIMARO',    'FADHILI',   'SHAFII',   'KIMARO',    'Father',   'FORM 1', 'Boarding',  34,  23,  16,   0,   0, false, 73.5),
+        (59, 2027, 'interviewed',      'AAC-000', 'HEMEDI',   'Boy',  'ZAKARIA',   'MASOUD',   'MASSAWE',   'RUKIA',     'HEMEDI',   'MASSAWE',   'Mother',   'STD 3',  'Day',       36,   0,  18,   0,   0, false, 87.0),
+        (60, 2027, 'interviewed',      'AAC-000', 'HUSNA',    'Girl', 'YAHYA',     'JABIRI',   'LYIMO',     'YAHYA',     'JABIRI',   'LYIMO',     'Father',   'STD 4',  'Day',       39,  28,  21,   0,   0, false, 80.5),
+        (61, 2027, 'interviewed',      'AAC-000', 'JABIRI',   'Boy',  'KHALFANI',  'OTHMANI',  'MREMA',     'KHALFANI',  'OTHMANI',  'MREMA',     'Father',   'FORM 1', 'Day',       41,   0,  23,   0,   0, false, 66.0),
+        (62, 2027, 'interviewed',      'AAC-000', 'BAHATI',   'Girl', 'MAULIDI',   'HABIBU',   'TEMBA',     'ZUHURA',    'TWAHA',    'TEMBA',     'Mother',   'STD 6',  'Boarding',  45,  32,  26,   0,   0, false, 76.0),
+        (63, 2027, 'interviewed',      'AAC-000', 'ZAKARIA',  'Boy',  'RAJABU',    'ISMAILI',  'MOSHA',     'RAJABU',    'ISMAILI',  'MOSHA',     'Father',   'STD 7',  'Day',       48,   0,  28,   0,   0, false, 91.5),
+        (64, 2027, 'interviewed',      'AAC-000', 'TABU',     'Girl', 'NASSORO',   'YAHYA',    'MALISA',    'FATUMA',    'MASOUD',   'MALISA',    'Guardian', 'KG 1',   'Day',       50,  37,  30,   0,   0, false, 72.5)
+    ) as v(n, school_year, plan, agent_code, first_name, gender, father_first, father_middle, father_last,
+           parent_first, parent_middle, parent_last, relationship, school_class, boarding,
+           applied_ago, visited_ago, interviewed_ago, paid_ago, declined_ago, instalments, score);
+
+    -- The rest of the 2026 school: how many boys and girls each class takes
+    -- besides the agents' Enrolled students, with invented names and dates.
+    -- Student n gets the Admission form key md5('al-rahmah-demo-student-' || n),
+    -- as the agents' students do; n runs from 101.
+    create temp table demo_school on commit drop as
+    with spec (place, class_name, boys, girls, boarding_every) as (values
+        ( 1, 'DAY CARE', 16, 14, 0),
+        ( 2, 'KG 1',     16, 19, 0),
+        ( 3, 'KG 2',     20, 17, 0),
+        ( 4, 'STD 1',    20, 19, 5),
+        ( 5, 'STD 2',    19, 20, 5),
+        ( 6, 'STD 3',    18, 20, 5),
+        ( 7, 'STD 4',    21, 18, 5),
+        ( 8, 'STD 5',    16, 20, 3),
+        ( 9, 'STD 6',    19, 20, 3),
+        (10, 'STD 7',    28, 26, 3),
+        (11, 'FORM 1',   90, 85, 2),
+        (12, 'FORM 2',   44, 88, 2),
+        (13, 'FORM 3',   41, 43, 2),
+        (14, 'FORM 4',   43, 45, 2)
+    ),
+    seats as (
+        select (row_number() over (order by sp.place, g.gender, k))::integer as i, sp.class_name, g.gender, sp.boarding_every
+        from spec sp
+        cross join lateral (values ('Boy', sp.boys), ('Girl', sp.girls)) as g(gender, how_many)
+        cross join generate_series(1, g.how_many) as k
+    ),
+    names as (
+        select
+            array['AMANI','BARAKA','IDRISA','HAMISI','JUMA','OMARI','BAKARI','RASHIDI','ABDALLAH','SELEMANI',
+                  'HASSANI','SHABANI','ATHUMANI','ISSA','MUSSA','YUSUFU','SAIDI','KHAMIS','ALLY','HAMZA',
+                  'SUDI','KASSIMU','MOHAMEDI','RAMADHANI','SALUMU','MWINYI','FARAJA','JABIRI','MAULIDI','HUSSEINI',
+                  'ISMAILI','IBRAHIMU','SULEIMANI','MAHMOUDI','NASSORO','RAJABU','SHAFII','HEMEDI','KHALFANI','MASOUD',
+                  'FADHILI','HABIBU','TWAHA','YAHYA','ZAKARIA','OTHMANI','HAMADI','SHEHE','MBARAKA','AMIRI'] as boys,
+            array['NEEMA','ZAWADI','SALMA','TUMAINI','IMANI','UPENDO','FURAHA','REHEMA','MARIAMU','LATIFA',
+                  'NURU','ZAINABU','KHADIJA','SUBIRA','ASHA','SAIDA','MWANAIDI','HALIMA','TATU','SAUDA',
+                  'AMINA','FATUMA','MWAJUMA','HADIJA','ZUHURA','RUKIA','SHARIFA','HAWA','MWANAHAWA','ZAITUNI',
+                  'JAMILA','HIDAYA','MWANASHA','SABRA','ASIA','RAHMA','AISHA','SALAMA','NASRA','MUNIRA',
+                  'WARDA','SHUFAA','MWAMINI','ZAMDA','TABU','AZIZA','BAHATI','HUSNA','KURWA','DOTO'] as girls,
+            array['MWAKYUSA','KILONZO','MRISHO','NYIRENDA','SHAURI','MFAUME','KOMBO','MAKAME','MNYAMPALA','LUGENDO',
+                  'KIHIYO','MBWANA','CHANDE','MTORO','KISOMA','NGWALE','KIBWANA','MZEE','MSUYA','MASSAWE',
+                  'KIMARO','MUSHI','LYIMO','MREMA','SWAI','TEMBA','MOSHA','MALISA','KWEKA','HAJI',
+                  'VUAI','AMEIR','JUMBE','MAGANGA','NDUMBARO','KAMBI','MAPUNDA','KAPINGA','NGONYANI','KOMBA',
+                  'MBUNDA','MAHENGE','NJOVU','MKWAWA','LUKUMAY'] as families
+    ),
+    dated as (
+        select st.*, x.*,
+            date '2025-06-02' + (st.i * 37) % 200 as applied_on
+        from seats st
+        cross join names x
+    )
+    select
+        100 + d.i as n,
+        d.i,
+        d.class_name::public.lead_class as class_name,
+        d.gender,
+        case when d.boarding_every > 0 and d.i % d.boarding_every = 0 then 'Boarding' else 'Day' end as boarding,
+        case when d.gender = 'Boy' then d.boys[1 + (d.i * 7) % 50] else d.girls[1 + (d.i * 7) % 50] end as first_name,
+        d.boys[1 + (d.i * 11 + 5) % 50] as father_first,
+        d.boys[1 + (d.i * 17 + 2) % 50] as father_middle,
+        d.families[1 + (d.i * 13 + 1) % 45] as father_last,
+        case when d.i % 23 = 0 then 'Guardian' when d.i % 5 in (3, 4) then 'Mother' else 'Father' end as relationship,
+        d.girls[1 + (d.i * 19 + 3) % 50] as mother_first,
+        d.boys[1 + (d.i * 23 + 7) % 50] as mother_middle,
+        d.families[1 + (d.i * 29 + 11) % 45] as mother_last,
+        d.applied_on,
+        case when d.i % 4 = 0 then d.applied_on + 2 + d.i % 5 end as visited_on,
+        d.applied_on + 8 + d.i % 17 as interviewed_on,
+        -- One Full payment, or a deposit and three instalments (every third).
+        d.i % 3 = 0 as instalments,
+        d.applied_on + 8 + d.i % 17 + 5 + (d.i * 11) % 30 as first_paid_on,
+        52 + (d.i * 7) % 44 + case when d.i % 2 = 0 then 0.5 else 0 end as score
+    from dated d;
+
+    -- Each class holds as many children as its streams are to, and each
+    -- Boys or Girls stream's class has the boys or girls to fill it.
+    if exists (
+        select 1
+        from (select w.class_name,
+                     sum(w.children) as planned,
+                     sum(w.children) filter (where w.takes = 'Boys') as planned_boys,
+                     sum(w.children) filter (where w.takes = 'Girls') as planned_girls,
+                     bool_or(w.takes = 'Mixed') as mixed
+              from demo_streams w group by w.class_name) p
+        full join (select c.class_name, count(*) as children,
+                          count(*) filter (where c.gender = 'Boy') as boys,
+                          count(*) filter (where c.gender = 'Girl') as girls
+                   from (select x.class_name, x.gender from demo_school x
+                         union all
+                         select a.school_class::public.lead_class, a.gender from demo_agent_students a
+                         where a.school_year = 2026 and a.plan = 'enrolled') c
+                   group by c.class_name) k on k.class_name = p.class_name
+        where p.planned is distinct from k.children
+           or (not p.mixed and (p.planned_boys is distinct from k.boys or p.planned_girls is distinct from k.girls))
+    ) then
+        raise exception 'demo_plan_mismatch'
+            using detail = 'The 2026 streams and the students planned for them do not add up.';
+    end if;
+    select count(*) into school_size from demo_school;
 
     ---------------------------------------------------------------------------
     -- Who acts
@@ -348,9 +746,9 @@ begin
 
     for staff_spec in
         select * from (values
-            ('Mwanahawa Salumu Kibwana', manager_email, 'Admissions Manager'),
-            ('Latifa Mussa Chande', admissions_email, 'Admissions Staff'),
-            ('Yusufu Athumani Mbwana', accountant_email, 'Accountant')
+            ('MWANAHAWA SALUMU KIBWANA', manager_email, 'Admissions Manager'),
+            ('LATIFA MUSSA CHANDE', admissions_email, 'Admissions Staff'),
+            ('YUSUFU ATHUMANI MBWANA', accountant_email, 'Accountant')
         ) as p(staff_name, staff_email, role_name)
     loop
         if not exists (select 1 from public.staff_members m where lower(m.email) = staff_spec.staff_email) then
@@ -378,7 +776,7 @@ begin
     end if;
 
     ---------------------------------------------------------------------------
-    -- Fee schedules, Academic-year starts and streams
+    -- Fee schedules, Academic-year starts and the first 2026 streams
     ---------------------------------------------------------------------------
     for year_spec in
         select * from (values
@@ -410,23 +808,28 @@ begin
             perform public.set_academic_year(year_spec.school_year, jsonb_build_object(
                 'academic_year_start', year_spec.year_start, 'academic_year_start_was', null));
         end if;
-        perform pg_temp.demo_as(manager_user);
-        foreach each_class in array enum_range(null::public.lead_class) loop
-            if not exists (
-                select 1 from public.streams st
-                where st.enrollment_year = year_spec.school_year and st.class_name = each_class
-            ) then
-                perform public.open_stream(year_spec.school_year, each_class, 'A', 'Mixed', 35, gen_random_uuid());
-                wrote := true;
-            end if;
-        end loop;
+        -- One Mixed stream per class to begin 2026 with, as the school had;
+        -- shaped into the plan below. 2027 gets none.
+        if year_spec.school_year = 2026 then
+            perform pg_temp.demo_as(manager_user);
+            foreach each_class in array enum_range(null::public.lead_class) loop
+                if not exists (
+                    select 1 from public.streams st
+                    where st.enrollment_year = year_spec.school_year and st.class_name = each_class
+                ) then
+                    perform public.open_stream(year_spec.school_year, each_class, 'A', 'Mixed', 35, gen_random_uuid());
+                    wrote := true;
+                end if;
+            end loop;
+        end if;
         if wrote then
             perform pg_temp.demo_stamp(run_start, year_spec.set_up_at);
         end if;
     end loop;
 
     ---------------------------------------------------------------------------
-    -- The agent: access on, self-confirm on, one Approved record from the import
+    -- The agents: access on, self-confirm on, one Approved record each from
+    -- the import
     ---------------------------------------------------------------------------
     wrote := false;
     perform pg_temp.demo_as(manager_user);
@@ -439,79 +842,54 @@ begin
         wrote := true;
     end if;
 
-    if not exists (select 1 from public.agent_for_code(agent_code)) then
-        import_rows := jsonb_build_array(jsonb_build_object(
-            'sheet_row', 2, 'code', agent_code, 'full_name', agent_name, 'phone', null, 'whatsapp', null, 'email', null));
-        verdict := public.check_agent_import(import_rows) -> 0 -> 'verdict';
-        if verdict ->> 'verdict' <> 'create' then
-            raise exception 'demo_agent_not_importable' using detail = verdict::text;
+    for agent_spec in
+        select * from (values
+            (1, 'ZHM-214', 'ZUBERI HAMADI MWINYIMKUU'),
+            (2, 'AAC-000', 'ADAM AL-RAHMAH COMPLEX')
+        ) as g(place, code, full_name)
+        order by g.place
+    loop
+        if not exists (select 1 from public.agent_for_code(agent_spec.code)) then
+            import_rows := jsonb_build_array(jsonb_build_object(
+                'sheet_row', 2, 'code', agent_spec.code, 'full_name', agent_spec.full_name,
+                'phone', null, 'whatsapp', null, 'email', null));
+            verdict := public.check_agent_import(import_rows) -> 0 -> 'verdict';
+            if verdict ->> 'verdict' <> 'create' then
+                raise exception 'demo_agent_not_importable' using detail = format('%s: %s', agent_spec.code, verdict);
+            end if;
+            answer := public.confirm_agent_import(
+                'Mawakala 2026.xlsx', 1,
+                jsonb_build_array((import_rows -> 0) || jsonb_build_object('expected', verdict)));
+            if answer ->> 'outcome' <> 'imported' then
+                raise exception 'demo_agent_not_imported' using detail = format('%s: %s', agent_spec.code, answer);
+            end if;
+            made_agents := made_agents + 1;
+            wrote := true;
         end if;
-        answer := public.confirm_agent_import(
-            'Mawakala 2026.xlsx', 1,
-            jsonb_build_array((import_rows -> 0) || jsonb_build_object('expected', verdict)));
-        if answer ->> 'outcome' <> 'imported' then
-            raise exception 'demo_agent_not_imported' using detail = answer::text;
-        end if;
-        wrote := true;
-    end if;
+    end loop;
     if wrote then
         perform pg_temp.demo_stamp(run_start, timestamptz '2025-09-01 11:15+03');
     end if;
 
+    -- ZUBERI's sign-in, removed once, as the Manager would on the Agents
+    -- screen, so the mobile it used is free for another sign-up. Email
+    -- self-confirm stays open, so the code can be claimed again in a demo.
+    -- A sign-in made after any removal is left alone.
+    select m.id into zuberi_id from public.agent_for_code(zuberi_code) m;
+    if not exists (select 1 from public.agent_sign_in_removals r where r.agent_id = zuberi_id) then
+        select si.login into zuberi_login from public.agent_sign_in(zuberi_id) si;
+        if zuberi_login is not null then
+            answer := public.remove_agent_sign_in(zuberi_id, false, zuberi_login);
+            removed_sign_in := answer ->> 'signed_in_with';
+            -- Stamped as a minute before this run: it is today's work.
+            perform pg_temp.demo_stamp(run_start, run_start - interval '1 minute');
+        end if;
+    end if;
+
     ---------------------------------------------------------------------------
-    -- The students
+    -- The agents' students
     ---------------------------------------------------------------------------
-    -- plan: enrolled | declined_visited | declined_passed | declined_failed | applied | interviewed
-    -- The numbers are days before today: applied, visited (0 = came first on
-    -- interview day), interviewed, paid in full, declined. `instalments` pays
-    -- a deposit and three instalments 12 days apart instead of one Full
-    -- payment, the last on the `paid` day. For `applied` the applied day, and
-    -- for `interviewed` the interview day, is what a later run restores.
-    for s in
-        select * from (values
-            -- 2026: 6 Enrolled
-            ( 1, 2026, 'enrolled',         'Amani',    'Boy',  'Juma',      'Khamis',   'Mwakyusa',  'Rehema',    'Saidi',    'Mwakyusa',  'Mother',   'STD 1',  'Day',      430, 415, 400, 352,   0, false, 78.5),
-            ( 2, 2026, 'enrolled',         'Neema',    'Girl', 'Omari',     'Ally',     'Kilonzo',   'Omari',     'Ally',     'Kilonzo',   'Father',   'KG 2',   'Day',      425,   0, 398, 345,   0, true,  84.0),
-            ( 3, 2026, 'enrolled',         'Baraka',   'Boy',  'Shabani',   'Hamza',    'Mrisho',    'Shabani',   'Hamza',    'Mrisho',    'Father',   'STD 4',  'Boarding', 418, 410, 396, 340,   0, false, 71.0),
-            ( 4, 2026, 'enrolled',         'Zawadi',   'Girl', 'Hassani',   'Mwinyi',   'Nyirenda',  'Mwanaidi',  'Kassimu',  'Nyirenda',  'Mother',   'FORM 1', 'Boarding', 410,   0, 390, 331,   0, false, 88.5),
-            ( 5, 2026, 'enrolled',         'Idrisa',   'Boy',  'Rashidi',   'Sudi',     'Shauri',    'Rashidi',   'Sudi',     'Shauri',    'Father',   'STD 6',  'Day',      402, 395, 384, 318,   0, true,  66.5),
-            ( 6, 2026, 'enrolled',         'Salma',    'Girl', 'Selemani',  'Mohamedi', 'Mfaume',    'Zainabu',   'Issa',     'Mfaume',    'Mother',   'STD 2',  'Day',      396,   0, 379, 322,   0, false, 92.0),
-            -- 2026: 2 Declined
-            ( 7, 2026, 'declined_visited', 'Hamisi',   'Boy',  'Abdallah',  'Khamis',   'Kombo',     'Abdallah',  'Khamis',   'Kombo',     'Father',   'STD 3',  'Day',      421, 409,   0,   0, 371, false, null),
-            ( 8, 2026, 'declined_passed',  'Tumaini',  'Girl', 'Athumani',  'Ally',     'Makame',    'Subira',    'Hamza',    'Makame',    'Guardian', 'FORM 2', 'Boarding', 407, 399, 388,   0, 301, false, 69.0),
-            -- 2027: 2 Enrolled
-            ( 9, 2027, 'enrolled',         'Imani',    'Girl', 'Mussa',     'Saidi',    'Mnyampala', 'Mussa',     'Saidi',    'Mnyampala', 'Father',   'STD 1',  'Day',       82,  70,  58,  41,   0, false, 81.5),
-            (10, 2027, 'enrolled',         'Faraja',   'Boy',  'Ramadhani', 'Mwinyi',   'Lugendo',   'Khadija',   'Sudi',     'Lugendo',   'Mother',   'FORM 1', 'Boarding',  76,   0,  55,  12,   0, true,  74.0),
-            -- 2027: 1 Declined, Did not pass interview
-            (11, 2027, 'declined_failed',  'Juma',     'Boy',  'Salumu',    'Kassimu',  'Kihiyo',    'Salumu',    'Kassimu',  'Kihiyo',    'Father',   'STD 5',  'Day',       64,  52,  46,   0,  40, false, 31.5),
-            -- 2027: 10 Applied 15 to 40 days ago, no visit
-            (12, 2027, 'applied',          'Upendo',   'Girl', 'Yusufu',    'Hamza',    'Mbwana',    'Halima',    'Ally',     'Mbwana',    'Mother',   'KG 1',   'Day',       15,   0,   0,   0,   0, false, null),
-            (13, 2027, 'applied',          'Furaha',   'Girl', 'Issa',      'Mohamedi', 'Chande',    'Issa',      'Mohamedi', 'Chande',    'Father',   'STD 2',  'Day',       17,   0,   0,   0,   0, false, null),
-            (14, 2027, 'applied',          'Omari',    'Boy',  'Juma',      'Sudi',     'Mtoro',     'Tatu',      'Khamis',   'Mtoro',     'Mother',   'STD 3',  'Boarding',  19,   0,   0,   0,   0, false, null),
-            (15, 2027, 'applied',          'Rehema',   'Girl', 'Bakari',    'Saidi',    'Kisoma',    'Bakari',    'Saidi',    'Kisoma',    'Father',   'STD 7',  'Day',       22,   0,   0,   0,   0, false, null),
-            (16, 2027, 'applied',          'Bakari',   'Boy',  'Hamisi',    'Ally',     'Ngwale',    'Asha',      'Mwinyi',   'Ngwale',    'Mother',   'FORM 1', 'Boarding',  24,   0,   0,   0,   0, false, null),
-            (17, 2027, 'applied',          'Mariamu',  'Girl', 'Omari',     'Kassimu',  'Mwakyusa',  'Omari',     'Kassimu',  'Mwakyusa',  'Father',   'KG 2',   'Day',       27,   0,   0,   0,   0, false, null),
-            (18, 2027, 'applied',          'Rashidi',  'Boy',  'Shabani',   'Mohamedi', 'Kilonzo',   'Saida',     'Hamza',    'Kilonzo',   'Mother',   'STD 4',  'Day',       30,   0,   0,   0,   0, false, null),
-            (19, 2027, 'applied',          'Latifa',   'Girl', 'Hassani',   'Khamis',   'Mrisho',    'Hassani',   'Khamis',   'Mrisho',    'Father',   'STD 1',  'Day',       33,   0,   0,   0,   0, false, null),
-            (20, 2027, 'applied',          'Abdallah', 'Boy',  'Rashidi',   'Ally',     'Nyirenda',  'Mwanaidi',  'Sudi',     'Nyirenda',  'Guardian', 'FORM 2', 'Boarding',  36,   0,   0,   0,   0, false, null),
-            (21, 2027, 'applied',          'Nuru',     'Girl', 'Selemani',  'Saidi',    'Shauri',    'Selemani',  'Saidi',    'Shauri',    'Father',   'STD 6',  'Day',       40,   0,   0,   0,   0, false, null),
-            -- 2027: 11 Interviewed and Passed 8 to 30 days ago, interview fee Paid, no School-fee payment
-            (22, 2027, 'interviewed',      'Zainabu',  'Girl', 'Abdallah',  'Hamza',    'Mfaume',    'Abdallah',  'Hamza',    'Mfaume',    'Father',   'STD 1',  'Day',       21,  14,   8,   0,   0, false, 77.0),
-            (23, 2027, 'interviewed',      'Selemani', 'Boy',  'Athumani',  'Mwinyi',   'Kombo',     'Rehema',    'Kassimu',  'Kombo',     'Mother',   'STD 2',  'Day',       24,   0,   9,   0,   0, false, 83.5),
-            (24, 2027, 'interviewed',      'Khadija',  'Girl', 'Mussa',     'Mohamedi', 'Makame',    'Mussa',     'Mohamedi', 'Makame',    'Father',   'KG 2',   'Day',       27,  18,  11,   0,   0, false, 90.0),
-            (25, 2027, 'interviewed',      'Hassani',  'Boy',  'Ramadhani', 'Khamis',   'Mnyampala', 'Zawadi',    'Ally',     'Mnyampala', 'Mother',   'STD 5',  'Boarding',  30,   0,  13,   0,   0, false, 68.5),
-            (26, 2027, 'interviewed',      'Subira',   'Girl', 'Salumu',    'Sudi',     'Lugendo',   'Salumu',    'Sudi',     'Lugendo',   'Father',   'FORM 1', 'Boarding',  33,  22,  15,   0,   0, false, 72.0),
-            (27, 2027, 'interviewed',      'Shabani',  'Boy',  'Yusufu',    'Saidi',    'Kihiyo',    'Neema',     'Hamza',    'Kihiyo',    'Mother',   'STD 3',  'Day',       35,   0,  17,   0,   0, false, 86.5),
-            (28, 2027, 'interviewed',      'Asha',     'Girl', 'Issa',      'Ally',     'Mbwana',    'Issa',      'Ally',     'Mbwana',    'Father',   'STD 4',  'Day',       38,  27,  20,   0,   0, false, 79.5),
-            (29, 2027, 'interviewed',      'Saida',    'Girl', 'Juma',      'Kassimu',  'Chande',    'Juma',      'Kassimu',  'Chande',    'Father',   'FORM 1', 'Day',       40,   0,  22,   0,   0, false, 64.0),
-            (30, 2027, 'interviewed',      'Athumani', 'Boy',  'Bakari',    'Mwinyi',   'Mtoro',     'Halima',    'Mohamedi', 'Mtoro',     'Mother',   'STD 6',  'Boarding',  44,  31,  25,   0,   0, false, 75.0),
-            (31, 2027, 'interviewed',      'Mwanaidi', 'Girl', 'Hamisi',    'Khamis',   'Kisoma',    'Hamisi',    'Khamis',   'Kisoma',    'Father',   'STD 7',  'Day',       47,   0,  28,   0,   0, false, 93.5),
-            (32, 2027, 'interviewed',      'Issa',     'Boy',  'Omari',     'Sudi',     'Ngwale',    'Tatu',      'Saidi',    'Ngwale',    'Guardian', 'KG 1',   'Day',       49,  36,  30,   0,   0, false, 70.5)
-        ) as v(n, school_year, plan, first_name, gender, father_first, father_middle, father_last,
-               parent_first, parent_middle, parent_last, relationship, school_class, boarding,
-               applied_ago, visited_ago, interviewed_ago, paid_ago, declined_ago, instalments, score)
-        order by v.n
-    loop
+    for s in select * from demo_agent_students v order by v.n loop
         family_phone := '+2557000006' || lpad(s.n::text, 2, '0');
 
         -- Each student's Admission form carries a key of its own, the same on
@@ -583,13 +961,13 @@ begin
             jsonb_build_object(
                 'first_name', s.first_name, 'father_first', s.father_first, 'father_middle', s.father_middle,
                 'father_last', s.father_last, 'class_name', s.school_class, 'enrollment_year', s.school_year,
-                'day_or_boarding', s.boarding, 'gender', s.gender, 'discount_code', agent_code)
+                'day_or_boarding', s.boarding, 'gender', s.gender, 'discount_code', s.agent_code)
         );
         if answer ->> 'result' <> 'created' or (answer ->> 'replayed')::boolean then
             raise exception 'demo_student_not_created' using detail = format('student %s: %s', s.n, answer);
         end if;
         new_lead := (answer ->> 'lead_id')::uuid;
-        perform public.apply_form_discount_code(new_lead, agent_code, 'form_v2');
+        perform public.apply_form_discount_code(new_lead, s.agent_code, 'form_v2');
         -- The form named itself as the actor for this transaction; staff act next.
         perform set_config('audit.actor_kind', '', true);
         perform set_config('audit.actor_staff_id', '', true);
@@ -687,26 +1065,208 @@ begin
         end if;
     end loop;
 
+    ---------------------------------------------------------------------------
+    -- 2027: as few streams as the rules allow, for the bring-up demo
+    ---------------------------------------------------------------------------
+    -- Every empty stream goes. A class's only stream left holds a placed
+    -- child; it loses its label, so a stream brought up from 2026 keeps its
+    -- own (an unlabelled stream clashes with no letter).
+    perform pg_temp.demo_as(manager_user);
+    wrote := false;
+    for a_stream in
+        select st.* from public.streams st
+        where st.enrollment_year = 2027
+          and not exists (select 1 from public.seat_placements p where p.stream_id = st.id)
+        order by st.class_name, st.position desc
+    loop
+        perform public.delete_stream(a_stream.id);
+        deleted_2027 := deleted_2027 + 1;
+        wrote := true;
+    end loop;
+    for a_stream in
+        select st.* from public.streams st
+        where st.enrollment_year = 2027 and st.label is not null
+          and not exists (
+              select 1 from public.streams o
+              where o.enrollment_year = st.enrollment_year and o.class_name = st.class_name and o.id <> st.id
+          )
+    loop
+        perform public.change_stream(a_stream.id, null, a_stream.seats, a_stream.takes);
+        unlabelled_2027 := unlabelled_2027 + 1;
+        wrote := true;
+    end loop;
+    if wrote then
+        perform pg_temp.demo_stamp(run_start, timestamptz '2026-08-17 10:30+03');
+    end if;
+
+    ---------------------------------------------------------------------------
+    -- The 2026 streams, shaped for the school
+    ---------------------------------------------------------------------------
+    select count(*) into school_left
+    from demo_school c
+    where not exists (
+        select 1 from public.admission_submissions a
+        where a.submission_key = md5('al-rahmah-demo-student-' || c.n)::uuid
+    );
+    perform pg_temp.demo_as(manager_user);
+    if pg_temp.demo_shape_2026(school_left = 0) then
+        perform pg_temp.demo_stamp(run_start, timestamptz '2026-01-05 09:00+03');
+    end if;
+
+    ---------------------------------------------------------------------------
+    -- The rest of the 2026 school, Enrolled through the Admission form,
+    -- interview and School-fee payments
+    ---------------------------------------------------------------------------
+    for s in select * from demo_school c order by c.n loop
+        form_key := md5('al-rahmah-demo-student-' || s.n)::uuid;
+        if exists (select 1 from public.admission_submissions a where a.submission_key = form_key) then
+            continue;
+        end if;
+        if clock_timestamp() - run_start > time_budget then
+            out_of_time := true;
+            exit;
+        end if;
+        family_phone := '+25570001' || lpad(s.n::text, 4, '0');
+
+        perform pg_temp.demo_as(null, 'service_role');
+        answer := public.submit_admission_form_child(
+            form_key,
+            encode(sha256(convert_to('demo-student-' || s.n, 'utf8')), 'hex'),
+            1, 0,
+            case s.relationship
+                when 'Father' then jsonb_build_object(
+                    'first_name', s.father_first, 'middle_name', s.father_middle, 'last_name', s.father_last,
+                    'relationship', 'Father', 'relationship_description', null, 'phone', family_phone, 'whatsapp', null)
+                else jsonb_build_object(
+                    'first_name', s.mother_first, 'middle_name', s.mother_middle, 'last_name', s.mother_last,
+                    'relationship', s.relationship, 'relationship_description', null, 'phone', family_phone, 'whatsapp', null)
+            end,
+            jsonb_build_object(
+                'first_name', s.first_name, 'father_first', s.father_first, 'father_middle', s.father_middle,
+                'father_last', s.father_last, 'class_name', s.class_name, 'enrollment_year', 2026,
+                'day_or_boarding', s.boarding, 'gender', s.gender, 'discount_code', null)
+        );
+        if answer ->> 'result' <> 'created' or (answer ->> 'replayed')::boolean then
+            raise exception 'demo_student_not_created' using detail = format('student %s: %s', s.n, answer);
+        end if;
+        new_lead := (answer ->> 'lead_id')::uuid;
+        perform set_config('audit.actor_kind', '', true);
+        perform set_config('audit.actor_staff_id', '', true);
+        perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(s.applied_on, time '08:15', (s.i * 7 % 540) * interval '1 minute'));
+
+        if s.visited_on is not null then
+            perform pg_temp.demo_as(admissions_user);
+            perform public.record_visit(new_lead, s.visited_on);
+            perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(s.visited_on, time '09:10', (s.i % 30) * interval '10 minutes'));
+        end if;
+
+        -- Interview morning: registered and the interview fee paid; the
+        -- result recorded and sent in the afternoon.
+        perform pg_temp.demo_as(admissions_user);
+        answer := public.register_for_interview(new_lead);
+        the_interview := (answer ->> 'interview_id')::uuid;
+        perform pg_temp.demo_as(accountant_user);
+        perform public.set_interview_fee_status(the_interview, 'Paid');
+        perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(s.interviewed_on, time '08:40', (s.i % 60) * interval '3 minutes'));
+
+        perform pg_temp.demo_as(admissions_user);
+        perform public.record_interview_result(the_interview, s.interviewed_on, 'Passed', s.score);
+        perform public.release_result(the_interview, 'sms');
+        perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(s.interviewed_on, time '14:00', (s.i % 30) * interval '3 minutes'));
+
+        perform pg_temp.demo_as(accountant_user);
+        select p.school_fee into fee_due from public.lead_seat_priority(new_lead) p;
+        if fee_due is null or fee_due <= 0 then
+            raise exception 'demo_student_has_no_fee' using detail = format('student %s', s.n);
+        end if;
+        if not s.instalments then
+            perform public.record_school_fee_payment(new_lead, 'full_payment', fee_due, s.first_paid_on, gen_random_uuid());
+            perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(s.first_paid_on, time '10:15', (s.i % 40) * interval '5 minutes'));
+        else
+            paid_so_far := 0;
+            for part in 1..4 loop
+                part_amount := case part
+                    when 1 then 300000
+                    when 2 then round(fee_due * 0.4)::integer - 300000
+                    when 3 then round(fee_due * 0.4)::integer
+                    else fee_due - paid_so_far
+                end;
+                wanted := s.first_paid_on + (array[0, 25, 60, 90])[part];
+                perform public.record_school_fee_payment(
+                    new_lead,
+                    (array['initial_deposit', 'first_instalment', 'second_instalment', 'third_instalment'])[part],
+                    part_amount, wanted, gen_random_uuid());
+                paid_so_far := paid_so_far + part_amount;
+                perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(wanted, time '11:20', (s.i % 40) * interval '5 minutes'));
+            end loop;
+        end if;
+
+        select l.* into lead_row from public.leads l where l.id = new_lead;
+        if lead_row.status <> 'Enrolled' then
+            raise exception 'demo_student_not_enrolled'
+                using detail = format('student %s is %s after paying %s', s.n, lead_row.status, fee_due);
+        end if;
+        made_school := made_school + 1;
+        school_left := school_left - 1;
+    end loop;
+
+    -- Every student made: each stream gets its 40 or 45 places.
+    if school_left = 0 then
+        perform pg_temp.demo_as(manager_user);
+        if pg_temp.demo_shape_2026(true) then
+            perform pg_temp.demo_stamp(run_start, timestamptz '2026-01-05 09:30+03');
+        end if;
+    end if;
+
     insert into demo_report (line) values (format(
-        'DONE: made %s roles, %s staff records and %s students; moved %s students'' dates; left %s alone because someone has worked on them since.',
-        made_roles, made_staff, made_students, moved_students, left_alone));
+        '%s: made %s roles, %s staff records, %s agents, %s agent students and %s of the school''s %s other students (%s still to make); moved %s students'' dates; left %s alone because someone has worked on them since.',
+        case when school_left = 0 then 'DONE' else 'NOT FINISHED, run it again' end,
+        made_roles, made_staff, made_agents, made_students, made_school, school_size, school_left,
+        moved_students, left_alone));
+    if removed_sign_in is not null then
+        insert into demo_report (line) values (format('Removed the sign-in on ZHM-214 (%s).', removed_sign_in));
+    end if;
+    if deleted_2027 > 0 or unlabelled_2027 > 0 then
+        insert into demo_report (line) values (format(
+            '2027: deleted %s empty streams; took the label off %s streams that hold a placed child.', deleted_2027, unlabelled_2027));
+    end if;
 end;
 $demo$;
 
--- What it did, then what the agent's students look like now.
+-- Nothing this run wrote may keep the run's own time.
+do $check$
+begin
+    perform pg_temp.demo_check_stamped(now());
+end;
+$check$;
+
+-- What it did, then the streams, then what the agents' students look like.
 select r.line
 from (
     select 0 as part, d.line_number::bigint as place, d.line from demo_report d
     union all
-    select 1, row_number() over (order by c.enrollment_year, c.status),
-        format('%s %s: %s%s', c.enrollment_year, c.status, c.students,
+    select 1, row_number() over (order by st.enrollment_year, st.class_name, st.position),
+        format('%s %s%s (%s): %s placed of %s seats',
+            st.enrollment_year, st.class_name, coalesce(' ' || st.label, ''), st.takes,
+            (select count(*) from public.seat_placements p where p.stream_id = st.id), st.seats)
+    from public.streams st
+    where st.enrollment_year in (2026, 2027)
+    union all
+    select 2, row_number() over (order by w.waiting_year, w.waiting_class),
+        format('%s %s: %s waiting for a stream', w.waiting_year, w.waiting_class, count(*))
+    from public.seat_placements w
+    where w.waiting_year in (2026, 2027)
+    group by w.waiting_year, w.waiting_class
+    union all
+    select 3, row_number() over (order by c.referral_code, c.enrollment_year, c.status),
+        format('%s %s %s: %s%s', c.referral_code, c.enrollment_year, c.status, c.students,
             case
                 when c.status = 'Applied' then format(', applied %s to %s days ago', c.applied_least, c.applied_most)
                 when c.status = 'Interviewed' then format(', interviewed %s to %s days ago', c.interviewed_least, c.interviewed_most)
                 else ''
             end)
     from (
-        select l.enrollment_year, l.status, count(*) as students,
+        select l.referral_code, l.enrollment_year, l.status, count(*) as students,
             min(public.tanzania_today() - (l.created_at at time zone 'Africa/Dar_es_Salaam')::date) as applied_least,
             max(public.tanzania_today() - (l.created_at at time zone 'Africa/Dar_es_Salaam')::date) as applied_most,
             min(public.tanzania_today() - i.interview_date) as interviewed_least,
@@ -715,8 +1275,31 @@ from (
         left join lateral (
             select x.interview_date from public.interviews x where x.lead = l.id order by x.registered_at desc, x.serial_number desc limit 1
         ) i on true
-        where l.referral_code = 'ZHM-214'
-        group by l.enrollment_year, l.status
+        where l.referral_code in ('ZHM-214', 'AAC-000')
+        group by l.referral_code, l.enrollment_year, l.status
     ) c
+    union all
+    -- The agents app's reminder rule (agent_students): this admission year's
+    -- students 14 days at Applied or Visited, or 7 after a Passed and Paid
+    -- interview.
+    select 4, row_number() over (order by g.code),
+        format('%s reminders: %s', g.code, (
+            select count(*)
+            from public.leads l
+            left join lateral (
+                select x.interview_date, x.result, x.fee_status from public.interviews x
+                where x.lead = l.id order by x.registered_at desc, x.id desc limit 1
+            ) i on true
+            where l.referral_code = g.code and l.closure is null
+              and l.enrollment_year = date_part('year', public.tanzania_today())::integer
+                  + case when date_part('month', public.tanzania_today()) >= 6 then 1 else 0 end
+              and (
+                  (l.status::text = 'Applied' and public.tanzania_today() - (l.created_at at time zone 'Africa/Dar_es_Salaam')::date >= 14)
+                  or (l.status::text = 'Visited' and public.tanzania_today() - l.visit_date >= 14)
+                  or (l.status::text = 'Interviewed' and i.fee_status = 'Paid' and i.result = 'Passed'
+                      and public.tanzania_today() - i.interview_date >= 7)
+              )
+        ))
+    from (values ('ZHM-214'), ('AAC-000')) as g(code)
 ) r
 order by r.part, r.place;

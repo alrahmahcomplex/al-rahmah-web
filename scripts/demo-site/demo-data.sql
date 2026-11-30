@@ -345,7 +345,13 @@ begin
             order by st.position
             limit 1;
             if found then
-                perform public.change_stream(have.id, want.label, places, want.takes);
+                -- Never below the children who stay: those it still takes.
+                select count(*) into placed
+                from public.seat_placements p
+                join public.leads l on l.id = p.lead_id
+                where p.stream_id = have.id
+                  and (want.takes = 'Mixed' or l.gender::text = case want.takes when 'Boys' then 'Boy' else 'Girl' end);
+                perform public.change_stream(have.id, want.label, greatest(places, placed), want.takes);
             else
                 perform public.open_stream(2026, want.class_name, want.label, want.takes, places, gen_random_uuid());
             end if;
@@ -416,7 +422,6 @@ declare
     removed_sign_in text;
     deleted_2027 integer := 0;
     unlabelled_2027 integer := 0;
-    out_of_time boolean := false;
     -- Whether the block just run wrote anything, so only then is it stamped.
     wrote boolean;
     interview_count integer;
@@ -1123,7 +1128,6 @@ begin
             continue;
         end if;
         if clock_timestamp() - run_start > time_budget then
-            out_of_time := true;
             exit;
         end if;
         family_phone := '+25570001' || lpad(s.n::text, 4, '0');

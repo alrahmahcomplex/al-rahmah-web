@@ -327,7 +327,7 @@ describe("the 2026 school", () => {
   // student once its time is spent, and the next run carries on.
   it("stops a run between students once its time is spent", () => {
     expect(code).toContain("time_budget constant interval := interval '40 seconds';")
-    expect(code).toMatch(/if clock_timestamp\(\) - run_start > time_budget then\s+out_of_time := true;\s+exit;/)
+    expect(code).toMatch(/if clock_timestamp\(\) - run_start > time_budget then\s+exit;/)
   })
 
   it("shapes streams only through the Seats screen's functions, and seats nobody by hand", () => {

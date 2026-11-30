@@ -42,7 +42,7 @@ function AgentsSearchForm({ placeholder, query }: { placeholder: string; query: 
     setTyped(query)
   }
   return (
-    <Form action="/students" role="search" aria-label="Agents site" className="ns-search">
+    <Form action="/students" role="search" className="ns-search">
       <Field
         value={typed}
         onChange={(event) => setTyped(event.target.value)}

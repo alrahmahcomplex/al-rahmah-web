@@ -1,0 +1,31 @@
+### Top bar parts
+- **Bell:** a 40px round button with the `bell` icon. Unread requests show the orange pip on its top-right corner: a 17px pill, white Geist 700 10.5px number, a 2px white ring. Opening the popover clears the pip.
+- **The person:** a 40px outlined pill: a 30px indigo circle with the initials in Exo 800 italic 12px white, then the name (Geist 600 12.5px) over the role (11px Slate Quiet).
+
+**Search** (prototype KiK2z8WYtqW3ujuhKijF5u v5)
+- The 40px top-bar search, 520px wide, "Search a student, an agent code, or something else", with 112px of right padding so the words clear the key hint.
+- At rest the key hint sits 12px inside its right end. Focus hides it. Leaving an empty box brings it back.
+- While there are words, the round Clear × (32px, centred in its Lavender Whisper hover circle) takes that place.
+- Clicking the box opens nothing. The first letter typed opens the results.
+- Leaving the box keeps the words and closes the results. Coming back opens them again. Another page or a reload empties it.
+- Shift+S comes to the box (`aria-keyshortcuts="Shift+S"`) whenever focus is not in a text field, a text area, a choice list or editable text, with no Ctrl, Meta or Alt held.
+- It is a combobox. The arrows move through the rows (`aria-activedescendant`). Enter opens the active row or the first. Esc clears, then leaves the box.
+- On a phone there is no key hint.
+
+**Key hint** (`KeyHint`, `KeyCap`)
+- Each key is a small keycap: 22px tall, 6px corners, Paper, the Line Strong edge with a 2px bottom so it reads as a key, Geist 600 11px Ink Soft.
+- A key may start with a 12px icon (`shift`).
+- Keys are joined by a quiet "+": [⇧ Shift] + [S].
+- Decorative. The control names its shortcut.
+
+**Search results** (`SearchResults`)
+- A popover under the box (Menus and popovers), as wide as the box and at least 560px, inside the window (the window less 24px on a phone), scrolling inside.
+- One group per page, in the sidebar's order with the page you are on first.
+- A group's quiet head: "Applicants · 12" (Geist 600 12.5px), with an "Open in …" link where that page has its own search.
+- A group shows 3 rows, then "Show N more" (indigo Geist 600 13px with the `down` icon) for the rest of what came back.
+- A row is 52px: the page's icon in a 36px Lavender Whisper disc, the name in Geist 600 14.5px with the matched letters marked (Search match), one quiet 12.5px line, and the page's own tags at its end.
+- The row pointed at or moved to takes the Whisper fill. Its disc turns Paper with a thin line, and its icon's detail turns orange.
+- A Lavender Chrome foot names the keys in 20px keycaps: ↑ ↓ move, Enter open, Esc close (not on a phone).
+- While the first search runs: a 14px spinner and "Searching…".
+- When nothing matches: the kit EmptyState with its `search` picture, "Nothing matches “…”." and "Check the spelling, or try part of a name or a code."
+- Choosing a row opens it where it lives and empties the box.

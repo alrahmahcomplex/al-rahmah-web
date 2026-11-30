@@ -1,8 +1,11 @@
 // The start page of the design docs (29 Nov 2026): the rules that apply to
 // every screen, in short sentences an AI and a person read the same way. The
 // design site's first page, llms.txt and the MCP server show this one list.
-// Each rule names the page that holds its full text in DESIGN.md;
-// tests/unit/design-site-docs.test.ts fails when a path stops existing.
+// Each rule names the page to open for more: a rule's page (a file under
+// design/), the shell's part or the tokens. DESIGN.md, the index, gives the
+// same nine in the same words;
+// tests/unit/design-site-docs.test.ts fails when a path stops existing or the
+// two lists differ.
 
 export const HOME_TITLE = "Al-Rahmah Complex design kit"
 export const HOME_LEAD = "Use this kit to build each screen of the Al-Rahmah Complex apps."

@@ -1,0 +1,28 @@
+### The staff shell (desktop, from 861px)
+A white frame holds a sidebar on the left and one rounded **stage** on the right. The stage holds the page.
+
+- **Frame:** the body is Paper. 16px side padding (or the safe-area inset if larger), 4px above the shell, 12px below.
+- **Top bar:** 54px tall, in the white frame above the stage, not inside it. From the left: the sidebar toggle, the search field (`flex: 0 1 520px`), a spacer, the notification bell, the signed-in person's pill. The toggle is aligned with the stage's left edge, so it moves with the stage when the sidebar folds or resizes.
+- **Stage:** fills the rest. 28px corners, the lavender wash, `overflow: hidden`. Its thin outline (`rgb(9 0 187 / 0.18)`, inset) is drawn on a layer above the content, so the border stays visible while content scrolls beneath it.
+- **Page:** a scroll area inside the stage: 26px top, 40px side and 56px bottom padding. The page column is capped at 1180px, centred.
+- **Narrow pages:** a narrow page such as Today uses a 660px centred column. A guided form uses a 640px centred column.
+- **A page that fills the stage:** its last block is marked `data-stage-fill` (Staff and roles). That block takes the stage's height down to 20px from its bottom (12px up to 860px), and its cards scroll inside. Under 480px of height the stage scrolls.
+- **Grids:** cards and columns are 24px apart. A two-column page is `minmax(0, 1.25fr) minmax(280px, 0.9fr)`. A list beside a detail is `320px minmax(0, 1fr)`. Both fall to one column at 1000px.
+
+**Outside scrollbar** (`ScrollBar`)
+- The stage's native scrollbar is hidden.
+- A 4.5px bar is drawn in the white gutter right of the stage: 10px outside its edge, from 72px below the top to 18px above the bottom.
+- Thumb: `#cbc5f6`, at least 36px tall, Line Strong on hover and while dragged.
+- Pressing the track jumps there. Dragging the thumb scrolls.
+- It shows only when the page can scroll.
+- It is not drawn on a touch screen (`pointer: coarse`), where the stage scrolls natively.
+- A filling card gets the same bar just outside its right edge: 10px out, from 18px below its top to 18px above its bottom (Cards).
+- Nothing in the app shows the browser's own scrollbar with arrows (owner, 28 Nov 2026).
+
+**Bento grid** (`Bento`, prototype v40, Design system)
+- Cards set side by side as equals use the kit's `Bento`, 14px apart.
+- Every card in a row is as tall as the tallest, with its content at the top.
+- A short last row fills the width. Three columns: a lone last card spans all three; of two last cards the second spans two. Two columns: a lone last card spans both.
+- The columns follow the grid's own width: one, two from 580px, three from 880px.
+- The two layouts under Grids keep their columns and their 24px.
+- Reports draws the same rule in its own grid, because its table stands beside the count cards. On wide screens the three rows of counts share the table's height, so the table ends level with the last count. From 640px to 1023px the table goes full width under the counts.

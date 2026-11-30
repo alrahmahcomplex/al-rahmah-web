@@ -27,6 +27,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/design-api/*": [
       "./DESIGN.md",
+      "./design/**/*",
       "./app/design/_kit/**/*",
       "./app/tokens.css",
       "./app/layout.tsx",

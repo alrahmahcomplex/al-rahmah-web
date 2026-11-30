@@ -1,6 +1,6 @@
 import "server-only"
 
-import { findDocs, noDoc, openDoc } from "./docs"
+import { DOCS_UNREADABLE, findDocs, noDoc, openDoc } from "./docs"
 
 // The design site's MCP server: Streamable HTTP without sessions or streams.
 // Each POST carries one JSON-RPC message (or a batch) and gets JSON back.
@@ -83,7 +83,12 @@ export async function answer(message: unknown): Promise<Response | null> {
       const tool = TOOLS.find((t) => t.name === params.name)
       if (!tool) return failure(id, -32602, `No tool is called "${String(params.name)}". The tool: ${TOOLS.map((t) => t.name).join(", ")}.`)
       const args = params.arguments && typeof params.arguments === "object" ? (params.arguments as Record<string, unknown>) : {}
-      const result = await tool.run(args)
+      // A page that cannot be read (a rule file missing from the deployment) is this call's error, in the
+      // answer's own shape: the other calls of a batch still answer, and the client gets JSON, not a bare 500.
+      const result = await tool.run(args).catch((error: unknown) => {
+        console.error("design docs: a page could not be read", error)
+        return { text: DOCS_UNREADABLE, isError: true }
+      })
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: result.text }], isError: Boolean(result.isError) } }
     }
     default:

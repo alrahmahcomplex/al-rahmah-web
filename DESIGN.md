@@ -564,12 +564,12 @@ The design system has its own site (prototype v6, owner, 27 Nov 2026). The shell
 - The person can change the message before sending it.
 - Copying confirms with a toast. When the browser refuses the clipboard, the message is selected so it can be copied by hand.
 
-**Choice list** (`Select`, prototype XmeNSdGyrZk4HWkgc7nJnW v12)
+**Choice list** (`Select`)
 - The pill field as a button with a turning chevron. It opens its own list.
-- The list's rows have 14px corners.
+- The list's rows have the column lists' look, on every Select in the app (prototype XmeNSdGyrZk4HWkgc7nJnW v12). The next three lines are that look.
+- Rows have 14px corners.
 - Under the pointer and the keyboard, a row is Lavender Mist.
 - The chosen row is Lavender Whisper with Indigo words (700) and an indigo tick, never a solid indigo fill.
-- This is the column lists' look, on every Select in the app.
 
 **Confirmation number** (`ConfirmationNumber`, #503)
 - Six 44 × 56 boxes, 16px corners, 8px apart (40 × 52 and 6px under 360px).

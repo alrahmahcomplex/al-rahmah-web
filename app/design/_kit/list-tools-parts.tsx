@@ -13,10 +13,12 @@ import {
   FilterGroupsMenu,
   Highlight,
   ListFoot,
+  RowsChip,
   SearchField,
   Select,
   Table,
   TextLink,
+  type RowsPerPage,
   type SortDirection,
 } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
@@ -240,17 +242,33 @@ export function ChipPickerCard() {
 
 export function ListFootCard() {
   const [page, setPage] = useState(1)
+  const [rows, setRows] = useState<RowsPerPage>(50)
+  const from = (page - 1) * rows
   return (
-    <Card id="list-foot" title="List foot">
+    <Card id="list-foot" title="List foot" data-bento="full">
       <ListFoot
         summary={
           <>
-            Showing <b>{(page - 1) * 50 + 1}–{Math.min(page * 50, 142)}</b> of <b>142</b> interviews
+            Showing{" "}
+            <RowsChip
+              from={from + 1}
+              to={Math.min(from + rows, 142)}
+              value={rows}
+              onChange={(next) => {
+                setRows(next)
+                setPage(Math.floor(from / next) + 1)
+              }}
+            />{" "}
+            of <b>142</b> interviews
           </>
         }
-        pagination={{ label: "Example pages", page, pageCount: 3, onPage: setPage, previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (each) => `Page ${each}` }}
+        pagination={{ label: "Example pages", page, pageCount: Math.ceil(142 / rows), onPage: setPage, previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (each) => `Page ${each}` }}
       />
-      <p className="kp-spec">How many the list shows, then the kit&apos;s page numbers. With a search or a filter on it counts the matches.</p>
+      <p className="kp-spec">
+        The count on the left, the page numbers on the right. The rows on show sit in the Rows chip, a small outlined chip that opens Rows per page: 25, 50 or
+        100. A new size keeps the first row on screen in view, and the computer remembers it for the next visit. With a search or a filter on, the count is of
+        the matches.
+      </p>
     </Card>
   )
 }

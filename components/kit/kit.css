@@ -374,17 +374,31 @@ a.kit-row { border-radius: 14px; }
 /* Nothing to show: one row under the headings, held to the visible width so it stays centred on a phone. */
 .kit-tbl tbody .kit-tr-empty > td { padding: 0; }
 .kit-tr-empty-in { position: sticky; left: 0; width: var(--kit-tw-w, 100%); max-width: 100%; }
-/* Sticky headings (v9): shown in a bar that sticks under the list's tools; the table keeps a hidden copy for screen readers. */
+/* Sticky headings (v9): shown in a bar that sticks under the list's tools; the table keeps a hidden copy for screen readers.
+   The bar is the card's top (v13): it covers the card's padding and line and draws them itself, paper, line and corners
+   (::after), with the stage's wash outside its corners (::before, lined up with the stage). Stuck, the card's sides
+   scrolling under it never show beside or above the corners. */
 .kit-tbl-head {
+  --kit-head-top: 22px; --kit-head-in: 24px;
   position: sticky; top: calc(var(--kit-tools-h, 0px) - var(--kit-stage-pt, 0px)); z-index: 3;
-  margin: -22px -24px 0; padding: 22px 24px 0; background: var(--gf-paper); border-radius: 24px 24px 0 0;
+  margin: calc(-1 * var(--kit-head-top) - var(--gf-stroke)) calc(-1 * var(--kit-head-in) - var(--gf-stroke)) 0;
+  padding: calc(var(--kit-head-top) + var(--gf-stroke)) calc(var(--kit-head-in) + var(--gf-stroke)) 0;
+}
+.kit-tbl-head::before, .kit-tbl-head::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.kit-tbl-head::before {
+  top: 0; left: -12px; right: -12px; height: 26px;
+  background: var(--gf-wash), var(--gf-paper); background-size: var(--kit-stage-w, 100%) var(--kit-stage-h, 100%);
+  background-position: calc(12px - var(--kit-head-x, 0px)) calc(-1 * var(--kit-head-y, 0px));
+}
+.kit-tbl-head::after {
+  inset: 0; background: var(--gf-paper); border: var(--gf-stroke) solid var(--gf-line); border-bottom: 0; border-radius: 24px 24px 0 0;
   transition: box-shadow var(--gf-t-med) var(--gf-ease-out);
 }
-.kit-tbl-head[data-stuck] { box-shadow: inset 0 var(--gf-stroke) 0 var(--gf-line), 0 12px 18px -16px rgb(9 0 187 / 0.45); }
+.kit-tbl-head[data-stuck]::after { box-shadow: 0 12px 18px -16px rgb(9 0 187 / 0.45); }
 .kit-tw-head { overflow: hidden; }
 .kit-sr-head th { height: 0; padding: 0 !important; border: 0; line-height: 0; }
 .kit-sr-head th > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 860px) { .kit-tbl-head { margin: -18px -18px 0; padding: 18px 18px 0; } }
+@media (max-width: 860px) { .kit-tbl-head { --kit-head-top: 18px; --kit-head-in: 18px; } }
 
 /* ---------- key-value list and section ---------- */
 .kit-kv { margin: 0; display: grid; grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.4fr); gap: 8px 14px; font-size: 14px; }
@@ -651,7 +665,7 @@ html.rm .kit-cf { display: none; }
 .kit-sel-pre + .kit-sel-v { font-weight: 600; }
 .kit-sel-ot { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
 .kit-sel-ot small { font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
-.kit-sel-o[data-selected] .kit-sel-ot small { color: inherit; opacity: 0.85; }
+.kit-sel-o[data-selected] .kit-sel-ot small { font-weight: 400; }
 /* On a phone the pill shows the value alone; the list still says what it is. */
 @media (max-width: 860px) { .kit-sel-pre { display: none; } }
 /* Slate Quiet, not the field placeholder grey: this is real text, so it must meet 4.5:1 on Paper (#414). */
@@ -701,14 +715,16 @@ html.rm .kit-cf { display: none; }
 .kit-sel-pop.kit-sel-pop-chip { width: max-content; min-width: 200px; max-width: calc(100vw - 24px); }
 .kit-sel-head { flex: none; margin: 0; padding: 6px 14px 4px; font-size: 12.5px; font-weight: 600; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-sel-list { display: flex; flex-direction: column; gap: 2px; outline: none; }
+/* The column lists' look (prototype XmeNSdGyrZk4HWkgc7nJnW v12): rounded rows, the chosen one Lavender Whisper
+   with indigo words and an indigo tick, no solid fill. */
 .kit-sel-o {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 12px 0 16px;
-  border-radius: 999px; font-size: 15px; color: var(--gf-ink); cursor: pointer; user-select: none; outline: none;
+  border-radius: 14px; font-size: 15px; color: var(--gf-ink); cursor: pointer; user-select: none; outline: none;
   transition: background var(--gf-t-fast), color var(--gf-t-fast);
 }
-.kit-sel-o .gf-ic { flex: none; opacity: 0; }
+.kit-sel-o .gf-ic { flex: none; opacity: 0; color: var(--gf-indigo); }
 .kit-sel-o[data-highlighted] { background: var(--gf-mist); }
-.kit-sel-o[data-selected] { background: var(--gf-indigo); color: var(--gf-paper); font-weight: 600; }
+.kit-sel-o[data-selected] { background: var(--gf-whisper); color: var(--gf-indigo); font-weight: 700; --kit-quiet: var(--gf-quiet-on-tint); }
 .kit-sel-o[data-selected] .gf-ic { opacity: 1; }
 .kit-sel-o[data-selected][data-highlighted] { box-shadow: 0 0 0 3px rgb(9 0 187 / 0.25); }
 .kit-sel-o[data-disabled] { opacity: 0.5; cursor: default; }

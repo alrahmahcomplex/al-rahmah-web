@@ -1,3 +1,5 @@
+import { DEFAULT_ROWS } from "@/components/kit/rows"
+
 import { interviewsHref, parseBoard, parseYear } from "./board"
 
 // View full record in the Interviews side sheet opens the student's record on
@@ -21,5 +23,6 @@ export function interviewsBackHref(from: string | string[] | undefined): string 
   const params = new URLSearchParams(text)
   const year = parseYear(params.get("year") ?? undefined)
   if (year === undefined) return "/staff/interviews"
-  return interviewsHref(year, { ...parseBoard(params), open: null })
+  // A size the list's address named comes back with it, whatever this computer remembers.
+  return interviewsHref(year, { ...parseBoard(params), open: null }, params.has("rows") ? null : DEFAULT_ROWS)
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { clearedSidebarCookie, parseSidebarCookies, SIDEBAR_WIDTH_BOUNDS, sidebarCookie } from "@/app/staff/shell-cookies"
+import { clearedSidebarCookie, parseSidebarCookies, readCookie, SIDEBAR_WIDTH_BOUNDS, sidebarCookie } from "@/app/staff/shell-cookies"
 
 describe("parseSidebarCookies", () => {
   it("reads the fold only from an exact 1", () => {
@@ -30,5 +30,14 @@ describe("the cookie strings", () => {
   it("keeps a sidebar cookie for a year on every path, and clears it", () => {
     expect(sidebarCookie("staff-sidebar-width", "212")).toBe("staff-sidebar-width=212; path=/; max-age=31536000; samesite=lax")
     expect(clearedSidebarCookie("staff-sidebar-width")).toBe("staff-sidebar-width=; path=/; max-age=0; samesite=lax")
+  })
+})
+
+describe("readCookie", () => {
+  it("finds one cookie by its exact name in the browser's cookie string", () => {
+    const cookies = "staff-sidebar-rail=1; staff-list-rows=25; other-staff-list-rows=100"
+    expect(readCookie(cookies, "staff-list-rows")).toBe("25")
+    expect(readCookie(cookies, "list-rows")).toBeUndefined()
+    expect(readCookie("", "staff-list-rows")).toBeUndefined()
   })
 })

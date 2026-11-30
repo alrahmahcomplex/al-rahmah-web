@@ -54,16 +54,17 @@
 .kit-fchips .kit-chipb { height: 32px; padding: 0 12px; font-size: 13px; }
 
 /* ---------- Filter button with groups ---------- */
-/* Prototype XmeNSdGyrZk4HWkgc7nJnW v11: a title, then each group under its name (a hint after a dot), the reset and Done at the foot. */
-.kit-fgroups { width: min(300px, calc(100vw - 32px)); padding: 0; display: flex; flex-direction: column; max-height: min(680px, calc(100dvh - 120px)); overflow: hidden; }
-.kit-fgroups-t { margin: 0; padding: 16px 16px 4px; font: italic 800 17px/1.25 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
+/* Prototype XmeNSdGyrZk4HWkgc7nJnW v11: a title, then each group under its name (a hint after a dot), the reset and Done at the foot.
+   v13: the room of every chip popup (see "chip popups" below). */
+.kit-fgroups { display: flex; flex-direction: column; max-height: min(680px, calc(100dvh - 120px)); overflow: hidden; }
+.kit-fgroups-t { margin: 0; padding: 4px 12px 6px; font: italic 800 17px/1.25 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
 .kit-fgroups-body { flex: 1 1 auto; min-height: 0; padding: 0 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent; }
 .kit-fgroup { padding: 8px 0 10px; }
 .kit-fgroup + .kit-fgroup { border-top: 1px solid var(--gf-mist); }
 .kit-fgroup-h { margin: 0 2px 10px; font-size: 12.5px; font-weight: 600; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-fgroup-dot { margin: 0 5px; font-weight: 700; }
 .kit-fgroup-hint { font-weight: 400; font-style: italic; }
-.kit-fgroups .kit-pop-foot, .kit-chippanel .kit-pop-foot { margin-top: 0; padding: 10px 16px 12px; }
+.kit-fgroups .kit-pop-foot, .kit-chippanel .kit-pop-foot { margin-top: 0; padding: 12px 2px 0; }
 /* A rows group in the menu keeps its rows' own inset. */
 .kit-fgroup:has(> .kit-fchoices) .kit-fgroup-h { margin-inline: 12px; }
 
@@ -72,13 +73,13 @@
   position: sticky; top: calc(-1 * var(--kit-stage-pt, 0px)); z-index: 6; display: flex; flex-direction: column; gap: 14px;
   margin: calc(-1 * var(--kit-stick-pt, 14px)) 0 calc(-1 * var(--kit-stick-gap, 14px)); padding: var(--kit-stick-pt, 14px) 0 var(--kit-stick-gap, 14px);
 }
-/* Once stuck, the stage's own wash behind it (opaque), lined up with the stage, so no band shows. */
+/* Behind it, always, the stage's own wash (opaque), lined up with the stage, so it can't be seen at rest and nothing
+   scrolling under it ever shows through, however fast (v13: it used to fade in after the scroll, and rows flashed behind). */
 .kit-stick::before {
   content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: calc(-1 * var(--kit-stage-x, 0px)); width: var(--kit-stage-w, 100%);
   background: var(--gf-wash), var(--gf-paper); background-size: var(--kit-stage-w, 100%) var(--kit-stage-h, 100%);
-  opacity: 0; pointer-events: none; transition: opacity var(--gf-t-fast);
+  background-position: 0 calc(-1 * var(--kit-stage-y, 0px)); pointer-events: none;
 }
-.kit-stick[data-stuck]::before { opacity: 1; }
 
 /* ---------- small select chips: the forms' rounded rectangle at the pill chip's size ---------- */
 .kit-sgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px 6px; }
@@ -104,7 +105,6 @@
 .kit-chippick[data-popup-open] .kit-sel-chev { transform: rotate(180deg); }
 .kit-chippick:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
 @media (max-width: 860px) { .kit-chippick .kit-sel-pre { display: inline; } }
-.kit-chippick-pop { width: min(300px, calc(100vw - 32px)); padding: 0; }
 /* On a short screen the chips scroll between the name and the foot, which stay. */
 .kit-chippick-pop, .kit-colpop:has(> .kit-chippanel) { display: flex; flex-direction: column; max-height: min(560px, var(--available-height, 560px)); overflow: hidden; }
 .kit-chippanel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -114,7 +114,6 @@
 }
 .kit-chippanel .kit-fgroup-h { margin-bottom: 14px; }
 .kit-chippanel .kit-pop-foot { flex: none; }
-.kit-colpop:has(> .kit-chippanel) { width: min(300px, calc(100vw - 24px)); padding: 0; }
 
 /* ---------- column heading: the name opens its filter, two chevrons sort ---------- */
 .kit-th { display: inline-flex; align-items: center; gap: 2px; }
@@ -141,8 +140,16 @@
 .kit-colpop { width: 250px; padding: 8px; max-height: min(440px, calc(100dvh - 120px)); overflow-y: auto; overscroll-behavior: contain; }
 .kit-colpop[data-wide] { width: 304px; max-width: calc(100vw - 24px); padding: 14px; }
 
+/* ---------- chip popups: the Class box, the Class column and the Filter menu (prototype XmeNSdGyrZk4HWkgc7nJnW v13) ---------- */
+/* One roomy look: 14px all round, so the chips sit 24px in from the edges and the foot's line stops short of them. */
+.kit-pop:is(.kit-fgroups, .kit-chippick-pop, .kit-colpop:has(> .kit-chippanel)) { width: min(312px, calc(100vw - 24px)); max-width: none; padding: 14px; }
+
 /* ---------- list foot ---------- */
-.kit-lfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+/* The count on the left, the page numbers on the right (v12); on a phone the numbers wrap under it, still on the right. */
+.kit-lfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.kit-lfoot > .kit-pga { margin-left: auto; }
+/* The shown rows sit in the chip that sets how many a page shows. */
+.kit-lfoot-t .kit-sel.kit-sel-chip { display: inline-flex; vertical-align: middle; margin: -4px 2px 0; }
 .kit-lfoot-t { margin: 0; color: var(--gf-ink-soft); font-size: 14px; }
 .kit-lfoot-t b { color: var(--gf-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 

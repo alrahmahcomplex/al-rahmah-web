@@ -1,11 +1,13 @@
 import type { InterviewFeeStatus, InterviewResult } from "@/lib/services/interviews"
+import { DEFAULT_ROWS, parseRows, type RowsPerPage } from "@/components/kit/rows"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 
 // The Interviews list's search, filters, sort and pages, worked out in the
 // browser over the whole enrollment year (prototype 1MpUKuX27V6pc1CS1z1URz
 // v5). Pure, so the screen and its tests share one set of rules. The state
 // lives in the address (year, q, date, class, result, fee, sent, sort, dir,
-// page, open), so a list can be shared and Back works. Class and Result take
+// page, rows, open), so a list can be shared and Back works. Rows per page is
+// also kept on the computer (a cookie) for the next visit. Class and Result take
 // several values, comma-separated (prototype XmeNSdGyrZk4HWkgc7nJnW).
 
 // Which results the list shows: no result yet, Passed, Conditional or Failed.
@@ -47,13 +49,13 @@ export type BoardState = {
   // null: the page's own order, the newest registration first.
   sort: Sort | null
   page: number
+  // Rows a page shows: 25, 50 or 100 (prototype XmeNSdGyrZk4HWkgc7nJnW v12).
+  rows: RowsPerPage
   // The interview whose sheet is open.
   open: string | null
 }
 
-export const EMPTY_BOARD: BoardState = { q: "", date: "", classes: [], result: [], fee: "", sent: "", sort: null, page: 1, open: null }
-
-export const ROWS_PER_PAGE = 50
+export const EMPTY_BOARD: BoardState = { q: "", date: "", classes: [], result: [], fee: "", sent: "", sort: null, page: 1, rows: DEFAULT_ROWS, open: null }
 
 // ---------- search ----------
 
@@ -178,16 +180,21 @@ export function nextSort(current: Sort | null, key: SortKey): Sort | null {
 
 // ---------- pages ----------
 
-export function pageCount(total: number): number {
-  return Math.max(1, Math.ceil(total / ROWS_PER_PAGE))
+export function pageCount(total: number, perPage: number = DEFAULT_ROWS): number {
+  return Math.max(1, Math.ceil(total / perPage))
 }
 
 /** The page asked for, kept within the list, and its rows. */
-export function pageOf<Row>(rows: readonly Row[], page: number): { page: number; rows: Row[]; from: number } {
-  const last = pageCount(rows.length)
+export function pageOf<Row>(rows: readonly Row[], page: number, perPage: number = DEFAULT_ROWS): { page: number; rows: Row[]; from: number } {
+  const last = pageCount(rows.length, perPage)
   const at = Math.min(Math.max(1, page), last)
-  const from = (at - 1) * ROWS_PER_PAGE
-  return { page: at, rows: rows.slice(from, from + ROWS_PER_PAGE), from }
+  const from = (at - 1) * perPage
+  return { page: at, rows: rows.slice(from, from + perPage), from }
+}
+
+/** After the rows per page change, the page that holds the row that was first on screen, so it stays in view. */
+export function pageKeeping(from: number, perPage: number): number {
+  return Math.floor(Math.max(0, from) / perPage) + 1
 }
 
 // ---------- the address ----------
@@ -204,8 +211,11 @@ const SORT_KEYS: readonly SortKey[] = ["sn", "registered", "class", "result", "s
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 
-/** What the address asks of the list. Anything unreadable means no filter, the page's own order and the first page. */
-export function parseBoard(params: Params): BoardState {
+/**
+ * What the address asks of the list. Anything unreadable means no filter, the page's own order and the first page.
+ * With no rows in the address, `rows` is what this computer last picked (its cookie), or 50.
+ */
+export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): BoardState {
   const classes = (params.get("class") ?? "")
     .split(",")
     .filter((name): name is LeadClass => (LEAD_CLASSES as readonly string[]).includes(name))
@@ -223,12 +233,19 @@ export function parseBoard(params: Params): BoardState {
     sent: sent === "sent" || sent === "not-sent" ? sent : "",
     sort: sortKey && SORT_KEYS.includes(sortKey) && (dir === "asc" || dir === "desc") ? { key: sortKey, dir } : null,
     page: Number.isInteger(page) && page > 1 && page <= 10_000 ? page : 1,
+    rows: parseRows(params.get("rows")) ?? rows,
     open: open && UUID.test(open) ? open : null,
   }
 }
 
-/** The address's query for a list, without the year: defaults are left out. */
-export function boardQuery(state: BoardState): URLSearchParams {
+/**
+ * The address's query for a list, without the year: defaults are left out.
+ * Rows per page is left out only when it equals `remembered`; null always
+ * writes it. The list writes its own address with null, so a shared or saved
+ * address shows the same rows on any computer; a link into the list from
+ * elsewhere leaves 50 out, so the computer's own pick applies.
+ */
+export function boardQuery(state: BoardState, remembered: RowsPerPage | null = DEFAULT_ROWS): URLSearchParams {
   const params = new URLSearchParams()
   if (state.q.trim()) params.set("q", state.q)
   if (state.date) params.set("date", state.date)
@@ -241,13 +258,14 @@ export function boardQuery(state: BoardState): URLSearchParams {
     params.set("dir", state.sort.dir)
   }
   if (state.page > 1) params.set("page", String(state.page))
+  if (state.rows !== remembered) params.set("rows", String(state.rows))
   if (state.open) params.set("open", state.open)
   return params
 }
 
 /** The Interviews address for a year and a list. */
-export function interviewsHref(year: number, state: BoardState = EMPTY_BOARD): string {
-  const rest = boardQuery(state).toString()
+export function interviewsHref(year: number, state: BoardState = EMPTY_BOARD, remembered: RowsPerPage | null = DEFAULT_ROWS): string {
+  const rest = boardQuery(state, remembered).toString()
   return `/staff/interviews?year=${year}${rest ? `&${rest}` : ""}`
 }
 

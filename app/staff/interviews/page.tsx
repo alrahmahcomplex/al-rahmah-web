@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
+import { cookies } from "next/headers"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
+import { DEFAULT_ROWS, parseRows } from "@/components/kit/rows"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { countYearInterviews, listInterviewYears, listYearInterviews } from "@/lib/services/interview-list"
 import { listReleaseStatus, type ReleaseStatus } from "@/lib/services/result-release"
@@ -9,6 +11,7 @@ import { createClient } from "@/utils/supabase/server"
 import { closedState } from "../applicants/[id]/closed-state"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
+import { LIST_ROWS_COOKIE } from "../shell-cookies"
 import { defaultInterviewYear, parseYear, type BoardRow } from "./board"
 import { InterviewsBoard } from "./interviews-board"
 import { interviewRows } from "./rows"
@@ -80,6 +83,7 @@ export default async function InterviewsPage({
       today={tanzaniaToday()}
       canRecord={staff.permissions.includes("interviews.record")}
       canMarkFee={staff.permissions.includes("interview_payments.record")}
+      savedRows={parseRows((await cookies()).get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
     />
   )
 }

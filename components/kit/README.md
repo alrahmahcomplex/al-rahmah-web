@@ -56,6 +56,10 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `SearchResults` | a hand-made list of search results under a search box |
 | `KeyHint`, `KeyCap` | a bare `<kbd>`, a shortcut written out in words |
 | `toast` and `Toaster` from the kit | `toast` from `sonner`, `ui/sonner` |
+| `Seat`, `SeatDrawing`, `Padlock` | a desk, a seat number or a padlock drawn in a page |
+| `ClassroomMap` (desks placed by `seatLayout`) | a grid of seats laid out by a screen |
+| `SeatTiles`, `StreamTable`, `SeatBar` | hand-made counts or bars of seat kinds |
+| `ClassPicture` | a picture of a class drawn by a screen |
 | `rainConfetti` | the Admission form's `Confetti` (that burst stays on the Admission form until it moves to v38) |
 
 The shell (#322) draws every staff route; ESLint refuses the old parts in every file under `app/staff/` (#332).

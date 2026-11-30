@@ -95,6 +95,45 @@
   --gf-chart-3: #8f89f5;
   --gf-chart-4: #c9c6ff;
   --gf-chart-part: #b9b4ff;
+  /* The seat map (#581, prototype "Class Seat Map" v23): the Seat padlock,
+     a small coloured drawing (yellow body, metal shackle, keyhole) */
+  --gf-lock-gold-1: #ffe46e;
+  --gf-lock-gold-2: #ffc41f;
+  --gf-lock-gold-3: #eb9a00;
+  --gf-lock-rim: #a36a00;
+  --gf-lock-hole: #5a3a00;
+  --gf-lock-metal-1: #7f8a99;
+  --gf-lock-metal-2: #f6f7f9;
+  --gf-lock-metal-3: #737e8d;
+  --gf-lock-edge: #4b5563;
+  --gf-lock-shadow: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+  /* the Classroom map: dark wall tops, light inner faces, the floor is Chrome */
+  --gf-room-wall: #3d4159;
+  --gf-room-face-top: #fcfcfe;
+  --gf-room-face-right: #e4e3ee;
+  --gf-room-face-bottom: #d5d4e2;
+  --gf-room-face-left: #e9e8f2;
+  --gf-room-seam: #b3b6c8;
+  --gf-room-shade: #181646;
+  --gf-room-drop: 0 16px 26px -16px rgb(24 22 70 / 0.55);
+  --gf-room-inner: inset 0 0 0 1px rgb(24 22 70 / 0.13), inset 0 16px 14px -14px rgb(24 22 70 / 0.3), inset 16px 0 14px -14px rgb(24 22 70 / 0.14);
+  --gf-board-line: #a3a8bd;
+  --gf-board-ledge: #c9cddb;
+  --gf-board-shadow: 0 3px 0 -1px #c9cddb, 0 8px 8px -4px rgb(24 22 70 / 0.35);
+  --gf-window-frame: #6f95bd;
+  --gf-window-glass-1: #b4d8f8;
+  --gf-window-glass-2: #e9f5ff;
+  --gf-window-glass-3: #c2e0fa;
+  --gf-window-light: #8cc4fa;
+  --gf-door-wood-1: #c2854a;
+  --gf-door-wood-2: #ebba80;
+  --gf-door-top: #8f5b2c;
+  --gf-door-end: #a06a36;
+  --gf-door-line: #6b4019;
+  --gf-door-panel: #7c4a1e;
+  --gf-door-panel-line: #9c6530;
+  --gf-door-knob: #f6cf62;
+  --gf-door-knob-line: #8a5a1c;
 }
 html.rm {
   --gf-t-fast: 1ms;

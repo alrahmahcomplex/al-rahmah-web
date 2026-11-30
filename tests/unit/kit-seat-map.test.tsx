@@ -1,0 +1,142 @@
+import { render, screen, within } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+
+import { ClassPicture, ClassroomMap, Seat, SeatTiles, StreamTable, seatLayout, type SeatInfo } from "@/components/kit"
+import { classPictureWords, pictureDay } from "@/lib/class-picture"
+
+// The seat map's kit parts (#581, prototype "Class Seat Map" v23). These
+// check what the parts do and say; screenshots in the PR prove the look.
+
+describe("seatLayout", () => {
+  it("stands the three standard rooms in the owner's groups, five rows each", () => {
+    expect(seatLayout(35)).toEqual({ cols: 7, groups: [2, 3, 2], rows: 5 })
+    expect(seatLayout(40)).toEqual({ cols: 8, groups: [2, 2, 2, 2], rows: 5 })
+    expect(seatLayout(45)).toEqual({ cols: 9, groups: [3, 3, 3], rows: 5 })
+  })
+
+  it("gives any other size seats / 5 columns rounded up, in groups of 2 or 3, and never more than five rows", () => {
+    expect(seatLayout(33)).toEqual({ cols: 7, groups: [2, 3, 2], rows: 5 })
+    expect(seatLayout(30)).toEqual({ cols: 6, groups: [2, 2, 2], rows: 5 })
+    expect(seatLayout(55)).toEqual({ cols: 11, groups: [2, 2, 2, 2, 3], rows: 5 })
+    expect(seatLayout(60)).toEqual({ cols: 12, groups: [2, 2, 2, 2, 2, 2], rows: 5 })
+    for (let n = 1; n <= 120; n++) {
+      const layout = seatLayout(n)
+      expect(layout.groups.reduce((a, b) => a + b, 0), `${n}`).toBe(layout.cols)
+      if (layout.cols > 3) for (const g of layout.groups) expect([2, 3], `${n}`).toContain(g)
+      expect(layout.rows, `${n}`).toBeLessThanOrEqual(5)
+      expect(layout.rows * layout.cols, `${n}`).toBeGreaterThanOrEqual(n)
+    }
+  })
+
+  it("draws no rows for a stream with no seats", () => {
+    expect(seatLayout(0).rows).toBe(0)
+  })
+})
+
+describe("Seat", () => {
+  it("is a button named by its label, with the number on the desk", () => {
+    render(<Seat kind="booked" number="28306" label="Booked, Admission Number 28306" />)
+    const seat = screen.getByRole("button", { name: "Booked, Admission Number 28306" })
+    expect(seat).toHaveTextContent("28306")
+  })
+
+  it("draws the padlock only on a fully paid seat, so Taken and Taken and locked differ", () => {
+    render(
+      <>
+        <Seat kind="taken" number="51922" label="Taken" />
+        <Seat kind="taken" number="77140" locked label="Taken, fully paid" />
+      </>,
+    )
+    expect(screen.getByRole("button", { name: "Taken" }).querySelector("[data-padlock]")).toBeNull()
+    expect(screen.getByRole("button", { name: "Taken, fully paid" }).querySelector("[data-padlock]")).not.toBeNull()
+  })
+})
+
+describe("ClassroomMap", () => {
+  it("draws every desk once, front left first, row by row, and the words under the board", () => {
+    const order: number[] = []
+    render(
+      <ClassroomMap
+        seats={33}
+        front="Front of the class"
+        seat={(i) => {
+          order.push(i)
+          return <Seat kind="empty" label={`Seat ${i + 1}`} />
+        }}
+      />,
+    )
+    expect(order).toEqual(Array.from({ length: 33 }, (_, i) => i))
+    expect(screen.getAllByRole("button")).toHaveLength(33)
+    expect(screen.getByText("Front of the class")).toBeInTheDocument()
+    // The first row holds the first seven desks in its three groups.
+    const firstRow = screen.getByRole("button", { name: "Seat 1" }).closest(".kit-room-row") as HTMLElement
+    expect(within(firstRow).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Seat 1", "Seat 2", "Seat 3", "Seat 4", "Seat 5", "Seat 6", "Seat 7"])
+  })
+})
+
+describe("SeatTiles", () => {
+  it("lists each kind with its count", () => {
+    render(
+      <SeatTiles
+        label="Kinds of seat"
+        tiles={[
+          { kind: "empty", name: "Empty", caption: "Nobody holds it.", count: 7 },
+          { kind: "taken", locked: true, name: "Taken and locked", caption: "The whole school fee is paid.", count: 9 },
+        ]}
+      />,
+    )
+    const items = within(screen.getByRole("list", { name: "Kinds of seat" })).getAllByRole("listitem")
+    expect(items.map((item) => item.textContent)).toEqual(["7EmptyNobody holds it.", "9Taken and lockedThe whole school fee is paid."])
+  })
+})
+
+describe("StreamTable", () => {
+  it("lists the streams, each named by a link to its page, with its counts and their words", () => {
+    render(
+      <StreamTable
+        label="FORM 1 streams"
+        words={{
+          stream: "Stream",
+          headings: { seats: "Seats", empty: "Empty", occupied: "Occupied", booked: "Booked", taken: "Taken", locked: "Locked" },
+          units: { seats: "seats", empty: "empty", occupied: "occupied", booked: "booked", taken: "taken", locked: "locked" },
+        }}
+        rows={[{ key: "c", name: "FORM 1 C", href: "/staff/seats/2027/form-1/c", counts: { seats: 40, empty: 7, occupied: 6, booked: 9, taken: 9, locked: 9 } }]}
+      />,
+    )
+    const row = within(screen.getByRole("list", { name: "FORM 1 streams" })).getByRole("listitem")
+    expect(within(row).getByRole("link", { name: "FORM 1 C" })).toHaveAttribute("href", "/staff/seats/2027/form-1/c")
+    expect(row).toHaveTextContent("40 seats7 empty6 occupied9 booked9 taken9 locked")
+  })
+})
+
+describe("ClassPicture", () => {
+  const seats: SeatInfo[] = [
+    { kind: "taken", number: "77140", locked: true },
+    { kind: "booked", number: "28306" },
+    { kind: "occupied", number: "40719" },
+    { kind: "empty" },
+  ]
+
+  it("is one picture named for a screen reader, with the Admission Numbers on the desks", () => {
+    const words = classPictureWords({ title: "FORM 1 C (Boys)", seats: 4, empty: 1, year: 2027, day: "2026-11-30" }, "en")
+    render(<ClassPicture seats={seats} words={words} />)
+    const picture = screen.getByRole("img", { name: "FORM 1 C (Boys), 4 seats · 1 empty" })
+    for (const number of ["77140", "28306", "40719"]) expect(picture).toHaveTextContent(number)
+    expect(picture).toHaveTextContent("AL-RAHMAH SCHOOLS")
+    expect(picture).toHaveTextContent("4 seats · 1 empty · As of 30 Nov 2026")
+    expect(picture).toHaveTextContent("2027 class seats are filling up fast.")
+    expect(picture.querySelectorAll("[data-padlock]")).toHaveLength(2) // the desk's and the key's
+  })
+
+  it("speaks Kiswahili when asked, the closing line naming the year", () => {
+    const words = classPictureWords({ title: "KG 2 A", seats: 35, empty: 8, year: 2028, day: "2027-12-01" }, "sw")
+    expect(words.line).toBe("Nafasi 35 · 8 ziko wazi · Hadi 1 Desemba 2027")
+    expect(words.foot[1]).toBe("Nafasi za madarasa ya 2028 zinajaa haraka.")
+    expect(words.key).toEqual(["Wazi", "Mwanafunzi wetu", "Imeshikwa", "Imechukuliwa", "Imelipiwa yote"])
+  })
+
+  it("writes the day the way parents read it", () => {
+    expect(pictureDay("2026-11-30", "en")).toBe("30 Nov 2026")
+    expect(pictureDay("2026-01-05", "sw")).toBe("5 Januari 2026")
+  })
+})

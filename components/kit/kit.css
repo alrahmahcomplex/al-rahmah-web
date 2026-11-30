@@ -44,6 +44,8 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-wide { width: 100%; height: auto; min-height: 52px; font-size: 18px; padding: 0 24px; }
 .kit-wide.kit-ghost { min-height: 64px; border-radius: 24px; background: transparent; }
 .kit-wide.kit-ghost:hover { background: var(--gf-whisper); }
+/* Slim: plain actions stacked in a card (Share, Copy). Every variant keeps its full pill. */
+.kit-slim { width: 100%; height: auto; min-height: 52px; font-size: 16px; padding: 0 24px; }
 /* Delete and warning (v38): outlined, never filled. Red removes or closes; dark orange is a step back that can be undone. */
 .kit-bad { background: var(--gf-paper); color: var(--gf-red); box-shadow: inset 0 0 0 var(--gf-stroke) var(--gf-red); }
 .kit-bad:hover { background: var(--gf-red-tint); }
@@ -230,6 +232,9 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 24px; scrollbar-width: none;
 }
 .kit-card[data-fill] > .kit-card-body::-webkit-scrollbar { display: none; }
+/* The sheet body's keyboard ring. The inherited corners keep it inside the card's clipped edge. */
+.kit-card[data-fill] > .kit-card-body { outline: none; border-radius: inherit; }
+.kit-card[data-fill] > .kit-card-body:focus-visible { box-shadow: inset 0 0 0 3px var(--gf-focus-ring); }
 .kit-card-wrap > .kit-vbar { right: -10px; top: 18px; bottom: 18px; }
 
 /* ---------- scrollbar: thin, light, round, no arrows, outside what it scrolls ---------- */

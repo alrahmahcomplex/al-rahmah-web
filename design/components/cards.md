@@ -6,6 +6,7 @@
 - For a screen where people change many things and then save once.
 - A filling card takes the height it is given and scrolls its content inside, 22px × 24px padding (18px up to 860px).
 - The app's 4.5px scrollbar sits just outside its right edge, in place of the browser's (The staff shell, Outside scrollbar).
+- While its content scrolls, Tab stops on it once, so the arrow keys can scroll it. It then shows the sheet body's ring: 3px, inset, in the focus ring colour, following the card's corners. A click shows no ring, and a card that fits is skipped.
 - While something differs from what's saved, the save bar is the card's `foot`.
 - The save bar: the card's bottom edge on Paper, a Mist line above it and a soft upward Indigo shadow, 12px × 24px padding (12px × 18px up to 860px).
 - It holds the alert icon in Dark Orange and "3 changes not saved" (Geist 600 14px, Ink), then a Small ghost Undo changes and a Small orange Save changes ("Saving…" while it runs).

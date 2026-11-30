@@ -27,11 +27,11 @@ export function StudentReminderActions({ language, message }: { language: Langua
 
   return (
     <div className="ag-acts">
-      <a href={whatsAppHref(message)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go kit-wide">
+      <a href={whatsAppHref(message)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go kit-slim">
         <Icon name="chat" />
         <span>{studentsCopy.openWhatsApp}</span>
       </a>
-      <Button variant="ghost" size="wide" icon="copy" onClick={copySms}>
+      <Button variant="ghost" size="slim" icon="copy" onClick={copySms}>
         {copy.copySms}
       </Button>
     </div>

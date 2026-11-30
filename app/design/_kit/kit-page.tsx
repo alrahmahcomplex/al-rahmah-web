@@ -240,9 +240,12 @@ function ButtonsCard() {
           Withdraw request
         </Button>
       </div>
+      <Button variant="ghost" size="slim" icon="copy">
+        Copy message
+      </Button>
       <p className="kp-spec">
         One orange button per screen: the next step. Everything else is outlined; only the orange action is ever filled. A red outline closes or removes; a dark
-        orange outline is a step back that can be undone.
+        orange outline is a step back that can be undone. Slim is the 52px pill for plain actions stacked in a card.
       </p>
     </Card>
   )

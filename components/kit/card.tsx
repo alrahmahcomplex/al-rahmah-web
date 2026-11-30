@@ -1,10 +1,11 @@
 "use client"
 
-import { useId, useRef, type HTMLAttributes, type ReactNode, type Ref } from "react"
+import { useId, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from "react"
 
 import { cn } from "@/lib/utils"
 
 import { ScrollBar } from "./scroll-bar"
+import { useScrolls } from "./use-scrolls"
 import "./kit.css"
 
 export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
@@ -29,7 +30,9 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
 export function Card({ title, caption, titleId, fill, foot, className, children, ...props }: CardProps) {
   const madeId = useId()
   const headingId = titleId ?? madeId
-  const bodyRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLDivElement | null>(null)
+  const [body, setBody] = useState<HTMLDivElement | null>(null)
+  const scrolls = useScrolls(body)
   const content = (
     <>
       {title && (
@@ -51,7 +54,15 @@ export function Card({ title, caption, titleId, fill, foot, className, children,
   return (
     <div className="kit-card-wrap">
       <section aria-labelledby={title ? headingId : undefined} className={cn("kit-card", className)} data-fill {...props}>
-        <div ref={bodyRef} className="kit-card-body">
+        {/* In the tab order only while it scrolls, so the keyboard can scroll a body that holds only text. */}
+        <div
+          ref={(el) => {
+            bodyRef.current = el
+            setBody(el)
+          }}
+          className="kit-card-body"
+          tabIndex={scrolls ? 0 : undefined}
+        >
           {content}
         </div>
         {foot}

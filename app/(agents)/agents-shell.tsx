@@ -128,7 +128,7 @@ export function AgentsBell({ language, recent }: { language: Language; recent: r
 function ConfirmSignOutButton({ label }: { label: string }) {
   const { pending } = useFormStatus()
   return (
-    <Button type="submit" variant="bad" size="wide" pending={pending} className="ag-bad-fill">
+    <Button type="submit" variant="bad" size="wide" pending={pending}>
       {label}
     </Button>
   )

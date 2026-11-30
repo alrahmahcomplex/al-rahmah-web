@@ -53,7 +53,7 @@ export const PARTS: readonly Part[] = [
   { id: "illustrations", title: "Illustrations", group: "Foundations", summary: "Style C line drawings for empty, loading, working and error moments.", files: ["components/illustrations/illustration.tsx", "components/illustrations/illustrations.css", "components/illustrations/index.ts"], rules: ["Illustrations"] },
 
   // Actions
-  { id: "buttons", title: "Buttons", group: "Actions", summary: "Go (the one orange next step), Ghost, Bad, Warn, Round and Text link, in small and wide sizes.", files: [KIT("button.tsx"), KIT("kit.css")], rules: ["Buttons"] },
+  { id: "buttons", title: "Buttons", group: "Actions", summary: "Go (the one orange next step), Ghost, Bad, Warn, Round and Text link, in small, wide and slim sizes.", files: [KIT("button.tsx"), KIT("kit.css")], rules: ["Buttons"] },
   { id: "button-states", title: "Button states", group: "Actions", summary: "Pending, disabled and link buttons, round buttons at each size, and text links.", files: [KIT("button.tsx")], rules: ["Buttons"] },
   { id: "chip-buttons", title: "Chip buttons", group: "Actions", summary: "40px pills for many short options; pressed indigo.", files: [KIT("choices.tsx")], rules: ["Choices"] },
 

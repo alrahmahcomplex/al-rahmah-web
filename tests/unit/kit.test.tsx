@@ -77,8 +77,14 @@ describe("Button", () => {
         <Button size="wide" chevron icon="plus">
           Wide
         </Button>
+        <Button variant="ghost" size="slim">
+          Slim
+        </Button>
       </>,
     )
+    const slim = screen.getByRole("button", { name: "Slim" })
+    expect(slim).toHaveClass("kit-ghost", "kit-slim")
+    expect(slim).not.toHaveClass("kit-wide")
     expect(screen.getByRole("button", { name: "Go" })).toHaveClass("kit-btn", "kit-go")
     expect(screen.getByRole("button", { name: "Ghost small" })).toHaveClass("kit-ghost", "kit-sm")
     const wide = screen.getByRole("button", { name: "Wide" })

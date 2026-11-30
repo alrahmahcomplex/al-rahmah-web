@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Card, ChipButtons, ClassPicture, ClassroomMap, Padlock, PadlockDefs, Seat, SeatDrawing, SeatTiles, StreamTable, Tag, useSvgId, type SeatCounts, type SeatInfo, type SeatKind, type SeatTile } from "@/components/kit"
+import { Card, ChipButtons, ClassPicture, ClassroomMap, Padlock, PadlockDefs, Popover, Seat, SeatDrawing, SeatTiles, StreamTable, Tag, useSvgId, type SeatCounts, type SeatInfo, type SeatKind, type SeatTile } from "@/components/kit"
 import { classPictureWords } from "@/lib/class-picture"
 import type { Language } from "@/lib/languages"
 
@@ -120,6 +120,7 @@ export function SeatCard() {
 
 export function ClassroomMapCard() {
   const [size, setSize] = useState<Size>(35)
+  const [open, setOpen] = useState<number | null>(null)
   const stream = STREAMS[size]
   return (
     <Card id="classroom-map" title="Classroom map" data-bento="full">
@@ -128,13 +129,31 @@ export function ClassroomMapCard() {
         between them: 2, 3 and 2 columns for 35 seats; four groups of 2 for 40; 3, 3 and 3 for 45. Desks in a group stand close together. The same on a phone,
         smaller. Each seat is a button that opens a kit Popover.
       </p>
-      <ChipButtons label="Seats in the stream" options={SIZES.map((n) => ({ value: String(n), label: `${n} seats` }))} value={String(size)} onChange={(v) => setSize(Number(v) as Size)} />
+      <ChipButtons
+        label="Seats in the stream"
+        options={SIZES.map((n) => ({ value: String(n), label: `${n} seats` }))}
+        value={String(size)}
+        onChange={(v) => {
+          setOpen(null)
+          setSize(Number(v) as Size)
+        }}
+      />
       <ClassroomMap
         seats={stream.seats.length}
         front="Front of the class"
         seat={(i) => {
           const seat = stream.seats[i]
-          return <Seat kind={seat.kind} number={seat.number} locked={seat.locked} label={seatLabel(seat)} />
+          return (
+            <Popover
+              size="narrow"
+              closeLabel="Close"
+              open={open === i}
+              onOpenChange={(next) => setOpen(next ? i : null)}
+              title={seat.kind === "empty" ? "Empty seat" : KIND_NAME[seat.kind]}
+              description={seat.number ? `Admission Number ${seat.number}` : undefined}
+              trigger={<Seat kind={seat.kind} number={seat.number} locked={seat.locked} label={seatLabel(seat)} on={open === i} />}
+            />
+          )
         }}
       />
     </Card>

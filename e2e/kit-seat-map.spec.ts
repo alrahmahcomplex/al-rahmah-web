@@ -16,6 +16,14 @@ test("the Classroom map draws one desk a seat, as many as the stream has", async
   // A desk says its kind and number to a screen reader; a fully paid one says so.
   await expect(room.getByRole("button", { name: /^Taken, fully paid, Admission Number \d{5}$/ }).first()).toBeVisible()
   await expect(room.getByRole("button", { name: "Empty seat" }).first()).toBeVisible()
+  // A desk opens a kit Popover; Escape closes it.
+  const desk = room.getByRole("button", { name: /^Taken, fully paid, Admission Number \d{5}$/ }).first()
+  const number = (await desk.getAttribute("aria-label"))!.slice(-5)
+  await desk.click()
+  const popover = page.getByRole("dialog", { name: "Taken" })
+  await expect(popover).toContainText(`Admission Number ${number}`)
+  await page.keyboard.press("Escape")
+  await expect(popover).toHaveCount(0)
 })
 
 test("the Class picture speaks English or Kiswahili and shows Admission Numbers", async ({ page }) => {

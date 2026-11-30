@@ -8,6 +8,10 @@
 .iv-toolbar .iv-year { flex: none; width: auto; gap: 8px; padding-right: 12px; }
 @media (max-width: 860px) {
   .iv-search { flex-basis: 100%; }
+  /* On a phone the tools sit in one row under the search, as wide as it: the Class box takes the room the year, the date
+     and Filter leave, so it keeps one size whatever is picked (prototype XmeNSdGyrZk4HWkgc7nJnW v15). */
+  .iv-toolbar { gap: 8px; }
+  .iv-toolbar .kit-sel.kit-chippick { flex: 1 1 0; min-width: 0; max-width: none; }
 }
 
 .iv-fline { margin: -4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--gf-ink-soft); }

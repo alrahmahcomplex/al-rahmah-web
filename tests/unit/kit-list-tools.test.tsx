@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import userEvent from "@testing-library/user-event"
 
-import { ChipPanel, ChipPicker, ChoicesPanel, ColumnHeader, DatePanel, FilterChoices, Highlight, ListFoot, PageHeader, RowsChip, SearchField, Select, Table } from "@/components/kit"
+import { ChipPanel, ChipPicker, ChoicesPanel, ColumnHeader, DateChoice, DatePanel, FilterChoices, Highlight, ListFoot, PageHeader, RowsChip, SearchField, Select, Table } from "@/components/kit"
 
 // The list tools (Interviews revamp, prototype 1MpUKuX27V6pc1CS1z1URz v5):
 // what each part does with what it is given. The browser test on Interviews
@@ -141,6 +141,18 @@ describe("the chip picker", () => {
     expect(screen.getByRole("button", { name: "Class: KG 1" })).toHaveTextContent("ClassKG 1")
     rerender(<ChipPicker {...props} value={["KG 1", "STD 3"]} />)
     expect(screen.getByRole("button", { name: "Class: KG 1, STD 3" })).toHaveTextContent("Class2 classes")
+  })
+})
+
+describe("the date choice", () => {
+  it("carries the dot a phone shows for a picked day, and its name says the day", () => {
+    const props = { label: "Registered on", onChange: () => {}, formatDay: (d: string) => `day ${d}`, today: "2026-11-19" }
+    const { container, rerender } = render(<DateChoice {...props} value="" />)
+    expect(screen.getByRole("button", { name: "Registered on: any date" })).toBeInTheDocument()
+    expect(container.querySelector(".kit-datec-pip")).toBeNull()
+    rerender(<DateChoice {...props} value="2026-11-10" />)
+    expect(screen.getByRole("button", { name: "Registered on: day 2026-11-10" })).toBeInTheDocument()
+    expect(container.querySelector(".kit-datec .kit-datec-pip")).not.toBeNull()
   })
 })
 

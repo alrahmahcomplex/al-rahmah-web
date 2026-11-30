@@ -31,6 +31,18 @@
 .kit-datec[data-popup-open] .kit-sel-chev { transform: rotate(180deg); }
 .kit-datec:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
 .kit-datec-pop { width: 304px; max-width: calc(100vw - 24px); padding: 14px; }
+.kit-datec { position: relative; }
+.kit-datec-pip { display: none; }
+/* On a phone (prototype XmeNSdGyrZk4HWkgc7nJnW v14): the calendar alone on a 40px round white button, like Filter;
+   a picked day shows only the orange dot, no words. */
+@media (max-width: 860px) {
+  .kit-field.kit-datec { flex: none; width: 40px; height: 40px; padding: 0; gap: 0; border-radius: 50%; justify-content: center; }
+  .kit-datec > :not(.kit-datec-ic):not(.kit-datec-pip) { display: none; }
+  .kit-datec .kit-datec-ic { width: 19px; height: 19px; }
+  .kit-datec-pip { display: block; }
+  /* A 44px tap area around the 40px button, as the kit's other round buttons have. */
+  .kit-field.kit-datec::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
+}
 
 /* A popover's foot (PopFoot): the round reset on the left, a small ghost button on the right. */
 .kit-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 10px 4px 4px; border-top: 1px solid var(--gf-mist); }
@@ -104,7 +116,16 @@
 .kit-chippick[data-popup-open] { border-color: var(--gf-indigo); box-shadow: 0 0 0 4px rgb(9 0 187 / 0.12); }
 .kit-chippick[data-popup-open] .kit-sel-chev { transform: rotate(180deg); }
 .kit-chippick:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
-@media (max-width: 860px) { .kit-chippick .kit-sel-pre { display: inline; } }
+/* On a phone (v14): the name and the value close together, the arrow at the end; once something is picked, the value alone. */
+@media (max-width: 860px) {
+  .kit-sel.kit-chippick { gap: 6px; padding: 0 10px 0 14px; overflow: hidden; }
+  .kit-chippick .kit-sel-pre { display: inline; margin-right: 0; }
+  .kit-chippick .kit-sel-v { flex: 1 1 auto; min-width: 0; text-align: left; }
+  .kit-chippick[data-on] .kit-sel-pre { display: none; }
+}
+/* Narrow phones: less inner room, so the longest class name fits whole; the narrowest keep only the value. */
+@media (max-width: 380px) { .kit-sel.kit-chippick { gap: 2px; padding: 0 6px 0 10px; } }
+@media (max-width: 360px) { .kit-chippick .kit-sel-pre { display: none; } }
 /* On a short screen the chips scroll between the name and the foot, which stay. */
 .kit-chippick-pop, .kit-colpop:has(> .kit-chippanel) { display: flex; flex-direction: column; max-height: min(560px, var(--available-height, 560px)); overflow: hidden; }
 .kit-chippanel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -145,9 +166,14 @@
 .kit-pop:is(.kit-fgroups, .kit-chippick-pop, .kit-colpop:has(> .kit-chippanel)) { width: min(312px, calc(100vw - 24px)); max-width: none; padding: 14px; }
 
 /* ---------- list foot ---------- */
-/* The count on the left, the page numbers on the right (v12); on a phone the numbers wrap under it, still on the right. */
+/* The count on the left, the page numbers on the right (v12); on a phone both are centred (v14, below). */
 .kit-lfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .kit-lfoot > .kit-pga { margin-left: auto; }
+/* On a phone (v14): the count, then the page numbers under it, both centred. */
+@media (max-width: 860px) {
+  .kit-lfoot { justify-content: center; text-align: center; }
+  .kit-lfoot > .kit-pga { margin-left: 0; flex-basis: 100%; justify-content: center; }
+}
 /* The shown rows sit in the chip that sets how many a page shows. */
 .kit-lfoot-t .kit-sel.kit-sel-chip { display: inline-flex; vertical-align: middle; margin: -4px 2px 0; }
 .kit-lfoot-t { margin: 0; color: var(--gf-ink-soft); font-size: 14px; }

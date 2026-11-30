@@ -154,6 +154,20 @@ describe("the order", () => {
     expect(sns(sortRows([a, b, c], { key: "sn", dir: "asc" }))).toEqual([1, 2, 3])
   })
 
+  it("sorts the names A to Z or Z to A, and the same name keeps the newest first", () => {
+    const zuhura = row({ serialNumber: 1, studentName: "ZUHURA OMARI" })
+    const amina = row({ serialNumber: 2, studentName: "AMINA JUMA" })
+    const baraka = row({ serialNumber: 3, studentName: "BARAKA ALLY" })
+    const amina2 = row({ serialNumber: 4, studentName: "AMINA JUMA" })
+    expect(sns(sortRows([zuhura, amina, baraka, amina2], { key: "name", dir: "asc" }))).toEqual([4, 2, 3, 1])
+    expect(sns(sortRows([zuhura, amina, baraka, amina2], { key: "name", dir: "desc" }))).toEqual([1, 3, 4, 2])
+    expect(sns(sortRows([zuhura, amina, baraka, amina2], null))).toEqual([4, 3, 2, 1])
+    expect(parseBoard(new URLSearchParams("sort=name&dir=desc")).sort).toEqual({ key: "name", dir: "desc" })
+    // An accent never sends a name past Z.
+    const elia = row({ serialNumber: 5, studentName: "ÉLIA MUSA" })
+    expect(sns(sortRows([zuhura, elia, baraka], { key: "name", dir: "asc" }))).toEqual([3, 5, 1])
+  })
+
   it("moves each column through lowest first, highest first and back to the page's own order", () => {
     expect(nextSort(null, "sn")).toEqual({ key: "sn", dir: "asc" })
     expect(nextSort({ key: "sn", dir: "asc" }, "sn")).toEqual({ key: "sn", dir: "desc" })
@@ -222,7 +236,7 @@ describe("the address", () => {
   })
 
   it("drops anything it can't read", () => {
-    expect(parseBoard(new URLSearchParams("date=2026-13-40&result=x&fee=y&sent=z&sort=name&dir=asc&page=-3&open=not-an-id"))).toEqual(EMPTY_BOARD)
+    expect(parseBoard(new URLSearchParams("date=2026-13-40&result=x&fee=y&sent=z&sort=student&dir=asc&page=-3&open=not-an-id"))).toEqual(EMPTY_BOARD)
     expect(parseBoard(new URLSearchParams("sort=score"))).toEqual(EMPTY_BOARD)
   })
 

@@ -92,7 +92,8 @@ export function DateChoiceCard() {
       <p className="kp-spec">
         The Select&apos;s 44px pill with the calendar icon, opening the kit&apos;s month calendar with the reset button (Any date) and
         Today at its foot; the reset stays faded until a day is picked. A picked day turns the pill Lavender Whisper with the indigo
-        line, as a filter that is on. One day at a time.
+        line, as a filter that is on. One day at a time. On a phone it is a 40px round white button with the calendar alone, like
+        Filter; a picked day shows only the orange dot, and the button&apos;s name still says the day.
       </p>
     </Card>
   )
@@ -234,7 +235,8 @@ export function ChipPickerCard() {
       <p className="kp-spec">
         The Select&apos;s pill for a filter that takes several choices: its name on the left, what is picked by the arrow (All, the
         one choice, or how many). It opens the small select chips with the reset and Done. A pick turns it Lavender Whisper with
-        the indigo line, as the date choice does.
+        the indigo line, as the date choice does. On a phone the name and the value sit close together, and once something is
+        picked the pill shows the value alone.
       </p>
     </Card>
   )
@@ -267,7 +269,7 @@ export function ListFootCard() {
       <p className="kp-spec">
         The count on the left, the page numbers on the right. The rows on show sit in the Rows chip, a small outlined chip that opens Rows per page: 25, 50 or
         100. A new size keeps the first row on screen in view, and the computer remembers it for the next visit. With a search or a filter on, the count is of
-        the matches.
+        the matches. On a phone the count and the page numbers under it are centred.
       </p>
     </Card>
   )
@@ -308,7 +310,9 @@ export function ListToolbarCard() {
         itself inside the pill (<code>prefix</code>) and adds a quiet note to each choice in its list (<code>hint</code>). The chip
         picker follows it. On a page, wrap the row (and the filter line) in <code>StickyTools</code>: once the title scrolls away,
         it stays at the top of the stage, and a <code>sticky</code> Table keeps its headings just under it while the rows scroll.
-        On a phone the search takes the first line and the year&apos;s pill shows the value alone.
+        On a phone the search takes the first line and the rest share one row under it, as wide as the search: the year&apos;s pill
+        shows the value alone, the chip picker takes the room left, and the date choice is a round calendar button like Filter,
+        with the orange dot once a day is picked.
       </p>
     </Card>
   )

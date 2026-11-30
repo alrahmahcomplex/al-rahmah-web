@@ -33,7 +33,7 @@ export type BoardRow = {
   closed: { text: string; declined: boolean } | null
 }
 
-export type SortKey = "sn" | "registered" | "class" | "result" | "score" | "fee" | "sent"
+export type SortKey = "sn" | "registered" | "name" | "class" | "result" | "score" | "fee" | "sent"
 export type Sort = { key: SortKey; dir: "asc" | "desc" }
 export type SentFilter = "sent" | "not-sent"
 
@@ -145,6 +145,8 @@ const RESULT_ORDER: readonly InterviewResult[] = ["Passed", "Conditional", "Fail
 const SORT_VALUE: Record<SortKey, (row: BoardRow) => string | number | null> = {
   sn: (row) => row.serialNumber,
   registered: (row) => row.registeredOn,
+  // Alphabetical, A to Z, read as search reads it: case and accents never split the order (Élia sorts with E).
+  name: (row) => plain(row.studentName).trim(),
   class: (row) => LEAD_CLASSES.indexOf(row.className),
   result: (row) => (row.result === null ? null : RESULT_ORDER.indexOf(row.result)),
   score: (row) => row.score,
@@ -207,7 +209,7 @@ const RESULT_PARAM: Record<InterviewResultFilter, string> = { none: "none", Pass
 export const RESULT_FILTERS: readonly InterviewResultFilter[] = ["none", "Passed", "Conditional", "Failed"]
 const FEE_PARAMS: Record<string, InterviewFeeStatus> = { paid: "Paid", "not-paid": "Not Paid" }
 const FEE_PARAM: Record<InterviewFeeStatus, string> = { Paid: "paid", "Not Paid": "not-paid" }
-const SORT_KEYS: readonly SortKey[] = ["sn", "registered", "class", "result", "score", "fee", "sent"]
+const SORT_KEYS: readonly SortKey[] = ["sn", "registered", "name", "class", "result", "score", "fee", "sent"]
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 

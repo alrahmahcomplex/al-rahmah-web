@@ -156,7 +156,9 @@ export function Highlight({ text, marks }: { text: string; marks: readonly (read
  * A day to show, or any day: the Select's 44px pill with the calendar icon,
  * opening the kit's month calendar with Any date and Today at its foot. A
  * picked day turns the pill Lavender Whisper with the indigo line, like a
- * filter that is on.
+ * filter that is on. On a phone (860px and under) it is a 40px round button
+ * with the calendar alone, like Filter, and a picked day shows only the orange
+ * dot (prototype XmeNSdGyrZk4HWkgc7nJnW v14); its name still says the day.
  */
 export function DateChoice({
   value,
@@ -202,6 +204,8 @@ export function DateChoice({
               {value ? formatDay(value) : anyLabel}
             </span>
             <Icon name="down" size={16} className="kit-sel-chev" />
+            {/* On a phone the pill is a round calendar button; a picked day shows as this dot (v14). */}
+            {value && <i className="kit-filter-pip kit-datec-pip" aria-hidden="true" />}
           </button>
         }
       />
@@ -490,6 +494,8 @@ export function ChipPanel({ label, hint, options, value, onChange, allLabel = "A
  * v6): the Select's 44px pill, its name on the left and what is picked by
  * the arrow (All, the one choice, or a count), opening a ChipPanel. A pick
  * turns the pill Lavender Whisper with the indigo line, like the date choice.
+ * On a phone the name and the value sit close together, and once something is
+ * picked the pill shows the value alone (v14).
  */
 export function ChipPicker({
   summary,

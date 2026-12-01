@@ -6,9 +6,9 @@ import { asSystem } from "./db"
 // runner: this file imports neither Vitest nor Playwright.
 
 /**
- * The classes among `among` where nobody holds a seat in `year` yet. Local
- * databases keep every committed lead and fee test years are reused, so a
- * test that counts seats takes its classes from these.
+ * The classes among `among` where nobody holds a seat in `year` yet. The
+ * tests that share a claimed year commit seat holders in it, so a test that
+ * counts seats takes its classes from these.
  */
 export async function classesWithoutSeatHolders(year: number, among: string[]): Promise<string[]> {
   const { rows } = await asSystem((sql) =>
@@ -29,23 +29,68 @@ export async function removeStreams(years: number[]): Promise<void> {
   const sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
   await sql.connect()
   try {
+    await withSeatsHeld(sql, () => deleteStreams(sql, years))
+  } finally {
+    await sql.end()
+  }
+}
+
+/**
+ * Leaves `year` with no seat taken, for a test year being claimed: removes
+ * its streams as removeStreams does, and declines every child who still
+ * holds a seat there, the way a test that ends declines its own (Declined
+ * children hold none). Runs on `sql`, outside any transaction of its own.
+ * Only call it for a year nobody else uses: the claim's lock says so.
+ */
+export async function clearSeats(sql: Client, year: number): Promise<void> {
+  const { rows } = await sql.query<{ taken: boolean }>(
+    `select exists (select 1 from public.seat_holders($1))
+         or exists (select 1 from public.streams s where s.enrollment_year = $1)
+         or exists (select 1 from public.seat_placements p where p.waiting_year = $1) as taken`,
+    [year],
+  )
+  // A year nothing took needs no seat lock, which a test may hold for long.
+  if (!rows[0].taken) return
+  await withSeatsHeld(sql, async () => {
+    await deleteStreams(sql, [year])
+    // As the decline triggers would, which are off: a declined child's lost
+    // seat closes as `declined`.
+    await sql.query(
+      `with held as (select h.lead_id from public.seat_holders($1) h),
+            closed as (
+              update public.lost_seats s set cleared_at = now(), cleared_cause = 'declined'
+              where s.cleared_at is null and s.lead_id in (select lead_id from held)
+            )
+       update public.leads l set status = 'Declined', declined_reason = 'Other', declined_explanation = 'Test year reused'
+       where l.id in (select lead_id from held)`,
+      [year],
+    )
+  })
+}
+
+// One transaction holding the seat lock, which every writer of seat rows
+// holds, with the triggers off: streams refuse deletes, and a current
+// student refuses a decline.
+async function withSeatsHeld(sql: Client, work: () => Promise<void>): Promise<void> {
+  try {
     await sql.query("begin")
-    // Every writer of these rows holds the seat lock.
     await sql.query("select public.seat_lock()")
     await sql.query("set local session_replication_role = replica")
-    await sql.query(
-      `delete from public.seat_placements p
-       where p.waiting_year = any ($1) or p.stream_id in (select s.id from public.streams s where s.enrollment_year = any ($1))`,
-      [years],
-    )
-    await sql.query("delete from public.seat_sync_queue q where q.retry and q.retry_year = any ($1)", [years])
-    await sql.query("delete from public.stream_requests r where r.enrollment_year = any ($1)", [years])
-    await sql.query("delete from public.streams s where s.enrollment_year = any ($1)", [years])
+    await work()
     await sql.query("commit")
   } catch (error) {
     await sql.query("rollback").catch(() => {})
     throw error
-  } finally {
-    await sql.end()
   }
+}
+
+async function deleteStreams(sql: Client, years: number[]): Promise<void> {
+  await sql.query(
+    `delete from public.seat_placements p
+     where p.waiting_year = any ($1) or p.stream_id in (select s.id from public.streams s where s.enrollment_year = any ($1))`,
+    [years],
+  )
+  await sql.query("delete from public.seat_sync_queue q where q.retry and q.retry_year = any ($1)", [years])
+  await sql.query("delete from public.stream_requests r where r.enrollment_year = any ($1)", [years])
+  await sql.query("delete from public.streams s where s.enrollment_year = any ($1)", [years])
 }

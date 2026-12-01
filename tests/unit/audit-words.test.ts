@@ -127,6 +127,37 @@ describe("describeAuditEntry", () => {
     expect(described.unknownCount).toBe(0)
   })
 
+  it("describes a refund insert with formatted money and date, leaving out bookkeeping columns (#590)", () => {
+    const described = describeAuditEntry(
+      entry({
+        area: "payment",
+        table: "school_fee_refunds",
+        recordId: "6a0d1e2f-3b4c-4d5e-8f60-718293a4b5c6",
+        action: "insert",
+        newValues: {
+          id: "6a0d1e2f-3b4c-4d5e-8f60-718293a4b5c6",
+          lead_id: LEAD_ID,
+          lost_seat_id: "7b1e2f30-4c5d-4e6f-9071-8293a4b5c6d7",
+          amount: 120000,
+          refunded_on: "2026-12-02",
+          note: "Bank transfer.",
+          recorded_by: STAFF_ID,
+          recorded_at: "2026-12-02T06:51:12Z",
+          request_id: "8c2f3041-5d6e-4f70-8182-93a4b5c6d7e8",
+        },
+      }),
+      LOOKUPS,
+    )
+
+    expect(described.event).toBe("Recorded a refund")
+    expect(described.changes).toEqual([
+      { label: "Amount", from: null, to: "TZS 120,000" },
+      { label: "Refund date", from: null, to: "2 Dec 2026" },
+      { label: "Note", from: null, to: "Bank transfer." },
+    ])
+    expect(described.unknownCount).toBe(0)
+  })
+
   it("counts columns that have no words yet without showing them in What changed, keeping them under Details", () => {
     const described = describeAuditEntry(
       entry({

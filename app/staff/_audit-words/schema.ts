@@ -336,6 +336,18 @@ export const AUDIT_TABLE_FIELDS: Readonly<Record<string, Readonly<Record<string,
     cleared_at: leftOut("when"),
     cleared_cause: leftOut("link"),
   },
+  // Refunds (#590, C1c): shown on Application history as payments are.
+  school_fee_refunds: {
+    id: leftOut("id"),
+    lead_id: leftOut("lead"),
+    lost_seat_id: leftOut("link"),
+    amount: lead("amount"),
+    refunded_on: lead("refunded_on"),
+    note: lead("note"),
+    recorded_by: leftOut("who"),
+    recorded_at: leftOut("when"),
+    request_id: leftOut("retry"),
+  },
   stream_requests: {
     id: leftOut("id"),
     enrollment_year: word(SEAT_LABELS.stream_requests.enrollment_year),

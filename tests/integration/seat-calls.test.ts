@@ -542,7 +542,9 @@ describe("Follow-ups' Orange seats and Lost seats", () => {
       expect(orangeRow).toMatchObject({ class_name: c, stream_id: stream.id, state: "not_called", call: null })
       const lostRowListed = before.lost.find((r) => r.lead_id === lostApplicant)
       expect(lostRowListed).toMatchObject({ lost_seat_id: lost, rule: "whole_fee", current_student: false, call: null })
-      for (const key of Object.keys(lostRowListed ?? {})) expect(key).not.toMatch(/taken|paid|amount|fee|refund/)
+      // Whether the family has money to give back (C1c), never how much.
+      expect(typeof lostRowListed?.paid).toBe("boolean")
+      for (const key of Object.keys(lostRowListed ?? {}).filter((k) => k !== "paid")) expect(key).not.toMatch(/taken|paid|amount|fee|refund/)
       for (const key of Object.keys(orangeRow ?? {})) expect(key).not.toMatch(/taken|paid|amount|fee|refund/)
 
       await call(sql, student, "orange", "no_date", null, { note: "Parent unsure." })

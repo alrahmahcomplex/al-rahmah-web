@@ -45,6 +45,7 @@ const CAUSES: Readonly<Record<string, string>> = {
   reopening: "the application was reopened",
   sibling: "the applicant's Sibling discount changed",
   prior_sibling: "Has a sibling already at Al-Rahmah was selected or cleared",
+  refund: "a refund was recorded",
 }
 
 // Also says why a sibling group, Sibling discount or seat changed (because.ts).

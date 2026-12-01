@@ -88,6 +88,12 @@ const ORANGE_SEAT_SETUP =
   "select set_config('app.current_student_path', '', true); " +
   "insert into public.seat_placements (lead_id, stream_id, cause) values ('1ead0000-0000-4000-8000-000000000590', '5a5a0000-0000-4000-8000-000000000590', 'current_student')"
 
+// The seeded Juma Malipo (deposit of 300,000) on Lost seats (#590, C1c): a
+// child a refund may be recorded for.
+const LOST_SEAT_SETUP =
+  "insert into public.lost_seats (lead_id, enrollment_year, class_name, stream_label, stream_takes, taken_by_lead_id, taken_by_payment_id, rule) " +
+  "values ('1ead0000-0000-4000-8000-000000000902', 2027, 'STD 2', 'A', 'Mixed', '1ead0000-0000-4000-8000-000000000902', 'fee00000-0000-4000-8000-000000000902', 'whole_fee')"
+
 const CURRENT_STUDENT_ROW = (extra = "") => `jsonb_build_array(jsonb_build_object(
         'sheet_row', 2, 'class', 'STD 3', 'stream', null, 'first_name', 'Sample', 'middle_name', 'Surface', 'last_name', 'Pupil',
         'gender', 'Boy', 'day_or_boarding', null, 'parent_name', null, 'parent_phone', null${extra}))`
@@ -1304,6 +1310,31 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: {},
     agent: { refused: "not_permitted" },
   },
+  // Refunds (#590, C1c): recorded and reviewed by staff who record payments;
+  // read by staff who view payments.
+  "public.record_school_fee_refund(lead_id uuid, amount numeric, refunded_on date, note text, request_id uuid)": {
+    roles: ["authenticated"],
+    setup: LOST_SEAT_SETUP,
+    args: {
+      lead_id: "'1ead0000-0000-4000-8000-000000000902'",
+      amount: "100000",
+      refunded_on: "current_date",
+      note: "null",
+      request_id: "'5a5a0000-0000-4000-8000-000000000592'",
+    },
+    agent: { refused: "not_permitted" },
+  },
+  "public.preview_school_fee_refund(lead_id uuid, amount numeric, refunded_on date)": {
+    roles: ["authenticated"],
+    setup: LOST_SEAT_SETUP,
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000902'", amount: "100000", refunded_on: "current_date" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.lead_school_fee_refunds(lead_id uuid)": {
+    roles: ["authenticated"],
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000902'" },
+    agent: { refused: "forbidden" },
+  },
   // Slice 5c: Reports’ seats by stream, counts only; payments.view.
   "public.year_seat_figures(schedule_year integer)": {
     roles: ["authenticated"],
@@ -1818,6 +1849,10 @@ export const RELATIONS: Record<string, RelationEntry> = {
     authenticated: ["select", "references", "trigger", "maintain"],
     anon: ["select", "references", "trigger", "maintain"],
   },
+  "public.school_fee_refunds": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
   "public.seat_sync_queue": { authenticated: [], anon: [] },
   "public.stream_requests": {
     authenticated: ["select", "references", "trigger", "maintain"],
@@ -2064,6 +2099,12 @@ export const POLICIES: Record<string, PolicyEntry> = {
     command: "SELECT",
     roles: ["authenticated"],
     using: "(( SELECT has_permission('leads.view'::text) AS has_permission) OR ( SELECT has_permission('payments.view'::text) AS has_permission))",
+    check: null,
+  },
+  "public.school_fee_refunds: Staff who may view payments read refunds": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "( SELECT has_permission('payments.view'::text) AS has_permission)",
     check: null,
   },
   "public.seat_calls: Staff who may view leads read seat calls": {

@@ -143,14 +143,7 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
             </>
           )}
         </span>
-        <OpenStreamButton
-          year={year}
-          className={need.className}
-          streams={classStreams}
-          need={need.need ?? "Mixed"}
-          label={`Open a new ${need.className} stream`}
-          variant="go"
-        />
+        {open}
       </Note>
     )
   }
@@ -189,11 +182,12 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
 /** Children over a stream's seats (#590). */
 const overOf = (stream: Stream) => Math.max(0, stream.placed - stream.seats)
 
-/** A stream's count on Seats: Type the seats, Over by N, Full, or "3 empty" (#449, v42; over from "Class Over Places" v3). */
+/** A stream's count on Seats: Over by N, Type the seats, Full, or "3 empty" (#449, v42; over from "Class Over Places" v3). */
 function StreamCount({ stream }: { stream: Stream }) {
-  if (stream.seats === 0) return <Tag tone="wait">Type the seats</Tag>
+  // Children placed in a stream whose seats aren't typed yet are over them too.
   const over = overOf(stream)
   if (over > 0) return <Tag tone="bad">Over by {over}</Tag>
+  if (stream.seats === 0) return <Tag tone="wait">Type the seats</Tag>
   const free = Math.max(0, stream.seats - stream.placed)
   return free === 0 ? <Tag tone="bad">Full</Tag> : <>{free} empty</>
 }

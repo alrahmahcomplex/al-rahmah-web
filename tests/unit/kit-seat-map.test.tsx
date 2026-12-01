@@ -217,7 +217,7 @@ describe("over the seats", () => {
         ]}
       />,
     )
-    expect(screen.getByRole("link", { name: "FORM 1" })).toHaveTextContent("7 empty3 over")
+    expect(screen.getByRole("link", { name: "FORM 1" })).toHaveTextContent("7 empty 3 over")
     expect(screen.getByRole("link", { name: "STD 2" })).toHaveTextContent("Full")
   })
 
@@ -229,10 +229,27 @@ describe("over the seats", () => {
       />,
     )
     const capsule = screen.getByRole("link", { name: "FORM 2" })
-    expect(capsule).toHaveTextContent("5 empty5 over")
+    expect(capsule).toHaveTextContent("5 empty 5 over")
     const stack = capsule.querySelector(".kit-caps-stack") as HTMLElement
     // 80 children in a room of 85 places: the stack leaves the 5 empty seats showing.
     expect(Number.parseFloat(stack.style.height)).toBeCloseTo((80 / 85) * 100, 1)
     expect(capsule.querySelector('[data-k="over"]')).toHaveStyle({ flexGrow: "5" })
+  })
+
+  it("takes the children over off the partial payers first, then those paid in full, then current students, and stacks them on top", () => {
+    render(
+      <SeatCapsules
+        capsules={[
+          { key: "a", name: "A", seats: 40, paid: 10, partial: 2, current: 31, over: 3, empty: null, label: "A", href: "/a" },
+          { key: "b", name: "B", seats: 40, paid: 1, partial: 0, current: 42, over: 3, empty: null, label: "B", href: "/b" },
+        ]}
+      />,
+    )
+    const parts = (name: string) =>
+      [...screen.getByRole("link", { name }).querySelectorAll(".kit-caps-stack > i")].map((i) => [i.getAttribute("data-k"), (i as HTMLElement).style.flexGrow])
+    expect(parts("A")).toEqual([["paid", "9"], ["current", "31"], ["over", "3"]])
+    expect(parts("B")).toEqual([["current", "40"], ["over", "3"]])
+    expect(screen.getByRole("link", { name: "A" }).querySelector(".kit-caps-track")).toHaveAttribute("data-over")
+    expect(screen.getByRole("link", { name: "A" })).toHaveTextContent("3 over")
   })
 })

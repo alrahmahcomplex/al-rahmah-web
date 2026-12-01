@@ -59,6 +59,9 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Seat`, `SeatDrawing`, `Padlock` | a desk, a seat number or a padlock drawn in a page |
 | `ClassroomMap` (desks placed by `seatLayout`) | a grid of seats laid out by a screen |
 | `SeatTiles`, `StreamTable`, `SeatBar` | hand-made counts or bars of seat kinds |
+| `StreamRow`, `StreamRows`, `StreamMeter` | hand-made stream rows or fill bars on Seats |
+| `SeatCapsules`, `SeatCapsuleKey` | hand-made seat capsules or their key |
+| `TableFigure` | a red figure styled in a screen's table |
 | `ClassPicture`, and `classPictureImage` to turn it into a PNG | a picture of a class drawn by a screen, or a screenshot of one |
 | `rainConfetti` | the Admission form's `Confetti` (that burst stays on the Admission form until it moves to v38) |
 

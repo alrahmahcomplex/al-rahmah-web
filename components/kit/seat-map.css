@@ -149,7 +149,7 @@ button.kit-seat:is([data-on], [data-popup-open]), button.kit-seat:focus-visible 
   button.kit-seat > .kit-seat-svg, .kit-streams-row { transition: none; }
   button.kit-seat:hover > .kit-seat-svg, button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: none; }
 }
-html.rm button.kit-seat > .kit-seat-svg, html.rm .kit-streams-row { transition: none; }
+html.rm button.kit-seat > .kit-seat-svg, html.rm .kit-streams-row, html.rm .kit-srow, html.rm .kit-caps-stack, html.rm .kit-cap-go { transition: none; }
 html.rm button.kit-seat:hover > .kit-seat-svg, html.rm button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: none; }
 
 /* ---------- Stream rows (#449, prototype v42; full and over from "Class Over Places" v3) ---------- */
@@ -161,7 +161,7 @@ html.rm button.kit-seat:hover > .kit-seat-svg, html.rm button.kit-seat:is([data-
 .kit-srow:first-child { border-top: 0; }
 .kit-srow:hover { background: var(--gf-chrome); --kit-quiet: var(--gf-quiet-on-tint); }
 /* Full or over its seats: the row turns Red Tint, its bad tag white with a red line. */
-.kit-srow[data-state] { background: var(--gf-red-tint); border-top-color: transparent; }
+.kit-srow[data-state] { background: var(--gf-red-tint); border-top-color: transparent; --kit-quiet: var(--gf-quiet-on-tint); }
 .kit-srow[data-state] + .kit-srow { border-top-color: transparent; }
 .kit-srow[data-state] .kit-chip[data-tone="bad"] { background: var(--gf-paper); box-shadow: inset 0 0 0 var(--gf-stroke) rgb(200 30 30 / 0.38); }
 .kit-srow-pos { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--gf-whisper); color: var(--gf-indigo); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }

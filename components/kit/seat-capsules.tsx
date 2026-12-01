@@ -62,7 +62,7 @@ export function SeatCapsules({ capsules, className, after }: { capsules: readonl
             <em className="kit-num" data-full={capsule.empty === null && over === 0 ? "" : undefined}>
               {over > 0 ? (
                 <>
-                  {capsule.empty ? <span>{capsule.empty} empty</span> : null}
+                  {capsule.empty ? <span>{capsule.empty} empty</span> : null}{" "}
                   <b>{over} over</b>
                 </>
               ) : capsule.empty === null ? (

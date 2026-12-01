@@ -18,7 +18,7 @@ export function StreamMeter({ seats, placed, className }: { seats: number; place
   return (
     <span className={cn("kit-meter", className)} data-full={(placed >= seats && !over) || undefined} data-over={over || undefined} aria-hidden>
       <i style={{ width: `${width}%` }} />
-      {over && <b className="kit-meter-mark" style={{ left: `${((seats / room) * 100).toFixed(1)}%` } as CSSProperties} />}
+      {over && seats > 0 && <b className="kit-meter-mark" style={{ left: `${((seats / room) * 100).toFixed(1)}%` } as CSSProperties} />}
     </span>
   )
 }

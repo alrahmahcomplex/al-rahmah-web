@@ -409,3 +409,37 @@ describe("children with no Boy or girl answer in a class without a Mixed stream"
     expect(actions.request).toHaveBeenCalledWith({ leadId: "lead-3" })
   })
 })
+
+describe("StreamsView, children over the seats (#590)", () => {
+  const cls = (streams: ReturnType<typeof stream>[]): ClassStreams => ({
+    className: "STD 6",
+    streams,
+    freeForBoy: false,
+    freeForGirl: false,
+    freeForAny: false,
+    waiting: [],
+  })
+  const row = (i: number) => screen.getByRole("list", { name: "STD 6 streams" }).querySelectorAll("li")[i]
+
+  it("a stream whose seats aren't typed yet but holds children is over them", () => {
+    view(MANAGER, { ...YEAR, classes: [cls([stream("m", "A", "Mixed", 0, 2, 1)])] })
+    expect(row(0)).toHaveTextContent("Over by 2")
+    expect(row(0)).not.toHaveTextContent("Type the seats")
+    expect(row(0)).toHaveTextContent("2 of 0")
+  })
+
+  it("says at 50 under a stream over its seats with 50 children, not under one with 50 seats", () => {
+    view(MANAGER, { ...YEAR, classes: [cls([stream("m", "A", "Mixed", 40, 50, 1), stream("n", "B", "Mixed", 50, 50, 2)])] })
+    expect(row(0)).toHaveTextContent("50 of 40 · at 50")
+    expect(row(1)).toHaveTextContent("50 of 50")
+    expect(row(1)).not.toHaveTextContent("at 50")
+    expect(screen.getByText("STD 6 A and STD 6 B are at 50, the most a stream can hold.")).toBeInTheDocument()
+  })
+
+  it("names each stream over its seats when two are", () => {
+    view(MANAGER, { ...YEAR, classes: [cls([stream("m", "A", "Mixed", 40, 43, 1), stream("n", "B", "Mixed", 40, 41, 2)])] })
+    expect(screen.getByText("STD 6 A and STD 6 B are over their seats.").closest(".st-notice")).toHaveTextContent(
+      "STD 6 A has 43 students for 40 seats. STD 6 B has 41 students for 40 seats. Open a new stream, or raise the seats.",
+    )
+  })
+})

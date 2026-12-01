@@ -41,3 +41,19 @@ describe("the Seats capsules", () => {
     ])
   })
 })
+
+describe("the Seats capsules, children over the seats (#590)", () => {
+  it("names the children over, after any empty seats, and shades them on top", () => {
+    const over = seatsTabOf([
+      { className: "FORM 2", seats: 80, paid: 20, partial: 60, occupied: 0, over: 5, free: 5, full: false, href: "/staff/seats/2027/form-2" },
+      { className: "FORM 3", seats: 40, paid: 10, partial: 33, occupied: 0, over: 3, free: 0, full: true, href: "/staff/seats/2027/form-3" },
+    ])!
+    render(<ChartCard tabs={[over]} years={[2027]} year={2027} current={2027} empty={false} />)
+    expect(screen.getByRole("link", { name: /^80 of 80, FORM 2/ })).toHaveAccessibleName(/, 5 empty, 5 over$/)
+    const form3 = screen.getByRole("link", { name: /^43 of 40, FORM 3/ })
+    expect(form3).toHaveAccessibleName(/, 3 over$/)
+    expect(form3).toHaveTextContent("3 over")
+    expect(form3).not.toHaveTextContent("Full")
+    expect(form3.querySelector('[data-k="over"]')).toHaveStyle({ flexGrow: "3" })
+  })
+})

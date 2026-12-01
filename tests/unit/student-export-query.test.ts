@@ -4,16 +4,17 @@ vi.mock("server-only", () => ({}))
 
 import { exportOptions } from "@/app/staff/applicants/export/options"
 import { EXPORT_REFUSALS, parseExportRequest, refusalOf, tooManyMessage } from "@/app/staff/applicants/export/parse"
-import { exportHref, exportParams, type ExportRequest } from "@/app/staff/applicants/export-query"
+import { exportParams, type ExportRequest } from "@/app/staff/applicants/export-query"
 import { EXPORT_COLUMNS, EXPORT_PRESETS } from "@/lib/services/student-export"
 
-// The export sheet's GET form and the route that reads it: what the sheet
-// sends is what the route exports, and nothing else.
+// The export sheet's form and the route that reads it: what the sheet sends
+// is what the route exports, and nothing else.
 
-const BATCH = "b0000000-0000-4000-8000-000000000001"
+const FIRST = "b0000000-0000-4000-8000-000000000001"
+const SECOND = "b0000000-0000-4000-8000-000000000002"
 
 function request(overrides: Partial<ExportRequest>): ExportRequest {
-  return { preset: "class", choices: [], scope: "shown", search: { closure: "open" }, ...overrides }
+  return { preset: "class", choices: [], scope: "shown", shownIds: [FIRST], ...overrides }
 }
 
 // Builds the query string as the form would, then reads it back.
@@ -22,20 +23,21 @@ function roundTrip(overrides: Partial<ExportRequest>) {
 }
 
 describe("the export query", () => {
-  it("sends the list's own search for the list as filtered now", () => {
-    const href = exportHref(
-      request({ search: { query: undefined, status: "Visited", closure: "all", earlierLinkYear: 2027, importBatchId: BATCH } }),
-    )
-    expect(href).toBe(`/staff/applicants/export?preset=class&scope=shown&status=Visited&closure=all&earlier_link=2027&import=${BATCH}`)
+  it("sends every applicant the list shows, in its order, for the list as filtered now", () => {
+    expect(exportParams(request({ shownIds: [SECOND, FIRST] }))).toEqual([
+      ["preset", "class"],
+      ["scope", "shown"],
+      ["ids", `${SECOND},${FIRST}`],
+    ])
   })
 
-  it("leaves the list's search out for a year or every applicant", () => {
-    expect(exportParams(request({ scope: "year", year: 2027, search: { status: "Visited" } }))).toEqual([
+  it("leaves the list out for a year or every applicant", () => {
+    expect(exportParams(request({ scope: "year", year: 2027, shownIds: [FIRST, SECOND] }))).toEqual([
       ["preset", "class"],
       ["scope", "year"],
       ["year", "2027"],
     ])
-    expect(exportParams(request({ scope: "all", search: { query: "Amani" } }))).toEqual([
+    expect(exportParams(request({ scope: "all" }))).toEqual([
       ["preset", "class"],
       ["scope", "all"],
     ])
@@ -47,6 +49,7 @@ describe("the export query", () => {
       ["scope", "shown"],
       ["col", "adm"],
       ["col", "phone"],
+      ["ids", FIRST],
     ])
     expect(exportParams(request({ preset: "codes", choices: ["adm", "phone"] })).some(([key]) => key === "col")).toBe(false)
   })
@@ -78,17 +81,9 @@ describe("reading the export query back", () => {
     expect(parseExportRequest(new URLSearchParams("preset=class"))).toBeNull()
   })
 
-  it("exports the list as filtered now with the screen's filters, the import's included", () => {
-    expect(roundTrip({ search: { status: "Enrolled", closure: "Archived", importBatchId: BATCH } })?.filters).toEqual({
-      query: undefined,
-      status: "Enrolled",
-      closure: "Archived",
-      earlierLinkYear: undefined,
-      importBatchId: BATCH,
-    })
-    // The list's default: applicants without a closure mark.
-    expect(roundTrip({ search: {} })?.filters).toMatchObject({ closure: "open" })
-    expect(roundTrip({ search: { query: "ADMSN-12345" } })?.filters).toMatchObject({ query: "ADMSN-12345" })
+  it("exports the list as filtered now as exactly the applicants it shows", () => {
+    expect(roundTrip({ shownIds: [SECOND, FIRST] })?.filters).toEqual({ leadIds: [SECOND, FIRST] })
+    expect(roundTrip({ shownIds: [FIRST.toUpperCase()] })?.filters).toEqual({ leadIds: [FIRST] })
   })
 
   it("exports a year or every applicant with closed ones included", () => {
@@ -96,10 +91,11 @@ describe("reading the export query back", () => {
     expect(roundTrip({ scope: "all" })?.filters).toEqual({ closure: "all" })
   })
 
-  it("drops a search value the list itself would drop", () => {
-    const parsed = parseExportRequest(new URLSearchParams("preset=class&scope=shown&status=Maybe&import=not-a-batch"))
-    expect(parsed?.filters).toMatchObject({ status: undefined })
-    expect(parsed?.filters).not.toHaveProperty("importBatchId")
+  it("refuses a list as filtered now that names no one, something that isn't an id, or anyone twice", () => {
+    expect(roundTrip({ shownIds: [] })).toBeNull()
+    expect(parseExportRequest(new URLSearchParams("preset=class&scope=shown"))).toBeNull()
+    expect(roundTrip({ shownIds: [FIRST, "not-an-id"] })).toBeNull()
+    expect(roundTrip({ shownIds: [FIRST, FIRST] })).toBeNull()
   })
 })
 

@@ -4,26 +4,39 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
-import { Icon } from "@/components/icons"
-import { ButtonLink } from "@/components/kit"
+import { Icon, type IconName } from "@/components/icons"
 
-const LABEL = "Register students"
+import { ButtonLink, type ButtonSize } from "./button"
+import "./folding-button.css"
+
 const FOLD_MS = 420
 const UNFOLD_MS = 380
-// Below this width the moving button shows its plus alone.
+// Below this width the moving button shows its icon alone.
 const NARROW = 150
 
 type Box = { x: number; y: number; w: number; h: number }
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 
+export type FoldingButtonProps = {
+  href: string
+  label: string
+  // The icon before the label, and the folded button's only content.
+  icon?: IconName
+  size?: Exclude<ButtonSize, "wide">
+  // Classes for the button's place, which keeps its room in the layout.
+  className?: string
+}
+
 /**
- * Register students (#323). When its place scrolls up out of view it folds
- * into a round orange plus in the stage's right gutter (bottom right on a
- * phone), and unfolds back into place when its place returns. Under reduced
- * motion it swaps without moving.
+ * A page's main Go link (Home's Register students, #323; Applicants,
+ * prototype D7FoCbSoow7QWMMDAf1MVf v4). When its place scrolls up out of view
+ * it folds into a round orange button with its icon, in the stage's top right
+ * gutter (bottom right on a phone), and unfolds back into place when its place
+ * returns. While it is folded the stage carries `data-fab-folded`, so a stuck
+ * toolbar makes room for it. Under reduced motion it swaps without moving.
  */
-export function RegisterButton({ href }: { href: string }) {
+export function FoldingButton({ href, label, icon = "plus", size = "default", className }: FoldingButtonProps) {
   const placeRef = useRef<HTMLDivElement>(null)
   const fabRef = useRef<HTMLAnchorElement>(null)
   const [stage, setStage] = useState<HTMLElement | null>(null)
@@ -71,6 +84,7 @@ export function RegisterButton({ href }: { href: string }) {
     const fold = () => {
       if (folded) return
       folded = true
+      stage.setAttribute("data-fab-folded", "")
       const from = fab.hidden ? boxOf(place) : boxOf(fab)
       fab.hidden = false
       place.style.visibility = "hidden"
@@ -88,6 +102,7 @@ export function RegisterButton({ href }: { href: string }) {
     const unfold = () => {
       if (!folded) return
       folded = false
+      stage.removeAttribute("data-fab-folded")
       const done = () => {
         cancelAnimationFrame(frame)
         fab.hidden = true
@@ -115,21 +130,22 @@ export function RegisterButton({ href }: { href: string }) {
       observer.disconnect()
       cancelAnimationFrame(frame)
       place.style.visibility = ""
+      stage.removeAttribute("data-fab-folded")
     }
   }, [stage])
 
   return (
     <>
-      <div ref={placeRef} className="hm-reg">
-        <ButtonLink href={href} icon="plus">
-          {LABEL}
+      <div ref={placeRef} className={className ? `kit-fold-place ${className}` : "kit-fold-place"}>
+        <ButtonLink href={href} icon={icon} size={size}>
+          {label}
         </ButtonLink>
       </div>
       {stage &&
         createPortal(
-          <Link ref={fabRef} href={href} className="hm-fab" aria-label={LABEL} hidden>
-            <Icon name="plus" />
-            <span>{LABEL}</span>
+          <Link ref={fabRef} href={href} className="kit-fab" data-size={size} aria-label={label} hidden>
+            <Icon name={icon} />
+            <span>{label}</span>
           </Link>,
           stage,
         )}

@@ -157,3 +157,6 @@
 .kp-seat-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; color: var(--gf-ink-soft); }
 .kp-seat-big { display: block; width: 142px; }
 .kp-picture { max-width: 420px; }
+
+/* The folded button drawn still, beside its unfolded place (FoldingButton). */
+.kp-fab-still { position: static; }

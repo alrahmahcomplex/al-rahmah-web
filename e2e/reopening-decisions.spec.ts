@@ -79,11 +79,12 @@ test("a Manager approves from the lead, choosing to enrol without a retaken inte
   await expect(panel(page)).toContainText(`Approved by ${MANAGER.name}`)
   await expect(panel(page)).toContainText("Reopened from Declined as Interviewed. Enrol without a retaken interview.")
 
-  // The lead list shows the tag beside the status.
+  // The list shows the status; its side sheet the tag beside it.
   await page.goto(`/staff/applicants?q=${encodeURIComponent(lead.child)}`)
   const row = page.getByRole("row", { name: new RegExp(lead.child) })
   await expect(row.getByText("Interviewed", { exact: true })).toBeVisible()
-  await expect(row.getByText("Initially declined", { exact: true })).toBeVisible()
+  await row.click()
+  await expect(page.getByRole("dialog", { name: new RegExp(lead.child) }).getByText("Initially declined", { exact: true })).toBeVisible()
 
   await openLeadHistoryAsSuperAdmin(page, lead.id)
   await expect(page.getByText("reopened the application from Declined").first()).toBeVisible()

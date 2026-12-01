@@ -373,6 +373,8 @@ a.kit-row { border-radius: 14px; }
 /* Fixed widths (prototype XmeNSdGyrZk4HWkgc7nJnW v6): the headings never move; each column keeps some room. */
 .kit-tbl[data-fixed] { table-layout: fixed; }
 .kit-tbl[data-fixed] :is(thead th, td, tbody th) { padding-inline: 14px; overflow-wrap: anywhere; }
+/* Eight columns or more: 10px each side, so they fit a 1360px screen with the sidebar open (Applicants, v5). */
+.kit-tbl[data-fixed][data-compact] :is(thead th, td, tbody th) { padding-inline: 10px; }
 /* Nothing to show: one row under the headings, held to the visible width so it stays centred on a phone. */
 .kit-tbl tbody .kit-tr-empty > td { padding: 0; }
 .kit-tr-empty-in { position: sticky; left: 0; width: var(--kit-tw-w, 100%); max-width: 100%; }

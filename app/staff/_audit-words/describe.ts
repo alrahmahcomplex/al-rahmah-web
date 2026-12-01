@@ -179,6 +179,8 @@ const EXPORT_FILTER_LABELS: Readonly<Record<string, string>> = {
   class_name: LEAD_HISTORY_LABELS.class_name,
   enrollment_year: LEAD_HISTORY_LABELS.enrollment_year,
   import_batch_id: "From the import",
+  // The list as filtered now: how many applicants it named.
+  lead_count: "Applicants on the list",
 }
 
 const TABLE_NAMES: Readonly<Record<string, string>> = {
@@ -915,7 +917,8 @@ export function describeAuditEntry(entry: AuditEntry, lookups: AuditLookups = EM
 
   // 1. Lead-scoped tables and lead action kinds (result_released, seat_priority_changed).
   const isLeadTable = entry.table !== null && LEAD_HISTORY_TABLES.has(entry.table)
-  const isLeadAction = entry.table === null && (entry.action === "result_released" || entry.action === "seat_priority_changed")
+  const isLeadAction =
+    entry.table === null && (entry.action === "result_released" || entry.action === "seat_priority_changed" || entry.action === "applicant_assigned")
   if (isLeadTable || isLeadAction) {
     const leadEntry: LeadHistoryEntry = {
       id: entry.id,

@@ -10,6 +10,7 @@ import {
   isPriorityChange,
   PRIORITY_CHANGE_HIDDEN,
 } from "./adjustment-history"
+import { ASSIGNEE_HIDDEN, assigneeSummary, isAssigneeChange } from "./assignee-history"
 import { isBecause, rowCauses, withCause } from "./because"
 import {
   DISCOUNT_HIDDEN,
@@ -471,6 +472,7 @@ function summarize(
 
   // An action event: something done that changed no row.
   if (isResultRelease(entry)) return resultReleaseSummary(entry)
+  if (isAssigneeChange(entry)) return assigneeSummary(entry)
   return `recorded ${entry.action}`
 }
 
@@ -582,6 +584,7 @@ function describeChanges(
     .filter((c) => !unprovenOpening(entry, c.field, context.openings))
     .filter((c) => !(isPriorityChange(entry) && PRIORITY_CHANGE_HIDDEN.has(c.field)))
     .filter((c) => !(isResultRelease(entry) && RESULT_RELEASE_HIDDEN.has(c.field)))
+    .filter((c) => !(isAssigneeChange(entry) && ASSIGNEE_HIDDEN.has(c.field)))
     .filter((c) => fromOld || !isEmpty(c.to) || seatKeepsEmpty(entry, c.field))
     .sort((a, b) => rank(entry.record, a.field) - rank(entry.record, b.field))
     .map((c) => ({

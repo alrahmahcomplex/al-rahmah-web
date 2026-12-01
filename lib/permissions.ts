@@ -39,6 +39,9 @@ export const PERMISSIONS = [
   // Importing the school's current students, and removing or moving one
   // (#581): the heads of school. The Super Admin ticks it on their roles.
   "current_students.manage",
+  // Assigning an applicant to one of the staff the holder's role manages
+  // (prototype D7FoCbSoow7QWMMDAf1MVf v5, owner answers of 2026-12-01).
+  "leads.assign",
 ] as const
 
 // Never offered on a role, so the Roles tab leaves it out.
@@ -63,6 +66,7 @@ export const PERMISSION_NEEDS: Readonly<Partial<Record<Permission, Permission>>>
   "leads.export": "leads.view",
   "visits.record": "payments.view",
   "current_students.manage": "leads.view",
+  "leads.assign": "leads.view",
 }
 
 // The other permissions that change when `permission` is selected or

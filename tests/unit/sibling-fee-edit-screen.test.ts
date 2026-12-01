@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { feeEditRefusal, feeWhy, keepFeeRefusal, setByHandLine } from "@/app/staff/applicants/[id]/fee-edit-outcome"
-import { leadsHref, parseLeadSearch } from "@/app/staff/applicants/search-params"
+import { applicantsHref, parseBoard } from "@/app/staff/applicants/board"
 import { memberChip } from "@/lib/sibling-group-view"
 import type { SiblingMemberExplanation } from "@/lib/services/sibling-counts"
 
@@ -81,11 +81,11 @@ describe("memberChip", () => {
 
 describe("the Sibling follow-up list in the URL", () => {
   it("reads a known follow-up and ignores anything else", () => {
-    expect(parseLeadSearch({ sibling: "fee_edit_needed" }).siblingFollowUp).toBe("fee_edit_needed")
-    expect(parseLeadSearch({ sibling: "everyone" }).siblingFollowUp).toBeUndefined()
+    expect(parseBoard(new URLSearchParams("sibling=fee_edit_needed")).sibling).toBe("fee_edit_needed")
+    expect(parseBoard(new URLSearchParams("sibling=everyone")).sibling).toBeNull()
   })
 
   it("keeps it when paging", () => {
-    expect(leadsHref({ siblingFollowUp: "not_known", closure: "open", page: 1 }, { page: 2 })).toBe("/staff/applicants?sibling=not_known&page=2")
+    expect(applicantsHref(2027, { sibling: "not_known", page: 2 })).toBe("/staff/applicants?year=2027&sibling=not_known&page=2")
   })
 })

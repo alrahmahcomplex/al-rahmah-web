@@ -3,7 +3,6 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, Checkbox, ChoiceTiles, Note, Select, Sheet, toast } from "@/components/kit"
-import type { LeadSearch } from "@/lib/services/leads"
 import type { ExportTier } from "@/lib/services/student-export"
 
 import { exportCounts, type ExportCounts } from "./export-actions"
@@ -31,16 +30,13 @@ const plural = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? "" :
 // refusal stays in the sheet with its reason.
 export function ExportSheet({
   options,
-  search,
-  shownCount,
+  shownIds,
   years,
   defaultYear = years[0],
 }: {
   options: ExportOptions
-  // The list's search as the page shows it, for "The list as filtered now".
-  search: Omit<LeadSearch, "page">
-  // How many applicants the list shows; null when it couldn't be read.
-  shownCount: number | null
+  // Every applicant the list shows, on every page, in its order, for "The list as filtered now".
+  shownIds: readonly string[]
   years: number[]
   defaultYear?: number
 }) {
@@ -91,14 +87,13 @@ export function ExportSheet({
     : tiers.has("contact")
       ? "Includes parent names and phone numbers, personal data under the Personal Data Protection Act. Share only with staff who need it."
       : null
-  const rows = scope === "shown" ? shownCount : scope === "year" ? (counts?.byYear[year] ?? null) : (counts?.all ?? null)
-  const fields = exportParams({ preset: current.key, choices: chosen.map((choice) => choice.key), scope, year, search })
+  const rows = scope === "shown" ? shownIds.length : scope === "year" ? (counts?.byYear[year] ?? null) : (counts?.all ?? null)
+  const fields = exportParams({ preset: current.key, choices: chosen.map((choice) => choice.key), scope, year, shownIds })
 
   function download(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (downloading) return
     setRefusal(null)
-    const address = `${EXPORT_PATH}?${new URLSearchParams(fields)}`
     startDownload(async () => {
       // The connection can drop before the answer or while its body is read:
       // either way there is no file, and the sheet says so.
@@ -106,7 +101,11 @@ export function ExportSheet({
       let file: Blob | null = null
       let refused: string | null = null
       try {
-        response = await fetch(address, { cache: "no-store" })
+        response = await fetch(EXPORT_PATH, {
+          method: "POST",
+          body: new URLSearchParams(fields),
+          cache: "no-store",
+        })
         const type = response.headers.get("Content-Type") ?? ""
         if (response.ok && type.startsWith("text/csv")) file = await response.blob()
         // The route's refusals are short plain text with their own status.
@@ -134,7 +133,7 @@ export function ExportSheet({
   const scopeId = useId()
   return (
     <>
-      <Button variant="ghost" size="small" onClick={() => openChange(true)}>
+      <Button variant="ghost" size="small" icon="download" onClick={() => openChange(true)}>
         Export
       </Button>
       <Sheet
@@ -149,13 +148,13 @@ export function ExportSheet({
             <p className="ap-small" aria-live="polite">
               {rows === null ? plural(columns, "column") : `${plural(rows, "row")}, ${plural(columns, "column")}`}
             </p>
-            <Button type="submit" form={formId} size="wide" pending={downloading} disabled={!downloading && columns === 0}>
+            <Button type="submit" form={formId} size="wide" pending={downloading} disabled={!downloading && (columns === 0 || rows === 0)}>
               {downloading ? "Preparing…" : "Download CSV"}
             </Button>
           </>
         }
       >
-        <form id={formId} action={EXPORT_PATH} method="get" onSubmit={download} className="ap-form">
+        <form id={formId} action={EXPORT_PATH} method="post" onSubmit={download} className="ap-form">
           {fields.map(([name, value], index) => (
             <input key={`${name}-${index}`} type="hidden" name={name} value={value} />
           ))}

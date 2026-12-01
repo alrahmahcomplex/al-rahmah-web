@@ -1,6 +1,9 @@
 "use client"
 
-import { ButtonLink, KeyValueList, LoadingState, Note, Section, Sheet, StatusChip } from "@/components/kit"
+import { useState, useTransition } from "react"
+
+import { Button, ButtonLink, FilterChoices, KeyValueList, LoadingState, Note, Section, Sheet, StatusChip, Tag } from "@/components/kit"
+import type { StaffName } from "@/lib/services/applicant-assignees"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
 import { FeeEditNeededTag, SiblingFeeControls } from "./[id]/fee-edit"
@@ -13,7 +16,22 @@ import type { ApplicantSheetAnswer, ApplicantSheetFee } from "./sheet-view"
 
 // The row the sheet opened from: what the list already knows, shown while
 // the rest loads.
-export type SheetApplicant = { id: string; studentName: string; status: LeadStatus; closure: LeadClosure | null }
+export type SheetApplicant = {
+  id: string
+  studentName: string
+  status: LeadStatus
+  closure: LeadClosure | null
+  // Marks beside the status, from the list: Initially declined, Returning family, Imported.
+  tags?: readonly string[]
+}
+
+// Who the applicant is assigned to, and, for staff who hold leads.assign, the
+// people they may pick (the staff their role manages); null staff hides Assign.
+export type SheetAssignee = {
+  current: StaffName | null
+  staff: StaffName[] | null
+  onAssign: (staffId: string | null) => Promise<void>
+}
 
 // The side sheet an Applicants row opens (the owner's shell decision 4,
 // 2026-11-11): Student with the father's name and previous school, Custodian,
@@ -27,6 +45,8 @@ export function ApplicantSheet({
   onOpenChange,
   onChanged,
   onOpenMember,
+  fullRecordHref = (id) => `/staff/applicants/${id}`,
+  assignee = null,
 }: {
   applicant: SheetApplicant | null
   // Null while the applicant loads.
@@ -37,6 +57,10 @@ export function ApplicantSheet({
   onChanged: () => void
   // Opens a sibling in the sheet.
   onOpenMember: (member: SiblingMemberView) => void
+  // Open full record's address; from the list it carries the list back (record-link.ts).
+  fullRecordHref?: (id: string) => string
+  // The Assignee section, at the top; null leaves it out (prototype D7FoCbSoow7QWMMDAf1MVf v5).
+  assignee?: SheetAssignee | null
 }) {
   const view = answer?.status === "ready" ? answer.view : null
   const shown = view ?? applicant
@@ -51,6 +75,11 @@ export function ApplicantSheet({
           <>
             <StatusChip status={shown.status} />
             {shown.closure && <StatusChip status={shown.closure} />}
+            {applicant?.tags?.map((tag) => (
+              <Tag key={tag} tone="line">
+                {tag}
+              </Tag>
+            ))}
           </>
         )
       }
@@ -63,7 +92,7 @@ export function ApplicantSheet({
                 Check in this family
               </ButtonLink>
             )}
-            <ButtonLink href={`/staff/applicants/${applicant.id}`} variant="ghost" size="wide">
+            <ButtonLink href={fullRecordHref(applicant.id)} variant="ghost" size="wide">
               Open full record
             </ButtonLink>
           </>
@@ -82,6 +111,7 @@ export function ApplicantSheet({
         </Note>
       ) : (
         <>
+          {assignee && <AssigneeSection key={answer.view.id} assignee={assignee} />}
           <Section title="Student">
             <KeyValueList items={answer.view.student.map(([key, value]) => ({ key, value, numeric: key === "Admission Number" }))} />
             {answer.view.fatherAndSchool ? (
@@ -150,6 +180,43 @@ export function ApplicantSheet({
         </>
       )}
     </Sheet>
+  )
+}
+
+// Who the applicant is assigned to; Assign (or Change) opens the staff the
+// signed-in person may assign, Not assigned first. A pick saves at once.
+function AssigneeSection({ assignee }: { assignee: SheetAssignee }) {
+  const [choosing, setChoosing] = useState(false)
+  const [saving, startSaving] = useTransition()
+  const { current, staff } = assignee
+  return (
+    <Section title="Assignee">
+      <div className="ap-assign">
+        {current ? <b>{current.name}</b> : <span className="ap-quiet">Not assigned</span>}
+        {staff && (
+          <Button variant="ghost" size="small" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)} pending={saving}>
+            {saving ? "Saving…" : current ? "Change" : "Assign"}
+          </Button>
+        )}
+      </div>
+      {staff && choosing && (
+        <div className="ap-assign-list">
+          <p className="ap-small">Staff you manage</p>
+          <FilterChoices
+            label="Assign to"
+            allLabel="Not assigned"
+            options={staff.map((each) => ({ value: each.id, label: each.name }))}
+            value={current?.id ?? ""}
+            onChange={(value) =>
+              startSaving(async () => {
+                await assignee.onAssign(value || null)
+                setChoosing(false)
+              })
+            }
+          />
+        </div>
+      )}
+    </Section>
   )
 }
 

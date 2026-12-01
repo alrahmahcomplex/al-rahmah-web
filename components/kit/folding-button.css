@@ -1,0 +1,33 @@
+/* FoldingButton (folding-button.tsx): the page's Go link, folded into a round orange button in the stage's gutter
+   once its place scrolls away (Home #323; Applicants, prototype D7FoCbSoow7QWMMDAf1MVf v4). Tokens only. */
+.kit-fold-place { display: inline-flex; }
+
+/* While it flies, the button takes the size it left: 56px from Home's big place, 36px from a page's small one. */
+.kit-fab {
+  position: absolute; z-index: 12; top: 18px; right: 16px; height: 44px; display: inline-flex; align-items: center;
+  justify-content: center; gap: 8px; padding: 0 22px; border-radius: 999px; overflow: hidden; white-space: nowrap;
+  background: var(--gf-orange); color: var(--gf-paper); box-shadow: var(--gf-sun); text-decoration: none;
+  font: italic 600 17px var(--font-exo), "Exo", system-ui, sans-serif;
+}
+.kit-fab[data-size="small"] { gap: 8px; padding: 0 16px; font-size: 14px; }
+.kit-fab[hidden] { display: none; }
+.kit-fab[data-folded] { width: 48px; height: 48px; padding: 0; right: 14px; top: 18px; }
+.kit-fab:is([data-folded], [data-narrow]) { padding: 0; }
+.kit-fab:is([data-folded], [data-narrow]) span { display: none; }
+.kit-fab:hover { background: var(--gf-ember); }
+.kit-fab:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+/* White on orange, never indigo (owner rule, 28 Nov 2026). */
+.kit-fab .gf-ic { width: 22px; height: 22px; color: var(--gf-paper); }
+.kit-fab[data-size="small"]:not([data-folded]) .gf-ic { width: 16px; height: 16px; }
+
+/* While it is folded, a stuck toolbar ends before it, so it covers nothing (prototype v4). */
+.ns-stage .kit-stick { transition: padding-right 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+.ns-stage[data-fab-folded] .kit-stick { padding-right: 46px; }
+@media (prefers-reduced-motion: reduce) {
+  .ns-stage .kit-stick { transition: none; }
+}
+
+@media (max-width: 860px) {
+  .kit-fab[data-folded] { top: auto; bottom: 18px; right: 16px; width: 56px; height: 56px; }
+  .ns-stage[data-fab-folded] .kit-stick { padding-right: 0; }
+}

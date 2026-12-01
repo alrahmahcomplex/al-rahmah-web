@@ -61,7 +61,8 @@ begin
     -- or cleared, for the class and year it was lost in: there the child
     -- holds a seat only with a Seat priority and ranks with the new students,
     -- placed again or not (owner: they come back only by paying, like any
-    -- late payer). A move to another class or year starts clean.
+    -- late payer). A move to another class or year starts clean there; a
+    -- move back finds the seat lost again.
     create function public.counts_as_current(lead_id uuid)
     returns boolean
     language sql
@@ -74,7 +75,6 @@ begin
                where s.lead_id = l.id
                  and s.enrollment_year = l.enrollment_year
                  and s.class_name = l.class_name
-                 and s.cleared_cause is distinct from 'moved'
            )
         from (select 1) one
         left join public.leads l on l.id = counts_as_current.lead_id;

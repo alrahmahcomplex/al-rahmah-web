@@ -4,7 +4,7 @@ Date: 2026-12-01
 
 ## Status
 
-Accepted. The owner approved the Seat Map Build 2 prototype (v3) and set the order on #590, and answered the design note's questions on 2026-12-01. The design is the C0 note on #590 and the lead's decisions there, which win where the two differ. The rules came in `20270217100100_seat_calls.sql` (C1a: the 50 limit, calls, orange seats, Lost seats) and `20270218100100_seat_claim.sql` (C1b: the claim). Amends [ADR 0008](0008-seats-are-held-in-streams.md), where a school-fee payment was refused whenever no stream had a free seat, and [ADR 0009](0009-current-students-are-leads-that-hold-a-seat-without-a-payment.md), where a current student held a seat until removed.
+Accepted. The owner approved the Seat Map Build 2 prototype (v3) and set the order on #590, and answered the design note's questions on 2026-12-01. The design is the C0 note on #590 and the lead's decisions there, which win where the two differ. The rules came in `20270217100100_seat_calls.sql` (C1a: the 50 limit, calls, orange seats, Lost seats) and `20270220100100_seat_claim.sql` (C1b: the claim). Amends [ADR 0008](0008-seats-are-held-in-streams.md), where a school-fee payment was refused whenever no stream had a free seat, and [ADR 0009](0009-current-students-are-leads-that-hold-a-seat-without-a-payment.md), where a current student held a seat until removed.
 
 ## Context
 
@@ -22,7 +22,7 @@ Current students hold their seats with no payment (ADR 0009), so a class can fil
 
 A payment that gives no priority books nothing: it is kept while a seat is empty for the child and refused otherwise. It never takes an orange seat or goes over the seats. A Pre-Form One fee never claims. A placed child, a current student included, is never moved by their own payment. A child who already waited (a priority, or a current student who has not lost their seat) is never refused: when nothing fits, the payment is kept and they go on waiting.
 
-**Who loses a seat.** An orange seat's child holds no seat afterwards and goes on Lost seats; in that class and year they lose the current-student first rank for good, even once placed again, and come back only by paying, like any late payer. A move to another class or year starts clean. The whole fee's loser keeps their priority, waits for a seat in the class and goes on Lost seats. `lost_seats` records the stream, who took it and with which payment.
+**Who loses a seat.** An orange seat's child holds no seat afterwards and goes on Lost seats; in that class and year they lose the current-student first rank for good, even once placed again, and come back only by paying, like any late payer. A move to another class or year starts clean there; a move back finds the seat lost again. The whole fee's loser keeps their priority, waits for a seat in the class and goes on Lost seats. `lost_seats` records the stream, who took it and with which payment.
 
 **One reading, then one write.** `seat_claim_plan` is the one reading of what a payment does to the seats. The review reads it through `seat_claim_outlook` before the payment exists; `record_school_fee_payment` reads it again after the payment and the seat sync, under the school-wide seat lock, and `claim_seat` writes what it says. Two payments therefore take turns: neither can take the 50th place or the same orange seat twice.
 

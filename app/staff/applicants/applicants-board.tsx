@@ -363,12 +363,14 @@ export function ApplicantsBoard({
         ? { id: view.id, studentName: view.studentName, status: view.status, closure: view.closure }
         : null
 
+  // Reads the open applicant. A call for anyone else (a save that finished after the sheet moved on)
+  // does nothing, so it never cancels the open applicant's own read.
   const read = (id: string) => {
+    if (id !== openNow.current) return Promise.resolve()
     const ask = ++asked.current
     return loadApplicantSheet(id)
       .catch(() => LOST)
       .then((found) => {
-        // A later row's answer wins.
         // A later read wins, and only the applicant still open takes an answer.
         if (ask === asked.current && id === openNow.current) setAnswer({ id, answer: found })
       })
@@ -385,7 +387,8 @@ export function ApplicantsBoard({
 
   // After a change made in the sheet: the applicant again, and the list.
   async function reloadSheet() {
-    if (openId) await read(openId)
+    // The applicant open now: another may have opened while the change was saving.
+    if (openNow.current) await read(openNow.current)
     router.refresh()
   }
 

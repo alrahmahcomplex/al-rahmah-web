@@ -98,7 +98,8 @@ test("the page's subtitle counts the calls waiting", () => {
   expect(waitingText(3)).toBe("3 calls about seats are waiting.")
 })
 
-test("a child with no parent on file says so", () => {
+test("a parent's name is in capitals, and a child with no parent on file says so", () => {
   expect(parentText(null)).toBe("No parent on file")
+  expect(parentText({ name: "Amina Saidi Mrisho", phone: "+255712555014" })).toBe("AMINA SAIDI MRISHO, +255 712 555 014")
   expect(dayMonth("2027-01-05")).toBe("5 Jan")
 })

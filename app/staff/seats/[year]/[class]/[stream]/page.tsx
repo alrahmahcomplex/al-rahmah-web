@@ -122,7 +122,7 @@ function callOf(row: OrangeSeatRow | undefined): DeskDetail["call"] {
     target: {
       leadId: row.leadId,
       kind: "orange",
-      studentName: row.studentName,
+      studentName: row.studentName.toUpperCase(),
       admissionNumber: row.admissionNumber,
       stream: rowStream(row),
       parent: parentText(row.parent),

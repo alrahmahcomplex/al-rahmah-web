@@ -59,9 +59,9 @@ export function rowStream(row: Pick<OrangeSeatRow, "className" | "stream">): str
   return streamName(row.className, row.stream.label, row.stream.takes)
 }
 
-/** "AMINA SAIDI MRISHO, +255 712 555 014", or "No parent on file". */
+/** "AMINA SAIDI MRISHO, +255 712 555 014" (names always in capitals), or "No parent on file". */
 export function parentText(parent: OrangeSeatRow["parent"]): string {
-  return parent ? `${parent.name}, ${displayPhone(parent.phone)}` : "No parent on file"
+  return parent ? `${parent.name.toUpperCase()}, ${displayPhone(parent.phone)}` : "No parent on file"
 }
 
 /** What a lost row says about the money: what was paid, or that a current student paid nothing. */

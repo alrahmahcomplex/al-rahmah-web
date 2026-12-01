@@ -24,7 +24,7 @@ export function SeatCalls({ queue, today, canRecord }: { queue: SeatCallQueue; t
               const target: CallTarget = {
                 leadId: row.leadId,
                 kind: "orange",
-                studentName: row.studentName,
+                studentName: row.studentName.toUpperCase(),
                 admissionNumber: row.admissionNumber,
                 stream: rowStream(row),
                 parent: parentText(row.parent),
@@ -32,7 +32,7 @@ export function SeatCalls({ queue, today, canRecord }: { queue: SeatCallQueue; t
               return (
                 <SeatRow
                   key={row.leadId}
-                  name={row.studentName}
+                  name={target.studentName}
                   number={row.admissionNumber}
                   caption={`${target.stream} · ${target.parent}`}
                   chip={<Tag tone={chip.tone}>{chip.text}</Tag>}
@@ -51,7 +51,7 @@ export function SeatCalls({ queue, today, canRecord }: { queue: SeatCallQueue; t
               const target: CallTarget = {
                 leadId: row.leadId,
                 kind: "lost",
-                studentName: row.studentName,
+                studentName: row.studentName.toUpperCase(),
                 admissionNumber: row.admissionNumber,
                 stream: rowStream(row),
                 parent: parentText(row.parent),
@@ -62,7 +62,7 @@ export function SeatCalls({ queue, today, canRecord }: { queue: SeatCallQueue; t
                   key={row.lostSeatId}
                   name={
                     <Link href={leadTabHref(row.leadId, "school-fee")} className="fu-seat-name">
-                      {row.studentName}
+                      {target.studentName}
                     </Link>
                   }
                   number={row.admissionNumber}

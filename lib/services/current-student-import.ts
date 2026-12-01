@@ -329,3 +329,27 @@ export async function getCurrentStudentImportNumbers(
     })),
   }
 }
+
+/**
+ * An import of current students by its id: its file name, for the result
+ * card reopened from the page's address. Null when there is none (or none
+ * the caller may read: the table's policy gives these batches to leads.view).
+ */
+export async function getCurrentStudentImport(
+  supabase: SupabaseClient,
+  batchId: string,
+): Promise<Result<{ id: string; fileName: string } | null, CurrentStudentImportError>> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(batchId)) return { ok: true, data: null }
+  const { data, error } = await supabase
+    .from("import_batches")
+    .select("id, file_name")
+    .eq("kind", "current_students")
+    .eq("id", batchId)
+    .maybeSingle()
+    .overrideTypes<{ id: string; file_name: string } | null, { merge: false }>()
+  if (error) {
+    console.error("Could not read an import of current students", error)
+    return { ok: false, error: { kind: "unavailable" } }
+  }
+  return { ok: true, data: data ? { id: data.id, fileName: data.file_name } : null }
+}

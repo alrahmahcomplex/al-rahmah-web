@@ -73,13 +73,25 @@ test("a head checks a file, imports it, downloads the new numbers and undoes the
     ])
     expect(list.slice(1).every((row) => /^ADMSN-\d{5}$/.test(String(row[2])))).toBe(true)
 
+    // The address keeps the import: a reload, or coming back from Seats, opens the same result.
+    await expect(page).toHaveURL(/[?&]batch=[0-9a-f-]{36}/)
+    const reopenedAt = page.url()
+    await page.reload()
+    await expect(page.getByRole("heading", { name: `${name} is imported` })).toBeVisible()
+    await expect(page.getByText(`2 current students now have a record and a new Admission Number. 1 holds an orange seat for ${year}.`, { exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Download the Admission Numbers" })).toBeVisible()
+
     await page.getByRole("button", { name: "Undo this import" }).click()
     await expect(page.getByRole("heading", { name: `Undo the import of ${name}?` })).toBeVisible()
     await expect(page.getByText("2 students lose their record, their Admission Number and their seat. A student with a payment stays.")).toBeVisible()
     await page.getByRole("button", { name: "Undo the import" }).click()
     await expect(page.getByRole("heading", { name: "The import is undone" })).toBeVisible()
     await expect(page.getByText("2 students were removed. Correct the file and import it again.")).toBeVisible()
+    await expect(page).not.toHaveURL(/batch=/)
     await page.getByRole("button", { name: "Import again" }).click()
+    await expect(page.getByRole("heading", { name: "1. Fill in the file" })).toBeVisible()
+    // An undone import's address shows the upload again.
+    await page.goto(reopenedAt)
     await expect(page.getByRole("heading", { name: "1. Fill in the file" })).toBeVisible()
   } finally {
     await done()

@@ -2,11 +2,13 @@ import type { Metadata } from "next"
 
 import { PageHeader, pageTitle } from "@/components/kit"
 import { currentAdmissionYear } from "@/lib/school-calendar"
+import { getCurrentStudentImport, getCurrentStudentImportNumbers } from "@/lib/services/current-student-import"
+import { createClient } from "@/utils/supabase/server"
 
 import { parseScheduleYear } from "../../fees/years"
 import StaffForbidden from "../../forbidden"
 import { requireStaff } from "../../session"
-import { CurrentStudentImport } from "./current-student-import"
+import { CurrentStudentImport, type Reopened } from "./current-student-import"
 
 import "../seats.css"
 
@@ -19,12 +21,26 @@ export const metadata: Metadata = {
 // result with the new Admission Numbers, and undoing a wrong import. Into
 // the Current admission year: last year's students move up into it. `year`
 // may name a later year with a Fee schedule, as the database allows; the
-// browser tests use one of their own.
-export default async function ImportCurrentStudentsPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+// browser tests use one of their own. `batch` reopens the result of an
+// import made on this page (the address carries it once it is saved), so
+// leaving the page does not lose its numbers or its undo; an import undone
+// or not found shows the upload again.
+async function reopened(batchId: string | undefined): Promise<Reopened | null> {
+  if (!batchId) return null
+  const supabase = await createClient()
+  const [batch, numbers] = await Promise.all([getCurrentStudentImport(supabase, batchId), getCurrentStudentImportNumbers(supabase, batchId)])
+  if (!batch.ok || !batch.data || !numbers.ok) return null
+  const onFile = numbers.data.filter((each) => !each.withdrawn)
+  if (onFile.length === 0) return null
+  return { batchId: batch.data.id, fileName: batch.data.fileName, created: onFile.length, seated: onFile.filter((each) => each.seated).length }
+}
+
+export default async function ImportCurrentStudentsPage({ searchParams }: { searchParams: Promise<{ year?: string; batch?: string }> }) {
   const staff = await requireStaff()
   if (!staff.permissions.includes("current_students.manage") || !staff.permissions.includes("leads.view")) return <StaffForbidden />
   const current = currentAdmissionYear()
-  const asked = parseScheduleYear((await searchParams).year ?? "")
+  const params = await searchParams
+  const asked = parseScheduleYear(params.year ?? "")
   const year = asked !== null && asked > current ? asked : current
   return (
     <>
@@ -33,7 +49,7 @@ export default async function ImportCurrentStudentsPage({ searchParams }: { sear
         trail={[{ label: "Seats", href: "/staff/seats" }]}
         subtitle={`For the heads of school. The students of ${year - 1} move up one class and take their seats for ${year}.`}
       />
-      <CurrentStudentImport year={year} />
+      <CurrentStudentImport year={year} reopened={await reopened(params.batch)} />
     </>
   )
 }

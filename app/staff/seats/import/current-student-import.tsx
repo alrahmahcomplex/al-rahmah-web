@@ -32,9 +32,21 @@ type Checked = { file: File; fileName: string; rowCount: number; rows: CurrentSt
 type Step =
   | { name: "upload" }
   | ({ name: "check" } & Checked)
-  | { name: "done"; fileName: string; batchId: string; created: number; seated: number; waiting: number }
-  | { name: "undo"; fileName: string; batchId: string; created: number; seated: number; waiting: number }
+  // waiting: null on a result reopened from the address, which cannot tell waiting from a class with no stream.
+  | { name: "done"; fileName: string; batchId: string; created: number; seated: number; waiting: number | null }
+  | { name: "undo"; fileName: string; batchId: string; created: number; seated: number; waiting: number | null }
   | { name: "undone"; withdrawn: number; kept: number }
+
+// The result of an import, read again when the address names it (page.tsx).
+export type Reopened = { batchId: string; fileName: string; created: number; seated: number }
+
+// The address carries the import once it is saved, and loses it once it is undone.
+function markAddress(batchId: string | null) {
+  const url = new URL(window.location.href)
+  if (batchId) url.searchParams.set("batch", batchId)
+  else url.searchParams.delete("batch")
+  window.history.replaceState(null, "", url)
+}
 
 const n = (count: number) => count.toLocaleString("en-US")
 const students = (count: number) => (count === 1 ? "1 student" : `${n(count)} students`)
@@ -59,8 +71,8 @@ function Message({ message }: { message: ImportMessage }) {
   )
 }
 
-export function CurrentStudentImport({ year }: { year: number }) {
-  const [step, setStep] = useState<Step>({ name: "upload" })
+export function CurrentStudentImport({ year, reopened }: { year: number; reopened: Reopened | null }) {
+  const [step, setStep] = useState<Step>(reopened ? { name: "done", ...reopened, waiting: null } : { name: "upload" })
   const [file, setFile] = useState<File | null>(null)
   const [message, setMessage] = useState<ImportMessage | null>(null)
   const [pending, start] = useTransition()
@@ -130,7 +142,10 @@ export function CurrentStudentImport({ year }: { year: number }) {
         else if (answer.status === "changed") {
           // Something changed since the check: check the same file again and show what it finds now.
           check(checked.file, true)
-        } else go({ name: "done", fileName: checked.fileName, batchId: answer.batchId, created: answer.created, seated: answer.seated, waiting: answer.waiting })
+        } else {
+          markAddress(answer.batchId)
+          go({ name: "done", fileName: checked.fileName, batchId: answer.batchId, created: answer.created, seated: answer.seated, waiting: answer.waiting })
+        }
       } catch {
         setMessage(SAVE_LOST)
       }
@@ -143,7 +158,10 @@ export function CurrentStudentImport({ year }: { year: number }) {
       try {
         const answer = await undoCurrentStudentImport(batchId)
         if (answer.status === "refused") setMessage(answer.message)
-        else go({ name: "undone", withdrawn: answer.withdrawn, kept: answer.kept })
+        else {
+          markAddress(null)
+          go({ name: "undone", withdrawn: answer.withdrawn, kept: answer.kept })
+        }
       } catch {
         setMessage(SAVE_LOST)
       }
@@ -227,7 +245,8 @@ export function CurrentStudentImport({ year }: { year: number }) {
         <Card title={`${step.fileName} is imported`}>
           <p className="st-text">
             {step.created === 1 ? "1 current student now has" : `${n(step.created)} current students now have`} a record and a new Admission Number.{" "}
-            {n(step.seated)} {step.seated === 1 ? "holds" : "hold"} an orange seat for {year}. {n(step.waiting)} {step.waiting === 1 ? "waits" : "wait"} for a stream.
+            {n(step.seated)} {step.seated === 1 ? "holds" : "hold"} an orange seat for {year}.
+            {step.waiting !== null && ` ${n(step.waiting)} ${step.waiting === 1 ? "waits" : "wait"} for a stream.`}
           </p>
           <Note>Parents do not know the new numbers yet. Download the list and give it to the class teachers.</Note>
           <div className="st-import-acts">

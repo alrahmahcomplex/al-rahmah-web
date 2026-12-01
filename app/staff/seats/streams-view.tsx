@@ -11,7 +11,7 @@ import { seatsAnchor } from "../_new-shell/search-anchors"
 import { declineHref } from "../applicants/decline-link"
 import { BringUpButton, ChangeStreamButton, OpenStreamButton, RequestStreamButton, TakesTag } from "./stream-sheets"
 import { classHref, streamHref } from "./seat-map-routes"
-import { bringUpPlan, seatNeeds, tanzaniaTime, type SeatNeed } from "./stream-rules"
+import { bringUpPlan, childName, seatNeeds, tanzaniaTime, type SeatNeed } from "./stream-rules"
 
 // Seats once streams are on (#449, prototype v42): the notices, the children
 // waiting for a stream, and a card per class with its streams. Words are
@@ -221,16 +221,18 @@ function WaitingCard({ classes, who }: { classes: ClassStreams[]; who: Who }) {
             <span className="st-no">{i + 1}.</span>
             <span className="st-who">
               <Link href={`/staff/applicants/${child.leadId}`} className="st-name">
-                {child.studentName}
+                {childName(child)}
               </Link>
               <span className="st-cap">
-                {child.className} · {child.priority} since {formatDate(child.reachedOn)}
+                {/* A current student who has not paid holds no Seat priority yet (#581). */}
+                {child.priority && child.reachedOn ? `${child.className} · ${child.priority} since ${formatDate(child.reachedOn)}` : child.className}
               </span>
             </span>
-            {who.mayDecline && (
+            {/* A current student is removed from their record, never declined (#581). */}
+            {who.mayDecline && !child.currentStudent && (
               <Link
                 href={declineHref(child.leadId, SEAT_RELEASE_REASON)}
-                aria-label={`Decline ${child.studentName}: ${SEAT_RELEASE_REASON}`}
+                aria-label={`Decline ${childName(child)}: ${SEAT_RELEASE_REASON}`}
                 className="st-decline"
               >
                 Decline: {SEAT_RELEASE_REASON}

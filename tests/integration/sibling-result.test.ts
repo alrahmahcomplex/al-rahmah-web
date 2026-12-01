@@ -71,7 +71,7 @@ function student(className: LeadClass = "STD 2") {
 async function contactOf(leadId: string): Promise<string> {
   const lead = await getLead(await signedIn(ADMISSIONS), leadId)
   if (!lead.ok) throw new Error(`no lead: ${lead.error}`)
-  return lead.data.contact.id
+  return lead.data.contact!.id
 }
 
 async function pass(leadId: string, year: number) {
@@ -238,7 +238,7 @@ describe("other ways into Enrolled, and lock order", () => {
     const contactId = await contactOf(known)
     const contact = await getLead(await signedIn(ADMISSIONS), known)
     if (!contact.ok) throw new Error("setup failed")
-    const phone = contact.data.contact.phone
+    const phone = contact.data.contact!.phone
 
     // Holds the Family lock, as confirm_family_match does before its phone locks.
     await inRolledBackTransaction(async (holder) => {
@@ -289,7 +289,7 @@ describe("a lead correction's lock order", () => {
     const contactId = await contactOf(child)
     const lead = await getLead(await signedIn(ADMISSIONS), child)
     if (!lead.ok) throw new Error("setup failed")
-    const phone = lead.data.contact.phone
+    const phone = lead.data.contact!.phone
 
     await inRolledBackTransaction(async (holder) => {
       await holder.query("select public.lock_families(array[$1::uuid])", [contactId])
@@ -351,7 +351,7 @@ describe("today's rule, stored", () => {
     const contact = await getLead(await signedIn(ADMISSIONS), known)
     if (!contact.ok) throw new Error("setup failed")
     const form = await createLead(secretClient(), {
-      guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: contact.data.contact.phone } },
+      guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: contact.data.contact!.phone } },
       student: student(),
       start: { kind: "admission-form" },
     })

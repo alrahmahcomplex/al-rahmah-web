@@ -12,7 +12,8 @@ import type { Result } from "./result"
 // year's links themselves are lib/services/group-links.ts.
 
 // Why an invitation can't go from this lead now.
-export type InvitationBlocker = "lead_closed" | "not_visited" | "no_link"
+// `current_student`: a student already at the school is offered none (#581).
+export type InvitationBlocker = "lead_closed" | "current_student" | "not_visited" | "no_link"
 
 // How an invitation went: a wa.me link to the WhatsApp contact or to the
 // direct phone, or text staff copied to send themselves.

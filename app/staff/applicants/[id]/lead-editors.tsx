@@ -12,6 +12,7 @@ import {
   type DayOrBoarding,
   type InvalidField,
   type Lead,
+  type LeadContact,
   type LeadClass,
   type Relationship,
 } from "@/lib/services/leads"
@@ -348,9 +349,10 @@ export function ContactEditor({
           )
         }
       />
-      {editing ? (
+      {editing && lead.contact?.relationship ? (
         <ContactForm
-          lead={lead}
+          leadId={lead.id}
+          contact={{ ...lead.contact, relationship: lead.contact.relationship }}
           siblings={siblings}
           onDone={(message) => {
             setEditing(false)
@@ -368,15 +370,17 @@ export function ContactEditor({
 }
 
 function ContactForm({
-  lead,
+  leadId,
+  contact,
   siblings,
   onDone,
 }: {
-  lead: Lead
+  leadId: string
+  // A parent with a relationship: the form is not offered without one (#581).
+  contact: LeadContact & { relationship: Relationship }
   siblings: ContactChild[]
   onDone: (saved: string | null) => void
 }) {
-  const { contact } = lead
   const [fullName, setFullName] = useState(contact.fullName)
   const [relationship, setRelationship] = useState<Relationship>(contact.relationship)
   const [relationshipDescription, setRelationshipDescription] = useState(contact.relationshipDescription ?? "")
@@ -404,8 +408,8 @@ function ContactForm({
               phone,
               whatsapp: whatsapp.trim() === "" ? null : whatsapp,
             },
-            [lead.id, ...siblings.map((child) => child.id)],
-            lead.id,
+            [leadId, ...siblings.map((child) => child.id)],
+            leadId,
           ),
         )
       }}

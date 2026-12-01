@@ -69,7 +69,7 @@ async function family(year: number): Promise<string[]> {
     if (i === 0) {
       const lead = await getLead(admissions, created.data.leadId)
       if (!lead.ok) throw new Error("setup failed")
-      guardian = { contactId: lead.data.contact.id }
+      guardian = { contactId: lead.data.contact!.id }
     }
   }
   for (const id of ids) {
@@ -180,7 +180,7 @@ describe("setting Enrolled while grants resume", () => {
     const [known] = await family(await yearWithSchedule())
     const lead = await getLead(await signedIn(ADMISSIONS), known)
     if (!lead.ok) throw new Error("setup failed")
-    const contactId = lead.data.contact.id
+    const contactId = lead.data.contact!.id
 
     const seen = await inRolledBackTransaction(async (holder) => {
       // As the flaky test: hold the Family lock (and so the pause lock, shared).
@@ -214,7 +214,7 @@ describe("setting Enrolled while grants resume", () => {
         const phoneFree = (
           await other.query<{ got: boolean }>(
             "select pg_try_advisory_xact_lock(hashtextextended('lead-phone:' || public.normalize_phone($1), 0)) as got",
-            [lead.data.contact.phone],
+            [lead.data.contact!.phone],
           )
         ).rows[0].got
         const rowFree = (await other.query("select id from public.guardian_contacts where id = $1 for update skip locked", [contactId]))

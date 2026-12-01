@@ -14,18 +14,26 @@ import { CustodianSheet, type CustodianView } from "./custodian-sheet"
 // then who brought the students on the visit.
 
 export type CustodianCardData = Omit<CustodianView, "members" | "children"> & {
-  members: (CustodianView["members"][number] & { firstName: string })[]
+  // A current student's custodian may have no relationship yet (#581).
+  members: { leadId: string; firstName: string; relationship: Relationship | null; relationshipDescription: string | null }[]
   // Null when it may not be changed here.
   children: CustodianView["children"] | null
 }
 
-const said = (m: { relationship: Relationship; relationshipDescription: string | null }) =>
+const said = (m: { relationship: Relationship | null; relationshipDescription: string | null }) =>
   m.relationship === "Other" && m.relationshipDescription ? m.relationshipDescription : m.relationship
 
-function relationshipLine(members: CustodianCardData["members"]) {
+// Null when no student here has a relationship to say.
+function relationshipLine(members: CustodianCardData["members"]): string | null {
   const each = members.map(said)
-  if (each.every((r) => r === each[0])) return each[0]
-  return members.map((m) => `${said(m)} of ${m.firstName}`).join(" · ")
+  if (each.every((r) => r === each[0])) return each[0] ?? null
+  return members.flatMap((m) => (m.relationship ? [`${said(m)} of ${m.firstName}`] : [])).join(" · ")
+}
+
+// The sheet changes the relationship, so it needs one on every student.
+const withRelationships = (members: CustodianCardData["members"]): CustodianView["members"] | null => {
+  const known = members.flatMap((m) => (m.relationship ? [{ ...m, relationship: m.relationship }] : []))
+  return known.length === members.length ? known : null
 }
 
 export function CustodiansCard({ custodians, broughtBy }: { custodians: CustodianCardData[]; broughtBy: string[] }) {
@@ -34,13 +42,17 @@ export function CustodiansCard({ custodians, broughtBy }: { custodians: Custodia
   const [session, setSession] = useState(0)
   return (
     <Card title="Custodians" className="fam-side">
-      {custodians.map((c) => (
+      {custodians.map((c) => {
+        const line = relationshipLine(c.members)
+        const members = withRelationships(c.members)
+        const children = members && c.children
+        return (
         <div key={c.contactId} className="fam-c">
           <div className="fam-c-t">
             <Icon name="user" size={16} />
             <b>{c.fullName}</b>
-            <span>· {relationshipLine(c.members)}</span>
-            {c.children && (
+            {line && <span>· {line}</span>}
+            {children && (
               <TextLink aria-label={`Change the custodian ${c.fullName}`} onClick={() => {
                   setSession((n) => n + 1)
                   setEditing(c.contactId)
@@ -57,16 +69,17 @@ export function CustodiansCard({ custodians, broughtBy }: { custodians: Custodia
               {c.whatsapp ? ` · WhatsApp ${c.whatsapp}` : ""}
             </span>
           </div>
-          {c.children && (
+          {members && children && (
             <CustodianSheet
               key={session}
-              custodian={{ ...c, children: c.children }}
+              custodian={{ ...c, members, children }}
               open={editing === c.contactId}
               onOpenChange={(open) => setEditing(open ? c.contactId : null)}
             />
           )}
         </div>
-      ))}
+        )
+      })}
       {broughtBy.length > 0 && (
         <div className="fam-c">
           <small>Brought on the visit by</small>

@@ -126,7 +126,8 @@ describe("the guardian contact's relationship, dropped", () => {
                  order by random() limit 1) free`,
         )
       }),
-    ).rejects.toThrow(/null value in column "custodian_relationship"/)
+      // The column is nullable for current students only (#581): a check keeps the rule for every other lead.
+    ).rejects.toThrow(/leads_custodian_check/)
   })
 
   // Reads every function in the schema, so it gets more time than one query.
@@ -187,7 +188,7 @@ describe("the guardian contact's relationship, dropped", () => {
         `insert into public.audit_log (table_name, row_id, lead_id, action, old_values, new_values, scope, actor_kind, actor_staff_id)
          select 'guardian_contacts', $1, null, 'update', '{"relationship": "Mother"}', '{"relationship": null}', s.scope, 'system', null
          from public.audit_scopes s where s.table_name = 'public.guardian_contacts'::regclass`,
-        [lead.data.contact.id],
+        [lead.data.contact!.id],
       ),
     )
 
@@ -195,7 +196,7 @@ describe("the guardian contact's relationship, dropped", () => {
     if (!history.ok) throw new Error(`history refused: ${history.error}`)
     expect(history.data.entries[0]).toMatchObject({
       record: "contact",
-      recordId: lead.data.contact.id,
+      recordId: lead.data.contact!.id,
       action: "update",
       actor: "System",
       changes: [{ field: "relationship", from: "Mother", to: null }],

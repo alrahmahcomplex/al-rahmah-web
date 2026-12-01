@@ -263,7 +263,7 @@ describe("a form with new and matched children", () => {
     const [b] = await leadsNamed(later.fullName)
     const first = await getLead(staff, a.id)
     const second = await getLead(staff, b.id)
-    expect(first.ok && second.ok && first.data.contact.id === second.data.contact.id).toBe(true)
+    expect(first.ok && second.ok && first.data.contact!.id === second.data.contact!.id).toBe(true)
   })
 
   test("a matched child first leaves the new one its own contact", async () => {

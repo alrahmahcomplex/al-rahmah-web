@@ -70,6 +70,13 @@ export const AUDIT_TABLE_FIELDS: Readonly<Record<string, Readonly<Record<string,
     import_batch_id: leftOut("import"),
     enrolled_by_import: lead("enrolled_by_import"),
     imported_as_enrolled: lead("imported_as_enrolled"),
+    // A current student's marks (#581): set once by their import, never
+    // changed by hand, and given no words until their own page is designed.
+    current_student: leftOut("import"),
+    moved_up_from_class: leftOut("import"),
+    moved_up_from_label: leftOut("import"),
+    imported_name_key: leftOut("import"),
+    current_student_withdrawn: leftOut("import"),
     father_full_name: lead("father_full_name"),
     father_full_name_source: lead("father_full_name_source"),
     custodian_relationship: lead("custodian_relationship"),

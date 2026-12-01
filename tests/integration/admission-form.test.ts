@@ -192,7 +192,7 @@ describe("the Admission form service", () => {
     const [second] = await leadsNamed(sent.children[1].fullName)
     const a = await getLead(staff, first.id)
     const b = await getLead(staff, second.id)
-    expect(a.ok && b.ok && a.data.contact.id === b.data.contact.id).toBe(true)
+    expect(a.ok && b.ok && a.data.contact!.id === b.data.contact!.id).toBe(true)
   })
 
   test("the same child twice, past the form's own check, is refused on the second card", async () => {
@@ -285,7 +285,7 @@ describe("several children on one form", () => {
       [numbers[1], "STD 4", "Applied", false],
       [numbers[2], "FORM 2", "Applied", false],
     ])
-    expect(new Set(leads.map((l) => l.contact.id)).size).toBe(1)
+    expect(new Set(leads.map((l) => l.contact!.id)).size).toBe(1)
   })
 
   test("every child carries the parent's relationship (#312)", async () => {
@@ -328,7 +328,7 @@ describe("several children on one form", () => {
     if (!desk.ok) throw new Error(`setup failed: ${JSON.stringify(desk.error)}`)
     const deskLead = await getLead(await signedIn(ADMISSIONS), desk.data.leadId)
     if (!deskLead.ok) throw new Error("setup failed: the Family's lead could not be read")
-    const familyContact = deskLead.data.contact.id
+    const familyContact = deskLead.data.contact!.id
 
     // The same parent applies online for two more children.
     const sent = form({ parent: { ...known, fullName: "Typed On The Form", relationship: "Mother" }, children: [child(), child()] })
@@ -337,8 +337,8 @@ describe("several children on one form", () => {
 
     const staff = await signedIn(ADMISSIONS)
     const [first, second] = await Promise.all(sent.children.map((c) => leadOf(c.fullName)))
-    expect(first.contact.id).toBe(second.contact.id)
-    expect(first.contact.id).not.toBe(familyContact)
+    expect(first.contact!.id).toBe(second.contact!.id)
+    expect(first.contact!.id).not.toBe(familyContact)
     expect([first.returningFamily, second.returningFamily]).toEqual([true, true])
     for (const lead of [first, second]) {
       const family = await getLeadFamily(staff, lead.id)
@@ -372,7 +372,7 @@ describe("several children on one form", () => {
     const leads = await Promise.all(sent.children.map((c) => leadOf(c.fullName)))
     expect(leads.map((l) => l.admissionNumber)).toEqual(retry.data.map((c) => c.admissionNumber))
     // The resumed children joined the contact the first one made, not a new one.
-    expect(new Set(leads.map((l) => l.contact.id)).size).toBe(1)
+    expect(new Set(leads.map((l) => l.contact!.id)).size).toBe(1)
     // And none of them became a re-application of itself.
     expect(leads.map((l) => l.returningFamily)).toEqual([false, false, false])
   })

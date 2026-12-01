@@ -45,22 +45,27 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const { students } = family
   const byId = new Map(students.map((s) => [s.lead.id, s]))
   const mayEdit = staff.permissions.includes("leads.edit")
-  const custodians: CustodianCardData[] = family.custodians.map((c) => {
+  const custodians: CustodianCardData[] = family.custodians.flatMap((c) => {
     const members = c.members.map((id) => byId.get(id) as FamilyStudent)
+    // readFamily groups only the students that have a custodian.
     const { contact } = members[0].lead
-    return {
-      contactId: c.contactId,
-      fullName: contact.fullName,
-      phone: contact.phone,
-      whatsapp: contact.whatsapp,
-      members: members.map((m) => ({
-        leadId: m.lead.id,
-        firstName: firstWord(m.lead.studentName),
-        relationship: m.lead.contact.relationship,
-        relationshipDescription: m.lead.contact.relationshipDescription,
-      })),
-      children: c.children,
-    }
+    if (!contact) return []
+    return [
+      {
+        contactId: c.contactId,
+        fullName: contact.fullName,
+        phone: contact.phone,
+        whatsapp: contact.whatsapp,
+        members: members.map((m) => ({
+          leadId: m.lead.id,
+          firstName: firstWord(m.lead.studentName),
+          // Null on a current student whose file gave no relationship (#581).
+          relationship: m.lead.contact?.relationship ?? null,
+          relationshipDescription: m.lead.contact?.relationshipDescription ?? null,
+        })),
+        children: c.children,
+      },
+    ]
   })
   const broughtBy = [...new Set(students.flatMap((s) => (s.broughtBy ? [s.broughtBy] : [])))]
   const fees = students.flatMap((s) => (s.fee ? [{ s, fee: s.fee }] : []))

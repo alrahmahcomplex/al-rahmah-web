@@ -66,7 +66,7 @@ async function created(result: Awaited<ReturnType<typeof createLead>>) {
 async function contactOf(leadId: string) {
   const lead = await getLead(await signedIn(ADMISSIONS), leadId)
   if (!lead.ok) throw new Error("setup failed: the lead could not be read")
-  return lead.data.contact.id
+  return lead.data.contact!.id
 }
 
 async function returningFamily(leadId: string) {
@@ -325,10 +325,10 @@ describe("separating a lead from its Family", () => {
     const separated = await getLead(staff, joined.leadId)
     const stayed = await getLead(staff, older.leadId)
     if (!separated.ok || !stayed.ok) throw new Error("the leads could not be read")
-    expect(separated.data.contact.id).not.toBe(familyContact)
+    expect(separated.data.contact!.id).not.toBe(familyContact)
     expect({ ...separated.data.contact, id: familyContact }).toEqual(stayed.data.contact)
     expect(separated.data.returningFamily).toBe(false)
-    expect(stayed.data.contact.id).toBe(familyContact)
+    expect(stayed.data.contact!.id).toBe(familyContact)
 
     // Alone on its contact now, there is no Family left to separate from.
     expect(await separateFromFamily(staff, joined.leadId)).toEqual({ ok: false, error: { kind: "not-shared" } })

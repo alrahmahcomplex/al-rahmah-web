@@ -72,7 +72,7 @@ function father(): string {
 async function contactOf(leadId: string): Promise<string> {
   const lead = await getLead(await signedIn(ADMISSIONS), leadId)
   if (!lead.ok) throw new Error(`no lead: ${lead.error}`)
-  return lead.data.contact.id
+  return lead.data.contact!.id
 }
 
 async function pass(leadId: string, year: number) {

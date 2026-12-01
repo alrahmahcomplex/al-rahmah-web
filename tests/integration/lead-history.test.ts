@@ -58,12 +58,12 @@ describe("a lead's history", () => {
         { field: "student_name", from: null, to: lead.studentName },
         { field: "status", from: null, to: "Visited" },
         { field: "visit_date", from: null, to: today },
-        { field: "guardian_contact_id", from: null, to: lead.contact.id },
+        { field: "guardian_contact_id", from: null, to: lead.contact!.id },
       ]),
     )
-    expect(entries[1]).toMatchObject({ recordId: lead.contact.id })
-    expect(entries[1].changes).toEqual(expect.arrayContaining([{ field: "phone", from: null, to: lead.contact.phone }]))
-    expect(contactNames).toEqual({ [lead.contact.id]: "History Parent" })
+    expect(entries[1]).toMatchObject({ recordId: lead.contact!.id })
+    expect(entries[1].changes).toEqual(expect.arrayContaining([{ field: "phone", from: null, to: lead.contact!.phone }]))
+    expect(contactNames).toEqual({ [lead.contact!.id]: "History Parent" })
   })
 
   test("shows an edit newest first, with each changed field's old and new value", async () => {
@@ -84,21 +84,21 @@ describe("a lead's history", () => {
 
   test("a change to a contact shared by siblings shows on both siblings' history", async () => {
     const first = await walkInLead()
-    const second = await walkInLead(first.contact.id)
-    const corrected = await updateGuardianContact(await signedIn(ADMISSIONS), first.contact.id, { fullName: "Renamed Parent" })
+    const second = await walkInLead(first.contact!.id)
+    const corrected = await updateGuardianContact(await signedIn(ADMISSIONS), first.contact!.id, { fullName: "Renamed Parent" })
     expect(corrected.ok).toBe(true)
 
     for (const lead of [first, second]) {
       const { entries, contactNames } = await historyOf(lead.id)
-      expect(entries[0]).toMatchObject({ record: "contact", recordId: first.contact.id, action: "update", actor: ADMISSIONS.name })
+      expect(entries[0]).toMatchObject({ record: "contact", recordId: first.contact!.id, action: "update", actor: ADMISSIONS.name })
       expect(entries[0].changes).toEqual([{ field: "full_name", from: "History Parent", to: "Renamed Parent" }])
-      expect(contactNames[first.contact.id]).toBe("Renamed Parent")
+      expect(contactNames[first.contact!.id]).toBe("Renamed Parent")
     }
   })
 
   test("keeps showing a contact the lead was linked to before it was separated", async () => {
     const lead = await walkInLead()
-    const before = lead.contact.id
+    const before = lead.contact!.id
     await updateGuardianContact(await signedIn(ADMISSIONS), before, { fullName: "Earlier Parent" })
 
     // A separation as the lead module will make it: a copy of the contact,

@@ -82,19 +82,22 @@ export async function applyReApplicationField(
   // Refuse early for a closed lead. Both correction paths check again in
   // the database while holding the re-application's lead through the write.
   if (isClosed(lead.data)) return { ok: false, error: { kind: "closed" } }
+  // A Re-application is matched by the parent's number, so its lead has one.
+  const contact = lead.data.contact
+  if (!contact) return { ok: false, error: { kind: "not-found" } }
 
   const sent = reApplication.data.submitted
   if (field === "discount_code") return applyDiscountCode(supabase, lead.data.id, sent.discountCode)
 
   // A separate WhatsApp number equal to the current phone is normalized to
   // null by the contact correction. Apply Phone first so this value can stay.
-  if (field === "whatsapp" && sent.whatsapp === lead.data.contact.phone && sent.phone !== lead.data.contact.phone) {
+  if (field === "whatsapp" && sent.whatsapp === contact.phone && sent.phone !== contact.phone) {
     return { ok: false, error: { kind: "phone-first" } }
   }
 
   const change = submittedChange(field, reApplication.data.submitted)
   if (change.to === "lead") return updateLeadDetails(supabase, lead.data.id, change.changes)
-  return updateGuardianContact(supabase, lead.data.contact.id, change.changes, expectedChildren, lead.data.id)
+  return updateGuardianContact(supabase, contact.id, change.changes, expectedChildren, lead.data.id)
 }
 
 // The family's Discount code, as the lead's Referral code, through

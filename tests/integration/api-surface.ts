@@ -56,6 +56,13 @@ export type PolicyEntry = {
   check: string | null
 }
 
+// A current student (#581) for the entries that act on one: a made-up
+// name, on an Admission Number nobody holds.
+const CURRENT_STUDENT_SETUP =
+  "select set_config('app.current_student_path', 'import', true); " +
+  "insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key) select '1ead0000-0000-4000-8000-000000000581', free.number, 'SAMPLE CURRENT PUPIL', 'STD 3', 2040, 'Day', 'Interviewed', true, 'STD 2', 'sample current pupil' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; " +
+  "select set_config('app.current_student_path', '', true)"
+
 export const FUNCTIONS: Record<string, FunctionEntry> = {
   'graphql_public.graphql("operationName" text, query text, variables jsonb, extensions jsonb)': {
     roles: ["anon", "authenticated"],
@@ -1242,6 +1249,20 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     setup:
       "insert into public.streams (enrollment_year, class_name, label, takes, seats, position) values (2027, 'FORM 2', 'Z', 'Mixed', 0, 99)",
     args: { lead_id: "null", schedule_year: "2027", class: "'FORM 2'", need: "null" },
+    agent: { refused: "not_permitted" },
+  },
+  // Current students (#581): current_students.manage. Each call's student is
+  // made here, on the import's path, in a year with no schedule and no streams.
+  "public.remove_current_student(lead_id uuid)": {
+    roles: ["authenticated"],
+    setup: CURRENT_STUDENT_SETUP,
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000581'" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.move_current_student(lead_id uuid, class_name text)": {
+    roles: ["authenticated"],
+    setup: CURRENT_STUDENT_SETUP,
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000581'", class_name: "'STD 4'" },
     agent: { refused: "not_permitted" },
   },
   "public.bring_up_streams(schedule_year integer, sources uuid[])": {

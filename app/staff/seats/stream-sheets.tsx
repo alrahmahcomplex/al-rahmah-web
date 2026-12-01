@@ -11,6 +11,7 @@ import "./seats.css"
 
 import { bringUpAction, changeStreamAction, deleteStreamAction, openStreamAction, requestStreamAction, type ChangeOutcome } from "./stream-actions"
 import {
+  childName,
   clashingStream,
   labelsClash,
   movingGender,
@@ -603,7 +604,7 @@ export function ChangeStreamButton({
                     {preview.leaving.map(({ child, to }) => (
                       <li key={child.leadId}>
                         <span className="st-no">{child.rank ?? "–"}.</span>
-                        <span className="st-name">{child.studentName}</span>
+                        <span className="st-name">{childName(child)}</span>
                         <span className="st-dest" data-none={to === null || undefined}>
                           {to === null ? (
                             "No seat yet"
@@ -693,7 +694,7 @@ function whereTheyGo(leaving: TakesPreview["leaving"], nameOf: (id: string | nul
   const [to] = [...counts.keys()]
   const target = streams.find((s) => s.id === to)
   const free = target ? target.seats - target.placed : 0
-  const who = leaving.length === 1 ? `${leaving[0].child.studentName} moves` : `All ${leaving.length} move`
+  const who = leaving.length === 1 ? `${childName(leaving[0].child)} moves` : `All ${leaving.length} move`
   return `${who} to ${nameOf(to)}. It has ${free} free ${free === 1 ? "seat" : "seats"}, so nothing else is needed.`
 }
 

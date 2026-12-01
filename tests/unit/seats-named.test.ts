@@ -102,7 +102,7 @@ describe("the Class is full rows", () => {
   })
 
   it("names no stream for the others when the children already waiting take its last seats", () => {
-    const girl = { leadId: "g", admissionNumber: "ADMSN-1", studentName: "Girl", gender: "Girl" as const, priority: "Deposit" as const, reachedOn: "2027-01-10", rank: 1 }
+    const girl = { leadId: "g", admissionNumber: "ADMSN-1", studentName: "Girl", gender: "Girl" as const, priority: "Deposit" as const, reachedOn: "2027-01-10", rank: 1, currentStudent: false, oldLabel: null }
     // FORM 1 A (Girls) shows one seat, but a girl waits for it (her row was busy).
     const busy = cls("FORM 1", [stream("A", "Girls", 20, 19), stream("B", "Boys", 20, 20)], { freeForBoy: false, freeForGirl: false, waiting: [girl] })
     expect(namedFullClasses(year([busy])).find((row) => row.need === "Boys")).toEqual({ className: "FORM 1", need: "Boys", elsewhere: null })

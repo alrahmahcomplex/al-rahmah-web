@@ -45,7 +45,7 @@ async function family(children = 1) {
     if (!contactId) {
       const lead = await getLead(staff, created.data.leadId)
       if (!lead.ok) throw new Error("setup failed")
-      contactId = lead.data.contact.id
+      contactId = lead.data.contact!.id
     }
     leads.push({ id: created.data.leadId, admissionNumber: created.data.admissionNumber, name })
   }
@@ -119,7 +119,7 @@ test.describe("correcting a lead", () => {
     await expect(page.getByRole("region", { name: "Student" }).getByRole("status")).toHaveText("Student details saved.")
 
     await page.getByRole("button", { name: "Edit parent or guardian" }).click()
-    await page.getByLabel("Phone").fill(existingLead.data.contact.phone)
+    await page.getByLabel("Phone").fill(existingLead.data.contact!.phone)
     await page.getByRole("button", { name: "Save" }).click()
     const refusal = page.getByRole("form", { name: "Edit parent or guardian" }).getByRole("alert")
     await expect(refusal).toContainText("would make the student a duplicate of")

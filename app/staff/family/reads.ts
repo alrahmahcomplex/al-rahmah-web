@@ -105,7 +105,8 @@ export async function readFamily(leadIds: readonly string[], permissions: readon
   const students = read as FamilyStudent[]
 
   const mayEdit = permissions.includes("leads.edit")
-  const groups = byCustodian(students.map((s) => ({ contactId: s.lead.contact.id, s })))
+  // A current student may have no custodian (#581): they are in no group.
+  const groups = byCustodian(students.flatMap((s) => (s.lead.contact ? [{ contactId: s.lead.contact.id, s }] : [])))
   const custodians = await Promise.all(
     groups.map(async ({ contactId, members }): Promise<FamilyCustodian> => {
       const editable = mayEdit && members.every((m) => m.s.open)

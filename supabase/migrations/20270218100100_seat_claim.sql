@@ -3,7 +3,8 @@
 -- lead's decisions on #590 are the spec; the decisions win where they
 -- differ. ADR 0010 records the order.
 --
--- 1. counts_as_current(lead): a Current student with no open lost seat. A
+-- 1. counts_as_current(lead): a Current student who has not lost their seat
+--    (a lost seat counts for good unless they moved class or year). A
 --    current student who lost their seat stops holding one for free: they
 --    leave class_seat_holders and seat_holders unless a payment gives them a
 --    Seat priority, and they lose the current-student first rank in the
@@ -30,8 +31,8 @@
 --    expected_loser_lead_id, and refuses `seat_outcome_changed` when the
 --    plan under the lock differs from the review (decision 7). Names of the
 --    child who loses a seat go only to staff with leads.view (decision 6).
--- 6. lead_seat_outlook: `blocked` now means a payment that books a seat
---    would be refused (`needs_new_stream`); `no_empty_seat` keeps the old
+-- 6. lead_seat_outlook: `blocked` now means no school-fee payment can seat
+--    the child, not even the whole fee; `no_empty_seat` keeps the old
 --    meaning (no empty seat, for a child who holds none); `waiting` leaves
 --    out a current student who lost their seat and has no priority.
 --
@@ -55,8 +56,12 @@ begin
     -- 1. A current student who lost their seat.
     -- -----------------------------------------------------------------------
 
-    -- A Current student with no open lost seat: holds a seat with no payment
-    -- and ranks before every new student.
+    -- A Current student who has not lost their seat: holds a seat with no
+    -- payment and ranks before every new student. A lost seat counts for
+    -- good, cleared or not, unless the child was moved to another class or
+    -- year: once lost, they hold a seat only with a Seat priority and rank
+    -- with the new students, placed again or not (owner: they come back only
+    -- by paying, like any late payer).
     create function public.counts_as_current(lead_id uuid)
     returns boolean
     language sql
@@ -66,7 +71,8 @@ begin
         select coalesce((select l.current_student from public.leads l where l.id = counts_as_current.lead_id), false)
            and not exists (
                select 1 from public.lost_seats s
-               where s.lead_id = counts_as_current.lead_id and s.cleared_at is null
+               where s.lead_id = counts_as_current.lead_id
+                 and s.cleared_cause is distinct from 'moved'
            );
     $fn$;
     revoke execute on function public.counts_as_current(uuid) from public, anon, authenticated, service_role;
@@ -603,20 +609,16 @@ begin
             limit 1;
             exit when not found;
 
-            for waiter in
-                select (a ->> 'lead_id')::uuid as lead_id, (a ->> 'gender')::public.student_gender as gender
-                from jsonb_array_elements(ahead) with ordinality as e (a, n)
-                order by e.n
-            loop
-                exit when (counts ->> target.id::text)::integer >= 50;
-                continue when waiter.lead_id = any (taken)
-                           or not public.stream_takes_child(target.takes, waiter.gender);
-                seated := seated || jsonb_build_object('lead_id', waiter.lead_id, 'stream_id', target.id);
-                taken := taken || waiter.lead_id;
-                counts := jsonb_set(counts, array[target.id::text], to_jsonb((counts ->> target.id::text)::integer + 1));
-            end loop;
-
-            if (counts ->> target.id::text)::integer < 50 then
+            -- The first waiting child, in rank order, who fits this stream
+            -- takes this place; then the fewest is picked again. A child with
+            -- no Boy or girl answer fits Mixed streams only.
+            select (e.a ->> 'lead_id')::uuid as lead_id into waiter
+            from jsonb_array_elements(ahead) with ordinality as e (a, n)
+            where not ((e.a ->> 'lead_id')::uuid = any (taken))
+              and public.stream_takes_child(target.takes, (e.a ->> 'gender')::public.student_gender) is true
+            order by e.n
+            limit 1;
+            if not found then
                 return jsonb_build_object(
                     'case', 'over',
                     'stream_id', target.id,
@@ -624,15 +626,14 @@ begin
                     'seat_first', seated
                 );
             end if;
+            seated := seated || jsonb_build_object('lead_id', waiter.lead_id, 'stream_id', target.id);
+            taken := taken || waiter.lead_id;
+            counts := jsonb_set(counts, array[target.id::text], to_jsonb((counts ->> target.id::text)::integer + 1));
         end loop;
 
-        -- 4. The whole fee, when every stream that takes the child has 50.
-        if seat_claim_plan.priority_after = 'Full' and not exists (
-            select 1 from public.streams s
-            where s.enrollment_year = child.enrollment_year and s.class_name = child.class_name
-              and public.stream_takes_child(s.takes, child.gender)
-              and (select count(*) from public.seat_placements p where p.stream_id = s.id) < 50
-        ) then
+        -- 4. The whole fee, when every stream that takes the child has 50,
+        -- the waiting children seated first counted: they keep those places.
+        if seat_claim_plan.priority_after = 'Full' then
             select f.academic_year_start into start_on from public.fee_schedules f where f.enrollment_year = child.enrollment_year;
 
             select p.lead_id, p.stream_id into pick
@@ -652,12 +653,18 @@ begin
               and fee.has_schedule and fee.payments > 0
               and fee.full_on is null
               and (fee.first_on is not null or fee.deposit_on is not null)
-              and not (l.status = 'Enrolled' and start_on is not null and start_on <= public.tanzania_today())
+              -- From the Academic-year start an Enrolled child stays, one who
+              -- reached the First instalment included before the day's sweep
+              -- marks them Enrolled.
+              and not ((l.status = 'Enrolled' or fee.first_on is not null)
+                       and start_on is not null and start_on <= public.tanzania_today())
             order by fee.total_paid::numeric / nullif(fee.school_fee, 0) nulls last,
                      paid.last_on desc nulls last, paid.last_at desc nulls last, l.admission_number desc
             limit 1;
             if found then
-                return jsonb_build_object('case', 'whole_fee', 'stream_id', pick.stream_id, 'loser_lead_id', pick.lead_id);
+                return jsonb_build_object(
+                    'case', 'whole_fee', 'stream_id', pick.stream_id, 'loser_lead_id', pick.lead_id, 'seat_first', seated
+                );
             end if;
         end if;
 
@@ -790,6 +797,10 @@ begin
         if not public.set_seat_placement(claim_seat.child_id, stream.id, null, null, 'payment') then
             raise exception 'seat_busy';
         end if;
+
+        -- Stream requests for the children now seated are answered, as the
+        -- sync does.
+        perform public.resolve_stream_requests(stream.enrollment_year, stream.class_name);
     end;
     $fn$;
     revoke execute on function public.claim_seat(uuid, uuid, jsonb) from public, anon, authenticated, service_role;
@@ -1094,16 +1105,17 @@ begin
         );
     end;
     $fn$;
-    revoke execute on function public.record_school_fee_payment(uuid, text, numeric, date, uuid, text, uuid) from public, anon;
+    revoke execute on function public.record_school_fee_payment(uuid, text, numeric, date, uuid, text, uuid)
+        from public, anon, authenticated, service_role;
     grant execute on function public.record_school_fee_payment(uuid, text, numeric, date, uuid, text, uuid) to authenticated;
 
     -- -----------------------------------------------------------------------
     -- 4. The child's seat, for Record payment.
     -- -----------------------------------------------------------------------
 
-    -- lead_seat_outlook, as 20270212100100 made it. `blocked`: a payment
-    -- that books a seat would be refused (needs_new_stream), now that one
-    -- may take an orange seat or go over the seats. `no_empty_seat`: what
+    -- lead_seat_outlook, as 20270212100100 made it. `blocked`: no school-fee
+    -- payment can seat the child, not even the whole fee (step 5), now that
+    -- one may take an orange seat, go over the seats or, at 50, take a seat. `no_empty_seat`: what
     -- `blocked` meant before, no empty seat for a child who holds none.
     -- `waiting` leaves out a current student who lost their seat and has no
     -- priority: they hold none.
@@ -1164,11 +1176,9 @@ begin
         if has_streams and placed.id is null then
             select s.* into fit from public.streams s
             where s.id = public.stream_fit(child.enrollment_year, child.class_name, child.gender, false, child.id);
-            -- A payment that books the seat: its priority, at least Deposit.
+            -- Not even the whole fee can seat the child (step 5).
             if public.seat_mode() = 'named' and not holds and child.status <> 'Declined' then
-                refused := public.seat_claim_plan(
-                    child.id, coalesce(seat.priority, 'Deposit'), coalesce(seat.reached_on, public.tanzania_today()), false, false
-                ) ->> 'case' = 'refused';
+                refused := public.seat_claim_plan(child.id, 'Full', public.tanzania_today(), false, false) ->> 'case' = 'refused';
             end if;
         end if;
 

@@ -4,7 +4,7 @@
 -- differ. ADR 0010 records the order.
 --
 -- 1. counts_as_current(lead): a Current student who has not lost their seat
---    (a lost seat counts for good unless they moved class or year). A
+--    in their class and year (a move to another starts clean). A
 --    current student who lost their seat stops holding one for free: they
 --    leave class_seat_holders and seat_holders unless a payment gives them a
 --    Seat priority, and they lose the current-student first rank in the
@@ -57,23 +57,27 @@ begin
     -- -----------------------------------------------------------------------
 
     -- A Current student who has not lost their seat: holds a seat with no
-    -- payment and ranks before every new student. A lost seat counts for
-    -- good, cleared or not, unless the child was moved to another class or
-    -- year: once lost, they hold a seat only with a Seat priority and rank
-    -- with the new students, placed again or not (owner: they come back only
-    -- by paying, like any late payer).
+    -- payment and ranks before every new student. A lost seat counts, open
+    -- or cleared, for the class and year it was lost in: there the child
+    -- holds a seat only with a Seat priority and ranks with the new students,
+    -- placed again or not (owner: they come back only by paying, like any
+    -- late payer). A move to another class or year starts clean.
     create function public.counts_as_current(lead_id uuid)
     returns boolean
     language sql
     stable
     set search_path = ''
     as $fn$
-        select coalesce((select l.current_student from public.leads l where l.id = counts_as_current.lead_id), false)
+        select coalesce(l.current_student, false)
            and not exists (
                select 1 from public.lost_seats s
-               where s.lead_id = counts_as_current.lead_id
+               where s.lead_id = l.id
+                 and s.enrollment_year = l.enrollment_year
+                 and s.class_name = l.class_name
                  and s.cleared_cause is distinct from 'moved'
-           );
+           )
+        from (select 1) one
+        left join public.leads l on l.id = counts_as_current.lead_id;
     $fn$;
     revoke execute on function public.counts_as_current(uuid) from public, anon, authenticated, service_role;
 

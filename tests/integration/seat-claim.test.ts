@@ -506,8 +506,8 @@ describe("step 4: at 50, only the whole fee", () => {
 })
 
 describe("a current student who lost their seat", () => {
-  test("whose whole-fee lost seat is cleared for want of a priority gets no free seat back, even when a seat frees", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
+  test("whose whole-fee lost seat is cleared for want of a priority gets no free seat back, even when a seat frees; moved to another class, they start clean", async () => {
+    const { year, classes: [c, other] } = await yearAndClasses(2)
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       const stream = await open(sql, year, c, "A", "Mixed", 1)
@@ -543,6 +543,19 @@ describe("a current student who lost their seat", () => {
       expect(await placements(sql, [student])).toEqual({ [student]: null })
       expect(await outlook(sql, student)).toMatchObject({ waiting: false })
       expect(await preview(sql, student, "initial_deposit", 300_000)).toMatchObject({ case: "empty", held_seat: false })
+
+      // Moved to another class with room: a current student's free seat
+      // there, ranked first, as for any current student.
+      await named(sql)
+      await open(sql, year, other, "A", "Mixed", 1)
+      await asOwner(sql)
+      await sql.query("select set_config('app.current_student_path', 'move', true)")
+      await sql.query("update public.leads set class_name = $2 where id = $1", [student, other])
+      await sql.query("select set_config('app.current_student_path', '', true)")
+      await flushSeats(sql)
+      expect(await holds(sql, year, student)).toBe(true)
+      expect(await placements(sql, [student])).toEqual({ [student]: "A" })
+      expect(await lostRows(sql, student)).toMatchObject([{ rule: "whole_fee", cleared_cause: "no_priority" }])
     })
   })
 })

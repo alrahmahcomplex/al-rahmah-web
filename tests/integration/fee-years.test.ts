@@ -111,7 +111,8 @@ describe("a claimed year starts with no seat taken", () => {
         expect(free).not.toContain("STD 4")
         ;({ lost, lostSeat } = await asSystem(async (sql) => {
           const lost = await addCurrentStudent(sql, year, "STD 4")
-          // Written by hand: only a payment's claim opens one, and its guard is off.
+          // Written by hand, as only a payment's claim opens one, with the
+          // triggers off for this one row.
           await sql.query("set local session_replication_role = replica")
           const { rows } = await sql.query<{ id: string }>(
             `insert into public.lost_seats (lead_id, enrollment_year, class_name, stream_id, stream_label, stream_takes,
@@ -121,13 +122,18 @@ describe("a claimed year starts with no seat taken", () => {
              returning id`,
             [lost, year, stream.id, paying],
           )
+          // The seat sync runs at commit; it must run with the triggers on.
+          await sql.query("set local session_replication_role = origin")
           return { lost, lostSeat: rows[0].id }
         }))
       } finally {
         await first.release()
       }
 
-      const again = await claimFeeYear({ first: year, last: year }).catch(() => null)
+      const again = await claimFeeYear({ first: year, last: year }).catch((error: Error) => {
+        if (/is claimed/.test(error.message)) return null
+        throw error
+      })
       if (!again) continue
       onTestFinished(again.release)
 

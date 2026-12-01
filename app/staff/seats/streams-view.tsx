@@ -183,7 +183,7 @@ function ClassCard({
                 />
               </span>
               <span className="st-count st-num">
-                {stream.seats === 0 ? <Tag tone="wait">Type the places</Tag> : free === 0 ? <Tag tone="bad">Full</Tag> : `${free} empty`}
+                {stream.seats === 0 ? <Tag tone="wait">Type the seats</Tag> : free === 0 ? <Tag tone="bad">Full</Tag> : `${free} empty`}
                 <small>
                   {stream.placed} of {stream.seats}
                 </small>
@@ -273,7 +273,7 @@ export function StreamsView({
         title="Seats"
         subtitle={
           fresh
-            ? "A new year starts with no streams. The Manager brings last year’s streams up one class and types the places for new students."
+            ? "Bring up last year’s streams one class, then type the seats in each room."
             : "Streams and their seats for the Enrollment year. Press a class to see its streams, or a stream to see its seats."
         }
         actions={
@@ -311,7 +311,7 @@ export function StreamsView({
             <b>
               {zero} {zero === 1 ? "stream has" : "streams have"} 0 seats.
             </b>{" "}
-            Children can’t take a seat in them until you type the places. Use the pencil on each.
+            Children can’t take a seat in them until you type the seats. Use the pencil on each.
           </Note>
         )}
 

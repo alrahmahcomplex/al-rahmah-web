@@ -186,8 +186,8 @@ export function OpenStreamButton({
             />
             <p id={`${id}-seats-hint`} className="st-hint">
               {faint === null
-                ? `No ${className} stream in ${year} has places yet, so there is nothing to suggest. Type the places this stream offers new students.`
-                : `The faint number is the seats of the last ${className} stream opened with places (${faint}). Type the places this stream offers new students.`}
+                ? `No ${className} stream in ${year} has seats yet, so there is nothing to suggest. Type the number of seats in this room.`
+                : `The faint number is the seats of the last ${className} stream opened with seats (${faint}). Type the number of seats in this room.`}
             </p>
           </div>
           <p className="st-hint">Children fill the streams of {className} in order. This one comes after the streams already open.</p>
@@ -457,7 +457,7 @@ export function ChangeStreamButton({
               onChange={(e) => setSeats(e.target.value)}
             />
             <p id={`${id}-seats-hint`} className="st-hint">
-              Places for new students.{" "}
+              Seats in the room.{" "}
               {staying
                 ? `${staying} ${staying === 1 ? "child stays" : "children stay"} in it, so the seats can’t go below ${staying}.`
                 : "Nobody stays placed in it."}{" "}
@@ -561,7 +561,7 @@ export function ChangeStreamButton({
                               onChange={(e) => setNewSeats(e.target.value)}
                             />
                             <p id={`${id}-new-seats-hint`} className="st-hint">
-                              {least === null ? "Places for new students." : `${least} or more so nobody waits: ${why}.`}
+                              {least === null ? "Seats in the room." : `${least} or more so nobody waits: ${why}.`}
                             </p>
                           </div>
                         </div>
@@ -597,7 +597,7 @@ export function ChangeStreamButton({
                   )}
                 </>
               )}
-              {preview.fromWaiting.length > 0 && <Note>{seatedText(preview.fromWaiting, stream.id, className, label, nameOf, n > 0 ? word : null)}</Note>}
+              {preview.fromWaiting.length > 0 && <Note>{seatedText(preview.fromWaiting, stream.id, className, label, nameOf, n > 0 ? { word, count: n } : null)}</Note>}
               {n > 0 && (
                 <Disclosure label={`See the ${n} ${word} and where they go`}>
                   <ol className="st-moves">
@@ -705,7 +705,7 @@ function seatedText(
   className: LeadClass,
   label: string,
   nameOf: (id: string | null) => string,
-  leavingWord: string | null,
+  leaving: { word: string; count: number } | null,
 ): string {
   const here = seated.filter((m) => m.to === streamId)
   const elsewhere = seated.filter((m) => m.to !== streamId)
@@ -716,12 +716,12 @@ function seatedText(
     const rest = here.length - boys - girls
     const who = [boys && `${boys} ${movingWord("Boy", boys)}`, girls && `${girls} ${movingWord("Girl", girls)}`, rest && `${rest} ${movingWord(null, rest)}`].filter(Boolean).join(" and ")
     parts.push(
-      `${who} waiting for a ${className} seat ${here.length === 1 ? "takes a place" : "take places"} in ${plainName(className, label)}${leavingWord ? ` in the places the ${leavingWord} leave` : ""}`,
+      `${who} waiting for a ${className} seat ${here.length === 1 ? "takes a seat" : "take seats"} in ${plainName(className, label)}${leaving ? ` in the ${leaving.count === 1 ? `seat the ${leaving.word} leaves` : `seats the ${leaving.word} leave`}` : ""}`,
     )
   }
   if (elsewhere.length) {
     const c = elsewhere.length
-    parts.push(`${c} ${c === 1 ? "child" : "children"} waiting ${c === 1 ? "takes a place" : "take places"} in ${[...new Set(elsewhere.map((m) => nameOf(m.to)))].join(" and ")}`)
+    parts.push(`${c} ${c === 1 ? "child" : "children"} waiting ${c === 1 ? "takes a seat" : "take seats"} in ${[...new Set(elsewhere.map((m) => nameOf(m.to)))].join(" and ")}`)
   }
   return `${parts.join(". ")}.`
 }
@@ -799,7 +799,7 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
       >
         <div className="st-form">
           <p className="st-hint">
-            Each stream moves up one class with the same label and who it takes, and <b>0 seats</b>. Type the places for each one after saving. Students don’t
+            Each stream moves up one class with the same label and who it takes, and <b>0 seats</b>. Type the seats for each one after saving. Students don’t
             move.
           </p>
           <ol className="st-bring">

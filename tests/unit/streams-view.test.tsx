@@ -214,12 +214,21 @@ describe("StreamsView", () => {
     return sheet
   }
 
+  it("names the one seat when only one girl leaves", async () => {
+    const one: YearStreams = { ...YEAR, classes: [{ ...FORM1, streams: [stream("g", "A", "Girls", 20, 1, 1), FORM1.streams[1]] }] }
+    render(<StreamsView data={one} previous={null} who={MANAGER} tabs={null} placed={PLACED.slice(0, 1)} />)
+    await userEvent.click(screen.getByRole("button", { name: "Change FORM 1 A (Girls)" }))
+    const sheet = await screen.findByRole("dialog", { name: "Change FORM 1 A (Girls)" })
+    await userEvent.click(within(sheet).getByRole("radio", { name: "Boys" }))
+    expect(sheet).toHaveTextContent("1 boy waiting for a FORM 1 seat takes a seat in FORM 1 A in the seat the girl leaves.")
+  })
+
   it("says the girls must move, that no stream takes them, and asks where they go before saving", async () => {
     const sheet = await changeToBoys()
     expect(within(sheet).getByRole("heading", { name: "12 girls have to move" })).toBeInTheDocument()
     expect(sheet).toHaveTextContent("No other FORM 1 stream takes girls. Choose where they go before saving.")
-    // The waiting boy takes one of the places the girls leave.
-    expect(sheet).toHaveTextContent("1 boy waiting for a FORM 1 seat takes a place in FORM 1 A in the places the girls leave.")
+    // The waiting boy takes one of the seats the girls leave.
+    expect(sheet).toHaveTextContent("1 boy waiting for a FORM 1 seat takes a seat in FORM 1 A in the seats the girls leave.")
     await userEvent.click(screen.getByRole("button", { name: "Save: 12 girls will wait" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose where the 12 girls go.")
     expect(actions.change).not.toHaveBeenCalled()

@@ -25,8 +25,10 @@
 --    add_current_student_parent's Family rule.
 -- 6. re_application_not_this_child(re_application_id), under leads.edit:
 --    makes a new application from a form matched by name, as if no match had
---    happened, marks the re-application reviewed and records the new
---    application on it. Once only, and not once the student has a parent.
+--    happened: the form's stored outcome for that child becomes the new
+--    application, so Check-in and a retry of the form find it. It marks the
+--    re-application reviewed and records the new application on it. Once
+--    only, and not once the student has a parent.
 --
 -- Refusal codes. apply_re_application_parent: not_permitted, not_found,
 -- not_this_child, has_parent, lead_closed. re_application_not_this_child:
@@ -847,6 +849,8 @@ AS $function$
         new_lead uuid;
         sent_code text;
         sent_notice text;
+        submission_outcomes jsonb;
+        outcome_key text;
     begin
         if auth.role() is distinct from 'authenticated'
            or not public.has_permission('leads.edit')
@@ -880,11 +884,26 @@ AS $function$
             raise exception 'has_parent';
         end if;
 
-        -- A child before or after it on the same form made the form's contact:
-        -- this one joins it, as it would have.
-        select s.contact_id into submission_contact
+        -- The form's stored outcomes, held as a send of the same form holds
+        -- them, so a retry of it waits and then finds this child's new one.
+        perform pg_advisory_xact_lock(hashtextextended('admission-submission:' || entry.submission_key::text, 0));
+        select s.outcomes, s.contact_id into submission_outcomes, submission_contact
         from public.admission_submissions s
-        where s.submission_key = entry.submission_key;
+        where s.submission_key = entry.submission_key
+        for update;
+        select o.key into outcome_key
+        from jsonb_each(submission_outcomes) o
+        where o.value ->> 're_application_id' = entry.id::text;
+
+        -- A child before or after it on the same form made the form's contact:
+        -- this one joins it, as it would have. Not once staff confirmed that
+        -- contact's Family match and its children moved to the Family: then
+        -- the form's phone finds the Family again, as a new form would.
+        if submission_contact is not null and not exists (
+            select 1 from public.leads l where l.guardian_contact_id = submission_contact
+        ) then
+            submission_contact := null;
+        end if;
 
         earlier_path := coalesce(current_setting('app.create_lead_path', true), '');
         perform set_config('app.create_lead_path', 'not_this_child', true);
@@ -909,6 +928,27 @@ AS $function$
             update public.leads l
             set referral_code = sent_code, referral_notice_version = sent_notice
             where l.id = new_lead and l.referral_code is null;
+        end if;
+
+        -- The form's outcome for this child is now the new application, as if
+        -- no match had happened: Check-in finds it among the form's children,
+        -- and a retry of the form returns its Admission Number. A later child
+        -- the form sends again joins its contact.
+        if outcome_key is not null then
+            update public.admission_submissions s
+            set outcomes = jsonb_set(
+                    s.outcomes,
+                    array[outcome_key],
+                    jsonb_build_object(
+                        'result', 'created',
+                        'lead_id', new_lead,
+                        'admission_number', created ->> 'admission_number',
+                        'full_name', s.outcomes -> outcome_key ->> 'full_name'
+                    )
+                ),
+                contact_id = coalesce(submission_contact, (select l.guardian_contact_id from public.leads l where l.id = new_lead)),
+                updated_at = now()
+            where s.submission_key = entry.submission_key;
         end if;
 
         update public.re_applications r

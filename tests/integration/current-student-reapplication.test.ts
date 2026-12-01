@@ -20,9 +20,12 @@ const YEAR = 2040
 
 let EDITOR: FixtureStaff
 let VIEWER: FixtureStaff
+let HEAD: FixtureStaff
 beforeAll(async () => {
   EDITOR = await createThrowawayStaff(["leads.view", "leads.edit"])
   VIEWER = await createThrowawayStaff(["leads.view"])
+  // Removes current students who leave the school.
+  HEAD = await createThrowawayStaff(["leads.view", "current_students.manage"])
 })
 
 // A leading 7 keeps it clear of the seeded 700 000 numbers.
@@ -398,6 +401,95 @@ describe("Not this child", () => {
       await expect(sql.query("select public.create_lead('admission_form', null, $1, $2)", [contact, student])).rejects.toThrow("not_permitted")
       await sql.query("rollback to savepoint replay")
       await asOwner(sql)
+    })
+  })
+
+  test("the form's outcome becomes the new application, so Check-in finds it and a retry returns its number", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      // The live form's name parts, built into the full name as the form builds it.
+      const parts = { first_name: `Faraji${tag()}`, father_first: "Juma", father_middle: "Ali", father_last: "Mussa", last_name_from: "father_last" }
+      const built = await sql.query<{ name: string; father: string }>(
+        "select n.student_name as name, n.father_full_name as father from public.registration_name($1, null) n",
+        [parts],
+      )
+      const { name, father } = built.rows[0]
+      await addCurrentStudent(sql, YEAR, "STD 6", { name })
+      const key = randomUUID()
+      const sentPhone = phone()
+      const child = (student: Record<string, unknown>): Sent => ({
+        contact: { full_name: "MZAZI WA MAJARIBIO", relationship: "Mother", phone: sentPhone },
+        student: { class_name: "STD 6", enrollment_year: YEAR, day_or_boarding: "Day", ...student },
+      })
+      const form = [child(parts), child({ full_name: `MDOGO ${tag()} MUSSA`, class_name: "STD 1" })]
+      const [matched, sibling] = await send(sql, form, key)
+      expect(matched.result).toBe("re_applied")
+
+      const made = await callAs<{ lead_id: string; admission_number: string }>(sql, EDITOR, "re_application_not_this_child", matched.re_application_id!)
+      if (!made.ok) throw new Error(made.refused)
+      // Built from the parts again, father's name as entered.
+      const fathers = await sql.query("select 1 from public.leads where id = $1 and student_name = $2 and father_full_name = $3 and father_full_name_source = 'entered'", [
+        made.data.lead_id,
+        name,
+        father,
+      ])
+      expect(fathers.rowCount).toBe(1)
+
+      const stored = await sql.query<{ outcomes: Record<string, Outcome>; contact_id: string }>(
+        "select outcomes, contact_id from public.admission_submissions where submission_key = $1",
+        [key],
+      )
+      expect(stored.rows[0].outcomes["0"]).toMatchObject({ result: "created", lead_id: made.data.lead_id, admission_number: made.data.admission_number })
+      expect(stored.rows[0].contact_id).toBe((await lead(sql, sibling.lead_id)).guardian_contact_id)
+
+      // Check-in lists it beside its sibling from the form.
+      await actAsStaff(sql, EDITOR.id)
+      const waiting = await sql.query<{ lead_id: string }>("select w.lead_id from public.check_in_waiting() w where w.lead_id = any($1)", [
+        [made.data.lead_id, sibling.lead_id],
+      ])
+      await asOwner(sql)
+      expect(waiting.rows.map((r) => r.lead_id).sort()).toEqual([made.data.lead_id, sibling.lead_id].sort())
+
+      // The same form sent again gives the new application's number.
+      const [again] = await send(sql, form, key)
+      expect(again).toMatchObject({ result: "created", lead_id: made.data.lead_id, admission_number: made.data.admission_number })
+    })
+  })
+
+  test("after staff confirmed the form's Family match, the new application waits on that Family too", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const familyPhone = phone()
+      const [family] = await send(sql, [form(`KAKA ${tag()} WA ZAMANI`, "STD 3", { phone: familyPhone })])
+      const familyContact = (await lead(sql, family.lead_id)).guardian_contact_id
+
+      const name = `DADA ${tag()} WA ZAMANI`
+      await addCurrentStudent(sql, YEAR, "STD 5", { name })
+      const [sibling, matched] = await send(sql, [form(`MDOGO ${tag()} WA ZAMANI`, "STD 1", { phone: familyPhone }), form(name, "STD 5", { phone: familyPhone })])
+      const formContact = (await lead(sql, sibling.lead_id)).guardian_contact_id
+      expect((await lead(sql, sibling.lead_id)).pending).toBe(familyContact)
+
+      // Staff confirm the match: the sibling moves to the Family's contact.
+      await sql.query("select public.set_audit_actor('system')")
+      await sql.query("update public.leads set guardian_contact_id = $2 where id = $1", [sibling.lead_id, familyContact])
+      await sql.query("update public.guardian_contacts set pending_family_match_id = null where id = $1", [formContact])
+
+      const made = await callAs<{ lead_id: string }>(sql, EDITOR, "re_application_not_this_child", matched.re_application_id!)
+      if (!made.ok) throw new Error(made.refused)
+      const after = await lead(sql, made.data.lead_id)
+      expect(after.guardian_contact_id).not.toBe(formContact)
+      expect(after.pending).toBe(familyContact)
+    })
+  })
+
+  test("Apply is refused on a student who left the school; Not this child still works", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const name = `MSAFIRI ${tag()} OMARI`
+      const student = await addCurrentStudent(sql, YEAR, "FORM 1", { name })
+      const [matched] = await send(sql, [form(name, "FORM 1")])
+      await actAsStaff(sql, HEAD.id)
+      await sql.query("select public.remove_current_student($1)", [student])
+      await asOwner(sql)
+      expect(await callAs(sql, EDITOR, "apply_re_application_parent", matched.re_application_id!)).toMatchObject({ ok: false, refused: "lead_closed" })
+      expect(await callAs(sql, EDITOR, "re_application_not_this_child", matched.re_application_id!)).toMatchObject({ ok: true })
     })
   })
 })

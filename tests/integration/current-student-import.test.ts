@@ -598,6 +598,62 @@ describe("an import beside a change to a Family's contact", () => {
   })
 })
 
+describe("an undo beside a parent's form", () => {
+  test("a form saved while the undo waits on the parent's number is settled as a Family too (Greptile on PR #585)", async () => {
+    const { year } = await yearAndClasses(1)
+    const connect = async () => {
+      const sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
+      await sql.connect()
+      return sql
+    }
+    const form = await connect()
+    const undoing = await connect()
+    try {
+      // The import, saved for good: the form below must see its parent.
+      const number = phone()
+      await undoing.query("begin")
+      await named(undoing)
+      const { confirmed } = await checkAndConfirm(undoing, year, [row(2, "STD 2", { parent_name: "Mzazi Wa Faili", parent_phone: number })])
+      const batch = confirmed.batch_id as string
+      const given = (await imported(undoing, batch))[0].guardian_contact_id as string
+      await undoing.query("commit")
+
+      // A parent's form holds the number, as create_lead does before it saves a new contact.
+      await form.query("begin")
+      await form.query("select public.set_audit_actor('system')")
+      await form.query("select pg_advisory_xact_lock(hashtextextended('lead-phone:' || public.normalize_phone($1), 0))", [number])
+
+      // The undo reads no waiting contact, takes the Family locks, then waits on the number.
+      await undoing.query("begin")
+      await actAsStaff(undoing, HEAD.id)
+      const undone = undoing.query("select public.withdraw_current_student_import($1) as w", [batch])
+      await new Promise((resolve) => setTimeout(resolve, 400))
+
+      // The form saves a contact waiting on the import's parent, with a child, and lets go of the number.
+      const waiting = (await form.query<{ id: string }>("insert into public.guardian_contacts (full_name, phone, origin, pending_family_match_id) values ('MZAZI WA FOMU', public.normalize_phone($1), 'admission_form', $2) returning id", [number, given])).rows[0].id
+      await form.query(
+        `insert into public.leads (admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, returning_family_joined)
+         select free.number, 'Mtoto Wa Fomu', 'KG 1', $1, 'Day', 'Applied', $2, 'Mother', true
+         from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
+               where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`,
+        [year, waiting],
+      )
+      await form.query("commit")
+
+      expect((await undone).rows[0].w).toEqual({ withdrawn: 1, kept: 0 })
+      await undoing.query("reset role")
+      // Read again under the number, the new contact was locked and settled with the rest.
+      expect((await undoing.query("select pending_family_match_id from public.guardian_contacts where id = $1", [waiting])).rows).toEqual([{ pending_family_match_id: null }])
+      await undoing.query("commit")
+    } finally {
+      await form.query("rollback").catch(() => {})
+      await undoing.query("rollback").catch(() => {})
+      await form.end()
+      await undoing.end()
+    }
+  })
+})
+
 describe("the check's forecast of desks", () => {
   test("gives a free desk to the students it would create before a new student already in line, as confirm does (Greptile on PR #585)", async () => {
     const { year, classes: [c] } = await yearAndClasses(1, ["STD 3", "STD 4", "STD 5", "STD 6"])

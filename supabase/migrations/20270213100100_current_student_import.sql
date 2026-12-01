@@ -630,8 +630,10 @@ begin
     declare
         staff_id uuid;
         students uuid[];
-        batch_contacts uuid[];
-        waiting_contacts uuid[];
+        batch_contacts uuid[] := '{}';
+        waiting_contacts uuid[] := '{}';
+        fresh_batch uuid[];
+        fresh_waiting uuid[];
         emptied uuid;
         first_waiting uuid;
         withdrawn_ids uuid[] := '{}';
@@ -664,31 +666,54 @@ begin
         end if;
 
         -- The parents the file gave them, and the contacts waiting on one of
-        -- those to be confirmed as their Family.
-        select coalesce(array_agg(distinct l.guardian_contact_id), '{}') into batch_contacts
-        from public.leads l
-        where l.id = any (students) and l.guardian_contact_id is not null;
-        select coalesce(array_agg(g.id), '{}') into waiting_contacts
-        from public.guardian_contacts g
-        where g.pending_family_match_id = any (batch_contacts);
+        -- those to be confirmed as their Family. Every Family lock first,
+        -- sorted; then the parents' numbers, so a parent's form that arrives
+        -- meanwhile waits and then finds the contact empty. A form saved before
+        -- the numbers were locked may wait on a parent too, its Family not
+        -- locked: read again under the numbers, and if so give every lock back
+        -- and take them again with it (Greptile on #585, as lock_registration
+        -- does for a Family that moved).
+        loop
+            select coalesce(array_agg(distinct l.guardian_contact_id), '{}') into fresh_batch
+            from public.leads l
+            where l.id = any (students) and l.guardian_contact_id is not null;
+            batch_contacts := array(select distinct c from unnest(batch_contacts || fresh_batch) c order by 1);
+            select coalesce(array_agg(g.id), '{}') into fresh_waiting
+            from public.guardian_contacts g
+            where g.pending_family_match_id = any (batch_contacts);
+            waiting_contacts := array(select distinct c from unnest(waiting_contacts || fresh_waiting) c order by 1);
+            begin
+                perform public.lock_registration(waiting_contacts, students);
+                perform public.lock_lead_phones(array(
+                    select p from public.guardian_contacts g, unnest(array[g.phone, g.whatsapp]) p
+                    where g.id = any (batch_contacts) and p is not null
+                ));
+                select coalesce(array_agg(g.id), '{}') into fresh_waiting
+                from public.guardian_contacts g
+                where g.pending_family_match_id = any (batch_contacts);
+                select coalesce(array_agg(distinct l.guardian_contact_id), '{}') into fresh_batch
+                from public.leads l
+                where l.id = any (students) and l.guardian_contact_id is not null;
+                if fresh_waiting <@ waiting_contacts and fresh_batch <@ batch_contacts then
+                    exit;
+                end if;
+                raise exception using errcode = 'P0113', message = 'family_moved';
+            exception when sqlstate 'P0113' then
+                waiting_contacts := array(select distinct c from unnest(waiting_contacts || fresh_waiting) c order by 1);
+                batch_contacts := array(select distinct c from unnest(batch_contacts || fresh_batch) c order by 1);
+            end;
+        end loop;
 
-        -- Every Family lock first, sorted; then the parents' numbers, so a
-        -- parent's form that arrives meanwhile waits and then finds the contact
-        -- empty; then their pending reopening requests, before the rows, as an
+        -- Then their pending reopening requests, before the rows, as an
         -- approval takes them; then the rows in id order; then the contacts, as
         -- confirm_family_match takes them.
-        perform public.lock_registration(waiting_contacts, students);
-        perform public.lock_lead_phones(array(
-            select p from public.guardian_contacts g, unnest(array[g.phone, g.whatsapp]) p
-            where g.id = any (batch_contacts) and p is not null
-        ));
         perform 1 from public.reopening_requests r
         where r.lead_id = any (students) and r.state = 'pending'
         order by r.id
         for update;
         perform 1 from public.leads l where l.id = any (students) order by l.id for update;
         perform 1 from public.guardian_contacts g
-        where g.id = any (batch_contacts) or g.pending_family_match_id = any (batch_contacts)
+        where g.id = any (batch_contacts || waiting_contacts)
         order by g.id
         for update;
 

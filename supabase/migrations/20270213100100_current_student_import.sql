@@ -22,8 +22,10 @@
 --    current_student_import_numbers(batch): the new Admission Numbers.
 --    All four need current_students.manage and leads.view.
 -- 4. raise_reopening_request refuses a withdrawn import's student.
---    free_seats_after_waiting, behind stream_fit, gives a current student
---    who asks about their own seat their turn before the new students.
+--    free_seats_after_waiting gains a form that asks as a current
+--    student: stream_fit uses it for a current student asking about their
+--    own seat, and the import's check for the students it would create.
+--    A withdrawal closes the pending reopening requests of its students.
 --
 -- Who a row is: the year, the class and the stream label in the file
 -- (capitals aside) and the name. B1a's unique index
@@ -157,10 +159,10 @@ begin
                    r ->> 'first_name' as first_raw,
                    r ->> 'middle_name' as middle_raw,
                    r ->> 'last_name' as last_raw,
-                   lower(btrim(coalesce(r ->> 'gender', ''))) as gender_text,
-                   lower(btrim(coalesce(r ->> 'day_or_boarding', ''))) as boarding_text,
+                   lower(coalesce(public.clean_name_part(r ->> 'gender'), '')) as gender_text,
+                   lower(coalesce(public.clean_name_part(r ->> 'day_or_boarding'), '')) as boarding_text,
                    upper(public.clean_name_part(r ->> 'parent_name')) as parent_name,
-                   nullif(btrim(coalesce(r ->> 'parent_phone', '')), '') as phone_raw
+                   public.clean_name_part(r ->> 'parent_phone') as phone_raw
             from jsonb_array_elements(current_student_import_rows.rows) r
         ),
         named as (
@@ -314,7 +316,7 @@ begin
         from r
         left join present p on p.sheet_row = r.sheet_row
         left join creating c on c.sheet_row = r.sheet_row
-        left join family f on f.sheet_row = r.sheet_row
+        left join family f on f.sheet_row = c.family_row
         order by r.sheet_row;
     $fn$;
     revoke execute on function public.current_student_import_verdicts(integer, jsonb) from public, anon, authenticated, service_role;
@@ -326,7 +328,7 @@ begin
     -- check_current_student_import(year, rows): what a file would do, and
     -- saves nothing. Each row's verdict, and for each class the students move
     -- up to, how many would get a desk and how many would wait. The desks are
-    -- a forecast, in the file's order after the children already waiting: the
+    -- a forecast, in the file's order after the current students already waiting: the
     -- real placement follows the Admission Numbers drawn on confirm, and seats
     -- can change before then. Verdicts are what confirm holds the file to.
     -- The file is read once: a full file of 1,000 rows must fit the API's
@@ -368,7 +370,8 @@ begin
             where p.value -> 'verdict' ->> 'verdict' = 'create'
             order by 1
         loop
-            free_seats := public.free_seats_after_waiting(schedule_year, each_class, null);
+            -- As for a current student: the sync seats the new ones before any new student, one already waiting included.
+            free_seats := public.free_seats_after_waiting(schedule_year, each_class, null, true);
             students := 0;
             seated := 0;
             for item in
@@ -438,6 +441,8 @@ begin
         staff_id uuid;
         batch_file text := btrim(coalesce(confirm_current_student_import.file_name, ''));
         one_phone text;
+        phones text[];
+        families uuid[];
         plan jsonb;
         changed jsonb;
         creates integer;
@@ -471,12 +476,26 @@ begin
         perform pg_advisory_xact_lock(hashtextextended('current-student-import', 0));
         -- Every number in the file that reads as a phone, a refused row's
         -- included: a lock too many only waits a little.
-        for one_phone in
+        phones := array(
             select distinct public.normalize_phone(r.value ->> 'parent_phone')
             from jsonb_array_elements(confirm_current_student_import.rows) r
             where jsonb_typeof(r.value) = 'object' and public.normalize_phone(r.value ->> 'parent_phone') is not null
             order by 1
-        loop
+        );
+        -- The Families those numbers can match, then the numbers: the order
+        -- every other save takes them (update_guardian_contact holds a Family
+        -- and its contact before the numbers), so the two never wait on each
+        -- other. A new contact's match holds a key lock on the Family's contact.
+        families := array(
+            select distinct coalesce(g.pending_family_match_id, g.id)
+            from public.guardian_contacts g
+            where (g.phone = any (phones) or g.whatsapp = any (phones))
+              and exists (select 1 from public.leads l where l.guardian_contact_id = g.id)
+            order by 1
+        );
+        perform public.lock_families(families);
+        perform 1 from public.guardian_contacts g where g.id = any (families) order by g.id for key share;
+        foreach one_phone in array phones loop
             perform pg_advisory_xact_lock(hashtextextended('lead-phone:' || one_phone, 0));
         end loop;
 
@@ -485,13 +504,16 @@ begin
                    order by v.sheet_row), '[]'::jsonb)
         into plan
         from public.current_student_import_verdicts(schedule_year, confirm_current_student_import.rows) v
-        join jsonb_array_elements(confirm_current_student_import.rows) e on (e.value ->> 'sheet_row')::integer = v.sheet_row;
+        join jsonb_array_elements(confirm_current_student_import.rows) e on e.value ->> 'sheet_row' = v.sheet_row::text;
 
         select coalesce(jsonb_agg(jsonb_build_object('sheet_row', p.value -> 'sheet_row', 'verdict', p.value -> 'verdict')
                    order by (p.value ->> 'sheet_row')::integer), '[]'::jsonb)
         into changed
         from jsonb_array_elements(plan) p
-        where p.value -> 'verdict' is distinct from p.value -> 'expected';
+        where p.value -> 'verdict' is distinct from p.value -> 'expected'
+           -- A Family found only after its lock was taken is a change too.
+           or ((p.value -> 'verdict' -> 'family' ->> 'contact_id') is not null
+               and not (p.value -> 'verdict' -> 'family' ->> 'contact_id')::uuid = any (families));
         if jsonb_array_length(changed) > 0 then
             return jsonb_build_object('outcome', 'changed', 'rows', changed);
         end if;
@@ -590,7 +612,9 @@ begin
     -- payment that counts is Declined ("Import withdrawn") and no longer counts
     -- as on file, so a corrected file imports them again; one removed earlier
     -- stops counting too. A student who has paid stays, and is counted as
-    -- kept. A withdrawn student is never reopened.
+    -- kept. A withdrawn student is never reopened, and is taken off the
+    -- parent the file gave them: a contact left with no child is no Family,
+    -- so the corrected file's parents match nothing the mistake left behind.
     create function public.withdraw_current_student_import(batch_id uuid)
     returns jsonb
     language plpgsql
@@ -628,8 +652,14 @@ begin
             raise exception 'nothing_to_withdraw';
         end if;
 
-        -- Every Family lock first, sorted, then the rows in id order.
+        -- Every Family lock first, sorted; then their pending reopening
+        -- requests, before the rows, as an approval takes them; then the rows
+        -- in id order.
         perform public.lock_lead_families(students);
+        perform 1 from public.reopening_requests r
+        where r.lead_id = any (students) and r.state = 'pending'
+        order by r.id
+        for update;
         perform 1 from public.leads l where l.id = any (students) order by l.id for update;
 
         perform set_config('app.current_student_path', 'withdraw', true);
@@ -644,7 +674,12 @@ begin
                 -- Removed earlier: the row is closed, and only stops counting.
                 earlier_override := coalesce(current_setting('app.lead_lifecycle_override', true), '');
                 perform public.set_lead_lifecycle_override('close');
-                update public.leads l set current_student_withdrawn = true where l.id = target.id;
+                update public.leads l
+                set current_student_withdrawn = true,
+                    guardian_contact_id = null,
+                    custodian_relationship = null,
+                    custodian_relationship_description = null
+                where l.id = target.id;
                 perform set_config('app.lead_lifecycle_override', earlier_override, true);
             else
                 update public.leads l
@@ -654,9 +689,16 @@ begin
                     declined_at = now(),
                     declined_by = staff_id,
                     status_before_decline = target.status,
-                    current_student_withdrawn = true
+                    current_student_withdrawn = true,
+                    guardian_contact_id = null,
+                    custodian_relationship = null,
+                    custodian_relationship_description = null
                 where l.id = target.id;
             end if;
+            -- A reopening asked for them can no longer be approved: it is closed here, with the reason.
+            update public.reopening_requests r
+            set state = 'rejected', decided_by = staff_id, decided_at = now(), rejection_reason = 'Import withdrawn'
+            where r.lead_id = target.id and r.state = 'pending';
             withdrawn := withdrawn + 1;
         end loop;
         perform set_config('app.current_student_path', '', true);
@@ -816,11 +858,16 @@ begin
     end;
     $$;
 
-    -- free_seats_after_waiting, as 20270212100100 made it: when the child asking is a current student, only the
-    -- other current students take their turn first: the sync serves a current
-    -- student before every new student, one already waiting included, so a
-    -- new student must not use up the desk in the forecast (Greptile on #584).
-    create or replace function public.free_seats_after_waiting(schedule_year integer, class public.lead_class, leaving_out uuid)
+    -- free_seats_after_waiting, as 20270212100100 made it: it takes a
+    -- fourth argument, `asker_current`: the seats are wanted for current
+    -- students. Then only the other current students take their turn first:
+    -- the sync serves a current student before every new student, one already
+    -- waiting included, so a new student must not use up the desk in the
+    -- forecast (Greptile on #584 and #585). The import's check asks this way
+    -- for the students it would create.
+    create function public.free_seats_after_waiting(
+        schedule_year integer, class public.lead_class, leaving_out uuid, asker_current boolean
+    )
     returns jsonb
     language plpgsql
     stable
@@ -829,9 +876,6 @@ begin
     declare
         free_seats jsonb;
         holder record;
-        asker_current boolean := coalesce(
-            (select l.current_student from public.leads l where l.id = free_seats_after_waiting.leaving_out), false
-        );
         target uuid;
     begin
         select jsonb_object_agg(s.id::text, s.seats - (
@@ -878,6 +922,29 @@ begin
         end loop;
         return free_seats;
     end;
+    $fn$;
+
+    revoke execute on function public.free_seats_after_waiting(integer, public.lead_class, uuid, boolean)
+        from public, anon, authenticated, service_role;
+
+    -- The three-argument form, as 20270212100100 made it for stream_fit: it
+    -- now asks the form above, as a current student when the child asking is
+    -- one.
+    create or replace function public.free_seats_after_waiting(schedule_year integer, class public.lead_class, leaving_out uuid)
+    returns jsonb
+    language sql
+    stable
+    set search_path = ''
+    as $fn$
+        select public.free_seats_after_waiting(
+            free_seats_after_waiting.schedule_year,
+            free_seats_after_waiting.class,
+            free_seats_after_waiting.leaving_out,
+            coalesce(
+                (select l.current_student from public.leads l where l.id = free_seats_after_waiting.leaving_out),
+                false
+            )
+        );
     $fn$;
 
     perform set_config('audit.actor_kind', '', true);

@@ -65,12 +65,34 @@ describe("reading the file", () => {
     expect(importFileMessage({ kind: "several-sheets", sheets: 2 }).en).toBe("This Excel file has 2 sheets. Keep only the sheet with the students, then upload it again.")
   })
 
+  test("a workbook written as Excel writes it, sizes after each file (bit 3) and none in its local headers, is read", async () => {
+    const bytes = await workbook([HEADERS, ["STD 2", "A", "AMINA", "", "HASSAN", "Girl", "", "", ""]])
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    // Every local header: flag bit 3, and CRC and sizes zeroed, as Excel leaves them for the data descriptor.
+    let headers = 0
+    for (let at = 0; at + 30 <= bytes.length; at++) {
+      if (view.getUint32(at, true) !== 0x04034b50) continue
+      view.setUint16(at + 6, view.getUint16(at + 6, true) | 0x8, true)
+      view.setUint32(at + 14, 0, true)
+      view.setUint32(at + 18, 0, true)
+      view.setUint32(at + 22, 0, true)
+      headers += 1
+      at += 29
+    }
+    expect(headers).toBeGreaterThan(3)
+    const answer = await read(bytes)
+    expect(answer.ok && answer.data.rows.map(fileRow)[0]).toMatchObject({ className: "STD 2", firstName: "AMINA", gender: "Girl" })
+  })
+
   test("a small file that unpacks to far more than any list of students is refused without being unpacked whole", async () => {
     // 64 MB of one letter packs into a few kilobytes.
     const bomb = zipSync({ "xl/worksheets/sheet1.xml": new Uint8Array(64 * 1024 * 1024).fill(65) }, { level: 9 })
     expect(bomb.byteLength).toBeLessThan(CURRENT_STUDENT_FILE_LIMITS.maxBytes)
     expect(countWorksheets(bomb, CURRENT_STUDENT_FILE_LIMITS)).toBeNull()
     expect(await read(bomb)).toEqual({ ok: false, error: { kind: "not-excel" } })
+    // A bomb beside a real sheet, as read-excel-file would find it in the directory, is refused too.
+    const beside = zipSync({ "xl/worksheets/sheet1.xml": new TextEncoder().encode("<x/>"), "xl/media/a.bin": new Uint8Array(32 * 1024 * 1024) }, { level: 9 })
+    expect(countWorksheets(beside, CURRENT_STUDENT_FILE_LIMITS)).toBeNull()
     // Too many files inside is refused the same way.
     const many = zipSync(Object.fromEntries(Array.from({ length: CURRENT_STUDENT_FILE_LIMITS.maxEntries + 1 }, (_, i) => [`f${i}.xml`, new Uint8Array(1)])))
     expect(countWorksheets(many, CURRENT_STUDENT_FILE_LIMITS)).toBeNull()

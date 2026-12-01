@@ -37,5 +37,6 @@ export const ROUTE_LOOKS = {
   "/staff/roles": "new",
   "/staff/seats": "new",
   "/staff/seats/[year]/[class]": "new",
+  "/staff/seats/import": "new",
   "/staff/seats/[year]/[class]/[stream]": "new",
 } as const satisfies Record<string, Look>

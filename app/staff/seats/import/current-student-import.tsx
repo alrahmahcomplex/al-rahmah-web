@@ -7,6 +7,7 @@ import {
   countVerdicts,
   CURRENT_STUDENT_COLUMNS,
   CURRENT_STUDENT_FILE_ACCEPT,
+  CURRENT_STUDENT_FILE_LIMITS,
   downloadName,
   moveRows,
   numbersSheet,
@@ -16,6 +17,7 @@ import {
   TEMPLATE_HEADERS,
   type MoveRow,
 } from "@/lib/current-student-import"
+import { importFileMessage } from "@/lib/import"
 import type { CurrentStudentFileRow, CurrentStudentImportCheck } from "@/lib/services/current-student-import"
 
 import { checkCurrentStudentUpload, confirmCurrentStudentRows, currentStudentNumbers, undoCurrentStudentImport } from "./actions"
@@ -24,7 +26,8 @@ import { CHECK_LOST, SAVE_LOST, type ImportMessage } from "./messages"
 // The import of current students (prototype v24, "Import students"): the
 // file, the check, the result, and undoing it. Every step is one card.
 
-type Checked = { fileName: string; rowCount: number; rows: CurrentStudentFileRow[]; check: CurrentStudentImportCheck; changed: boolean }
+// `file`: the file checked, checked again if the rows change before the import.
+type Checked = { file: File; fileName: string; rowCount: number; rows: CurrentStudentFileRow[]; check: CurrentStudentImportCheck; changed: boolean }
 
 type Step =
   | { name: "upload" }
@@ -81,24 +84,36 @@ export function CurrentStudentImport({ year }: { year: number }) {
     setStep(next)
   }
 
-  const check = (chosen: File, changed: boolean) =>
+  // `again`: the rows changed since the check, so the same file is checked again.
+  const check = (chosen: File, again: boolean) => {
+    setMessage(null)
+    // Larger than the limit: said here, as the request itself would be refused before it is read.
+    if (chosen.size > CURRENT_STUDENT_FILE_LIMITS.maxBytes) {
+      setMessage(importFileMessage({ kind: "too-large", maxBytes: CURRENT_STUDENT_FILE_LIMITS.maxBytes }))
+      return
+    }
+    // Back to the upload card from the check, the file input starts empty.
+    const backToUpload = (refusal: ImportMessage) => {
+      if (again) setFile(null)
+      setStep({ name: "upload" })
+      setMessage(refusal)
+    }
     start(async () => {
       const form = new FormData()
       form.set("file", chosen)
       form.set("year", String(year))
       try {
         const answer = await checkCurrentStudentUpload(form)
-        if (answer.status === "refused") {
-          setStep({ name: "upload" })
-          setMessage(answer.message)
-        } else go({ name: "check", fileName: answer.fileName, rowCount: answer.rowCount, rows: answer.rows, check: answer.check, changed })
+        if (answer.status === "refused") backToUpload(answer.message)
+        else go({ name: "check", file: chosen, fileName: answer.fileName, rowCount: answer.rowCount, rows: answer.rows, check: answer.check, changed: again })
       } catch {
-        setStep({ name: "upload" })
-        setMessage(CHECK_LOST)
+        backToUpload(CHECK_LOST)
       }
     })
+  }
 
-  const confirm = (checked: Checked) =>
+  const confirm = (checked: Checked) => {
+    setMessage(null)
     start(async () => {
       const expected = new Map(checked.check.rows.map((row) => [row.sheetRow, row.expected]))
       try {
@@ -114,15 +129,16 @@ export function CurrentStudentImport({ year }: { year: number }) {
         if (answer.status === "refused") setMessage(answer.message)
         else if (answer.status === "changed") {
           // Something changed since the check: check the same file again and show what it finds now.
-          if (file) check(file, true)
-          else go({ name: "upload" })
+          check(checked.file, true)
         } else go({ name: "done", fileName: checked.fileName, batchId: answer.batchId, created: answer.created, seated: answer.seated, waiting: answer.waiting })
       } catch {
         setMessage(SAVE_LOST)
       }
     })
+  }
 
-  const undo = (batchId: string) =>
+  const undo = (batchId: string) => {
+    setMessage(null)
     start(async () => {
       try {
         const answer = await undoCurrentStudentImport(batchId)
@@ -132,8 +148,10 @@ export function CurrentStudentImport({ year }: { year: number }) {
         setMessage(SAVE_LOST)
       }
     })
+  }
 
-  const downloadNumbers = (fileName: string, batchId: string) =>
+  const downloadNumbers = (fileName: string, batchId: string) => {
+    setMessage(null)
     start(async () => {
       try {
         const answer = await currentStudentNumbers(batchId)
@@ -146,6 +164,7 @@ export function CurrentStudentImport({ year }: { year: number }) {
         setMessage({ en: "The list could not be downloaded. Try again in a moment." })
       }
     })
+  }
 
   return (
     <div ref={top} className="st-import">
@@ -172,11 +191,12 @@ export function CurrentStudentImport({ year }: { year: number }) {
               className="st-import-form"
               onSubmit={(event) => {
                 event.preventDefault()
-                if (file) check(file, false)
+                if (file && !pending) check(file, false)
               }}
             >
               <FilePicker
                 name="file"
+                disabled={pending}
                 accept={CURRENT_STUDENT_FILE_ACCEPT}
                 required
                 title="Drop the Excel file here or choose a file"
@@ -215,7 +235,7 @@ export function CurrentStudentImport({ year }: { year: number }) {
             <Button variant="ghost" pending={pending} onClick={() => downloadNumbers(step.fileName, step.batchId)}>
               Download the Admission Numbers
             </Button>
-            <Button variant="ghost" onClick={() => go({ ...step, name: "undo" })}>
+            <Button variant="ghost" aria-disabled={pending || undefined} onClick={() => go({ ...step, name: "undo" })}>
               Undo this import
             </Button>
           </div>
@@ -229,7 +249,7 @@ export function CurrentStudentImport({ year }: { year: number }) {
             <Button pending={pending} onClick={() => undo(step.batchId)}>
               Undo the import
             </Button>
-            <Button variant="ghost" onClick={() => go({ ...step, name: "done" })}>
+            <Button variant="ghost" aria-disabled={pending || undefined} onClick={() => go({ ...step, name: "done" })}>
               Keep it
             </Button>
           </div>
@@ -287,7 +307,6 @@ function CheckCard({
       {rows.length > 0 && (
         <Table
           label={`Where the students of ${step.fileName} move`}
-          minWidth={520}
           columns={[
             { header: `Class in ${year - 1}`, cell: (row: MoveRow) => row.from, rowHeader: true },
             { header: "Students", cell: (row: MoveRow) => n(row.students), align: "end" },
@@ -319,7 +338,7 @@ function CheckCard({
             Download refused rows ({n(refused.length)})
           </Button>
         )}
-        <Button variant="ghost" onClick={onAnother}>
+        <Button variant="ghost" aria-disabled={pending || undefined} onClick={onAnother}>
           Choose another file
         </Button>
       </div>

@@ -144,7 +144,7 @@ describe("who sits over the seats, and who lost one (#590, C1d)", () => {
     })
     const { supabase } = client({
       data: [
-        row(1, { call_state: "promised", promised_on: "2027-01-20", parent_name: "MAMA TEST", parent_phone: "+255712000111" }),
+        row(1, { call_state: "promised", promised_on: "2027-01-20", parent_name: "MAMA TEST", parent_phone: "+255712000111", on_follow_ups: true }),
         row(2, { call_state: "can_go" }),
         row(3, { call_state: "something_new" }),
         row(4, { kind: "booked", current_student: false, over: true }),
@@ -159,6 +159,7 @@ describe("who sits over the seats, and who lost one (#590, C1d)", () => {
       [4, true, null, null],
     ])
     expect(read.data.map((s) => s.parent)).toEqual([{ name: "MAMA TEST", phone: "+255712000111" }, null, null, null])
+    expect(read.data.map((s) => s.onFollowUps)).toEqual([true, false, false, false])
   })
 
   test("a database without the new columns reads as no seat over, no call and no parent", async () => {
@@ -172,6 +173,6 @@ describe("who sits over the seats, and who lost one (#590, C1d)", () => {
     })
     const read = await getStreamSeats(supabase, "s1")
     if (!read.ok) throw new Error(read.error)
-    expect(read.data.map((s) => [s.over, s.callState, s.promisedOn, s.parent])).toEqual([[false, null, null, null]])
+    expect(read.data.map((s) => [s.over, s.callState, s.promisedOn, s.parent, s.onFollowUps])).toEqual([[false, null, null, null, false]])
   })
 })

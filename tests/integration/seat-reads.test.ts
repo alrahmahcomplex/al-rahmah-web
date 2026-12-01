@@ -77,13 +77,14 @@ type Seat = {
   promised_on: string | null
   parent_name: string | null
   parent_phone: string | null
+  on_follow_ups: boolean
 }
 
 async function seats(sql: Client, streamId: string, staff: { id: string } = MANAGER): Promise<Seat[]> {
   await as(sql, staff)
   try {
     const { rows } = await sql.query<Seat>(
-      "select seat, lead_id, student_name, kind, current_student, over, call_state, promised_on::text, parent_name, parent_phone from public.stream_seats($1) order by seat",
+      "select seat, lead_id, student_name, kind, current_student, over, call_state, promised_on::text, parent_name, parent_phone, on_follow_ups from public.stream_seats($1) order by seat",
       [streamId],
     )
     return rows
@@ -209,10 +210,46 @@ describe("stream_seats", () => {
         [missed]: [null, null],
         [paid]: [null, null],
       })
+      // The stream is full, so every orange seat is on Follow-ups' Orange seats.
+      expect(Object.fromEntries(manager.map((s) => [s.lead_id, s.on_follow_ups]))).toEqual({
+        [notCalled]: true,
+        [promised]: true,
+        [noDate]: true,
+        [missed]: true,
+        [paid]: false,
+      })
       // Staff who view payments only see the calls too, never a name or a parent.
       const shown = await seats(sql, a.id, PAYMENTS_VIEW)
       expect(byLead(shown)).toEqual(expected)
       expect(shown.every((s) => s.student_name === null && s.parent_name === null && s.parent_phone === null)).toBe(true)
+    })
+  })
+
+  test("puts an orange seat on Follow-ups only when its side of the class has no empty seat, as seat_call_queue does", async () => {
+    const { year, classes: [c] } = await yearAndClasses(1)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const girls = await open(sql, year, c, "A", "Girls", 1)
+      const boys = await open(sql, year, c, "B", "Boys", 2)
+      const girl = await addCurrentStudent(sql, year, c, { gender: "Girl" })
+      const boy = await addCurrentStudent(sql, year, c, { gender: "Boy" })
+      await flushSeats(sql)
+      expect(await placements(sql, [girl, boy])).toEqual({ [girl]: "A", [boy]: "B" })
+      // No date for either: both can go, but only the girls' side is full.
+      await call(sql, girl, "no_date")
+      await call(sql, boy, "no_date")
+
+      const onList = async (streamId: string) =>
+        Object.fromEntries((await seats(sql, streamId)).map((s) => [s.lead_id, [s.call_state, s.on_follow_ups]]))
+      expect(await onList(girls.id)).toEqual({ [girl]: ["can_go", true] })
+      expect(await onList(boys.id)).toEqual({ [boy]: ["can_go", false] })
+
+      await as(sql, MANAGER)
+      const { rows } = await sql.query<{ q: { orange: { lead_id: string }[] } }>("select public.seat_call_queue() as q")
+      await asOwner(sql)
+      const listed = rows[0].q.orange.map((row) => row.lead_id)
+      expect(listed).toContain(girl)
+      expect(listed).not.toContain(boy)
     })
   })
 

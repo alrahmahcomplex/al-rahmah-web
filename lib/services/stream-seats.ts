@@ -41,6 +41,8 @@ export type StreamSeat = {
   promisedOn: string | null
   /** An orange seat's parent on file, whom Record the call names; null without leads.view, or with none on file. */
   parent: { name: string; phone: string } | null
+  /** The orange seat is on Follow-ups' Orange seats: it could go to the next payer. */
+  onFollowUps: boolean
 }
 
 export type StreamSeatsError = "forbidden" | "not_found" | "unavailable"
@@ -62,6 +64,7 @@ type Row = {
   promised_on?: string | null
   parent_name?: string | null
   parent_phone?: string | null
+  on_follow_ups?: boolean
 }
 
 const KINDS: ReadonlySet<string> = new Set<SeatKindHeld>(["occupied", "booked", "taken"])
@@ -92,6 +95,7 @@ export async function getStreamSeats(supabase: SupabaseClient, streamId: string)
       callState: row.call_state != null && CALL_STATES.has(row.call_state) ? (row.call_state as SeatCallState) : null,
       promisedOn: row.promised_on ?? null,
       parent: row.parent_name && row.parent_phone ? { name: row.parent_name, phone: row.parent_phone } : null,
+      onFollowUps: row.on_follow_ups ?? false,
     })),
   }
 }

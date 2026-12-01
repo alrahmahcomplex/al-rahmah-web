@@ -43,12 +43,16 @@ export function orangeChip(row: { state: OrangeSeatRow["state"]; call: OrangeCal
 
 /**
  * An orange seat on a stream's seat map, as orangeChip reads it, from the
- * seat's call state (stream_seats): null for any other seat, and for an
- * orange seat still protected by the first instalment's due date.
+ * seat's call state (stream_seats). Only a seat on Follow-ups' Orange seats,
+ * or one with a call recorded, so a promise stays in sight (lead,
+ * 2026-12-01); null for any other seat, and while the first instalment's due
+ * date protects it.
  */
-export function streamSeatCall(seat: Pick<StreamSeat, "kind" | "callState" | "promisedOn">): { state: OrangeSeatRow["state"]; call: OrangeCall | null } | null {
+export function streamSeatCall(
+  seat: Pick<StreamSeat, "kind" | "callState" | "promisedOn" | "onFollowUps">,
+): { state: OrangeSeatRow["state"]; call: OrangeCall | null } | null {
   if (seat.kind !== "occupied" || seat.callState === null || seat.callState === "protected") return null
-  if (seat.callState === "not_called") return { state: "not_called", call: null }
+  if (seat.callState === "not_called") return seat.onFollowUps ? { state: "not_called", call: null } : null
   if (seat.callState === "promised") return { state: "promised", call: { outcome: "pays_by_date", promisedOn: seat.promisedOn } }
   // can_go: a date that has passed, or no date at all.
   return { state: "can_go", call: seat.promisedOn ? { outcome: "pays_by_date", promisedOn: seat.promisedOn } : { outcome: "no_date", promisedOn: null } }

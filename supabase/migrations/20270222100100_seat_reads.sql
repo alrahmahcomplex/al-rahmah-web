@@ -12,7 +12,11 @@
 --    nor money, so staff with payments.view alone get them; the call's note
 --    stays on Follow-ups (leads.view). `parent_name` and `parent_phone`: the
 --    parent on file for an orange seat, which Record the call names; only
---    with leads.view, null otherwise and for every other seat. The desk order: current students who
+--    with leads.view, null otherwise and for every other seat.
+--    `on_follow_ups`: the orange seat is on Follow-ups' Orange seats, read
+--    through orange_seat_on_follow_ups, the one test seat_call_queue uses
+--    too (lead, 2026-12-01). The stream page offers the call only then, or
+--    once a call was recorded. The desk order: current students who
 --    hold their seat (counts_as_current) first, in the order they were
 --    placed; then everyone else by when they were placed, then the day the
 --    first Seat priority was reached, the first school-fee payment's
@@ -25,16 +29,66 @@
 --    they are: only with leads.view.
 -- 3. year_seat_figures: `over` per stream and per class; `free` is
 --    stream_capacity(seats) - placed, never below 0.
+-- 4. orange_seat_on_follow_ups(state, closure, stream_id): whether an orange
+--    seat is on Follow-ups' Orange seats: past protection, an open child, and
+--    no empty seat for its side in the class (a Boys or Girls stream when no
+--    stream taking that side has one; a Mixed stream when either side has
+--    none). seat_call_queue, as 20270221100100 made it, now reads it instead
+--    of its own copy; nothing else in it changes.
 -- lead_seat_outlook needs no change: it says where a child is placed, never
 -- how full the stream is.
 --
 -- Rollback: a new migration putting back stream_seats (dropped and made
 -- again with its old columns and grants), year_streams and
--- year_seat_figures as 20270212100100 made them.
+-- year_seat_figures as 20270212100100 made them, and seat_call_queue as
+-- 20270221100100 made it, then dropping orange_seat_on_follow_ups.
 
 do $migration$
 begin
     perform public.set_audit_actor('system');
+
+    -- -----------------------------------------------------------------------
+    -- 0. Whether an orange seat is on Follow-ups' Orange seats.
+    -- -----------------------------------------------------------------------
+
+    -- The one test of an Orange seats row, past orange_seats' own (state from
+    -- orange_seats, the child's closure, and the stream the seat is in): the
+    -- seat could go to the next payer.
+    create function public.orange_seat_on_follow_ups(state text, closure public.lead_closure, stream_id uuid)
+    returns boolean
+    language sql
+    stable
+    set search_path = ''
+    as $fn$
+        with seat_stream as (
+            select s.enrollment_year, s.class_name, s.takes
+            from public.streams s
+            where s.id = orange_seat_on_follow_ups.stream_id
+        ),
+        room as (
+            select bool_or(e.takes in ('Boys', 'Mixed') and f.free > 0) as boys_free,
+                   bool_or(e.takes in ('Girls', 'Mixed') and f.free > 0) as girls_free
+            from seat_stream t
+            join public.streams e on e.enrollment_year = t.enrollment_year and e.class_name = t.class_name
+            cross join lateral (
+                select public.stream_capacity(e.seats) - (select count(*) from public.seat_placements p where p.stream_id = e.id) as free
+            ) f
+        )
+        select coalesce(
+            orange_seat_on_follow_ups.state is distinct from 'protected'
+            and orange_seat_on_follow_ups.state is not null
+            and orange_seat_on_follow_ups.closure is null
+            and case t.takes
+                    when 'Boys' then not r.boys_free
+                    when 'Girls' then not r.girls_free
+                    else not (r.boys_free and r.girls_free)
+                end,
+            false)
+        from (select 1) one
+        left join seat_stream t on true
+        left join room r on true;
+    $fn$;
+    revoke execute on function public.orange_seat_on_follow_ups(text, public.lead_closure, uuid) from public, anon, authenticated, service_role;
 
     -- -----------------------------------------------------------------------
     -- 1. One stream's seats.
@@ -57,7 +111,8 @@ begin
         call_state text,
         promised_on date,
         parent_name text,
-        parent_phone text
+        parent_phone text,
+        on_follow_ups boolean
     )
     language plpgsql
     stable
@@ -84,7 +139,7 @@ begin
         -- with no priority (#581, ADR 0009).
         return query
         with crossed as (
-            select l.id, l.admission_number, l.student_name, l.current_student, l.guardian_contact_id,
+            select l.id, l.admission_number, l.student_name, l.current_student, l.guardian_contact_id, l.closure,
                    public.counts_as_current(l.id) as as_current,
                    p.changed_at as placed_at,
                    fc.school_fee, fc.total_paid,
@@ -127,7 +182,8 @@ begin
                o.state,
                o.promised_on,
                case when names and x.priority is null then gc.full_name end,
-               case when names and x.priority is null then gc.phone end
+               case when names and x.priority is null then gc.phone end,
+               coalesce(public.orange_seat_on_follow_ups(o.state, x.closure, stream.id), false)
         from listed x
         left join public.guardian_contacts gc on gc.id = x.guardian_contact_id
         left join lateral (
@@ -309,6 +365,102 @@ begin
         return jsonb_build_object('enrollment_year', schedule_year, 'classes', out_classes);
     end;
     $fn$;
+
+
+    -- -----------------------------------------------------------------------
+    -- 4. Follow-ups' list reads the same test.
+    -- -----------------------------------------------------------------------
+
+    -- seat_call_queue, as 20270221100100 made it, with its Orange seats test
+    -- read from orange_seat_on_follow_ups.
+    create or replace function public.seat_call_queue()
+    returns jsonb
+    language plpgsql
+    stable
+    security definer
+    set search_path = ''
+    as $fn$
+    declare
+        orange jsonb;
+        lost jsonb;
+        sees_money boolean := public.has_permission('payments.view');
+    begin
+        if auth.role() is distinct from 'authenticated' or not public.has_permission('leads.view') then
+            raise exception 'not_permitted';
+        end if;
+
+        with listed as (
+            select o.*, l.admission_number, l.student_name, l.enrollment_year, l.class_name,
+                   s.label as stream_label, s.takes as stream_takes,
+                   g.full_name as parent_name, g.phone as parent_phone,
+                   k.note, k.recorded_at as called_at, k.called_by, m.full_name as called_by_name,
+                   fs.first_due
+            from (select distinct x.enrollment_year from public.streams x) y
+            cross join lateral public.orange_seats(y.enrollment_year, null) o
+            join public.leads l on l.id = o.lead_id
+            join public.streams s on s.id = o.stream_id
+            join public.fee_schedules fs on fs.enrollment_year = s.enrollment_year
+            left join public.guardian_contacts g on g.id = l.guardian_contact_id
+            left join public.seat_calls k on k.id = o.call_id
+            left join public.staff_members m on m.id = k.called_by
+            where public.orange_seat_on_follow_ups(o.state, l.closure, o.stream_id)
+        )
+        select coalesce(jsonb_agg(jsonb_build_object(
+                   'lead_id', x.lead_id, 'admission_number', x.admission_number, 'student_name', x.student_name,
+                   'enrollment_year', x.enrollment_year, 'class_name', x.class_name,
+                   'stream_id', x.stream_id, 'stream_label', x.stream_label, 'stream_takes', x.stream_takes,
+                   'state', x.state, 'can_go_since', x.can_go_since, 'first_due', x.first_due,
+                   'parent_name', x.parent_name, 'parent_phone', x.parent_phone,
+                   'call', case when x.call_id is null then null else jsonb_build_object(
+                       'id', x.call_id, 'outcome', x.outcome, 'promised_on', x.promised_on, 'note', x.note,
+                       'called_at', x.called_at, 'called_by', x.called_by, 'called_by_name', x.called_by_name
+                   ) end
+               ) order by case x.state when 'not_called' then 0 when 'can_go' then 1 else 2 end,
+                          x.can_go_since, x.promised_on, x.enrollment_year, x.class_name, x.admission_number), '[]'::jsonb)
+        into orange
+        from listed x;
+
+        select coalesce(jsonb_agg(jsonb_build_object(
+                   'lost_seat_id', x.id, 'lead_id', x.lead_id, 'admission_number', l.admission_number,
+                   'student_name', l.student_name, 'current_student', l.current_student,
+                   'enrollment_year', x.enrollment_year, 'class_name', x.class_name,
+                   'stream_id', x.stream_id, 'stream_label', x.stream_label, 'stream_takes', x.stream_takes,
+                   'lost_at', x.lost_at, 'rule', x.rule,
+                   'paid', coalesce(f.total_paid > 0, false),
+                   'total_paid', case when sees_money then coalesce(f.total_paid, 0) end,
+                   'parent_name', g.full_name, 'parent_phone', g.phone,
+                   'call', case when k.id is null then null else jsonb_build_object(
+                       'id', k.id, 'outcome', k.outcome, 'promised_on', k.promised_on, 'note', k.note,
+                       'called_at', k.recorded_at, 'called_by', k.called_by, 'called_by_name', m.full_name
+                   ) end
+               ) order by x.lost_at, l.admission_number), '[]'::jsonb)
+        into lost
+        from public.lost_seats x
+        join public.leads l on l.id = x.lead_id
+        left join lateral (select c.total_paid from public.lead_fee_crossings(x.lead_id) c) f on true
+        left join public.guardian_contacts g on g.id = l.guardian_contact_id
+        left join lateral (
+            select c.* from public.seat_calls c
+            where c.lost_seat_id = x.id
+            order by c.recorded_at desc, c.id desc
+            limit 1
+        ) k on true
+        left join public.staff_members m on m.id = k.called_by
+        where x.cleared_at is null
+          and l.status <> 'Declined'
+          and l.closure is null;
+
+        return jsonb_build_object(
+            'orange', orange,
+            'lost', lost,
+            'waiting_calls',
+                (select count(*) from jsonb_array_elements(orange) e where e -> 'call' = 'null'::jsonb)
+                + (select count(*) from jsonb_array_elements(lost) e where e -> 'call' = 'null'::jsonb)
+        );
+    end;
+    $fn$;
+    revoke execute on function public.seat_call_queue() from public, anon, authenticated, service_role;
+    grant execute on function public.seat_call_queue() to authenticated;
 
     perform set_config('audit.actor_kind', '', true);
 end;

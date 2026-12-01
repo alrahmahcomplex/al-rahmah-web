@@ -24,6 +24,7 @@ const seat = (n: number, over: Partial<StreamSeat> = {}): StreamSeat => ({
   callState: null,
   promisedOn: null,
   parent: null,
+  onFollowUps: false,
   ...over,
 })
 

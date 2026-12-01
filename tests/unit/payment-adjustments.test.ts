@@ -4,7 +4,7 @@ import { adjustedPaymentOutcome, adjustmentRefusal } from "@/app/staff/applicant
 import { describeLeadHistory } from "@/app/staff/applicants/[id]/history/describe"
 import { formatDate } from "@/lib/school-calendar"
 import type { LeadHistoryEntry } from "@/lib/services/audit"
-import { isAdjustmentReason, type AdjustmentError } from "@/lib/services/payment-adjustments"
+import { adjustPayment, isAdjustmentReason, VOID_REASON, type AdjustmentError } from "@/lib/services/payment-adjustments"
 
 describe("adjustedPaymentOutcome", () => {
   it("says whether the payment was adjusted or voided, with the new Total paid and Seat priority", () => {
@@ -36,6 +36,7 @@ describe("adjustmentRefusal", () => {
     "date_in_future",
     "note_too_long",
     "unchanged",
+    "below_refunds",
     "forbidden",
     "not_found",
     "unavailable",
@@ -59,6 +60,24 @@ describe("adjustmentRefusal", () => {
     expect(adjustmentRefusal("date_in_future").field).toBe("paid_on")
     expect(adjustmentRefusal("note_too_long").field).toBe("note")
     expect(adjustmentRefusal("unchanged").field).toBeNull()
+  })
+})
+
+describe("adjustPayment", () => {
+  it("passes on the refusal of an adjustment that would bring what was paid below the refunds (#590)", async () => {
+    const supabase = { rpc: async () => ({ data: null, error: { message: "below_refunds", details: '{"refunded": 200000}' } }) }
+    const adjusted = await adjustPayment(
+      supabase as never,
+      "payment-1",
+      { reason: VOID_REASON, void: true, note: null },
+      "0c5e8e0e-5d35-4a59-8f3b-7a9c1b3c2d11",
+    )
+    expect(adjusted).toEqual({ ok: false, error: "below_refunds" })
+    expect(adjustmentRefusal("below_refunds")).toEqual({
+      status: "refused",
+      field: null,
+      message: "This would bring what the family paid below what was refunded to them. Check the refund on this application first.",
+    })
   })
 })
 

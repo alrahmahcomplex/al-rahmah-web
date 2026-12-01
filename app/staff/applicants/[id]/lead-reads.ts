@@ -7,6 +7,7 @@ import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { getLeadReopenings } from "@/lib/services/reopening-requests"
 import { getResultRelease, listReleaseStatus } from "@/lib/services/result-release"
+import { getOpenLostSeat } from "@/lib/services/seat-calls"
 import type { Permission } from "@/lib/permissions"
 import { createClient } from "@/utils/supabase/server"
 
@@ -25,6 +26,7 @@ export const readFee = cache(async (leadId: string) => getLeadFee(await createCl
 export const readFollowUps = cache(async (leadId: string) => getLeadFollowUps(await createClient(), leadId))
 export const readRegistration = cache(async (leadId: string) => getInterviewRegistration(await createClient(), leadId))
 export const readReopenings = cache(async (leadId: string) => getLeadReopenings(await createClient(), leadId))
+export const readLostSeat = cache(async (leadId: string) => getOpenLostSeat(await createClient(), leadId))
 export const readFatherAndSchool = cache(async (leadId: string) => getLeadFatherAndSchool(await createClient(), leadId))
 // The permissions joined with commas, so one page render reads the group once.
 export const readSiblingView = cache(async (leadId: string, permissions: string) =>

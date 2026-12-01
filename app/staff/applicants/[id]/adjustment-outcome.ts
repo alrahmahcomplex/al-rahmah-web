@@ -71,6 +71,12 @@ export function adjustmentRefusal(error: AdjustmentError): AdjustmentRefusal {
         field: null,
         message: "This says what the payment already says. Change the type, amount or date, or cancel.",
       }
+    case "below_refunds":
+      return {
+        status: "refused",
+        field: null,
+        message: "This would bring what the family paid below what was refunded to them. Check the refund on this application first.",
+      }
     case "forbidden":
       return { status: "refused", field: null, message: "Your role can't adjust school-fee payments." }
     case "not_found":

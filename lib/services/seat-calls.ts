@@ -224,3 +224,65 @@ export async function recordSeatCall(
   if (error) return { ok: false, error: callError(error) }
   return { ok: true, data: { id: (data as { id: string }).id } }
 }
+
+/** A child's open lost seat, for their record (#590, C4). */
+export type OpenLostSeat = {
+  id: string
+  className: LeadClass
+  stream: { label: string; takes: StreamTakes }
+  lostAt: string
+  /**
+   * orange: a current student's unpaid seat, who waits for no stream until
+   * they pay; whole_fee: a seat taken by the whole fee, whose child waits for
+   * a stream in the class.
+   */
+  rule: "orange" | "whole_fee"
+  /** The latest call on this lost seat said the parent wants the money back. Null when it can't be read. */
+  wantsRefund: boolean | null
+}
+
+/**
+ * The child's open lost seat, or null when they hold none. Staff who may view
+ * applicants or payments read lost seats; the calls need leads.view, so
+ * without it no call says the parent wants the money back.
+ */
+export async function getOpenLostSeat(supabase: SupabaseClient, leadId: string): Promise<Result<OpenLostSeat | null, "unavailable">> {
+  const { data, error } = await supabase
+    .from("lost_seats")
+    .select("id, class_name, stream_label, stream_takes, lost_at, rule")
+    .eq("lead_id", leadId)
+    .is("cleared_at", null)
+    .maybeSingle()
+  if (error) {
+    console.error("Could not read a lead's lost seat", error)
+    return { ok: false, error: "unavailable" }
+  }
+  if (!data) return { ok: true, data: null }
+  const lost = data as {
+    id: string
+    class_name: LeadClass
+    stream_label: string | null
+    stream_takes: StreamTakes
+    lost_at: string
+    rule: OpenLostSeat["rule"]
+  }
+  const calls = await supabase
+    .from("seat_calls")
+    .select("outcome")
+    .eq("lost_seat_id", lost.id)
+    .order("recorded_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(1)
+  if (calls.error) console.error("Could not read the calls about a lost seat", calls.error)
+  return {
+    ok: true,
+    data: {
+      id: lost.id,
+      className: lost.class_name,
+      stream: { label: lost.stream_label ?? "", takes: lost.stream_takes },
+      lostAt: lost.lost_at,
+      rule: lost.rule,
+      wantsRefund: calls.error ? null : (calls.data[0] as { outcome: string } | undefined)?.outcome === "refund",
+    },
+  }
+}

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { ClassPicture, ClassroomMap, Seat, SeatTiles, StreamTable, seatLayout, type SeatInfo } from "@/components/kit"
+import { ClassPicture, ClassroomMap, Seat, SeatCapsules, SeatTiles, StreamRow, StreamRows, StreamTable, seatLayout, type SeatInfo } from "@/components/kit"
 import { classPictureWords, pictureDay } from "@/lib/class-picture"
 
 // The seat map's kit parts (#581, prototype "Class Seat Map" v23). These
@@ -176,5 +176,48 @@ describe("ClassPicture", () => {
   it("writes the day the way parents read it", () => {
     expect(pictureDay("2026-11-30", "en")).toBe("30 Nov 2026")
     expect(pictureDay("2026-01-05", "sw")).toBe("5 Januari 2026")
+  })
+})
+
+// Children over the seats (#590, prototype "Seat Map Build 2" v3 and "Class Over Places" v3).
+describe("over the seats", () => {
+  it("the classroom draws the desks over its seats in an extra back row under the caption, after every seat", () => {
+    render(<ClassroomMap seats={40} over={3} overLabel="Over the seats" front="Front" seat={(i) => <Seat kind="booked" number={String(i + 1)} label={`Seat ${i + 1}`} />} />)
+    const caption = screen.getByText("Over the seats")
+    const seats = screen.getAllByRole("button")
+    expect(seats).toHaveLength(43)
+    // The 41st to 43rd places come after the caption, in the extra row.
+    for (const n of [41, 42, 43]) expect(caption.compareDocumentPosition(screen.getByRole("button", { name: `Seat ${n}` })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(caption.compareDocumentPosition(screen.getByRole("button", { name: "Seat 40" })) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  })
+
+  it("a classroom with nobody over its seats has no caption", () => {
+    render(<ClassroomMap seats={4} over={0} overLabel="Over the seats" front="Front" seat={(i) => <Seat kind="empty" label={`Seat ${i + 1}`} />} />)
+    expect(screen.queryByText("Over the seats")).not.toBeInTheDocument()
+  })
+
+  it("a stream row opens its stream and says its count", () => {
+    render(
+      <StreamRows label="FORM 1 streams">
+        <StreamRow position={1} name="FORM 1 C" href="/s/c" seats={40} placed={43} count="Over by 3" of="43 of 40" />
+      </StreamRows>,
+    )
+    const row = within(screen.getByRole("list", { name: "FORM 1 streams" })).getByRole("listitem")
+    expect(within(row).getByRole("link", { name: "FORM 1 C" })).toHaveAttribute("href", "/s/c")
+    expect(row).toHaveTextContent("Over by 3")
+    expect(row).toHaveTextContent("43 of 40")
+  })
+
+  it("a capsule over its seats says how many are over, and how many seats are empty", () => {
+    render(
+      <SeatCapsules
+        capsules={[
+          { key: "a", name: "FORM 1", seats: 130, paid: 40, partial: 86, current: 0, over: 3, empty: 7, label: "FORM 1", href: "/a" },
+          { key: "b", name: "STD 2", seats: 40, paid: 40, partial: 0, current: 0, over: 0, empty: null, label: "STD 2", href: "/b" },
+        ]}
+      />,
+    )
+    expect(screen.getByRole("link", { name: "FORM 1" })).toHaveTextContent("7 empty3 over")
+    expect(screen.getByRole("link", { name: "STD 2" })).toHaveTextContent("Full")
   })
 })

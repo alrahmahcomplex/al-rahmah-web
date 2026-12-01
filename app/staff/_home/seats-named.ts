@@ -32,6 +32,8 @@ export function namedSeatsTab(classes: readonly ClassStreamFigures[], year?: num
           paid: sum(streams, (stream) => stream.full),
           partial: sum(streams, (stream) => stream.firstInstalment + stream.deposit),
           occupied: sum(streams, (stream) => stream.occupied),
+          // Children over the seats (#590): the capsule's red shade.
+          over: sum(streams, (stream) => stream.over),
           free,
           full: free === 0,
           // The class page (#581), once the year is known.

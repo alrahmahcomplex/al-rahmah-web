@@ -142,7 +142,13 @@ export function StreamSeatsView({
           Share {short} through WhatsApp
         </Button>
       </PageActions>
-      <ClassroomMap seats={desks.length} front="Front of the class" seat={(i) => <DeskPopover desk={desks[i]} detail={details[i]} year={year} mayManage={mayManage} onCall={onCall} />} />
+      <ClassroomMap
+        seats={counts.seats}
+        over={desks.length - counts.seats}
+        overLabel="Over the seats"
+        front="Front of the class"
+        seat={(i) => <DeskPopover desk={desks[i]} detail={details[i]} year={year} mayManage={mayManage} onCall={onCall} />}
+      />
       {calling && (
         <CallSheet
           key={calling.opening}
@@ -154,7 +160,8 @@ export function StreamSeatsView({
           today={callToday(day)}
         />
       )}
-      <ShareClassSheet open={sharing} onOpenChange={setSharing} year={year} title={title} short={short} desks={desks} counts={counts} day={day} />
+      {/* The picture for parents never shows the children over the seats (#590): its room is the stream's seats. */}
+      <ShareClassSheet open={sharing} onOpenChange={setSharing} year={year} title={title} short={short} desks={desks.slice(0, counts.seats)} counts={counts} day={day} />
     </>
   )
 }

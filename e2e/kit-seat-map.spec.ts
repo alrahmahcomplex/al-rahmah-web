@@ -10,7 +10,7 @@ test("the Classroom map draws one desk a seat, as many as the stream has", async
   await expect(room.getByRole("button")).toHaveCount(35)
   await expect(room.getByText("Front of the class")).toBeVisible()
   for (const size of [40, 45]) {
-    await card.getByRole("button", { name: `${size} seats` }).click()
+    await card.getByRole("button", { name: `${size} seats`, exact: true }).click()
     await expect(room.getByRole("button")).toHaveCount(size)
   }
   // A desk says its kind and number to a screen reader; a fully paid one says so.

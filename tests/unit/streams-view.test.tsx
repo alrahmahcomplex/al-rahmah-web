@@ -87,10 +87,11 @@ function view(who: Who, data: YearStreams = YEAR) {
 beforeEach(() => vi.clearAllMocks())
 
 describe("StreamsView", () => {
-  it("shows the Manager the notice to open a stream for boys, the waiting child with Decline, and the pencils", () => {
+  it("shows the Manager the notice that the boys' streams are full, the waiting child with Decline, and the pencils", () => {
     view(MANAGER)
-    expect(screen.getByText("Open a new FORM 1 stream for boys.")).toBeInTheDocument()
-    expect(screen.getByText(/FORM 1 B \(Boys\) is full\./)).toBeInTheDocument()
+    // Since #590 a boy who pays the deposit goes over the seats ("Class Over Places" v3).
+    expect(screen.getByText("The FORM 1 streams for boys are full.")).toBeInTheDocument()
+    expect(screen.getByText(/A boy who pays the deposit now goes over the seats of the stream with the fewest students, up to 50\./)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Open a new FORM 1 stream" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Waiting for a stream" })).toBeInTheDocument()
     expect(
@@ -339,11 +340,30 @@ describe("StreamsView, a Mixed-only class", () => {
     resolvedByStreamId: null,
   }
 
-  it("names the child a request came from, for the Manager", () => {
+  it("says who asked for the Manager, with no role, and names the child as unable to pay only at 50", () => {
     view(MANAGER, { ...YEAR, classes: [STD6], requests: [fromChild] })
+    const notice = screen.getByText("The STD 6 streams are full.").closest(".st-notice") as HTMLElement
+    expect(notice).toHaveTextContent("A child who pays the deposit now goes over the seats of the stream with the fewest students, up to 50. Asha asked at 09:40.")
+    expect(notice).not.toHaveTextContent("Admissions Staff")
+
+    const atFifty = { ...STD6, streams: [stream("m", "A", "Mixed", 40, 50, 1)] }
+    view(MANAGER, { ...YEAR, classes: [atFifty], requests: [fromChild] })
     expect(
-      screen.getByText(/Asha \(Admissions Staff\) asked at 09:40: Rehema Saidi Bakari can’t pay her school fee until a stream takes her\./),
-    ).toBeInTheDocument()
+      screen.getByText(/STD 6 A is at 50, the most a stream can hold\./).closest(".st-notice"),
+    ).toHaveTextContent(
+      "STD 6 A is at 50, the most a stream can hold. Only the whole fee can take a seat until a new stream opens. Asha asked at 09:40: Rehema Saidi Bakari can’t pay her school fee until a stream takes her.",
+    )
+  })
+
+  it("says which streams are over their seats, and by how many", () => {
+    const over = { ...STD6, streams: [stream("m", "A", "Mixed", 40, 43, 1), stream("n", "B", "Mixed", 40, 40, 2)] }
+    view(MANAGER, { ...YEAR, classes: [over] })
+    expect(screen.getByText("STD 6 A is over its seats.").closest(".st-notice")).toHaveTextContent(
+      "STD 6 A is over its seats. It has 43 students for 40 seats. Open a new stream, or raise the seats.",
+    )
+    const row = screen.getByRole("list", { name: "STD 6 streams" }).querySelectorAll("li")[0]
+    expect(row).toHaveTextContent("Over by 3")
+    expect(row).toHaveTextContent("43 of 40")
   })
 
   it("shows other staff the request as sent", () => {

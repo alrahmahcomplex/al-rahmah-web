@@ -36,11 +36,11 @@ const cells = (name: string) =>
 describe("SeatsByClassPanel", () => {
   it("shows a row per stream, the class total with who waits, and a class with no streams as its total", () => {
     render(<SeatsByClassPanel seats={{ ok: true, data: named([DAYCARE, FORM1]) }} canOpenSeats={false} />)
-    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Stream", "Takes", "Seats", "Full", "First instalment", "Deposit", "Current students", "Empty"])
-    expect(cells("FORM 1 A")).toEqual(["FORM 1 A", "Girls", "20", "3", "5", "4", "6", "2"])
-    expect(cells("FORM 1 B")).toEqual(["FORM 1 B", "Boys", "20", "6", "10", "4", "0", "0"])
-    expect(cells("FORM 1 total")).toEqual(["FORM 1 total", "1 waiting", "40", "9", "15", "8", "6", "2"])
-    expect(cells("DAY CARE total")).toEqual(["DAY CARE total", "", "Seats not set", "1", "0", "2", "3", "–Seats not set"])
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Stream", "Takes", "Seats", "Full", "First instalment", "Deposit", "Current students", "Empty", "Over"])
+    expect(cells("FORM 1 A")).toEqual(["FORM 1 A", "Girls", "20", "3", "5", "4", "6", "2", "–"])
+    expect(cells("FORM 1 B")).toEqual(["FORM 1 B", "Boys", "20", "6", "10", "4", "0", "0", "–"])
+    expect(cells("FORM 1 total")).toEqual(["FORM 1 total", "1 waiting", "40", "9", "15", "8", "6", "2", "–"])
+    expect(cells("DAY CARE total")).toEqual(["DAY CARE total", "", "Seats not set", "1", "0", "2", "3", "–Seats not set", ""])
     expect(screen.queryByRole("row", { name: /^DAY CARE$/ })).not.toBeInTheDocument()
   })
 })

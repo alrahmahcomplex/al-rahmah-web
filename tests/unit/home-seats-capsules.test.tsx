@@ -20,7 +20,7 @@ describe("the Seats capsules", () => {
     render(<ChartCard tabs={[tab]} years={[2027]} year={2027} current={2027} empty={false} />)
     const std1 = screen.getByRole("link", { name: /^35 of 40, STD 1/ })
     expect(std1).toHaveAccessibleName("35 of 40, STD 1 · 6 paid in full, 4 partial payment, 25 current students, 5 empty")
-    const parts = [...std1.querySelectorAll(".hm-ch-stack > i")].map((part) => [part.getAttribute("data-k"), (part as HTMLElement).style.flexGrow])
+    const parts = [...std1.querySelectorAll(".kit-caps-stack > i")].map((part) => [part.getAttribute("data-k"), (part as HTMLElement).style.flexGrow])
     expect(parts).toEqual([
       ["paid", "6"],
       ["partial", "4"],
@@ -36,6 +36,7 @@ describe("the Seats capsules", () => {
       "Paid in full",
       "Partial payment",
       "Current students",
+      "Over the seats",
       "Empty",
     ])
   })

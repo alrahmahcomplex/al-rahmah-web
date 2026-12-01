@@ -28,7 +28,7 @@ export type MonthsTab = { kind: "months"; points: ChartPoint[]; drawn: number }
 export type StatusTab = { kind: "status"; points: ChartPoint[] }
 export type SeatsTab = {
   kind: "seats"
-  points: (ChartPoint & { seats: number; full: boolean; paid: number; partial: number; occupied: number; free: number; href?: string })[]
+  points: (ChartPoint & { seats: number; full: boolean; paid: number; partial: number; occupied: number; over: number; free: number; href?: string })[]
 }
 export type SourcesTab = { kind: "sources"; points: (ChartPoint & { percent: number })[]; total: number }
 export type ChartTab = ClassesTab | MonthsTab | SeatsTab | SourcesTab | StatusTab
@@ -99,8 +99,9 @@ export function statusTab(counts: HomeChartCounts): StatusTab | null {
 /**
  * One class on the Seats tab: its seats, the children placed in it by how
  * much they paid (in full; part, a Deposit or First instalment), the current
- * students placed in it who have not paid (their seats Occupied), its free
- * seats, and whether it is full.
+ * students placed in it who have not paid (their seats Occupied), of all
+ * those the children over the seats (#590), its free seats, and whether it
+ * is full.
  */
 export type SeatsTabClass = {
   className: LeadClass
@@ -108,6 +109,7 @@ export type SeatsTabClass = {
   paid: number
   partial: number
   occupied: number
+  over?: number
   free: number
   full: boolean
   href?: string
@@ -122,7 +124,7 @@ export function seatsTabOf(rows: readonly SeatsTabClass[]): SeatsTab | null {
   if (rows.length === 0) return null
   return {
     kind: "seats",
-    points: rows.map(({ className, seats, paid, partial, occupied, free, full, href }) => ({
+    points: rows.map(({ className, seats, paid, partial, occupied, over = 0, free, full, href }) => ({
       label: className,
       short: className,
       value: paid + partial + occupied,
@@ -130,6 +132,7 @@ export function seatsTabOf(rows: readonly SeatsTabClass[]): SeatsTab | null {
       paid,
       partial,
       occupied,
+      over,
       free,
       full,
       href,

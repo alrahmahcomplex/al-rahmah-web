@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { paidLine } from "@/app/staff/seats/[year]/[class]/[stream]/stream-view"
+import { paidLine } from "@/app/staff/seats/seat-map-words"
 import { classFromSlug, classHref, classSlug, shortStreamName, streamHref } from "@/app/staff/seats/seat-map-routes"
 import { classMessage, countSeats, deskLabel, deskSeats, seatDigits } from "@/lib/seat-map"
 import type { StreamSeat } from "@/lib/services/stream-seats"

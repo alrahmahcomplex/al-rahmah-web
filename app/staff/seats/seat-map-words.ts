@@ -21,3 +21,12 @@ export const STREAM_TABLE_WORDS: StreamTableWords = {
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+const tzs = (amount: number) => `TZS ${amount.toLocaleString("en-US")}`
+
+/** What is paid towards the school fee; a Qualified orphan's waived fee is 0 and holds a locked seat. */
+export function paidLine(detail: { paid: number; schoolFee: number | null }, year: number): string {
+  if (detail.schoolFee === 0) return "School fee waived."
+  if (detail.paid > 0 && detail.schoolFee) return `Paid ${tzs(detail.paid)} of ${tzs(detail.schoolFee)}.`
+  return `Nothing paid for ${year} yet.`
+}

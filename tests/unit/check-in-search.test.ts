@@ -96,6 +96,11 @@ describe("checkInView", () => {
     expect(checkInView("zzq", answer([]), TODAY, mayCheckIn)).toEqual({ kind: "none" })
   })
 
+  test("a current student's exact Admission Number opens their page, with no check-in", () => {
+    const found: CheckInSearch = { ...answer([]), currentStudent: { leadId: "c", studentName: "Yusuf Omar Khamis" } }
+    expect(checkInView("ADMSN-48213", found, TODAY, mayCheckIn)).toEqual({ kind: "current-student", name: "YUSUF OMAR KHAMIS", href: "/staff/applicants/c" })
+  })
+
   test("a day in another year carries its year", () => {
     expect(dayLabel("2026-11-21", TODAY)).toBe("21 Nov")
     expect(dayLabel("2025-12-30", TODAY)).toBe("30 Dec 2025")

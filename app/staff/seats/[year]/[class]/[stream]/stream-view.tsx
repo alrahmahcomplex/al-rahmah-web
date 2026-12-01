@@ -6,6 +6,7 @@ import { useState } from "react"
 import { Button, ClassroomMap, PageActions, Popover, Seat, Tag, type SeatCounts, type SeatInfo } from "@/components/kit"
 import { deskLabel } from "@/lib/seat-map"
 
+import { paidLine } from "../../../seat-map-words"
 import { ShareClassSheet } from "./share-sheet"
 
 /** What a held desk's popover says. Name and lead only for staff who may view leads. */
@@ -18,14 +19,6 @@ export type DeskDetail = {
   schoolFee: number | null
 }
 
-const tzs = (amount: number) => `TZS ${amount.toLocaleString("en-US")}`
-
-/** What is paid towards the school fee; a Qualified orphan's waived fee is 0 and holds a locked seat. */
-export function paidLine(detail: Pick<DeskDetail, "paid" | "schoolFee">, year: number): string {
-  if (detail.schoolFee === 0) return "School fee waived."
-  if (detail.paid > 0 && detail.schoolFee) return `Paid ${tzs(detail.paid)} of ${tzs(detail.schoolFee)}.`
-  return `Nothing paid for ${year} yet.`
-}
 
 function DeskChip({ desk }: { desk: SeatInfo }) {
   if (desk.kind === "occupied") return <Tag tone="wait">Occupied</Tag>
@@ -33,7 +26,7 @@ function DeskChip({ desk }: { desk: SeatInfo }) {
   return <Tag tone="taken">{desk.locked ? "Taken and locked" : "Taken"}</Tag>
 }
 
-function DeskPopover({ desk, detail, year }: { desk: SeatInfo; detail: DeskDetail | undefined; year: number }) {
+function DeskPopover({ desk, detail, year, mayManage }: { desk: SeatInfo; detail: DeskDetail | undefined; year: number; mayManage: boolean }) {
   const trigger = <Seat kind={desk.kind} number={desk.number} locked={desk.locked} label={deskLabel(desk)} />
   if (desk.kind === "empty" || !detail) {
     return (
@@ -53,11 +46,29 @@ function DeskPopover({ desk, detail, year }: { desk: SeatInfo; detail: DeskDetai
           <DeskChip desk={desk} />
         </span>
         <p>{paidLine(detail, year)}</p>
-        {detail.leadId && (
-          <Link href={`/staff/applicants/${detail.leadId}`} className="kit-link">
-            Open the application
-          </Link>
-        )}
+        {detail.leadId &&
+          (detail.currentStudent ? (
+            // A current student opens their own page (#581, v24); staff who may manage current students also get Remove and Move, which open it with that sheet.
+            <span className="sm-pop-acts">
+              <Link href={`/staff/applicants/${detail.leadId}`} className="kit-link">
+                Open the student
+              </Link>
+              {mayManage && (
+                <>
+                  <Link href={`/staff/applicants/${detail.leadId}?do=remove`} className="kit-link">
+                    Remove from {year}
+                  </Link>
+                  <Link href={`/staff/applicants/${detail.leadId}?do=move`} className="kit-link">
+                    Move to another class
+                  </Link>
+                </>
+              )}
+            </span>
+          ) : (
+            <Link href={`/staff/applicants/${detail.leadId}`} className="kit-link">
+              Open the application
+            </Link>
+          ))}
       </div>
     </Popover>
   )
@@ -72,6 +83,7 @@ export function StreamSeatsView({
   details,
   counts,
   day,
+  mayManage,
 }: {
   year: number
   /** The stream's name, such as "FORM 1 C (Boys)". */
@@ -83,6 +95,8 @@ export function StreamSeatsView({
   counts: SeatCounts
   /** Today in Tanzania, YYYY-MM-DD. */
   day: string
+  /** May remove or move a current student (current_students.manage). */
+  mayManage: boolean
 }) {
   const [sharing, setSharing] = useState(false)
   return (
@@ -92,7 +106,7 @@ export function StreamSeatsView({
           Share {short} through WhatsApp
         </Button>
       </PageActions>
-      <ClassroomMap seats={desks.length} front="Front of the class" seat={(i) => <DeskPopover desk={desks[i]} detail={details[i]} year={year} />} />
+      <ClassroomMap seats={desks.length} front="Front of the class" seat={(i) => <DeskPopover desk={desks[i]} detail={details[i]} year={year} mayManage={mayManage} />} />
       <ShareClassSheet open={sharing} onOpenChange={setSharing} year={year} title={title} short={short} desks={desks} counts={counts} day={day} />
     </>
   )

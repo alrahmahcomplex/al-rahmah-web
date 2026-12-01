@@ -119,9 +119,10 @@ export async function withdrawReopeningRequest(
 export const RETAKE_CHOICE_STATUSES = ["Interviewed", "Enrolled"] as const satisfies readonly LeadStatus[]
 
 // Whether approving a lead declined from `statusBefore` needs the retake
-// choice. Null means the lead is not Declined.
-export function needsRetakeChoice(statusBefore: LeadStatus | null): boolean {
-  return statusBefore !== null && (RETAKE_CHOICE_STATUSES as readonly LeadStatus[]).includes(statusBefore)
+// choice. Null means the lead is not Declined. A current student never had an
+// interview and always comes back without one, so is never asked (#581).
+export function needsRetakeChoice(statusBefore: LeadStatus | null, currentStudent = false): boolean {
+  return !currentStudent && statusBefore !== null && (RETAKE_CHOICE_STATUSES as readonly LeadStatus[]).includes(statusBefore)
 }
 
 export type DecisionError =

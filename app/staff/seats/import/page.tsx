@@ -29,10 +29,16 @@ async function reopened(batchId: string | undefined): Promise<Reopened | null> {
   if (!batchId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(batchId)) return null
   const supabase = await createClient()
   const [batch, numbers] = await Promise.all([getCurrentStudentImport(supabase, batchId), getCurrentStudentImportNumbers(supabase, batchId)])
-  if (!batch.ok || !batch.data || !numbers.ok) return null
+  if (!batch.ok || !batch.data || batch.data.year === null || !numbers.ok) return null
   const onFile = numbers.data.filter((each) => !each.withdrawn)
   if (onFile.length === 0) return null
-  return { batchId: batch.data.id, fileName: batch.data.fileName, created: onFile.length, seated: onFile.filter((each) => each.seated).length }
+  return {
+    batchId: batch.data.id,
+    fileName: batch.data.fileName,
+    year: batch.data.year,
+    created: onFile.length,
+    seated: onFile.filter((each) => each.seated).length,
+  }
 }
 
 export default async function ImportCurrentStudentsPage({ searchParams }: { searchParams: Promise<{ year?: string; batch?: string }> }) {
@@ -41,7 +47,9 @@ export default async function ImportCurrentStudentsPage({ searchParams }: { sear
   const current = currentAdmissionYear()
   const params = await searchParams
   const asked = parseScheduleYear(params.year ?? "")
-  const year = asked !== null && asked > current ? asked : current
+  // A reopened import keeps the year it was put on file for, even after the admission year moves on.
+  const shown = await reopened(params.batch)
+  const year = shown?.year ?? (asked !== null && asked > current ? asked : current)
   return (
     <>
       <PageHeader
@@ -49,7 +57,7 @@ export default async function ImportCurrentStudentsPage({ searchParams }: { sear
         trail={[{ label: "Seats", href: "/staff/seats" }]}
         subtitle={`For the heads of school. The students of ${year - 1} move up one class and take their seats for ${year}.`}
       />
-      <CurrentStudentImport year={year} reopened={await reopened(params.batch)} />
+      <CurrentStudentImport year={year} reopened={shown} />
     </>
   )
 }

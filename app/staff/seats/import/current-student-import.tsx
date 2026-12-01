@@ -39,7 +39,7 @@ type Step =
   | { name: "undone"; withdrawn: number; kept: number }
 
 // The result of an import, read again when the address names it (page.tsx).
-export type Reopened = { batchId: string; fileName: string; created: number; seated: number }
+export type Reopened = { batchId: string; fileName: string; year: number; created: number; seated: number }
 
 const n = (count: number) => count.toLocaleString("en-US")
 const students = (count: number) => (count === 1 ? "1 student" : `${n(count)} students`)
@@ -65,7 +65,11 @@ function Message({ message }: { message: ImportMessage }) {
 }
 
 export function CurrentStudentImport({ year, reopened }: { year: number; reopened: Reopened | null }) {
-  const [step, setStep] = useState<Step>(reopened ? { name: "done", ...reopened, waiting: null } : { name: "upload" })
+  const [step, setStep] = useState<Step>(
+    reopened
+      ? { name: "done", batchId: reopened.batchId, fileName: reopened.fileName, created: reopened.created, seated: reopened.seated, waiting: null }
+      : { name: "upload" },
+  )
   const [file, setFile] = useState<File | null>(null)
   const [message, setMessage] = useState<ImportMessage | null>(null)
   const [pending, start] = useTransition()

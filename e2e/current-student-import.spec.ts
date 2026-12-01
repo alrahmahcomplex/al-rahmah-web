@@ -85,6 +85,12 @@ test("a head checks a file, imports it, downloads the new numbers and undoes the
     await expect(page.getByRole("heading", { name: `${name} is imported` })).toBeVisible()
     await expect(page.getByText(`2 current students now have a record and a new Admission Number. 1 holds an orange seat for ${year}.`, { exact: true })).toBeVisible()
     await expect(page.getByRole("button", { name: "Download the Admission Numbers" })).toBeVisible()
+    // Without the year in the address, the import still shows the year it was put on file for.
+    const withoutYear = new URL(reopenedAt)
+    withoutYear.searchParams.delete("year")
+    await page.goto(withoutYear.toString())
+    await expect(page.getByText(`2 current students now have a record and a new Admission Number. 1 holds an orange seat for ${year}.`, { exact: true })).toBeVisible()
+    await page.goto(reopenedAt)
 
     await page.getByRole("button", { name: "Undo this import" }).click()
     await expect(page.getByRole("heading", { name: `Undo the import of ${name}?` })).toBeVisible()

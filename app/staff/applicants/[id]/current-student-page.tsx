@@ -78,7 +78,8 @@ async function RecordFeeCard({ lead, staff }: { lead: Lead; staff: StaffMember }
     : fee.data.kind === "no-schedule"
       ? `No fee schedule for ${fee.data.year} yet.`
       : paidLine({ paid: fee.data.totalPaid, schoolFee: fee.data.schoolFee }, lead.enrollmentYear)
-  const due = fee.ok && fee.data.kind === "fee" && fee.data.balance > 0
+  // Something left to pay, or a waived fee whose Fee waived payment is not recorded yet (no Seat priority).
+  const due = fee.ok && fee.data.kind === "fee" && (fee.data.balance > 0 || fee.data.priority === null)
   return (
     <section aria-label="Record the School fee" className={`${LEAD_CARD} lr-step`}>
       <div>

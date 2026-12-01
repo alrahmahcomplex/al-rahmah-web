@@ -46,6 +46,7 @@ export function CurrentStudentParent({
                 ? [{ key: "Relationship", value: contact.relationship === "Other" && contact.relationshipDescription ? `Other: ${contact.relationshipDescription}` : contact.relationship }]
                 : []),
               { key: "Phone", value: displayPhone(contact.phone), numeric: true },
+              ...(contact.whatsapp ? [{ key: "WhatsApp", value: displayPhone(contact.whatsapp), numeric: true }] : []),
             ]}
           />
         ) : (

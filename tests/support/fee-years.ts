@@ -1,6 +1,7 @@
 import { Client } from "pg"
 
 import { inRolledBackTransaction } from "./db"
+import { clearSeats } from "./stream-rows"
 
 // Enrollment years for School fee tests. Fee schedules are never deleted and
 // the local database keeps every one the tests save, so a test can't count on
@@ -8,7 +9,10 @@ import { inRolledBackTransaction } from "./db"
 // lock held on a connection of its own until the test releases it (or its
 // process ends), so no two tests, in this run or a parallel one, hold the same
 // year at once. Saving a schedule overwrites whatever an earlier run left in
-// the year, so the years are reused, never used up.
+// the year, and the claim itself clears the seats earlier claims left taken
+// (clearSeats): it declines the children still holding one and removes the
+// streams. So the years are reused, never used up, and a test that counts
+// seats finds every class of a fresh claim empty, whichever files ran before.
 //
 // The range sits below the group-invitation tests' 2084 to 2098 and the
 // `fee-schedule` tests' 2100 and up, and above the seeded and dashboard years.
@@ -44,6 +48,7 @@ export async function claimFeeYear(range: { first: number; last: number } = FEE_
         year,
       ])
       if (rows[0].claimed) {
+        await clearSeats(sql, year)
         let released = false
         return {
           year,

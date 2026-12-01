@@ -9,8 +9,8 @@
 --      only by assign_applicant.
 --   3. assignable_staff(): the people the signed-in person may assign, the
 --      staff on the roles their own role manages (as Staff and roles sets it,
---      manages_role), active, signed up (an invite not yet taken can't act),
---      holding leads.view.
+--      manages_role), active, joined (staff_member_invited: an invite not yet
+--      accepted can't act), holding leads.view.
 --   4. assign_applicant(lead_id, staff_id): assigns, changes or (with a null
 --      staff_id) removes the assignee of an open applicant, and records an
 --      applicant_assigned action with both names, as the history shows them.
@@ -117,7 +117,7 @@ as $$
     where auth.role() = 'authenticated'
       and public.has_permission('leads.assign')
       and s.active
-      and s.user_id is not null
+      and not public.staff_member_invited(s.id)
       and not r.retired
       and (r.id = public.super_admin_role_id() or 'leads.view' = any (r.permissions))
       and not public.hidden_staff_member(s.id)
@@ -302,6 +302,9 @@ AS $function$
                     raise exception 'invalid';
                 end if;
                 listed := array(select e::uuid from jsonb_array_elements_text(filter_set -> 'lead_ids') e);
+                if array_position(listed, null) is not null then
+                    raise exception 'invalid';
+                end if;
                 closure_filter := 'all';
             end if;
         exception when others then

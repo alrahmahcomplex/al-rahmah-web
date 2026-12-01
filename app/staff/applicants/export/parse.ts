@@ -36,9 +36,9 @@ export function parseExportRequest(params: URLSearchParams): ParsedExport | null
   } else if (scope === "shown") {
     // Every applicant the list shows, each once. More than one export holds
     // is left to the database, which says how many.
-    const ids = (params.get("ids") ?? "").split(",").filter(Boolean)
+    const ids = (params.get("ids") ?? "").split(",").filter(Boolean).map((id) => id.toLowerCase())
     if (ids.length === 0 || ids.length > 20_000 || !ids.every((id) => UUID.test(id)) || new Set(ids).size !== ids.length) return null
-    filters = { leadIds: ids.map((id) => id.toLowerCase()) }
+    filters = { leadIds: ids }
   } else return null
 
   return { preset, columns, filters }

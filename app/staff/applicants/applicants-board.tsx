@@ -130,7 +130,11 @@ export function ApplicantsBoard({
   const params = useSearchParams()
   // The cookie as the browser holds it now, so a list Back brings from the router's cache still shows what was picked last.
   const rowsHere = useSyncExternalStore(onRowsSaved, () => parseRows(readCookie(document.cookie, LIST_ROWS_COOKIE)) ?? savedRows, () => savedRows)
-  const state = parseBoard(params, rowsHere)
+  // A Sibling follow-up list the page didn't read (it needs payments.view) is no filter at all.
+  const state = useMemo(() => {
+    const fromAddress = parseBoard(params, rowsHere)
+    return fromAddress.sibling && !siblingIds ? { ...fromAddress, sibling: null } : fromAddress
+  }, [params, rowsHere, siblingIds])
   const terms = useMemo(() => searchTerms(state.q), [state.q])
   const sibling = useMemo(() => (siblingIds ? new Set(siblingIds) : null), [siblingIds])
 
@@ -399,7 +403,7 @@ export function ApplicantsBoard({
         actions={
           <>
             {canImport && <ImportSheet staffName={staffName} />}
-            <ExportSheet options={exportOptions} shownIds={shown.map((row) => row.id)} years={exportYears} defaultYear={exportYears.includes(year) ? year : undefined} />
+            <ExportSheet key={year} options={exportOptions} shownIds={shown.map((row) => row.id)} years={exportYears} defaultYear={exportYears.includes(year) ? year : undefined} />
             {canRegister && <FoldingButton href={REGISTER_HREF} label="Register students" size="small" />}
           </>
         }

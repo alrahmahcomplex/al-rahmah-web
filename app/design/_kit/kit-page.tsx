@@ -58,7 +58,7 @@ import "./kit-page.css"
 import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./overlays"
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
-import { ClassPictureCard, ClassroomMapCard, SeatCard, SeatTilesCard, StreamTableCard } from "./seat-parts"
+import { ClassPictureCard, ClassroomMapCard, SeatCapsulesCard, SeatCard, SeatTilesCard, StreamRowCard, StreamTableCard, TableFigureCard } from "./seat-parts"
 
 // The cards of the approved prototype's "Design system" page (version 13),
 // rebuilt with the kit, then the kit's other pieces, filled with the
@@ -1017,6 +1017,9 @@ const CARDS: Record<string, () => ReactNode> = {
   timeline: TimelineCard,
   "seat-tiles": SeatTilesCard,
   "stream-table": StreamTableCard,
+  "stream-row": StreamRowCard,
+  "seat-capsules": SeatCapsulesCard,
+  "table-figure": TableFigureCard,
   "code-block": CodeBlockCard,
   "message-box": MessageBoxCard,
   "search-field": SearchFieldCard,

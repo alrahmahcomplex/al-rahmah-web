@@ -162,5 +162,5 @@ test("the Manager deletes an empty stream; the class's first stream has no label
   await expect(page.getByRole("status").filter({ hasText: `${className} B is deleted.` })).toBeVisible()
   await expect(streams).toHaveCount(2)
   await expect(streams.nth(1)).toContainText(`${className} C`)
-  await expect(streams.nth(1).locator(".st-pos")).toHaveText("2")
+  await expect(streams.nth(1).locator(".kit-srow-pos")).toHaveText("2")
 })

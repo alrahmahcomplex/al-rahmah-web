@@ -61,6 +61,8 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
   }
   const { stream, held, desks, counts } = read.data
   const title = streamName(className, stream.label, stream.takes)
+  // Children over the seats (#590) sit in the extra back row.
+  const over = Math.max(0, desks.length - counts.seats)
   // What a desk's popover says, by desk; names only for staff who may view leads (the read leaves them out otherwise).
   const details: DeskDetail[] = held
     .toSorted((a, b) => a.seat - b.seat)
@@ -84,7 +86,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
             <TakesTag takes={stream.takes} />
             <Tag>Year {year}</Tag>
             <Tag>{counts.seats} seats</Tag>
-            {counts.empty > 0 ? <Tag>{counts.empty} empty</Tag> : <Tag tone="bad">Full</Tag>}
+            {over > 0 ? <Tag tone="bad">Over by {over}</Tag> : counts.empty > 0 ? <Tag>{counts.empty} empty</Tag> : <Tag tone="bad">Full</Tag>}
           </span>
         }
       />

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { Card, EmptyState, Table, Tag } from "@/components/kit"
+import { Card, EmptyState, Table, TableFigure, Tag } from "@/components/kit"
 import type { ClassStreamFigures, SeatFiguresByClass, StreamSeatFigures } from "@/lib/services/dashboard"
 import type { Result } from "@/lib/services/result"
 import { cn } from "@/lib/utils"
@@ -45,7 +45,7 @@ export function SeatsByClassPanel({
         <>
           <StreamSeatsTable classes={seats.data.classes} />
           <p className="rp-cap">
-            A seat is filled by a current student, or by an applicant with a Seat priority.
+            A seat is filled by a current student, or by an applicant with a Seat priority. Over counts the children over a stream’s seats.
           </p>
           {canOpenSeats && (
             <Link href={`/staff/seats?year=${year}`} className="rp-link">
@@ -86,6 +86,15 @@ function figure(row: StreamRow, pick: (s: StreamSeatFigures) => number, holders?
   const { entry } = row
   if (entry.streams.length > 0) return <b>{count(sum(entry.streams, pick))}</b>
   return holders ? <b>{count(holders(entry))}</b> : null
+}
+
+/** A stream's figure, or its class's total, in red when `when` holds; "–" for none with `dash`. */
+function Flagged({ row, pick, when, dash = false }: { row: StreamRow; pick: (s: StreamSeatFigures) => number; when: (n: number) => boolean; dash?: boolean }) {
+  if (row.kind === "class") return null
+  const n = row.kind === "stream" ? pick(row.stream) : sum(row.entry.streams, pick)
+  const shown = dash && n === 0 ? "–" : count(n)
+  const figure = when(n) ? <TableFigure tone="bad">{shown}</TableFigure> : shown
+  return row.kind === "total" ? <b>{figure}</b> : figure
 }
 
 function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
@@ -135,8 +144,14 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
                 <span className="sr-only">Seats not set</span>
               </>
             ) : (
-              figure(row, (s) => s.free)
+              <Flagged row={row} pick={(s) => s.free} when={(n) => n === 0} />
             ),
+        },
+        // Children over the seats (#590, "Class Over Places" v3): red when any, "–" when none.
+        {
+          header: "Over",
+          align: "end",
+          cell: (row) => (row.kind === "class" || (row.kind === "total" && row.entry.streams.length === 0) ? null : <Flagged row={row} pick={(s) => s.over} when={(n) => n > 0} dash />),
         },
       ]}
     />

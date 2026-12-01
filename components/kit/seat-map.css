@@ -65,6 +65,9 @@ button.kit-seat:is([data-on], [data-popup-open]), button.kit-seat:focus-visible 
 .kit-room-desks { display: flex; flex-direction: column; align-items: center; gap: var(--kit-room-rowgap); }
 .kit-room-row { display: flex; gap: var(--kit-room-aisle); }
 .kit-room-group { display: flex; gap: var(--kit-room-inner); }
+/* Children over the seats (#590): an extra row at the back under a red caption, aligned with the room's columns. */
+.kit-room-over { align-self: flex-start; margin: 6px 0 calc(-1 * var(--kit-room-rowgap) + 4px); font: 600 12.5px var(--font-sans), "Geist", system-ui, sans-serif; color: var(--gf-red); }
+@container kit-room (max-width: 520px) { .kit-room-over { font-size: 11px; } }
 /* On a phone: thinner walls, narrow walkways, the desks as wide as they can be. */
 @container kit-room (max-width: 620px) {
   .kit-room-walls {
@@ -146,5 +149,81 @@ button.kit-seat:is([data-on], [data-popup-open]), button.kit-seat:focus-visible 
   button.kit-seat > .kit-seat-svg, .kit-streams-row { transition: none; }
   button.kit-seat:hover > .kit-seat-svg, button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: none; }
 }
-html.rm button.kit-seat > .kit-seat-svg, html.rm .kit-streams-row { transition: none; }
+html.rm button.kit-seat > .kit-seat-svg, html.rm .kit-streams-row, html.rm .kit-srow, html.rm .kit-caps-stack, html.rm .kit-cap-go { transition: none; }
 html.rm button.kit-seat:hover > .kit-seat-svg, html.rm button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: none; }
+
+/* ---------- Stream rows (#449, prototype v42; full and over from "Class Over Places" v3) ---------- */
+.kit-srows { margin: 10px 0 0; padding: 0; list-style: none; }
+.kit-srow {
+  position: relative; display: grid; grid-template-columns: 26px minmax(0, 1.4fr) minmax(60px, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: 10px 2px; border-top: 0.75px solid var(--gf-mist); border-radius: 14px; transition: background var(--gf-t-med) var(--gf-ease-out);
+}
+.kit-srow:first-child { border-top: 0; }
+.kit-srow:hover { background: var(--gf-chrome); --kit-quiet: var(--gf-quiet-on-tint); }
+/* Full or over its seats: the row turns Red Tint, its bad tag white with a red line. */
+.kit-srow[data-state] { background: var(--gf-red-tint); border-top-color: transparent; --kit-quiet: var(--gf-quiet-on-tint); }
+.kit-srow[data-state] + .kit-srow { border-top-color: transparent; }
+.kit-srow[data-state] .kit-chip[data-tone="bad"] { background: var(--gf-paper); box-shadow: inset 0 0 0 var(--gf-stroke) rgb(200 30 30 / 0.38); }
+.kit-srow-pos { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--gf-whisper); color: var(--gf-indigo); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kit-srow-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.kit-srow-link { font-weight: 600; font-size: 14.5px; color: var(--gf-ink); text-decoration: none; text-underline-offset: 3px; outline: none; overflow-wrap: anywhere; }
+.kit-srow-link::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.kit-srow-link:focus-visible::after { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+.kit-srow:hover .kit-srow-link { color: var(--gf-indigo); text-decoration: underline; }
+.kit-srow-cap { flex-basis: 100%; font-size: 12px; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-srow-count { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; font-weight: 600; color: var(--gf-ink-soft); white-space: nowrap; }
+.kit-srow-count > .kit-chip { height: 22px; }
+.kit-srow-count > small { font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12px; }
+.kit-srow-act { position: relative; z-index: 1; display: flex; }
+@media (max-width: 560px) {
+  .kit-srow { grid-template-columns: 26px minmax(0, 1fr) auto auto; }
+  .kit-srow > .kit-srow-meter { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .kit-srow { transition: none; } }
+
+/* The stream meter: indigo within the seats, red once full; over them, red to the end with a white mark where the seats end. */
+.kit-meter { position: relative; display: block; height: 8px; border-radius: 999px; background: var(--gf-mist); overflow: hidden; }
+.kit-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--gf-indigo); }
+.kit-meter:is([data-full], [data-over]) > i { background: var(--gf-red); }
+.kit-meter-mark { position: absolute; top: -1px; bottom: -1px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--gf-paper); }
+
+/* ---------- Seats capsules (#405, #581; the over shade from "Class Over Places" v3) ---------- */
+.kit-caps-wrap { flex: 1 0 auto; display: flex; flex-direction: column; container: kit-caps / inline-size; }
+.kit-caps { flex: 1 0 auto; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; height: 230px; padding-top: 6px; }
+.kit-caps[data-go] { height: 272px; }
+.kit-cap { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.kit-cap em { display: flex; flex-direction: column; align-items: center; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.25; color: var(--gf-ink); white-space: nowrap; }
+.kit-cap em[data-full], .kit-cap em b { color: var(--gf-red); font-weight: 700; }
+/* The capsule's own round ends clip the stack's foot, and its top once the class is full. */
+.kit-caps-track { position: relative; flex: 1; width: min(34px, 100%); border-radius: 999px; background: var(--gf-whisper); overflow: hidden; outline-offset: 3px; }
+.kit-caps-track[data-over] { background: var(--gf-red-tint); }
+.kit-caps-stack { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; gap: 2px; transition: opacity var(--gf-t-fast); }
+.kit-caps-stack i { display: block; flex-basis: 0; min-height: 0; }
+.kit-caps-stack i[data-k="over"] { min-height: 6px; }
+.kit-caps-track[data-on] .kit-caps-stack, .kit-cap-go[data-on] .kit-caps-stack { opacity: 0.8; }
+:is(.kit-caps-stack, .kit-caps-key) i[data-k="paid"] { background: var(--gf-indigo); }
+:is(.kit-caps-stack, .kit-caps-key) i[data-k="partial"] { background: var(--gf-chart-3); }
+/* Current students who have not paid (#581): the palest step. */
+:is(.kit-caps-stack, .kit-caps-key) i[data-k="current"] { background: var(--gf-chart-4); }
+/* Children over the seats (#590): Red, on top. */
+:is(.kit-caps-stack, .kit-caps-key) i[data-k="over"] { background: var(--gf-red); }
+.kit-caps-key i[data-k="free"] { background: var(--gf-whisper); box-shadow: inset 0 0 0 1px var(--gf-mist); }
+.kit-caps-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--gf-ink-soft); }
+.kit-caps-key li { display: flex; align-items: center; gap: 6px; }
+.kit-caps-key i { width: 10px; height: 10px; border-radius: 3px; }
+/* Each class opens its class page (#581): the whole capsule is the link, its name under it. */
+.kit-cap-go { padding: 6px 2px 8px; border-radius: 14px; color: inherit; text-decoration: none; transition: background var(--gf-t-med) var(--gf-ease-out); }
+.kit-cap-go:hover { background: var(--gf-chrome); }
+.kit-cap-name { flex: none; font-size: 11.5px; line-height: 1.25; color: var(--gf-ink-soft); text-align: center; overflow-wrap: normal; }
+.kit-cap-go:hover .kit-cap-name { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 3px; }
+:is(.kit-caps-track, .kit-cap-go):focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 3px; }
+/* A narrow space (phones): the words over the capsules and the names under them stand up. */
+@container kit-caps (max-width: 480px) {
+  .kit-caps { gap: 4px; }
+  .kit-caps[data-go] { height: 334px; }
+  /* A fixed height keeps every capsule's top level, the words sitting on it: room for "7 empty 3 over". */
+  .kit-cap em { flex: none; height: 68px; flex-direction: row; justify-content: flex-end; gap: 4px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; font-size: 10px; line-height: 1; }
+  .kit-cap-go { padding: 4px 0 6px; }
+  .kit-cap-name { height: 56px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; font-size: 10px; line-height: 1; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .kit-caps-stack, .kit-cap-go { transition: none; } }

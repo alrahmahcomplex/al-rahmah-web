@@ -20,7 +20,7 @@ describe("the Seats capsules", () => {
     render(<ChartCard tabs={[tab]} years={[2027]} year={2027} current={2027} empty={false} />)
     const std1 = screen.getByRole("link", { name: /^35 of 40, STD 1/ })
     expect(std1).toHaveAccessibleName("35 of 40, STD 1 · 6 paid in full, 4 partial payment, 25 current students, 5 empty")
-    const parts = [...std1.querySelectorAll(".hm-ch-stack > i")].map((part) => [part.getAttribute("data-k"), (part as HTMLElement).style.flexGrow])
+    const parts = [...std1.querySelectorAll(".kit-caps-stack > i")].map((part) => [part.getAttribute("data-k"), (part as HTMLElement).style.flexGrow])
     expect(parts).toEqual([
       ["paid", "6"],
       ["partial", "4"],
@@ -36,7 +36,24 @@ describe("the Seats capsules", () => {
       "Paid in full",
       "Partial payment",
       "Current students",
+      "Over the seats",
       "Empty",
     ])
+  })
+})
+
+describe("the Seats capsules, children over the seats (#590)", () => {
+  it("names the children over, after any empty seats, and shades them on top", () => {
+    const over = seatsTabOf([
+      { className: "FORM 2", seats: 80, paid: 20, partial: 60, occupied: 0, over: 5, free: 5, full: false, href: "/staff/seats/2027/form-2" },
+      { className: "FORM 3", seats: 40, paid: 10, partial: 33, occupied: 0, over: 3, free: 0, full: true, href: "/staff/seats/2027/form-3" },
+    ])!
+    render(<ChartCard tabs={[over]} years={[2027]} year={2027} current={2027} empty={false} />)
+    expect(screen.getByRole("link", { name: /^80 of 80, FORM 2/ })).toHaveAccessibleName(/, 5 empty, 5 over$/)
+    const form3 = screen.getByRole("link", { name: /^43 of 40, FORM 3/ })
+    expect(form3).toHaveAccessibleName(/, 3 over$/)
+    expect(form3).toHaveTextContent("3 over")
+    expect(form3).not.toHaveTextContent("Full")
+    expect(form3.querySelector('[data-k="over"]')).toHaveStyle({ flexGrow: "3" })
   })
 })

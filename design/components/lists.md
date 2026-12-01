@@ -1,6 +1,7 @@
 ### Lists
 - **List row:** 12px gap, 11px vertical padding, a 1px Lavender Mist line between rows (none above the first). An optional 36px Lavender Whisper disc with an 18px icon. The title in Row title style over a Caption. At the end: a chip, a small button or a 16px indigo chevron. A row that opens something is a link or button with Lavender Chrome on hover.
 - **Table:** 14px Geist. Headings: 12px 600 Slate Quiet, padded 6px × 12px × 10px. Cells: padded 12px, with a 1px Lavender Mist top line. A row that opens a sheet is focusable, opens with Enter, and gets Lavender Chrome on hover. Money is right-aligned and never wraps. A total row is bold over a thin Indigo Line. Wide tables scroll sideways inside their card. A table with fixed widths pads its cells 14px each side; with eight columns or more, 10px (`compact`), so it fits a 1360px screen with the sidebar open.
+- **Table figure:** a figure that needs attention in a table cell, such as no empty seat or children over the seats, is Red and bold. A cell with none shows "–".
 - **Key-value list:** a grid of `minmax(110px, 0.8fr) minmax(0, 1.4fr)`, 8px × 14px gaps, 14px. The key in Slate Quiet, the value 600. A reason line under a value is 12.5px Slate Quiet.
 - **Section:** inside a card or sheet. 14px padding, a 1px Lavender Mist line between sections, a Section title on top.
 - **Filter pills:** 36px outlined pills with a 13px indigo label, in a row above a list, `aria-pressed`. Pressed: indigo with white Exo 700 italic.

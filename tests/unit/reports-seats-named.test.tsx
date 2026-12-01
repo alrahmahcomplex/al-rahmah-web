@@ -36,11 +36,40 @@ const cells = (name: string) =>
 describe("SeatsByClassPanel", () => {
   it("shows a row per stream, the class total with who waits, and a class with no streams as its total", () => {
     render(<SeatsByClassPanel seats={{ ok: true, data: named([DAYCARE, FORM1]) }} canOpenSeats={false} />)
-    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Stream", "Takes", "Seats", "Full", "First instalment", "Deposit", "Current students", "Empty"])
-    expect(cells("FORM 1 A")).toEqual(["FORM 1 A", "Girls", "20", "3", "5", "4", "6", "2"])
-    expect(cells("FORM 1 B")).toEqual(["FORM 1 B", "Boys", "20", "6", "10", "4", "0", "0"])
-    expect(cells("FORM 1 total")).toEqual(["FORM 1 total", "1 waiting", "40", "9", "15", "8", "6", "2"])
-    expect(cells("DAY CARE total")).toEqual(["DAY CARE total", "", "Seats not set", "1", "0", "2", "3", "–Seats not set"])
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Stream", "Takes", "Seats", "Full", "First instalment", "Deposit", "Current students", "Empty", "Over"])
+    expect(cells("FORM 1 A")).toEqual(["FORM 1 A", "Girls", "20", "3", "5", "4", "6", "2", "–"])
+    expect(cells("FORM 1 B")).toEqual(["FORM 1 B", "Boys", "20", "6", "10", "4", "0", "0", "–"])
+    expect(cells("FORM 1 total")).toEqual(["FORM 1 total", "1 waiting", "40", "9", "15", "8", "6", "2", "–"])
+    expect(cells("DAY CARE total")).toEqual(["DAY CARE total", "", "Seats not set", "1", "0", "2", "3", "–Seats not set", ""])
     expect(screen.queryByRole("row", { name: /^DAY CARE$/ })).not.toBeInTheDocument()
+  })
+})
+
+// Children over the seats (#590, "Class Over Places" v3): an Over column, red when any;
+// an Empty of 0 is red too.
+describe("SeatsByClassPanel, children over the seats", () => {
+  const FORM2: ClassStreamFigures = {
+    className: "FORM 2",
+    streams: [
+      { id: "c", label: "A", takes: "Boys", seats: 40, full: 10, firstInstalment: 20, deposit: 15, occupied: 0, free: 0, over: 5 },
+      { id: "d", label: "B", takes: "Girls", seats: 40, full: 10, firstInstalment: 20, deposit: 5, occupied: 0, free: 5, over: 0 },
+    ],
+    full: 20,
+    firstInstalment: 40,
+    deposit: 20,
+    occupied: 0,
+    over: 5,
+    waiting: 0,
+  }
+  const flagged = (name: string) =>
+    within(screen.getByRole("row", { name: new RegExp(`^${name}`) }))
+      .getAllByRole("cell")
+      .map((cell) => (cell.querySelector('[data-tone="bad"]') ? `red ${cell.textContent}` : cell.textContent))
+
+  it("counts the children over each stream's seats and in the class total, in red", () => {
+    render(<SeatsByClassPanel seats={{ ok: true, data: named([FORM2]) }} canOpenSeats={false} />)
+    expect(flagged("FORM 2 A")).toEqual(["FORM 2 A", "Boys", "40", "10", "20", "15", "0", "red 0", "red 5"])
+    expect(flagged("FORM 2 B")).toEqual(["FORM 2 B", "Girls", "40", "10", "20", "5", "0", "5", "–"])
+    expect(flagged("FORM 2 total")).toEqual(["FORM 2 total", "", "80", "20", "40", "20", "0", "5", "red 5"])
   })
 })

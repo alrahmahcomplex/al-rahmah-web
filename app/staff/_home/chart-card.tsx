@@ -1,10 +1,9 @@
 "use client"
 
-import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type MouseEvent } from "react"
 
-import { Card, Select, TabSwitch } from "@/components/kit"
+import { Card, SeatCapsuleKey, SeatCapsules, Select, TabSwitch } from "@/components/kit"
 
 import { monthLine, niceScale, RING, ringSlices, slicePath, type ChartPoint, type ChartTab, type ClassesTab, type MonthsTab, type SeatsTab, type SourcesTab, type StatusTab } from "./charts"
 import "./chart.css"
@@ -95,27 +94,19 @@ function YearPick({ years, year, current }: { years: number[]; year: number; cur
   )
 }
 
-/** What the Seats capsules' shades mean. */
+/** What the Seats capsules' shades mean; Over the seats since #590. */
 function SeatKey() {
   return (
-    <ul className="hm-ch-key" aria-label="Seats key">
-      <li>
-        <i data-k="paid" aria-hidden="true" />
-        Paid in full
-      </li>
-      <li>
-        <i data-k="partial" aria-hidden="true" />
-        Partial payment
-      </li>
-      <li>
-        <i data-k="current" aria-hidden="true" />
-        Current students
-      </li>
-      <li>
-        <i data-k="free" aria-hidden="true" />
-        Empty
-      </li>
-    </ul>
+    <SeatCapsuleKey
+      label="Seats key"
+      items={[
+        { kind: "paid", name: "Paid in full" },
+        { kind: "partial", name: "Partial payment" },
+        { kind: "current", name: "Current students" },
+        { kind: "over", name: "Over the seats" },
+        { kind: "free", name: "Empty" },
+      ]}
+    />
   )
 }
 
@@ -126,7 +117,7 @@ function ChartPanel({ tab }: { tab: ChartTab }) {
       {tab.kind === "classes" && <ClassColumns tab={tab} mark={mark} />}
       {tab.kind === "months" && <MonthsLine tab={tab} mark={mark} />}
       {tab.kind === "status" && <StatusBars tab={tab} />}
-      {tab.kind === "seats" && <SeatCapsules tab={tab} mark={mark} />}
+      {tab.kind === "seats" && <SeatCapsulesPanel tab={tab} mark={mark} />}
       {tab.kind === "sources" && <SourceRing tab={tab} mark={mark} />}
       {shown && (
         <span ref={tipRef} className="hm-ch-tip" aria-hidden="true" style={{ left: shown.x, top: shown.y }} onMouseEnter={keep} onMouseLeave={hide}>
@@ -323,63 +314,32 @@ function StatusBars({ tab }: { tab: StatusTab }) {
 }
 
 /**
- * Seats: each capsule is the whole class; the seats filled stack up from its
- * foot, paid in full first, then partial payment, then current students who
- * have not paid (#581), flat on top; "N empty" or a red "Full" over it.
+ * Seats: the kit's Seats capsules, one per class; "N empty", a red "Full" or
+ * a red "N over" over each (#590). Each opens its class page once the year
+ * is known.
  */
-function SeatCapsules({ tab, mark }: { tab: SeatsTab; mark: Mark }) {
-  // Each class opens its class page (#581) once the year is known: the whole
-  // capsule is the link, with the class's name under it.
+function SeatCapsulesPanel({ tab, mark }: { tab: SeatsTab; mark: Mark }) {
   const opens = tab.points.every((point) => point.href)
   return (
-    <>
-      <div className="hm-ch-caps" data-go={opens ? "" : undefined} style={{ "--n": tab.points.length } as CSSProperties}>
-        {tab.points.map((point) => {
-          const room = Math.max(point.seats, point.value)
-          const held = room === 0 ? 0 : (point.value / room) * 100
-          const words = point.full ? "Full" : `${point.free} empty`
-          const stack =
-            point.value > 0 ? (
-              <span className="hm-ch-stack" style={{ height: `${Math.max(6, held)}%` }}>
-                {point.paid > 0 && <i data-k="paid" style={{ flexGrow: point.paid }} />}
-                {point.partial > 0 && <i data-k="partial" style={{ flexGrow: point.partial }} />}
-                {point.occupied > 0 && <i data-k="current" style={{ flexGrow: point.occupied }} />}
-              </span>
-            ) : null
-          const em = (
-            <em className="kit-num" data-full={point.full ? "" : undefined}>
-              {words}
-            </em>
-          )
-          if (opens && point.href) {
-            return (
-              <Link
-                key={point.label}
-                href={point.href}
-                className="hm-ch-cap hm-ch-go"
-                aria-label={`${spoken(point.tip)}, ${words}`}
-                {...mark(point.label, point.tip)}
-              >
-                {em}
-                <span className="hm-ch-track" data-anchor="">
-                  {stack}
-                </span>
-                <small className="hm-ch-cap-name">{point.short}</small>
-              </Link>
-            )
-          }
-          return (
-            <div key={point.label} className="hm-ch-cap">
-              {em}
-              <span role="img" aria-label={spoken(point.tip)} className="hm-ch-track" {...mark(point.label, point.tip)}>
-                {stack}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      {!opens && <Axis points={tab.points} gap={10} />}
-    </>
+    <SeatCapsules
+      capsules={tab.points.map((point) => {
+        const words = point.over > 0 ? `${point.free > 0 ? `${point.free} empty, ` : ""}${point.over} over` : point.full ? "Full" : `${point.free} empty`
+        return {
+          key: point.label,
+          name: point.short,
+          seats: point.seats,
+          paid: point.paid,
+          partial: point.partial,
+          current: point.occupied,
+          over: point.over,
+          empty: point.full ? null : point.free,
+          href: point.href,
+          label: opens ? `${spoken(point.tip)}, ${words}` : spoken(point.tip),
+          attrs: mark(point.label, point.tip),
+        }
+      })}
+      after={<Axis points={tab.points} gap={10} />}
+    />
   )
 }
 

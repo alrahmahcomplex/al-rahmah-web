@@ -234,3 +234,16 @@ export function Table<Row>({
     </div>
   )
 }
+
+/**
+ * A figure in a table cell that needs attention, such as no empty seat or
+ * children over the seats on Reports (#590, prototype "Class Over Places"
+ * v3): Red and bold. Without a tone it is a plain figure.
+ */
+export function TableFigure({ tone, children }: { tone?: "bad"; children: ReactNode }) {
+  return (
+    <span className="kit-fig" data-tone={tone}>
+      {children}
+    </span>
+  )
+}

@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useState } from "react"
 
 import { Button, ClassroomMap, PageActions, Popover, PopoverClose, Seat, Tag, TextLink, type SeatCounts, type SeatInfo, type TagTone } from "@/components/kit"
-import { deskLabel } from "@/lib/seat-map"
+import { countSeats, deskLabel } from "@/lib/seat-map"
 
 import { CallSheet, callToday, useCallRequest, type CallTarget } from "../../../../follow-ups/record-call"
 
@@ -124,6 +124,8 @@ export function StreamSeatsView({
   mayCall?: boolean
 }) {
   const [sharing, setSharing] = useState(false)
+  // The parents' picture and message: the stream's seats only, never the children over them (#590).
+  const inRoom = desks.slice(0, counts.seats)
   // Record the call, opened from an orange seat's popover; a fresh form each time.
   const [calling, setCalling] = useState<{ target: CallTarget; opening: number } | null>(null)
   const [callOpen, setCallOpen] = useState(false)
@@ -142,7 +144,13 @@ export function StreamSeatsView({
           Share {short} through WhatsApp
         </Button>
       </PageActions>
-      <ClassroomMap seats={desks.length} front="Front of the class" seat={(i) => <DeskPopover desk={desks[i]} detail={details[i]} year={year} mayManage={mayManage} onCall={onCall} />} />
+      <ClassroomMap
+        seats={counts.seats}
+        over={desks.length - counts.seats}
+        overLabel="Over the seats"
+        front="Front of the class"
+        seat={(i) => <DeskPopover desk={desks[i]} detail={details[i]} year={year} mayManage={mayManage} onCall={onCall} />}
+      />
       {calling && (
         <CallSheet
           key={calling.opening}
@@ -154,7 +162,7 @@ export function StreamSeatsView({
           today={callToday(day)}
         />
       )}
-      <ShareClassSheet open={sharing} onOpenChange={setSharing} year={year} title={title} short={short} desks={desks} counts={counts} day={day} />
+      <ShareClassSheet open={sharing} onOpenChange={setSharing} year={year} title={title} short={short} desks={inRoom} counts={countSeats(inRoom)} day={day} />
     </>
   )
 }

@@ -13,7 +13,7 @@ import type { ClassStreams, Stream, StreamRequest, StreamTakes, YearStreams } fr
 let ids = 0
 const stream = (label: string, takes: StreamTakes, seats: number, placed: number): Stream => {
   ids += 1
-  return { id: `s${ids}`, label, takes, seats, position: ids, placed, boys: 0, girls: 0, broughtUpFrom: null }
+  return { id: `s${ids}`, label, takes, seats, position: ids, placed, boys: 0, girls: 0, over: 0, broughtUpFrom: null }
 }
 const cls = (className: ClassStreams["className"], streams: Stream[], free: Partial<ClassStreams> = {}): ClassStreams => ({
   className,
@@ -34,7 +34,7 @@ const KG2 = cls("KG 2", [stream("A", "Mixed", 25, 10)])
 // The same year as Reports counts it: each stream's placed children by Seat priority.
 const figure = (seats: number, full: number, firstInstalment: number, deposit: number, occupied = 0): StreamSeatFigures => {
   ids += 1
-  return { id: `f${ids}`, label: "A", takes: "Mixed", seats, full, firstInstalment, deposit, occupied, free: Math.max(0, seats - full - firstInstalment - deposit - occupied) }
+  return { id: `f${ids}`, label: "A", takes: "Mixed", seats, full, firstInstalment, deposit, occupied, free: Math.max(0, seats - full - firstInstalment - deposit - occupied), over: 0 }
 }
 const figures = (className: ClassStreamFigures["className"], streams: StreamSeatFigures[]): ClassStreamFigures => ({
   className,
@@ -43,6 +43,7 @@ const figures = (className: ClassStreamFigures["className"], streams: StreamSeat
   firstInstalment: 0,
   deposit: 0,
   occupied: 0,
+  over: 0,
   waiting: 0,
 })
 
@@ -112,7 +113,7 @@ describe("the Class is full rows", () => {
   })
 
   it("names no stream for the others when the children already waiting take its last seats", () => {
-    const girl = { leadId: "g", admissionNumber: "ADMSN-1", studentName: "Girl", gender: "Girl" as const, priority: "Deposit" as const, reachedOn: "2027-01-10", rank: 1, currentStudent: false, oldLabel: null }
+    const girl = { leadId: "g", admissionNumber: "ADMSN-1", studentName: "Girl", gender: "Girl" as const, priority: "Deposit" as const, reachedOn: "2027-01-10", rank: 1, currentStudent: false, oldLabel: null, lost: false }
     // FORM 1 A (Girls) shows one seat, but a girl waits for it (her row was busy).
     const busy = cls("FORM 1", [stream("A", "Girls", 20, 19), stream("B", "Boys", 20, 20)], { freeForBoy: false, freeForGirl: false, waiting: [girl] })
     expect(namedFullClasses(year([busy])).find((row) => row.need === "Boys")).toEqual({ className: "FORM 1", need: "Boys", elsewhere: null })

@@ -1,6 +1,7 @@
 import type { TagTone } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
-import type { LostSeatRow, OrangeSeatRow, SeatCallKind, SeatCallOutcome } from "@/lib/services/seat-calls"
+import type { LostSeatRow, OrangeOutcome, OrangeSeatRow, SeatCall, SeatCallKind, SeatCallOutcome } from "@/lib/services/seat-calls"
+import type { StreamSeat } from "@/lib/services/stream-seats"
 import { streamName } from "@/lib/services/streams"
 
 import { tzs } from "../agents/discount-outcome"
@@ -29,13 +30,32 @@ export const LOST_CAPTION = "Their seat went to another family. Call the parent.
 
 type Chip = { text: string; tone: TagTone }
 
+type OrangeCall = Pick<SeatCall<OrangeOutcome>, "outcome" | "promisedOn">
+
 /** The latest call on an orange seat. */
-export function orangeChip(row: Pick<OrangeSeatRow, "state" | "call">): Chip {
+export function orangeChip(row: { state: OrangeSeatRow["state"]; call: OrangeCall | null }): Chip {
   if (row.state === "not_called" || !row.call) return { text: "Not called", tone: "line" }
   if (row.state === "promised" && row.call.promisedOn) return { text: `Pays by ${dayMonth(row.call.promisedOn)}`, tone: "ok" }
   if (row.call.outcome === "pays_by_date" && row.call.promisedOn)
     return { text: `Missed ${dayMonth(row.call.promisedOn)} · seat can go`, tone: "wait" }
   return { text: "No date · seat can go", tone: "wait" }
+}
+
+/**
+ * An orange seat on a stream's seat map, as orangeChip reads it, from the
+ * seat's call state (stream_seats). Only a seat on Follow-ups' Orange seats,
+ * or one with a call recorded, so a promise stays in sight (lead,
+ * 2026-12-01); null for any other seat, and while the first instalment's due
+ * date protects it.
+ */
+export function streamSeatCall(
+  seat: Pick<StreamSeat, "kind" | "callState" | "promisedOn" | "onFollowUps">,
+): { state: OrangeSeatRow["state"]; call: OrangeCall | null } | null {
+  if (seat.kind !== "occupied" || seat.callState === null || seat.callState === "protected") return null
+  if (seat.callState === "not_called") return seat.onFollowUps ? { state: "not_called", call: null } : null
+  if (seat.callState === "promised") return { state: "promised", call: { outcome: "pays_by_date", promisedOn: seat.promisedOn } }
+  // can_go: a date that has passed, or no date at all.
+  return { state: "can_go", call: seat.promisedOn ? { outcome: "pays_by_date", promisedOn: seat.promisedOn } : { outcome: "no_date", promisedOn: null } }
 }
 
 /** The latest call on a lost seat. */

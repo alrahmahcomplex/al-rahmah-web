@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { describe, expect, test, vi } from "vitest"
 
-import { changeStream, deleteStream, openStream, streamName } from "@/lib/services/streams"
+import { getStreamSeats } from "@/lib/services/stream-seats"
+import { changeStream, deleteStream, getYearStreams, openStream, streamName } from "@/lib/services/streams"
 
 // The streams service (#449; who a stream takes, 2026-11-26): a refusal below
 // the children placed carries the database's count, which may be higher than
@@ -87,5 +88,91 @@ describe("an optional label and deleting a stream (owner 2026-11-26)", () => {
     expect(rpc).toHaveBeenCalledWith("delete_stream", { stream_id: "s1" })
     const gone = client({ error: { message: "not_found", code: "P0001" } })
     expect(await deleteStream(gone.supabase, "s1")).toEqual({ ok: false, error: "not_found" })
+  })
+})
+
+describe("who sits over the seats, and who lost one (#590, C1d)", () => {
+  test("a year's streams carry the children over each stream's seats, and mark a waiting child who lost a seat", async () => {
+    const stream = { id: "s1", label: "A", takes: "Mixed", seats: 2, position: 1, placed: 3, over: 1, boys: 1, girls: 2, brought_up_from: null }
+    const waiting = (lost: boolean) => ({
+      lead_id: lost ? "l1" : "l2",
+      admission_number: "ADMSN-00001",
+      student_name: null,
+      gender: "Girl",
+      priority: "Deposit",
+      reached_on: "2027-01-10",
+      rank: lost ? 1 : 2,
+      current_student: false,
+      old_label: null,
+      lost,
+    })
+    const { supabase } = client({
+      data: {
+        enrollment_year: 2027,
+        classes: [
+          { class_name: "STD 1", streams: [stream], free_for_boy: false, free_for_girl: false, free_for_any: false, waiting: [waiting(true), waiting(false)] },
+        ],
+        requests: [],
+      },
+    })
+    const read = await getYearStreams(supabase, 2027)
+    if (!read.ok) throw new Error(read.error)
+    const [entry] = read.data.classes
+    expect(entry.streams.map((s) => [s.placed, s.over])).toEqual([[3, 1]])
+    expect(entry.waiting.map((w) => [w.leadId, w.lost])).toEqual([
+      ["l1", true],
+      ["l2", false],
+    ])
+  })
+
+  test("a stream's seats say who sits over the seats, and an orange seat's call; an unknown call reads as none", async () => {
+    const row = (seat: number, extra: Record<string, unknown>) => ({
+      seat,
+      lead_id: `l${seat}`,
+      admission_number: `ADMSN-0000${seat}`,
+      student_name: null,
+      kind: "occupied",
+      locked: false,
+      current_student: true,
+      booked_on: null,
+      paid: "0",
+      school_fee: 2_000_000,
+      over: false,
+      call_state: null,
+      promised_on: null,
+      ...extra,
+    })
+    const { supabase } = client({
+      data: [
+        row(1, { call_state: "promised", promised_on: "2027-01-20", parent_name: "MAMA TEST", parent_phone: "+255712000111", on_follow_ups: true }),
+        row(2, { call_state: "can_go" }),
+        row(3, { call_state: "something_new" }),
+        row(4, { kind: "booked", current_student: false, over: true }),
+      ],
+    })
+    const read = await getStreamSeats(supabase, "s1")
+    if (!read.ok) throw new Error(read.error)
+    expect(read.data.map((s) => [s.seat, s.over, s.callState, s.promisedOn])).toEqual([
+      [1, false, "promised", "2027-01-20"],
+      [2, false, "can_go", null],
+      [3, false, null, null],
+      [4, true, null, null],
+    ])
+    expect(read.data.map((s) => s.parent)).toEqual([{ name: "MAMA TEST", phone: "+255712000111" }, null, null, null])
+    expect(read.data.map((s) => s.onFollowUps)).toEqual([true, false, false, false])
+  })
+
+  test("a database without the new columns reads as no seat over, no call and no parent", async () => {
+    const { supabase } = client({
+      data: [
+        {
+          seat: 1, lead_id: "l1", admission_number: "ADMSN-00001", student_name: null, kind: "occupied", locked: false,
+          current_student: true, booked_on: null, paid: "0", school_fee: 2_000_000,
+        },
+      ],
+    })
+    const read = await getStreamSeats(supabase, "s1")
+    if (!read.ok) throw new Error(read.error)
+    expect(read.data.map((s) => [s.over, s.callState, s.promisedOn, s.parent, s.onFollowUps])).toEqual([[false, null, null, null, false]])
   })
 })

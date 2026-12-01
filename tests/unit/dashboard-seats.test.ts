@@ -84,13 +84,27 @@ describe("getSeatsByClass and getSeatFiguresByClass", () => {
       const [entry] = "classes" in result.data ? result.data.classes : (result.data.figures ?? [])
       expect(entry).toEqual({
         className: "STD 1",
-        streams: [{ id: "s1", label: "A", takes: "Mixed", seats: 40, full: 1, firstInstalment: 2, deposit: 3, occupied: 30, free: 4 }],
+        streams: [{ id: "s1", label: "A", takes: "Mixed", seats: 40, full: 1, firstInstalment: 2, deposit: 3, occupied: 30, free: 4, over: 0 }],
         full: 1,
         firstInstalment: 2,
         deposit: 3,
         occupied: 30,
+        over: 0,
         waiting: 0,
       })
+    }
+  })
+
+  test("they carry the children over each stream's seats and the class's (#590)", async () => {
+    const counts = { full: 0, first_instalment: 0, deposit: 3, occupied: 1 }
+    const stream = { id: "s1", label: "A", takes: "Mixed", seats: 2, ...counts, free: 0, over: 2 }
+    for (const read of [getSeatsByClass, getSeatFiguresByClass]) {
+      const { supabase } = client(true, [2027], [{ class_name: "STD 1", streams: [stream], ...counts, over: 2, waiting: 0 }])
+      const result = await read(supabase, 2027)
+      if (!result.ok) throw new Error(result.error)
+      const [entry] = "classes" in result.data ? result.data.classes : (result.data.figures ?? [])
+      expect(entry.streams.map((s) => [s.seats, s.free, s.over])).toEqual([[2, 0, 2]])
+      expect(entry.over).toBe(2)
     }
   })
 })

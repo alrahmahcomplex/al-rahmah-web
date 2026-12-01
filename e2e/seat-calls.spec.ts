@@ -44,6 +44,7 @@ function inDays(days: number) {
   const day = new Date(Date.UTC(y, m - 1, d) + days * DAY)
   return {
     typed: `${String(day.getUTCDate()).padStart(2, "0")}/${String(day.getUTCMonth() + 1).padStart(2, "0")}/${day.getUTCFullYear()}`,
+    iso: day.toISOString().slice(0, 10),
     chip: `${day.getUTCDate()} ${day.toLocaleString("en-GB", { month: "short", timeZone: "UTC" })}`,
   }
 }
@@ -152,6 +153,44 @@ test("the stream page's orange seat says what the parent said and records a new 
 
   await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
   await expect(page.getByRole("dialog", { name: orangeName })).toContainText("No date · seat can go")
+})
+
+test("an orange seat in a class with room stays off the call until a call is recorded (#590, C1d)", async ({ page }) => {
+  const fixture = await streamYear()
+  years.push(fixture)
+  const { year, className } = fixture
+  await open(year, className, "A", "Mixed", 3)
+  const orangeName = `ORANGE ${crypto.randomUUID().slice(0, 6).toUpperCase()} PUPIL`
+  const orange = await asSystem(async (sql) => {
+    const id = await addCurrentStudent(sql, year, className, { name: orangeName })
+    await flushSeats(sql)
+    return id
+  })
+  students.push(orange)
+
+  await signInOnce(page, ADMISSIONS.email, ADMISSIONS.password)
+  await page.goto(`/staff/seats?year=${year}`)
+  await page.getByRole("list", { name: `${className} streams` }).getByRole("link", { name: `${className} A` }).click()
+  await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
+  const popover = page.getByRole("dialog", { name: orangeName })
+  await expect(popover).toContainText("Open the student")
+  await expect(popover).not.toContainText("Not called")
+  await expect(popover.getByRole("button", { name: "Record the call" })).toHaveCount(0)
+
+  // A promise recorded earlier, while the class was full, stays in sight.
+  const promised = inDays(3)
+  await asSystem((sql) =>
+    sql.query(
+      `insert into public.seat_calls (lead_id, enrollment_year, kind, outcome, promised_on, called_by, request_id)
+       values ($1, $2, 'orange', 'pays_by_date', $3, $4, gen_random_uuid())`,
+      [orange, year, promised.iso, ADMISSIONS.id],
+    ),
+  )
+  await page.reload()
+  await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
+  const after = page.getByRole("dialog", { name: orangeName })
+  await expect(after).toContainText(`Pays by ${promised.chip}`)
+  await expect(after.getByRole("button", { name: "Record the call" })).toBeVisible()
 })
 
 test("staff who may view applicants but not record follow-ups see the lists without Record the call", async ({ page }) => {

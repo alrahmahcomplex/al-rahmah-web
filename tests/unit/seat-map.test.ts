@@ -20,6 +20,11 @@ const seat = (n: number, over: Partial<StreamSeat> = {}): StreamSeat => ({
   bookedOn: "2026-11-01",
   paid: 300_000,
   schoolFee: 2_000_000,
+  over: false,
+  callState: null,
+  promisedOn: null,
+  parent: null,
+  onFollowUps: false,
   ...over,
 })
 

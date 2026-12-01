@@ -318,7 +318,7 @@ export function previewTakes(plan: TakesPlan): TakesPreview {
   })
   if (extra?.kind === "open") {
     const last = Math.max(0, ...streams.map((s) => s.position))
-    streams.push({ id: NEW_STREAM, label: extra.label, takes: extra.takes, seats: extra.seats, position: last + 1, placed: 0, boys: 0, girls: 0, broughtUpFrom: null })
+    streams.push({ id: NEW_STREAM, label: extra.label, takes: extra.takes, seats: extra.seats, position: last + 1, placed: 0, boys: 0, girls: 0, over: 0, broughtUpFrom: null })
   }
   const ordered = streams.toSorted((a, b) => a.position - b.position)
   const free = new Map(ordered.map((s) => [s.id, s.seats]))

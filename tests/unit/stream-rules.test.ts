@@ -35,6 +35,7 @@ function stream(label: string, takes: StreamTakes, seats = 10, placed = 0, extra
     placed,
     boys: 0,
     girls: 0,
+    over: 0,
     broughtUpFrom: null,
     ...extra,
   }
@@ -78,6 +79,7 @@ function child(leadId: string, gender: WaitingChild["gender"], rank = 1): Waitin
     rank,
     currentStudent: false,
     oldLabel: null,
+    lost: false,
   }
 }
 

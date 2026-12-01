@@ -6,9 +6,18 @@ import type { Result } from "./result"
 // and how much of the fee is paid, for staff who may view payments. Names
 // come only for staff who may also view leads. This is the one read of a
 // seat's kind; slice B adds current students (kind "occupied") inside the
-// database function, so the screens need no change.
+// database function, so the screens need no change. Who sits over the seats
+// and an orange seat's call come from the same read (#590, C1d).
 
 export type SeatKindHeld = "occupied" | "booked" | "taken"
+
+/**
+ * Where an orange seat (kind "occupied") stands with its calls (#590):
+ * protected until the day after the first instalment's due date; then not
+ * called, promised (a date still to come) or can go (no date, or the date
+ * was missed).
+ */
+export type SeatCallState = "protected" | "not_called" | "promised" | "can_go"
 
 export type StreamSeat = {
   /** The desk, from 1 at the front left, in booking order. */
@@ -24,6 +33,16 @@ export type StreamSeat = {
   bookedOn: string | null
   paid: number
   schoolFee: number | null
+  /** The seat is numbered above the stream's seats: the child sits over the seats (#590). */
+  over: boolean
+  /** An orange seat's call; null for every other seat. */
+  callState: SeatCallState | null
+  /** YYYY-MM-DD: the date the latest call gave. Past for a missed date. */
+  promisedOn: string | null
+  /** An orange seat's parent on file, whom Record the call names; null without leads.view, or with none on file. */
+  parent: { name: string; phone: string } | null
+  /** The orange seat is on Follow-ups' Orange seats: it could go to the next payer. */
+  onFollowUps: boolean
 }
 
 export type StreamSeatsError = "forbidden" | "not_found" | "unavailable"
@@ -39,9 +58,17 @@ type Row = {
   booked_on: string | null
   paid: number | string
   school_fee: number | null
+  // Absent from a database without #590 C1d yet.
+  over?: boolean
+  call_state?: string | null
+  promised_on?: string | null
+  parent_name?: string | null
+  parent_phone?: string | null
+  on_follow_ups?: boolean
 }
 
 const KINDS: ReadonlySet<string> = new Set<SeatKindHeld>(["occupied", "booked", "taken"])
+const CALL_STATES: ReadonlySet<string> = new Set<SeatCallState>(["protected", "not_called", "promised", "can_go"])
 
 export async function getStreamSeats(supabase: SupabaseClient, streamId: string): Promise<Result<StreamSeat[], StreamSeatsError>> {
   const { data, error } = await supabase.rpc("stream_seats", { stream_id: streamId })
@@ -64,6 +91,11 @@ export async function getStreamSeats(supabase: SupabaseClient, streamId: string)
       bookedOn: row.booked_on,
       paid: Number(row.paid),
       schoolFee: row.school_fee,
+      over: row.over ?? false,
+      callState: row.call_state != null && CALL_STATES.has(row.call_state) ? (row.call_state as SeatCallState) : null,
+      promisedOn: row.promised_on ?? null,
+      parent: row.parent_name && row.parent_phone ? { name: row.parent_name, phone: row.parent_phone } : null,
+      onFollowUps: row.on_follow_ups ?? false,
     })),
   }
 }

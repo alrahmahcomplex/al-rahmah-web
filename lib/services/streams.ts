@@ -32,6 +32,9 @@ export type Stream = {
   // database without the count yet.
   boys: number | null
   girls: number | null
+  // The children placed over its seats (#590), 0 when none. Only
+  // year_streams counts them; null from any other read.
+  over: number | null
   broughtUpFrom: string | null
 }
 
@@ -50,6 +53,8 @@ export type WaitingChild = {
   // A current student's stream label in the file: the sync tries a stream
   // with this label first.
   oldLabel: string | null
+  // The child lost a seat to another family and waits for one again (#590).
+  lost: boolean
 }
 
 export type ClassStreams = {
@@ -131,6 +136,7 @@ type StreamRow = {
   placed: number
   boys?: number
   girls?: number
+  over?: number
   brought_up_from: string | null
 }
 
@@ -143,6 +149,7 @@ const toStream = (row: StreamRow): Stream => ({
   placed: Number(row.placed),
   boys: row.boys == null ? null : Number(row.boys),
   girls: row.girls == null ? null : Number(row.girls),
+  over: row.over == null ? null : Number(row.over),
   broughtUpFrom: row.brought_up_from,
 })
 
@@ -165,6 +172,8 @@ type YearStreamsRow = {
       // Absent from a database without #581 yet.
       current_student?: boolean
       old_label?: string | null
+      // Absent from a database without #590 C1d yet.
+      lost?: boolean
     }[]
   }[]
   requests: {
@@ -208,6 +217,7 @@ export async function getYearStreams(supabase: SupabaseClient, year: number): Pr
           rank: Number(child.rank),
           currentStudent: child.current_student ?? false,
           oldLabel: child.old_label ?? null,
+          lost: child.lost ?? false,
         })),
       })),
       requests: row.requests.map((request) => ({

@@ -9,6 +9,7 @@ import {
   orangeCaption,
   orangeChip,
   parentText,
+  streamSeatCall,
   waitingText,
 } from "@/app/staff/follow-ups/seat-call-words"
 import type { LostSeatRow, SeatCall } from "@/lib/services/seat-calls"
@@ -43,6 +44,29 @@ describe("Orange seats", () => {
     expect(orangeChip({ state: "promised", call: call("pays_by_date", "2026-12-15") })).toEqual({ text: "Pays by 15 Dec", tone: "ok" })
     expect(orangeChip({ state: "can_go", call: call("no_date") })).toEqual({ text: "No date · seat can go", tone: "wait" })
     expect(orangeChip({ state: "can_go", call: call("pays_by_date", "2026-12-02") })).toEqual({ text: "Missed 2 Dec · seat can go", tone: "wait" })
+  })
+
+  test("a stream's orange seat gets the same chip from its own call state (#590, C1d); a protected or paid seat gets none", () => {
+    const seat = (
+      kind: "occupied" | "booked",
+      callState: "protected" | "not_called" | "promised" | "can_go" | null,
+      promisedOn: string | null = null,
+      onFollowUps = true,
+    ) => {
+      const call = streamSeatCall({ kind, callState, promisedOn, onFollowUps })
+      return call && orangeChip(call)
+    }
+    expect(seat("occupied", "not_called")).toEqual({ text: "Not called", tone: "line" })
+    expect(seat("occupied", "promised", "2026-12-15")).toEqual({ text: "Pays by 15 Dec", tone: "ok" })
+    expect(seat("occupied", "can_go")).toEqual({ text: "No date · seat can go", tone: "wait" })
+    expect(seat("occupied", "can_go", "2026-12-02")).toEqual({ text: "Missed 2 Dec · seat can go", tone: "wait" })
+    expect(seat("occupied", "protected")).toBeNull()
+    expect(seat("occupied", null)).toBeNull()
+    expect(seat("booked", null)).toBeNull()
+    // Off Orange seats (the class has room for that side): only a recorded call shows.
+    expect(seat("occupied", "not_called", null, false)).toBeNull()
+    expect(seat("occupied", "promised", "2026-12-15", false)).toEqual({ text: "Pays by 15 Dec", tone: "ok" })
+    expect(seat("occupied", "can_go", null, false)).toEqual({ text: "No date · seat can go", tone: "wait" })
   })
 
   test("the caption names the first instalment's due date", () => {

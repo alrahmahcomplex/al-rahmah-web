@@ -45,6 +45,11 @@ export type ReApplicationSummary = {
   reviewedAt: string | null
   // The reviewer's name, looked up now. Null while unreviewed.
   reviewedBy: string | null
+  // How the form found the lead: the parent's phone, or, for a current
+  // student with no parent on file, the full name, class and year (#590).
+  matchedBy: "phone" | "name"
+  // The application Not this child made from this form, once it was used.
+  notThisChild: { leadId: string; admissionNumber: string } | null
 }
 
 // What the family sent. The numbers as the database normalized them, and as
@@ -84,12 +89,27 @@ export type ReApplicationList = {
 
 export type MarkReviewedError = "forbidden" | "not-found" | "no-change" | "unavailable"
 
+export type NotThisChildError =
+  | "forbidden"
+  | "not-found"
+  // The form was matched by the parent's phone, not by name.
+  | "not-matched-by-name"
+  | "already-used"
+  // The student has a parent on file now: the form was taken as theirs.
+  | "has-parent"
+  // Another application already holds this child with the form's phone.
+  | "duplicate"
+  | "unavailable"
+
 type Row = {
   id: string
   lead_id: string
   received_at: string
   differing_fields: ReApplicationField[]
   reviewed_at: string | null
+  matched_by: "phone" | "name"
+  not_this_child_lead_id: string | null
+  new_application: { admission_number: string } | null
   lead: {
     admission_number: string
     student_name: string
@@ -114,8 +134,11 @@ type DetailRow = Row & {
   discount_code: string | null
 }
 
+// Two keys reach leads, so each embed names its own.
 const COLUMNS =
-  "id, lead_id, received_at, differing_fields, reviewed_at, lead:leads!inner(admission_number, student_name, status, closure, referral_code)"
+  "id, lead_id, received_at, differing_fields, reviewed_at, matched_by, not_this_child_lead_id, " +
+  "lead:leads!re_applications_lead_id_fkey!inner(admission_number, student_name, status, closure, referral_code), " +
+  "new_application:leads!re_applications_not_this_child_lead_id_fkey(admission_number)"
 const DETAIL_COLUMNS = `${COLUMNS}, contact_name, relationship, relationship_description, phone, phone_as_sent, whatsapp, whatsapp_as_sent, student_name, class_name, enrollment_year, day_or_boarding, discount_code`
 
 // The reviewers' names, by re-application id.
@@ -146,6 +169,11 @@ function toSummary(row: Row, names: Map<string, string>): ReApplicationSummary {
     differingFields: row.differing_fields,
     reviewedAt: row.reviewed_at,
     reviewedBy: names.get(row.id) ?? null,
+    matchedBy: row.matched_by,
+    notThisChild:
+      row.not_this_child_lead_id && row.new_application
+        ? { leadId: row.not_this_child_lead_id, admissionNumber: row.new_application.admission_number }
+        : null,
   }
 }
 
@@ -280,4 +308,51 @@ export async function markReApplicationReviewed(
     return { ok: false, error: "unavailable" }
   }
   return { ok: true, data: null }
+}
+
+// Not this child (#590): the form was matched to a current student with no
+// parent on file by name, class and year, and staff say it is another child.
+// Makes the application the form would have made had no match happened,
+// marks the re-application reviewed and records the new application on it.
+// Needs leads.edit. Once only, and not once the student has a parent.
+export async function notThisChild(
+  supabase: SupabaseClient,
+  id: string,
+): Promise<Result<{ leadId: string; admissionNumber: string }, NotThisChildError>> {
+  const { data, error } = await supabase.rpc("re_application_not_this_child", { re_application_id: id })
+  if (error) {
+    if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
+    if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }
+    if (error.message === "not_matched_by_name") return { ok: false, error: "not-matched-by-name" }
+    if (error.message === "already_used") return { ok: false, error: "already-used" }
+    if (error.message === "has_parent") return { ok: false, error: "has-parent" }
+    if (error.message === "duplicate") return { ok: false, error: "duplicate" }
+    console.error("Could not make a new application from a re-application", error)
+    return { ok: false, error: "unavailable" }
+  }
+  const made = data as { lead_id: string; admission_number: string }
+  return { ok: true, data: { leadId: made.lead_id, admissionNumber: made.admission_number } }
+}
+
+export type ApplyParentError = "forbidden" | "not-found" | "not-this-child" | "has-parent" | "closed" | "unavailable"
+
+// Apply on a current student with no parent on file (#590): the student gets
+// the parent the form sent, name, phone, WhatsApp and relationship together,
+// read from the re-application. A number a Family on file holds waits for
+// staff to confirm the match, as for Add a parent. Needs leads.edit.
+export async function applyReApplicationParent(
+  supabase: SupabaseClient,
+  id: string,
+): Promise<Result<{ familyMatch: boolean }, ApplyParentError>> {
+  const { data, error } = await supabase.rpc("apply_re_application_parent", { re_application_id: id })
+  if (error) {
+    if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
+    if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }
+    if (error.message === "not_this_child") return { ok: false, error: "not-this-child" }
+    if (error.message === "has_parent") return { ok: false, error: "has-parent" }
+    if (error.message === "lead_closed") return { ok: false, error: "closed" }
+    console.error("Could not give a current student the parent a re-application sent", error)
+    return { ok: false, error: "unavailable" }
+  }
+  return { ok: true, data: { familyMatch: (data as { family_match?: boolean } | null)?.family_match === true } }
 }

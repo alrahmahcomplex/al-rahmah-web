@@ -71,6 +71,14 @@ const CURRENT_STUDENT_IMPORT_SETUP =
   "insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key, import_batch_id) select '1ead0000-0000-4000-8000-000000000582', free.number, 'SAMPLE IMPORTED PUPIL', 'STD 3', 2040, 'Day', 'Interviewed', true, 'STD 2', 'sample imported pupil', '1b000000-0000-4000-8000-000000000581' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; " +
   "select set_config('app.current_student_path', '', true)"
 
+// A form matched by name to that current student (#590), for Apply of the
+// parent and Not this child.
+const NAME_MATCH_SETUP =
+  "insert into public.re_applications (id, lead_id, submission_key, contact_name, relationship, phone_as_sent, phone, student_name, class_name, enrollment_year, day_or_boarding, matched_by, sent_form) " +
+  "values ('2e000000-0000-4000-8000-000000000590', '1ead0000-0000-4000-8000-000000000581', gen_random_uuid(), 'SAMPLE PARENT', 'Mother', '0712000590', public.normalize_phone('0712000590'), 'SAMPLE CURRENT PUPIL', 'STD 3', 2040, 'Day', 'name', " +
+  "jsonb_build_object('contact', jsonb_build_object('full_name', 'SAMPLE PARENT', 'relationship', 'Mother', 'phone', '0712000590'), " +
+  "'student', jsonb_build_object('full_name', 'SAMPLE CURRENT PUPIL', 'class_name', 'STD 3', 'enrollment_year', 2040, 'day_or_boarding', 'Day')))"
+
 const CURRENT_STUDENT_ROW = (extra = "") => `jsonb_build_array(jsonb_build_object(
         'sheet_row', 2, 'class', 'STD 3', 'stream', null, 'first_name', 'Sample', 'middle_name', 'Surface', 'last_name', 'Pupil',
         'gender', 'Boy', 'day_or_boarding', null, 'parent_name', null, 'parent_phone', null${extra}))`
@@ -1282,6 +1290,19 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     roles: ["authenticated"],
     setup: CURRENT_STUDENT_SETUP,
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000581'", full_name: "'SAMPLE PARENT'", phone: "'0712000581'" },
+    agent: { refused: "not_permitted" },
+  },
+  // The re-application of a current student (#590): leads.edit.
+  "public.apply_re_application_parent(re_application_id uuid)": {
+    roles: ["authenticated"],
+    setup: `${CURRENT_STUDENT_SETUP}; ${NAME_MATCH_SETUP}`,
+    args: { re_application_id: "'2e000000-0000-4000-8000-000000000590'" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.re_application_not_this_child(re_application_id uuid)": {
+    roles: ["authenticated"],
+    setup: `${CURRENT_STUDENT_SETUP}; ${NAME_MATCH_SETUP}`,
+    args: { re_application_id: "'2e000000-0000-4000-8000-000000000590'" },
     agent: { refused: "not_permitted" },
   },
   // The import of current students (#581): current_students.manage.

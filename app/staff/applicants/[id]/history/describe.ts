@@ -203,6 +203,13 @@ export const LEAD_HISTORY_HIDDEN: Record<string, ReadonlySet<string>> = {
     "reviewed_by",
     // Kept for staff since #400; shown once #421 decides how.
     "father_full_name",
+    // How the form was matched, the form kept for Not this child, and who
+    // used it and when (#590): the entry says what happened.
+    "matched_by",
+    "sent_form",
+    "not_this_child_at",
+    "not_this_child_by",
+    "not_this_child_lead_id",
   ]),
   // A record's follow-ups show as their own entries; its kind and entry time
   // show in the entry itself.
@@ -445,6 +452,7 @@ function summarize(
   const adjustment = adjustmentSummary(entry)
   if (adjustment) return adjustment
   if (entry.record === "re_applications" && insert) return "recorded a re-application"
+  if (entry.record === "re_applications" && changed.get("not_this_child_at")?.to) return "chose Not this child on the re-application"
   if (entry.record === "re_applications" && changed.get("reviewed_at")?.to) return "marked the re-application reviewed"
   if (entry.record === "follow_up_records") {
     if (!insert) return entry.action

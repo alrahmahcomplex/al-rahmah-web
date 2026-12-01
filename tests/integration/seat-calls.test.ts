@@ -223,6 +223,12 @@ describe("a stream holds at most 50", () => {
          set stream_id = $2, waiting_since = null, waiting_xid = null, waiting_year = null, waiting_class = null
          where lead_id = $1`
       expect(await refusal(sql, placeIt, [rows[0].lead_id, stream.id])).toBe("stream_full")
+
+      // A child with no placement row yet: the insert is refused too.
+      const late = await addCurrentStudent(sql, year, c)
+      expect(
+        await refusal(sql, "insert into public.seat_placements (lead_id, stream_id, cause) values ($1, $2, 'test')", [late, stream.id]),
+      ).toBe("stream_full")
     })
   })
 })
@@ -316,11 +322,24 @@ describe("calls about a seat", () => {
       expect(rows[0].n).toBe(1)
       expect(await refused(sql, ADMISSIONS, CALL, [other, "orange", "no_date", null, null, requestId])).toBe("conflict")
 
-      // A save retried after its date has passed hands back the call it made.
+      // The same request with another outcome, date or note is a conflict, never the old call.
+      expect(await refused(sql, ADMISSIONS, CALL, [student, "orange", "pays_by_date", daysAhead(2), null, requestId])).toBe("conflict")
+      const noted = randomUUID()
+      await call(sql, student, "orange", "no_date", null, { requestId: noted, note: "First." })
+      expect(await refused(sql, ADMISSIONS, CALL, [student, "orange", "no_date", null, "Second.", noted])).toBe("conflict")
+
+      // A save retried after its date has passed hands back the call it made:
+      // the date it saved is moved to yesterday, as time would.
+      const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
       const dated = randomUUID()
       const promised = await call(sql, student, "orange", "pays_by_date", daysAhead(1), { requestId: dated })
-      const late = await call(sql, student, "orange", "pays_by_date", tanzaniaToday(new Date(Date.now() - DAY)), { requestId: dated })
+      await sql.query("set local session_replication_role = replica")
+      await sql.query("update public.seat_calls set promised_on = $2 where id = $1", [promised.id, yesterday])
+      await sql.query("set local session_replication_role = origin")
+      const late = await call(sql, student, "orange", "pays_by_date", yesterday, { requestId: dated })
       expect(late.id).toBe(promised.id)
+      // A new save with that past date is still refused.
+      expect(await callRefusal(sql, student, "orange", "pays_by_date", yesterday)).toBe("invalid")
     })
   })
 
@@ -576,6 +595,89 @@ describe("Follow-ups' Orange seats and Lost seats", () => {
       expect((await queue(sql)).orange.map((r) => r.lead_id)).toContain(student)
       await closeChild(sql, student)
       expect((await queue(sql)).orange.map((r) => r.lead_id)).not.toContain(student)
+    })
+  })
+})
+
+describe("what the first review found untested", () => {
+  test("a placed current student who pays the deposit holds no orange seat: not listed, and a call is refused seat_gone", async () => {
+    const { year, classes: [c] } = await yearAndClasses(1)
+    await inRolledBackTransaction(async (sql) => {
+      const { student } = await orangeSeat(sql, year, c)
+      expect(await orangeState(sql, year, student)).toBe("not_called")
+      await as(sql, ACCOUNTANT)
+      await sql.query("select public.record_school_fee_payment($1, 'initial_deposit', 300000, $2, $3)", [student, today, randomUUID()])
+      await asOwner(sql)
+      expect(await orangeState(sql, year, student)).toBeNull()
+      expect((await queue(sql)).orange.map((r) => r.lead_id)).not.toContain(student)
+      expect(await callRefusal(sql, student, "orange", "no_date", null)).toBe("seat_gone")
+    })
+  })
+
+  test("a second lost seat starts with no call, whatever was said about the first", async () => {
+    const { year, classes: [c, d] } = await yearAndClasses(2)
+    const payer = await holder(year, d, "Girl", 3)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const student = await addCurrentStudent(sql, year, c)
+      await lose(sql, student, payer)
+      await call(sql, student, "lost", "pays_by_date", daysAhead(3))
+      const called = await queue(sql)
+      expect(called.lost.find((r) => r.lead_id === student)).toMatchObject({ call: { outcome: "pays_by_date" } })
+
+      await asOwner(sql)
+      await sql.query("select public.clear_lost_seat($1, 'placed')", [student])
+      const second = await lose(sql, student, payer)
+      const again = await queue(sql)
+      expect(again.lost.find((r) => r.lead_id === student)).toMatchObject({ lost_seat_id: second, call: null })
+      expect(again.waiting_calls - called.waiting_calls).toBe(1)
+    })
+  })
+
+  test("staff who view payments but not applicants read lost seats and no call", async () => {
+    const { year, classes: [c, d] } = await yearAndClasses(2)
+    const payer = await holder(year, d, "Girl", 3)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const student = await addCurrentStudent(sql, year, c)
+      const lost = await lose(sql, student, payer)
+      await call(sql, student, "lost", "leaves")
+      const read = async (staff: { id: string }) => {
+        await as(sql, staff)
+        try {
+          const calls = await sql.query<{ n: number }>("select count(*)::int as n from public.seat_calls where lead_id = $1", [student])
+          const seats = await sql.query<{ n: number }>("select count(*)::int as n from public.lost_seats where id = $1", [lost])
+          return { calls: calls.rows[0].n, seats: seats.rows[0].n }
+        } finally {
+          await asOwner(sql)
+        }
+      }
+      expect(await read(VIEWER)).toEqual({ calls: 0, seats: 1 })
+      expect(await read(ACCOUNTANT)).toEqual({ calls: 1, seats: 1 })
+    })
+  })
+
+  test("a closed child's lost seat is not listed", async () => {
+    const { year, classes: [c, d] } = await yearAndClasses(2)
+    const payer = await holder(year, d, "Girl", 3)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const student = await addCurrentStudent(sql, year, c)
+      await lose(sql, student, payer)
+      expect((await queue(sql)).lost.map((r) => r.lead_id)).toContain(student)
+      await closeChild(sql, student)
+      expect((await queue(sql)).lost.map((r) => r.lead_id)).not.toContain(student)
+    })
+  })
+
+  test("a child moved to another Enrollment year leaves Lost seats", async () => {
+    const { year, classes: [d] } = await yearAndClasses(1)
+    const payer = await holder(year, d, "Girl", 3)
+    const moved = await holder(year, d, "Boy", 2)
+    await inRolledBackTransaction(async (sql) => {
+      const lost = await lose(sql, moved, payer, { rule: "whole_fee" })
+      await sql.query("update public.leads set enrollment_year = $2 where id = $1", [moved, year + 1])
+      expect(await lostRow(sql, lost)).toMatchObject({ cleared_cause: "moved" })
     })
   })
 })

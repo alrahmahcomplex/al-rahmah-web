@@ -461,7 +461,7 @@ commit;
 --   STD 1 A    45     1  ADMSN-90904
 --   STD 6 A    1      1  ADMSN-90910: full, so the Declined ADMSN-90911
 --                        would wait for a stream if its reopening is approved
---   FORM 1 A   70     1  ADMSN-90918
+--   FORM 1 A   50     1  ADMSN-90918
 --
 -- Every other 2027 class has no stream, so no limit.
 begin;

@@ -438,7 +438,12 @@ begin
 
         select * into made from public.seat_calls c where c.request_id = record_seat_call.request_id;
         if found then
-            if made.lead_id <> record_seat_call.lead_id then
+            -- The same request with anything else in it is another call.
+            if made.lead_id <> record_seat_call.lead_id
+               or made.kind <> record_seat_call.kind
+               or made.outcome <> record_seat_call.outcome
+               or made.promised_on is distinct from record_seat_call.promised_on
+               or made.note is distinct from clean_note then
                 raise exception 'conflict';
             end if;
             return to_jsonb(made);
@@ -671,8 +676,10 @@ begin
     end;
     $fn$;
 
-    -- edit_stream as 20270104100100 made it; at most 50 seats, and a stream
-    -- holding more children than its seats may keep its seats.
+    -- edit_stream as 20270104100100 made it; at most 50 seats, a stream
+    -- holding more children than its seats may keep its seats, and a stream
+    -- deleted while this waited for the seat lock is not_found, as
+    -- change_stream does.
     create or replace function public.edit_stream(stream_id uuid, label text, seats integer)
     returns jsonb
     language plpgsql
@@ -1020,6 +1027,14 @@ begin
                 raise exception 'busy';
             end if;
         end loop;
+        -- Nor for a lost seat a clearing holds: busy too.
+        if (select count(*) from public.lost_seats ls where ls.stream_id = gone.id)
+           <> (select count(*) from (
+                   select ls.id from public.lost_seats ls where ls.stream_id = gone.id
+                   for no key update skip locked
+               ) held) then
+            raise exception 'busy';
+        end if;
 
         -- What points at it lets go first (each change audited).
         update public.stream_requests r set resolved_by_stream_id = null where r.resolved_by_stream_id = gone.id;

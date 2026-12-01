@@ -418,6 +418,13 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     agent: { refused: "forbidden" },
   },
+  "public.dashboard_counts(requests jsonb)": {
+    roles: ["authenticated"],
+    args: {
+      requests: `'[{"metric": "visited_leads", "period_kind": "month", "anchor": "2026-11-05", "enrollment_year": 2027}]'::jsonb`,
+    },
+    agent: { refused: "forbidden" },
+  },
   "public.dashboard_enrollment_years()": {
     roles: ["authenticated"],
     args: {},
@@ -658,6 +665,16 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       interview_ids: "array['1e7e0000-0000-4000-8000-000000000501']::uuid[]",
     },
     agent: { refused: "forbidden" },
+  },
+  "public.interview_release_status_of_year(enrollment_year integer)": {
+    roles: ["authenticated"],
+    args: { enrollment_year: "2027" },
+    agent: { refused: "forbidden" },
+  },
+  "public.interview_year_counts()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [] },
   },
   "public.interview_years()": {
     roles: ["authenticated"],
@@ -1572,6 +1589,11 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   // standard amount is the figure every public page states, so an agent
   // reading it learns nothing private; agent_discount_amount only reads the
   // row it is given and the standard.
+  "public.staff_bell_counts()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [{ pending_discounts: null, pending_reopenings: null }] },
+  },
   "public.standard_interview_discount()": {
     roles: ["authenticated"],
     args: {},

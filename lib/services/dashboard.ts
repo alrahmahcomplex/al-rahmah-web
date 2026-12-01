@@ -78,6 +78,45 @@ export async function getMetricCount(
   return { ok: true, data: Number(data) }
 }
 
+// The counts of several metrics, each in its own period and Enrollment year,
+// in one call (dashboard_counts), in the order asked. Each count has its own
+// answer, as getMetricCount gives it: one refused for its filters leaves the
+// others counted.
+export async function getMetricCounts(
+  supabase: SupabaseClient,
+  asked: readonly { metric: DashboardMetric; filters: DashboardFilters }[],
+): Promise<Result<number, DashboardError>[]> {
+  if (asked.length === 0) return []
+  const { data, error } = await supabase.rpc("dashboard_counts", {
+    requests: asked.map(({ metric, filters: { period, enrollmentYear } }) => ({
+      metric,
+      period_kind: period.kind,
+      anchor: period.kind === "all" ? null : period.anchor,
+      enrollment_year: enrollmentYear,
+    })),
+  })
+  if (error) {
+    const failed = errorOf(error, "the dashboard counts")
+    return asked.map(() => ({ ok: false, error: failed }))
+  }
+  const rows = new Map(
+    ((data ?? []) as { request_index: number; metric_count: number | string | null; error_code: string | null; error_message: string | null }[]).map(
+      (row) => [Number(row.request_index), row],
+    ),
+  )
+  return asked.map(({ metric }, i): Result<number, DashboardError> => {
+    const row = rows.get(i)
+    if (!row) {
+      console.error(`Could not read the ${metric} count: no answer`)
+      return { ok: false, error: "unavailable" }
+    }
+    if (row.error_code !== null) {
+      return { ok: false, error: errorOf({ message: row.error_message ?? "", code: row.error_code }, `the ${metric} count`) }
+    }
+    return { ok: true, data: Number(row.metric_count) }
+  })
+}
+
 export type LeadsByClass = {
   // Every class in school order, DAY CARE to FORM 4, zeros included.
   classes: { className: LeadClass; count: number }[]

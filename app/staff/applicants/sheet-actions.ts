@@ -37,11 +37,9 @@ export async function loadApplicantSheet(leadId: string): Promise<ApplicantSheet
 
   const open = !isClosed(lead.data)
   const canSeeFee = staff.permissions.includes("payments.view")
-  // One read of the fee, for the School fee section and the next step.
-  const feeRead = canSeeFee ? readFee(leadId) : null
   const [fee, step, details, sibling, checkIn, assignee] = await Promise.all([
-    feeRead,
-    open ? readNextStep(lead.data, feeRead) : null,
+    canSeeFee ? readFee(leadId) : null,
+    open ? readNextStep(lead.data) : null,
     getLeadFatherAndSchool(supabase, leadId),
     readSiblingGroup(supabase, leadId, staff.permissions),
     open && lead.data.status === "Applied" ? checkInRouteFor(supabase, leadId, staff.permissions) : null,

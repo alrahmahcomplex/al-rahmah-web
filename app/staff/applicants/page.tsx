@@ -83,28 +83,37 @@ export default async function ApplicantsPage({
     if (keys.ok) year = mostCommonYear(keys.data.filter((key) => matchesNameOrAdmission(key, terms)).map((key) => key.enrollmentYear))
   }
   const thisYear = year ?? currentAdmissionYear()
+  const today = tanzaniaToday()
+  // The year list's years: the year on show is offered even when it has no applicants, so the list always says which one is open.
+  const current = currentAdmissionYear(today)
+  const offered = [...new Set([...Array.from({ length: EARLIER_YEARS }, (_, i) => current - EARLIER_YEARS + i), ...enrollmentYears(), thisYear])].sort((a, b) => a - b)
 
-  // A link's list is whole, whatever years it spans; otherwise the year's applicants.
+  // A link's list is whole, whatever years it spans; otherwise the year's applicants. Everything
+  // that needs only the year is read beside the list.
   const link = linked.importBatch ? { importBatchId: linked.importBatch } : siblingIds?.ok ? { leadIds: siblingIds.data } : null
-  const [list, assignable, batch] = await Promise.all([
+  const [list, assignable, batch, yearAssignees, counts] = await Promise.all([
     link ? listLinkedApplicants(supabase, link) : listYearApplicants(supabase, thisYear),
     staff.permissions.includes("leads.assign") ? listAssignableStaff(supabase) : null,
     linked.importBatch ? getStudentImport(supabase, linked.importBatch) : null,
+    link ? null : listYearAssignees(supabase, thisYear),
+    countLeadsByYear(supabase, offered),
   ])
   if (!list.ok) return <Unavailable />
-  const assignees = link ? await listAssigneesOf(supabase, list.data.map((applicant) => applicant.id)) : await listYearAssignees(supabase, thisYear)
-  if (!assignees.ok) return <Unavailable />
 
-  // The next step and the open follow-up of every open applicant, in calls of the most one takes.
+  // The next step and the open follow-up of every open applicant, in calls of the most one takes,
+  // beside a link's assignees.
   const open = list.data.filter((applicant) => !applicant.closed).map((applicant) => applicant.id)
   const chunks: string[][] = []
   for (let at = 0; at < open.length; at += NEXT_STEP_INPUTS_PER_REQUEST) chunks.push(open.slice(at, at + NEXT_STEP_INPUTS_PER_REQUEST))
-  const read = await Promise.all(chunks.map((ids) => listNextStepFacts(supabase, ids)))
+  const [assignees, read] = await Promise.all([
+    yearAssignees ?? listAssigneesOf(supabase, list.data.map((applicant) => applicant.id)),
+    Promise.all(chunks.map((ids) => listNextStepFacts(supabase, ids))),
+  ])
+  if (!assignees.ok) return <Unavailable />
   const facts = new Map<string, NextStepFacts>()
   const stepsRead = read.every((answer) => answer.ok)
   for (const answer of read) if (answer.ok) for (const [id, each] of answer.data) facts.set(id, each)
 
-  const today = tanzaniaToday()
   const canMarkAgreement = staff.permissions.includes("agreements.mark")
   const rows: ApplicantRow[] = list.data.map((applicant) => {
     const fact = facts.get(applicant.id)
@@ -133,10 +142,6 @@ export default async function ApplicantsPage({
     }
   })
 
-  // The year on show is offered even when it has no applicants, so the year list always says which one is open.
-  const current = currentAdmissionYear(today)
-  const offered = [...new Set([...Array.from({ length: EARLIER_YEARS }, (_, i) => current - EARLIER_YEARS + i), ...enrollmentYears(), thisYear])].sort((a, b) => a - b)
-  const counts = await countLeadsByYear(supabase, offered)
   const years = offered
     .map((each) => ({ year: each, count: each === thisYear && !link ? rows.length : counts.ok ? (counts.data.byYear[each] ?? 0) : 0 }))
     .filter((each) => each.count > 0 || each.year === thisYear || enrollmentYears().includes(each.year))

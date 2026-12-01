@@ -309,22 +309,56 @@ export async function listReleaseStatus(
     console.error("Could not read the interviews' release status", error)
     return { ok: false, error: "unavailable" }
   }
-  return {
-    ok: true,
-    data: new Map(
-      ((data ?? []) as StatusRow[]).map((row) => [
-        row.interview_id,
-        {
-          result: row.result,
-          score: row.score === null ? null : Number(row.score),
-          lastReleasedAt: row.last_released_at,
-          changedSinceSent: row.changed_since_sent,
-          current: row.is_current,
-          readyToSend: row.ready_to_send,
-        },
-      ]),
-    ),
+  return { ok: true, data: statusMap((data ?? []) as StatusRow[]) }
+}
+
+// The API hands back at most 1,000 rows a request (supabase/config.toml,
+// max_rows), so a year's statuses are read in pages of that size.
+export const YEAR_STATUS_CHUNK = 1000
+
+// The release status of every registration of an enrollment year, by
+// interview id, from the same rule as listReleaseStatus
+// (interview_release_status_of_year), so the Interviews screen reads it beside
+// the year's list rather than after it. Needs leads.view. A smaller `chunk`
+// is for tests.
+export async function listYearReleaseStatus(
+  supabase: SupabaseClient,
+  enrollmentYear: number,
+  { chunk = YEAR_STATUS_CHUNK }: { chunk?: number } = {},
+): Promise<Result<Map<string, ReleaseStatus>, CommonError>> {
+  const rows: StatusRow[] = []
+  for (let from = 0; ; from += chunk) {
+    const { data, error } = await supabase
+      .rpc("interview_release_status_of_year", { enrollment_year: enrollmentYear })
+      .order("interview_id")
+      .range(from, from + chunk - 1)
+    if (error) {
+      const known = commonError(error)
+      if (known) return { ok: false, error: known }
+      console.error("Could not read the year's release status", error)
+      return { ok: false, error: "unavailable" }
+    }
+    const page = (data ?? []) as StatusRow[]
+    rows.push(...page)
+    if (page.length < chunk) break
   }
+  return { ok: true, data: statusMap(rows) }
+}
+
+function statusMap(rows: readonly StatusRow[]): Map<string, ReleaseStatus> {
+  return new Map(
+    rows.map((row) => [
+      row.interview_id,
+      {
+        result: row.result,
+        score: row.score === null ? null : Number(row.score),
+        lastReleasedAt: row.last_released_at,
+        changedSinceSent: row.changed_since_sent,
+        current: row.is_current,
+        readyToSend: row.ready_to_send,
+      },
+    ]),
+  )
 }
 
 export type ReleaseError =

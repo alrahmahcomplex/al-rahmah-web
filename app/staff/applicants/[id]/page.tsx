@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import type { ComponentProps } from "react"
 
 import { Bento, ButtonLink, Note, pageTitle } from "@/components/kit"
 import { declinedReasonsFor, marksAllowed } from "@/lib/services/lead-closure"
@@ -92,7 +93,7 @@ export default async function LeadPage({
         canViewHistory={staff.permissions.includes("audit.view")}
         importMark={importMark.ok ? importMark.data : undefined}
         more={
-          <LeadMoreMenu
+          <MoreMenu
             lead={{
               id: lead.data.id,
               studentName: lead.data.studentName,
@@ -101,7 +102,7 @@ export default async function LeadPage({
             }}
             declineReasons={open && staff.permissions.includes("leads.decline") ? declinedReasonsFor(staff.permissions) : null}
             marks={marks}
-            canRequestReopening={canRequestReopening && (await nobodyHasAsked(lead.data.id))}
+            canRequestReopening={canRequestReopening}
           />
         }
       />
@@ -131,4 +132,11 @@ export default async function LeadPage({
       </div>
     </div>
   )
+}
+
+// The More menu, once it knows whether anyone has asked to reopen the lead. Its
+// own component, so that read runs beside the Next step and the panels'
+// reads instead of before them.
+async function MoreMenu({ canRequestReopening, ...menu }: ComponentProps<typeof LeadMoreMenu>) {
+  return <LeadMoreMenu {...menu} canRequestReopening={canRequestReopening && (await nobodyHasAsked(menu.lead.id))} />
 }

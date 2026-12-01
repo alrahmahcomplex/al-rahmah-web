@@ -345,8 +345,9 @@ export async function listPendingReopeningRequests(
   }
 }
 
-// How many requests are Pending, for the staff bell (app/staff/nav-counts.ts).
-// Needs reopenings.approve and leads.view, as the list does.
+// How many requests are Pending. The staff bell counts them in one call with
+// the discount requests (lib/services/bell-counts.ts). Needs
+// reopenings.approve and leads.view, as the list does.
 export async function countPendingReopeningRequests(supabase: SupabaseClient): Promise<Result<number, QueueError>> {
   const { data, error } = await supabase.rpc("pending_reopening_request_count")
   if (error) return { ok: false, error: queueError(error, "count pending reopening requests") }

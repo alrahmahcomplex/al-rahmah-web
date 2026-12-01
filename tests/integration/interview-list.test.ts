@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { countYearInterviews, listInterviewYears, listYearInterviews, type InterviewListItem } from "@/lib/services/interview-list"
+import { listInterviewYearCounts, listYearInterviews, type InterviewListItem } from "@/lib/services/interview-list"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { declineLead } from "@/lib/services/lead-closure"
 import { createLead } from "@/lib/services/leads"
@@ -146,8 +146,13 @@ describe("listing an enrollment year's interviews", () => {
   })
 
   test("counts the year's registrations for the year list", async () => {
-    const counted = await countYearInterviews(await signedIn(ADMISSIONS), year)
-    expect(counted).toEqual({ ok: true, data: await rowCount("select count(*) from public.interviews where serial_year = $1", [year]) })
+    const counted = await listInterviewYearCounts(await signedIn(ADMISSIONS))
+    expect(counted.ok).toBe(true)
+    if (!counted.ok) return
+    expect(counted.data.find((each) => each.year === year)).toEqual({
+      year,
+      count: await rowCount("select count(*) from public.interviews where serial_year = $1", [year]),
+    })
   })
 
   test("shows the Accountant the same list", async () => {
@@ -159,20 +164,21 @@ describe("listing an enrollment year's interviews", () => {
   })
 
   test("offers the years that have registrations", async () => {
-    const years = await listInterviewYears(await signedIn(ACCOUNTANT))
-    expect(years.ok).toBe(true)
-    if (!years.ok) return
-    expect(years.data).toContain(year)
-    expect(years.data).toContain(2027)
-    expect(years.data).toEqual([...years.data].sort((a, b) => a - b))
+    const counted = await listInterviewYearCounts(await signedIn(ACCOUNTANT))
+    expect(counted.ok).toBe(true)
+    if (!counted.ok) return
+    const years = counted.data.map((each) => each.year)
+    expect(years).toContain(year)
+    expect(years).toContain(2027)
+    expect(years).toEqual([...years].sort((a, b) => a - b))
+    expect(counted.data.every((each) => each.count > 0)).toBe(true)
   })
 
   test("shows nothing to a visitor or to staff who may not view leads", async () => {
     const outsider = await signedIn(await createThrowawayStaff(["payments.view"]))
     for (const client of [anonClient(), outsider]) {
       expect(await listYearInterviews(client, year)).toEqual({ ok: true, data: [] })
-      expect(await countYearInterviews(client, year)).toEqual({ ok: true, data: 0 })
-      expect(await listInterviewYears(client)).toEqual({ ok: true, data: [] })
+      expect(await listInterviewYearCounts(client)).toEqual({ ok: true, data: [] })
     }
   })
 })

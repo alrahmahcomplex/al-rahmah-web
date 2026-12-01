@@ -59,7 +59,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Seat`, `SeatDrawing`, `Padlock` | a desk, a seat number or a padlock drawn in a page |
 | `ClassroomMap` (desks placed by `seatLayout`) | a grid of seats laid out by a screen |
 | `SeatTiles`, `StreamTable`, `SeatBar` | hand-made counts or bars of seat kinds |
-| `ClassPicture` | a picture of a class drawn by a screen |
+| `ClassPicture`, and `classPictureImage` to turn it into a PNG | a picture of a class drawn by a screen, or a screenshot of one |
 | `rainConfetti` | the Admission form's `Confetti` (that burst stays on the Admission form until it moves to v38) |
 
 The shell (#322) draws every staff route; ESLint refuses the old parts in every file under `app/staff/` (#332).
@@ -198,7 +198,7 @@ When the filter is a page or a search param, give each option an `href` and pass
 
 ## Chips
 
-`StatusChip status="Visited"` for a lead's status or closure mark, the only place a status is styled. `Tag tone="wait" | "ok" | "bad" | "line"` for everything else; other tags on a lead use `line`.
+`StatusChip status="Visited"` for a lead's status or closure mark, the only place a status is styled. `Tag tone="wait" | "ok" | "bad" | "line" | "taken"` for everything else; other tags on a lead use `line`, a Taken seat `taken`, and a plain fact (a year, a count) no tone.
 
 ## Cards, header and lists
 

@@ -1215,6 +1215,14 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'" },
     agent: { refused: "forbidden" },
   },
+  // The seat map (#581): one stream's seats desk by desk; payments.view, names only with leads.view.
+  "public.stream_seats(stream_id uuid)": {
+    roles: ["authenticated"],
+    setup:
+      "insert into public.streams (id, enrollment_year, class_name, label, takes, seats, position) values ('5a5a0000-0000-4000-8000-000000000581', 2027, 'FORM 1', 'Z', 'Mixed', 1, 99)",
+    args: { stream_id: "'5a5a0000-0000-4000-8000-000000000581'" },
+    agent: { refused: "not_permitted" },
+  },
   // Slice 5c: Reports’ seats by stream, counts only; payments.view.
   "public.year_seat_figures(schedule_year integer)": {
     roles: ["authenticated"],

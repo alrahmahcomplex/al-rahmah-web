@@ -92,7 +92,7 @@ describe("StreamsView", () => {
       }),
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Change FORM 1 B (Boys)" })).toBeInTheDocument()
-    expect(screen.getByText("32 of 40 seats taken · 2 streams")).toBeInTheDocument()
+    expect(screen.getByText("32 of 40 seats filled · 2 streams")).toBeInTheDocument()
   })
 
   it("gives other staff the request button, no Decline and no pencils", async () => {

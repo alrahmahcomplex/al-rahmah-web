@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import "./kit.css"
 
 /** `wait`, `ok` and `bad` tags share the lifecycle tints; `line` is a time, a search term or any other tag on a lead. */
-export type TagTone = "wait" | "ok" | "bad" | "line"
+export type TagTone = "wait" | "ok" | "bad" | "line" | "taken"
 
 const STATUS_TONE = {
   Applied: undefined,
@@ -28,7 +28,7 @@ export function StatusChip({ status, className }: { status: LeadStatus | LeadClo
 }
 
 /** A 24px tag: Waiting, Paid, Overdue, a time. The lifecycle tints mean only lifecycle, so other tags on a lead use `line`. */
-export function Tag({ tone, className, children }: { tone: TagTone; className?: string; children: ReactNode }) {
+export function Tag({ tone, className, children }: { tone?: TagTone; className?: string; children: ReactNode }) {
   return (
     <span className={cn("kit-chip", className)} data-tone={tone}>
       {children}

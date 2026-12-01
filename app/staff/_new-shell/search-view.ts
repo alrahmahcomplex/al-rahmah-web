@@ -210,7 +210,7 @@ export function searchViewGroups(query: string, results: StaffSearchResults): Se
           caption: [
             plain(String(seat.year)),
             plain(seat.takes),
-            plain(`${seat.placed} of ${seat.seats} seats taken`),
+            plain(`${seat.placed} of ${seat.seats} seats filled`),
             ...(seat.waiting > 0 ? [plain(`${seat.waiting} waiting for a stream`)] : []),
           ],
           tags: seat.placed >= seat.seats ? [{ label: "Full", tone: "line" }] : [],

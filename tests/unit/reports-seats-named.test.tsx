@@ -34,7 +34,7 @@ const cells = (name: string) =>
 describe("SeatsByClassPanel", () => {
   it("shows a row per stream, the class total with who waits, and a class with no streams as its total", () => {
     render(<SeatsByClassPanel seats={{ ok: true, data: named([DAYCARE, FORM1]) }} canOpenSeats={false} />)
-    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Stream", "Takes", "Seats", "Full", "First instalment", "Deposit", "Free"])
+    expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Stream", "Takes", "Seats", "Full", "First instalment", "Deposit", "Empty"])
     expect(cells("FORM 1 A")).toEqual(["FORM 1 A", "Girls", "20", "3", "5", "4", "8"])
     expect(cells("FORM 1 B")).toEqual(["FORM 1 B", "Boys", "20", "6", "10", "4", "0"])
     expect(cells("FORM 1 total")).toEqual(["FORM 1 total", "1 waiting", "40", "9", "15", "8", "8"])

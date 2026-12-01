@@ -96,10 +96,16 @@
 }
 .hm-ch-stack { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; gap: 2px; transition: opacity var(--gf-t-fast); }
 .hm-ch-stack i { display: block; flex-basis: 0; min-height: 0; }
-.hm-ch-track[data-on] .hm-ch-stack { opacity: 0.8; }
+.hm-ch-track[data-on] .hm-ch-stack, .hm-ch-go[data-on] .hm-ch-stack { opacity: 0.8; }
 :is(.hm-ch-stack, .hm-ch-key) i[data-k="paid"] { background: var(--gf-indigo); }
 :is(.hm-ch-stack, .hm-ch-key) i[data-k="partial"] { background: var(--gf-chart-3); }
 .hm-ch-key i[data-k="free"] { background: var(--gf-whisper); box-shadow: inset 0 0 0 1px var(--gf-mist); }
+/* Each class opens its class page (#581): the whole capsule is the link, its name under it. */
+.hm-ch-caps[data-go] { height: 272px; }
+.hm-ch-go { padding: 6px 2px 8px; border-radius: 14px; color: inherit; text-decoration: none; transition: background var(--gf-t-med) var(--gf-ease-out); }
+.hm-ch-go:hover { background: var(--gf-chrome); }
+.hm-ch-cap-name { flex: none; font-size: 11.5px; line-height: 1.25; color: var(--gf-ink-soft); text-align: center; overflow-wrap: normal; }
+.hm-ch-go:hover .hm-ch-cap-name { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- Sources: the ring and its list ---------- */
 .hm-ch-ring { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 22px 40px; padding: 8px 0 4px; }
@@ -138,10 +144,10 @@
 .hm-ch-tip b { display: block; font-weight: 700; font-size: 14px; line-height: 1.2; color: var(--gf-indigo-night); }
 .hm-ch-tip small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: var(--gf-quiet); }
 
-.hm-ch :is([data-on], .hm-ch-hits span, .hm-ch-bar, .hm-ch-track, .hm-ch-legend li):focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 3px; }
+.hm-ch :is([data-on], .hm-ch-hits span, .hm-ch-bar, .hm-ch-track, .hm-ch-legend li, .hm-ch-go):focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 3px; }
 
 /* A narrow card (phones): the labels under the marks stand up, one per mark,
-   hanging from the axis, and so do "N free" and "Full" over the capsules. */
+   hanging from the axis, and so do "N empty" and "Full" over the capsules. */
 @container hm-chart (max-width: 520px) {
   .hm-ch-tabs .kit-track-tab { font-size: 11.5px; padding: 0 2px; }
   .hm-ch-x, .hm-ch-cols { gap: 3px; }
@@ -152,6 +158,9 @@
   .hm-ch-caps { gap: 4px; }
   /* A fixed height keeps every capsule's top level, the words sitting on it. */
   .hm-ch-cap em { flex: none; height: 44px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; font-size: 10px; line-height: 1; }
+  .hm-ch-caps[data-go] { height: 310px; }
+  .hm-ch-go { padding: 4px 0 6px; }
+  .hm-ch-cap-name { height: 56px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; font-size: 10px; line-height: 1; white-space: nowrap; }
   .hm-ch-plot { padding-left: 24px; }
   .hm-ch-plot > :is(.hm-ch-area, .hm-ch-cols) { left: 24px; }
   .hm-ch-xw { margin-left: 24px; }
@@ -160,5 +169,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-ch-hits span::before, .hm-ch-hits i, .hm-ch-bar, .hm-ch-stack { transition: none; }
+  .hm-ch-hits span::before, .hm-ch-hits i, .hm-ch-bar, .hm-ch-stack, .hm-ch-go { transition: none; }
 }

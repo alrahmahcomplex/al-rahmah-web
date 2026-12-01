@@ -26,7 +26,7 @@ export type ClassesTab = { kind: "classes"; points: ChartPoint[] }
 /** All twelve months, January first; the line runs through the first `drawn` of them. */
 export type MonthsTab = { kind: "months"; points: ChartPoint[]; drawn: number }
 export type StatusTab = { kind: "status"; points: ChartPoint[] }
-export type SeatsTab = { kind: "seats"; points: (ChartPoint & { seats: number; full: boolean; paid: number; partial: number; free: number })[] }
+export type SeatsTab = { kind: "seats"; points: (ChartPoint & { seats: number; full: boolean; paid: number; partial: number; free: number; href?: string })[] }
 export type SourcesTab = { kind: "sources"; points: (ChartPoint & { percent: number })[]; total: number }
 export type ChartTab = ClassesTab | MonthsTab | SeatsTab | SourcesTab | StatusTab
 
@@ -98,14 +98,14 @@ export function statusTab(counts: HomeChartCounts): StatusTab | null {
  * much they paid (in full; part, a Deposit or First instalment), its free
  * seats, and whether it is full.
  */
-export type SeatsTabClass = { className: LeadClass; seats: number; paid: number; partial: number; free: number; full: boolean }
+export type SeatsTabClass = { className: LeadClass; seats: number; paid: number; partial: number; free: number; full: boolean; href?: string }
 
 /** The Seats tab from each class’s figures, in the order given. */
 export function seatsTabOf(rows: readonly SeatsTabClass[]): SeatsTab | null {
   if (rows.length === 0) return null
   return {
     kind: "seats",
-    points: rows.map(({ className, seats, paid, partial, free, full }) => ({
+    points: rows.map(({ className, seats, paid, partial, free, full, href }) => ({
       label: className,
       short: className,
       value: paid + partial,
@@ -114,6 +114,7 @@ export function seatsTabOf(rows: readonly SeatsTabClass[]): SeatsTab | null {
       partial,
       free,
       full,
+      href,
       tip: { number: `${paid + partial} of ${seats}`, words: `${className} · ${paid} paid in full, ${partial} partial payment` },
     })),
   }

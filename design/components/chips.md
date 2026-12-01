@@ -16,6 +16,8 @@
 | Line (a time, a search term) | Paper, thin Indigo Line | Rahmah Indigo |
 | Boys, who a stream takes | `#e3f0ff` | `#0b4c8c` |
 | Girls, who a stream takes | `#fde8f1` | `#9c1c5a` |
+| Taken, a seat (#581) | Success Green `#0f7a3d` | White |
+| Plain (a year, a count) | `#f1f5f9` | `#314158` |
 
 - The lifecycle colours mean only lifecycle.
 - Other tags on a lead (Returning family, Initially declined, Seat priority) use the Line chip, and so does a Mixed stream.

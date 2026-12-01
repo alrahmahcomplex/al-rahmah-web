@@ -340,6 +340,11 @@ export function ApplicantsBoard({
   const [member, setMember] = useState<SheetApplicant | null>(null)
   const [answer, setAnswer] = useState<{ id: string; answer: ApplicantSheetAnswer } | null>(null)
   const asked = useRef(0)
+  // The applicant open now, for answers that come back after the sheet moved on.
+  const openNow = useRef(openId)
+  useEffect(() => {
+    openNow.current = openId
+  }, [openId])
   const applicantOf = (row: ApplicantRow): SheetApplicant => ({
     id: row.id,
     studentName: row.studentName,
@@ -364,7 +369,8 @@ export function ApplicantsBoard({
       .catch(() => LOST)
       .then((found) => {
         // A later row's answer wins.
-        if (ask === asked.current) setAnswer({ id, answer: found })
+        // A later read wins, and only the applicant still open takes an answer.
+        if (ask === asked.current && id === openNow.current) setAnswer({ id, answer: found })
       })
   }
   // The sheet opens from the address too (a shared address, Back): read what it names.
@@ -384,15 +390,17 @@ export function ApplicantsBoard({
   }
 
   async function assign(staffId: string | null) {
-    if (!openId) return
-    const answer = await assignApplicantAction(openId, staffId)
+    const id = openId
+    if (!id) return
+    const answer = await assignApplicantAction(id, staffId)
     if (!answer.ok) {
       toast(answer.message, { tone: "bad" })
       return
     }
     if (answer.changed) toast(staffId ? `Assigned to ${assignable?.find((each) => each.id === staffId)?.name ?? "them"}` : "Not assigned now")
     // The sheet reads it again (a sibling from another year has no row), and the list.
-    await read(openId)
+    // Read again only if it is still the applicant open: another may have opened meanwhile.
+    if (openNow.current === id) await read(id)
     router.refresh()
   }
 

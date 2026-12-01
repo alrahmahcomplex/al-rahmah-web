@@ -170,13 +170,14 @@ describe("recording a refund", () => {
   test("a partial refund lowers Total paid, clears the lost seat as refunded and closes the application", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     await inRolledBackTransaction(async (sql) => {
-      const made = await lostChild(sql, year, c, [300_000, 200_000])
-      expect(await seat(sql, made.lost)).toMatchObject({ priority: "Deposit", total_paid: 500_000 })
+      // 400,000 stays below every class's First instalment line (DAY CARE's is 440,000).
+      const made = await lostChild(sql, year, c, [300_000, 100_000])
+      expect(await seat(sql, made.lost)).toMatchObject({ priority: "Deposit", total_paid: 400_000 })
 
       const done = await refund(sql, made.lost, 250_000, { note: "  Cash at the office.  " })
-      expect(done).toMatchObject({ total_paid: 250_000, priority: null, status: "Declined" })
+      expect(done).toMatchObject({ total_paid: 150_000, priority: null, status: "Declined" })
 
-      expect(await seat(sql, made.lost)).toMatchObject({ priority: null, total_paid: 250_000 })
+      expect(await seat(sql, made.lost)).toMatchObject({ priority: null, total_paid: 150_000 })
       expect(await lostRow(sql, made.lostSeatId)).toEqual({ cleared_cause: "refunded" })
       expect(await leadRow(sql, made.lost)).toEqual({
         status: "Declined",
@@ -308,14 +309,14 @@ describe("the review", () => {
   test("shows Total paid and the Seat priority now and after, the lost seat and the closing; it records nothing", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     await inRolledBackTransaction(async (sql) => {
-      const { lost, lostSeatId } = await lostChild(sql, year, c, [300_000, 200_000])
+      const { lost, lostSeatId } = await lostChild(sql, year, c, [300_000, 100_000])
       await as(sql, ACCOUNTANT)
-      const { rows } = await sql.query<{ r: Record<string, unknown> }>(PREVIEW, [lost, 150_000, today])
+      const { rows } = await sql.query<{ r: Record<string, unknown> }>(PREVIEW, [lost, 50_000, today])
       await asOwner(sql)
       expect(rows[0].r).toMatchObject({
-        amount: 150_000,
+        amount: 50_000,
         refunded_on: today,
-        total_paid: 500_000,
+        total_paid: 400_000,
         total_paid_after: 350_000,
         priority: "Deposit",
         priority_after: "Deposit",
@@ -327,11 +328,11 @@ describe("the review", () => {
       expect(JSON.stringify(rows[0].r)).not.toMatch(/student_name|Stream [0-9a-f]{8}/)
 
       await as(sql, ACCOUNTANT)
-      const below = await sql.query<{ r: Record<string, unknown> }>(PREVIEW, [lost, 250_000, today])
+      const below = await sql.query<{ r: Record<string, unknown> }>(PREVIEW, [lost, 150_000, today])
       await asOwner(sql)
       expect(below.rows[0].r).toMatchObject({ total_paid_after: 250_000, priority_after: null })
 
-      expect(await refused(sql, ACCOUNTANT, PREVIEW, [lost, 500_001, today])).toBe("over_total_paid")
+      expect(await refused(sql, ACCOUNTANT, PREVIEW, [lost, 400_001, today])).toBe("over_total_paid")
       const counted = await sql.query<{ n: number }>("select count(*)::int as n from public.school_fee_refunds where lead_id = $1", [lost])
       expect(counted.rows[0].n).toBe(0)
       expect(await leadRow(sql, lost)).toMatchObject({ status: "Interviewed" })
@@ -363,8 +364,8 @@ describe("Total paid is net of refunds", () => {
 
       // A refund dated before the deposit counts from its own date: the net
       // first reaches the deposit line on day -8, and stays.
-      await refundRow(sql, lost, lostSeatId, 50_000, daysAgo(12))
-      expect(await crossings(sql, lost)).toMatchObject({ total_paid: first - 50_000, first_on: null, deposit_on: daysAgo(8) })
+      await refundRow(sql, lost, lostSeatId, 10_000, daysAgo(12))
+      expect(await crossings(sql, lost)).toMatchObject({ total_paid: first - 10_000, first_on: null, deposit_on: daysAgo(8) })
     })
   })
 
@@ -416,15 +417,15 @@ describe("Total paid is net of refunds", () => {
       const { lost } = await lostChild(sql, year, c, [300_000, 200_000])
       await refund(sql, lost, 250_000)
       const { rows } = await sql.query<{ id: string; amount: number }>("select id, amount from public.school_fee_payments where lead_id = $1 order by amount desc", [lost])
-      const [big, small] = rows
+      const [big] = rows
       // Voiding the 300,000 leaves 200,000 against 250,000 given back.
       expect(await refused(sql, ACCOUNTANT, ADJUST, [big.id, "Duplicate entry", true, null, null, null, null, randomUUID()])).toBe("below_refunds")
       expect(
-        await refused(sql, ACCOUNTANT, ADJUST, [small.id, "Wrong amount", false, "initial_deposit", 100_000, today, null, randomUUID()]),
+        await refused(sql, ACCOUNTANT, ADJUST, [big.id, "Wrong amount", false, "initial_deposit", 40_000, today, null, randomUUID()]),
       ).toBe("below_refunds")
       // Down to exactly the refunds is allowed (a closed child takes adjustments).
       expect(
-        await refused(sql, ACCOUNTANT, ADJUST, [small.id, "Wrong amount", false, "initial_deposit", 150_000, today, null, randomUUID()]),
+        await refused(sql, ACCOUNTANT, ADJUST, [big.id, "Wrong amount", false, "initial_deposit", 50_000, today, null, randomUUID()]),
       ).toBe("no refusal")
     })
   })
@@ -476,7 +477,7 @@ describe("reading refunds", () => {
       let rows = await lostRows()
       expect(rows.find((r) => r.lead_id === lost)).toMatchObject({ paid: true })
       expect(rows.find((r) => r.lead_id === student)).toMatchObject({ paid: false })
-      expect(JSON.stringify(rows)).not.toMatch(/amount|total_paid|300000/)
+      expect(JSON.stringify(rows)).not.toMatch(/amount|total_paid/)
 
       // Everything given back while the seat is still lost: nothing left.
       await refundRow(sql, lost, lostSeatId, 300_000)

@@ -203,6 +203,7 @@ const TABLE_NAMES: Readonly<Record<string, string>> = {
   stream_requests: "Stream request",
   seat_calls: "Call about a seat",
   lost_seats: "Lost seat",
+  school_fee_refunds: "Refund",
   whatsapp_group_invitations: "WhatsApp group invitation",
   fee_schedules: "Fee schedule",
   fee_band_amounts: "Fee amounts",

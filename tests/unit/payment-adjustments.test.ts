@@ -141,4 +141,36 @@ describe("adjustments in the lead history", () => {
     expect(entry.summary).toBe("changed the Seat priority, because a payment was adjusted")
     expect(entry.changes).toEqual([{ label: "Seat priority", from: "Full", to: "None" }])
   })
+
+  it("says a refund changed the Seat priority, and a refund stopped Enrolled, in words (#590)", () => {
+    const [priority, enrolment] = describeLeadHistory(
+      [
+        {
+          id: 4,
+          at: "2026-12-02T09:00:00Z",
+          actor: "Test Accountant",
+          record: null,
+          recordId: "5f000000-0000-4000-8000-000000000001",
+          action: "seat_priority_changed",
+          changes: [
+            { field: "cause", from: null, to: "refund" },
+            { field: "priority", from: "Deposit", to: null },
+          ],
+        },
+        {
+          id: 3,
+          at: "2026-12-02T09:00:00Z",
+          actor: "Test Accountant",
+          record: "lead_fee_profiles",
+          recordId: "5f000000-0000-4000-8000-000000000002",
+          action: "update",
+          changes: [{ field: "recompute_cause", from: "payment", to: "refund" }],
+        },
+      ],
+      {},
+    )
+    expect(priority.summary).toBe("changed the Seat priority, because a refund was recorded")
+    expect(JSON.stringify(enrolment)).toContain("A refund was recorded")
+    expect(JSON.stringify([priority, enrolment])).not.toMatch(/"refund"/)
+  })
 })

@@ -336,6 +336,19 @@ export const AUDIT_TABLE_FIELDS: Readonly<Record<string, Readonly<Record<string,
     cleared_at: leftOut("when"),
     cleared_cause: leftOut("link"),
   },
+  // Refunds (#590, C1c), in the words of the Seat Map Build 2 prototype's
+  // Record a refund sheet. The School fee tab (C4) brings their own lines.
+  school_fee_refunds: {
+    id: leftOut("id"),
+    lead_id: leftOut("lead"),
+    lost_seat_id: leftOut("link"),
+    amount: word("Refund"),
+    refunded_on: word("Refund date"),
+    note: lead("note"),
+    recorded_by: leftOut("who"),
+    recorded_at: leftOut("when"),
+    request_id: leftOut("retry"),
+  },
   stream_requests: {
     id: leftOut("id"),
     enrollment_year: word(SEAT_LABELS.stream_requests.enrollment_year),

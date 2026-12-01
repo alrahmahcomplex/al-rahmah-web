@@ -14,9 +14,8 @@
 -- it instead), invalid (field full_name or phone).
 --
 -- Locks, in the order every fee change takes them: the Family locks the lead
--- reaches through its Sibling group (lock_lead_family), the lead row, the
--- number (lock_lead_phones, as update_guardian_contact takes it), then the
--- new contact. Setting the contact recomputes the fee (the trigger
+-- reaches through its Sibling group (lock_lead_family), the lead row, then
+-- the new contact. Setting the contact recomputes the fee (the trigger
 -- recompute_lead_fee_on_lead_change), and a Sibling group the student is in
 -- learns the new contact (refresh_sibling_group_contacts).
 --
@@ -64,13 +63,13 @@ begin
             raise exception 'invalid' using detail = jsonb_build_object('field', 'phone')::text;
         end if;
 
-        -- The number's lock, after the Family locks and the row as
-        -- update_guardian_contact takes it: two saves of one new number queue,
-        -- so the second finds the first's contact and waits on its Family.
-        perform public.lock_lead_phones(array[parent_phone]);
-
         -- A Family on file with this number: the contact a child is on, or
-        -- the Family that contact itself waits on.
+        -- the Family that contact itself waits on. No number lock is taken:
+        -- the writers that take one disagree on its place against the Family
+        -- locks and lead rows, so any place here can deadlock with one of
+        -- them. Two saves of one new number at the same moment each make a
+        -- contact of their own, as two separate parents would; staff can
+        -- still link the children with Sibling of.
         select coalesce(g.pending_family_match_id, g.id) into family_contact
         from public.guardian_contacts g
         where (g.phone = parent_phone or g.whatsapp = parent_phone)

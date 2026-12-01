@@ -15,7 +15,8 @@ import { getYearStreams, type StreamTakes, type YearStreams } from "./streams"
 /**
  * One stream on Reports: its seats, the children placed in it by Seat
  * priority, the current students placed in it who have not paid (their seats
- * Occupied), and its free seats. The four counts and `free` add up to `seats`.
+ * Occupied), its free seats, and the children placed over its seats (#590).
+ * The four counts and `free` add up to `seats` plus `over`.
  */
 export type StreamSeatFigures = {
   id: string
@@ -27,12 +28,14 @@ export type StreamSeatFigures = {
   deposit: number
   occupied: number
   free: number
+  over: number
 }
 
 /**
  * A class on Reports: its streams in order, its seat holders by Seat priority
  * and its current students who have not paid (placed or not; what a class
- * with no streams shows), and how many wait for a stream.
+ * with no streams shows), how many sit over its streams' seats, and how many
+ * wait for a stream.
  */
 export type ClassStreamFigures = {
   className: LeadClass
@@ -41,6 +44,7 @@ export type ClassStreamFigures = {
   firstInstalment: number
   deposit: number
   occupied: number
+  over: number
   waiting: number
 }
 
@@ -128,11 +132,14 @@ type FiguresRow = {
       deposit: number
       occupied: number
       free: number
+      // Absent from a database without #590 C1d yet.
+      over?: number
     }[]
     full: number
     first_instalment: number
     deposit: number
     occupied: number
+    over?: number
     waiting: number
   }[]
 }
@@ -158,11 +165,13 @@ async function yearSeatFigures(supabase: SupabaseClient, year: number): Promise<
         deposit: Number(stream.deposit),
         occupied: Number(stream.occupied),
         free: Number(stream.free),
+        over: Number(stream.over ?? 0),
       })),
       full: Number(entry.full),
       firstInstalment: Number(entry.first_instalment),
       deposit: Number(entry.deposit),
       occupied: Number(entry.occupied),
+      over: Number(entry.over ?? 0),
       waiting: Number(entry.waiting),
     })),
   }

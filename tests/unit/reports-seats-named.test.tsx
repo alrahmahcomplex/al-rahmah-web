@@ -14,16 +14,17 @@ import type { ClassStreamFigures, SeatFiguresByClass } from "@/lib/services/dash
 const FORM1: ClassStreamFigures = {
   className: "FORM 1",
   streams: [
-    { id: "a", label: "A", takes: "Girls", seats: 20, full: 3, firstInstalment: 5, deposit: 4, occupied: 6, free: 2 },
-    { id: "b", label: "B", takes: "Boys", seats: 20, full: 6, firstInstalment: 10, deposit: 4, occupied: 0, free: 0 },
+    { id: "a", label: "A", takes: "Girls", seats: 20, full: 3, firstInstalment: 5, deposit: 4, occupied: 6, free: 2, over: 0 },
+    { id: "b", label: "B", takes: "Boys", seats: 20, full: 6, firstInstalment: 10, deposit: 4, occupied: 0, free: 0, over: 0 },
   ],
   full: 9,
   firstInstalment: 15,
   deposit: 9,
   occupied: 6,
+  over: 0,
   waiting: 1,
 }
-const DAYCARE: ClassStreamFigures = { className: "DAY CARE", streams: [], full: 1, firstInstalment: 0, deposit: 2, occupied: 3, waiting: 0 }
+const DAYCARE: ClassStreamFigures = { className: "DAY CARE", streams: [], full: 1, firstInstalment: 0, deposit: 2, occupied: 3, over: 0, waiting: 0 }
 
 const named = (classes: ClassStreamFigures[]): SeatFiguresByClass => ({ year: 2027, years: [2027], classes })
 

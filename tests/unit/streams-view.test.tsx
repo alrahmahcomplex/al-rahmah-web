@@ -35,6 +35,7 @@ const stream = (id: string, label: string, takes: Stream["takes"], seats: number
   placed,
   boys: 0,
   girls: 0,
+  over: 0,
   broughtUpFrom: null,
 })
 
@@ -55,6 +56,7 @@ const FORM1: ClassStreams = {
       rank: 1,
       currentStudent: false,
       oldLabel: null,
+      lost: false,
     },
   ],
 }

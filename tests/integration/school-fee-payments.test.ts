@@ -139,7 +139,8 @@ describe("Seat priority", () => {
   ])("a TZS 2,000,000 fee with $paid paid has priority $priority", async ({ paid, priority }) => {
     const id = await lead(await yearWithSchedule())
     const recorded = await pay(await signedIn(ACCOUNTANT), id, payment(paid, { paidOn: yesterday }))
-    expect(recorded).toEqual({ paymentId: expect.any(String), totalPaid: paid, priority })
+    // A class with no streams: no seat changes (#590).
+    expect(recorded).toEqual({ paymentId: expect.any(String), totalPaid: paid, priority, seat: expect.objectContaining({ case: "none" }) })
     expect(await priorityOf(id)).toEqual({
       priority,
       reachedOn: priority === null ? null : yesterday,
@@ -225,7 +226,7 @@ describe("the preview", () => {
       },
     })
     // Seats are counted in streams (#449): the preview no longer reports the
-    // old per class seat count.
+    // old per class seat count, and tells what the payment does to the seat.
     const answer = await accountant.rpc("preview_school_fee_payment", {
       lead_id: id,
       payment_type: "first_instalment",
@@ -243,9 +244,12 @@ describe("the preview", () => {
       "priority_after",
       "priority_reached_on_after",
       "school_fee",
+      "seat",
       "total_paid",
       "total_paid_after",
     ])
+    // A class with no streams: the payment changes no seat (#590).
+    expect(answer.data.seat).toMatchObject({ case: "none", stream: null, loser: null, over_by: 0 })
     expect(await storedPayments(id)).toHaveLength(1)
   })
 })
@@ -293,7 +297,8 @@ describe("recording", () => {
     const first = await recordPayment(accountant, id, payment(300_000), requestId)
     const retried = await recordPayment(accountant, id, payment(300_000), requestId)
     expect(first.ok).toBe(true)
-    expect(retried).toEqual(first)
+    // What the payment did to the seat was told the first time (#590).
+    expect(retried).toEqual(first.ok ? { ok: true, data: { ...first.data, seat: null } } : first)
     expect(await storedPayments(id)).toHaveLength(1)
 
     // The same id with a different payment is refused, and records nothing.

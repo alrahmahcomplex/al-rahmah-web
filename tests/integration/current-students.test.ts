@@ -83,7 +83,7 @@ async function figures(sql: Client, year: number, className: string): Promise<Fi
   }
 }
 
-type Outlook = { waiting: boolean; blocked: boolean; has_streams: boolean; current_student: boolean; placed: { label: string | null } | null; would_take: { label: string | null } | null }
+type Outlook = { waiting: boolean; blocked: boolean; no_empty_seat: boolean; has_streams: boolean; current_student: boolean; placed: { label: string | null } | null; would_take: { label: string | null } | null }
 
 async function outlook(sql: Client, leadId: string): Promise<Outlook> {
   await as(sql, MANAGER)
@@ -257,9 +257,11 @@ describe("the Occupied seat", () => {
       expect(await figures(sql, year, c)).toMatchObject({ occupied: 1, deposit: 0, waiting: 0, streams: [{ occupied: 1, deposit: 0, free: 0 }] })
       expect(await outlook(sql, student)).toMatchObject({ current_student: true, waiting: false, blocked: false, placed: { label: "A" } })
 
-      // Occupied is not free (owner): the new student waits for Build 2.
-      expect(await outlook(sql, newcomer)).toMatchObject({ blocked: true, current_student: false })
-      expect(await payRefusal(sql, newcomer, 300_000)).toBe("no_class")
+      // Occupied is not free (owner). Since Build 2 (#590) the new student's
+      // deposit goes over the seats, and only once staff saw that case: a
+      // payment recorded with no case is refused.
+      expect(await outlook(sql, newcomer)).toMatchObject({ blocked: false, no_empty_seat: true, current_student: false })
+      expect(await payRefusal(sql, newcomer, 300_000)).toBe("seat_outcome_changed")
 
       const placedAt = async () => (await sql.query<{ at: string }>("select changed_at::text as at from public.seat_placements where lead_id = $1", [student])).rows[0].at
       const before = await placedAt()

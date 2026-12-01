@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { Note } from "@/components/kit"
+import { paymentBlocked } from "@/lib/seat-claim-gate"
 import type { Lead } from "@/lib/services/leads"
 import type { StaffMember } from "@/lib/services/staff-auth"
 import { getSeatOutlook, getYearStreams, type SeatOutlook } from "@/lib/services/streams"
@@ -36,7 +37,7 @@ export async function readSeatCard(supabase: SupabaseClient, lead: Lead, staff: 
     }
   }
 
-  if (outlook.blocked) {
+  if (paymentBlocked(outlook)) {
     const year = await getYearStreams(supabase, lead.enrollmentYear)
     const streams = year.ok ? (year.data.classes.find((c) => c.className === lead.className)?.streams ?? []) : []
     const note = blockedNote(child, streams)

@@ -24,9 +24,13 @@ export function deskSeats(held: readonly StreamSeat[], seats: number): SeatInfo[
   return desks
 }
 
-/** How many seats of each kind; `taken` leaves out the locked ones. */
-export function countSeats(desks: readonly SeatInfo[]): SeatCounts {
-  const counts: SeatCounts = { seats: desks.length, empty: 0, occupied: 0, booked: 0, taken: 0, locked: 0 }
+/**
+ * How many seats of each kind; `taken` leaves out the locked ones. `seats` is
+ * the stream's seats: a stream holding children over its seats (#590) draws a
+ * desk for each of them, but has no more seats for it.
+ */
+export function countSeats(desks: readonly SeatInfo[], seats: number = desks.length): SeatCounts {
+  const counts: SeatCounts = { seats: Math.min(seats, desks.length), empty: 0, occupied: 0, booked: 0, taken: 0, locked: 0 }
   for (const desk of desks) {
     if (desk.kind === "taken" && desk.locked) counts.locked++
     else counts[desk.kind]++

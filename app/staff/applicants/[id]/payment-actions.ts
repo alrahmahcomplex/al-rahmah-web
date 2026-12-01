@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { seatMoveRefused } from "@/lib/seat-claim-gate"
 import { isRecordablePaymentType, previewPayment, recordPayment, type PaymentInput } from "@/lib/services/school-fee-payments"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -44,8 +45,11 @@ export async function previewSchoolFeePayment(leadId: string, input: PaymentInpu
 
   const preview = await previewPayment(supabase, leadId, { type: input.type, amount: input.amount ?? null, paidOn: input.paidOn })
   if (!preview.ok) {
-    return preview.error === "no_class" ? noClassRefusal(supabase, leadId, "checked") : paymentRefusal(preview.error, "checked")
+    return preview.error === "needs_new_stream" ? noClassRefusal(supabase, leadId, "checked") : paymentRefusal(preview.error, "checked")
   }
+  // Until C2 draws them, a payment that would move a seat is refused with
+  // the same note as a full class (lib/seat-claim-gate.ts).
+  if (seatMoveRefused(preview.data.seat)) return noClassRefusal(supabase, leadId, "checked")
   return { status: "preview", preview: preview.data }
 }
 
@@ -74,7 +78,7 @@ export async function recordSchoolFeePayment(
     requestId,
   )
   if (!recorded.ok) {
-    return recorded.error === "no_class" ? noClassRefusal(supabase, leadId, "recorded") : paymentRefusal(recorded.error, "recorded")
+    return recorded.error === "needs_new_stream" ? noClassRefusal(supabase, leadId, "recorded") : paymentRefusal(recorded.error, "recorded")
   }
   revalidatePath(`/staff/applicants/${leadId}`)
   const outcome = recordedPaymentOutcome(recorded.data, input.type)

@@ -39,6 +39,8 @@ export type StreamSeat = {
   callState: SeatCallState | null
   /** YYYY-MM-DD: the date the latest call gave. Past for a missed date. */
   promisedOn: string | null
+  /** An orange seat's parent on file, whom Record the call names; null without leads.view, or with none on file. */
+  parent: { name: string; phone: string } | null
 }
 
 export type StreamSeatsError = "forbidden" | "not_found" | "unavailable"
@@ -54,9 +56,12 @@ type Row = {
   booked_on: string | null
   paid: number | string
   school_fee: number | null
-  over: boolean
-  call_state: string | null
-  promised_on: string | null
+  // Absent from a database without #590 C1d yet.
+  over?: boolean
+  call_state?: string | null
+  promised_on?: string | null
+  parent_name?: string | null
+  parent_phone?: string | null
 }
 
 const KINDS: ReadonlySet<string> = new Set<SeatKindHeld>(["occupied", "booked", "taken"])
@@ -83,9 +88,10 @@ export async function getStreamSeats(supabase: SupabaseClient, streamId: string)
       bookedOn: row.booked_on,
       paid: Number(row.paid),
       schoolFee: row.school_fee,
-      over: row.over,
-      callState: row.call_state !== null && CALL_STATES.has(row.call_state) ? (row.call_state as SeatCallState) : null,
-      promisedOn: row.promised_on,
+      over: row.over ?? false,
+      callState: row.call_state != null && CALL_STATES.has(row.call_state) ? (row.call_state as SeatCallState) : null,
+      promisedOn: row.promised_on ?? null,
+      parent: row.parent_name && row.parent_phone ? { name: row.parent_name, phone: row.parent_phone } : null,
     })),
   }
 }

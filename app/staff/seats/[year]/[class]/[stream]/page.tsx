@@ -2,12 +2,12 @@ import type { Metadata } from "next"
 
 import { Card, Note, PageHeader, pageTitle, SeatTiles, Tag } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getSeatCallQueue, type OrangeSeatRow } from "@/lib/services/seat-calls"
+import type { StreamSeat } from "@/lib/services/stream-seats"
 import { streamName } from "@/lib/services/streams"
 import { createClient } from "@/utils/supabase/server"
 
 import { parseScheduleYear } from "../../../../fees/years"
-import { orangeChip, parentText, rowStream } from "../../../../follow-ups/seat-call-words"
+import { orangeChip, parentText, streamSeatCall } from "../../../../follow-ups/seat-call-words"
 import StaffForbidden from "../../../../forbidden"
 import StaffNotFound from "../../../../not-found"
 import { requireStaff } from "../../../../session"
@@ -61,15 +61,6 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
   }
   const { stream, held, desks, counts } = read.data
   const title = streamName(className, stream.label, stream.takes)
-  // The orange seats on Follow-ups (#590), for staff who may view leads. Only a
-  // full stream with an unpaid current student can have one there (an empty
-  // seat in the stream keeps its side off the list), so the school-wide
-  // list is read only then. Until C1d gives stream_seats the call state.
-  // Without the list the popovers leave the call out.
-  const calls = mayViewLeads && counts.empty === 0 && counts.occupied > 0 ? await getSeatCallQueue(supabase) : null
-  const orange = new Map<string, OrangeSeatRow>(
-    calls?.ok ? calls.data.orange.filter((row) => row.stream.id === streamId).map((row) => [row.leadId, row]) : [],
-  )
   // What a desk's popover says, by desk; names only for staff who may view leads (the read leaves them out otherwise).
   const details: DeskDetail[] = held
     .toSorted((a, b) => a.seat - b.seat)
@@ -80,7 +71,8 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
       currentStudent: seat.currentStudent,
       paid: seat.paid,
       schoolFee: seat.schoolFee,
-      call: callOf(orange.get(seat.leadId)),
+      // An orange seat's call (#590), for staff who may view leads.
+      call: mayViewLeads ? callOf(seat, title) : null,
     }))
   return (
     <>
@@ -116,18 +108,20 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
   )
 }
 
-// An orange seat's latest call and the child Record the call names.
-function callOf(row: OrangeSeatRow | undefined): DeskDetail["call"] {
-  if (!row) return null
+// An orange seat's latest call and the child Record the call names, from
+// the seat's own read (stream_seats); null for any other seat.
+function callOf(seat: StreamSeat, stream: string): DeskDetail["call"] {
+  const call = streamSeatCall(seat)
+  if (!call) return null
   return {
-    chip: orangeChip(row),
+    chip: orangeChip(call),
     target: {
-      leadId: row.leadId,
+      leadId: seat.leadId,
       kind: "orange",
-      studentName: row.studentName.toUpperCase(),
-      admissionNumber: row.admissionNumber,
-      stream: rowStream(row),
-      parent: parentText(row.parent),
+      studentName: (seat.studentName ?? "").toUpperCase(),
+      admissionNumber: seat.admissionNumber,
+      stream,
+      parent: parentText(seat.parent),
     },
   }
 }

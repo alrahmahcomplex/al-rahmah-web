@@ -10,7 +10,9 @@
 --    the latest call gave (a can_go seat with a date missed it; with none,
 --    the parent gave no date). Null for every other seat. Neither is a name
 --    nor money, so staff with payments.view alone get them; the call's note
---    stays on Follow-ups (leads.view). The desk order: current students who
+--    stays on Follow-ups (leads.view). `parent_name` and `parent_phone`: the
+--    parent on file for an orange seat, which Record the call names; only
+--    with leads.view, null otherwise and for every other seat. The desk order: current students who
 --    hold their seat (counts_as_current) first, in the order they were
 --    placed; then everyone else by when they were placed, then the day the
 --    first Seat priority was reached, the first school-fee payment's
@@ -53,7 +55,9 @@ begin
         school_fee integer,
         over boolean,
         call_state text,
-        promised_on date
+        promised_on date,
+        parent_name text,
+        parent_phone text
     )
     language plpgsql
     stable
@@ -80,7 +84,7 @@ begin
         -- with no priority (#581, ADR 0009).
         return query
         with crossed as (
-            select l.id, l.admission_number, l.student_name, l.current_student,
+            select l.id, l.admission_number, l.student_name, l.current_student, l.guardian_contact_id,
                    public.counts_as_current(l.id) as as_current,
                    p.changed_at as placed_at,
                    fc.school_fee, fc.total_paid,
@@ -121,8 +125,11 @@ begin
                x.school_fee,
                x.desk > public.stream_capacity(stream.seats),
                o.state,
-               o.promised_on
+               o.promised_on,
+               case when names and x.priority is null then gc.full_name end,
+               case when names and x.priority is null then gc.phone end
         from listed x
+        left join public.guardian_contacts gc on gc.id = x.guardian_contact_id
         left join lateral (
             select g.state, g.promised_on
             from public.orange_seats(stream.enrollment_year, x.id) g

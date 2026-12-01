@@ -154,6 +154,30 @@ test("the stream page's orange seat says what the parent said and records a new 
   await expect(page.getByRole("dialog", { name: orangeName })).toContainText("No date · seat can go")
 })
 
+test("an orange seat in a stream with an empty seat shows its call too (#590, C1d)", async ({ page }) => {
+  const fixture = await streamYear()
+  years.push(fixture)
+  const { year, className } = fixture
+  await open(year, className, "A", "Mixed", 3)
+  const orangeName = `ORANGE ${crypto.randomUUID().slice(0, 6).toUpperCase()} PUPIL`
+  const orange = await asSystem(async (sql) => {
+    const id = await addCurrentStudent(sql, year, className, { name: orangeName })
+    await flushSeats(sql)
+    return id
+  })
+  students.push(orange)
+
+  await signInOnce(page, ADMISSIONS.email, ADMISSIONS.password)
+  await page.goto(`/staff/seats?year=${year}`)
+  await page.getByRole("list", { name: `${className} streams` }).getByRole("link", { name: `${className} A` }).click()
+  await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
+  const popover = page.getByRole("dialog", { name: orangeName })
+  await expect(popover).toContainText("Not called")
+  await popover.getByRole("button", { name: "Record the call" }).click()
+  const sheet = page.getByRole("dialog", { name: orangeName }).filter({ hasText: "What the parent said" })
+  await expect(sheet).toContainText("No parent on file")
+})
+
 test("staff who may view applicants but not record follow-ups see the lists without Record the call", async ({ page }) => {
   const { orangeName, lostName } = await fullStream()
   const viewer = await createThrowawayStaff(["leads.view"])

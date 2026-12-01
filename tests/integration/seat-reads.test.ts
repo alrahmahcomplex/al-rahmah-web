@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { randomInt, randomUUID } from "node:crypto"
 
 import type { Client } from "pg"
 import { beforeAll, describe, expect, test, vi } from "vitest"
@@ -75,13 +75,15 @@ type Seat = {
   over: boolean
   call_state: string | null
   promised_on: string | null
+  parent_name: string | null
+  parent_phone: string | null
 }
 
 async function seats(sql: Client, streamId: string, staff: { id: string } = MANAGER): Promise<Seat[]> {
   await as(sql, staff)
   try {
     const { rows } = await sql.query<Seat>(
-      "select seat, lead_id, student_name, kind, current_student, over, call_state, promised_on::text from public.stream_seats($1) order by seat",
+      "select seat, lead_id, student_name, kind, current_student, over, call_state, promised_on::text, parent_name, parent_phone from public.stream_seats($1) order by seat",
       [streamId],
     )
     return rows
@@ -161,9 +163,18 @@ describe("stream_seats", () => {
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       const a = await open(sql, year, c, "A", "Mixed", 5)
+      // The first has a parent on file, whom Record the call names.
+      await asOwner(sql)
+      const parentPhone = `07${String(randomInt(0, 100_000_000)).padStart(8, "0")}`
+      const contact = (
+        await sql.query<{ id: string; phone: string }>(
+          "insert into public.guardian_contacts (full_name, phone, origin) values ('SEAT READS PARENT', public.normalize_phone($1), 'front_desk') returning id, phone",
+          [parentPhone],
+        )
+      ).rows[0]
       const ids: string[] = []
       for (let i = 0; i < 4; i++) {
-        ids.push(await addCurrentStudent(sql, year, c))
+        ids.push(await addCurrentStudent(sql, year, c, i === 0 ? { contactId: contact.id } : {}))
         await flushSeats(sql)
       }
       const [notCalled, promised, noDate, missed] = ids
@@ -187,11 +198,21 @@ describe("stream_seats", () => {
         [paid]: [null, null],
       }
       const byLead = (rows: Seat[]) => Object.fromEntries(rows.map((s) => [s.lead_id, [s.call_state, s.promised_on]]))
-      expect(byLead(await seats(sql, a.id))).toEqual(expected)
-      // Staff who view payments only see the calls too, never a name.
+      const manager = await seats(sql, a.id)
+      expect(byLead(manager)).toEqual(expected)
+      // The parent on file, for an orange seat only.
+      const parents = (rows: Seat[]) => Object.fromEntries(rows.map((s) => [s.lead_id, [s.parent_name, s.parent_phone]]))
+      expect(parents(manager)).toEqual({
+        [notCalled]: ["SEAT READS PARENT", contact.phone],
+        [promised]: [null, null],
+        [noDate]: [null, null],
+        [missed]: [null, null],
+        [paid]: [null, null],
+      })
+      // Staff who view payments only see the calls too, never a name or a parent.
       const shown = await seats(sql, a.id, PAYMENTS_VIEW)
       expect(byLead(shown)).toEqual(expected)
-      expect(shown.every((s) => s.student_name === null)).toBe(true)
+      expect(shown.every((s) => s.student_name === null && s.parent_name === null && s.parent_phone === null)).toBe(true)
     })
   })
 

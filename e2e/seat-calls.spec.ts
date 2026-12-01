@@ -95,7 +95,8 @@ test("Follow-ups lists the orange and the lost seat, and Record the call saves w
   await expect(page.getByText(/\d+ calls? about (a )?seats? (is|are) waiting\./)).toBeVisible()
 
   const orange = rowOf(orangeList(page), orangeName)
-  await expect(orangeList(page)).toContainText("Current students who did not pay by 1 Nov 2026, in a class with no empty seat.")
+  // Another spec's year may add its own due date to the caption.
+  await expect(orangeList(page)).toContainText(/Current students who did not pay by .*1 Nov 2026.*, in a class with no empty seat\./)
   await expect(orange).toContainText(`${className} A · No parent on file`)
   await expect(orange).toContainText("Not called")
 

@@ -42,11 +42,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
 
   const supabase = await createClient()
   const mayViewLeads = staff.permissions.includes("leads.view")
-  const [read, calls] = await Promise.all([
-    readStreamSeats(supabase, year, className, streamId),
-    // The orange seats on Follow-ups (#590), for staff who may view leads; without the list the popovers just leave the call out.
-    mayViewLeads ? getSeatCallQueue(supabase) : null,
-  ])
+  const read = await readStreamSeats(supabase, year, className, streamId)
   if (!read.ok && read.error === "not_found") return <StaffNotFound />
   if (!read.ok && read.error === "forbidden") return <StaffForbidden />
   const trail = [
@@ -65,6 +61,12 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
   }
   const { stream, held, desks, counts } = read.data
   const title = streamName(className, stream.label, stream.takes)
+  // The orange seats on Follow-ups (#590), for staff who may view leads. Only a
+  // full stream with an unpaid current student can have one there (an empty
+  // seat in the stream keeps its side off the list), so the school-wide
+  // list is read only then. Until C1d gives stream_seats the call state.
+  // Without the list the popovers leave the call out.
+  const calls = mayViewLeads && counts.empty === 0 && counts.occupied > 0 ? await getSeatCallQueue(supabase) : null
   const orange = new Map<string, OrangeSeatRow>(
     calls?.ok ? calls.data.orange.filter((row) => row.stream.id === streamId).map((row) => [row.leadId, row]) : [],
   )

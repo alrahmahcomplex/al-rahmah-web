@@ -6,7 +6,7 @@ import { useState } from "react"
 import { Button, ClassroomMap, PageActions, Popover, PopoverClose, Seat, Tag, TextLink, type SeatCounts, type SeatInfo, type TagTone } from "@/components/kit"
 import { deskLabel } from "@/lib/seat-map"
 
-import { CallSheet, callToday, type CallTarget } from "../../../../follow-ups/record-call"
+import { CallSheet, callToday, useCallRequest, type CallTarget } from "../../../../follow-ups/record-call"
 
 import { paidLine } from "../../../seat-map-words"
 import { ShareClassSheet } from "./share-sheet"
@@ -127,8 +127,10 @@ export function StreamSeatsView({
   // Record the call, opened from an orange seat's popover; a fresh form each time.
   const [calling, setCalling] = useState<{ target: CallTarget; opening: number } | null>(null)
   const [callOpen, setCallOpen] = useState(false)
+  const request = useCallRequest()
   const onCall = mayCall
     ? (target: CallTarget) => {
+        request.forChild(target.leadId)
         setCalling((now) => ({ target, opening: (now?.opening ?? 0) + 1 }))
         setCallOpen(true)
       }
@@ -142,7 +144,15 @@ export function StreamSeatsView({
       </PageActions>
       <ClassroomMap seats={desks.length} front="Front of the class" seat={(i) => <DeskPopover desk={desks[i]} detail={details[i]} year={year} mayManage={mayManage} onCall={onCall} />} />
       {calling && (
-        <CallSheet key={calling.opening} open={callOpen} onClose={() => setCallOpen(false)} target={calling.target} today={callToday(day)} />
+        <CallSheet
+          key={calling.opening}
+          open={callOpen}
+          onClose={() => setCallOpen(false)}
+          onSaved={request.saved}
+          requestId={request.requestId}
+          target={calling.target}
+          today={callToday(day)}
+        />
       )}
       <ShareClassSheet open={sharing} onOpenChange={setSharing} year={year} title={title} short={short} desks={desks} counts={counts} day={day} />
     </>

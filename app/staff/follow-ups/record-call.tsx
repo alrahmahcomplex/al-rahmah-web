@@ -8,6 +8,7 @@ import type { LostSeatRow, SeatCallKind } from "@/lib/services/seat-calls"
 
 import { saveSeatCall } from "./seat-call-actions"
 import { callChoices, callRefusal } from "./seat-call-words"
+import "./record-call.css"
 
 // Record the call (#590, prototype Seat Map Build 2 v3): a side sheet with
 // what the parent said, a date for the date choices, one quiet note on what
@@ -41,11 +42,29 @@ export function callToday(rendered: string): string {
   return rendered > now ? rendered : now
 }
 
+/**
+ * The id a save sends, kept until a save is answered "saved": a sheet closed
+ * after an unanswered save and opened again sends the same id, so the call
+ * is recorded once. Another child starts a new one (`forChild`).
+ */
+export function useCallRequest() {
+  const [request, setRequest] = useState<{ leadId: string | null; id: string }>(() => ({ leadId: null, id: crypto.randomUUID() }))
+  return {
+    requestId: request.id,
+    /** Call before the sheet opens for a child; a different child gets a new id. */
+    forChild: (leadId: string) => setRequest((now) => (now.leadId === leadId ? now : { leadId, id: crypto.randomUUID() })),
+    /** Call when a save is answered "saved". */
+    saved: () => setRequest((now) => ({ leadId: now.leadId, id: crypto.randomUUID() })),
+  }
+}
+
 /** A row's Ghost button and its sheet. */
 export function RecordCall({ target, today }: { target: CallTarget; today: string }) {
   const [open, setOpen] = useState(false)
   // A fresh form each time the sheet opens.
   const [opening, setOpening] = useState(0)
+  // One row, one child.
+  const request = useCallRequest()
 
   function start() {
     setOpening((count) => count + 1)
@@ -57,13 +76,39 @@ export function RecordCall({ target, today }: { target: CallTarget; today: strin
       <Button variant="ghost" size="small" onClick={start}>
         Record the call
       </Button>
-      <CallSheet key={opening} open={open} onClose={() => setOpen(false)} target={target} today={callToday(today)} />
+      <CallSheet
+        key={opening}
+        open={open}
+        onClose={() => setOpen(false)}
+        onSaved={request.saved}
+        requestId={request.requestId}
+        target={target}
+        today={callToday(today)}
+      />
     </>
   )
 }
 
-/** The sheet alone, for a page that opens it from elsewhere (the stream page's seat popover). Give it a new key each opening. */
-export function CallSheet({ open, onClose, target, today }: { open: boolean; onClose: () => void; target: CallTarget; today: string }) {
+/**
+ * The sheet alone, for a page that opens it from elsewhere (the stream page's
+ * seat popover). Give it a new key each opening, and the id from
+ * useCallRequest. It cannot be closed while a save is running.
+ */
+export function CallSheet({
+  open,
+  onClose,
+  onSaved,
+  requestId,
+  target,
+  today,
+}: {
+  open: boolean
+  onClose: () => void
+  onSaved: () => void
+  requestId: string
+  target: CallTarget
+  today: string
+}) {
   const formId = useId()
   const hintId = useId()
   const dateId = useId()
@@ -74,11 +119,11 @@ export function CallSheet({ open, onClose, target, today }: { open: boolean; onC
   const [note, setNote] = useState("")
   const [refusal, setRefusal] = useState<{ field: string | null; message: string } | null>(null)
   const [pending, startTransition] = useTransition()
-  // One per opening: a save sent again after a lost answer records the call once.
-  const [requestId] = useState(() => crypto.randomUUID())
   const chosen = choices.find((choice) => choice.value === pick) ?? null
 
   function save() {
+    // Enter in a field submits the form too; one save at a time.
+    if (pending) return
     if (!chosen) return setRefusal({ field: "outcome", message: callRefusal("invalid", "outcome") })
     if (chosen.dated && !promisedOn) return setRefusal({ field: "promised_on", message: callRefusal("invalid", "promised_on") })
     setRefusal(null)
@@ -93,6 +138,7 @@ export function CallSheet({ open, onClose, target, today }: { open: boolean; onC
           requestId,
         })
         if (outcome.status === "saved") {
+          onSaved()
           onClose()
           toast("Call saved")
         } else setRefusal(outcome)
@@ -105,7 +151,7 @@ export function CallSheet({ open, onClose, target, today }: { open: boolean; onC
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && !pending && onClose()}
       placement="side"
       title={target.studentName}
       hintId={hintId}
@@ -122,7 +168,7 @@ export function CallSheet({ open, onClose, target, today }: { open: boolean; onC
           <Button type="submit" form={formId} size="wide" pending={pending}>
             {pending ? "Saving…" : "Save the call"}
           </Button>
-          <Button variant="ghost" size="wide" onClick={onClose}>
+          <Button variant="ghost" size="wide" disabled={pending} onClick={onClose}>
             Cancel
           </Button>
         </>

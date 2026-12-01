@@ -22,11 +22,12 @@ import { asOwner, child, daysAgo, holder, refusal, streamYears, today } from "..
 
 const yearAndClasses = streamYears()
 const paidClasses = new Map<number, string>()
-async function yearWithPaidClass(): Promise<{ year: number; c: string; d: string }> {
-  const { year, classes: [c, spare] } = await yearAndClasses(2)
+/** A year and its class `d` for the children the races commit. */
+async function yearWithPaidClass(): Promise<{ year: number; d: string }> {
+  const { year, classes: [spare] } = await yearAndClasses(1)
   const d = paidClasses.get(year) ?? spare
   paidClasses.set(year, d)
-  return { year, c, d }
+  return { year, d }
 }
 
 let VIEWER: FixtureStaff

@@ -358,14 +358,14 @@ describe("confirming", () => {
 })
 
 describe("withdrawing an import", () => {
-  test("keeps only students the school holds money for: a Fee waived payment alone is no money (#590)", async () => {
+  test("keeps only students the school holds money for: Fee waived alone, or money all given back, is none (#590)", async () => {
     const { year, classes: [c] } = await yearAndClasses(1, ["STD 3", "STD 4", "STD 5", "STD 6"])
     const from = { "STD 3": "STD 2", "STD 4": "STD 3", "STD 5": "STD 4", "STD 6": "STD 5" }[c] as string
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
-      const { confirmed } = await checkAndConfirm(sql, year, [row(2, from), row(3, from)])
+      const { confirmed } = await checkAndConfirm(sql, year, [row(2, from), row(3, from), row(4, from)])
       const batch = confirmed.batch_id as string
-      const [first, second] = await imported(sql, batch)
+      const [first, second, third] = await imported(sql, batch)
       // Written as the owner: the discount behind the waiver is not what this checks.
       await asOwner(sql)
       await sql.query("select public.set_audit_actor('system')")
@@ -375,13 +375,28 @@ describe("withdrawing an import", () => {
       )
       await as(sql, ACCOUNTANT)
       await sql.query("select public.record_school_fee_payment($1, 'initial_deposit', 100000, $2, $3)", [second.id, today, randomUUID()])
+      await sql.query("select public.record_school_fee_payment($1, 'initial_deposit', 100000, $2, $3)", [third.id, today, randomUUID()])
+      // The third lost the seat to the second and got everything back, the application still open.
+      await asOwner(sql)
+      await sql.query("select public.set_audit_actor('system')")
+      const lost = await sql.query<{ id: string }>(
+        `insert into public.lost_seats (lead_id, enrollment_year, class_name, stream_takes, taken_by_lead_id, taken_by_payment_id, rule)
+         select l.id, l.enrollment_year, l.class_name, 'Mixed', $2, (select p.id from public.school_fee_payments p where p.lead_id = $2), 'orange'
+         from public.leads l where l.id = $1 returning id`,
+        [third.id, second.id],
+      )
+      await sql.query(
+        "insert into public.school_fee_refunds (lead_id, lost_seat_id, amount, refunded_on, recorded_by, request_id) values ($1, $2, 100000, $3, $4, $5)",
+        [third.id, lost.rows[0].id, today, ACCOUNTANT.id, randomUUID()],
+      )
       await as(sql, HEAD)
       const answer = (await sql.query<{ w: unknown }>("select public.withdraw_current_student_import($1) as w", [batch])).rows[0].w
       await asOwner(sql)
-      expect(answer).toEqual({ withdrawn: 1, kept: 1 })
+      expect(answer).toEqual({ withdrawn: 2, kept: 1 })
       const after = Object.fromEntries((await imported(sql, batch)).map((m) => [m.id, m]))
       expect(after[first.id]).toMatchObject({ status: "Declined", current_student_withdrawn: true })
       expect(after[second.id]).toMatchObject({ current_student_withdrawn: false })
+      expect(after[third.id]).toMatchObject({ status: "Declined", current_student_withdrawn: true })
     })
   })
 

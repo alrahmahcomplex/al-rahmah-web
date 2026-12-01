@@ -42,6 +42,7 @@ async function reviewed() {
   const sheet = await screen.findByRole("dialog", { name: "Record a refund" })
   await user.click(within(sheet).getByRole("button", { name: "Review the refund" }))
   await within(sheet).findByRole("region", { name: "Review the refund" })
+  await within(sheet).findByRole("button", { name: "Confirm the refund" })
   return { user, sheet }
 }
 
@@ -53,7 +54,7 @@ describe("Record a refund", () => {
     await user.click(within(sheet).getByRole("button", { name: "Confirm the refund" }))
     expect(await within(sheet).findByRole("alert")).toHaveTextContent("press Confirm the refund again; it won't be recorded twice.")
     // Still on the review.
-    await user.click(within(sheet).getByRole("button", { name: "Confirm the refund" }))
+    await user.click(await within(sheet).findByRole("button", { name: "Confirm the refund" }))
 
     await waitFor(() => expect(actions.record).toHaveBeenCalledTimes(2))
     const [first, second] = actions.record.mock.calls
@@ -68,7 +69,7 @@ describe("Record a refund", () => {
 
     await user.click(within(sheet).getByRole("button", { name: "Confirm the refund" }))
     await within(sheet).findByRole("alert")
-    await user.click(within(sheet).getByRole("button", { name: "Change" }))
+    await user.click(await within(sheet).findByRole("button", { name: "Change" }))
     // The review's alert goes with it.
     expect(within(sheet).queryByRole("alert")).toBeNull()
     await user.click(within(sheet).getByRole("button", { name: "Review the refund" }))
@@ -84,7 +85,7 @@ describe("Record a refund", () => {
 
     await user.click(within(sheet).getByRole("button", { name: "Confirm the refund" }))
     await within(sheet).findByRole("alert")
-    await user.click(within(sheet).getByRole("button", { name: "Change" }))
+    await user.click(await within(sheet).findByRole("button", { name: "Change" }))
     await user.clear(within(sheet).getByLabelText("Amount (TZS)"))
     await user.type(within(sheet).getByLabelText("Amount (TZS)"), "100,000")
     actions.preview.mockResolvedValueOnce({ status: "preview", preview: { ...PREVIEW, amount: 100_000, totalPaidAfter: 100_000 } })

@@ -8,7 +8,15 @@ import type { RefundInput, RefundPreview } from "@/lib/services/school-fee-refun
 
 import { formatShillings } from "../../fees/format"
 import { previewRefundAction, recordRefundAction } from "./refund-actions"
-import { refundAmountHint, refundRefusal, refundRequest, type RefundField, type RefundRefusal } from "./refund-outcome"
+import {
+  refundAmountHint,
+  refundRefusal,
+  refundRequest,
+  type RecordRefundOutcome,
+  type RefundField,
+  type RefundPreviewOutcome,
+  type RefundRefusal,
+} from "./refund-outcome"
 import "./refund.css"
 
 // Record a refund (#590, prototype Seat Map Build 2 v3, "Lost seat and
@@ -77,13 +85,18 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
     setRefusal(null)
     const input: RefundInput = { amount: parseAmount(amount), refundedOn, note: note.trim() || null }
     startTransition(async () => {
+      let outcome: RefundPreviewOutcome
       try {
-        const outcome = await previewRefundAction(child.leadId, { amount: input.amount, refundedOn: input.refundedOn })
+        outcome = await previewRefundAction(child.leadId, { amount: input.amount, refundedOn: input.refundedOn })
+      } catch {
+        outcome = refundRefusal("unavailable", "checked")
+      }
+      // Set after the await inside a transition of its own, so the answer
+      // and the end of `pending` show in one render (React 19).
+      startTransition(() => {
         if (outcome.status === "preview") setReviewed({ input, preview: outcome.preview })
         else setRefusal(outcome)
-      } catch {
-        setRefusal(refundRefusal("unavailable", "checked"))
-      }
+      })
     })
   }
 
@@ -93,20 +106,24 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
     const sent = refundRequest(request, input, () => crypto.randomUUID())
     setRequest(sent)
     startTransition(async () => {
+      let outcome: RecordRefundOutcome
       try {
-        const outcome = await recordRefundAction(child.leadId, input, sent.id)
-        if (outcome.status === "recorded") {
-          onClose()
-          toast("Refund recorded")
-        } else {
-          // A refund that may have been recorded stays on the review for
-          // Confirm again; anything else goes back to the form to fix.
-          if (!outcome.retry) setReviewed(null)
-          setRefusal(outcome)
-        }
+        outcome = await recordRefundAction(child.leadId, input, sent.id)
       } catch {
-        setRefusal(refundRefusal("unavailable", "recorded"))
+        outcome = refundRefusal("unavailable", "recorded")
       }
+      if (outcome.status === "recorded") {
+        onClose()
+        toast("Refund recorded")
+        return
+      }
+      const refused = outcome
+      startTransition(() => {
+        // A refund that may have been recorded stays on the review for
+        // Confirm again; anything else goes back to the form to fix.
+        if (!refused.retry) setReviewed(null)
+        setRefusal(refused)
+      })
     })
   }
 

@@ -214,6 +214,15 @@ describe("StreamsView", () => {
     return sheet
   }
 
+  it("names the one seat when only one girl leaves", async () => {
+    const one: YearStreams = { ...YEAR, classes: [{ ...FORM1, streams: [stream("g", "A", "Girls", 20, 1, 1), FORM1.streams[1]] }] }
+    render(<StreamsView data={one} previous={null} who={MANAGER} tabs={null} placed={PLACED.slice(0, 1)} />)
+    await userEvent.click(screen.getByRole("button", { name: "Change FORM 1 A (Girls)" }))
+    const sheet = await screen.findByRole("dialog", { name: "Change FORM 1 A (Girls)" })
+    await userEvent.click(within(sheet).getByRole("radio", { name: "Boys" }))
+    expect(sheet).toHaveTextContent("1 boy waiting for a FORM 1 seat takes a seat in FORM 1 A in the seat the girl leaves.")
+  })
+
   it("says the girls must move, that no stream takes them, and asks where they go before saving", async () => {
     const sheet = await changeToBoys()
     expect(within(sheet).getByRole("heading", { name: "12 girls have to move" })).toBeInTheDocument()

@@ -597,7 +597,7 @@ export function ChangeStreamButton({
                   )}
                 </>
               )}
-              {preview.fromWaiting.length > 0 && <Note>{seatedText(preview.fromWaiting, stream.id, className, label, nameOf, n > 0 ? word : null)}</Note>}
+              {preview.fromWaiting.length > 0 && <Note>{seatedText(preview.fromWaiting, stream.id, className, label, nameOf, n > 0 ? { word, count: n } : null)}</Note>}
               {n > 0 && (
                 <Disclosure label={`See the ${n} ${word} and where they go`}>
                   <ol className="st-moves">
@@ -705,7 +705,7 @@ function seatedText(
   className: LeadClass,
   label: string,
   nameOf: (id: string | null) => string,
-  leavingWord: string | null,
+  leaving: { word: string; count: number } | null,
 ): string {
   const here = seated.filter((m) => m.to === streamId)
   const elsewhere = seated.filter((m) => m.to !== streamId)
@@ -716,7 +716,7 @@ function seatedText(
     const rest = here.length - boys - girls
     const who = [boys && `${boys} ${movingWord("Boy", boys)}`, girls && `${girls} ${movingWord("Girl", girls)}`, rest && `${rest} ${movingWord(null, rest)}`].filter(Boolean).join(" and ")
     parts.push(
-      `${who} waiting for a ${className} seat ${here.length === 1 ? "takes a seat" : "take seats"} in ${plainName(className, label)}${leavingWord ? ` in the seats the ${leavingWord} leave` : ""}`,
+      `${who} waiting for a ${className} seat ${here.length === 1 ? "takes a seat" : "take seats"} in ${plainName(className, label)}${leaving ? ` in the ${leaving.count === 1 ? `seat the ${leaving.word} leaves` : `seats the ${leaving.word} leave`}` : ""}`,
     )
   }
   if (elsewhere.length) {

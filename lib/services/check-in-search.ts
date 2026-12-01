@@ -34,7 +34,10 @@ export type WaitingChild = {
 /** An applicant whose visit is already recorded, found by their full Admission Number. */
 export type CheckedIn = { leadId: string; studentName: string; visitDate: string }
 
-export type CheckInSearch = { count: number; rows: WaitingChild[]; checkedIn: CheckedIn | null }
+/** A current student found by their full Admission Number: there is no visit to record, only their record to open (#581). */
+export type FoundCurrentStudent = { leadId: string; studentName: string }
+
+export type CheckInSearch = { count: number; rows: WaitingChild[]; checkedIn: CheckedIn | null; currentStudent: FoundCurrentStudent | null }
 
 type WaitingRow = {
   lead_id: string
@@ -72,13 +75,13 @@ export function checkInQuery(query: string): { number: string } | { words: strin
  */
 export async function searchCheckIn(supabase: SupabaseClient, query: string): Promise<Result<CheckInSearch, "forbidden" | "unavailable">> {
   const asked = checkInQuery(query)
-  if (!asked) return { ok: true, data: { count: 0, rows: [], checkedIn: null } }
+  if (!asked) return { ok: true, data: { count: 0, rows: [], checkedIn: null, currentStudent: null } }
 
   let select = supabase.rpc("check_in_waiting", undefined, { count: "exact" }).select("lead_id, admission_number, student_name, class_name, sent_at, sent_on, form_position, family_waiting")
   if ("number" in asked) select = select.eq("admission_number", asked.number)
   else {
     const filters = studentFilters(asked.words)
-    if (!filters) return { ok: true, data: { count: 0, rows: [], checkedIn: null } }
+    if (!filters) return { ok: true, data: { count: 0, rows: [], checkedIn: null, currentStudent: null } }
     for (const filter of filters) select = select.or(filter)
   }
   const { data, count, error } = await select
@@ -101,19 +104,21 @@ export async function searchCheckIn(supabase: SupabaseClient, query: string): Pr
       familyWaiting: row.family_waiting,
     }),
   )
-  if (rows.length > 0 || !("number" in asked)) return { ok: true, data: { count: count ?? rows.length, rows, checkedIn: null } }
+  if (rows.length > 0 || !("number" in asked)) return { ok: true, data: { count: count ?? rows.length, rows, checkedIn: null, currentStudent: null } }
 
   // Nothing waiting has this number: say so when its applicant's visit is
   // recorded. A lead declined before its visit has none (decline_lead).
   const lead = await supabase
     .from("leads")
-    .select("id, student_name, visit_date")
+    .select("id, student_name, visit_date, current_student")
     .eq("admission_number", asked.number)
-    .maybeSingle<{ id: string; student_name: string; visit_date: string | null }>()
+    .maybeSingle<{ id: string; student_name: string; visit_date: string | null; current_student: boolean }>()
   if (lead.error) {
     console.error("Could not read an Admission Number's applicant", lead.error)
     return { ok: false, error: "unavailable" }
   }
   const checkedIn = lead.data && lead.data.visit_date !== null ? { leadId: lead.data.id, studentName: lead.data.student_name, visitDate: lead.data.visit_date } : null
-  return { ok: true, data: { count: 0, rows: [], checkedIn } }
+  // A current student never visits: the answer names their record instead.
+  const currentStudent = lead.data?.current_student ? { leadId: lead.data.id, studentName: lead.data.student_name } : null
+  return { ok: true, data: { count: 0, rows: [], checkedIn: currentStudent ? null : checkedIn, currentStudent } }
 }

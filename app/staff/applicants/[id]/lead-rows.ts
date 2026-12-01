@@ -14,15 +14,17 @@ export function studentRows(lead: Lead): [string, string][] {
   ]
 }
 
+// A current student may have no parent on file, or a parent with no
+// relationship (#581): the rows that have nothing to say are left out.
 export function parentRows(lead: Lead): [string, string][] {
+  const { contact } = lead
+  if (!contact) return []
   const relationship =
-    lead.contact.relationship === "Other" && lead.contact.relationshipDescription
-      ? `Other: ${lead.contact.relationshipDescription}`
-      : lead.contact.relationship
+    contact.relationship === "Other" && contact.relationshipDescription ? `Other: ${contact.relationshipDescription}` : contact.relationship
   return [
-    ["Full name", lead.contact.fullName],
-    ["Relationship", relationship],
-    ["Phone", lead.contact.phone],
-    ["WhatsApp", lead.contact.whatsapp ?? "Same as phone"],
+    ["Full name", contact.fullName],
+    ...(relationship ? ([["Relationship", relationship]] as [string, string][]) : []),
+    ["Phone", contact.phone],
+    ["WhatsApp", contact.whatsapp ?? "Same as phone"],
   ]
 }

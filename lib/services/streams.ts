@@ -5,9 +5,11 @@ import type { Result } from "./result"
 import type { SeatPriority } from "./school-fee-payments"
 
 // Streams (#449): groups inside a class and Enrollment year, such as FORM 1 A
-// (Boys), each with its own seats for new students. A child holding a Seat
-// priority is placed automatically in the first stream of their class, in
-// order, that takes them and has a free seat. Every rule lives in the
+// (Boys), each with its own seats: the desks in its room (#581). A child
+// holding a seat (a Seat priority, or a current student) is placed
+// automatically in the first stream of their class, in order, that takes
+// them and has a free seat; a current student tries the stream with their
+// old label first. Every rule lives in the
 // database (supabase/migrations/20270104100100_streams.sql and
 // 20270107100100_streams_block.sql, ADR 0008); this file turns its answers
 // into Results.
@@ -20,7 +22,7 @@ export type Stream = {
   // "": no label; the stream is shown as its class alone (owner 2026-11-26).
   label: string
   takes: StreamTakes
-  // Places for new students that year, not the stream's size.
+  // The desks in the room (#581).
   seats: number
   // The order the class's streams fill in, from 1.
   position: number
@@ -36,12 +38,18 @@ export type Stream = {
 export type WaitingChild = {
   leadId: string
   admissionNumber: string
-  studentName: string
+  // Null for staff without leads.view (#581): the Admission Number stands in.
+  studentName: string | null
   gender: StudentGender | null
-  priority: SeatPriority
-  // YYYY-MM-DD.
-  reachedOn: string
+  // Null for a current student who has not paid yet (#581).
+  priority: SeatPriority | null
+  // YYYY-MM-DD; null with no priority.
+  reachedOn: string | null
   rank: number
+  currentStudent: boolean
+  // A current student's stream label in the file: the sync tries a stream
+  // with this label first.
+  oldLabel: string | null
 }
 
 export type ClassStreams = {
@@ -146,11 +154,14 @@ type YearStreamsRow = {
     waiting: {
       lead_id: string
       admission_number: string
-      student_name: string
+      student_name: string | null
       gender: StudentGender | null
-      priority: SeatPriority
-      reached_on: string
+      priority: SeatPriority | null
+      reached_on: string | null
       rank: number
+      // Absent from a database without #581 yet.
+      current_student?: boolean
+      old_label?: string | null
     }[]
   }[]
   requests: {
@@ -192,6 +203,8 @@ export async function getYearStreams(supabase: SupabaseClient, year: number): Pr
           priority: child.priority,
           reachedOn: child.reached_on,
           rank: Number(child.rank),
+          currentStudent: child.current_student ?? false,
+          oldLabel: child.old_label ?? null,
         })),
       })),
       requests: row.requests.map((request) => ({
@@ -327,7 +340,13 @@ export async function changeStream(supabase: SupabaseClient, change: StreamChang
 
 export type PlacedChild = {
   leadId: string
-  studentName: string
+  // Null for staff without leads.view (#581): the Admission Number stands in.
+  studentName: string | null
+  // Null from a database without #581 yet.
+  admissionNumber: string | null
+  // A current student's stream label in the file.
+  oldLabel: string | null
+  currentStudent: boolean
   gender: StudentGender | null
   className: LeadClass
   streamId: string
@@ -341,10 +360,25 @@ export async function getYearStreamChildren(supabase: SupabaseClient, year: numb
   if (error) return { ok: false, error: streamError(error, "read the children in the streams") }
   return {
     ok: true,
-    data: (data as { lead_id: string; student_name: string; gender: StudentGender | null; class_name: LeadClass; stream_id: string; rank: number | null }[]).map(
+    data: (
+      data as {
+        lead_id: string
+        student_name: string | null
+        admission_number?: string
+        old_label?: string | null
+        current_student?: boolean
+        gender: StudentGender | null
+        class_name: LeadClass
+        stream_id: string
+        rank: number | null
+      }[]
+    ).map(
       (row) => ({
         leadId: row.lead_id,
         studentName: row.student_name,
+        admissionNumber: row.admission_number ?? null,
+        oldLabel: row.old_label ?? null,
+        currentStudent: row.current_student ?? false,
         gender: row.gender,
         className: row.class_name,
         streamId: row.stream_id,

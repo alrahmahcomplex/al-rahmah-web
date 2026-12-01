@@ -134,19 +134,20 @@ describe("nothing waiting matches", () => {
       count: 0,
       rows: [],
       checkedIn: { leadId: visited.leadIds[0], studentName: visited.names[0], visitDate: today },
+      currentStudent: null,
     })
     // A lead registered at the desk had its visit there.
     expect((await search(desk.admissionNumber)).checkedIn).toMatchObject({ leadId: desk.leadId, visitDate: today })
   })
 
   test("a name, or the number of a lead closed or declined before its visit, finds nothing and no checked-in applicant", async () => {
-    expect(await search(visited.names[0])).toEqual({ count: 0, rows: [], checkedIn: null })
-    expect(await search(closed.numbers[0])).toEqual({ count: 0, rows: [], checkedIn: null })
+    expect(await search(visited.names[0])).toEqual({ count: 0, rows: [], checkedIn: null, currentStudent: null })
+    expect(await search(closed.numbers[0])).toEqual({ count: 0, rows: [], checkedIn: null, currentStudent: null })
 
     const declined = await sendForm([word("Rashidi")], word("Ck"))
     const done = await declineLead(await signedIn(MANAGER), declined.leadIds[0], { reason: "Family changed plans" })
     if (!done.ok) throw new Error(`decline failed: ${JSON.stringify(done.error)}`)
-    expect(await search(declined.numbers[0])).toEqual({ count: 0, rows: [], checkedIn: null })
+    expect(await search(declined.numbers[0])).toEqual({ count: 0, rows: [], checkedIn: null, currentStudent: null })
   })
 })
 

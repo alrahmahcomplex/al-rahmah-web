@@ -52,7 +52,7 @@ async function family(parent: NewContact, children: NewStudent[] = [student()]) 
   if (!first.ok) throw new Error(`Could not create the first child: ${JSON.stringify(first.error)}`)
   const lead = await getLead(staff, first.data.leadId)
   if (!lead.ok) throw new Error("The first child could not be read")
-  const contactId = lead.data.contact.id
+  const contactId = lead.data.contact!.id
   const leads = [{ id: first.data.leadId, admissionNumber: first.data.admissionNumber }]
   for (const child of children.slice(1)) {
     const next = await createLead(staff, walkIn({ contactId }, child))
@@ -201,7 +201,7 @@ describe("registering a sibling on a confirmed contact", () => {
 
     const lead = await getLead(staff, created.data.leadId)
     expect(lead.ok && lead.data.returningFamily).toBe(false)
-    expect(lead.ok && lead.data.contact.id).not.toBe(known.contactId)
+    expect(lead.ok && lead.data.contact!.id).not.toBe(known.contactId)
   })
 
   test("a child on file under another number staff typed is refused, though the confirmed contact doesn't hold it", async () => {
@@ -217,7 +217,7 @@ describe("registering a sibling on a confirmed contact", () => {
     // WhatsApp, then kept the stored details.
     const again = await createLead(
       staff,
-      walkIn({ contactId: confirmed.contactId, alsoCheckPhones: [confirmedLead.data.contact.phone, `+255 ${otherDigits}`] }, pupil),
+      walkIn({ contactId: confirmed.contactId, alsoCheckPhones: [confirmedLead.data.contact!.phone, `+255 ${otherDigits}`] }, pupil),
     )
     expect(again).toEqual({
       ok: false,

@@ -53,6 +53,8 @@ const FORM1: ClassStreams = {
       priority: "Deposit",
       reachedOn: "2027-01-08",
       rank: 1,
+      currentStudent: false,
+      oldLabel: null,
     },
   ],
 }
@@ -67,6 +69,9 @@ const YEAR: YearStreams = {
 const PLACED: PlacedChild[] = Array.from({ length: 12 }, (_, i) => ({
   leadId: `girl-${i + 1}`,
   studentName: `Girl ${i + 1}`,
+  admissionNumber: `ADMSN-5${String(i).padStart(4, "0")}`,
+  oldLabel: null,
+  currentStudent: false,
   gender: "Girl",
   className: "FORM 1",
   streamId: "g",

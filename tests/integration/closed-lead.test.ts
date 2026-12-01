@@ -175,26 +175,26 @@ describe("every slice 2 write refuses the seeded closed leads", () => {
 describe("a parent/guardian contact shared by closed and open children", () => {
   test("stays editable while an open sibling holds it, and the change reaches the closed child too", async () => {
     const open = await walkIn({ contact: contact() })
-    const closed = await walkIn({ contactId: open.contact.id })
+    const closed = await walkIn({ contactId: open.contact!.id })
     await close(closed.id, "Declined")
 
     expect(
-      await updateGuardianContact(await signedIn(ADMISSIONS), open.contact.id, { fullName: "Corrected Parent" }, [
+      await updateGuardianContact(await signedIn(ADMISSIONS), open.contact!.id, { fullName: "Corrected Parent" }, [
         open.id,
         closed.id,
       ]),
     ).toEqual({ ok: true, data: null })
-    expect((await read(open.id)).contact.fullName).toBe("Corrected Parent")
-    expect((await read(closed.id)).contact.fullName).toBe("Corrected Parent")
+    expect((await read(open.id)).contact!.fullName).toBe("Corrected Parent")
+    expect((await read(closed.id)).contact!.fullName).toBe("Corrected Parent")
   })
 
   test("is refused once every child on it is closed", async () => {
     const first = await walkIn({ contact: contact() })
-    const second = await walkIn({ contactId: first.contact.id })
+    const second = await walkIn({ contactId: first.contact!.id })
     await close(first.id, "Archived")
     await close(second.id, "Inactive")
 
-    expect(await updateGuardianContact(await signedIn(ADMISSIONS), first.contact.id, { fullName: "Changed" })).toEqual({
+    expect(await updateGuardianContact(await signedIn(ADMISSIONS), first.contact!.id, { fullName: "Changed" })).toEqual({
       ok: false,
       error: { kind: "closed" },
     })
@@ -205,7 +205,7 @@ describe("a parent/guardian contact shared by closed and open children", () => {
     const staff = await signedIn(ADMISSIONS)
     for (const id of [ARCHIVED, DECLINED]) {
       const lead = await read(id)
-      expect(await updateGuardianContact(staff, lead.contact.id, { fullName: "Changed" })).toEqual({
+      expect(await updateGuardianContact(staff, lead.contact!.id, { fullName: "Changed" })).toEqual({
         ok: false,
         error: { kind: "closed" },
       })
@@ -216,20 +216,20 @@ describe("a parent/guardian contact shared by closed and open children", () => {
 describe("the Family around a closed child", () => {
   test("an open sibling may leave a Family that keeps a closed child, but the closed child may not", async () => {
     const open = await walkIn({ contact: contact() })
-    const closed = await walkIn({ contactId: open.contact.id })
+    const closed = await walkIn({ contactId: open.contact!.id })
     await close(closed.id, "Archived")
     const staff = await signedIn(ADMISSIONS)
 
     expect(await separateFromFamily(staff, closed.id)).toEqual({ ok: false, error: { kind: "closed" } })
     expect(await separateFromFamily(staff, open.id)).toEqual({ ok: true, data: null })
-    expect((await read(closed.id)).contact.id).toBe(open.contact.id)
-    expect((await read(open.id)).contact.id).not.toBe(open.contact.id)
+    expect((await read(closed.id)).contact!.id).toBe(open.contact!.id)
+    expect((await read(open.id)).contact!.id).not.toBe(open.contact!.id)
   })
 
   test("an open child may join a Family that includes a closed child", async () => {
     const parent = contact()
     const known = await walkIn({ contact: parent })
-    const closedSibling = await walkIn({ contactId: known.contact.id })
+    const closedSibling = await walkIn({ contactId: known.contact!.id })
     await close(closedSibling.id, "Declined")
 
     // The Admission form sends a child with the same parent's number.
@@ -241,6 +241,6 @@ describe("the Family around a closed child", () => {
       }),
     )
     expect(await confirmFamilyMatch(await signedIn(ADMISSIONS), applied)).toEqual({ ok: true, data: null })
-    expect((await read(applied)).contact.id).toBe(known.contact.id)
+    expect((await read(applied)).contact!.id).toBe(known.contact!.id)
   })
 })

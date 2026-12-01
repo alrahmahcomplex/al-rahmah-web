@@ -103,12 +103,15 @@ export async function StudentPanel({ lead, staff, open }: LeadPanelProps) {
 }
 
 export async function ParentPanel({ lead, staff, open }: LeadPanelProps) {
-  const canEditDetails = open && staff.permissions.includes("leads.edit")
+  // The correction form needs a parent with a relationship; a current
+  // student may have neither (#581), and is then not offered it.
+  const contact = lead.contact?.relationship ? lead.contact : null
+  const canEditDetails = open && staff.permissions.includes("leads.edit") && contact !== null
   // The children a contact correction would also reach, closed ones included.
   // If they can't be listed, the correction is not offered, so it is never
   // made unwarned.
   const [children, details] = await Promise.all([
-    canEditDetails ? listContactChildren(await createClient(), lead.contact.id) : null,
+    canEditDetails && contact ? listContactChildren(await createClient(), contact.id) : null,
     readFatherAndSchool(lead.id),
   ])
   const siblings = children?.ok ? children.data.filter((child) => child.id !== lead.id) : []

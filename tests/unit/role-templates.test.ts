@@ -35,6 +35,7 @@ describe("the role templates", () => {
       "leads.import": "leads.create",
       "leads.export": "leads.view",
       "visits.record": "payments.view",
+      "current_students.manage": "leads.view",
     })
     for (const template of ROLE_TEMPLATES) {
       for (const [dependent, needed] of Object.entries(PERMISSION_NEEDS) as [Permission, Permission][]) {

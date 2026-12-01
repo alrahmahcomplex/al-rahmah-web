@@ -144,7 +144,7 @@ test.describe("settling a match of the test's own", () => {
     if (!known.ok) throw new Error("setup failed")
     const sibling = `Sibling ${randomUUID().slice(0, 6)}`
     const joined = await createLead(staff, {
-      guardian: { contactId: known.data.contact.id },
+      guardian: { contactId: known.data.contact!.id },
       student: { fullName: sibling, className: "KG 1", enrollmentYear: thisYear + 1, dayOrBoarding: "Day" },
       start: { kind: "walk-in", visitDate: tanzaniaToday() },
     })

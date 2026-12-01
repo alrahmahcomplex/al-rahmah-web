@@ -157,7 +157,7 @@ async function Comparison({ entry, staff }: { entry: ReApplication; staff: Staff
     // The children a contact change would also reach. If they can't be
     // listed, a contact field can't be applied, so it is never applied
     // unwarned.
-    const children = canApply ? await listContactChildren(supabase, lead.data.contact.id) : null
+    const children = canApply && lead.data.contact ? await listContactChildren(supabase, lead.data.contact.id) : null
     body = (
       <ComparisonBody
         entry={entry}

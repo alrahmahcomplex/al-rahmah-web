@@ -38,7 +38,7 @@ const child = (over: Partial<WaitingChild>): WaitingChild => ({
   familyWaiting: 1,
   ...over,
 })
-const answer = (rows: WaitingChild[], checkedIn: CheckInSearch["checkedIn"] = null): CheckInSearch => ({ count: rows.length, rows, checkedIn })
+const answer = (rows: WaitingChild[], checkedIn: CheckInSearch["checkedIn"] = null): CheckInSearch => ({ count: rows.length, rows, checkedIn, currentStudent: null })
 const TODAY = "2026-11-29"
 const mayCheckIn = (leadId: string) => `/staff/check-in/${leadId}`
 const mayNot = () => null

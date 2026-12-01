@@ -23,6 +23,7 @@ const lead: Lead = {
   visitDate: null,
   returningFamily: true,
   initiallyDeclined: false,
+  currentStudent: false,
   contact: {
     id: "c0c0c0c0-0000-4000-8000-000000000301",
     fullName: "Saida Marudio",
@@ -88,7 +89,7 @@ describe("comparing a re-application with its lead", () => {
   })
 
   it("compares an Other relationship's details", () => {
-    const other = { ...lead, contact: { ...lead.contact, relationship: "Other" as const, relationshipDescription: "Aunt" } }
+    const other = { ...lead, contact: { ...lead.contact!, relationship: "Other" as const, relationshipDescription: "Aunt" } }
     const rows = compareFields(other, { ...sent, relationship: "Other", relationshipDescription: "Grandmother" }, [
       "relationship_description",
     ], null)

@@ -11,7 +11,7 @@ import { leadTabHref } from "../applicants/[id]/tabs"
 import { bandClasses } from "../fees/format"
 import { admissionMarks, EMPTY_BOARD, interviewsHref, nameMarks, searchTerms } from "../interviews/board"
 import { agentsHref } from "../agents/search-params"
-import { leadsHref } from "../applicants/search-params"
+import { applicantsHref } from "../applicants/board"
 import { promoStateChip } from "../promo-codes/messages"
 import { feeAnchor, seatsAnchor, staffAnchor } from "./search-anchors"
 import { displayPhone } from "../re-applications/format"
@@ -91,7 +91,7 @@ export function searchViewGroups(query: string, results: StaffSearchResults): Se
           tags: [{ label: lead.closure ?? lead.status, status: lead.closure ?? lead.status }],
         }
       }),
-      { label: "Open in Applicants", href: leadsHref({ query, page: 1 }) },
+      { label: "Open in Applicants", href: applicantsHref(null, { q: query }) },
     )
   }
 

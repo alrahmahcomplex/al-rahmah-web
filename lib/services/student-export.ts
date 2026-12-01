@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { EXPORT_COLUMNS, type ExportColumn, type ExportTier } from "@/lib/export-columns"
 import { toCsv } from "@/lib/import"
 
-import type { ClosureFilter, LeadClass, LeadSearch, LeadStatus } from "./leads"
+import type { ClosureFilter, LeadClass, LeadStatus } from "./leads"
 import type { Result } from "./result"
 
 export { EXPORT_COLUMNS, type ExportColumn, type ExportTier }
@@ -99,9 +99,10 @@ export function holdsTier(tier: ExportTier, access: { permissions: readonly stri
 // The database's cap on one export.
 export const EXPORT_ROW_CAP = 5000
 
-// Which students: the Leads screen's filters, plus a class, a year or one
-// import's leads.
+// Which students: a year, a class, one import's leads, or the Applicants
+// list as filtered now (leadIds: exactly those, in that order, and nothing else).
 export type ExportFilters = {
+  leadIds?: readonly string[]
   query?: string
   status?: LeadStatus
   closure?: ClosureFilter
@@ -111,13 +112,9 @@ export type ExportFilters = {
   importBatchId?: string
 }
 
-// The screen's search as export filters, so "the list as filtered now"
-// exports what the screen shows.
-export function filtersFromSearch(search: Omit<LeadSearch, "page">): ExportFilters {
-  return { query: search.query, status: search.status, closure: search.closure, earlierLinkYear: search.earlierLinkYear }
-}
-
 function filtersToDb(filters: ExportFilters) {
+  // The list as filtered now goes alone: the database refuses it with any other filter.
+  if (filters.leadIds) return { lead_ids: [...filters.leadIds] }
   const out: Record<string, string | number> = {}
   if (filters.query?.trim()) out.query = filters.query.trim()
   if (filters.status) out.status = filters.status

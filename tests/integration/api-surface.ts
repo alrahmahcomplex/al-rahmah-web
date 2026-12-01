@@ -602,6 +602,31 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { interview_id: "'1e7e0000-0000-4000-8000-000000000503'" },
     agent: { refused: "forbidden" },
   },
+  // An applicant's assignee (prototype D7FoCbSoow7QWMMDAf1MVf v5): leads.assign,
+  // and only staff the caller's role manages. Removing a missing assignee changes nothing.
+  "public.assign_applicant(lead_id uuid, staff_id uuid)": {
+    roles: ["authenticated"],
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'", staff_id: "null" },
+    agent: { refused: "not_permitted" },
+  },
+  // Who the caller may assign: nobody without leads.assign.
+  "public.assignable_staff()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [] },
+  },
+  // An assignee's name, for staff with leads.view: null for anyone else.
+  "public.assignee_name(staff_id uuid)": {
+    roles: ["authenticated"],
+    args: { staff_id: "'a1a1a1a1-0000-4000-8000-000000000003'" },
+    agent: { returns: [null] },
+  },
+  // A year's assignees, read with the caller's row security: no rows for an agent.
+  "public.assignee_names(enrollment_year integer)": {
+    roles: ["authenticated"],
+    args: { enrollment_year: "2027" },
+    agent: { returns: [] },
+  },
   "public.interview_discount()": {
     roles: ["authenticated"],
     args: {},
@@ -1648,6 +1673,10 @@ export const RELATIONS: Record<string, RelationEntry> = {
     authenticated: ["select", "references", "trigger", "maintain"],
     anon: ["select", "references", "trigger", "maintain"],
   },
+  "public.applicant_assignees": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
   "public.guardian_contacts": {
     authenticated: ["select", "references", "trigger", "maintain"],
     anon: ["select", "references", "trigger", "maintain"],
@@ -1836,6 +1865,13 @@ export const POLICIES: Record<string, PolicyEntry> = {
     command: "SELECT",
     roles: ["authenticated"],
     using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
+    check: null,
+  },
+  // As the applicant: the lead's own row security decides.
+  "public.applicant_assignees: Staff who view an applicant read its assignee": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) AND (EXISTS ( SELECT 1\n   FROM leads l\n  WHERE (l.id = applicant_assignees.lead_id))))",
     check: null,
   },
   "public.follow_ups: Staff who may view leads read follow-ups": {

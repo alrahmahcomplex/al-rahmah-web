@@ -597,6 +597,11 @@ export const AUDIT_ACTION_FIELDS: Readonly<Record<string, Readonly<Record<string
     cause: leftOut("link"),
     priority: word("Seat priority"),
   },
+  // Both names are in the entry's own sentence (assignee-history.ts).
+  applicant_assigned: {
+    assignee: leftOut("who"),
+    previous: leftOut("who"),
+  },
   hosted_reset: {},
   roles_became_templates: {
     ticket: leftOut("link"),

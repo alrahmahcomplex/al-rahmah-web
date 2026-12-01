@@ -19,7 +19,8 @@ export function recordFromInterviews(leadId: string, listHref: string): string {
  */
 export function interviewsBackHref(from: string | string[] | undefined): string | null {
   const text = Array.isArray(from) ? from[0] : from
-  if (!text) return null
+  // A record opened from Applicants marks its list (applicants/record-link.ts).
+  if (!text || text.startsWith("applicants:")) return null
   const params = new URLSearchParams(text)
   const year = parseYear(params.get("year") ?? undefined)
   if (year === undefined) return "/staff/interviews"

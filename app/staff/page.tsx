@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Note, pageTitle } from "@/components/kit"
+import { FoldingButton, Note, pageTitle } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { countPendingDiscountRequests } from "@/lib/services/discounts"
 import { getOverdueCount } from "@/lib/services/follow-ups"
@@ -18,7 +18,6 @@ import { FindFamily } from "./_home/find-family"
 import { Notices } from "./_home/notices"
 import { mayCallBack, mayDecideDiscounts, mayOpenSeats, quickActions } from "./_home/quick-action-list"
 import { QuickActions } from "./_home/quick-actions"
-import { RegisterButton } from "./_home/register-button"
 import { namedSeatsTab, needCaption } from "./_home/seats-named"
 import { seatsOnOpening } from "./_home/seats-on-opening"
 import { StatCard } from "./_home/stat-card"
@@ -118,7 +117,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
       {(canView || canRegister) && (
         <div className="hm-top">
           {canView ? <FindFamily /> : <span />}
-          {canRegister && <RegisterButton href={REGISTER_HREF} />}
+          {canRegister && <FoldingButton href={REGISTER_HREF} label="Register students" className="hm-reg" />}
         </div>
       )}
       <div className="hm-body">

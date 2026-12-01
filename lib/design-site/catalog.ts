@@ -55,6 +55,7 @@ export const PARTS: readonly Part[] = [
   // Actions
   { id: "buttons", title: "Buttons", group: "Actions", summary: "Go (the one orange next step), Ghost, Bad, Warn, Round and Text link, in small and wide sizes.", files: [KIT("button.tsx"), KIT("kit.css")], rules: ["Buttons"] },
   { id: "button-states", title: "Button states", group: "Actions", summary: "Pending, disabled and link buttons, round buttons at each size, and text links.", files: [KIT("button.tsx")], rules: ["Buttons"] },
+  { id: "folding-button", title: "Folding button", group: "Actions", summary: "A page's main Go link that folds into a round orange button in the stage's corner once it scrolls away, and unfolds on the way back.", files: [KIT("folding-button.tsx"), KIT("folding-button.css")], rules: ["Buttons"] },
   { id: "chip-buttons", title: "Chip buttons", group: "Actions", summary: "40px pills for many short options; pressed indigo.", files: [KIT("choices.tsx")], rules: ["Choices"] },
 
   // Inputs
@@ -87,7 +88,7 @@ export const PARTS: readonly Part[] = [
   // Layout and lists
   { id: "page-header", title: "Page header", group: "Layout and lists", summary: "The page title, its subtitle and its actions; a count pill after the title, and the pages before it as links.", files: [KIT("page-header.tsx"), KIT("page-title.ts")], rules: ["Cards"] },
   { id: "filter-table", title: "Filter pills and table", group: "Layout and lists", summary: "Status filter pills over a table whose rows open a record.", files: [KIT("filter-pills.tsx"), KIT("table.tsx")], rules: ["Lists"] },
-  { id: "table", title: "Table", group: "Layout and lists", summary: "14px rows, quiet headings, money right-aligned; fixed column widths, the empty state under the headings, and headings that stick as the card's clean rounded top.", files: [KIT("table.tsx"), KIT("kit.css")], rules: ["Lists"] },
+  { id: "table", title: "Table", group: "Layout and lists", summary: "14px rows, quiet headings, money right-aligned; fixed column widths, compact cells for eight columns or more, the empty state under the headings, and headings that stick as the card's clean rounded top.", files: [KIT("table.tsx"), KIT("kit.css")], rules: ["Lists"] },
   { id: "list-row", title: "List row", group: "Layout and lists", summary: "A row with an optional disc icon, a title over a caption, and a trailing chip or button.", files: [KIT("list-row.tsx")], rules: ["Lists"] },
   { id: "stat-card", title: "Stat card", group: "Layout and lists", summary: "A number card: icon and title, the big number, its trend and the card's graph.", files: [KIT("stat-card.tsx")], rules: ["Cards"] },
   { id: "tabs", title: "Tabs: sliding track", group: "Layout and lists", summary: "Sections of one record, one indigo pill sliding to the chosen tab.", files: [KIT("tabs.tsx"), KIT("picked.css")], rules: ["Choices"] },

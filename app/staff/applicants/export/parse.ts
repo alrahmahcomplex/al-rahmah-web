@@ -4,7 +4,6 @@ import {
   EXPORT_PRESETS,
   EXPORT_ROW_CAP,
   columnsForChoices,
-  filtersFromSearch,
   isExportPreset,
   type ExportColumn,
   type ExportFilters,
@@ -12,9 +11,9 @@ import {
   type StudentExportError,
 } from "@/lib/services/student-export"
 
-import { parseLeadSearch } from "../search-params"
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// The export route's query string (built by export-query.ts) read back as
+// The export route's fields (built by export-query.ts) read back as
 // the preset, the columns and the filters. Anything it can't read is
 // refused rather than guessed: an export always holds what was asked.
 
@@ -35,8 +34,11 @@ export function parseExportRequest(params: URLSearchParams): ParsedExport | null
     if (!/^2\d{3}$/.test(year)) return null
     filters = { closure: "all", enrollmentYear: Number(year) }
   } else if (scope === "shown") {
-    const search = parseLeadSearch(Object.fromEntries(["q", "status", "closure", "earlier_link", "import"].map((key) => [key, params.get(key) ?? undefined])))
-    filters = { ...filtersFromSearch(search), ...(search.importBatchId ? { importBatchId: search.importBatchId } : {}) }
+    // Every applicant the list shows, each once. More than one export holds
+    // is left to the database, which says how many.
+    const ids = (params.get("ids") ?? "").split(",").filter(Boolean)
+    if (ids.length === 0 || ids.length > 20_000 || !ids.every((id) => UUID.test(id)) || new Set(ids).size !== ids.length) return null
+    filters = { leadIds: ids.map((id) => id.toLowerCase()) }
   } else return null
 
   return { preset, columns, filters }

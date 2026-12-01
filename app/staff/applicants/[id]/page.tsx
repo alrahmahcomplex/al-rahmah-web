@@ -9,6 +9,7 @@ import { createClient } from "@/utils/supabase/server"
 
 import StaffForbidden from "../../forbidden"
 import { interviewsBackHref } from "../../interviews/record-link"
+import { applicantsBackHref } from "../record-link"
 import StaffNotFound from "../../not-found"
 import { requireStaff } from "../../session"
 import { ClosedLeadBanner } from "./closed-lead-banner"
@@ -40,6 +41,13 @@ export default async function LeadPage({
   const [{ id }, { tab: tabParam, from, do: doParam }] = await Promise.all([params, searchParams])
   // Opened from the Interviews list's side sheet: the title leads back to that list.
   const backToInterviews = interviewsBackHref(from)
+  // Or from the Applicants list's: the title leads back to it.
+  const backToApplicants = applicantsBackHref(from)
+  const backTo = backToInterviews
+    ? { label: "Interviews", href: backToInterviews }
+    : backToApplicants
+      ? { label: "Applicants", href: backToApplicants }
+      : null
   const tab = leadTab(tabParam)
   const supabase = await createClient()
   const [lead, statusSince, importMark] = await Promise.all([
@@ -79,7 +87,7 @@ export default async function LeadPage({
     <div className="lr-page">
       <LeadHeader
         lead={lead.data}
-        trail={backToInterviews ? [{ label: "Interviews", href: backToInterviews }] : undefined}
+        trail={backTo ? [backTo] : undefined}
         statusSince={statusSince.ok ? statusSince.data : undefined}
         canViewHistory={staff.permissions.includes("audit.view")}
         importMark={importMark.ok ? importMark.data : undefined}
@@ -104,7 +112,7 @@ export default async function LeadPage({
         <ClosedLeadBanner lead={lead.data} canRequestReopening={canRequestReopening} />
       )}
 
-      <LeadTabs leadId={lead.data.id} tab={tab} from={backToInterviews ? (Array.isArray(from) ? from[0] : from) : undefined} />
+      <LeadTabs leadId={lead.data.id} tab={tab} from={backTo ? (Array.isArray(from) ? from[0] : from) : undefined} />
 
       <Bento columns={2}>
         {LEAD_PANELS.filter((panel) => panel.tab === tab && (open || panel.readOnlyWhenClosed)).map(

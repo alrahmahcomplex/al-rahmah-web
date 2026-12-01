@@ -52,6 +52,8 @@ import { CodeChipCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCa
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
+import "@/components/kit/folding-button.css"
+
 import "./kit-page.css"
 import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./overlays"
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
@@ -606,6 +608,35 @@ function FilterTableSlot() {
   )
 }
 
+function FoldingButtonCard() {
+  return (
+    <Card id="folding-button" title="Folding button">
+      <div className="kp-rowx">
+        <Button variant="ghost" size="small" icon="upload">
+          Import
+        </Button>
+        <Button variant="ghost" size="small" icon="download">
+          Export
+        </Button>
+        <Button size="small" icon="plus">
+          Register students
+        </Button>
+      </div>
+      <div className="kp-rowx">
+        <span className="kit-fab kp-fab-still" data-folded="" aria-hidden="true">
+          <Icon name="plus" />
+        </span>
+        <span className="kp-spec">Folded: 48px round, the white icon on Sunrise Orange.</span>
+      </div>
+      <p className="kp-spec">
+        A page’s main Go link at its own size (Home’s 56px, Applicants’ Small). When its place scrolls out of view it folds into the round button in the stage’s top
+        right gutter, bottom right on a phone, and unfolds when its place comes back. A stuck list toolbar makes room for it. Under reduced motion it swaps without
+        moving.
+      </p>
+    </Card>
+  )
+}
+
 function TableCard() {
   return (
     <Card id="table" title="Table" data-bento="full">
@@ -946,6 +977,7 @@ const CARDS: Record<string, () => ReactNode> = {
   illustrations: IllustrationsCard,
   buttons: ButtonsCard,
   "button-states": ButtonStatesCard,
+  "folding-button": FoldingButtonCard,
   "chip-buttons": ChipButtonsCard,
   fields: FieldsCard,
   "compact-fields": CompactFieldsCard,

@@ -14,8 +14,9 @@ const SET_1 = [
 ]
 const FORM_ONLY = ["clock", "globe", "trash"]
 // The form parts' glyphs (#358); the calendar has two lines since v38, the
-// upload since the design site round.
-const FORM_PARTS = ["down", "calendar", "upload"]
+// upload since the design site round. Export's download, upload turned round
+// (Applicants, prototype D7FoCbSoow7QWMMDAf1MVf v2).
+const FORM_PARTS = ["down", "calendar", "upload", "download"]
 // The password field's show and hide button (design site round, 27 Nov 2026).
 const PASSWORD = ["eye", "eye-off"]
 // Seats' streams (#449, prototype v42): bring up, and the pencil on a stream.

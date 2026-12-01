@@ -10,7 +10,6 @@ import {
   cellText,
   columnsForChoices,
   exportFileName,
-  filtersFromSearch,
   holdsTier,
   studentsCsv,
   tierNeeded,
@@ -94,12 +93,4 @@ describe("the CSV", () => {
     expect(EXPORT_ROW_CAP).toBe(5000)
   })
 
-  it("exports the list as the screen filters it", () => {
-    expect(filtersFromSearch({ query: "Asha", status: "Visited", closure: "all", earlierLinkYear: 2027 })).toEqual({
-      query: "Asha",
-      status: "Visited",
-      closure: "all",
-      earlierLinkYear: 2027,
-    })
-  })
 })

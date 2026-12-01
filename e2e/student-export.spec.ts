@@ -38,7 +38,8 @@ function presets(sheet: ReturnType<Page["getByRole"]>) {
 }
 
 // The sheet fetches the file from the route, then hands it to the browser.
-const exportAnswer = (page: Page) => page.waitForResponse((response) => response.url().includes("/staff/applicants/export?"))
+// The sheet posts its choices (the list as filtered now names every applicant it shows).
+const exportAnswer = (page: Page) => page.waitForResponse((response) => new URL(response.url()).pathname === "/staff/applicants/export")
 
 // The first line of a CSV, without the byte-order mark.
 function headerRow(text: string) {
@@ -103,7 +104,8 @@ test("the Manager, with leads.export, exports parent contacts but not Full data"
   const answered = exportAnswer(page)
   await sheet.getByRole("button", { name: "Download CSV" }).click()
   const answer = await answered
-  expect(new URL(answer.url()).search).toBe("?preset=calls&scope=all")
+  expect(answer.request().method()).toBe("POST")
+  expect(answer.request().postData()).toBe("preset=calls&scope=all")
   expect(answer.status()).toBe(200)
   expect(answer.headers()["content-type"]).toBe("text/csv; charset=utf-8")
   expect(answer.headers()["content-disposition"]).toMatch(DATED_NAME("calls"))
@@ -138,15 +140,15 @@ test("the Super Admin exports Full data", async ({ page }) => {
 
 test("an export the route refuses says why in the sheet, and never says Exported", async ({ page, allowConsoleError }) => {
   allowConsoleError(
-    /^console\.error: Failed to load resource: the server responded with a status of 413 \(Payload Too Large\) \(http:\/\/[^)]+\/staff\/applicants\/export\?[^)]*\)$/,
+    /^console\.error: Failed to load resource: the server responded with a status of 413 \(Payload Too Large\) \(http:\/\/[^)]+\/staff\/applicants\/export\)$/,
     "this test answers the export with 413",
   )
-  allowConsoleError(/^console\.error: Failed to load resource: net::ERR_FAILED \(http:\/\/[^)]+\/staff\/applicants\/export\?[^)]*\)$/, "this test then drops the export")
+  allowConsoleError(/^console\.error: Failed to load resource: net::ERR_FAILED \(http:\/\/[^)]+\/staff\/applicants\/export\)$/, "this test then drops the export")
   await signIn(page, MANAGER)
   const sheet = await openExport(page)
   // More applicants than one export holds: the route answers 413 and records nothing.
   const refusal = "More applicants match (5,001) than one export holds, 5,000. Export one Enrollment year at a time, or filter the list first."
-  await page.route("**/staff/applicants/export?*", (route) =>
+  await page.route("**/staff/applicants/export", (route) =>
     route.fulfill({ status: 413, contentType: "text/plain; charset=utf-8", body: refusal }),
   )
   await sheet.getByRole("button", { name: "Download CSV" }).click()
@@ -155,8 +157,8 @@ test("an export the route refuses says why in the sheet, and never says Exported
   await expect(page.getByText(/^Exported /)).toHaveCount(0)
 
   // A dropped connection is no export either.
-  await page.unroute("**/staff/applicants/export?*")
-  await page.route("**/staff/applicants/export?*", (route) => route.abort())
+  await page.unroute("**/staff/applicants/export")
+  await page.route("**/staff/applicants/export", (route) => route.abort())
   await sheet.getByRole("button", { name: "Download CSV" }).click()
   await expect(sheet.getByRole("alert")).toHaveText("The export could not be downloaded. Check your connection, reload the page and try again.")
   await expect(page.getByText(/^Exported /)).toHaveCount(0)

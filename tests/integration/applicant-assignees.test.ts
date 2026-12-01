@@ -1,0 +1,163 @@
+import { randomInt, randomUUID } from "node:crypto"
+
+import { describe, expect, test, vi } from "vitest"
+
+vi.mock("server-only", () => ({}))
+
+import { tanzaniaToday } from "@/lib/school-calendar"
+import { assignApplicant, getApplicantAssignee, listAssignableStaff, listYearAssignees } from "@/lib/services/applicant-assignees"
+import { getLeadHistory } from "@/lib/services/audit"
+import { markLead } from "@/lib/services/lead-closure"
+import { createLead } from "@/lib/services/leads"
+import { exportStudents } from "@/lib/services/student-export"
+
+import { asSystem, createThrowawayStaff, signedIn } from "../support/db"
+import { ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+
+// Who an applicant is assigned to (prototype D7FoCbSoow7QWMMDAf1MVf v5,
+// owner answers of 2026-12-01), against local Supabase: no default, only the
+// holder of leads.assign assigns, and only the staff their role manages.
+// Also the export of the list as filtered now: exactly the applicants named.
+
+const DAY = 24 * 60 * 60 * 1000
+const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
+const nextYear = Number(tanzaniaToday().slice(0, 4)) + 1
+
+function phone() {
+  // A leading 05 keeps it clear of the seeded numbers and the other files'.
+  return `05${String(randomInt(0, 100_000_000)).padStart(8, "0")}`
+}
+
+async function applicant(): Promise<string> {
+  const created = await createLead(await signedIn(ADMISSIONS), {
+    guardian: { contact: { fullName: "Assignee Parent", relationship: "Mother", phone: phone() } },
+    student: { fullName: `Assignee ${randomUUID().slice(0, 8)}`, className: "STD 2", enrollmentYear: nextYear, dayOrBoarding: "Day" },
+    start: { kind: "walk-in", visitDate: yesterday },
+  })
+  if (!created.ok) throw new Error(`setup failed: ${JSON.stringify(created.error)}`)
+  return created.data.leadId
+}
+
+// A head of admissions whose role manages a secretaries' role, a secretary on
+// it, and someone on a role the head doesn't manage.
+async function team() {
+  const head = await createThrowawayStaff(["leads.view", "leads.assign"])
+  const secretary = await createThrowawayStaff(["leads.view"])
+  const other = await createThrowawayStaff(["leads.view"])
+  await asSystem((sql) => sql.query("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2)", [head.roleId, secretary.roleId]))
+  return { head, secretary, other }
+}
+
+describe("who may be assigned", () => {
+  test("is the staff on the roles the assigner's role manages, and no one without leads.assign", async () => {
+    const { head, secretary, other } = await team()
+    const listed = await listAssignableStaff(await signedIn(head))
+    expect(listed.ok && listed.data.map((each) => each.id)).toContain(secretary.id)
+    expect(listed.ok && listed.data.map((each) => each.id)).not.toContain(other.id)
+    expect(listed.ok && listed.data.map((each) => each.id)).not.toContain(head.id)
+    expect(await listAssignableStaff(await signedIn(secretary))).toEqual({ ok: true, data: [] })
+  })
+
+  test("leaves out a deactivated member and a role without leads.view", async () => {
+    const { head, secretary } = await team()
+    const blind = await createThrowawayStaff(["payments.view"])
+    await asSystem(async (sql) => {
+      await sql.query("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2)", [head.roleId, blind.roleId])
+      await sql.query("update public.staff_members set active = false where id = $1", [secretary.id])
+    })
+    const listed = await listAssignableStaff(await signedIn(head))
+    expect(listed.ok && listed.data.map((each) => each.id)).not.toContain(secretary.id)
+    expect(listed.ok && listed.data.map((each) => each.id)).not.toContain(blind.id)
+  })
+
+  test("needs leads.view with it: a role given leads.assign alone takes leads.view too", async () => {
+    const role = await asSystem(async (sql) => {
+      const made = await sql.query<{ permissions: string[] }>("insert into public.roles (name, permissions) values ($1, $2) returning permissions", [
+        `Assign alone ${randomUUID().slice(0, 8)}`,
+        ["leads.assign"],
+      ])
+      return made.rows[0]
+    })
+    expect(role.permissions).toEqual(expect.arrayContaining(["leads.assign", "leads.view"]))
+  })
+})
+
+describe("assigning", () => {
+  test("starts with nobody, assigns, changes and removes, each once in the history", async () => {
+    const { head, secretary } = await team()
+    const second = await createThrowawayStaff(["leads.view"], { onRole: secretary.roleId })
+    const leadId = await applicant()
+    const as = await signedIn(head)
+
+    expect(await getApplicantAssignee(await signedIn(ADMISSIONS), leadId)).toEqual({ ok: true, data: null })
+
+    expect(await assignApplicant(as, leadId, secretary.id)).toEqual({ ok: true, data: { changed: true } })
+    expect(await getApplicantAssignee(await signedIn(ADMISSIONS), leadId)).toEqual({ ok: true, data: { id: secretary.id, name: secretary.name } })
+    const year = await listYearAssignees(await signedIn(ADMISSIONS), nextYear)
+    expect(year.ok && year.data.get(leadId)).toEqual({ id: secretary.id, name: secretary.name })
+
+    // The same person again changes nothing and writes nothing.
+    expect(await assignApplicant(as, leadId, secretary.id)).toEqual({ ok: true, data: { changed: false } })
+    expect(await assignApplicant(as, leadId, second.id)).toEqual({ ok: true, data: { changed: true } })
+    expect(await assignApplicant(as, leadId, null)).toEqual({ ok: true, data: { changed: true } })
+    expect(await getApplicantAssignee(await signedIn(ADMISSIONS), leadId)).toEqual({ ok: true, data: null })
+
+    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), leadId)
+    const assigned = history.ok ? history.data.entries.filter((entry) => entry.action === "applicant_assigned") : []
+    expect(assigned.map((entry) => Object.fromEntries(entry.changes.map((c) => [c.field, c.to])))).toEqual([
+      { assignee: null, previous: second.name },
+      { assignee: second.name, previous: secretary.name },
+      { assignee: secretary.name, previous: null },
+    ])
+  })
+
+  test("refuses without leads.assign, someone not managed, a closed applicant and a missing one", async () => {
+    const { head, secretary, other } = await team()
+    const leadId = await applicant()
+    expect(await assignApplicant(await signedIn(ADMISSIONS), leadId, secretary.id)).toEqual({ ok: false, error: "forbidden" })
+    expect(await assignApplicant(await signedIn(MANAGER), leadId, secretary.id)).toEqual({ ok: false, error: "forbidden" })
+    expect(await assignApplicant(await signedIn(head), leadId, other.id)).toEqual({ ok: false, error: "not-assignable" })
+    expect(await assignApplicant(await signedIn(head), leadId, head.id)).toEqual({ ok: false, error: "not-assignable" })
+    expect(await assignApplicant(await signedIn(head), randomUUID(), secretary.id)).toEqual({ ok: false, error: "not-found" })
+
+    const closed = await markLead(await signedIn(MANAGER), leadId, { mark: "archived", reason: "Admission cycle ended" })
+    expect(closed).toEqual({ ok: true, data: null })
+    expect(await assignApplicant(await signedIn(head), leadId, secretary.id)).toEqual({ ok: false, error: "closed" })
+  })
+
+  test("never writes the table directly, and shows the assignee only to staff who view applicants", async () => {
+    const { head, secretary } = await team()
+    const leadId = await applicant()
+    await assignApplicant(await signedIn(head), leadId, secretary.id)
+
+    const direct = await (await signedIn(head)).from("applicant_assignees").update({ staff_id: head.id }).eq("lead_id", leadId).select()
+    expect(direct.error?.code === "42501" || (direct.data ?? []).length === 0).toBe(true)
+
+    const blind = await createThrowawayStaff(["payments.view"])
+    const read = await (await signedIn(blind)).from("applicant_assignees").select("staff_id").eq("lead_id", leadId)
+    expect(read.data ?? []).toEqual([])
+    const name = await (await signedIn(blind)).rpc("assignee_name", { staff_id: secretary.id })
+    expect(name.data ?? null).toBeNull()
+  })
+})
+
+describe("exporting the list as filtered now", () => {
+  test("exports exactly the applicants named, in the list's order", async () => {
+    const first = await applicant()
+    const second = await applicant()
+    const numbers = await asSystem(async (sql) => {
+      const found = await sql.query<{ id: string; admission_number: string }>("select id, admission_number from public.leads where id = any ($1)", [[first, second]])
+      return new Map(found.rows.map((each) => [each.id, each.admission_number]))
+    })
+    const exported = await exportStudents(await signedIn(ADMISSIONS), { leadIds: [second, first] }, ["admission_number"])
+    expect(exported.ok && exported.data.rows).toEqual([[numbers.get(second)], [numbers.get(first)]])
+  })
+
+  test("refuses the list with any other filter, or an id that isn't one", async () => {
+    const as = await signedIn(ADMISSIONS)
+    const withStatus = await as.rpc("export_leads", { filters: { lead_ids: [randomUUID()], status: "Applied" }, columns: ["admission_number"] })
+    expect(withStatus.error?.message).toBe("invalid")
+    const notAnId = await as.rpc("export_leads", { filters: { lead_ids: ["not-an-id"] }, columns: ["admission_number"] })
+    expect(notAnId.error?.message).toBe("invalid")
+  })
+})

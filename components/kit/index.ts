@@ -1,5 +1,6 @@
 // The kit (DESIGN.md, Components). Converted staff screens import from here.
 // See README.md for what to use instead of the old parts.
+export { FoldingButton, type FoldingButtonProps } from "./folding-button"
 export { Button, ButtonLink, RoundButton, TextLink, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonProps, type TextLinkProps } from "./button"
 export { Bento, type BentoProps } from "./bento"
 export { Card, TaskCard, type CardProps } from "./card"

@@ -39,3 +39,22 @@
   .fu-row .kit-row-text { flex-basis: calc(100% - 48px); }
   .fu-who { align-items: flex-start; max-width: none; margin-left: 48px; text-align: left; }
 }
+
+/* Orange seats and Lost seats (#590): plain rows, the latest call's chip
+   and Record the call at the end; on a phone they go under the caption. */
+.fu-seat-row .kit-row { align-items: center; }
+.fu-seat-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; flex: none; }
+.fu-seat-name { color: inherit; text-decoration: none; text-underline-offset: 3px; border-radius: 4px; }
+.fu-seat-name:hover { color: var(--gf-indigo); text-decoration: underline; }
+.fu-seat-name:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .fu-seat-row .kit-row { flex-wrap: wrap; }
+  .fu-seat-row .kit-row-text { flex-basis: 100%; }
+  .fu-seat-end { justify-content: flex-start; }
+}
+
+/* Record the call: the sheet's sections, as the stream sheets draw theirs. */
+.fu-call { display: flex; flex-direction: column; gap: 16px; }
+.fu-call-sec { display: flex; flex-direction: column; }
+.fu-call-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: var(--gf-ink); }
+.fu-call-hint { margin: 6px 0 0; font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }

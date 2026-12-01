@@ -3,8 +3,10 @@
 import Link from "next/link"
 import { useState } from "react"
 
-import { Button, ClassroomMap, PageActions, Popover, Seat, Tag, type SeatCounts, type SeatInfo } from "@/components/kit"
+import { Button, ClassroomMap, PageActions, Popover, PopoverClose, Seat, Tag, TextLink, type SeatCounts, type SeatInfo, type TagTone } from "@/components/kit"
 import { deskLabel } from "@/lib/seat-map"
+
+import { CallSheet, callToday, type CallTarget } from "../../../../follow-ups/record-call"
 
 import { paidLine } from "../../../seat-map-words"
 import { ShareClassSheet } from "./share-sheet"
@@ -17,6 +19,8 @@ export type DeskDetail = {
   currentStudent: boolean
   paid: number
   schoolFee: number | null
+  /** An orange seat on Follow-ups (#590): its latest call, and the child the sheet names. */
+  call?: { chip: { text: string; tone: TagTone }; target: CallTarget } | null
 }
 
 
@@ -26,7 +30,20 @@ function DeskChip({ desk }: { desk: SeatInfo }) {
   return <Tag tone="taken">{desk.locked ? "Taken and locked" : "Taken"}</Tag>
 }
 
-function DeskPopover({ desk, detail, year, mayManage }: { desk: SeatInfo; detail: DeskDetail | undefined; year: number; mayManage: boolean }) {
+function DeskPopover({
+  desk,
+  detail,
+  year,
+  mayManage,
+  onCall,
+}: {
+  desk: SeatInfo
+  detail: DeskDetail | undefined
+  year: number
+  mayManage: boolean
+  /** Opens Record the call; null for staff who may not record calls. */
+  onCall: ((target: CallTarget) => void) | null
+}) {
   const trigger = <Seat kind={desk.kind} number={desk.number} locked={desk.locked} label={deskLabel(desk)} />
   if (desk.kind === "empty" || !detail) {
     return (
@@ -42,14 +59,19 @@ function DeskPopover({ desk, detail, year, mayManage }: { desk: SeatInfo; detail
       trigger={trigger}
     >
       <div className="sm-pop">
-        <span>
+        <span className="sm-chips">
           <DeskChip desk={desk} />
+          {detail.call && <Tag tone={detail.call.chip.tone}>{detail.call.chip.text}</Tag>}
         </span>
         <p>{paidLine(detail, year)}</p>
         {detail.leadId &&
           (detail.currentStudent ? (
             // A current student opens their own page (#581, v24); staff who may manage current students also get Remove and Move, which open it with that sheet.
+            // An orange seat on Follow-ups offers Record the call first (#590).
             <span className="sm-pop-acts">
+              {detail.call && onCall && (
+                <PopoverClose render={<TextLink onClick={() => onCall(detail.call!.target)}>Record the call</TextLink>} />
+              )}
               <Link href={`/staff/applicants/${detail.leadId}`} className="kit-link">
                 Open the student
               </Link>
@@ -84,6 +106,7 @@ export function StreamSeatsView({
   counts,
   day,
   mayManage,
+  mayCall = false,
 }: {
   year: number
   /** The stream's name, such as "FORM 1 C (Boys)". */
@@ -97,8 +120,19 @@ export function StreamSeatsView({
   day: string
   /** May remove or move a current student (current_students.manage). */
   mayManage: boolean
+  /** May record calls about seats (follow_ups.record). */
+  mayCall?: boolean
 }) {
   const [sharing, setSharing] = useState(false)
+  // Record the call, opened from an orange seat's popover; a fresh form each time.
+  const [calling, setCalling] = useState<{ target: CallTarget; opening: number } | null>(null)
+  const [callOpen, setCallOpen] = useState(false)
+  const onCall = mayCall
+    ? (target: CallTarget) => {
+        setCalling((now) => ({ target, opening: (now?.opening ?? 0) + 1 }))
+        setCallOpen(true)
+      }
+    : null
   return (
     <>
       <PageActions>
@@ -106,7 +140,10 @@ export function StreamSeatsView({
           Share {short} through WhatsApp
         </Button>
       </PageActions>
-      <ClassroomMap seats={desks.length} front="Front of the class" seat={(i) => <DeskPopover desk={desks[i]} detail={details[i]} year={year} mayManage={mayManage} />} />
+      <ClassroomMap seats={desks.length} front="Front of the class" seat={(i) => <DeskPopover desk={desks[i]} detail={details[i]} year={year} mayManage={mayManage} onCall={onCall} />} />
+      {calling && (
+        <CallSheet key={calling.opening} open={callOpen} onClose={() => setCallOpen(false)} target={calling.target} today={callToday(day)} />
+      )}
       <ShareClassSheet open={sharing} onOpenChange={setSharing} year={year} title={title} short={short} desks={desks} counts={counts} day={day} />
     </>
   )

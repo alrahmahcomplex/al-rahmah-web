@@ -546,10 +546,16 @@ describe("Follow-ups' Orange seats and Lost seats", () => {
       expect(orangeRow).toMatchObject({ class_name: c, stream_id: stream.id, state: "not_called", call: null })
       const lostRowListed = before.lost.find((r) => r.lead_id === lostApplicant)
       expect(lostRowListed).toMatchObject({ lost_seat_id: lost, rule: "whole_fee", current_student: false, call: null })
-      // Whether the family has money to give back (C1c), never how much.
+      // Whether the family has money to give back (C1c), and how much only
+      // to staff who view payments, as the Accountant does (C3).
       expect(typeof lostRowListed?.paid).toBe("boolean")
-      for (const key of Object.keys(lostRowListed ?? {}).filter((k) => k !== "paid")) expect(key).not.toMatch(/taken|paid|amount|fee|refund/)
+      expect(typeof lostRowListed?.total_paid).toBe("number")
+      for (const key of Object.keys(lostRowListed ?? {}).filter((k) => k !== "paid" && k !== "total_paid"))
+        expect(key).not.toMatch(/taken|paid|amount|fee|refund/)
       for (const key of Object.keys(orangeRow ?? {})) expect(key).not.toMatch(/taken|paid|amount|fee|refund/)
+      // The year's first instalment due date, for the list's caption (C3).
+      const due = await sql.query<{ first_due: string }>("select first_due::text from public.fee_schedules where enrollment_year = $1", [year])
+      expect(orangeRow?.first_due).toBe(due.rows[0].first_due)
 
       await call(sql, student, "orange", "no_date", null, { note: "Parent unsure." })
       await call(sql, lostApplicant, "lost", "refund")

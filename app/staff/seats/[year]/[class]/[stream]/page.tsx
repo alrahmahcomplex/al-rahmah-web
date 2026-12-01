@@ -2,10 +2,12 @@ import type { Metadata } from "next"
 
 import { Card, Note, PageHeader, pageTitle, SeatTiles, Tag } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
+import { getSeatCallQueue, type OrangeSeatRow } from "@/lib/services/seat-calls"
 import { streamName } from "@/lib/services/streams"
 import { createClient } from "@/utils/supabase/server"
 
 import { parseScheduleYear } from "../../../../fees/years"
+import { orangeChip, parentText, rowStream } from "../../../../follow-ups/seat-call-words"
 import StaffForbidden from "../../../../forbidden"
 import StaffNotFound from "../../../../not-found"
 import { requireStaff } from "../../../../session"
@@ -38,7 +40,13 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
   const className = classFromSlug(slug)
   if (year === null || className === null || !UUID.test(streamId)) return <StaffNotFound />
 
-  const read = await readStreamSeats(await createClient(), year, className, streamId)
+  const supabase = await createClient()
+  const mayViewLeads = staff.permissions.includes("leads.view")
+  const [read, calls] = await Promise.all([
+    readStreamSeats(supabase, year, className, streamId),
+    // The orange seats on Follow-ups (#590), for staff who may view leads; without the list the popovers just leave the call out.
+    mayViewLeads ? getSeatCallQueue(supabase) : null,
+  ])
   if (!read.ok && read.error === "not_found") return <StaffNotFound />
   if (!read.ok && read.error === "forbidden") return <StaffForbidden />
   const trail = [
@@ -57,7 +65,9 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
   }
   const { stream, held, desks, counts } = read.data
   const title = streamName(className, stream.label, stream.takes)
-  const mayViewLeads = staff.permissions.includes("leads.view")
+  const orange = new Map<string, OrangeSeatRow>(
+    calls?.ok ? calls.data.orange.filter((row) => row.stream.id === streamId).map((row) => [row.leadId, row]) : [],
+  )
   // What a desk's popover says, by desk; names only for staff who may view leads (the read leaves them out otherwise).
   const details: DeskDetail[] = held
     .toSorted((a, b) => a.seat - b.seat)
@@ -68,6 +78,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
       currentStudent: seat.currentStudent,
       paid: seat.paid,
       schoolFee: seat.schoolFee,
+      call: callOf(orange.get(seat.leadId)),
     }))
   return (
     <>
@@ -95,9 +106,26 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
             counts={counts}
             day={tanzaniaToday()}
             mayManage={mayViewLeads && staff.permissions.includes("current_students.manage")}
+            mayCall={mayViewLeads && staff.permissions.includes("follow_ups.record")}
           />
         </Card>
       </div>
     </>
   )
+}
+
+// An orange seat's latest call and the child Record the call names.
+function callOf(row: OrangeSeatRow | undefined): DeskDetail["call"] {
+  if (!row) return null
+  return {
+    chip: orangeChip(row),
+    target: {
+      leadId: row.leadId,
+      kind: "orange",
+      studentName: row.studentName,
+      admissionNumber: row.admissionNumber,
+      stream: rowStream(row),
+      parent: parentText(row.parent),
+    },
+  }
 }

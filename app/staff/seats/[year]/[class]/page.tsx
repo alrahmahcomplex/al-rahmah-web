@@ -63,7 +63,7 @@ export default async function ClassSeatsPage({ params }: { params: Params }) {
       />
       <div className="sm-stack">
         <SeatTiles label="Kinds of seat" tiles={seatTiles(counts, year)} />
-        <Card title={`Streams in ${className}`} caption="Press a stream to see its seats, desk by desk.">
+        <Card title={`Streams in ${className}`} caption="Press a stream to see its seats, seat by seat.">
           <StreamTable
             label={`${className} streams`}
             words={STREAM_TABLE_WORDS}

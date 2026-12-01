@@ -183,7 +183,7 @@ function ClassCard({
                 />
               </span>
               <span className="st-count st-num">
-                {stream.seats === 0 ? <Tag tone="wait">Type the places</Tag> : free === 0 ? <Tag tone="bad">Full</Tag> : `${free} empty`}
+                {stream.seats === 0 ? <Tag tone="wait">Type the seats</Tag> : free === 0 ? <Tag tone="bad">Full</Tag> : `${free} empty`}
                 <small>
                   {stream.placed} of {stream.seats}
                 </small>
@@ -311,7 +311,7 @@ export function StreamsView({
             <b>
               {zero} {zero === 1 ? "stream has" : "streams have"} 0 seats.
             </b>{" "}
-            Children can’t take a seat in them until you type the places. Use the pencil on each.
+            Children can’t take a seat in them until you type the seats. Use the pencil on each.
           </Note>
         )}
 

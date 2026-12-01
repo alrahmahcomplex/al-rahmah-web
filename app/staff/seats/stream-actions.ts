@@ -222,7 +222,7 @@ export async function bringUpAction(input: { year: number; sources: string[] }):
   const n = brought.data.length
   return {
     status: "done",
-    message: `${n} ${n === 1 ? "stream" : "streams"} brought up into ${input.year} with 0 seats. Type the places for each.`,
+    message: `${n} ${n === 1 ? "stream" : "streams"} brought up into ${input.year} with 0 seats. Type the seats for each.`,
   }
 }
 

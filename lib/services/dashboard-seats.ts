@@ -12,7 +12,11 @@ import { getYearStreams, type StreamTakes, type YearStreams } from "./streams"
 // the server. Reports reads counts by stream alone, since it hands them to
 // the browser and the streams name the children waiting.
 
-/** One stream on Reports: its seats, the children placed in it by Seat priority, and its free seats. */
+/**
+ * One stream on Reports: its seats, the children placed in it by Seat
+ * priority, the current students placed in it who have not paid (their seats
+ * Occupied), and its free seats. The four counts and `free` add up to `seats`.
+ */
 export type StreamSeatFigures = {
   id: string
   label: string
@@ -21,13 +25,14 @@ export type StreamSeatFigures = {
   full: number
   firstInstalment: number
   deposit: number
+  occupied: number
   free: number
 }
 
 /**
  * A class on Reports: its streams in order, its seat holders by Seat priority
- * (placed or not; what a class with no streams shows), and how many wait for
- * a stream.
+ * and its current students who have not paid (placed or not; what a class
+ * with no streams shows), and how many wait for a stream.
  */
 export type ClassStreamFigures = {
   className: LeadClass
@@ -35,6 +40,7 @@ export type ClassStreamFigures = {
   full: number
   firstInstalment: number
   deposit: number
+  occupied: number
   waiting: number
 }
 
@@ -47,8 +53,8 @@ type ShownYear = {
 
 /**
  * Home's seats: the year's streams as Seats reads them, and the counts by
- * stream that Reports reads, for the Seats chart's paid and part-paid
- * seats; both null when `year` is.
+ * stream that Reports reads, for the Seats chart's paid, part-paid and
+ * Occupied seats; both null when `year` is.
  */
 export type SeatsByClass = ShownYear & { streams: YearStreams | null; figures: ClassStreamFigures[] | null }
 
@@ -112,10 +118,21 @@ export async function getSeatFiguresByClass(
 type FiguresRow = {
   classes: {
     class_name: LeadClass
-    streams: { id: string; label: string | null; takes: StreamTakes; seats: number; full: number; first_instalment: number; deposit: number; free: number }[]
+    streams: {
+      id: string
+      label: string | null
+      takes: StreamTakes
+      seats: number
+      full: number
+      first_instalment: number
+      deposit: number
+      occupied: number
+      free: number
+    }[]
     full: number
     first_instalment: number
     deposit: number
+    occupied: number
     waiting: number
   }[]
 }
@@ -139,11 +156,13 @@ async function yearSeatFigures(supabase: SupabaseClient, year: number): Promise<
         full: Number(stream.full),
         firstInstalment: Number(stream.first_instalment),
         deposit: Number(stream.deposit),
+        occupied: Number(stream.occupied),
         free: Number(stream.free),
       })),
       full: Number(entry.full),
       firstInstalment: Number(entry.first_instalment),
       deposit: Number(entry.deposit),
+      occupied: Number(entry.occupied),
       waiting: Number(entry.waiting),
     })),
   }

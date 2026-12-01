@@ -44,9 +44,9 @@ const V38 = counts({
 })
 const NONE = counts({})
 
-const seat = (className: LeadClass, seats: number, paid: number, partial: number): SeatsTabClass => {
-  const free = Math.max(0, seats - paid - partial)
-  return { className, seats, paid, partial, free, full: free === 0 }
+const seat = (className: LeadClass, seats: number, paid: number, partial: number, occupied = 0): SeatsTabClass => {
+  const free = Math.max(0, seats - paid - partial - occupied)
+  return { className, seats, paid, partial, occupied, free, full: free === 0 }
 }
 
 describe("Classes", () => {
@@ -131,6 +131,18 @@ describe("Seats", () => {
       ["STD 6", 35, 30, 5, 0, true],
     ])
     expect(tab.points[0].tip).toEqual({ number: "14 of 20", words: "DAY CARE · 9 paid in full, 5 partial payment" })
+  })
+
+  it("counts current students who have not paid as seats filled, so filled and empty add up to the seats (#581)", () => {
+    const tab = seatsTabOf([seat("STD 1", 40, 6, 4, 25), seat("FORM 1", 30, 0, 0, 30), seat("KG 1", 20, 2, 1, 1)])!
+    expect(tab.points.map((point) => [point.short, point.value, point.occupied, point.free, point.full])).toEqual([
+      ["STD 1", 35, 25, 5, false],
+      ["FORM 1", 30, 30, 0, true],
+      ["KG 1", 4, 1, 16, false],
+    ])
+    for (const point of tab.points) expect(point.value + point.free).toBe(point.seats)
+    expect(tab.points[0].tip).toEqual({ number: "35 of 40", words: "STD 1 · 6 paid in full, 4 partial payment, 25 current students" })
+    expect(tab.points[2].tip.words).toBe("KG 1 · 2 paid in full, 1 partial payment, 1 current student")
   })
 
   it("shows a class set to zero seats as Full", () => {

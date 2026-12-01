@@ -469,7 +469,7 @@ begin;
 select public.set_audit_actor('system');
 select public.seat_lock();
 
--- A stream holds at most 50 since #590 (20270216100100), so FORM 1's 40 Day
+-- A stream holds at most 50 since #590 (20270217100100), so FORM 1's 40 Day
 -- and 30 Boarding seats make a stream of 50.
 insert into public.streams (enrollment_year, class_name, label, takes, seats, position)
 select c.enrollment_year, c.class_name, 'A', 'Mixed', least(sum(c.seats), 50)::integer, 1

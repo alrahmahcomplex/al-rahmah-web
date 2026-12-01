@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import type { LeadClass } from "./leads"
 import { toAdjustment, type AdjustmentRow, type PaymentAdjustment } from "./payment-adjustments"
 import type { Result } from "./result"
 
@@ -142,7 +143,7 @@ export type SeatCase = (typeof SEAT_CASES)[number]
 
 export type SeatClaim = {
   case: SeatCase
-  stream: { id: string; className: string; label: string; takes: "Boys" | "Girls" | "Mixed"; seats: number } | null
+  stream: { id: string; className: LeadClass; label: string; takes: "Boys" | "Girls" | "Mixed"; seats: number } | null
   // Children over the stream's seats once the payment is recorded.
   overBy: number
   // Waiting children seated over the seats before this child.
@@ -150,16 +151,39 @@ export type SeatClaim = {
   // The child held a seat before the payment, waiting for one.
   heldSeat: boolean
   // The child who loses a seat; the name only for staff with leads.view.
-  loser: { leadId: string; admissionNumber: string; studentName: string | null } | null
+  loser: SeatLoser | null
+}
+
+// The child who loses a seat (#590). Their Total paid and School fee only
+// for staff with payments.view. For an orange seat, why it can go: the
+// parent gave no date (`callOn`: the day of that call) or missed the date
+// they gave (`callOn`: that date).
+export type SeatLoser = {
+  leadId: string
+  admissionNumber: string
+  studentName: string | null
+  totalPaid: number | null
+  schoolFee: number | null
+  call: "no_date" | "missed" | null
+  callOn: string | null
 }
 
 type SeatClaimRow = {
   case: SeatCase
-  stream: { id: string; class_name: string; label: string | null; takes: "Boys" | "Girls" | "Mixed"; seats: number } | null
+  stream: { id: string; class_name: LeadClass; label: string | null; takes: "Boys" | "Girls" | "Mixed"; seats: number } | null
   over_by: number
   seated_first: number
   held_seat: boolean
-  loser: { lead_id: string; admission_number: string; student_name: string | null } | null
+  loser: {
+    lead_id: string
+    admission_number: string
+    student_name: string | null
+    // Absent before #590 C2's seat_claim_json.
+    total_paid?: number | string | null
+    school_fee?: number | null
+    call?: "no_date" | "missed" | null
+    call_on?: string | null
+  } | null
 }
 
 function toSeatClaim(row: SeatClaimRow): SeatClaim {
@@ -172,7 +196,15 @@ function toSeatClaim(row: SeatClaimRow): SeatClaim {
     seatedFirst: row.seated_first,
     heldSeat: row.held_seat,
     loser: row.loser
-      ? { leadId: row.loser.lead_id, admissionNumber: row.loser.admission_number, studentName: row.loser.student_name }
+      ? {
+          leadId: row.loser.lead_id,
+          admissionNumber: row.loser.admission_number,
+          studentName: row.loser.student_name,
+          totalPaid: row.loser.total_paid == null ? null : Number(row.loser.total_paid),
+          schoolFee: row.loser.school_fee ?? null,
+          call: row.loser.call === "no_date" || row.loser.call === "missed" ? row.loser.call : null,
+          callOn: row.loser.call_on ?? null,
+        }
       : null,
   }
 }

@@ -487,8 +487,8 @@ export type SeatOutlook = {
   } | null
   // No school-fee payment can seat the child, not even the whole fee: no
   // empty seat, no orange seat that can go, every stream that takes them at
-  // 50 with no seat the whole fee may take (#590). Record payment reads it
-  // through lib/seat-claim-gate.ts.
+  // 50 with no seat the whole fee may take (#590). Record payment then
+  // takes only a Pre-Form One fee.
   blocked: boolean
   // The child holds no seat and no stream has an empty one for them: what
   // `blocked` meant before Build 2 (#590).

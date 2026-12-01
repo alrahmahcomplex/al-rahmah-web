@@ -461,7 +461,7 @@ commit;
 --   STD 1 A    45     1  ADMSN-90904
 --   STD 6 A    1      1  ADMSN-90910: full, so the Declined ADMSN-90911
 --                        would wait for a stream if its reopening is approved
---   FORM 1 A   70     1  ADMSN-90918
+--   FORM 1 A   50     1  ADMSN-90918
 --
 -- Every other 2027 class has no stream, so no limit.
 begin;
@@ -469,8 +469,10 @@ begin;
 select public.set_audit_actor('system');
 select public.seat_lock();
 
+-- A stream holds at most 50 since #590 (20270217100100), so FORM 1's 40 Day
+-- and 30 Boarding seats make a stream of 50.
 insert into public.streams (enrollment_year, class_name, label, takes, seats, position)
-select c.enrollment_year, c.class_name, 'A', 'Mixed', sum(c.seats)::integer, 1
+select c.enrollment_year, c.class_name, 'A', 'Mixed', least(sum(c.seats), 50)::integer, 1
 from public.class_seats c
 where c.enrollment_year = 2027
 group by c.enrollment_year, c.class_name

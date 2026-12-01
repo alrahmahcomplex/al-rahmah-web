@@ -47,10 +47,10 @@ test(`an import of ${ROWS} rows saves every student once, with a number of their
 
   const timing = await inRolledBackTransaction(async (sql) => {
     await named(sql)
-    // Each class: 80 desks in A and 80 in B, for 200 students: 160 sit, 40 wait.
+    // Each class: four streams of 40 seats (a stream holds at most 50, #590),
+    // for 200 students: 160 sit, 40 wait.
     for (const c of classes) {
-      await open(sql, year, c, "A", "Mixed", 80)
-      await open(sql, year, c, "B", "Mixed", 80)
+      for (const label of ["A", "B", "C", "D"]) await open(sql, year, c, label, "Mixed", 40)
     }
     await sql.query("reset role")
     const timeout = (

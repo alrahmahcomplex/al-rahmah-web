@@ -79,6 +79,15 @@ const NAME_MATCH_SETUP =
   "jsonb_build_object('contact', jsonb_build_object('full_name', 'SAMPLE PARENT', 'relationship', 'Mother', 'phone', '0712000590'), " +
   "'student', jsonb_build_object('full_name', 'SAMPLE CURRENT PUPIL', 'class_name', 'STD 3', 'enrollment_year', 2040, 'day_or_boarding', 'Day')))"
 
+// A current student placed in a stream of their own with nothing paid (#590):
+// an orange seat to call about.
+const ORANGE_SEAT_SETUP =
+  "insert into public.streams (id, enrollment_year, class_name, label, takes, seats, position) values ('5a5a0000-0000-4000-8000-000000000590', 2027, 'FORM 1', 'Z', 'Mixed', 1, 99); " +
+  "select set_config('app.current_student_path', 'import', true); " +
+  "insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key) select '1ead0000-0000-4000-8000-000000000590', free.number, 'SAMPLE ORANGE PUPIL', 'FORM 1', 2027, 'Day', 'Interviewed', true, 'STD 7', 'sample orange pupil' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; " +
+  "select set_config('app.current_student_path', '', true); " +
+  "insert into public.seat_placements (lead_id, stream_id, cause) values ('1ead0000-0000-4000-8000-000000000590', '5a5a0000-0000-4000-8000-000000000590', 'current_student')"
+
 const CURRENT_STUDENT_ROW = (extra = "") => `jsonb_build_array(jsonb_build_object(
         'sheet_row', 2, 'class', 'STD 3', 'stream', null, 'first_name', 'Sample', 'middle_name', 'Surface', 'last_name', 'Pupil',
         'gender', 'Boy', 'day_or_boarding', null, 'parent_name', null, 'parent_phone', null${extra}))`
@@ -1275,6 +1284,26 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { stream_id: "'5a5a0000-0000-4000-8000-000000000581'" },
     agent: { refused: "not_permitted" },
   },
+  // Who keeps a seat (#590, C1a): a call about an orange or a lost seat needs
+  // follow_ups.record; Follow-ups' two lists need leads.view.
+  "public.record_seat_call(lead_id uuid, kind text, outcome text, promised_on date, note text, request_id uuid)": {
+    roles: ["authenticated"],
+    setup: ORANGE_SEAT_SETUP,
+    args: {
+      lead_id: "'1ead0000-0000-4000-8000-000000000590'",
+      kind: "'orange'",
+      outcome: "'no_date'",
+      promised_on: "null",
+      note: "null",
+      request_id: "'5a5a0000-0000-4000-8000-000000000591'",
+    },
+    agent: { refused: "not_permitted" },
+  },
+  "public.seat_call_queue()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { refused: "not_permitted" },
+  },
   // Slice 5c: Reports’ seats by stream, counts only; payments.view.
   "public.year_seat_figures(schedule_year integer)": {
     roles: ["authenticated"],
@@ -1780,6 +1809,15 @@ export const RELATIONS: Record<string, RelationEntry> = {
     anon: ["select", "references", "trigger", "maintain"],
   },
   "public.seat_settings": { authenticated: [], anon: [] },
+  // Who keeps a seat (#590): read only; written by the seat functions.
+  "public.lost_seats": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
+  "public.seat_calls": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
   "public.seat_sync_queue": { authenticated: [], anon: [] },
   "public.stream_requests": {
     authenticated: ["select", "references", "trigger", "maintain"],
@@ -2019,6 +2057,19 @@ export const POLICIES: Record<string, PolicyEntry> = {
     command: "SELECT",
     roles: ["authenticated"],
     using: "( SELECT has_permission('payments.view'::text) AS has_permission)",
+    check: null,
+  },
+  // Who keeps a seat (#590).
+  "public.lost_seats: Staff who may view leads or payments read lost seats": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) OR ( SELECT has_permission('payments.view'::text) AS has_permission))",
+    check: null,
+  },
+  "public.seat_calls: Staff who may view leads read seat calls": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
     check: null,
   },
   "public.streams: Staff who may view payments read streams": {

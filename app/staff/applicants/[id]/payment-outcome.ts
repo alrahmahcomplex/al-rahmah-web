@@ -20,7 +20,10 @@ export type RecordPaymentOutcome = { status: "recorded"; message: string; seat?:
 
 // A Pre-Form One fee leaves Total paid and the Seat priority alone, so its
 // confirmation says so instead of repeating them.
-export function recordedPaymentOutcome({ totalPaid, priority }: RecordedPayment, type?: RecordablePaymentType): RecordPaymentOutcome {
+export function recordedPaymentOutcome(
+  { totalPaid, priority }: Omit<RecordedPayment, "seat">,
+  type?: RecordablePaymentType,
+): RecordPaymentOutcome {
   if (type === "pre_form_one_fee") {
     return { status: "recorded", message: "Pre-Form One fee recorded. It doesn't count toward the School fee or Seat priority." }
   }
@@ -79,13 +82,21 @@ export function paymentRefusal(error: PaymentError, doing: "checked" | "recorded
       return { status: "refused", field: "paid_on", message: "Enter the payment date." }
     case "date_in_future":
       return { status: "refused", field: "paid_on", message: "The payment date can't be later than today." }
+    case "seat_busy":
+      return {
+        status: "refused",
+        field: null,
+        message: "Another payment for one of these children is being saved. Try again in a moment.",
+      }
+    case "seat_outcome_changed":
+      return { status: "refused", field: null, message: "The seats in this class changed after the review. Review the payment again." }
     case "forbidden":
       return { status: "refused", field: null, message: "Your role can't record school-fee payments." }
     case "not_found":
       return { status: "refused", field: null, message: "This application could not be found. Reload the page." }
     // The action reads the seat afresh and names why (v42’s red note); this
     // is only for when that read fails too.
-    case "no_class":
+    case "needs_new_stream":
     case "unavailable":
       return {
         status: "refused",

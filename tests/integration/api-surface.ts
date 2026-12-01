@@ -999,7 +999,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     agent: { refused: "not_permitted" },
   },
-  "public.record_school_fee_payment(lead_id uuid, payment_type text, amount numeric, paid_on date, request_id uuid)": {
+  "public.record_school_fee_payment(lead_id uuid, payment_type text, amount numeric, paid_on date, request_id uuid, expected_case text, expected_loser_lead_id uuid)": {
     roles: ["authenticated"],
     args: {
       lead_id: "'1ead0000-0000-4000-8000-000000000902'",
@@ -1007,6 +1007,8 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       amount: "100000",
       paid_on: "current_date",
       request_id: "'00000000-0000-4000-8000-000000000188'",
+      expected_case: "null",
+      expected_loser_lead_id: "null",
     },
     agent: { refused: "not_permitted" },
   },

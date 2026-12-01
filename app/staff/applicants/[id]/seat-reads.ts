@@ -28,7 +28,7 @@ export async function seatChild(supabase: SupabaseClient, leadId: string): Promi
 /** A payment refused because no stream can take the child: v42's red note, read now. */
 export async function noClassRefusal(supabase: SupabaseClient, leadId: string, doing: "checked" | "recorded"): Promise<PaymentRefusal> {
   const read = await seatChild(supabase, leadId)
-  if (!read) return paymentRefusal("no_class", doing)
+  if (!read) return paymentRefusal("needs_new_stream", doing)
   const note = blockedNote(read.child, read.streams)
   return { status: "refused", field: null, message: `${note.title} ${note.text}` }
 }

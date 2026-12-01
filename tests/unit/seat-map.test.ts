@@ -51,6 +51,11 @@ describe("countSeats", () => {
     const desks = deskSeats([seat(1), seat(2, { kind: "taken" }), seat(3, { kind: "taken", locked: true }), seat(4, { kind: "occupied" })], 6)
     expect(countSeats(desks)).toEqual({ seats: 6, empty: 2, occupied: 1, booked: 1, taken: 1, locked: 1 })
   })
+
+  it("counts the stream's seats, not the desks, when it holds children over its seats (#590)", () => {
+    const desks = deskSeats([seat(1), seat(2), seat(3)], 2)
+    expect(countSeats(desks, 2)).toEqual({ seats: 2, empty: 0, occupied: 0, booked: 3, taken: 0, locked: 0 })
+  })
 })
 
 describe("a desk's name for a screen reader", () => {

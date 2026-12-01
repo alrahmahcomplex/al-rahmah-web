@@ -95,7 +95,7 @@ describe("Record payment once streams are on", () => {
       await asOwner(sql)
       await actAsStaff(sql, ADMISSIONS.id)
       await sql.query("select public.set_pre_form_one($1, true)", [id])
-      expect(await record(sql, id, "initial_deposit", 300_000)).toBe("no_class")
+      expect(await record(sql, id, "initial_deposit", 300_000)).toBe("needs_new_stream")
       expect(await record(sql, id, "pre_form_one_fee", 450_000)).toBe("no refusal")
     })
   })

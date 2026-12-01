@@ -463,10 +463,14 @@ describe("lost seats", () => {
     const moved = await holder(year, d, "Boy", 2)
     await inRolledBackTransaction(async (sql) => {
       // Placed again: a current student waiting in a full stream gets a seat.
+      // Having lost one, they hold a seat only with a Seat priority (C1b), so
+      // they paid the deposit while waiting.
       const { stream } = await orangeSeat(sql, year, c)
       await named(sql)
       const waiting = await addCurrentStudent(sql, year, c)
       await flushSeats(sql)
+      await as(sql, ACCOUNTANT)
+      await sql.query("select public.record_school_fee_payment($1, 'initial_deposit', 300000, $2, $3)", [waiting, today, randomUUID()])
       const waitingSeat = await lose(sql, waiting, payer, { stream })
       await named(sql)
       await sql.query("select public.change_stream($1, null, 2, 'Mixed')", [stream.id])

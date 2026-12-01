@@ -39,7 +39,7 @@ export async function readStreamSeats(
   const held = await getStreamSeats(supabase, stream.id)
   if (!held.ok) return { ok: false, error: held.error }
   const desks = deskSeats(held.data, stream.seats)
-  return { ok: true, data: { stream, held: held.data, desks, counts: countSeats(desks) } }
+  return { ok: true, data: { stream, held: held.data, desks, counts: countSeats(desks, stream.seats) } }
 }
 
 /** A class's streams in their order, each with its desks; not_found when the class has no stream that year. */
@@ -58,7 +58,7 @@ export async function readClassSeats(
   for (const [i, read] of seats.entries()) {
     if (!read.ok) return { ok: false, error: read.error }
     const desks = deskSeats(read.data, ordered[i].seats)
-    rows.push({ stream: ordered[i], held: read.data, desks, counts: countSeats(desks) })
+    rows.push({ stream: ordered[i], held: read.data, desks, counts: countSeats(desks, ordered[i].seats) })
   }
   return { ok: true, data: { year, className, streams: rows, counts: addCounts(rows.map((row) => row.counts)) } }
 }

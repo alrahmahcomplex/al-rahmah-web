@@ -31,11 +31,13 @@ async function pay(sql: Client, leadId: string, amount: number | null, type = "i
   }
 }
 
-async function payRefusal(sql: Client, leadId: string, amount: number | null, type = "initial_deposit"): Promise<string> {
+async function payRefusal(sql: Client, leadId: string, amount: number | null, type = "initial_deposit", expectedCase: string | null = null): Promise<string> {
   await asOwner(sql)
   await actAsStaff(sql, ACCOUNTANT.id)
   try {
-    return await refusal(sql, "select public.record_school_fee_payment($1, $2, $3, $4, $5)", [leadId, type, amount, today, randomUUID()])
+    return await refusal(sql, "select public.record_school_fee_payment($1, $2, $3, $4, $5, $6)", [
+      leadId, type, amount, today, randomUUID(), expectedCase,
+    ])
   } finally {
     await asOwner(sql)
   }
@@ -43,6 +45,7 @@ async function payRefusal(sql: Client, leadId: string, amount: number | null, ty
 
 type Outlook = {
   blocked: boolean
+  no_empty_seat: boolean
   books_at: number | null
   books_kind: string | null
   placed: { label: string } | null
@@ -73,12 +76,12 @@ describe("the school-fee block", () => {
     const boy = await child(year, c, "Boy")
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
-      await open(sql, year, c, "A", "Mixed", 1)
-      expect((await outlook(sql, boy)).blocked).toBe(true)
-      expect(await payRefusal(sql, boy, 300_000)).toBe("no_class")
+      await open(sql, year, c, "A", "Girls", 1)
+      expect(await outlook(sql, boy)).toMatchObject({ blocked: true, no_empty_seat: true })
+      expect(await payRefusal(sql, boy, 300_000)).toBe("needs_new_stream")
       // The preview refuses the same way, before anyone types an amount.
       await actAsStaff(sql, ACCOUNTANT.id)
-      expect(await refusal(sql, "select public.preview_school_fee_payment($1, 'initial_deposit', 300000, $2)", [boy, today])).toBe("no_class")
+      expect(await refusal(sql, "select public.preview_school_fee_payment($1, 'initial_deposit', 300000, $2)", [boy, today])).toBe("needs_new_stream")
       await asOwner(sql)
       expect(await paidTotal(sql, boy)).toBe(0)
 
@@ -107,7 +110,7 @@ describe("the school-fee block", () => {
 })
 
 describe("a payment below the deposit (Q33 A: the Seat priority books the seat)", () => {
-  test("is kept while a seat is free and books nothing; another child who pays the deposit takes the seat; the next payment is refused", async () => {
+  test("is kept while a seat is free and books nothing; another child who pays the deposit takes the seat; the next payment below the deposit is refused", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     const [first, second] = [await child(year, c, "Girl"), await child(year, c, "Girl")]
     await inRolledBackTransaction(async (sql) => {
@@ -120,9 +123,14 @@ describe("a payment below the deposit (Q33 A: the Seat priority books the seat)"
       await pay(sql, second, 300_000)
       expect(await placements(sql, [first, second])).toEqual({ [first]: null, [second]: "A" })
 
-      expect((await outlook(sql, first)).blocked).toBe(true)
-      expect(await payRefusal(sql, first, 200_000)).toBe("no_class")
+      // No empty seat now. A payment that still gives no priority never
+      // goes over the seats (#590, decision 9); one that reaches the deposit
+      // does, once staff saw that case.
+      expect(await outlook(sql, first)).toMatchObject({ blocked: false, no_empty_seat: true })
+      expect(await payRefusal(sql, first, 100_000)).toBe("needs_new_stream")
+      expect(await payRefusal(sql, first, 200_000)).toBe("seat_outcome_changed")
       expect(await paidTotal(sql, first)).toBe(100_000)
+      expect(await payRefusal(sql, first, 200_000, "initial_deposit", "over")).toBe("no refusal")
     })
   })
 
@@ -136,7 +144,10 @@ describe("a payment below the deposit (Q33 A: the Seat priority books the seat)"
       expect(await outlook(sql, first)).toMatchObject({ books_at: 440_000, books_kind: "first_share" })
       await pay(sql, first, 440_000, "first_instalment")
       expect(await placements(sql, [first])).toEqual({ [first]: "A" })
-      expect(await payRefusal(sql, second, 440_000, "first_instalment")).toBe("no_class")
+      // The first share gives a priority, so it may go over the seats once
+      // staff saw that case (#590).
+      expect(await payRefusal(sql, second, 440_000, "first_instalment")).toBe("seat_outcome_changed")
+      expect(await payRefusal(sql, second, 400_000, "first_instalment")).toBe("needs_new_stream")
     })
   })
 
@@ -155,7 +166,9 @@ describe("a payment below the deposit (Q33 A: the Seat priority books the seat)"
       expect(await outlook(sql, orphan)).toMatchObject({ books_at: 0, books_kind: "waived" })
       await pay(sql, orphan, null, "fee_waived")
       expect(await placements(sql, [orphan])).toEqual({ [orphan]: "A" })
-      expect(await payRefusal(sql, other, null, "fee_waived")).toBe("no_class")
+      // Fee waived is Full: over the seats once staff saw that case (#590).
+      expect(await payRefusal(sql, other, null, "fee_waived")).toBe("seat_outcome_changed")
+      expect(await payRefusal(sql, other, null, "fee_waived", "over")).toBe("no refusal")
     })
   })
 })

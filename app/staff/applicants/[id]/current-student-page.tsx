@@ -65,7 +65,8 @@ async function ParentCard({ lead, staff, open }: LeadPanelProps) {
 async function PendingFamily({ lead, staff, open }: LeadPanelProps) {
   if (!lead.contact) return null
   const family = await getLeadFamily(await createClient(), lead.id)
-  if (!family.ok || !family.data.pendingMatch) return null
+  // Unread, the card shows with its own "could not be loaded", never as if nothing waits.
+  if (family.ok && !family.data.pendingMatch) return null
   return <FamilySection leadId={lead.id} studentName={lead.studentName} canEdit={open && staff.permissions.includes("leads.edit")} />
 }
 

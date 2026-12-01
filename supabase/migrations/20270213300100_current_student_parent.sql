@@ -14,8 +14,9 @@
 -- it instead), invalid (field full_name or phone).
 --
 -- Locks, in the order every fee change takes them: the Family locks the lead
--- reaches through its Sibling group (lock_lead_family), the lead row, then
--- the new contact. Setting the contact recomputes the fee (the trigger
+-- reaches through its Sibling group (lock_lead_family), the lead row, the
+-- number (lock_lead_phones, as update_guardian_contact takes it), then the
+-- new contact. Setting the contact recomputes the fee (the trigger
 -- recompute_lead_fee_on_lead_change), and a Sibling group the student is in
 -- learns the new contact (refresh_sibling_group_contacts).
 --
@@ -62,6 +63,11 @@ begin
         if parent_phone is null then
             raise exception 'invalid' using detail = jsonb_build_object('field', 'phone')::text;
         end if;
+
+        -- The number's lock, after the Family locks and the row as
+        -- update_guardian_contact takes it: two saves of one new number queue,
+        -- so the second finds the first's contact and waits on its Family.
+        perform public.lock_lead_phones(array[parent_phone]);
 
         -- A Family on file with this number: the contact a child is on, or
         -- the Family that contact itself waits on.

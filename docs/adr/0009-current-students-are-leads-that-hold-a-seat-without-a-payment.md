@@ -30,6 +30,8 @@ Payments, fees, Seat priority, Enrolled, discounts, Sibling groups, seat placeme
 
 **A lead with no custodian locks through its Sibling group.** Such a lead has no Family lock of its own. `lock_lead_family` and `lock_lead_families` take the Family locks its Sibling group reaches and the group's own lock, before any row, so a current student and their siblings are still recomputed in turn. The three functions that lock a list of leads (the Academic-year start, a Fee schedule's recompute and a registration) reach the same way.
 
+**The import is all or nothing, and tells a student by the file.** A row is one student by the year, the class and stream label in the file (capitals aside) and the name; a unique index holds it. The head checks a file, then confirms it with the verdicts they saw; confirm takes one lock for all imports, reads every verdict again and writes nothing when one changed. The seats are synced inside the import, so its answer counts the desks the students really got. A removed student stays on file, so the same list never brings them back. A withdrawn import's students stop counting, so a corrected list imports them again, and none of them is ever reopened. The functions came in `20270213100100_current_student_import.sql`.
+
 ## Consequences
 
 - Every new read of applicants must leave current students out, and every new seat read must count them. The mark is one predicate: `not l.current_student`.

@@ -26,7 +26,8 @@ test("a head checks a file, imports it, downloads the new numbers and undoes the
     const from = LEAD_CLASSES[LEAD_CLASSES.indexOf(className) - 1] as LeadClass
     // One desk for two students: one sits, one waits.
     await open(year, className, "A", "Mixed", 1)
-    const head = await createThrowawayStaff(["leads.view", "current_students.manage"])
+    // A head who sees Seats too, as the heads' roles do.
+    const head = await createThrowawayStaff(["leads.view", "current_students.manage", "payments.view"])
     await signInOnce(page, head.email, head.password)
     await expect(page).toHaveURL(/\/staff$/)
     await page.goto(`/staff/seats/import?year=${year}`)
@@ -76,6 +77,10 @@ test("a head checks a file, imports it, downloads the new numbers and undoes the
     // The address keeps the import: a reload, or coming back from Seats, opens the same result.
     await expect(page).toHaveURL(/[?&]batch=[0-9a-f-]{36}/)
     const reopenedAt = page.url()
+    await page.getByRole("link", { name: "Open Seats" }).click()
+    await expect(page.getByRole("heading", { name: "Seats", level: 1 })).toBeVisible()
+    await page.goBack()
+    await expect(page.getByRole("heading", { name: `${name} is imported` })).toBeVisible()
     await page.reload()
     await expect(page.getByRole("heading", { name: `${name} is imported` })).toBeVisible()
     await expect(page.getByText(`2 current students now have a record and a new Admission Number. 1 holds an orange seat for ${year}.`, { exact: true })).toBeVisible()

@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 // leaving the page does not lose its numbers or its undo; an import undone
 // or not found shows the upload again.
 async function reopened(batchId: string | undefined): Promise<Reopened | null> {
-  if (!batchId) return null
+  if (!batchId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(batchId)) return null
   const supabase = await createClient()
   const [batch, numbers] = await Promise.all([getCurrentStudentImport(supabase, batchId), getCurrentStudentImportNumbers(supabase, batchId)])
   if (!batch.ok || !batch.data || !numbers.ok) return null

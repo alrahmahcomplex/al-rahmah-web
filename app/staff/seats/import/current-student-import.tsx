@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 
 import { Button, ButtonLink, Card, FilePicker, Note, Table, Tag } from "@/components/kit"
@@ -40,14 +41,6 @@ type Step =
 // The result of an import, read again when the address names it (page.tsx).
 export type Reopened = { batchId: string; fileName: string; created: number; seated: number }
 
-// The address carries the import once it is saved, and loses it once it is undone.
-function markAddress(batchId: string | null) {
-  const url = new URL(window.location.href)
-  if (batchId) url.searchParams.set("batch", batchId)
-  else url.searchParams.delete("batch")
-  window.history.replaceState(null, "", url)
-}
-
 const n = (count: number) => count.toLocaleString("en-US")
 const students = (count: number) => (count === 1 ? "1 student" : `${n(count)} students`)
 
@@ -77,6 +70,17 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
   const [message, setMessage] = useState<ImportMessage | null>(null)
   const [pending, start] = useTransition()
   const top = useRef<HTMLDivElement>(null)
+  const router = useRouter()
+
+  // The address carries the import once it is saved, and loses it once it
+  // is undone. Through the router, so Back from Seats finds the import too;
+  // this card keeps its own step meanwhile.
+  const markAddress = (batchId: string | null) => {
+    const url = new URL(window.location.href)
+    if (batchId) url.searchParams.set("batch", batchId)
+    else url.searchParams.delete("batch")
+    router.replace(`${url.pathname}${url.search}`, { scroll: false })
+  }
 
   // Each new step's title takes focus, so it is read out; the page's first step keeps the page's own focus.
   const shown = useRef(false)

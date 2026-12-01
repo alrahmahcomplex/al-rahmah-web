@@ -169,6 +169,17 @@ test.describe("the Applicants screen", () => {
     await expect(sheet.getByRole("button", { name: "Assign" })).toBeVisible()
   })
 
+  test("a Reports count opens its own list, and Clear filters brings back the whole year", async ({ page }) => {
+    await signIn(page, MANAGER)
+    await page.goto(`/staff/applicants?year=${YEAR}&sibling=not_known`)
+    await expect(page.getByText("Filtered by Previous school not known yet")).toBeVisible()
+    await page.getByRole("button", { name: "Clear filters" }).first().click()
+    await expect(page).toHaveURL(new RegExp(`/staff/applicants\\?year=${YEAR}&rows=\\d+$`))
+    await expect(page.getByText(/Filtered by/)).toHaveCount(0)
+    await search(page).fill("fixture")
+    await expect(rows(page)).toHaveCount(6)
+  })
+
   test("old /staff/leads addresses go to the same place under /staff/applicants", async ({ page, request }) => {
     const moved = await request.get("/staff/leads/1ead0000-0000-4000-8000-000000000005?tab=interview", { maxRedirects: 0 })
     expect(moved.status()).toBe(308)

@@ -175,7 +175,13 @@ export function ApplicantsBoard({
   const setStatus = (value: string[]) => set({ status: LEAD_STATUSES.filter((each) => value.includes(each)) })
   const setDb = (value: string) => set({ db: value as BoardState["db"] })
   const setAssignee = (value: string[]) => set({ assignee: value })
-  const clearFilters = () => set({ date: "", classes: [], status: [], db: "", assignee: [], importBatch: null, sibling: null })
+  // A link's list (one import, a Reports count) holds only its own rows: leaving it asks the server for the year's.
+  const linkList = state.importBatch !== null || state.sibling !== null
+  const clearFilters = () => {
+    const cleared = { date: "", classes: [], status: [], db: "", assignee: [], importBatch: null, sibling: null } satisfies Partial<BoardState>
+    if (linkList) router.push(applicantsHref(year, { ...state, ...cleared, page: 1, open: null }, null))
+    else set(cleared)
+  }
   // The Filter menu's reset clears only the menu's own groups.
   const clearMenu = () => set({ status: [], db: "" })
 
@@ -470,7 +476,7 @@ export function ApplicantsBoard({
               <EmptyState
                 illustration="search"
                 title={
-                  rows.length === 0
+                  rows.length === 0 && !linkList
                     ? `No one has applied for ${year} yet.`
                     : search
                       ? `No one matching “${search}” is on the ${year} list${on.length ? " with these filters" : ""}.`
@@ -478,7 +484,7 @@ export function ApplicantsBoard({
                 }
                 hint={rows.length > 0 && search ? "Check the spelling, or search by the Admission Number." : undefined}
                 action={
-                  rows.length > 0 && (
+                  (rows.length > 0 || linkList) && (
                     <span className="iv-acts">
                       {search && <TextLink onClick={() => set({ q: "" })}>Clear the search</TextLink>}
                       {on.length > 0 && <TextLink onClick={clearFilters}>Clear filters</TextLink>}

@@ -140,8 +140,9 @@ export async function SiblingGroupPanel({ lead, staff, open }: LeadPanelProps) {
 }
 
 // The School fee at a glance, for staff who may view payments; the School
-// fee tab has the instalments and payments.
-export async function FeeSummaryPanel({ lead, staff }: LeadPanelProps) {
+// fee tab has the instalments and payments. A current student's page leaves
+// out the link (`link`), as its prototype draws the card (#581, v24).
+export async function FeeSummaryPanel({ lead, staff, link = true }: LeadPanelProps & { link?: boolean }) {
   if (!staff.permissions.includes("payments.view")) return null
   const fee = await readFee(lead.id)
 
@@ -151,9 +152,11 @@ export async function FeeSummaryPanel({ lead, staff }: LeadPanelProps) {
         id="lead-fee-summary"
         title="School fee summary"
         action={
-          <Link href={leadTabHref(lead.id, "school-fee")} className="lr-link">
-            Open School fee
-          </Link>
+          link && (
+            <Link href={leadTabHref(lead.id, "school-fee")} className="lr-link">
+              Open School fee
+            </Link>
+          )
         }
       />
       {!fee.ok ? (

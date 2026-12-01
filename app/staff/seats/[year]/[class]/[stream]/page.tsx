@@ -94,6 +94,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
             details={details}
             counts={counts}
             day={tanzaniaToday()}
+            mayManage={mayViewLeads && staff.permissions.includes("current_students.manage")}
           />
         </Card>
       </div>

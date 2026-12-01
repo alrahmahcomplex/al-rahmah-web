@@ -12,6 +12,7 @@ import { interviewsBackHref } from "../../interviews/record-link"
 import StaffNotFound from "../../not-found"
 import { requireStaff } from "../../session"
 import { ClosedLeadBanner } from "./closed-lead-banner"
+import { CurrentStudentPage } from "./current-student-page"
 import { LEAD_CARD } from "./lead-card"
 import { LeadHeader } from "./lead-header"
 import { LeadTabs } from "./lead-tabs"
@@ -31,12 +32,12 @@ export default async function LeadPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ tab?: string | string[]; from?: string | string[] }>
+  searchParams: Promise<{ tab?: string | string[]; from?: string | string[]; do?: string | string[] }>
 }) {
   const staff = await requireStaff()
   if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
 
-  const [{ id }, { tab: tabParam, from }] = await Promise.all([params, searchParams])
+  const [{ id }, { tab: tabParam, from, do: doParam }] = await Promise.all([params, searchParams])
   // Opened from the Interviews list's side sheet: the title leads back to that list.
   const backToInterviews = interviewsBackHref(from)
   const tab = leadTab(tabParam)
@@ -55,6 +56,21 @@ export default async function LeadPage({
 
   const open = !isClosed(lead.data)
   const canRequestReopening = !open && canRaiseReopening(staff.permissions)
+
+  // A current student has their own, smaller page (#581, v24).
+  if (lead.data.currentStudent) {
+    const sheet = Array.isArray(doParam) ? doParam[0] : doParam
+    return (
+      <CurrentStudentPage
+        lead={lead.data}
+        staff={staff}
+        tab={tab}
+        opening={sheet === "move" || sheet === "remove" ? sheet : null}
+        canRequestReopening={canRequestReopening && (await nobodyHasAsked(lead.data.id))}
+      />
+    )
+  }
+
   // A mark is the one change a closed lead takes, so Mark inactive and Archive
   // follow the lead's mark rather than `open`.
   const marks = staff.permissions.includes("leads.close") ? marksAllowed(lead.data.closure) : []

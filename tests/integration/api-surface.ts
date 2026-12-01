@@ -1265,6 +1265,13 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000581'", class_name: "'STD 4'" },
     agent: { refused: "not_permitted" },
   },
+  // Add a parent (#581, B3): leads.edit, on a current student with none.
+  "public.add_current_student_parent(lead_id uuid, full_name text, phone text)": {
+    roles: ["authenticated"],
+    setup: CURRENT_STUDENT_SETUP,
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000581'", full_name: "'SAMPLE PARENT'", phone: "'0712000581'" },
+    agent: { refused: "not_permitted" },
+  },
   "public.bring_up_streams(schedule_year integer, sources uuid[])": {
     roles: ["authenticated"],
     args: { schedule_year: "2027", sources: "array['5a5a0000-0000-4000-8000-000000000451']::uuid[]" },

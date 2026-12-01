@@ -17,6 +17,8 @@
 
 /* ---------- page and cards ---------- */
 .lr-page { display: flex; flex-direction: column; gap: 24px; }
+/* A current student's three tabs keep a short row, as the prototype draws them (#581, v24). */
+.lr-tabs-short { width: 100%; max-width: 420px; }
 .lr-card { display: flex; flex-direction: column; gap: 14px; }
 .lr-card:empty { display: none; }
 .lr-card-head { display: flex; min-height: 28px; align-items: center; justify-content: space-between; gap: 12px; }

@@ -60,3 +60,65 @@ export async function moveCurrentStudent(
   if (error) return { ok: false, error: currentStudentError(error, "move a current student") }
   return { ok: true, data: null }
 }
+
+export type MovedUpFrom = { className: LeadClass; label: string | null }
+
+/** The class and stream a current student moved up from; null for any other lead. Needs leads.view (row-level security). */
+export async function getMovedUpFrom(supabase: SupabaseClient, leadId: string): Promise<Result<MovedUpFrom | null, "unavailable">> {
+  const { data, error } = await supabase
+    .from("leads")
+    .select("moved_up_from_class, moved_up_from_label")
+    .eq("id", leadId)
+    .maybeSingle<{ moved_up_from_class: LeadClass | null; moved_up_from_label: string | null }>()
+  if (error) {
+    console.error("Could not read where a current student moved up from", error)
+    return { ok: false, error: "unavailable" }
+  }
+  if (!data?.moved_up_from_class) return { ok: true, data: null }
+  return { ok: true, data: { className: data.moved_up_from_class, label: data.moved_up_from_label } }
+}
+
+export type AddParentError =
+  | { kind: "forbidden" }
+  | { kind: "not_found" }
+  | { kind: "closed" }
+  // A parent is on file already: change that one instead.
+  | { kind: "has_parent" }
+  | { kind: "invalid"; field: "full_name" | "phone" | null }
+  | { kind: "unavailable" }
+
+/**
+ * Gives a current student whose file named no parent a new parent or
+ * guardian, with no relationship yet. A number a Family on file already
+ * holds leaves the new parent waiting on that Family, for staff to confirm
+ * or reject on the record. Needs leads.edit.
+ */
+export async function addCurrentStudentParent(
+  supabase: SupabaseClient,
+  leadId: string,
+  parent: { fullName: string; phone: string },
+): Promise<Result<{ familyMatch: boolean }, AddParentError>> {
+  const { data, error } = await supabase.rpc("add_current_student_parent", {
+    lead_id: leadId,
+    full_name: parent.fullName,
+    phone: parent.phone,
+  })
+  if (error) {
+    if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: { kind: "forbidden" } }
+    if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: { kind: "not_found" } }
+    if (error.message === "lead_closed") return { ok: false, error: { kind: "closed" } }
+    if (error.message === "has_parent") return { ok: false, error: { kind: "has_parent" } }
+    if (error.message === "invalid") {
+      let field: unknown = null
+      try {
+        field = error.details ? (JSON.parse(error.details) as { field?: unknown }).field : null
+      } catch {
+        field = null
+      }
+      return { ok: false, error: { kind: "invalid", field: field === "full_name" || field === "phone" ? field : null } }
+    }
+    console.error("Could not add a parent to a current student", error)
+    return { ok: false, error: { kind: "unavailable" } }
+  }
+  return { ok: true, data: { familyMatch: (data as { family_match?: boolean } | null)?.family_match === true } }
+}

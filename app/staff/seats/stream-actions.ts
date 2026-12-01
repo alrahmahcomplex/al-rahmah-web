@@ -33,6 +33,10 @@ function revalidateSeats() {
 
 const LOST = "The change could not be saved just now. Try again in a moment."
 
+// More than 50 seats typed, in the words of the approved Class Over Places
+// prototype v3 (#590). Not exported: a "use server" file exports only actions.
+const TOO_MANY_SEATS = "A stream can hold up to 50 students. Type 50 or fewer."
+
 // A label refusal in the screen's words. An empty label is refused when a
 // stream of the class it overlaps already has none (owner 2026-11-26).
 function labelTaken(label: string, newStream = false): string {
@@ -52,6 +56,8 @@ function refused(error: StreamError): StreamOutcome {
         status: "refused",
         message: "That label is already taken in this class. Choose another label.",
       }
+    case "too_many_seats":
+      return { status: "refused", message: TOO_MANY_SEATS }
     case "no_schedule":
       return {
         status: "refused",

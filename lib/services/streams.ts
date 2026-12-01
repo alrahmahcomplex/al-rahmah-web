@@ -92,6 +92,8 @@ export type StreamError =
   | "no_schedule"
   | "label_taken"
   | "below_placed"
+  // More than 50 seats: a stream holds at most 50 (#590).
+  | "too_many_seats"
   | "not_full"
   | "not_empty"
   | "invalid"
@@ -104,6 +106,7 @@ const KNOWN: ReadonlySet<string> = new Set<StreamError>([
   "no_schedule",
   "label_taken",
   "below_placed",
+  "too_many_seats",
   "not_full",
   "not_empty",
   "invalid",

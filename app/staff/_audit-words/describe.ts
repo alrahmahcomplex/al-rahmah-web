@@ -201,6 +201,8 @@ const TABLE_NAMES: Readonly<Record<string, string>> = {
   payment_adjustments: "Payment correction",
   seat_placements: "Seat",
   stream_requests: "Stream request",
+  seat_calls: "Call about a seat",
+  lost_seats: "Lost seat",
   whatsapp_group_invitations: "WhatsApp group invitation",
   fee_schedules: "Fee schedule",
   fee_band_amounts: "Fee amounts",

@@ -413,9 +413,10 @@ begin
                and record_seat_call.outcome not in ('whole_fee_by_date', 'pays_by_date', 'refund', 'leaves')) then
             raise exception 'invalid' using detail = jsonb_build_object('field', 'outcome')::text;
         end if;
-        if (dated and (record_seat_call.promised_on is null
-                       or record_seat_call.promised_on < public.tanzania_today()
-                       or record_seat_call.promised_on > public.tanzania_today() + 365))
+        -- Whether the day is still to come is checked after a retry is
+        -- answered: a retried save hands back its call even once its day has
+        -- passed.
+        if (dated and record_seat_call.promised_on is null)
            or (not dated and record_seat_call.promised_on is not null) then
             raise exception 'invalid' using detail = jsonb_build_object('field', 'promised_on')::text;
         end if;
@@ -441,6 +442,11 @@ begin
                 raise exception 'conflict';
             end if;
             return to_jsonb(made);
+        end if;
+
+        if dated and (record_seat_call.promised_on < public.tanzania_today()
+                      or record_seat_call.promised_on > public.tanzania_today() + 365) then
+            raise exception 'invalid' using detail = jsonb_build_object('field', 'promised_on')::text;
         end if;
 
         -- Read again after the wait.
@@ -712,7 +718,7 @@ begin
         select count(*) into placed from public.seat_placements p where p.stream_id = current_stream.id;
         least_seats := least(placed, current_stream.seats);
         if seats < least_seats then
-            raise exception 'below_placed' using detail = jsonb_build_object('placed', least_seats, 'children', placed)::text;
+            raise exception 'below_placed' using detail = jsonb_build_object('placed', placed, 'least', least_seats)::text;
         end if;
         if exists (
             select 1 from public.streams s
@@ -737,7 +743,7 @@ begin
     -- change_stream as 20270202100100 made it; every seat argument at most
     -- 50, and the stream changed or raised may keep seats down to the
     -- smaller of the children who stay and its seats now (decision 8). The
-    -- refusal's `placed` is that bound; `children` is the count.
+    -- refusal's `placed` stays the children who stay; `least` is that bound.
     create or replace function public.change_stream(
         stream_id uuid,
         label text,
@@ -854,7 +860,7 @@ begin
             select count(*) into raised_placed from public.seat_placements p where p.stream_id = raised.id;
             if change_stream.raise_seats < least(raised_placed, raised.seats) then
                 raise exception 'below_placed' using detail = jsonb_build_object(
-                    'placed', least(raised_placed, raised.seats), 'children', raised_placed, 'stream', 'raise'
+                    'placed', raised_placed, 'least', least(raised_placed, raised.seats), 'stream', 'raise'
                 )::text;
             end if;
         end if;
@@ -871,7 +877,7 @@ begin
         where p.stream_id = current_stream.id;
         if change_stream.seats < least(staying, current_stream.seats) then
             raise exception 'below_placed' using detail = jsonb_build_object(
-                'placed', least(staying, current_stream.seats), 'children', staying
+                'placed', staying, 'least', least(staying, current_stream.seats)
             )::text;
         end if;
 

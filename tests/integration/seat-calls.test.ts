@@ -191,7 +191,7 @@ describe("a stream holds at most 50", () => {
       const below = await sql.query("select public.change_stream($1, 'C', 0, 'Mixed')", [stream.id]).catch((error: { message: string; detail: string }) => error)
       await sql.query("rollback to savepoint below")
       expect(below).toMatchObject({ message: "below_placed" })
-      expect(JSON.parse((below as { detail: string }).detail)).toEqual({ placed: 1, children: 3 })
+      expect(JSON.parse((below as { detail: string }).detail)).toEqual({ placed: 3, least: 1 })
       expect(await refusal(sql, "select public.edit_stream($1, 'C', 0)", [stream.id])).toBe("below_placed")
 
       // Nobody moved.
@@ -315,6 +315,12 @@ describe("calls about a seat", () => {
       const { rows } = await sql.query<{ n: number }>("select count(*)::int as n from public.seat_calls where lead_id = $1", [student])
       expect(rows[0].n).toBe(1)
       expect(await refused(sql, ADMISSIONS, CALL, [other, "orange", "no_date", null, null, requestId])).toBe("conflict")
+
+      // A save retried after its date has passed hands back the call it made.
+      const dated = randomUUID()
+      const promised = await call(sql, student, "orange", "pays_by_date", daysAhead(1), { requestId: dated })
+      const late = await call(sql, student, "orange", "pays_by_date", tanzaniaToday(new Date(Date.now() - DAY)), { requestId: dated })
+      expect(late.id).toBe(promised.id)
     })
   })
 

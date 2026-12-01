@@ -10,7 +10,7 @@ import type { Result } from "./result"
 // up with a new Admission Number and holds a seat. The database reads the
 // rows, gives each its verdict and, on confirm, checks every verdict again
 // under one lock before it writes anything
-// (supabase/migrations/20270213100100_current_student_import.sql). Reading
+// (supabase/migrations/20270214100100_current_student_import.sql). Reading
 // the file itself is the import screen's work. Every call needs
 // current_students.manage, which the database checks.
 

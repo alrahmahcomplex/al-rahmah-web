@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const actions = vi.hoisted(() => ({ preview: vi.fn(), record: vi.fn() }))
 vi.mock("@/app/staff/applicants/[id]/refund-actions", () => ({
@@ -21,9 +21,18 @@ const CHILD = { leadId: "lead-1", studentName: "RAJABU SAIDI KOMBO", admissionNu
 const PREVIEW = { amount: 200_000, refundedOn: "2026-12-01", totalPaid: 200_000, totalPaidAfter: 0, priority: "Deposit", priorityAfter: null }
 
 beforeEach(() => {
+  // The sheet starts at the later of the day it was rendered and today in
+  // Tanzania: noon there on 1 Dec 2026. Only the clock is frozen, so
+  // userEvent's own timers still run.
+  vi.useFakeTimers({ toFake: ["Date"] })
+  vi.setSystemTime(new Date("2026-12-01T09:00:00Z"))
   actions.preview.mockReset()
   actions.record.mockReset()
   actions.preview.mockResolvedValue({ status: "preview", preview: PREVIEW })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
 })
 
 async function reviewed() {

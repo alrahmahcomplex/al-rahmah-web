@@ -40,6 +40,9 @@ function shapeRefusal(leadId: unknown, input: Partial<PaymentInput> | undefined)
   return null
 }
 
+const SEAT_CASE_SET: ReadonlySet<unknown> = new Set(SEAT_CASES)
+const MOVES_A_SEAT: ReadonlySet<string> = new Set(["orange", "over", "whole_fee"])
+
 // What recording the payment would do. Records nothing.
 export async function previewSchoolFeePayment(leadId: string, input: PaymentInput): Promise<PreviewOutcome> {
   const refused = shapeRefusal(leadId, input)
@@ -53,12 +56,14 @@ export async function previewSchoolFeePayment(leadId: string, input: PaymentInpu
   if (!preview.ok) {
     return preview.error === "needs_new_stream" ? seatRefusal(supabase, leadId, allowed.data, "checked") : paymentRefusal(preview.error, "checked")
   }
-  return { status: "preview", preview: preview.data, seat: await seatReview(supabase, leadId, allowed.data, preview.data.seat) }
+  // A payment that moves a seat is never shown without what it does to the
+  // seats: if that can't be read, the review fails and nothing can be confirmed.
+  const seat = await seatReview(supabase, leadId, allowed.data, preview.data.seat)
+  if (MOVES_A_SEAT.has(preview.data.seat.case) && !seat) return paymentRefusal("unavailable", "checked")
+  return { status: "preview", preview: preview.data, seat }
 }
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-const SEAT_CASE_SET: ReadonlySet<unknown> = new Set(SEAT_CASES)
 
 // What the review showed the payment doing to the seats, as the form sends
 // it back; anything else is a form that was tampered with.
@@ -105,7 +110,7 @@ export async function recordSchoolFeePayment(
   revalidatePath(`/staff/applicants/${leadId}`)
   const outcome = recordedPaymentOutcome(recorded.data, input.type)
   const note =
-    (await seatMovedNote(supabase, leadId, recorded.data.seat, recorded.data.priority)) ??
+    (await seatMovedNote(supabase, leadId, recorded.data.seat, recorded.data.priority, seat)) ??
     (await seatAfter(supabase, leadId, before, input.amount ?? null))
   return note && outcome.status === "recorded" ? { ...outcome, seat: note } : outcome
 }

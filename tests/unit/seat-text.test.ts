@@ -166,11 +166,11 @@ describe("a payment that moves a seat", () => {
   })
 
   test("after the payment", () => {
-    expect(seatMovedText(HASSANI, { case: "over", stream, overBy: 1, loser: null })).toBe("HASSANI has a seat in FORM 1 C (Boys), over its seats.")
-    expect(seatMovedText(HASSANI, { case: "whole_fee", stream, overBy: 0, loser })).toBe(
+    expect(seatMovedText(HASSANI, { case: "over", stream, loser: null })).toBe("HASSANI has a seat in FORM 1 C (Boys), over its seats.")
+    expect(seatMovedText(HASSANI, { case: "whole_fee", stream, loser })).toBe(
       "HASSANI has a seat in FORM 1 C (Boys). RAJABU SAIDI KOMBO goes to Lost seats on Follow-ups.",
     )
-    expect(seatMovedText(HASSANI, { case: "empty", stream, overBy: 0, loser: null })).toBeNull()
+    expect(seatMovedText(HASSANI, { case: "empty", stream, loser: null })).toBeNull()
   })
 
   test("refusals: at 50 only the whole fee, below the deposit only the deposit", () => {

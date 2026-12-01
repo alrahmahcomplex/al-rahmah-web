@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { getLead } from "@/lib/services/leads"
-import type { RecordablePaymentType, SeatClaim, SeatPriority } from "@/lib/services/school-fee-payments"
+import type { ExpectedSeat, RecordablePaymentType, SeatClaim, SeatPriority } from "@/lib/services/school-fee-payments"
 import type { StaffMember } from "@/lib/services/staff-auth"
 import { getSeatOutlook, getYearStreams, streamName, type SeatOutlook, type Stream } from "@/lib/services/streams"
 
@@ -20,6 +20,7 @@ import {
   seatMovedText,
   seatMoveNote,
   type SeatChild,
+  type SeatMove,
 } from "./seat-text"
 
 // What Record payment reads about a child's seat in streams (#449, v42): the child and their class's streams for the red note, and the seat
@@ -151,16 +152,37 @@ export async function seatReview(supabase: SupabaseClient, leadId: string, staff
   return { note, over: null, seat: stream, ask: null }
 }
 
-/** The note after a payment that moved a seat (#590); null for any other case. */
+/**
+ * The note after a payment that moved a seat (#590); null for any other case.
+ * A retry of a payment already recorded gets no plan back from the database,
+ * so the note is rebuilt from the case the review sent (the first attempt
+ * matched it, or nothing was recorded), the stream the child sits in now and
+ * the child who lost the seat.
+ */
 export async function seatMovedNote(
   supabase: SupabaseClient,
   leadId: string,
   claim: SeatClaim | null,
   priority: SeatPriority | null,
+  expected: ExpectedSeat | null,
 ): Promise<SeatNote | null> {
-  if (!claim || !priority) return null
+  if (!priority) return null
   const lead = await getLead(supabase, leadId)
   if (!lead.ok) return null
-  const text = seatMovedText(lead.data, claim)
+  const moved = claim ?? (await rebuiltClaim(supabase, leadId, expected))
+  const text = moved && seatMovedText(lead.data, moved)
   return text ? { tone: "good", title: `${priority} recorded.`, text } : null
+}
+
+async function rebuiltClaim(supabase: SupabaseClient, leadId: string, expected: ExpectedSeat | null): Promise<SeatMove | null> {
+  if (!expected || (expected.case !== "orange" && expected.case !== "over" && expected.case !== "whole_fee")) return null
+  const outlook = await getSeatOutlook(supabase, leadId)
+  if (!outlook.ok || !outlook.data.placed) return null
+  let loser: SeatMove["loser"] = null
+  if (expected.loserLeadId) {
+    const lost = await getLead(supabase, expected.loserLeadId)
+    if (!lost.ok) return null
+    loser = { studentName: lost.data.studentName, admissionNumber: lost.data.admissionNumber }
+  }
+  return { case: expected.case, stream: outlook.data.placed, loser }
 }

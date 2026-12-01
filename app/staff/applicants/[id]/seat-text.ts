@@ -227,12 +227,19 @@ export function belowDepositNote(child: SeatChild, outlook: Pick<SeatOutlook, "b
   return `No empty seat ${sideOf(child)}. Only ${amount || "the deposit "}or more can take a seat now.`
 }
 
+/** What the note after a payment needs: the case, where the child sits, and who lost a seat. */
+export type SeatMove = {
+  case: SeatClaim["case"]
+  stream: Pick<NonNullable<SeatClaim["stream"]>, "className" | "label" | "takes"> | null
+  loser: Pick<SeatLoser, "studentName" | "admissionNumber"> | null
+}
+
 /**
  * After a payment that moved a seat: "HASSANI has a seat in FORM 1 C (Boys).
  * X goes to Lost seats on Follow-ups.", or for over the seats "HASSANI has a
  * seat in FORM 1 C (Boys), over its seats." Null for any other case.
  */
-export function seatMovedText(child: Pick<SeatChild, "studentName">, claim: Claimed): string | null {
+export function seatMovedText(child: Pick<SeatChild, "studentName">, claim: SeatMove): string | null {
   if (!claim.stream) return null
   const where = streamName(claim.stream.className, claim.stream.label, claim.stream.takes)
   if (claim.case === "over") return `${firstNameCaps(child)} has a seat in ${where}, over its seats.`

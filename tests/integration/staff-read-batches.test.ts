@@ -22,15 +22,13 @@ let paymentsOnly: Throwaway
 let discountsOnly: Throwaway
 let reopeningsOnly: Throwaway
 let reopeningsWithLeads: Throwaway
-let reportsOnly: Throwaway
 
 beforeAll(async () => {
-  ;[paymentsOnly, discountsOnly, reopeningsOnly, reopeningsWithLeads, reportsOnly] = await Promise.all([
+  ;[paymentsOnly, discountsOnly, reopeningsOnly, reopeningsWithLeads] = await Promise.all([
     createThrowawayStaff(["payments.view"]),
     createThrowawayStaff(["discounts.approve"]),
     createThrowawayStaff(["reopenings.approve"]),
     createThrowawayStaff(["reopenings.approve", "leads.view"]),
-    createThrowawayStaff(["reports.view"]),
   ])
 })
 
@@ -205,19 +203,19 @@ describe("the Reports tiles' counts", () => {
   test("count each tile as dashboard_count does, in the order asked", async () => {
     const { batched, single } = await asStaffInOneSnapshot(MANAGER.id, async (sql) => ({
       batched: (await sql.query("select * from public.dashboard_counts($1::jsonb)", [JSON.stringify(ASKED)])).rows,
-      single: await Promise.all(
-        ASKED.map(
-          async (each) =>
-            (
-              await sql.query<{ n: string }>("select public.dashboard_count($1, $2, $3::date, $4::int) as n", [
-                each.metric,
-                each.period_kind,
-                each.anchor,
-                each.enrollment_year,
-              ])
-            ).rows[0].n,
-        ),
-      ),
+      single: await (async () => {
+        const counts: string[] = []
+        for (const each of ASKED) {
+          const { rows } = await sql.query<{ n: string }>("select public.dashboard_count($1, $2, $3::date, $4::int) as n", [
+            each.metric,
+            each.period_kind,
+            each.anchor,
+            each.enrollment_year,
+          ])
+          counts.push(rows[0].n)
+        }
+        return counts
+      })(),
     }))
     expect(batched).toEqual(
       single.map((count, i) => ({ request_index: i, metric_count: count, error_code: null, error_message: null })),
@@ -255,12 +253,13 @@ describe("the Reports tiles' counts", () => {
     expect(await getMetricCounts(await signedIn(MANAGER), [])).toEqual([])
   })
 
+  // reports.view implies leads.view (20261130990700_reports_imply_leads.sql), so the outsider holds neither.
   test("refuse every tile to staff who may not view leads and to a visitor", async () => {
     const asked = [
       { metric: "visited_leads" as const, filters: { period: { kind: "all" as const }, enrollmentYear: null } },
       { metric: "failed_interviews" as const, filters: { period: { kind: "all" as const }, enrollmentYear: null } },
     ]
-    for (const client of [await signedIn(reportsOnly), anonClient()]) {
+    for (const client of [await signedIn(paymentsOnly), anonClient()]) {
       expect(await getMetricCounts(client, asked)).toEqual([
         { ok: false, error: "forbidden" },
         { ok: false, error: "forbidden" },

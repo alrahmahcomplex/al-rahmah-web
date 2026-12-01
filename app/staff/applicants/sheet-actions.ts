@@ -3,7 +3,7 @@
 import { nextStepText } from "@/lib/lead-next-step"
 import { schoolLevelOf } from "@/lib/result-messages"
 import { formatDate } from "@/lib/school-calendar"
-import { assignApplicant, type AssignError } from "@/lib/services/applicant-assignees"
+import { assignApplicant, getApplicantAssignee, type AssignError } from "@/lib/services/applicant-assignees"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed } from "@/lib/services/leads"
 import { createClient } from "@/utils/supabase/server"
@@ -39,12 +39,13 @@ export async function loadApplicantSheet(leadId: string): Promise<ApplicantSheet
   const canSeeFee = staff.permissions.includes("payments.view")
   // One read of the fee, for the School fee section and the next step.
   const feeRead = canSeeFee ? readFee(leadId) : null
-  const [fee, step, details, sibling, checkIn] = await Promise.all([
+  const [fee, step, details, sibling, checkIn, assignee] = await Promise.all([
     feeRead,
     open ? readNextStep(lead.data, feeRead) : null,
     getLeadFatherAndSchool(supabase, leadId),
     readSiblingGroup(supabase, leadId, staff.permissions),
     open && lead.data.status === "Applied" ? checkInRouteFor(supabase, leadId, staff.permissions) : null,
+    getApplicantAssignee(supabase, leadId),
   ])
 
   const text =
@@ -59,6 +60,7 @@ export async function loadApplicantSheet(leadId: string): Promise<ApplicantSheet
     status: "ready",
     view: {
       id: lead.data.id,
+      assignee: assignee.ok ? assignee.data : null,
       studentName: lead.data.studentName,
       status: lead.data.status,
       closure: lead.data.closure,

@@ -337,7 +337,16 @@ export function ApplicantsBoard({
     closure: row.closed?.text ? (row.closed.text as SheetApplicant["closure"]) : null,
     tags: row.tags,
   })
-  const sheetApplicant = openRow ? applicantOf(openRow) : member?.id === openId ? member : null
+  // The record read for the open applicant, once it has come.
+  const view = answer && answer.id === openId && answer.answer.status === "ready" ? answer.answer.view : null
+  // A sibling from another year is not in the rows: what the sheet's own read says stands in, so a saved or shared address opens it too.
+  const sheetApplicant = openRow
+    ? applicantOf(openRow)
+    : member?.id === openId
+      ? member
+      : view
+        ? { id: view.id, studentName: view.studentName, status: view.status, closure: view.closure }
+        : null
 
   const read = (id: string) => {
     const ask = ++asked.current
@@ -365,13 +374,15 @@ export function ApplicantsBoard({
   }
 
   async function assign(staffId: string | null) {
-    if (!openRow) return
-    const answer = await assignApplicantAction(openRow.id, staffId)
+    if (!openId) return
+    const answer = await assignApplicantAction(openId, staffId)
     if (!answer.ok) {
       toast(answer.message, { tone: "bad" })
       return
     }
     if (answer.changed) toast(staffId ? `Assigned to ${assignable?.find((each) => each.id === staffId)?.name ?? "them"}` : "Not assigned now")
+    // The sheet reads it again (a sibling from another year has no row), and the list.
+    await read(openId)
     router.refresh()
   }
 
@@ -384,7 +395,7 @@ export function ApplicantsBoard({
       <PageHeader
         title="Applicants"
         count={rows.length}
-        countLabel={`${rows.length} ${rows.length === 1 ? "applicant" : "applicants"} for ${year}`}
+        countLabel={`${rows.length} ${rows.length === 1 ? "applicant" : "applicants"} ${state.importBatch || state.sibling ? "on this list" : `for ${year}`}`}
         actions={
           <>
             {canImport && <ImportSheet staffName={staffName} />}
@@ -510,12 +521,10 @@ export function ApplicantsBoard({
         fullRecordHref={(id) => recordFromApplicants(id, listHref)}
         assignee={
           openRow
-            ? {
-                current: openRow.assignee,
-                staff: openRow.closed ? null : assignable,
-                onAssign: assign,
-              }
-            : null
+            ? { current: openRow.assignee, staff: openRow.closed ? null : assignable, onAssign: assign }
+            : view
+              ? { current: view.assignee, staff: view.open ? assignable : null, onAssign: assign }
+              : null
         }
       />
     </>

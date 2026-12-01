@@ -4,12 +4,12 @@ import { cookies } from "next/headers"
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { DEFAULT_ROWS, parseRows } from "@/components/kit/rows"
 import { nextStep, nextStepText } from "@/lib/lead-next-step"
-import { parseYear } from "@/lib/list-board"
+import { matchesNameOrAdmission, parseYear, searchTerms } from "@/lib/list-board"
 import { currentAdmissionYear, enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
-import { listAssignableStaff, listYearAssignees } from "@/lib/services/applicant-assignees"
-import { listSiblingFollowUpIds, listYearApplicants, yearOfApplicants } from "@/lib/services/applicant-list"
+import { listAssignableStaff, listAssigneesOf, listYearAssignees } from "@/lib/services/applicant-assignees"
+import { listApplicantKeys, listLinkedApplicants, listSiblingFollowUpIds, listYearApplicants, yearOfApplicants } from "@/lib/services/applicant-list"
 import { listNextStepFacts, NEXT_STEP_INPUTS_PER_REQUEST, type NextStepFacts } from "@/lib/services/lead-next-steps"
-import { countLeadsByYear, searchLeads, type SiblingFollowUp } from "@/lib/services/leads"
+import { countLeadsByYear, type SiblingFollowUp } from "@/lib/services/leads"
 import { getStudentImport } from "@/lib/services/student-import"
 import { createClient } from "@/utils/supabase/server"
 
@@ -44,9 +44,10 @@ const EARLIER_YEARS = 3
  * and sorted in the browser, as Interviews is (prototype
  * D7FoCbSoow7QWMMDAf1MVf v5, the standard list page). The server reads the
  * year, and the two lists only a link from elsewhere asks for: one import's
- * applicants and a Sibling follow-up count from Reports. A link without a
- * year opens the year those applicants are in; otherwise the current
- * admission year. The rest of the address is the list's.
+ * applicants and a Sibling follow-up count from Reports, each whole, whatever
+ * years it spans. A link's year box shows the latest year among them; a search
+ * from elsewhere opens the year most of its matches are in; otherwise the
+ * current admission year. The rest of the address is the list's.
  */
 export default async function ApplicantsPage({
   searchParams,
@@ -75,19 +76,24 @@ export default async function ApplicantsPage({
     if (!found.ok) return <Unavailable />
     year = found.data ?? undefined
   } else if (year === undefined && linked.q.trim()) {
-    // A search from elsewhere (the top bar's Open in Applicants, an older link): the year most of its matches are in.
-    const found = await searchLeads(supabase, { query: linked.q, page: 1 })
-    if (found.ok) year = mostCommonYear(found.data.leads.map((lead) => lead.enrollmentYear))
+    // A search from elsewhere (the top bar's Open in Applicants, an older link): the year most of its
+    // matches are in, matched by the list's own rules (lib/list-board.ts).
+    const keys = await listApplicantKeys(supabase)
+    const terms = searchTerms(linked.q)
+    if (keys.ok) year = mostCommonYear(keys.data.filter((key) => matchesNameOrAdmission(key, terms)).map((key) => key.enrollmentYear))
   }
   const thisYear = year ?? currentAdmissionYear()
 
-  const [list, assignees, assignable, batch] = await Promise.all([
-    listYearApplicants(supabase, thisYear),
-    listYearAssignees(supabase, thisYear),
+  // A link's list is whole, whatever years it spans; otherwise the year's applicants.
+  const link = linked.importBatch ? { importBatchId: linked.importBatch } : siblingIds?.ok ? { leadIds: siblingIds.data } : null
+  const [list, assignable, batch] = await Promise.all([
+    link ? listLinkedApplicants(supabase, link) : listYearApplicants(supabase, thisYear),
     staff.permissions.includes("leads.assign") ? listAssignableStaff(supabase) : null,
     linked.importBatch ? getStudentImport(supabase, linked.importBatch) : null,
   ])
-  if (!list.ok || !assignees.ok) return <Unavailable />
+  if (!list.ok) return <Unavailable />
+  const assignees = link ? await listAssigneesOf(supabase, list.data.map((applicant) => applicant.id)) : await listYearAssignees(supabase, thisYear)
+  if (!assignees.ok) return <Unavailable />
 
   // The next step and the open follow-up of every open applicant, in calls of the most one takes.
   const open = list.data.filter((applicant) => !applicant.closed).map((applicant) => applicant.id)
@@ -132,7 +138,7 @@ export default async function ApplicantsPage({
   const offered = [...new Set([...Array.from({ length: EARLIER_YEARS }, (_, i) => current - EARLIER_YEARS + i), ...enrollmentYears(), thisYear])].sort((a, b) => a - b)
   const counts = await countLeadsByYear(supabase, offered)
   const years = offered
-    .map((each) => ({ year: each, count: each === thisYear ? rows.length : counts.ok ? (counts.data.byYear[each] ?? 0) : 0 }))
+    .map((each) => ({ year: each, count: each === thisYear && !link ? rows.length : counts.ok ? (counts.data.byYear[each] ?? 0) : 0 }))
     .filter((each) => each.count > 0 || each.year === thisYear || enrollmentYears().includes(each.year))
 
   const importLabel = !linked.importBatch

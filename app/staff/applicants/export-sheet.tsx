@@ -148,7 +148,7 @@ export function ExportSheet({
             <p className="ap-small" aria-live="polite">
               {rows === null ? plural(columns, "column") : `${plural(rows, "row")}, ${plural(columns, "column")}`}
             </p>
-            <Button type="submit" form={formId} size="wide" pending={downloading} disabled={!downloading && columns === 0}>
+            <Button type="submit" form={formId} size="wide" pending={downloading} disabled={!downloading && (columns === 0 || rows === 0)}>
               {downloading ? "Preparing…" : "Download CSV"}
             </Button>
           </>

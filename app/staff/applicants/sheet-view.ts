@@ -1,3 +1,4 @@
+import type { StaffName } from "@/lib/services/applicant-assignees"
 import type { LeadPreviousSchool } from "@/lib/services/lead-details"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import type { SeatPriority } from "@/lib/services/school-fee-payments"
@@ -26,6 +27,8 @@ export type ApplicantSheetFee =
 
 export type ApplicantSheetView = {
   id: string
+  // Who the applicant is assigned to; null when nobody is, or it couldn't be read.
+  assignee: StaffName | null
   studentName: string
   status: LeadStatus
   closure: LeadClosure | null

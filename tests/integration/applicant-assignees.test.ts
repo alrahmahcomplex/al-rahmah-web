@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { assignApplicant, getApplicantAssignee, listAssignableStaff, listYearAssignees } from "@/lib/services/applicant-assignees"
+import { assignApplicant, getApplicantAssignee, listAssignableStaff, listAssigneesOf, listYearAssignees } from "@/lib/services/applicant-assignees"
 import { getLeadHistory } from "@/lib/services/audit"
 import { markLead } from "@/lib/services/lead-closure"
 import { createLead } from "@/lib/services/leads"
@@ -117,6 +117,17 @@ describe("assigning", () => {
       { assignee: second.name, previous: secretary.name },
       { assignee: secretary.name, previous: null },
     ])
+  })
+
+  test("reads every assignee of a year, however many pages, and the same by id", async () => {
+    const { head, secretary } = await team()
+    const leads = [await applicant(), await applicant(), await applicant()]
+    for (const leadId of leads) expect(await assignApplicant(await signedIn(head), leadId, secretary.id)).toEqual({ ok: true, data: { changed: true } })
+    const paged = await listYearAssignees(await signedIn(ADMISSIONS), nextYear, { chunk: 1 })
+    for (const leadId of leads) expect(paged.ok && paged.data.get(leadId)).toEqual({ id: secretary.id, name: secretary.name })
+    const byId = await listAssigneesOf(await signedIn(ADMISSIONS), [...leads, randomUUID()])
+    expect(byId.ok && byId.data.size).toBe(3)
+    expect(byId.ok && byId.data.get(leads[0])).toEqual({ id: secretary.id, name: secretary.name })
   })
 
   test("refuses without leads.assign, someone not managed, a closed applicant and a missing one", async () => {

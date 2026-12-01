@@ -52,19 +52,61 @@ export async function listAssignableStaff(supabase: SupabaseClient): Promise<Res
   return { ok: true, data: ((data ?? []) as { id: string; full_name: string }[]).map((row) => ({ id: row.id, name: row.full_name })) }
 }
 
-/** Each assigned applicant of an enrollment year: its assignee by lead id. */
+type AssigneeRow = { lead_id: string; staff_id: string; full_name: string | null }
+
+// The API hands back at most 1,000 rows a request (supabase/config.toml, max_rows).
+const ASSIGNEE_CHUNK = 1000
+
+/** Each assigned applicant of an enrollment year: its assignee by lead id. A smaller `chunk` is for tests. */
 export async function listYearAssignees(
   supabase: SupabaseClient,
   enrollmentYear: number,
+  { chunk = ASSIGNEE_CHUNK }: { chunk?: number } = {},
 ): Promise<Result<Map<string, StaffName>, "unavailable">> {
-  const { data, error } = await supabase.rpc("assignee_names", { enrollment_year: enrollmentYear })
-  if (error?.code === "42501") return { ok: true, data: new Map() }
-  if (error) {
-    console.error("Could not read the applicants' assignees", error)
-    return { ok: false, error: "unavailable" }
+  const found = new Map<string, StaffName>()
+  for (let from = 0; ; from += chunk) {
+    const { data, error } = await supabase
+      .rpc("assignee_names", { enrollment_year: enrollmentYear })
+      .order("lead_id")
+      .range(from, from + chunk - 1)
+    if (error?.code === "42501") return { ok: true, data: new Map() }
+    if (error) {
+      console.error("Could not read the applicants' assignees", error)
+      return { ok: false, error: "unavailable" }
+    }
+    const rows = (data ?? []) as unknown as AssigneeRow[]
+    for (const row of rows) found.set(row.lead_id, { id: row.staff_id, name: row.full_name ?? "" })
+    if (rows.length < chunk) break
   }
-  const rows = (data ?? []) as { lead_id: string; staff_id: string; full_name: string | null }[]
-  return { ok: true, data: new Map(rows.map((row) => [row.lead_id, { id: row.staff_id, name: row.full_name ?? "" }])) }
+  return { ok: true, data: found }
+}
+
+/** The assignees of these applicants, whatever their year: its assignee by lead id. */
+export async function listAssigneesOf(supabase: SupabaseClient, leadIds: readonly string[]): Promise<Result<Map<string, StaffName>, "unavailable">> {
+  const found = new Map<string, string>()
+  for (let at = 0; at < leadIds.length; at += 200) {
+    const { data, error } = await supabase
+      .from("applicant_assignees")
+      .select("lead_id, staff_id")
+      .in("lead_id", leadIds.slice(at, at + 200))
+      .overrideTypes<{ lead_id: string; staff_id: string }[], { merge: false }>()
+    if (error) {
+      console.error("Could not read the applicants' assignees", error)
+      return { ok: false, error: "unavailable" }
+    }
+    for (const row of data ?? []) found.set(row.lead_id, row.staff_id)
+  }
+  // Staff rows are for administrators only: each assignee's name comes through assignee_name.
+  const names = new Map<string, string>()
+  for (const staffId of new Set(found.values())) {
+    const named = await supabase.rpc("assignee_name", { staff_id: staffId })
+    if (named.error) {
+      console.error("Could not read an assignee's name", named.error)
+      return { ok: false, error: "unavailable" }
+    }
+    names.set(staffId, (named.data as string | null) ?? "")
+  }
+  return { ok: true, data: new Map([...found].map(([leadId, staffId]) => [leadId, { id: staffId, name: names.get(staffId) ?? "" }])) }
 }
 
 /** One applicant's assignee; null when it has none. */

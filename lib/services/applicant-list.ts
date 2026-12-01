@@ -57,13 +57,39 @@ export async function listYearApplicants(
   enrollmentYear: number,
   { chunk = APPLICANT_CHUNK }: { chunk?: number } = {},
 ): Promise<Result<ApplicantListItem[], "unavailable">> {
+  return readApplicants(supabase, { enrollmentYear }, chunk)
+}
+
+/**
+ * The applicants a link from elsewhere names, whatever their year: one
+ * import's, or the ones a Reports count lists. The newest first.
+ */
+export async function listLinkedApplicants(
+  supabase: SupabaseClient,
+  named: { importBatchId: string } | { leadIds: readonly string[] },
+): Promise<Result<ApplicantListItem[], "unavailable">> {
+  if ("importBatchId" in named) return readApplicants(supabase, { importBatchId: named.importBatchId }, APPLICANT_CHUNK)
+  const found: ApplicantListItem[] = []
+  for (let at = 0; at < named.leadIds.length; at += 200) {
+    const read = await readApplicants(supabase, { leadIds: named.leadIds.slice(at, at + 200) }, APPLICANT_CHUNK)
+    if (!read.ok) return read
+    found.push(...read.data)
+  }
+  return { ok: true, data: found.sort((a, b) => (a.createdAt === b.createdAt ? b.id.localeCompare(a.id) : a.createdAt < b.createdAt ? 1 : -1)) }
+}
+
+async function readApplicants(
+  supabase: SupabaseClient,
+  where: { enrollmentYear?: number; importBatchId?: string; leadIds?: readonly string[] },
+  chunk: number,
+): Promise<Result<ApplicantListItem[], "unavailable">> {
   const rows: ApplicantRow[] = []
   for (let from = 0; ; from += chunk) {
-    const { data, error } = await supabase
-      .from("leads")
-      .select(APPLICANT_COLUMNS)
-      .eq("enrollment_year", enrollmentYear)
-      .eq("current_student", false)
+    let query = supabase.from("leads").select(APPLICANT_COLUMNS).eq("current_student", false)
+    if (where.enrollmentYear !== undefined) query = query.eq("enrollment_year", where.enrollmentYear)
+    if (where.importBatchId) query = query.eq("import_batch_id", where.importBatchId)
+    if (where.leadIds) query = query.in("id", [...where.leadIds])
+    const { data, error } = await query
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(from, from + chunk - 1)
@@ -93,6 +119,32 @@ export async function listYearApplicants(
       initiallyDeclined: row.initially_declined,
     })),
   }
+}
+
+/**
+ * Each applicant's name, Admission Number and year, every year: what a search
+ * from elsewhere (?q=) is matched against to pick the year it opens on.
+ */
+export async function listApplicantKeys(
+  supabase: SupabaseClient,
+): Promise<Result<{ studentName: string; admissionNumber: string; enrollmentYear: number }[], "unavailable">> {
+  const keys: { studentName: string; admissionNumber: string; enrollmentYear: number }[] = []
+  for (let from = 0; ; from += APPLICANT_CHUNK) {
+    const { data, error } = await supabase
+      .from("leads")
+      .select("student_name, admission_number, enrollment_year")
+      .eq("current_student", false)
+      .order("id")
+      .range(from, from + APPLICANT_CHUNK - 1)
+      .overrideTypes<{ student_name: string; admission_number: string; enrollment_year: number }[], { merge: false }>()
+    if (error) {
+      console.error("Could not list applicants' names", error)
+      return { ok: false, error: "unavailable" }
+    }
+    keys.push(...(data ?? []).map((row) => ({ studentName: row.student_name, admissionNumber: row.admission_number, enrollmentYear: row.enrollment_year })))
+    if ((data ?? []).length < APPLICANT_CHUNK) break
+  }
+  return { ok: true, data: keys }
 }
 
 /**

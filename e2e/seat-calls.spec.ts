@@ -171,7 +171,6 @@ test("an orange seat in a class with room stays off the call until a call is rec
   await signInOnce(page, ADMISSIONS.email, ADMISSIONS.password)
   await page.goto(`/staff/seats?year=${year}`)
   await page.getByRole("list", { name: `${className} streams` }).getByRole("link", { name: `${className} A` }).click()
-  const streamPage = page.url()
   await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
   const popover = page.getByRole("dialog", { name: orangeName })
   await expect(popover).toContainText("Open the student")
@@ -187,7 +186,7 @@ test("an orange seat in a class with room stays off the call until a call is rec
       [orange, year, promised.iso, ADMISSIONS.id],
     ),
   )
-  await page.goto(streamPage)
+  await page.reload()
   await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
   const after = page.getByRole("dialog", { name: orangeName })
   await expect(after).toContainText(`Pays by ${promised.chip}`)

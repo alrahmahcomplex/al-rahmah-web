@@ -63,8 +63,13 @@ export function CurrentStudentImport({ year }: { year: number }) {
   const [pending, start] = useTransition()
   const top = useRef<HTMLDivElement>(null)
 
-  // Each step's title takes focus, so the new step is read out.
+  // Each new step's title takes focus, so it is read out; the page's first step keeps the page's own focus.
+  const shown = useRef(false)
   useEffect(() => {
+    if (!shown.current) {
+      shown.current = true
+      return
+    }
     const title = top.current?.querySelector<HTMLElement>("h2")
     if (!title) return
     title.tabIndex = -1

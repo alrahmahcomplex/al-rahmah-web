@@ -2,8 +2,8 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Icon } from "@/components/icons"
-import { Button, ChoiceTiles, Disclosure, FieldError, NamedField, Note, Sheet, Tag, toast } from "@/components/kit"
+import { Icon, type IconName } from "@/components/icons"
+import { Button, ChoiceTiles, Disclosure, FieldError, NamedField, Note, Sheet, Tag, TextLink, toast } from "@/components/kit"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
 
@@ -261,6 +261,10 @@ export function ChangeStreamButton({
   const base = previewTakes(plan)
   // With who it takes unchanged everyone stays; the count is the stream’s own, which needs no list of children.
   const staying = changed ? base.staying : stream.placed
+  // A stream over its seats (#590) keeps them: the seats can't go below the
+  // children staying, or below its seats when more stay (the database's least).
+  const lowest = Math.min(staying, stream.seats)
+  const stayText = stayingText(className, label, staying, stream.seats)
   const n = base.leaving.length
   const gender = movingGender(base.leaving)
   const word = movingWord(gender, n)
@@ -296,8 +300,7 @@ export function ChangeStreamButton({
     const issue = (() => {
       if (labelClash) return clashText(className, labelClash, label, nextLabel(others, takes))
       if (!isCount(seats)) return "Type the number of seats."
-      if (Number(seats) < staying)
-        return `${staying} ${staying === 1 ? "child stays" : "children stay"} in ${plainName(className, label)}, so the seats can’t go below ${staying}.`
+      if (Number(seats) < lowest) return stayText
       if (!mustChoose) return null
       if (pick === null) return `Choose where the ${n} ${word} go.`
       if (pick === "open") {
@@ -307,8 +310,10 @@ export function ChangeStreamButton({
       if (raising) {
         const typed = raiseSeats[raising.id] ?? String(raising.seats)
         if (!isCount(typed)) return "Type the number of seats."
-        if (Number(typed) < raising.placed)
-          return `${streamName(className, raising.label, raising.takes)} has ${raising.placed} ${raising.placed === 1 ? "child" : "children"} placed. The seats can’t go below ${raising.placed}.`
+        if (Number(typed) < Math.min(raising.placed, raising.seats))
+          return raising.placed > raising.seats
+            ? `${streamName(className, raising.label, raising.takes)} has ${raising.placed} children placed, over its ${raising.seats} seats. The seats can’t go below ${raising.seats}.`
+            : `${streamName(className, raising.label, raising.takes)} has ${raising.placed} ${raising.placed === 1 ? "child" : "children"} placed. The seats can’t go below ${raising.placed}.`
       }
       return null
     })()
@@ -458,9 +463,7 @@ export function ChangeStreamButton({
             />
             <p id={`${id}-seats-hint`} className="st-hint">
               Seats in the room.{" "}
-              {staying
-                ? `${staying} ${staying === 1 ? "child stays" : "children stay"} in it, so the seats can’t go below ${staying}.`
-                : "Nobody stays placed in it."}{" "}
+              {staying ? stayingText(className, null, staying, stream.seats) : "Nobody stays placed in it."}{" "}
               Raising the seats places children who are waiting.
             </p>
           </div>
@@ -838,14 +841,19 @@ export function RequestStreamButton({
   variant = "go",
   size = "small",
   alreadySent = false,
+  label = "Send a request to open a new stream",
+  icon,
 }: {
   target: { leadId: string } | { year: number; className: LeadClass; need: "Boys" | "Girls" | null }
   className: LeadClass
   need: "Boys" | "Girls" | null
-  variant?: "go" | "ghost"
+  // `link`: a text link, as under Record payment's review (#590).
+  variant?: "go" | "ghost" | "link"
   size?: "small" | "wide"
   // A request for this is open already: the button shows Request sent.
   alreadySent?: boolean
+  label?: string
+  icon?: IconName
 }) {
   const [pending, startTransition] = useTransition()
   const [sent, setSent] = useState(alreadySent)
@@ -874,9 +882,28 @@ export function RequestStreamButton({
       </Button>
     )
   }
+  if (variant === "link") {
+    return (
+      <TextLink onClick={send} disabled={pending} className="self-start">
+        {label}
+      </TextLink>
+    )
+  }
   return (
-    <Button size={size} variant={variant} onClick={send} disabled={pending}>
-      Send a request to open a new stream
+    <Button size={size} variant={variant} icon={icon} onClick={send} disabled={pending}>
+      {label}
     </Button>
   )
+}
+
+/**
+ * The Change sheet's floor for the seats: "3 children stay in it, so the
+ * seats can’t go below 3.", or for a stream over its seats (#590) "43
+ * children stay in it, over its 40 seats, so the seats can’t go below 40."
+ * `label` names the stream ("in FORM 1 C"); null says "in it".
+ */
+export function stayingText(className: LeadClass, label: string | null, staying: number, seats: number): string {
+  const where = label === null ? "it" : plainName(className, label)
+  if (staying > seats) return `${staying} children stay in ${where}, over its ${seats} ${seats === 1 ? "seat" : "seats"}, so the seats can’t go below ${seats}.`
+  return `${staying} ${staying === 1 ? "child stays" : "children stay"} in ${where}, so the seats can’t go below ${staying}.`
 }

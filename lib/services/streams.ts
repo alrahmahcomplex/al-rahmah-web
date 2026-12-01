@@ -487,9 +487,13 @@ export type SeatOutlook = {
   } | null
   // No school-fee payment can seat the child, not even the whole fee: no
   // empty seat, no orange seat that can go, every stream that takes them at
-  // 50 with no seat the whole fee may take (#590). Record payment reads it
-  // through lib/seat-claim-gate.ts.
+  // 50 with no seat the whole fee may take (#590). Record payment then
+  // takes only a Pre-Form One fee.
   blocked: boolean
+  // Only the whole fee can seat the child: no empty seat, no orange seat that
+  // can go, every stream that takes them at 50 (#590, C2). Record payment's
+  // refusal at 50 reads it.
+  wholeFeeOnly: boolean
   // The child holds no seat and no stream has an empty one for them: what
   // `blocked` meant before Build 2 (#590).
   noEmptySeat: boolean
@@ -532,6 +536,8 @@ export async function getSeatOutlook(supabase: SupabaseClient, leadId: string): 
     waiting: boolean
     would_take: StreamRef | null
     blocked: boolean
+    // Absent before #590 C2's lead_seat_outlook.
+    whole_fee_only?: boolean
     no_empty_seat: boolean
     books_at: number | null
     books_kind: SeatOutlook["booksKind"]
@@ -554,6 +560,7 @@ export async function getSeatOutlook(supabase: SupabaseClient, leadId: string): 
       waiting: row.waiting,
       wouldTake: toRef(row.would_take),
       blocked: row.blocked,
+      wholeFeeOnly: row.whole_fee_only ?? false,
       noEmptySeat: row.no_empty_seat,
       booksAt: row.books_at === null ? null : Number(row.books_at),
       booksKind: row.books_kind,

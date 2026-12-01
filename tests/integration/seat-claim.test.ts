@@ -211,7 +211,8 @@ describe("step 2: an orange seat", () => {
         loser: { lead_id: inA, admission_number: a.n, student_name: a.name },
       })
       // Staff who may not view applicants get the Admission Number only.
-      expect((await preview(sql, first, "initial_deposit", 300_000, PAYMENTS_ONLY)).loser).toEqual({
+      // (What they paid and the call: seat-claim-loser.test.ts.)
+      expect((await preview(sql, first, "initial_deposit", 300_000, PAYMENTS_ONLY)).loser).toMatchObject({
         lead_id: inA,
         admission_number: a.n,
         student_name: null,

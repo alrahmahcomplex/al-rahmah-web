@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react"
 
-import { Button, Note } from "@/components/kit"
+import { Button, Note, Tag } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
 import {
   PAYMENT_TYPE_NAMES,
@@ -17,7 +17,8 @@ import { visitDateToday } from "./actions"
 import { DateField, Select } from "./form-controls"
 import { Field, Input, Saved } from "./lead-editors"
 import { previewSchoolFeePayment, recordSchoolFeePayment } from "./payment-actions"
-import type { PaymentField, PaymentRefusal, SeatNote } from "./payment-outcome"
+import type { PaymentField, PaymentRefusal, PreviewOutcome, RecordPaymentOutcome, SeatNote, SeatReview, StreamAsk } from "./payment-outcome"
+import { OpenStreamButton, RequestStreamButton } from "../../seats/stream-sheets"
 
 const LOST_REQUEST: PaymentRefusal = {
   status: "refused",
@@ -153,7 +154,7 @@ function PaymentForm({
   // What Review answered, for the payment as it was typed then.
   // One id per reviewed payment, kept while the review shows, so a Confirm
   // retried after a lost response records it once.
-  const [reviewed, setReviewed] = useState<{ input: PaymentInput; preview: PaymentPreview; requestId: string } | null>(
+  const [reviewed, setReviewed] = useState<{ input: PaymentInput; preview: PaymentPreview; seat: SeatReview | null; requestId: string } | null>(
     null,
   )
   const [refusal, setRefusal] = useState<PaymentRefusal | null>(null)
@@ -166,30 +167,42 @@ function PaymentForm({
     // action as something it refuses.
     const input: PaymentInput = { type: type as RecordablePaymentType, amount: waived ? null : parseAmount(amount), paidOn }
     startTransition(async () => {
+      let outcome: PreviewOutcome
       try {
-        const outcome = await previewSchoolFeePayment(leadId, input)
-        if (outcome.status === "preview") setReviewed({ input, preview: outcome.preview, requestId: crypto.randomUUID() })
-        else setRefusal(outcome)
+        outcome = await previewSchoolFeePayment(leadId, input)
       } catch {
-        setRefusal({ ...LOST_REQUEST, message: "The payment could not be checked. Check your connection and try again." })
+        outcome = { ...LOST_REQUEST, message: "The payment could not be checked. Check your connection and try again." }
       }
+      // Set after the await inside a transition of its own, so the answer
+      // and the end of `pending` show in one render (React 19).
+      startTransition(() => {
+        if (outcome.status === "preview") setReviewed({ input, preview: outcome.preview, seat: outcome.seat, requestId: crypto.randomUUID() })
+        else setRefusal(outcome)
+      })
     })
   }
 
-  function confirm(input: PaymentInput, requestId: string) {
+  // The seats the review showed (#590): the database refuses the payment if they changed since.
+  function confirm(input: PaymentInput, preview: PaymentPreview, requestId: string) {
     setRefusal(null)
+    const expected = { case: preview.seat.case, loserLeadId: preview.seat.loser?.leadId ?? null }
     startTransition(async () => {
+      let outcome: RecordPaymentOutcome
       try {
-        const outcome = await recordSchoolFeePayment(leadId, input, requestId)
+        outcome = await recordSchoolFeePayment(leadId, input, requestId, expected)
+      } catch {
+        // Kept on the review, so Confirm again sends the same request.
+        startTransition(() => setRefusal(LOST_REQUEST))
+        return
+      }
+      startTransition(() => {
         if (outcome.status === "recorded") onDone(outcome.message, outcome.seat)
         else {
           // Back to the form, so the Accountant can fix what was refused.
           setReviewed(null)
           setRefusal(outcome)
         }
-      } catch {
-        setRefusal(LOST_REQUEST)
-      }
+      })
     })
   }
 
@@ -200,18 +213,28 @@ function PaymentForm({
     </>
   )
   const refusalAlert = refusal && (
-    <Note tone="bad" role="alert">
-      {refusal.message}
-    </Note>
+    <>
+      <Note tone="bad" role="alert">
+        {refusal.message}
+      </Note>
+      {refusal.ask && (
+        <div className="lr-acts">
+          <AskForStream ask={refusal.ask} />
+        </div>
+      )}
+    </>
   )
+  // At 50 the Manager's new stream is the one orange button (#590).
+  const asking = refusal?.ask !== undefined
 
   if (reviewed) {
-    const { input, preview, requestId } = reviewed
+    const { input, preview, seat, requestId } = reviewed
     return (
       <section aria-label="Review payment" className="lr-form lr-inline">
         {siblingNote}
         <p className="lr-text font-semibold">Check this payment before you confirm it. Once recorded, it can&apos;t be changed.</p>
         {refusalAlert}
+        {seat && <Note tone="wait">{seat.note}</Note>}
         <dl className="kit-kv">
           <dt>Payment</dt>
           <dd>
@@ -257,17 +280,42 @@ function PaymentForm({
                   {preview.priorityAfter === preview.priority ? "unchanged" : `now ${preview.priority ?? "none"}`}
                 </small>
               </dd>
+              {seat?.over && (
+                <>
+                  <dt>Stream after</dt>
+                  <dd>
+                    {seat.over.stream} {seat.over.overBy > 0 && <Tag tone="bad">Over by {seat.over.overBy}</Tag>}
+                    <small>{seat.over.line}</small>
+                  </dd>
+                </>
+              )}
+              {seat?.seat && (
+                <>
+                  <dt>Seat</dt>
+                  <dd>{seat.seat}</dd>
+                </>
+              )}
             </>
           )}
         </dl>
         <div className="lr-acts">
-          <Button size="small" onClick={() => confirm(input, requestId)} pending={pending}>
+          <Button size="small" onClick={() => confirm(input, preview, requestId)} pending={pending}>
             {pending ? "Recording…" : "Confirm payment"}
           </Button>
           <Button variant="ghost" size="small" onClick={() => setReviewed(null)} aria-disabled={pending || undefined}>
             Change
           </Button>
         </div>
+        {seat?.ask && (
+          <RequestStreamButton
+            target={{ leadId: seat.ask.leadId }}
+            className={seat.ask.className}
+            need={seat.ask.need}
+            alreadySent={seat.ask.alreadySent}
+            variant="link"
+            label="Ask the Manager to open a new stream instead"
+          />
+        )}
       </section>
     )
   }
@@ -332,7 +380,7 @@ function PaymentForm({
         )}
       </Field>
       <div className="lr-acts">
-        <Button type="submit" size="small" pending={pending}>
+        <Button type="submit" variant={asking ? "ghost" : undefined} size="small" pending={pending}>
           {pending ? "Checking…" : "Review payment"}
         </Button>
         <Button variant="ghost" size="small" onClick={() => onDone(null)} aria-disabled={pending || undefined}>
@@ -340,5 +388,32 @@ function PaymentForm({
         </Button>
       </div>
     </form>
+  )
+}
+
+/** The Manager's new stream after a refusal at 50 (#590): the request, or for the Manager, Open a new stream. */
+function AskForStream({ ask }: { ask: StreamAsk }) {
+  if (ask.kind === "open") {
+    return (
+      <OpenStreamButton
+        year={ask.year}
+        className={ask.className}
+        streams={ask.streams}
+        need={ask.need}
+        label={`Open a new ${ask.className} stream`}
+        variant="go"
+        forChild={{ leadId: ask.leadId, studentName: ask.studentName }}
+      />
+    )
+  }
+  return (
+    <RequestStreamButton
+      target={{ leadId: ask.leadId }}
+      className={ask.className}
+      need={ask.need}
+      alreadySent={ask.alreadySent}
+      icon="plus"
+      label="Ask the Manager for a new stream"
+    />
   )
 }

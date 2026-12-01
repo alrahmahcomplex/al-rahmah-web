@@ -1,6 +1,5 @@
 import { Note } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
-import { paymentBlocked } from "@/lib/seat-claim-gate"
 import { FEE_DISCOUNT_NAMES } from "@/lib/services/discounts"
 import { BAND_NAMES } from "@/lib/services/fees"
 import { getLeadFee } from "@/lib/services/lead-fees"
@@ -160,7 +159,7 @@ export async function SchoolFeeSection({
               fee={siblingFee ?? NO_SIBLING_FEE}
               // While no stream can take the child, only a Pre-Form One fee can be recorded (#449).
               record={
-                seat && paymentBlocked(seat.outlook) && !fee.data.preFormOne.applies
+                seat?.outlook.blocked && !fee.data.preFormOne.applies
                   ? null
                   : {
                       canWaive: fee.data.discount?.kind === "qualified_orphan",

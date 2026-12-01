@@ -1,4 +1,6 @@
+import type { LeadClass } from "@/lib/services/leads"
 import type { PaymentError, PaymentPreview, RecordablePaymentType, RecordedPayment } from "@/lib/services/school-fee-payments"
+import type { Stream, StreamTakes } from "@/lib/services/streams"
 
 import { formatShillings } from "../../fees/format"
 
@@ -8,9 +10,25 @@ import { formatShillings } from "../../fees/format"
 
 export type PaymentField = "type" | "amount" | "paid_on"
 
-export type PaymentRefusal = { status: "refused"; field: PaymentField | null; message: string }
+// A refusal at 50 (#590) offers the Manager's new stream: other staff send
+// the request, the Admissions Manager opens one there and then.
+export type StreamAsk =
+  | { kind: "request"; leadId: string; className: LeadClass; need: "Boys" | "Girls" | null; alreadySent: boolean }
+  | { kind: "open"; leadId: string; studentName: string; year: number; className: LeadClass; streams: Stream[]; need: StreamTakes }
 
-export type PreviewOutcome = { status: "preview"; preview: PaymentPreview } | PaymentRefusal
+export type PaymentRefusal = { status: "refused"; field: PaymentField | null; message: string; ask?: StreamAsk }
+
+// What the review says about the child's seat when the payment moves one
+// (#590): the orange note, the stream a child goes over the seats of, or
+// the seat taken, and, going over, the request for a new stream instead.
+export type SeatReview = {
+  note: string
+  over: { stream: string; overBy: number; line: string } | null
+  seat: string | null
+  ask: Extract<StreamAsk, { kind: "request" }> | null
+}
+
+export type PreviewOutcome = { status: "preview"; preview: PaymentPreview; seat: SeatReview | null } | PaymentRefusal
 
 // Once streams are on, a payment that places the child, or one below what
 // books the seat, says so in a note instead of the plain message (v42).

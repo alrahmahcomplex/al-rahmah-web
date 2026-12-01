@@ -2,8 +2,14 @@
 
 import { revalidatePath } from "next/cache"
 
-import { seatMoveRefused } from "@/lib/seat-claim-gate"
-import { isRecordablePaymentType, previewPayment, recordPayment, type PaymentInput } from "@/lib/services/school-fee-payments"
+import {
+  isRecordablePaymentType,
+  previewPayment,
+  recordPayment,
+  SEAT_CASES,
+  type ExpectedSeat,
+  type PaymentInput,
+} from "@/lib/services/school-fee-payments"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -14,7 +20,7 @@ import {
   type PreviewOutcome,
   type RecordPaymentOutcome,
 } from "./payment-outcome"
-import { noClassRefusal, seatAfter, seatBefore } from "./seat-reads"
+import { seatAfter, seatBefore, seatMovedNote, seatRefusal, seatReview } from "./seat-reads"
 
 // Server Actions take input from anyone who can post to them, so the shape is
 // checked here, and the database then checks the rules and the permission.
@@ -34,6 +40,9 @@ function shapeRefusal(leadId: unknown, input: Partial<PaymentInput> | undefined)
   return null
 }
 
+const SEAT_CASE_SET: ReadonlySet<unknown> = new Set(SEAT_CASES)
+const MOVES_A_SEAT: ReadonlySet<string> = new Set(["orange", "over", "whole_fee"])
+
 // What recording the payment would do. Records nothing.
 export async function previewSchoolFeePayment(leadId: string, input: PaymentInput): Promise<PreviewOutcome> {
   const refused = shapeRefusal(leadId, input)
@@ -45,26 +54,42 @@ export async function previewSchoolFeePayment(leadId: string, input: PaymentInpu
 
   const preview = await previewPayment(supabase, leadId, { type: input.type, amount: input.amount ?? null, paidOn: input.paidOn })
   if (!preview.ok) {
-    return preview.error === "needs_new_stream" ? noClassRefusal(supabase, leadId, "checked") : paymentRefusal(preview.error, "checked")
+    return preview.error === "needs_new_stream" ? seatRefusal(supabase, leadId, allowed.data, "checked") : paymentRefusal(preview.error, "checked")
   }
-  // Until C2 draws them, a payment that would move a seat is refused with
-  // the same note as a full class (lib/seat-claim-gate.ts).
-  if (seatMoveRefused(preview.data.seat)) return noClassRefusal(supabase, leadId, "checked")
-  return { status: "preview", preview: preview.data }
+  // A payment that moves a seat is never shown without what it does to the
+  // seats: if that can't be read, the review fails and nothing can be confirmed.
+  const seat = await seatReview(supabase, leadId, allowed.data, preview.data.seat)
+  if (MOVES_A_SEAT.has(preview.data.seat.case) && !seat) return paymentRefusal("unavailable", "checked")
+  return { status: "preview", preview: preview.data, seat }
 }
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+// What the review showed the payment doing to the seats, as the form always
+// sends it back; anything else, none included, is a form that was tampered with.
+function expectedSeat(expected: unknown): ExpectedSeat | undefined {
+  if (typeof expected !== "object" || expected === null) return undefined
+  const { case: seatCase, loserLeadId } = expected as Record<string, unknown>
+  if (!SEAT_CASE_SET.has(seatCase)) return undefined
+  if (loserLeadId !== null && (typeof loserLeadId !== "string" || !REQUEST_ID.test(loserLeadId))) return undefined
+  return { case: seatCase as ExpectedSeat["case"], loserLeadId: loserLeadId as string | null }
+}
+
 // Records the payment the Accountant confirmed. `requestId` is the form's id
-// for this payment, the same on every retry.
+// for this payment, the same on every retry. `expected` is what its review
+// showed it doing to the seats (#590): the database refuses the payment when
+// the seats changed since, so a family never loses a seat staff didn't see go.
 export async function recordSchoolFeePayment(
   leadId: string,
   input: PaymentInput,
   requestId: string,
+  expected: ExpectedSeat,
 ): Promise<RecordPaymentOutcome> {
   const refused = shapeRefusal(leadId, input)
   if (refused) return refused
   if (typeof requestId !== "string" || !REQUEST_ID.test(requestId)) return paymentRefusal("unavailable", "recorded")
+  const seat = expectedSeat(expected)
+  if (seat === undefined) return paymentRefusal("seat_outcome_changed", "recorded")
 
   const supabase = await createClient()
   const allowed = await requirePermission(supabase, "payments.record")
@@ -76,12 +101,15 @@ export async function recordSchoolFeePayment(
     leadId,
     { type: input.type, amount: input.amount ?? null, paidOn: input.paidOn },
     requestId,
+    seat,
   )
   if (!recorded.ok) {
-    return recorded.error === "needs_new_stream" ? noClassRefusal(supabase, leadId, "recorded") : paymentRefusal(recorded.error, "recorded")
+    return recorded.error === "needs_new_stream" ? seatRefusal(supabase, leadId, allowed.data, "recorded") : paymentRefusal(recorded.error, "recorded")
   }
   revalidatePath(`/staff/applicants/${leadId}`)
   const outcome = recordedPaymentOutcome(recorded.data, input.type)
-  const seat = await seatAfter(supabase, leadId, before, input.amount ?? null)
-  return seat && outcome.status === "recorded" ? { ...outcome, seat } : outcome
+  const note =
+    (await seatMovedNote(supabase, leadId, recorded.data.seat, recorded.data.priority, seat)) ??
+    (await seatAfter(supabase, leadId, before, input.amount ?? null))
+  return note && outcome.status === "recorded" ? { ...outcome, seat: note } : outcome
 }

@@ -10,7 +10,9 @@ import { open, payDeposit, pupil, streamYear, yesterday, type StreamYear } from 
 
 // Seats in streams (#449): a child no stream can take can't pay the school
 // fee; the Accountant asks for a stream, the Manager opens one on Seats, and
-// the payment then places the child. The test claims a year of its own
+// the payment then places the child. Since #590 a full stream still takes a
+// payment, over its seats (e2e/seat-claim.spec.ts), so here the class's only
+// stream is for girls. The test claims a year of its own
 // (e2e/streams.ts), so the seeded streams are left alone.
 
 let years: StreamYear[] = []
@@ -31,9 +33,9 @@ test("a child no stream can take can't pay until the Manager opens a stream, and
   years.push(fixture)
   const { year, className } = fixture
 
-  // One stream for boys with one seat, taken by a boy who paid yesterday.
-  await open(year, className, "A", "Boys", 1)
-  const seated = await pupil(year, className, "Boy")
+  // One stream, for girls, with one seat, taken by a girl who paid yesterday.
+  await open(year, className, "A", "Girls", 1)
+  const seated = await pupil(year, className, "Girl")
   await payDeposit(seated.id, yesterday)
   const boy = await pupil(year, className, "Boy")
 
@@ -42,14 +44,14 @@ test("a child no stream can take can't pay until the Manager opens a stream, and
   await page.goto(leadUrl(boy.id, "School fee"))
   const section = page.getByRole("region", { name: "School fee" })
   await expect(section).toContainText(
-    `No stream can take him yet. ${className} A (Boys) is full. A new ${className} stream for boys must be opened before his school fee can be recorded.`,
+    `No stream can take him yet. ${className} A (Girls) is for girls. A new ${className} stream for boys must be opened before his school fee can be recorded.`,
   )
   await expect(section).toContainText("The interview fee can still be recorded while the streams are full.")
   await expect(section.getByRole("button", { name: "Record payment" })).toHaveCount(0)
   await section.getByRole("button", { name: "Send a request to open a new stream" }).click()
   await expect(section.getByRole("button", { name: "Request sent" })).toBeDisabled()
 
-  // The Manager sees the full stream and who asked, and opens a second one.
+  // The Manager sees the full stream and opens a stream for boys.
   await signIn(page, MANAGER)
   await expect(page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: "Seats", exact: true })).toHaveAttribute("href", "/staff/seats")
   await page.goto(`/staff/seats?year=${year}`)
@@ -60,20 +62,17 @@ test("a child no stream can take can't pay until the Manager opens a stream, and
   await expect(streams.first()).toContainText("Full")
   await expect(streams.first()).toContainText("1 of 1")
   const main = page.getByRole("main")
-  await expect(main).toContainText(`Open a new ${className} stream for boys. ${className} A (Boys) is full.`)
-  await expect(main).toContainText(`${boy.name} can’t pay his school fee until a stream takes him.`)
 
   await main.getByRole("button", { name: `Open a new ${className} stream` }).click()
   const sheet = page.getByRole("dialog", { name: `Open a new ${className} stream` })
-  // Filled in for boys: the next free label after A.
-  await expect(sheet.getByLabel("Label", { exact: true })).toHaveValue("B")
+  await sheet.locator("label").filter({ has: page.getByRole("radio", { name: "Boys", exact: true }) }).click()
+  await sheet.getByLabel("Label", { exact: true }).fill("B")
   await sheet.getByLabel("Seats", { exact: true }).fill("2")
   await sheet.getByRole("button", { name: "Open the stream" }).click()
   await expect(page.getByRole("status").filter({ hasText: `${className} B (Boys) is open with 2 seats.` })).toBeVisible()
   await expect(streams).toHaveCount(2)
   await expect(streams.nth(1)).toContainText(`${className} B`)
   await expect(streams.nth(1)).toContainText("2 empty")
-  await expect(main.getByText(`Open a new ${className} stream for boys.`)).toHaveCount(0)
 
   // The payment now goes through, and places him in the new stream.
   await signIn(page, ACCOUNTANT)

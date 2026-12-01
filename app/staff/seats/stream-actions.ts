@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache"
 
-import { paymentBlocked } from "@/lib/seat-claim-gate"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import {
   bringUpStreams,
@@ -100,7 +99,7 @@ export async function openStreamAction(input: {
   const message = `${input.name} is open with ${opened.data.seats} seats.`
   if (typeof input.forLeadId !== "string") return { status: "done", message }
   const outlook = await getSeatOutlook(supabase, input.forLeadId)
-  return { status: "done", message, childCanPay: outlook.ok && !paymentBlocked(outlook.data) }
+  return { status: "done", message, childCanPay: outlook.ok && !outlook.data.blocked && !outlook.data.wholeFeeOnly }
 }
 
 // What a saved change did, for the sheet's message: the stream as saved, the

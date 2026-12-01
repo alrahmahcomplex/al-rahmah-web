@@ -36,5 +36,5 @@ A payment that gives no priority books nothing: it is kept while a seat is empty
 
 - A stream can hold more children than its seats, never more than 50. Seat reads count over places; the seat map counts its seats, not its desks.
 - Every seat write by the claim records the cause `payment`, so the history of a child who lost a seat reads "A school-fee payment was recorded".
-- Until the payment screens draw the cases (#590, C2), Record payment refuses a payment that would move a seat with the red note a full class shows, through one switch in `lib/seat-claim-gate.ts`.
+- Record payment draws each case at review and sends the case it showed, with the child who loses a seat, when the payment is confirmed (#590, C2).
 - Refunds for a child who lost a seat, and the seat reads that draw the over row, follow in later slices of #590.

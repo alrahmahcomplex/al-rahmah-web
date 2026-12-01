@@ -10,7 +10,6 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import { addCurrentStudent, flushSeats } from "../support/current-students"
 import { actAsStaff, createThrowawayStaff, inRolledBackTransaction } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../support/fixtures"
-import { classesWithoutSeatHolders } from "../support/stream-rows"
 import { asOwner, holder, named, open, refusal, streamYears, today } from "../support/streams"
 
 // Who keeps a seat, part 1 (#590, slice C1a): a stream holds at most 50,
@@ -27,15 +26,17 @@ const yearAndClasses = streamYears()
 // the file uses up one class a year, not one a test: other files claim the
 // same years once this one releases them and need classes nobody holds a
 // seat in.
-const CLASSES = ["DAY CARE", "KG 1", "KG 2", "STD 1", "STD 2", "STD 3", "STD 4", "STD 5", "STD 6", "STD 7", "FORM 1", "FORM 2", "FORM 3"]
 const paidClasses = new Map<number, string>()
-async function paidClass(year: number, avoid: string[]): Promise<string> {
-  const known = paidClasses.get(year)
-  if (known) return known
-  const [free] = (await classesWithoutSeatHolders(year, CLASSES)).filter((c) => !avoid.includes(c))
-  if (!free) throw new Error(`no class of ${year} left for the paying children`)
-  paidClasses.set(year, free)
-  return free
+/**
+ * A year with a class `c` nobody holds a seat in, and the year's class `d`
+ * for the paying children. Both are asked for up front, so a year with only
+ * one free class is never picked.
+ */
+async function yearWithPaidClass(): Promise<{ year: number; c: string; d: string }> {
+  const { year, classes: [c, spare] } = await yearAndClasses(2)
+  const d = paidClasses.get(year) ?? spare
+  paidClasses.set(year, d)
+  return { year, c, d }
 }
 const DAY = 24 * 60 * 60 * 1000
 const daysAhead = (n: number) => tanzaniaToday(new Date(Date.now() + n * DAY))
@@ -363,8 +364,7 @@ describe("calls about a seat", () => {
   })
 
   test("a call on a seat that is not orange, or a lost seat that is not open, is refused seat_gone", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     await inRolledBackTransaction(async (sql) => {
       const { student } = await orangeSeat(sql, year, c)
@@ -395,8 +395,7 @@ describe("calls about a seat", () => {
   })
 
   test("a lost call names its lost seat; leaves is only for a current student", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     const lostApplicant = await holder(year, d, "Boy", 2)
     await inRolledBackTransaction(async (sql) => {
@@ -458,8 +457,7 @@ describe("calls about a seat", () => {
 
 describe("lost seats", () => {
   test("one open lost seat per child; it is cleared when the child is placed again, Declined or moved", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     const declined = await holder(year, d, "Boy", 2)
     const moved = await holder(year, d, "Boy", 2)
@@ -495,8 +493,7 @@ describe("lost seats", () => {
   })
 
   test("the second open lost seat of a child is refused", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
@@ -510,8 +507,7 @@ describe("lost seats", () => {
   })
 
   test("deleting a stream lets go of its lost seats and keeps the stream's label", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
@@ -533,8 +529,7 @@ describe("lost seats", () => {
 
 describe("Follow-ups' Orange seats and Lost seats", () => {
   test("staff who may not view applicants are refused; the lists name no family who took a seat and no money", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     const lostApplicant = await holder(year, d, "Boy", 2)
     await inRolledBackTransaction(async (sql) => {
@@ -640,8 +635,7 @@ describe("what the first review found untested", () => {
   })
 
   test("a second lost seat starts with no call, whatever was said about the first", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
@@ -661,8 +655,7 @@ describe("what the first review found untested", () => {
   })
 
   test("staff who view payments but not applicants read lost seats and no call", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
@@ -685,8 +678,7 @@ describe("what the first review found untested", () => {
   })
 
   test("a closed child's lost seat is not listed", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
@@ -699,8 +691,7 @@ describe("what the first review found untested", () => {
   })
 
   test("a child moved to another Enrollment year leaves Lost seats", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const d = await paidClass(year, [c])
+    const { year, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     const moved = await holder(year, d, "Boy", 2)
     await inRolledBackTransaction(async (sql) => {

@@ -44,5 +44,15 @@ export function importFileMessage(error: ImportFileError): Bilingual {
         en: "This file can't be read as CSV: a quotation mark is never closed. Download it from Google Sheets again as CSV.",
         sw: "Faili hili haliwezi kusomwa kama CSV: alama ya nukuu haijafungwa. Lipakue tena kutoka Google Sheets kama CSV.",
       }
+    case "several-sheets":
+      return {
+        en: `This Excel file has ${count(error.sheets)} sheets. Keep only the sheet with the students, then upload it again.`,
+        sw: `Faili hili la Excel lina karatasi ${count(error.sheets)}. Acha karatasi yenye wanafunzi peke yake, kisha lipakie tena.`,
+      }
+    case "not-excel":
+      return {
+        en: "This file can't be read as an Excel file. Save it again as Excel (.xlsx) or CSV, then upload it.",
+        sw: "Faili hili haliwezi kusomwa kama faili la Excel. Lihifadhi tena kama Excel (.xlsx) au CSV, kisha lipakie.",
+      }
   }
 }

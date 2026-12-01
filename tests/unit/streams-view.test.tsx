@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -23,8 +23,8 @@ import type { ClassStreams, PlacedChild, Stream, YearStreams } from "@/lib/servi
 // Seats once streams are on (#449, v42), with the actions stubbed: who sees
 // which notice and button, and what the open sheet sends.
 
-const MANAGER: Who = { manages: true, mayDecline: true }
-const STAFF: Who = { manages: false, mayDecline: false }
+const MANAGER: Who = { manages: true, mayDecline: true, imports: false }
+const STAFF: Who = { manages: false, mayDecline: false, imports: false }
 
 const stream = (id: string, label: string, takes: Stream["takes"], seats: number, placed: number, position: number): Stream => ({
   id,
@@ -122,6 +122,14 @@ describe("StreamsView", () => {
       need: "Boys",
     })
     expect(await screen.findByRole("button", { name: "Request sent" })).toBeDisabled()
+  })
+
+  it("offers Import current students only to staff who may import them", () => {
+    view(MANAGER)
+    expect(screen.queryByRole("link", { name: "Import current students" })).not.toBeInTheDocument()
+    cleanup()
+    view({ ...STAFF, imports: true })
+    expect(screen.getByRole("link", { name: "Import current students" })).toHaveAttribute("href", "/staff/seats/import")
   })
 
   it("tells other staff a request is already open", () => {

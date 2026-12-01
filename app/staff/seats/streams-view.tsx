@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { Card, Note, PageHeader, Tag } from "@/components/kit"
+import { ButtonLink, Card, Note, PageHeader, Tag } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -18,7 +18,8 @@ import { bringUpPlan, childName, seatNeeds, tanzaniaTime, type SeatNeed } from "
 // v42's. The Manager (academic_years.manage) opens and changes streams;
 // other staff who may view payments see the same and can ask for a stream.
 
-export type Who = { manages: boolean; mayDecline: boolean }
+// imports: may import current students (#581, slice B2).
+export type Who = { manages: boolean; mayDecline: boolean; imports: boolean }
 
 /** "26 boys · 14 girls" under a stream’s name, with any child who has no Boy or girl answer. */
 export function mixLine(stream: Stream): string {
@@ -274,6 +275,13 @@ export function StreamsView({
           fresh
             ? "A new year starts with no streams. The Manager brings last year’s streams up one class and types the places for new students."
             : "Streams and their seats for the Enrollment year. Press a class to see its streams, or a stream to see its seats."
+        }
+        actions={
+          who.imports ? (
+            <ButtonLink variant="ghost" href="/staff/seats/import">
+              Import current students
+            </ButtonLink>
+          ) : undefined
         }
       />
       <div className="st-stack">

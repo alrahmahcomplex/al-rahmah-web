@@ -8,7 +8,7 @@ import type { RefundInput, RefundPreview } from "@/lib/services/school-fee-refun
 
 import { formatShillings } from "../../fees/format"
 import { previewRefundAction, recordRefundAction } from "./refund-actions"
-import { refundAmountHint, type RefundField, type RefundRefusal } from "./refund-outcome"
+import { refundAmountHint, refundRefusal, refundRequest, type RefundField, type RefundRefusal } from "./refund-outcome"
 import "./refund.css"
 
 // Record a refund (#590, prototype Seat Map Build 2 v3, "Lost seat and
@@ -17,12 +17,6 @@ import "./refund.css"
 // does, and nothing is recorded until Confirm the refund.
 
 const NOTE_MAX = 1000
-
-const LOST_REQUEST: RefundRefusal = {
-  status: "refused",
-  field: null,
-  message: "The refund could not be confirmed. Check your connection and press Confirm the refund again; it won't be recorded twice.",
-}
 
 // Typed amounts may carry thousands separators: 200,000.
 function parseAmount(typed: string): number {
@@ -69,10 +63,11 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
   const [amount, setAmount] = useState(formatShillings(child.totalPaid))
   const [refundedOn, setRefundedOn] = useState(today)
   const [note, setNote] = useState("")
-  // What Review answered, for the refund as it was typed then, with one id
-  // kept while the review shows, so a Confirm retried after a lost response
-  // records it once.
-  const [reviewed, setReviewed] = useState<{ input: RefundInput; preview: RefundPreview; requestId: string } | null>(null)
+  // What Review answered, for the refund as it was typed then.
+  const [reviewed, setReviewed] = useState<{ input: RefundInput; preview: RefundPreview } | null>(null)
+  // The id Confirm last sent and the details it sent it with, kept for as
+  // long as the sheet is open (refundRequest).
+  const [request, setRequest] = useState<{ key: string; id: string } | null>(null)
   const [refusal, setRefusal] = useState<RefundRefusal | null>(null)
   const [pending, startTransition] = useTransition()
   const invalid = (field: RefundField) => (refusal?.field === field ? true : undefined)
@@ -84,30 +79,33 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
     startTransition(async () => {
       try {
         const outcome = await previewRefundAction(child.leadId, { amount: input.amount, refundedOn: input.refundedOn })
-        if (outcome.status === "preview") setReviewed({ input, preview: outcome.preview, requestId: crypto.randomUUID() })
+        if (outcome.status === "preview") setReviewed({ input, preview: outcome.preview })
         else setRefusal(outcome)
       } catch {
-        setRefusal({ ...LOST_REQUEST, message: "The refund could not be checked. Check your connection and try again." })
+        setRefusal(refundRefusal("unavailable", "checked"))
       }
     })
   }
 
-  function confirm(input: RefundInput, requestId: string) {
+  function confirm(input: RefundInput) {
     if (pending) return
     setRefusal(null)
+    const sent = refundRequest(request, input, () => crypto.randomUUID())
+    setRequest(sent)
     startTransition(async () => {
       try {
-        const outcome = await recordRefundAction(child.leadId, input, requestId)
+        const outcome = await recordRefundAction(child.leadId, input, sent.id)
         if (outcome.status === "recorded") {
           onClose()
           toast("Refund recorded")
         } else {
-          // Back to the form, so staff can fix what was refused.
-          setReviewed(null)
+          // A refund that may have been recorded stays on the review for
+          // Confirm again; anything else goes back to the form to fix.
+          if (!outcome.retry) setReviewed(null)
           setRefusal(outcome)
         }
       } catch {
-        setRefusal(LOST_REQUEST)
+        setRefusal(refundRefusal("unavailable", "recorded"))
       }
     })
   }
@@ -130,7 +128,7 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
       foot={
         reviewed ? (
           <>
-            <Button size="wide" pending={pending} onClick={() => confirm(reviewed.input, reviewed.requestId)}>
+            <Button size="wide" pending={pending} onClick={() => confirm(reviewed.input)}>
               {pending ? "Recording…" : "Confirm the refund"}
             </Button>
             <Button variant="ghost" size="wide" disabled={pending} onClick={() => setReviewed(null)}>

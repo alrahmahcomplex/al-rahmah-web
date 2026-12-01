@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { refundAmountHint, refundClosedText, refundRefusal, refundStepText } from "@/app/staff/applicants/[id]/refund-outcome"
+import { refundAmountHint, refundClosedText, refundRefusal, refundRequest, refundStepText } from "@/app/staff/applicants/[id]/refund-outcome"
 import type { RefundError } from "@/lib/services/school-fee-refunds"
 
 // The words of Record a refund (#590, prototype Seat Map Build 2 v3, "Lost
@@ -80,8 +80,38 @@ describe("refundRefusal", () => {
     expect(refundRefusal("no_lost_seat", "checked").field).toBeNull()
   })
 
-  it("says whether checking or recording failed when the database is out of reach", () => {
-    expect(refundRefusal("unavailable", "checked").message).toBe("The refund could not be checked. Nothing was saved. Try again in a moment.")
-    expect(refundRefusal("unavailable", "recorded").message).toBe("The refund could not be recorded. Nothing was saved. Try again in a moment.")
+  it("asks for Confirm again when a recording's answer is lost, since the refund may have been recorded", () => {
+    expect(refundRefusal("unavailable", "checked")).toEqual({
+      status: "refused",
+      field: null,
+      message: "The refund could not be checked. Nothing was saved. Try again in a moment.",
+    })
+    expect(refundRefusal("unavailable", "recorded")).toEqual({
+      status: "refused",
+      field: null,
+      message: "The refund could not be confirmed. Check your connection and press Confirm the refund again; it won't be recorded twice.",
+      retry: true,
+    })
+    // Every other refusal is an answer: nothing was recorded.
+    expect(refundRefusal("over_total_paid", "recorded").retry).toBeUndefined()
+    expect(refundRefusal("lead_closed", "recorded").retry).toBeUndefined()
+  })
+})
+
+describe("refundRequest", () => {
+  const input = { amount: 200_000, refundedOn: "2026-12-01", note: "Cash." }
+  let made = 0
+  const newId = () => `id-${++made}`
+
+  it("keeps the id while the details are the same, so a retry hands back the refund already recorded", () => {
+    const first = refundRequest(null, input, newId)
+    expect(refundRequest(first, { ...input }, newId)).toBe(first)
+  })
+
+  it("makes a new id for other details", () => {
+    const first = refundRequest(null, input, newId)
+    expect(refundRequest(first, { ...input, amount: 100_000 }, newId).id).not.toBe(first.id)
+    expect(refundRequest(first, { ...input, refundedOn: "2026-11-30" }, newId).id).not.toBe(first.id)
+    expect(refundRequest(first, { ...input, note: null }, newId).id).not.toBe(first.id)
   })
 })

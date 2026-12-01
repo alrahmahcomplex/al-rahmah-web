@@ -12,7 +12,10 @@ import { dayMonth } from "../../follow-ups/seat-call-words"
 
 export type RefundField = "amount" | "refunded_on" | "note"
 
-export type RefundRefusal = { status: "refused"; field: RefundField | null; message: string }
+// `retry`: the answer never came, or came as "unavailable", so the refund may
+// have been recorded. The sheet stays on the review and Confirm sends the
+// same request id, which hands back a refund already recorded.
+export type RefundRefusal = { status: "refused"; field: RefundField | null; message: string; retry?: true }
 
 export type RefundPreviewOutcome = { status: "preview"; preview: RefundPreview } | RefundRefusal
 
@@ -30,6 +33,21 @@ export function refundStepText(lost: Pick<OpenLostSeat, "className" | "stream" |
 export function refundClosedText(refund: { amount: number; recordedAt: string }): string {
   const on = formatDate(tanzaniaToday(new Date(refund.recordedAt)))
   return `Declined, No seat available. Refund of TZS ${formatShillings(refund.amount)} recorded on ${on}.`
+}
+
+/**
+ * The request id Confirm sends: the same one while the refund's details are
+ * the same, so a retry after a lost or "unavailable" answer hands back the
+ * refund already recorded instead of recording another; new details get a
+ * new id.
+ */
+export function refundRequest(
+  previous: { key: string; id: string } | null,
+  input: { amount: number; refundedOn: string; note: string | null },
+  newId: () => string,
+): { key: string; id: string } {
+  const key = JSON.stringify([input.amount, input.refundedOn, input.note])
+  return previous?.key === key ? previous : { key, id: newId() }
 }
 
 /** The amount's hint: "Up to TZS 200,000, what the family paid." */
@@ -72,13 +90,13 @@ export function refundRefusal(error: RefundError, doing: "checked" | "recorded")
     case "not_found":
       return { status: "refused", field: null, message: "This application could not be found. Reload the page." }
     case "unavailable":
-      return {
-        status: "refused",
-        field: null,
-        message:
-          doing === "recorded"
-            ? "The refund could not be recorded. Nothing was saved. Try again in a moment."
-            : "The refund could not be checked. Nothing was saved. Try again in a moment.",
-      }
+      return doing === "recorded"
+        ? {
+            status: "refused",
+            field: null,
+            message: "The refund could not be confirmed. Check your connection and press Confirm the refund again; it won't be recorded twice.",
+            retry: true,
+          }
+        : { status: "refused", field: null, message: "The refund could not be checked. Nothing was saved. Try again in a moment." }
   }
 }

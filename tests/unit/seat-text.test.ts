@@ -5,7 +5,6 @@ import {
   belowBookingNote,
   belowDepositNote,
   blockedNote,
-  everyStreamAtFifty,
   overLine,
   seatMovedText,
   seatMoveNote,
@@ -178,8 +177,5 @@ describe("a payment that moves a seat", () => {
     expect(belowDepositNote(HASSANI, { booksAt: 300_000, booksKind: "deposit" })).toBe(
       "No empty seat for boys in FORM 1. Only the deposit, TZS 300,000, or more can take a seat now.",
     )
-    expect(everyStreamAtFifty(HASSANI, [{ takes: "Boys", placed: 50 }, { takes: "Girls", placed: 12 }, { takes: "Mixed", placed: 50 }])).toBe(true)
-    expect(everyStreamAtFifty(HASSANI, [{ takes: "Boys", placed: 50 }, { takes: "Mixed", placed: 49 }])).toBe(false)
-    expect(everyStreamAtFifty(HASSANI, [{ takes: "Girls", placed: 50 }])).toBe(false)
   })
 })

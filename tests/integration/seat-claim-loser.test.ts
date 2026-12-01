@@ -85,6 +85,15 @@ async function noDateCall(sql: Client, leadId: string) {
   }
 }
 
+async function wholeFeeOnly(sql: Client, leadId: string): Promise<{ blocked: boolean; whole_fee_only: boolean }> {
+  await as(sql, ACCOUNTANT)
+  try {
+    return (await sql.query<{ o: { blocked: boolean; whole_fee_only: boolean } }>("select public.lead_seat_outlook($1) as o", [leadId])).rows[0].o
+  } finally {
+    await asOwner(sql)
+  }
+}
+
 async function lead(sql: Client, id: string) {
   return (await sql.query<{ n: string; name: string }>("select admission_number as n, student_name as name from public.leads where id = $1", [id])).rows[0]
 }
@@ -104,6 +113,8 @@ describe("an orange seat that goes", () => {
       await flushSeats(sql)
       await noDateCall(sql, orange)
       const o = await lead(sql, orange)
+      // A deposit takes the orange seat: not only the whole fee.
+      expect(await wholeFeeOnly(sql, payer)).toMatchObject({ blocked: false, whole_fee_only: false })
 
       expect((await preview(sql, payer, "initial_deposit", 300_000)).loser).toEqual({
         lead_id: orange,
@@ -117,6 +128,25 @@ describe("an orange seat that goes", () => {
       // After the claim the child no longer sits there; the call still reads.
       const recorded = await pay(sql, payer, "initial_deposit", 300_000, { case: "orange", loser: orange })
       expect(recorded).toMatchObject({ case: "orange", loser: { lead_id: orange, call: "no_date", call_on: tanzaniaToday() } })
+    })
+  })
+
+  test("gives the day of a no-date call in Tanzania, the day after in UTC late at night", async () => {
+    const { year, classes: [c] } = await yearAndClasses(1)
+    const payer = await child(year, c, "Boy")
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      await open(sql, year, c, "A", "Mixed", 1)
+      const orange = await addCurrentStudent(sql, year, c)
+      await flushSeats(sql)
+      await sql.query("select public.set_audit_actor('system')")
+      // 22:00 UTC on 15 Nov is 01:00 on 16 Nov in Dar es Salaam.
+      await sql.query(
+        `insert into public.seat_calls (lead_id, enrollment_year, kind, outcome, called_by, recorded_at, request_id)
+         values ($1, $2, 'orange', 'no_date', $3, '2026-11-15 22:00:00+00', $4)`,
+        [orange, year, ADMISSIONS.id, randomUUID()],
+      )
+      expect((await preview(sql, payer, "initial_deposit", 300_000)).loser).toMatchObject({ call: "no_date", call_on: "2026-11-16" })
     })
   })
 
@@ -152,6 +182,8 @@ describe("the whole fee at 50", () => {
       await pay(sql, paidPart, "initial_deposit", 400_000)
       const fee = await feeOf(sql, paidPart)
       const p = await lead(sql, paidPart)
+      // Only the whole fee can seat a newcomer now (Record payment's refusal at 50).
+      expect(await wholeFeeOnly(sql, payer)).toMatchObject({ blocked: false, whole_fee_only: true })
 
       expect((await preview(sql, payer, "full_payment", fee)).loser).toEqual({
         lead_id: paidPart,

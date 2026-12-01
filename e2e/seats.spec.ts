@@ -51,7 +51,7 @@ test("a child no stream can take can't pay until the Manager opens a stream, and
   await section.getByRole("button", { name: "Send a request to open a new stream" }).click()
   await expect(section.getByRole("button", { name: "Request sent" })).toBeDisabled()
 
-  // The Manager sees the full stream and who asked, and opens a second one.
+  // The Manager sees the full stream and opens a stream for boys.
   await signIn(page, MANAGER)
   await expect(page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: "Seats", exact: true })).toHaveAttribute("href", "/staff/seats")
   await page.goto(`/staff/seats?year=${year}`)

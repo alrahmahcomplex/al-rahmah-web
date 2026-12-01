@@ -98,6 +98,7 @@ describe("recordSchoolFeePayment", () => {
     expect(await recordSchoolFeePayment(LEAD, INPUT, REQUEST, { case: "anything", loserLeadId: null } as never)).toEqual(
       paymentRefusal("seat_outcome_changed", "recorded"),
     )
+    expect(await recordSchoolFeePayment(LEAD, INPUT, REQUEST, null as never)).toEqual(paymentRefusal("seat_outcome_changed", "recorded"))
     expect(await recordSchoolFeePayment(LEAD, INPUT, REQUEST, { case: "orange", loserLeadId: "not-a-lead" })).toEqual(
       paymentRefusal("seat_outcome_changed", "recorded"),
     )

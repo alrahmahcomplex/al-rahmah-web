@@ -14,7 +14,6 @@ import {
   belowBookingNote,
   belowDepositNote,
   blockedNote,
-  everyStreamAtFifty,
   overLine,
   placedNote,
   seatMovedText,
@@ -37,14 +36,6 @@ export async function seatChild(supabase: SupabaseClient, leadId: string): Promi
     year: lead.data.enrollmentYear,
     streams: year.data.classes.find((c) => c.className === lead.data.className)?.streams ?? [],
   }
-}
-
-/** A payment refused because no stream can take the child: v42's red note, read now. */
-export async function noClassRefusal(supabase: SupabaseClient, leadId: string, doing: "checked" | "recorded"): Promise<PaymentRefusal> {
-  const read = await seatChild(supabase, leadId)
-  if (!read) return paymentRefusal("needs_new_stream", doing)
-  const note = blockedNote(read.child, read.streams)
-  return { status: "refused", field: null, message: `${note.title} ${note.text}` }
 }
 
 /** The seat before a school-fee payment in a class with streams; null otherwise or when unread. */
@@ -99,9 +90,10 @@ function requestAsk(staff: StaffMember, leadId: string, child: SeatChild, outloo
 
 /**
  * A payment refused because no step of the seat order takes it (#590): the
- * red note of v42 when not even the whole fee could seat the child; at 50,
- * that only the whole fee (the balance) can, with the Manager's new stream;
- * below what books a seat with no empty seat, that only the deposit or more
+ * red note of v42 when not even the whole fee could seat the child; when the
+ * database says only the whole fee can (at 50), that only the whole fee (the
+ * balance) can, with the Manager's new stream; otherwise the payment was
+ * below what books a seat, with no empty seat, so only the deposit or more
  * can. Read now, so it says what is true when it shows.
  */
 export async function seatRefusal(
@@ -117,7 +109,8 @@ export async function seatRefusal(
     const note = blockedNote(child, streams)
     return { status: "refused", field: null, message: `${note.title} ${note.text}` }
   }
-  if (everyStreamAtFifty(child, streams) && fee.ok && fee.data.kind === "fee") {
+  if (outlook.data.wholeFeeOnly) {
+    if (!fee.ok || fee.data.kind !== "fee") return paymentRefusal("needs_new_stream", doing)
     const ask: StreamAsk =
       requestAsk(staff, leadId, child, outlook.data) ?? {
         kind: "open",
@@ -136,9 +129,11 @@ export async function seatRefusal(
 /** What the review says about a payment that moves a seat (#590); null for any other case, or when the child can't be read. */
 export async function seatReview(supabase: SupabaseClient, leadId: string, staff: StaffMember, claim: SeatClaim): Promise<SeatReview | null> {
   if (claim.case !== "orange" && claim.case !== "over" && claim.case !== "whole_fee") return null
-  const read = await seatChild(supabase, leadId)
-  const note = read && seatMoveNote(read.child, claim)
-  if (!read || !note || !claim.stream) return null
+  const lead = await getLead(supabase, leadId)
+  if (!lead.ok) return null
+  const child: SeatChild = { studentName: lead.data.studentName, gender: lead.data.gender, className: lead.data.className }
+  const note = seatMoveNote(child, claim)
+  if (!note || !claim.stream) return null
   const stream = streamName(claim.stream.className, claim.stream.label, claim.stream.takes)
   if (claim.case === "over") {
     const outlook = await getSeatOutlook(supabase, leadId)
@@ -146,7 +141,7 @@ export async function seatReview(supabase: SupabaseClient, leadId: string, staff
       note,
       over: { stream, overBy: claim.overBy, line: overLine(claim.stream, claim.overBy) },
       seat: null,
-      ask: requestAsk(staff, leadId, read.child, outlook.ok ? outlook.data : null),
+      ask: requestAsk(staff, leadId, child, outlook.ok ? outlook.data : null),
     }
   }
   return { note, over: null, seat: stream, ask: null }

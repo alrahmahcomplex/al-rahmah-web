@@ -248,9 +248,3 @@ export function seatMovedText(child: Pick<SeatChild, "studentName">, claim: Seat
   }
   return null
 }
-
-/** Every stream that takes the child holds 50: only the whole fee can take a seat. */
-export function everyStreamAtFifty(child: Pick<SeatChild, "gender">, streams: readonly { takes: StreamTakes; placed: number }[]): boolean {
-  const taking = streams.filter((s) => takesChild(s.takes, child.gender))
-  return taking.length > 0 && taking.every((s) => s.placed >= 50)
-}

@@ -15,8 +15,14 @@
 --   child no longer sits in the seat. Null for every other case.
 -- Names stay as they were: only with leads.view (decision 6).
 --
--- Rollback: a new migration putting back seat_claim_json as 20270220100100
--- made it.
+-- lead_seat_outlook, as 20270220100100 made it, gains `whole_fee_only`: the
+-- child holds no seat, the whole fee can seat them and a deposit can't (no
+-- empty seat, no orange seat that can go, every stream that takes them at 50
+-- once the waiting children take their places). Record payment's refusal at
+-- 50 reads it, so the screen never decides the seat order itself.
+--
+-- Rollback: a new migration putting back seat_claim_json and
+-- lead_seat_outlook as 20270220100100 made them.
 
 do $migration$
 begin
@@ -78,6 +84,110 @@ begin
     end;
     $fn$;
     revoke execute on function public.seat_claim_json(jsonb) from public, anon, authenticated, service_role;
+
+    create or replace function public.lead_seat_outlook(lead_id uuid)
+    returns jsonb
+    language plpgsql
+    stable
+    security definer
+    set search_path = ''
+    as $fn$
+    declare
+        child public.leads;
+        fee record;
+        seat record;
+        schedule public.fee_schedules;
+        placed public.streams;
+        fit public.streams;
+        first_amount bigint;
+        books bigint;
+        books_kind text;
+        has_streams boolean;
+        request jsonb;
+        holds boolean;
+        waiting boolean;
+        refused boolean := false;
+        whole_fee_only boolean := false;
+    begin
+        if auth.role() is distinct from 'authenticated'
+           or not public.has_permission('leads.view')
+           or not public.has_permission('payments.view') then
+            raise exception 'forbidden';
+        end if;
+        select * into child from public.leads l where l.id = lead_seat_outlook.lead_id;
+        if not found then
+            raise exception 'not_found';
+        end if;
+
+        select * into fee from public.lead_fee_amounts(child.id);
+        select * into seat from public.lead_seat_priority(child.id);
+        select * into schedule from public.fee_schedules s where s.enrollment_year = child.enrollment_year;
+        if fee.has_schedule then
+            first_amount := ceil(fee.school_fee::numeric * schedule.first_share / 100);
+            books := least(schedule.minimum_deposit::bigint, first_amount, fee.school_fee::bigint);
+            books_kind := case
+                when fee.school_fee = 0 then 'waived'
+                when books = schedule.minimum_deposit then 'deposit'
+                when books = fee.school_fee then 'full'
+                else 'first_share'
+            end;
+        end if;
+
+        select exists (
+            select 1 from public.streams s where s.enrollment_year = child.enrollment_year and s.class_name = child.class_name
+        ) into has_streams;
+        select s.* into placed from public.seat_placements p join public.streams s on s.id = p.stream_id
+        where p.lead_id = child.id;
+        holds := seat.priority is not null or public.counts_as_current(child.id);
+        waiting := has_streams and placed.id is null and holds and child.status <> 'Declined';
+        if has_streams and placed.id is null then
+            select s.* into fit from public.streams s
+            where s.id = public.stream_fit(child.enrollment_year, child.class_name, child.gender, false, child.id);
+            -- Not even the whole fee can seat the child (step 5).
+            if public.seat_mode() = 'named' and not holds and child.status <> 'Declined' then
+                refused := public.seat_claim_plan(child.id, 'Full', public.tanzania_today(), false, false) ->> 'case' = 'refused';
+                -- The whole fee can seat the child, the deposit can't: no
+                -- empty seat, no orange seat that can go, no place below 50.
+                whole_fee_only := not refused
+                    and public.seat_claim_plan(child.id, 'Deposit', public.tanzania_today(), false, false) ->> 'case' = 'refused';
+            end if;
+        end if;
+
+        select jsonb_build_object(
+                   'id', r.id, 'need', r.need, 'requested_by_name', s.full_name, 'requested_at', r.requested_at,
+                   'resolved_at', r.resolved_at
+               )
+        into request
+        from public.stream_requests r
+        join public.staff_members s on s.id = r.requested_by
+        where r.lead_id = child.id
+        order by r.resolved_at nulls first, r.requested_at desc
+        limit 1;
+
+        return jsonb_build_object(
+            'mode', public.seat_mode(),
+            'has_streams', has_streams,
+            'gender', child.gender,
+            'priority', seat.priority,
+            'total_paid', seat.total_paid,
+            'placed', case when placed.id is null then null else jsonb_build_object(
+                'id', placed.id, 'class_name', placed.class_name, 'label', placed.label, 'takes', placed.takes
+            ) end,
+            'waiting', waiting,
+            'current_student', child.current_student,
+            'would_take', case when fit.id is null then null else jsonb_build_object(
+                'id', fit.id, 'class_name', fit.class_name, 'label', fit.label, 'takes', fit.takes
+            ) end,
+            'blocked', refused,
+            'whole_fee_only', whole_fee_only,
+            'no_empty_seat', public.seat_mode() = 'named' and has_streams and placed.id is null and not holds
+                             and fit.id is null,
+            'books_at', books,
+            'books_kind', books_kind,
+            'request', request
+        );
+    end;
+    $fn$;
 
     perform set_config('audit.actor_kind', '', true);
 end;

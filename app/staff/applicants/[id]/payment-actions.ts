@@ -65,11 +65,10 @@ export async function previewSchoolFeePayment(leadId: string, input: PaymentInpu
 
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// What the review showed the payment doing to the seats, as the form sends
-// it back; anything else is a form that was tampered with.
-function expectedSeat(expected: unknown): ExpectedSeat | null | undefined {
-  if (expected === null) return null
-  if (typeof expected !== "object") return undefined
+// What the review showed the payment doing to the seats, as the form always
+// sends it back; anything else, none included, is a form that was tampered with.
+function expectedSeat(expected: unknown): ExpectedSeat | undefined {
+  if (typeof expected !== "object" || expected === null) return undefined
   const { case: seatCase, loserLeadId } = expected as Record<string, unknown>
   if (!SEAT_CASE_SET.has(seatCase)) return undefined
   if (loserLeadId !== null && (typeof loserLeadId !== "string" || !REQUEST_ID.test(loserLeadId))) return undefined
@@ -84,7 +83,7 @@ export async function recordSchoolFeePayment(
   leadId: string,
   input: PaymentInput,
   requestId: string,
-  expected: ExpectedSeat | null,
+  expected: ExpectedSeat,
 ): Promise<RecordPaymentOutcome> {
   const refused = shapeRefusal(leadId, input)
   if (refused) return refused

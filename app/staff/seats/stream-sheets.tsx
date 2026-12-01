@@ -904,6 +904,6 @@ export function RequestStreamButton({
  */
 export function stayingText(className: LeadClass, label: string | null, staying: number, seats: number): string {
   const where = label === null ? "it" : plainName(className, label)
-  if (staying > seats) return `${staying} children stay in ${where}, over its ${seats} seats, so the seats can’t go below ${seats}.`
+  if (staying > seats) return `${staying} children stay in ${where}, over its ${seats} ${seats === 1 ? "seat" : "seats"}, so the seats can’t go below ${seats}.`
   return `${staying} ${staying === 1 ? "child stays" : "children stay"} in ${where}, so the seats can’t go below ${staying}.`
 }

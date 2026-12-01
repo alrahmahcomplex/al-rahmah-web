@@ -426,17 +426,29 @@ describe("a family that waited on a parent the withdrawn import gave", () => {
       // Before the head sees the mistake, two parents' forms come in with the same number: each waits on that contact.
       await asOwner(sql)
       const waiting: string[] = []
-      for (const name of ["MZAZI WA FOMU", "MZAZI WA FOMU YA PILI"]) {
-        const contact = (await sql.query<{ id: string }>("insert into public.guardian_contacts (full_name, phone, origin, pending_family_match_id) values ($1, public.normalize_phone($2), 'admission_form', $3) returning id", [name, number, given])).rows[0].id
-        await sql.query(
+      const children: string[] = []
+      // One transaction gives both the same now(): the first form came in a minute earlier.
+      for (const [name, minutesAgo] of [["MZAZI WA FOMU", 2], ["MZAZI WA FOMU YA PILI", 1]] as const) {
+        const contact = (
+          await sql.query<{ id: string }>(
+            "insert into public.guardian_contacts (full_name, phone, origin, pending_family_match_id, created_at) values ($1, public.normalize_phone($2), 'admission_form', $3, now() - make_interval(mins => $4)) returning id",
+            [name, number, given, minutesAgo],
+          )
+        ).rows[0].id
+        const made = await sql.query<{ id: string }>(
           `insert into public.leads (admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, returning_family_joined)
            select free.number, $3, 'KG 1', $1, 'Day', 'Applied', $2, 'Mother', true
            from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
-                 where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`,
+                 where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free
+           returning id`,
           [year, contact, "Mtoto " + name],
         )
+        children.push(made.rows[0].id)
         waiting.push(contact)
       }
+      // The older form's child was declined meanwhile: a closed child does not stop the withdrawal (Gemini, round 3).
+      await as(sql, ADMISSIONS)
+      await sql.query("select public.decline_lead($1, 'Other', 'Not coming')", [children[0]])
 
       await as(sql, HEAD)
       await sql.query("select public.withdraw_current_student_import($1)", [batch])

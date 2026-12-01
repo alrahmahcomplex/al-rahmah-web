@@ -672,11 +672,16 @@ begin
         from public.guardian_contacts g
         where g.pending_family_match_id = any (batch_contacts);
 
-        -- Every Family lock first, sorted; then their pending reopening
-        -- requests, before the rows, as an approval takes them; then the rows
-        -- in id order; then the contacts, as confirm_family_match takes them.
-        -- Holding the parents' contacts keeps a new match from pointing at them.
+        -- Every Family lock first, sorted; then the parents' numbers, so a
+        -- parent's form that arrives meanwhile waits and then finds the contact
+        -- empty; then their pending reopening requests, before the rows, as an
+        -- approval takes them; then the rows in id order; then the contacts, as
+        -- confirm_family_match takes them.
         perform public.lock_registration(waiting_contacts, students);
+        perform public.lock_lead_phones(array(
+            select p from public.guardian_contacts g, unnest(array[g.phone, g.whatsapp]) p
+            where g.id = any (batch_contacts) and p is not null
+        ));
         perform 1 from public.reopening_requests r
         where r.lead_id = any (students) and r.state = 'pending'
         order by r.id
@@ -745,9 +750,14 @@ begin
             limit 1;
             if first_waiting is not null then
                 update public.guardian_contacts g set pending_family_match_id = null where g.id = first_waiting;
+                -- A child of that family may be closed (declined, archived): the
+                -- mark is cleared on it too, as on a removed student above.
+                earlier_override := coalesce(current_setting('app.lead_lifecycle_override', true), '');
+                perform public.set_lead_lifecycle_override('close');
                 update public.leads l
                 set returning_family_joined = false
                 where l.guardian_contact_id = first_waiting and l.returning_family_joined;
+                perform set_config('app.lead_lifecycle_override', earlier_override, true);
             end if;
             update public.guardian_contacts g
             set pending_family_match_id = first_waiting

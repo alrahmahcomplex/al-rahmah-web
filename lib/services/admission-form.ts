@@ -105,7 +105,7 @@ export function payloadHash({ parent, children, discountCode }: Pick<AdmissionFo
   return createHash("sha256").update(canonical).digest("hex")
 }
 
-function studentDetails(child: AdmissionChild, discountCode: string | undefined) {
+function studentDetails(child: AdmissionChild, discountCode: string | undefined, noticeVersion: string | null) {
   const parts = child.nameParts
   return {
     ...(parts
@@ -122,7 +122,10 @@ function studentDetails(child: AdmissionChild, discountCode: string | undefined)
     enrollment_year: child.enrollmentYear,
     day_or_boarding: child.dayOrBoarding,
     ...(child.gender ? { gender: child.gender } : {}),
-    ...(discountCode ? { discount_code: discountCode } : {}),
+    // The notice the code came with: a form a name match took for a current
+    // student keeps both, so Not this child can put them on the new
+    // application (#590). Nothing else reads it here.
+    ...(discountCode ? { discount_code: discountCode, ...(noticeVersion ? { notice_version: noticeVersion } : {}) } : {}),
   }
 }
 
@@ -182,7 +185,7 @@ export async function submitAdmissionForm(
       child_count: children.length,
       child_index: index,
       new_contact: newContact,
-      student_details: studentDetails(child, discountCode),
+      student_details: studentDetails(child, discountCode, noticeVersion ?? null),
     })
 
     if (error) {

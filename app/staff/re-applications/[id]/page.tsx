@@ -19,6 +19,7 @@ import "../re-applications.css"
 import { compareFields, reopeningHref } from "./compare"
 import { ComparisonTable, type ComparisonRow } from "./comparison-table"
 import { MarkReviewed } from "./mark-reviewed"
+import { NotThisChild } from "./not-this-child"
 
 export const metadata: Metadata = {
   title: pageTitle("Re-application"),
@@ -76,6 +77,7 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
       />
 
       <div className="ra-stack">
+        {entry.matchedBy === "name" && <MatchedByName entry={entry} staff={staff} />}
         {closed && <ClosedLead entry={entry} staff={staff} quiet={canReview} />}
 
         <Card title="Review" titleId="re-application-review">
@@ -100,6 +102,34 @@ function BackLink() {
     <Link href="/staff/re-applications" className="kit-link ra-back">
       Re-applications
     </Link>
+  )
+}
+
+// A form matched to a current student with no parent on file, by full name,
+// class and year (#590; prototype Seat Map Build 2 v3). Not this child makes a
+// new application from it, once, while the student still has no parent on
+// file; afterwards the card links that application (the owner's words,
+// 2026-12-01).
+async function MatchedByName({ entry, staff }: { entry: ReApplication; staff: StaffMember }) {
+  let offer = false
+  if (!entry.notThisChild && staff.permissions.includes("leads.edit")) {
+    const lead = await getLead(await createClient(), entry.leadId)
+    offer = lead.ok && lead.data.contact === null
+  }
+  return (
+    <Card title="Matched by name">
+      <p className="ra-text ra-quiet">The student had no parent on file, so the form was matched by full name, class and year.</p>
+      {entry.notThisChild ? (
+        <p className="ra-text">
+          New application:{" "}
+          <Link href={`/staff/applicants/${entry.notThisChild.leadId}`} className="ra-number">
+            {entry.notThisChild.admissionNumber}
+          </Link>
+        </p>
+      ) : (
+        offer && <NotThisChild reApplicationId={entry.id} />
+      )}
+    </Card>
   )
 }
 
@@ -153,11 +183,17 @@ async function Comparison({ entry, staff }: { entry: ReApplication; staff: Staff
       </Note>
     )
   } else {
-    const canApply = !isClosed(lead.data) && staff.permissions.includes("leads.edit")
+    // Nothing of a form staff said was another child's is applied (#590).
+    const canApply = !isClosed(lead.data) && staff.permissions.includes("leads.edit") && !entry.notThisChild
     // The children a contact change would also reach. If they can't be
     // listed, a contact field can't be applied, so it is never applied
-    // unwarned.
-    const children = canApply && lead.data.contact ? await listContactChildren(supabase, lead.data.contact.id) : null
+    // unwarned. A current student with no parent on file reaches no one
+    // else: Apply gives them the parent the form sent (#590).
+    const children = !canApply
+      ? null
+      : lead.data.contact
+        ? await listContactChildren(supabase, lead.data.contact.id)
+        : { ok: true as const, data: [] }
     body = (
       <ComparisonBody
         entry={entry}

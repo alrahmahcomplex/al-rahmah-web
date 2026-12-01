@@ -6,6 +6,7 @@ import { BAND_NAMES } from "@/lib/services/fees"
 import { getLeadFee } from "@/lib/services/lead-fees"
 import type { Lead } from "@/lib/services/leads"
 import { listPayments } from "@/lib/services/school-fee-payments"
+import { listRefunds } from "@/lib/services/school-fee-refunds"
 import type { StaffMember } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -69,9 +70,10 @@ export async function SchoolFeeSection({
   }
 
   const supabase = await createClient()
-  const [fee, payments, sibling, seat, interviews] = await Promise.all([
+  const [fee, payments, refunds, sibling, seat, interviews] = await Promise.all([
     getLeadFee(supabase, leadId),
     listPayments(supabase, leadId),
+    listRefunds(supabase, leadId),
     readSiblingView(leadId, staff.permissions.join(",")),
     lead ? readSeatCard(supabase, lead, staff) : null,
     canRecord ? readInterviews(leadId) : null,
@@ -177,12 +179,12 @@ export async function SchoolFeeSection({
         <h3 id="lead-payments" className="lr-sub">
           Payments
         </h3>
-        {!payments.ok ? (
+        {!payments.ok || !refunds.ok ? (
           <Note tone="bad" role="alert">The payments could not be loaded. Try again in a moment.</Note>
         ) : payments.data.length === 0 ? (
           <p className="lr-quiet">No payments recorded yet.</p>
         ) : (
-          <PaymentList leadId={leadId} payments={payments.data} canAdjust={canAdjust} />
+          <PaymentList leadId={leadId} payments={payments.data} refunds={refunds.data} canAdjust={canAdjust} />
         )}
       </section>
     </section>

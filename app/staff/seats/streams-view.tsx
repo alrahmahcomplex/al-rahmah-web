@@ -273,7 +273,7 @@ export function StreamsView({
         title="Seats"
         subtitle={
           fresh
-            ? "A new year starts with no streams. The Manager brings last year’s streams up one class and types the places for new students."
+            ? "Bring up last year’s streams one class, then type the seats in each room."
             : "Streams and their seats for the Enrollment year. Press a class to see its streams, or a stream to see its seats."
         }
         actions={

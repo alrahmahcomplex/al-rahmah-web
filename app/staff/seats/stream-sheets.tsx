@@ -186,8 +186,8 @@ export function OpenStreamButton({
             />
             <p id={`${id}-seats-hint`} className="st-hint">
               {faint === null
-                ? `No ${className} stream in ${year} has places yet, so there is nothing to suggest. Type the places this stream offers new students.`
-                : `The faint number is the seats of the last ${className} stream opened with places (${faint}). Type the places this stream offers new students.`}
+                ? `No ${className} stream in ${year} has places yet, so there is nothing to suggest. Type the number of seats in this room.`
+                : `The faint number is the seats of the last ${className} stream opened with places (${faint}). Type the number of seats in this room.`}
             </p>
           </div>
           <p className="st-hint">Children fill the streams of {className} in order. This one comes after the streams already open.</p>
@@ -457,7 +457,7 @@ export function ChangeStreamButton({
               onChange={(e) => setSeats(e.target.value)}
             />
             <p id={`${id}-seats-hint`} className="st-hint">
-              Places for new students.{" "}
+              Seats in the room.{" "}
               {staying
                 ? `${staying} ${staying === 1 ? "child stays" : "children stay"} in it, so the seats can’t go below ${staying}.`
                 : "Nobody stays placed in it."}{" "}
@@ -561,7 +561,7 @@ export function ChangeStreamButton({
                               onChange={(e) => setNewSeats(e.target.value)}
                             />
                             <p id={`${id}-new-seats-hint`} className="st-hint">
-                              {least === null ? "Places for new students." : `${least} or more so nobody waits: ${why}.`}
+                              {least === null ? "Seats in the room." : `${least} or more so nobody waits: ${why}.`}
                             </p>
                           </div>
                         </div>

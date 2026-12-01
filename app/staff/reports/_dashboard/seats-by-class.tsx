@@ -45,7 +45,7 @@ export function SeatsByClassPanel({
         <>
           <StreamSeatsTable classes={seats.data.classes} />
           <p className="rp-cap">
-            An applicant takes a seat once they have a Seat priority. Declined applicants take none; Inactive and Archived applicants keep theirs.
+            A seat is filled by a current student, or by an applicant with a Seat priority.
           </p>
           {canOpenSeats && (
             <Link href={`/staff/seats?year=${year}`} className="rp-link">

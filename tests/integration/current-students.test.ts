@@ -481,11 +481,11 @@ describe("seats filled and empty", () => {
       for (let i = 0; i < 4; i++) students.push(await seated(sql, year, c, { gender: "Boy", label: "A" }))
       students.push(await seated(sql, year, c, { gender: "Girl", label: "B" }))
       // A class full of current students who have not paid.
-      for (let i = 0; i < 2; i++) await seated(sql, year, other, { gender: "Boy", label: "A" })
+      const full = [await seated(sql, year, other, { gender: "Boy", label: "A" }), await seated(sql, year, other, { gender: "Boy", label: "A" })]
       // One current student pays a deposit: Booked, no longer Occupied.
       await pay(sql, students[0], 300_000)
       await flushSeats(sql)
-      expect(await placements(sql, [newcomer, ...students])).not.toContain(null)
+      expect(Object.values(await placements(sql, [newcomer, ...students, ...full]))).toEqual(Array(8).fill(expect.any(String)))
 
       await as(sql, MANAGER)
       type StreamFigures = { id: string; seats: number; full: number; first_instalment: number; deposit: number; occupied: number; free: number }

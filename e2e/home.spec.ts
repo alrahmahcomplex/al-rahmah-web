@@ -233,9 +233,9 @@ test.describe("the chart card", () => {
     await tab(page, "Seats").click()
     // Each class is a link to its class page (#581), named by its figures.
     const capsule = panel.getByRole("link").first()
-    await expect(capsule).toHaveAccessibleName(/^\d+ of \d+, .+ · \d+ paid in full, \d+ partial payment, (\d+ empty|Full)$/)
+    await expect(capsule).toHaveAccessibleName(/^\d+ of \d+, .+ · \d+ paid in full, \d+ partial payment(, \d+ current students?)?, (\d+ empty|Full)$/)
     await expect(capsule).toHaveAttribute("href", /^\/staff\/seats\/\d{4}\/[a-z0-9-]+$/)
-    await expect(charts(page).getByRole("list", { name: "Seats key" }).getByRole("listitem")).toHaveText(["Paid in full", "Partial payment", "Empty"])
+    await expect(charts(page).getByRole("list", { name: "Seats key" }).getByRole("listitem")).toHaveText(["Paid in full", "Partial payment", "Current students", "Empty"])
   })
 
   test("the arrow keys move along the tabs, and a mark shows its number on keyboard focus", async ({ page }) => {

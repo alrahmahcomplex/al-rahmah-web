@@ -346,9 +346,11 @@ Only **Enrolled students** depends on a lead's current status. The other metrics
 
 Counts follow corrected values. A corrected **Visit date**, interview date, result, class or enrollment year moves the lead to the corrected count or period; the lead's history keeps the old value, and the dashboard does not rebuild past counts from it.
 
-**Seats by class** shows, for each class and **Enrollment year**, each **Stream**'s seats, the leads placed in it by **Seat priority** and its free seats, then the class total with how many are **Waiting for a stream**. A class with no streams has no seat limit, so it shows only its seat holders by **Seat priority**.
+**Seats by class** shows, for each class and **Enrollment year**, each **Stream**'s seats, the leads placed in it by **Seat priority**, the **Current students** placed in it who have not paid (their seats **Occupied**) and its empty seats, then the class total with how many are **Waiting for a stream**. A stream's counts add up to its seats. A class with no streams has no seat limit, so it shows only its seat holders by **Seat priority** and its current students who have not paid.
 
 **Seats by class** is a snapshot of the seats as they stand now, so it has only an **Enrollment year** filter and no period. It opens on the latest year with a Fee schedule up to the **Current admission year** (or the earliest schedule when every schedule is later), matching the Seats screen and Home, and offers the other years that have one. It shows counts, never the leads holding the seats, and only to staff who may view payments.
+
+Home's **Seats** chart draws each class that has streams as one capsule, for the same year as the Seats screen: its seats filled, stacked as paid in full, partial payment and **Current students** who have not paid, and how many are empty, or **Full**. It reads the same counts as **Seats by class**.
 
 **Sibling counts** list the cases that need a person: **Sibling requests** by age, **Granted: fee edit needed**, typing mistakes confirmed by each staff member, **Manual Sibling fee edits** by reason and by accountant, **Legacy members** that kept a 10% on leaving, students **Enrolled** with the Sibling 10% whose group has nobody Enrolled at full, and students from STD 2 up whose **Previous school** is **Not known yet** or not answered.
 

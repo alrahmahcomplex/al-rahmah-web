@@ -99,6 +99,8 @@
 .hm-ch-track[data-on] .hm-ch-stack, .hm-ch-go[data-on] .hm-ch-stack { opacity: 0.8; }
 :is(.hm-ch-stack, .hm-ch-key) i[data-k="paid"] { background: var(--gf-indigo); }
 :is(.hm-ch-stack, .hm-ch-key) i[data-k="partial"] { background: var(--gf-chart-3); }
+/* Current students who have not paid (#581): the palest step, on top. */
+:is(.hm-ch-stack, .hm-ch-key) i[data-k="current"] { background: var(--gf-chart-4); }
 .hm-ch-key i[data-k="free"] { background: var(--gf-whisper); box-shadow: inset 0 0 0 1px var(--gf-mist); }
 /* Each class opens its class page (#581): the whole capsule is the link, its name under it. */
 .hm-ch-caps[data-go] { height: 272px; }

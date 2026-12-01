@@ -108,6 +108,10 @@ function SeatKey() {
         Partial payment
       </li>
       <li>
+        <i data-k="current" aria-hidden="true" />
+        Current students
+      </li>
+      <li>
         <i data-k="free" aria-hidden="true" />
         Empty
       </li>
@@ -319,9 +323,9 @@ function StatusBars({ tab }: { tab: StatusTab }) {
 }
 
 /**
- * Seats: each capsule is the whole class; the seats held stack up from its
- * foot, paid in full first, then partial payment, flat on top; "N empty" or
- * a red "Full" over it.
+ * Seats: each capsule is the whole class; the seats filled stack up from its
+ * foot, paid in full first, then partial payment, then current students who
+ * have not paid (#581), flat on top; "N empty" or a red "Full" over it.
  */
 function SeatCapsules({ tab, mark }: { tab: SeatsTab; mark: Mark }) {
   // Each class opens its class page (#581) once the year is known: the whole
@@ -339,6 +343,7 @@ function SeatCapsules({ tab, mark }: { tab: SeatsTab; mark: Mark }) {
               <span className="hm-ch-stack" style={{ height: `${Math.max(6, held)}%` }}>
                 {point.paid > 0 && <i data-k="paid" style={{ flexGrow: point.paid }} />}
                 {point.partial > 0 && <i data-k="partial" style={{ flexGrow: point.partial }} />}
+                {point.occupied > 0 && <i data-k="current" style={{ flexGrow: point.occupied }} />}
               </span>
             ) : null
           const em = (

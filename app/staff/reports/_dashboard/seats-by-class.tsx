@@ -120,6 +120,9 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
         { header: "Full", align: "end", cell: (row) => figure(row, (s) => s.full, (e) => e.full) },
         { header: "First instalment", align: "end", cell: (row) => figure(row, (s) => s.firstInstalment, (e) => e.firstInstalment) },
         { header: "Deposit", align: "end", cell: (row) => figure(row, (s) => s.deposit, (e) => e.deposit) },
+        // Current students who have not paid (#581): their seats are filled, so
+        // a stream's figures add up to its seats.
+        { header: "Current students", align: "end", cell: (row) => figure(row, (s) => s.occupied, (e) => e.occupied) },
         {
           header: "Empty",
           align: "end",

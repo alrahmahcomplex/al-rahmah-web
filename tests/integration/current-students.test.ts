@@ -463,6 +463,78 @@ describe("the Occupied seat", () => {
   })
 })
 
+describe("seats filled and empty", () => {
+  // Home's Seats chart, Reports' Seats by class, the Seats screen, the
+  // top-bar search and the class and stream pages count the seats filled
+  // and empty (B3a). Each reads one of these three, and each must count an
+  // Occupied seat as filled: filled + empty = seats, per stream, per class
+  // and for the year.
+  test("every seat read counts an Occupied seat as filled, so filled and empty add up to the seats", async () => {
+    const { year, classes: [c, other] } = await yearAndClasses(2)
+    const newcomer = await holder(year, c, "Girl", 3)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      await open(sql, year, c, "A", "Mixed", 4)
+      await open(sql, year, c, "B", "Mixed", 3)
+      await open(sql, year, other, "A", "Mixed", 2)
+      const students = []
+      for (let i = 0; i < 4; i++) students.push(await seated(sql, year, c, { gender: "Boy", label: "A" }))
+      students.push(await seated(sql, year, c, { gender: "Girl", label: "B" }))
+      // A class full of current students who have not paid.
+      const full = [await seated(sql, year, other, { gender: "Boy", label: "A" }), await seated(sql, year, other, { gender: "Boy", label: "A" })]
+      // One current student pays a deposit: Booked, no longer Occupied.
+      await pay(sql, students[0], 300_000)
+      await flushSeats(sql)
+      expect(Object.values(await placements(sql, [newcomer, ...students, ...full]))).toEqual(Array(8).fill(expect.any(String)))
+
+      await as(sql, MANAGER)
+      type StreamFigures = { id: string; seats: number; full: number; first_instalment: number; deposit: number; occupied: number; free: number }
+      type ClassFigures = { class_name: string; streams: StreamFigures[]; full: number; first_instalment: number; deposit: number; occupied: number; waiting: number }
+      type YearStream = { id: string; seats: number; placed: number }
+      const figures = (await sql.query<{ f: { classes: ClassFigures[] } }>("select public.year_seat_figures($1) as f", [year])).rows[0].f.classes
+      const streams = (await sql.query<{ y: { classes: { class_name: string; streams: YearStream[] }[] } }>("select public.year_streams($1) as y", [year])).rows[0].y.classes
+      const filled = (s: StreamFigures) => Number(s.full) + Number(s.first_instalment) + Number(s.deposit) + Number(s.occupied)
+      let yearSeats = 0
+      let yearFilled = 0
+      let yearEmpty = 0
+      for (const entry of figures.filter((each) => each.streams.length > 0)) {
+        for (const stream of entry.streams) {
+          // Reports' row and Home's capsule: filled + empty = seats.
+          expect(filled(stream) + Number(stream.free)).toBe(Number(stream.seats))
+          // The Seats screen and the search: "N of M seats filled" and "N empty".
+          const read = streams.find((each) => each.class_name === entry.class_name)?.streams.find((each) => each.id === stream.id)
+          expect(Number(read?.placed)).toBe(filled(stream))
+          // The class and stream pages: a desk a child placed, Occupied while unpaid.
+          const desks = (await sql.query<{ kind: string }>("select kind from public.stream_seats($1)", [stream.id])).rows
+          expect(desks.length).toBe(filled(stream))
+          expect(desks.filter((desk) => desk.kind === "occupied").length).toBe(Number(stream.occupied))
+        }
+        const sum = (pick: (s: StreamFigures) => number) => entry.streams.reduce((total, s) => total + pick(s), 0)
+        // Every seat holder is placed here, so the class totals are the streams added up.
+        expect(Number(entry.waiting)).toBe(0)
+        expect(Number(entry.occupied)).toBe(sum((s) => Number(s.occupied)))
+        expect(Number(entry.full) + Number(entry.first_instalment) + Number(entry.deposit) + Number(entry.occupied)).toBe(sum(filled))
+        expect(sum(filled) + sum((s) => Number(s.free))).toBe(sum((s) => Number(s.seats)))
+        yearSeats += sum((s) => Number(s.seats))
+        yearFilled += sum(filled)
+        yearEmpty += sum((s) => Number(s.free))
+      }
+      expect(yearFilled + yearEmpty).toBe(yearSeats)
+
+      const byClass = (name: string) => figures.find((each) => each.class_name === name) as ClassFigures
+      const total = (entry: ClassFigures, pick: (s: StreamFigures) => number) => entry.streams.reduce((n, s) => n + pick(s), 0)
+      // The newcomer, the one who paid and four Occupied; one seat empty.
+      expect(byClass(c)).toMatchObject({ occupied: 4 })
+      expect(total(byClass(c), filled)).toBe(6)
+      expect(total(byClass(c), (s) => Number(s.free))).toBe(1)
+      // Two Occupied in two seats: the class is full, not empty.
+      expect(byClass(other)).toMatchObject({ occupied: 2, full: 0, first_instalment: 0, deposit: 0 })
+      expect(byClass(other).streams).toMatchObject([{ seats: 2, occupied: 2, free: 0 }])
+      await asOwner(sql)
+    })
+  })
+})
+
 describe("removing and moving", () => {
   test("removing frees the desk for the child waiting, in the same commit; it is refused once a payment counts; a reopening brings the student back with no interview", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)

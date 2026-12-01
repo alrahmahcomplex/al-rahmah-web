@@ -54,10 +54,11 @@ describe("Seats by class, for Reports", () => {
     const classes = await figures2031()
     expect(entry(classes, "STD 3")).toEqual({
       className: "STD 3",
-      streams: [{ id: expect.any(String), label: "A", takes: "Mixed", seats: 3, full: 1, firstInstalment: 1, deposit: 0, free: 1 }],
+      streams: [{ id: expect.any(String), label: "A", takes: "Mixed", seats: 3, full: 1, firstInstalment: 1, deposit: 0, occupied: 0, free: 1 }],
       full: 1,
       firstInstalment: 1,
       deposit: 0,
+      occupied: 0,
       waiting: 0,
     })
   })
@@ -68,17 +69,18 @@ describe("Seats by class, for Reports", () => {
     // child ranks last and waits.
     expect(entry(classes, "STD 2")).toEqual({
       className: "STD 2",
-      streams: [{ id: expect.any(String), label: "A", takes: "Mixed", seats: 3, full: 2, firstInstalment: 1, deposit: 0, free: 0 }],
+      streams: [{ id: expect.any(String), label: "A", takes: "Mixed", seats: 3, full: 2, firstInstalment: 1, deposit: 0, occupied: 0, free: 0 }],
       full: 2,
       firstInstalment: 1,
       deposit: 1,
+      occupied: 0,
       waiting: 1,
     })
   })
 
   test("a class with no stream has no limit: its seat holders are counted and nobody waits", async () => {
     const classes = await figures2031()
-    expect(entry(classes, "STD 4")).toEqual({ className: "STD 4", streams: [], full: 3, firstInstalment: 0, deposit: 0, waiting: 0 })
+    expect(entry(classes, "STD 4")).toEqual({ className: "STD 4", streams: [], full: 3, firstInstalment: 0, deposit: 0, occupied: 0, waiting: 0 })
   })
 
   test("a Declined lead frees its seat and an Archived one keeps it", async () => {

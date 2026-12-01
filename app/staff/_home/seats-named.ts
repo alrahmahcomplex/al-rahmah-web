@@ -14,9 +14,10 @@ const sum = <T>(items: readonly T[], value: (item: T) => number) => items.reduce
 
 /**
  * One capsule per class with streams, adding its streams up: the children
- * placed in them who paid in full, and those who paid part (a Deposit or a
- * First instalment). A class reads Full only when none of its streams has a
- * free seat, so FORM 1 still shows seats while its Girls stream has some.
+ * placed in them who paid in full, those who paid part (a Deposit or a
+ * First instalment), and the current students who have not paid (#581). A
+ * class reads Full only when none of its streams has a free seat, so FORM 1
+ * still shows seats while its Girls stream has some.
  */
 export function namedSeatsTab(classes: readonly ClassStreamFigures[], year?: number | null): SeatsTab | null {
   return seatsTabOf(
@@ -30,6 +31,7 @@ export function namedSeatsTab(classes: readonly ClassStreamFigures[], year?: num
           seats: sum(streams, (stream) => stream.seats),
           paid: sum(streams, (stream) => stream.full),
           partial: sum(streams, (stream) => stream.firstInstalment + stream.deposit),
+          occupied: sum(streams, (stream) => stream.occupied),
           free,
           full: free === 0,
           // The class page (#581), once the year is known.

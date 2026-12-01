@@ -273,7 +273,7 @@ export function StreamsView({
         subtitle={
           fresh
             ? "A new year starts with no streams. The Manager brings last year’s streams up one class and types the places for new students."
-            : "Streams and their seats for the Enrollment year. Each child takes a seat in the first stream of their class, in order, that has a free seat and takes them. Seats are the places for new students, not the stream’s size."
+            : "Streams and their seats for the Enrollment year. Press a class to see its streams, or a stream to see its seats."
         }
       />
       <div className="st-stack">

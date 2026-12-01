@@ -55,9 +55,10 @@ test.afterEach(async () => {
 /**
  * A child who paid the 300,000 deposit and lost the seat to another child's
  * payment, as the claim records it; the parent wants the money back. A
- * current student loses it to the whole fee, when every stream has 50.
+ * current student loses it to the whole fee, when every stream has 50; or,
+ * `orange`, loses an unpaid seat, pays nothing and gets no call.
  */
-async function lostChild({ current = false }: { current?: boolean } = {}) {
+async function lostChild({ current = false, orange = false }: { current?: boolean; orange?: boolean } = {}) {
   const fixture = await streamYear()
   years.push(fixture)
   const { year, className } = fixture
@@ -72,17 +73,18 @@ async function lostChild({ current = false }: { current?: boolean } = {}) {
   }
   const taker = await pupil(year, className)
   leads.push(taker.id)
-  await payDeposit(child.id)
+  if (!orange) await payDeposit(child.id)
   await payDeposit(taker.id)
   const lostSeatId = await asSystem(async (sql) => {
     const { rows } = await sql.query<{ id: string }>(
       `insert into public.lost_seats (lead_id, enrollment_year, class_name, stream_id, stream_label, stream_takes, taken_by_lead_id, taken_by_payment_id, rule)
-       values ($1, $2, $3, null, 'A', 'Mixed', $4, (select p.id from public.school_fee_payments p where p.lead_id = $4 limit 1), 'whole_fee')
+       values ($1, $2, $3, null, 'A', 'Mixed', $4, (select p.id from public.school_fee_payments p where p.lead_id = $4 limit 1), $5)
        returning id`,
-      [child.id, year, className, taker.id],
+      [child.id, year, className, taker.id, orange ? "orange" : "whole_fee"],
     )
     return rows[0].id
   })
+  if (orange) return { ...child, className, lostSeatId }
   const called = await recordSeatCall(await signedIn(ADMISSIONS), {
     leadId: child.id,
     kind: "lost",
@@ -187,4 +189,16 @@ test("a current student on Lost seats gets the same chips, Refund the parent and
   await expect(page.getByRole("region", { name: "The application is closed" })).toContainText(
     `Declined, No seat available. Refund of TZS 100,000 recorded on ${formatDate(today)}.`,
   )
+})
+
+test("a current student who lost an unpaid seat waits for no stream and has nothing to refund", async ({ page }) => {
+  const child = await lostChild({ current: true, orange: true })
+
+  await signInOnce(page, ACCOUNTANT.email, ACCOUNTANT.password)
+  await page.goto(`/staff/applicants/${child.id}?tab=school-fee`)
+  const header = page.locator("header").filter({ has: page.getByRole("heading", { level: 1, name: child.name }) })
+  await expect(header).toContainText("Lost seat")
+  await expect(header).not.toContainText("Waiting for a stream")
+  await expect(page.getByRole("region", { name: "School fee", exact: true })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Refund the parent" })).toHaveCount(0)
 })

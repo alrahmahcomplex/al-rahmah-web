@@ -131,7 +131,16 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
             <Button size="wide" pending={pending} onClick={() => confirm(reviewed.input)}>
               {pending ? "Recording…" : "Confirm the refund"}
             </Button>
-            <Button variant="ghost" size="wide" disabled={pending} onClick={() => setReviewed(null)}>
+            <Button
+              variant="ghost"
+              size="wide"
+              disabled={pending}
+              onClick={() => {
+                // The review's alert ("press Confirm the refund again") means nothing on the form.
+                setRefusal(null)
+                setReviewed(null)
+              }}
+            >
               Change
             </Button>
           </>

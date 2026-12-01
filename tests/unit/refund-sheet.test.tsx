@@ -69,6 +69,8 @@ describe("Record a refund", () => {
     await user.click(within(sheet).getByRole("button", { name: "Confirm the refund" }))
     await within(sheet).findByRole("alert")
     await user.click(within(sheet).getByRole("button", { name: "Change" }))
+    // The review's alert goes with it.
+    expect(within(sheet).queryByRole("alert")).toBeNull()
     await user.click(within(sheet).getByRole("button", { name: "Review the refund" }))
     await user.click(await within(sheet).findByRole("button", { name: "Confirm the refund" }))
 

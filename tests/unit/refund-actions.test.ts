@@ -86,6 +86,12 @@ describe("recordRefundAction", () => {
     expect(db.rpc).toHaveBeenCalledWith("record_school_fee_refund", expect.objectContaining({ note: null }))
   })
 
+  it("refuses staff who may not record payments without asking the database", async () => {
+    db.allowed = { ok: false }
+    expect(await recordRefundAction(LEAD, INPUT, REQUEST)).toEqual(refundRefusal("forbidden", "recorded"))
+    expect(db.rpc).not.toHaveBeenCalled()
+  })
+
   it("records nothing without a request id", async () => {
     expect(await recordRefundAction(LEAD, INPUT, "again")).toEqual(refundRefusal("unavailable", "recorded"))
     expect(db.rpc).not.toHaveBeenCalled()

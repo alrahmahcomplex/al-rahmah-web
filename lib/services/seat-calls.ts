@@ -231,6 +231,12 @@ export type OpenLostSeat = {
   className: LeadClass
   stream: { label: string; takes: StreamTakes }
   lostAt: string
+  /**
+   * orange: a current student's unpaid seat, who waits for no stream until
+   * they pay; whole_fee: a seat taken by the whole fee, whose child waits for
+   * a stream in the class.
+   */
+  rule: "orange" | "whole_fee"
   /** The latest call on this lost seat said the parent wants the money back. Null when it can't be read. */
   wantsRefund: boolean | null
 }
@@ -243,7 +249,7 @@ export type OpenLostSeat = {
 export async function getOpenLostSeat(supabase: SupabaseClient, leadId: string): Promise<Result<OpenLostSeat | null, "unavailable">> {
   const { data, error } = await supabase
     .from("lost_seats")
-    .select("id, class_name, stream_label, stream_takes, lost_at")
+    .select("id, class_name, stream_label, stream_takes, lost_at, rule")
     .eq("lead_id", leadId)
     .is("cleared_at", null)
     .maybeSingle()
@@ -252,12 +258,20 @@ export async function getOpenLostSeat(supabase: SupabaseClient, leadId: string):
     return { ok: false, error: "unavailable" }
   }
   if (!data) return { ok: true, data: null }
-  const lost = data as { id: string; class_name: LeadClass; stream_label: string | null; stream_takes: StreamTakes; lost_at: string }
+  const lost = data as {
+    id: string
+    class_name: LeadClass
+    stream_label: string | null
+    stream_takes: StreamTakes
+    lost_at: string
+    rule: OpenLostSeat["rule"]
+  }
   const calls = await supabase
     .from("seat_calls")
     .select("outcome")
     .eq("lost_seat_id", lost.id)
     .order("recorded_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(1)
   if (calls.error) console.error("Could not read the calls about a lost seat", calls.error)
   return {
@@ -267,6 +281,7 @@ export async function getOpenLostSeat(supabase: SupabaseClient, leadId: string):
       className: lost.class_name,
       stream: { label: lost.stream_label ?? "", takes: lost.stream_takes },
       lostAt: lost.lost_at,
+      rule: lost.rule,
       wantsRefund: calls.error ? null : (calls.data[0] as { outcome: string } | undefined)?.outcome === "refund",
     },
   }

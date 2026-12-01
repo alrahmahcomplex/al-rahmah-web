@@ -60,5 +60,6 @@ test("a boy who pays when his stream is full sits over its seats, on the stream 
   await page.goto(`/staff/reports?seats_year=${year}`)
   const table = page.getByRole("table", { name: "Seats in each stream" })
   await expect(table.getByRole("columnheader", { name: "Over" })).toBeVisible()
-  await expect(table.getByRole("row", { name: new RegExp(`^${className} A\\b`) })).toContainText("1")
+  // The Over cell itself, the row's last.
+  await expect(table.getByRole("row", { name: new RegExp(`^${className} A\\b`) }).getByRole("cell").last()).toHaveText("1")
 })

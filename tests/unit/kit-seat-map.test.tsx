@@ -220,4 +220,19 @@ describe("over the seats", () => {
     expect(screen.getByRole("link", { name: "FORM 1" })).toHaveTextContent("7 empty3 over")
     expect(screen.getByRole("link", { name: "STD 2" })).toHaveTextContent("Full")
   })
+
+  it("a class with one stream over and another with room shows both the over shade and the empty space", () => {
+    // Streams of 40 seats: 45 placed in one (5 over), 35 in the other (5 empty).
+    render(
+      <SeatCapsules
+        capsules={[{ key: "c", name: "FORM 2", seats: 80, paid: 30, partial: 50, current: 0, over: 5, empty: 5, label: "FORM 2", href: "/c" }]}
+      />,
+    )
+    const capsule = screen.getByRole("link", { name: "FORM 2" })
+    expect(capsule).toHaveTextContent("5 empty5 over")
+    const stack = capsule.querySelector(".kit-caps-stack") as HTMLElement
+    // 80 children in a room of 85 places: the stack leaves the 5 empty seats showing.
+    expect(Number.parseFloat(stack.style.height)).toBeCloseTo((80 / 85) * 100, 1)
+    expect(capsule.querySelector('[data-k="over"]')).toHaveStyle({ flexGrow: "5" })
+  })
 })

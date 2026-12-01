@@ -43,7 +43,9 @@ export function SeatCapsules({ capsules, className, after }: { capsules: readonl
         {capsules.map((capsule) => {
           const { paid, partial, current, over, seats } = capsule
           const value = paid + partial + current
-          const room = Math.max(seats, value)
+          // The empty seats are never netted against the children over: a
+          // class with one stream over and another with room shows both.
+          const room = Math.max(seats, value + (capsule.empty ?? 0))
           const held = room === 0 ? 0 : (value / room) * 100
           // The children over the seats arrived last: their share comes off
           // the partial payers first, then those paid in full, then current students.

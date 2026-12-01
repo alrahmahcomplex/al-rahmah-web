@@ -84,6 +84,7 @@ const LEAD_HISTORY_TABLES = new Set([
   "sibling_group_members",
   "school_fee_payments",
   "payment_adjustments",
+  "school_fee_refunds",
   "seat_placements",
   "stream_requests",
   "whatsapp_group_invitations",

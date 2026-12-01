@@ -510,19 +510,31 @@ describe("current students the school holds money for", () => {
     })
   })
 
-  test("lead_holds_money counts the Pre-Form One fee and not Fee waived alone", async () => {
+  test("a Fee waived payment alone holds nothing back; a Pre-Form One payment does", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     await inRolledBackTransaction(async (sql) => {
-      const student = await addCurrentStudent(sql, year, c)
-      const held = async () => (await sql.query<{ h: boolean }>("select public.lead_holds_money($1) as h", [student])).rows[0].h
-      expect(await held()).toBe(false)
-      // A Pre-Form One payment written as the owner: the fee rules for it are not what this checks.
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query(
-        "insert into public.school_fee_payments (lead_id, payment_type, amount, paid_on, recorded_by, request_id) values ($1, 'pre_form_one_fee', 450000, $2, $3, $4)",
-        [student, today, ACCOUNTANT.id, randomUUID()],
-      )
-      expect(await held()).toBe(true)
+      const REMOVE = "select public.remove_current_student($1)"
+      const held = async (id: string) => (await sql.query<{ h: boolean }>("select public.lead_holds_money($1) as h", [id])).rows[0].h
+      // Written as the owner: the discount and fee rules behind each payment are not what this checks.
+      const paid = async (id: string, type: string, amount: number | null) => {
+        await asOwner(sql)
+        await sql.query("select public.set_audit_actor('system')")
+        await sql.query(
+          "insert into public.school_fee_payments (lead_id, payment_type, amount, paid_on, recorded_by, request_id) values ($1, $2, $3, $4, $5, $6)",
+          [id, type, amount, today, ACCOUNTANT.id, randomUUID()],
+        )
+      }
+
+      const waived = await addCurrentStudent(sql, year, c)
+      await paid(waived, "fee_waived", null)
+      expect(await held(waived)).toBe(false)
+      expect(await refused(sql, HEAD, REMOVE, [waived])).toBe("no refusal")
+
+      const programme = await addCurrentStudent(sql, year, c)
+      await paid(programme, "fee_waived", null)
+      await paid(programme, "pre_form_one_fee", 450_000)
+      expect(await held(programme)).toBe(true)
+      expect(await refused(sql, HEAD, REMOVE, [programme])).toBe("has_payments")
     })
   })
 })

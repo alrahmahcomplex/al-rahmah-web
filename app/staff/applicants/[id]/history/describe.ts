@@ -155,6 +155,8 @@ export const LEAD_HISTORY_LABELS: Record<string, string> = {
   payment_type: "Payment type",
   amount: "Amount",
   paid_on: "Payment date",
+  // Its refunds (#590), shown only to staff who may view payments.
+  refunded_on: "Refund date",
   // Its re-applications, which also use the lead's and contact's labels.
   discount_code: "Discount code",
   differing_fields: "Differs from the application",
@@ -192,6 +194,9 @@ export const LEAD_HISTORY_HIDDEN: Record<string, ReadonlySet<string>> = {
   // only stops a retried Confirm recording it twice.
   school_fee_payments: new Set(["lead_id", "recorded_by", "recorded_at", "request_id"]),
   payment_adjustments: ADJUSTMENT_HIDDEN,
+  // The entry says who recorded the refund, and when; the lost seat it
+  // closed shows on its own entry.
+  school_fee_refunds: new Set(["lead_id", "lost_seat_id", "recorded_by", "recorded_at", "request_id"]),
   // The numbers as typed show as stored instead. The entry itself says who
   // reviewed it, and when.
   re_applications: new Set([
@@ -273,6 +278,7 @@ function display(field: string, value: unknown, contactNames: Readonly<Record<st
     case "interview_date":
     case "due_on":
     case "paid_on":
+    case "refunded_on":
       return typeof value === "string" ? formatDate(value) : raw(value)
     case "guardian_contact_id":
     case "pending_family_match_id":
@@ -450,6 +456,7 @@ function summarize(
   if (entry.record === "school_fee_payments" && insert) {
     return changed.get("payment_type")?.to === "pre_form_one_fee" ? "recorded a Pre-Form One fee payment" : "recorded a school-fee payment"
   }
+  if (entry.record === "school_fee_refunds" && insert) return "recorded a refund"
   const adjustment = adjustmentSummary(entry)
   if (adjustment) return adjustment
   if (entry.record === "re_applications" && insert) return "recorded a re-application"
@@ -480,8 +487,11 @@ function summarize(
 // they came. A sibling or seat table lists its own fields in its own order.
 const ORDER = [...Object.keys(LEAD_HISTORY_LABELS), ...ENROLMENT_FIELDS]
 
+// A refund (#590) reads as its sheet asks: the amount, the day, the note.
+const REFUND_ORDER = ["amount", "refunded_on", "note"]
+
 function rank(record: string | null, field: string) {
-  const order = siblingOrder(record) ?? seatOrder(record) ?? ORDER
+  const order = siblingOrder(record) ?? seatOrder(record) ?? (record === "school_fee_refunds" ? REFUND_ORDER : ORDER)
   const at = order.indexOf(field)
   return at === -1 ? order.length : at
 }

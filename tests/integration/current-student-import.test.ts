@@ -358,6 +358,33 @@ describe("confirming", () => {
 })
 
 describe("withdrawing an import", () => {
+  test("keeps only students the school holds money for: a Fee waived payment alone is no money (#590)", async () => {
+    const { year, classes: [c] } = await yearAndClasses(1, ["STD 3", "STD 4", "STD 5", "STD 6"])
+    const from = { "STD 3": "STD 2", "STD 4": "STD 3", "STD 5": "STD 4", "STD 6": "STD 5" }[c] as string
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const { confirmed } = await checkAndConfirm(sql, year, [row(2, from), row(3, from)])
+      const batch = confirmed.batch_id as string
+      const [first, second] = await imported(sql, batch)
+      // Written as the owner: the discount behind the waiver is not what this checks.
+      await asOwner(sql)
+      await sql.query("select public.set_audit_actor('system')")
+      await sql.query(
+        "insert into public.school_fee_payments (lead_id, payment_type, amount, paid_on, recorded_by, request_id) values ($1, 'fee_waived', null, $2, $3, $4)",
+        [first.id, today, ACCOUNTANT.id, randomUUID()],
+      )
+      await as(sql, ACCOUNTANT)
+      await sql.query("select public.record_school_fee_payment($1, 'initial_deposit', 100000, $2, $3)", [second.id, today, randomUUID()])
+      await as(sql, HEAD)
+      const answer = (await sql.query<{ w: unknown }>("select public.withdraw_current_student_import($1) as w", [batch])).rows[0].w
+      await asOwner(sql)
+      expect(answer).toEqual({ withdrawn: 1, kept: 1 })
+      const after = Object.fromEntries((await imported(sql, batch)).map((m) => [m.id, m]))
+      expect(after[first.id]).toMatchObject({ status: "Declined", current_student_withdrawn: true })
+      expect(after[second.id]).toMatchObject({ current_student_withdrawn: false })
+    })
+  })
+
   test("declines everyone who has not paid, keeps who has, frees the desks, and lets a corrected file import again", async () => {
     const { year, classes: [c] } = await yearAndClasses(1, ["STD 3", "STD 4", "STD 5", "STD 6"])
     const from = { "STD 3": "STD 2", "STD 4": "STD 3", "STD 5": "STD 4", "STD 6": "STD 5" }[c] as string

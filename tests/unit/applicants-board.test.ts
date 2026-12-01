@@ -39,6 +39,7 @@ function row(overrides: Partial<ApplicantRow>): ApplicantRow {
     nextStep: "Record the visit",
     followUpOn: null,
     assignee: null,
+    tags: [],
     ...overrides,
   }
 }

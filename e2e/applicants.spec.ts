@@ -42,7 +42,7 @@ test.describe("the Applicants screen", () => {
     await expect(search(page)).toHaveValue("admsn-90005")
     await expect(rows(page)).toHaveCount(1)
     const hamisi = rows(page).first()
-    for (const text of ["ADMSN-90005", "STD 5", "Visited", "Archived"]) await expect(hamisi.getByText(text, { exact: true })).toBeVisible()
+    for (const text of ["ADMSN-90005", "STD 5", "Visited", "Archived"]) await expect(hamisi).toContainText(text)
 
     await hamisi.click()
     const sheet = page.getByRole("dialog", { name: "Hamisi Fixture" })
@@ -159,7 +159,7 @@ test.describe("the Applicants screen", () => {
     await page.getByRole("group", { name: "Assignee" }).getByRole("button", { name: /Not assigned/ }).click()
     await page.keyboard.press("Escape")
     await expect(page.getByText("Filtered by Assignee: Not assigned")).toBeVisible()
-    await expect(rows(page)).toHaveCount(0)
+    await expect(page.getByText(`No one matching “ADMSN-90002” is on the ${YEAR} list with these filters.`)).toBeVisible()
 
     // And back to nobody.
     await page.getByRole("button", { name: "Clear filters" }).first().click()

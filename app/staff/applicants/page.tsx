@@ -119,6 +119,11 @@ export default async function ApplicantsPage({
       nextStep: step && step.kind !== "closed" ? nextStepText(step, formatDate, { canMarkAgreement }).title : null,
       followUpOn: fact?.followUps?.dueOn ?? null,
       assignee: assignees.data.get(applicant.id) ?? null,
+      tags: [
+        applicant.initiallyDeclined && "Initially declined",
+        applicant.returningFamily && "Returning family",
+        applicant.importBatchId && "Imported",
+      ].filter((tag): tag is string => typeof tag === "string"),
     }
   })
 

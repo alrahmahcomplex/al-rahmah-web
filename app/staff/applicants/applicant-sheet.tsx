@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ButtonLink, FilterChoices, KeyValueList, LoadingState, Note, Section, Sheet, StatusChip } from "@/components/kit"
+import { Button, ButtonLink, FilterChoices, KeyValueList, LoadingState, Note, Section, Sheet, StatusChip, Tag } from "@/components/kit"
 import type { StaffName } from "@/lib/services/applicant-assignees"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
@@ -16,7 +16,14 @@ import type { ApplicantSheetAnswer, ApplicantSheetFee } from "./sheet-view"
 
 // The row the sheet opened from: what the list already knows, shown while
 // the rest loads.
-export type SheetApplicant = { id: string; studentName: string; status: LeadStatus; closure: LeadClosure | null }
+export type SheetApplicant = {
+  id: string
+  studentName: string
+  status: LeadStatus
+  closure: LeadClosure | null
+  // Marks beside the status, from the list: Initially declined, Returning family, Imported.
+  tags?: readonly string[]
+}
 
 // Who the applicant is assigned to, and, for staff who hold leads.assign, the
 // people they may pick (the staff their role manages); null staff hides Assign.
@@ -68,6 +75,11 @@ export function ApplicantSheet({
           <>
             <StatusChip status={shown.status} />
             {shown.closure && <StatusChip status={shown.closure} />}
+            {applicant?.tags?.map((tag) => (
+              <Tag key={tag} tone="line">
+                {tag}
+              </Tag>
+            ))}
           </>
         )
       }

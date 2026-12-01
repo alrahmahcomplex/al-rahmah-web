@@ -41,6 +41,8 @@ export type ApplicantRow = {
   // The open follow-up's date, "YYYY-MM-DD"; null when none is planned.
   followUpOn: string | null
   assignee: { id: string; name: string } | null
+  // What the side sheet marks beside the status: Initially declined, Returning family, Imported.
+  tags: string[]
 }
 
 export type SortKey = "applied" | "name" | "class" | "status" | "referral" | "followup" | "assignee"

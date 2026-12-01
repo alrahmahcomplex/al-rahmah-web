@@ -278,7 +278,7 @@ export function ApplicantsBoard({
     },
     {
       name: "Referral",
-      width: 112,
+      width: 104,
       header: header("Referral", "referral", undefined, NAME_SORT_WORDS),
       ariaSort: ariaSort("referral"),
       cell: (row) => (row.referralCode ? <b className="ap-code">{row.referralCode}</b> : <span className="iv-quiet">None</span>),
@@ -304,7 +304,7 @@ export function ApplicantsBoard({
     },
     {
       name: "Assignee",
-      width: 100,
+      width: 108,
       header: header(
         "Assignee",
         "assignee",
@@ -335,6 +335,7 @@ export function ApplicantsBoard({
     studentName: row.studentName,
     status: row.status,
     closure: row.closed?.text ? (row.closed.text as SheetApplicant["closure"]) : null,
+    tags: row.tags,
   })
   const sheetApplicant = openRow ? applicantOf(openRow) : member?.id === openId ? member : null
 

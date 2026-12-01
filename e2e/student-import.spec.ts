@@ -113,12 +113,11 @@ test("the Manager imports applicants, reviews every row, creates them and finds 
   await expect(page.getByText(`Applicants created by the import of ${file.name}`)).toBeVisible()
   const listed = page.getByRole("table", { name: "Applicants" }).locator("tbody tr")
   await expect(listed).toHaveCount(4)
-  for (const name of ["Amani", "Baraka", "Chausiku", "Gift"]) {
-    await expect(listed.filter({ hasText: `${name} ${file.tag} Mfano` }).getByText("Imported", { exact: true })).toBeVisible()
-  }
+  for (const name of ["Amani", "Baraka", "Chausiku", "Gift"]) await expect(listed.filter({ hasText: `${name} ${file.tag} Mfano` })).toHaveCount(1)
 
-  // The workbook's Contracted student is Enrolled by the import, with no payment.
+  // The workbook's Contracted student is Enrolled by the import, with no payment; the side sheet marks it imported.
   await listed.filter({ hasText: `Chausiku ${file.tag} Mfano` }).click()
+  await expect(page.getByRole("dialog", { name: `Chausiku ${file.tag} Mfano` }).getByText("Imported", { exact: true })).toBeVisible()
   await page.getByRole("dialog", { name: `Chausiku ${file.tag} Mfano` }).getByRole("link", { name: "Open full record" }).click()
   await expect(page.getByRole("heading", { name: `Chausiku ${file.tag} Mfano`, level: 1 })).toBeVisible()
   await expect(page.getByText("Enrolled · imported, payments not recorded")).toBeVisible()

@@ -25,6 +25,8 @@ export type ApplicantListItem = {
   // The agent's or Promo code the application came with, as stored.
   referralCode: string | null
   importBatchId: string | null
+  returningFamily: boolean
+  initiallyDeclined: boolean
 }
 
 type ApplicantRow = {
@@ -38,9 +40,12 @@ type ApplicantRow = {
   created_at: string
   referral_code: string | null
   import_batch_id: string | null
+  returning_family_joined: boolean
+  returning_family_reapplied: boolean
+  initially_declined: boolean
 }
 
-const APPLICANT_COLUMNS = "id, admission_number, student_name, class_name, day_or_boarding, status, closure, created_at, referral_code, import_batch_id"
+const APPLICANT_COLUMNS = "id, admission_number, student_name, class_name, day_or_boarding, status, closure, created_at, referral_code, import_batch_id, returning_family_joined, returning_family_reapplied, initially_declined"
 
 // The API hands back at most 1,000 rows a request (supabase/config.toml,
 // max_rows), so a year is read in chunks of that size.
@@ -84,6 +89,8 @@ export async function listYearApplicants(
       createdAt: row.created_at,
       referralCode: row.referral_code,
       importBatchId: row.import_batch_id,
+      returningFamily: row.returning_family_joined || row.returning_family_reapplied,
+      initiallyDeclined: row.initially_declined,
     })),
   }
 }

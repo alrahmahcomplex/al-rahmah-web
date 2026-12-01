@@ -58,16 +58,24 @@ describe("who may be assigned", () => {
     expect(await listAssignableStaff(await signedIn(secretary))).toEqual({ ok: true, data: [] })
   })
 
-  test("leaves out a deactivated member and a role without leads.view", async () => {
+  test("leaves out a deactivated member, someone invited who hasn't joined, and a role without leads.view", async () => {
     const { head, secretary } = await team()
     const blind = await createThrowawayStaff(["payments.view"])
-    await asSystem(async (sql) => {
+    const invited = await asSystem(async (sql) => {
       await sql.query("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2)", [head.roleId, blind.roleId])
       await sql.query("update public.staff_members set active = false where id = $1", [secretary.id])
+      const made = await sql.query<{ id: string }>("insert into public.staff_members (full_name, email, role_id) values ($1, $2, $3) returning id", [
+        "Not Joined Yet",
+        `not-joined-${randomUUID().slice(0, 8)}@example.test`,
+        secretary.roleId,
+      ])
+      return made.rows[0].id
     })
     const listed = await listAssignableStaff(await signedIn(head))
-    expect(listed.ok && listed.data.map((each) => each.id)).not.toContain(secretary.id)
-    expect(listed.ok && listed.data.map((each) => each.id)).not.toContain(blind.id)
+    const ids = listed.ok ? listed.data.map((each) => each.id) : []
+    expect(ids).not.toContain(secretary.id)
+    expect(ids).not.toContain(blind.id)
+    expect(ids).not.toContain(invited)
   })
 
   test("needs leads.view with it: a role given leads.assign alone takes leads.view too", async () => {

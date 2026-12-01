@@ -29,11 +29,15 @@ const isZip = (bytes: Uint8Array) => bytes.length >= 4 && bytes[0] === 0x50 && b
 const END_OF_DIRECTORY = 0x06054b50
 const DIRECTORY_ENTRY = 0x02014b50
 const LOCAL_HEADER = 0x04034b50
+const ZIP64_LOCATOR = 0x07064b50
 
 // The sheets a workbook holds, counted from its central directory while
 // every file is unpacked within the limits; null when it is not a zip that
-// unpacks within them (ZIP64, an encrypted or unknown method, a file that
-// points outside the zip, too many files or too many bytes).
+// unpacks within them (ZIP64, several disks, an encrypted or unknown method,
+// a file that points outside the zip, too many files or too many bytes).
+// Anything another zip reader could read differently is refused: fflate's
+// unzip, which read-excel-file uses, takes the count on this disk and
+// follows a ZIP64 locator, and it sets aside each file's claimed size.
 export function countWorksheets(bytes: Uint8Array, limits: Pick<WorkbookLimits, "maxUnpackedBytes" | "maxEntries">): number | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const u16 = (at: number) => view.getUint16(at, true)
@@ -48,6 +52,9 @@ export function countWorksheets(bytes: Uint8Array, limits: Pick<WorkbookLimits, 
     }
   }
   if (end < 0) return null
+  if (end >= 20 && u32(end - 20) === ZIP64_LOCATOR) return null
+  // One disk, and the same count on it as in all.
+  if (u16(end + 4) !== 0 || u16(end + 6) !== 0 || u16(end + 8) !== u16(end + 10)) return null
   const entries = u16(end + 10)
   const directorySize = u32(end + 12)
   const directoryStart = u32(end + 16)
@@ -76,17 +83,19 @@ export function countWorksheets(bytes: Uint8Array, limits: Pick<WorkbookLimits, 
     if (dataStart + packedSize > bytes.length) return null
     const data = bytes.subarray(dataStart, dataStart + packedSize)
     const left = limits.maxUnpackedBytes - unpacked
+    // Both count: a reader sets aside the size the directory claims, and the cap holds what really comes out.
     if (method === 0) {
-      if (packedSize > left) return null
-      unpacked += packedSize
+      if (Math.max(packedSize, size) > left) return null
+      unpacked += Math.max(packedSize, size)
     } else if (method === 8) {
-      // The directory's size is only a claim: the cap is on what really comes out.
       if (size > left) return null
+      let real: number
       try {
-        unpacked += inflateRawSync(data, { maxOutputLength: Math.max(left, 1) }).length
+        real = inflateRawSync(data, { maxOutputLength: Math.max(left, 1) }).length
       } catch {
         return null
       }
+      unpacked += Math.max(size, real)
       if (unpacked > limits.maxUnpackedBytes) return null
     } else {
       return null

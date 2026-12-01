@@ -460,14 +460,14 @@ describe("reading refunds", () => {
     })
   })
 
-  test("Follow-ups' lost rows say whether there is money to give back, never how much", async () => {
+  test("Follow-ups' lost rows say whether there is money to give back, and how much only to staff who view payments", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     await inRolledBackTransaction(async (sql) => {
       const { lost, taker, lostSeatId } = await lostChild(sql, year, c)
       const student = await addCurrentStudent(sql, year, c)
       await lose(sql, student, taker, "orange")
-      const lostRows = async () => {
-        await as(sql, ADMISSIONS)
+      const lostRows = async (staff: { id: string }) => {
+        await as(sql, staff)
         try {
           const { rows } = await sql.query<{ q: { lost: Record<string, unknown>[] } }>("select public.seat_call_queue() as q")
           return rows[0].q.lost
@@ -475,15 +475,26 @@ describe("reading refunds", () => {
           await asOwner(sql)
         }
       }
-      let rows = await lostRows()
-      expect(rows.find((r) => r.lead_id === lost)).toMatchObject({ paid: true })
-      expect(rows.find((r) => r.lead_id === student)).toMatchObject({ paid: false })
-      expect(JSON.stringify(rows)).not.toMatch(/amount|total_paid/)
+      // Admissions Staff view payments (C3, 20270221100100): the net Total paid.
+      let rows = await lostRows(ADMISSIONS)
+      expect(rows.find((r) => r.lead_id === lost)).toMatchObject({ paid: true, total_paid: 300_000 })
+      expect(rows.find((r) => r.lead_id === student)).toMatchObject({ paid: false, total_paid: 0 })
 
-      // Everything given back while the seat is still lost: nothing left.
-      await refundRow(sql, lost, lostSeatId, 300_000)
-      rows = await lostRows()
-      expect(rows.find((r) => r.lead_id === lost)).toMatchObject({ paid: false })
+      // Applicants without payments: whether, never how much.
+      rows = await lostRows(APPLICANTS_ONLY)
+      expect(rows.find((r) => r.lead_id === lost)).toMatchObject({ paid: true, total_paid: null })
+      expect(rows.find((r) => r.lead_id === student)).toMatchObject({ paid: false, total_paid: null })
+      expect(JSON.stringify(rows)).not.toMatch(/amount|"total_paid":[0-9]/)
+
+      // Part given back while the seat is still lost: the net is left.
+      await refundRow(sql, lost, lostSeatId, 100_000)
+      rows = await lostRows(ADMISSIONS)
+      expect(rows.find((r) => r.lead_id === lost)).toMatchObject({ paid: true, total_paid: 200_000 })
+
+      // Everything given back: nothing left.
+      await refundRow(sql, lost, lostSeatId, 200_000)
+      rows = await lostRows(ADMISSIONS)
+      expect(rows.find((r) => r.lead_id === lost)).toMatchObject({ paid: false, total_paid: 0 })
     })
   })
 })

@@ -76,8 +76,9 @@ test("the queue shows Overdue, then Today, then later follow-ups, with no count 
   // The One Pip Rule: the sidebar entry is its label alone.
   await expect(page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: /^Follow-ups/ })).toHaveAccessibleName("Follow-ups")
 
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([/^Overdue/, /^Upcoming/])
-  await expect(page.locator("h2, h3")).toHaveText([/^Overdue/, /^Upcoming/, "Today", "Later"])
+  // Orange seats and Lost seats (#590) come first while another spec has a seat call waiting; leave them out here.
+  const headings = page.locator("h2, h3").filter({ hasNotText: /^(Orange|Lost) seats/ })
+  await expect(headings).toHaveText([/^Overdue/, /^Upcoming/, "Today", "Later"])
 
   const first = overdueList(page).getByRole("listitem").first()
   await expect(first).toContainText(late.studentName)

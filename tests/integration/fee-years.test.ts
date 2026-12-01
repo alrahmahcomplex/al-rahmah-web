@@ -88,10 +88,12 @@ describe("a claimed year starts with no seat taken", () => {
     // and claiming it again; then the test starts over in another year.
     for (let attempt = 0; attempt < 5; attempt++) {
       // What a file that claimed the year before left committed: a current
-      // student, a paying child and a stream that placed them.
+      // student, a paying child and a stream that placed them, and another
+      // current student whose seat the paying child took (an open lost seat
+      // pointing at the stream; such a child holds no seat).
       const first = await claimFeeYear(FEE_YEARS)
       const year = first.year
-      let current: string, paying: string
+      let current: string, paying: string, lost: string, lostSeat: string
       try {
         expect((await saveFeeAmounts(await signedIn(ACCOUNTANT), year, AMOUNTS)).ok).toBe(true)
         current = await asSystem(async (sql) => {
@@ -100,13 +102,27 @@ describe("a claimed year starts with no seat taken", () => {
           return id
         })
         paying = await holder(year, "STD 4", "Boy", 3)
-        await asSystem(async (sql) => {
+        const stream = await asSystem(async (sql) => {
           await named(sql)
-          await open(sql, year, "STD 4", "A", "Mixed", 30)
+          return open(sql, year, "STD 4", "A", "Mixed", 30)
         })
         const free = await classesWithoutSeatHolders(year, CLASSES)
         expect(free).not.toContain("STD 3")
         expect(free).not.toContain("STD 4")
+        ;({ lost, lostSeat } = await asSystem(async (sql) => {
+          const lost = await addCurrentStudent(sql, year, "STD 4")
+          // Written by hand: only a payment's claim opens one, and its guard is off.
+          await sql.query("set local session_replication_role = replica")
+          const { rows } = await sql.query<{ id: string }>(
+            `insert into public.lost_seats (lead_id, enrollment_year, class_name, stream_id, stream_label, stream_takes,
+                                            taken_by_lead_id, taken_by_payment_id, rule)
+             select $1, $2, 'STD 4', $3, 'A', 'Mixed', $4, p.id, 'orange'
+             from public.school_fee_payments p where p.lead_id = $4 limit 1
+             returning id`,
+            [lost, year, stream.id, paying],
+          )
+          return { lost, lostSeat: rows[0].id }
+        }))
       } finally {
         await first.release()
       }
@@ -117,15 +133,17 @@ describe("a claimed year starts with no seat taken", () => {
 
       expect(await classesWithoutSeatHolders(year, CLASSES)).toEqual(CLASSES)
       const left = await asSystem(async (sql) => {
-        const { rows } = await sql.query<{ streams: number; placed: number; declined: number }>(
+        const { rows } = await sql.query<{ streams: number; placed: number; declined: number; lost_seat: unknown }>(
           `select (select count(*)::int from public.streams where enrollment_year = $1) as streams,
                   (select count(*)::int from public.seat_placements where lead_id = any ($2)) as placed,
-                  (select count(*)::int from public.leads where id = any ($2) and status = 'Declined') as declined`,
-          [year, [current, paying]],
+                  (select count(*)::int from public.leads where id = any ($2) and status = 'Declined') as declined,
+                  (select jsonb_build_object('stream_id', stream_id, 'cleared_cause', cleared_cause)
+                   from public.lost_seats where id = $3) as lost_seat`,
+          [year, [current, paying, lost], lostSeat],
         )
         return rows[0]
       })
-      expect(left).toEqual({ streams: 0, placed: 0, declined: 2 })
+      expect(left).toEqual({ streams: 0, placed: 0, declined: 3, lost_seat: { stream_id: null, cleared_cause: "declined" } })
       return
     }
     throw new Error("Another file claimed the year each time it was given back")

@@ -18,14 +18,14 @@ const change = { streamId: "s1", label: "B", seats: 12, takes: "Boys" as const }
 describe("changeStream", () => {
   test("a below_placed refusal returns the database's count and which stream it is about", async () => {
     const own = client({ error: { message: "below_placed", code: "P0001", details: '{"placed": 13}' } })
-    expect(await changeStream(own.supabase, change)).toEqual({ ok: false, error: "below_placed", placed: 13, raised: false })
+    expect(await changeStream(own.supabase, change)).toEqual({ ok: false, error: "below_placed", placed: 13, least: null, raised: false })
     const raised = client({ error: { message: "below_placed", code: "P0001", details: '{"placed": 4, "stream": "raise"}' } })
-    expect(await changeStream(raised.supabase, change)).toEqual({ ok: false, error: "below_placed", placed: 4, raised: true })
+    expect(await changeStream(raised.supabase, change)).toEqual({ ok: false, error: "below_placed", placed: 4, least: null, raised: true })
   })
 
   test("a below_placed refusal without a readable count returns null", async () => {
     const { supabase } = client({ error: { message: "below_placed", code: "P0001", details: "not json" } })
-    expect(await changeStream(supabase, change)).toEqual({ ok: false, error: "below_placed", placed: null, raised: false })
+    expect(await changeStream(supabase, change)).toEqual({ ok: false, error: "below_placed", placed: null, least: null, raised: false })
   })
 
   test("a label refusal says whether the new stream's label clashed", async () => {

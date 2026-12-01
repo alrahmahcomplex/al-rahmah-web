@@ -35,3 +35,35 @@ describe("more than 50 seats", () => {
     expect(outcome).toEqual({ status: "refused", message: WORDS })
   })
 })
+
+describe("a stream holding more children than its seats (#590)", () => {
+  const belowPlaced = (detail: Record<string, unknown>) => ({
+    data: null,
+    error: { message: "below_placed", code: "P0001", details: JSON.stringify(detail) },
+  })
+
+  test("the service reads the children and the fewest seats allowed apart", async () => {
+    rpc.mockResolvedValue(belowPlaced({ placed: 3, least: 1 }))
+    const supabase = { rpc } as unknown as Parameters<typeof changeStream>[0]
+    expect(await changeStream(supabase, { streamId: "s1", label: "A", seats: 0, takes: "Mixed" })).toEqual({
+      ok: false,
+      error: "below_placed",
+      placed: 3,
+      least: 1,
+      raised: false,
+    })
+  })
+
+  test("the refusal counts the children who stay and names the fewest seats allowed", async () => {
+    rpc.mockResolvedValue(belowPlaced({ placed: 3, least: 1 }))
+    expect(await changeStreamAction({ streamId: "s1", label: "A", seats: 0, takes: "Mixed", name: "FORM 1 A" })).toEqual({
+      status: "refused",
+      message: "3 children stay in FORM 1 A, so the seats can’t go below 1.",
+    })
+    rpc.mockResolvedValue(belowPlaced({ placed: 3, least: 3 }))
+    expect(await changeStreamAction({ streamId: "s1", label: "A", seats: 2, takes: "Mixed", name: "FORM 1 A" })).toEqual({
+      status: "refused",
+      message: "3 children stay in FORM 1 A, so the seats can’t go below 3.",
+    })
+  })
+})

@@ -153,11 +153,14 @@ export async function changeStreamAction(input: {
       // The database's count: a payment may have placed a child since the sheet opened.
       revalidateSeats()
       const placed = changed.placed
+      // The fewest seats allowed: the children, or the seats now of a stream
+      // holding more children than seats (#590).
+      const least = changed.least ?? placed
       if (changed.raised) {
         const n = placed ?? raise?.seats ?? 0
         return {
           status: "refused",
-          message: `${input.raiseName ?? "That stream"} has ${n} ${n === 1 ? "child" : "children"} placed. The seats can’t go below ${n}.`,
+          message: `${input.raiseName ?? "That stream"} has ${n} ${n === 1 ? "child" : "children"} placed. The seats can’t go below ${least ?? n}.`,
         }
       }
       return {
@@ -165,7 +168,7 @@ export async function changeStreamAction(input: {
         message:
           placed === null
             ? "More children stay in this stream than those seats. Type more seats."
-            : `${placed} ${placed === 1 ? "child stays" : "children stay"} in ${input.name}, so the seats can’t go below ${placed}.`,
+            : `${placed} ${placed === 1 ? "child stays" : "children stay"} in ${input.name}, so the seats can’t go below ${least}.`,
       }
     }
     if (changed.error === "label_taken") {

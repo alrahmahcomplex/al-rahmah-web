@@ -264,8 +264,8 @@ function detailOf(error: unknown): Record<string, unknown> {
 }
 
 /** The database's count when it refuses seats below the children placed, read from the refusal's detail; null when absent. */
-function placedFromDetail(detail: Record<string, unknown>): number | null {
-  const placed = detail.placed
+function placedFromDetail(detail: Record<string, unknown>, key = "placed"): number | null {
+  const placed = detail[key]
   return typeof placed === "number" && Number.isInteger(placed) && placed >= 0 ? placed : null
 }
 
@@ -293,7 +293,9 @@ export type StreamChangeRefusal =
   | { ok: false; error: Exclude<StreamError, "below_placed" | "label_taken"> }
   // `placed`: the database's count at that moment, which may be higher than
   // the screen showed. `raised`: the refusal is about the stream being raised.
-  | { ok: false; error: "below_placed"; placed: number | null; raised: boolean }
+  // `least`: the fewest seats the stream may keep: its children, or its seats
+  // now when it holds more children than seats (#590); null when absent.
+  | { ok: false; error: "below_placed"; placed: number | null; least: number | null; raised: boolean }
   // `opening`: the clash is the new stream's label.
   | { ok: false; error: "label_taken"; opening: boolean }
 
@@ -320,7 +322,9 @@ export async function changeStream(supabase: SupabaseClient, change: StreamChang
   if (error) {
     const code = streamError(error, "change a stream")
     const detail = detailOf(error)
-    if (code === "below_placed") return { ok: false, error: code, placed: placedFromDetail(detail), raised: detail.stream === "raise" }
+    if (code === "below_placed") {
+      return { ok: false, error: code, placed: placedFromDetail(detail), least: placedFromDetail(detail, "least"), raised: detail.stream === "raise" }
+    }
     if (code === "label_taken") return { ok: false, error: code, opening: detail.field === "open_label" }
     return { ok: false, error: code }
   }

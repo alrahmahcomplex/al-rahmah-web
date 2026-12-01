@@ -87,7 +87,11 @@ export default async function SeatsPage({ searchParams }: { searchParams: Promis
       <StreamsView
       data={streams.data}
       previous={previous?.ok ? previous.data : null}
-      who={{ manages, mayDecline: manages && staff.permissions.includes("leads.decline") }}
+      who={{
+        manages,
+        mayDecline: manages && staff.permissions.includes("leads.decline"),
+        imports: staff.permissions.includes("current_students.manage") && staff.permissions.includes("leads.view"),
+      }}
       tabs={tabs}
       // Without the children the Change sheet can’t say who moves, so the pencils hide; the page still shows.
       placed={children?.ok ? children.data : null}

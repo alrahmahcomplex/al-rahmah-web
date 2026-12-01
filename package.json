@@ -32,6 +32,7 @@
     "@vercel/speed-insights": "2.0.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
+    "fflate": "0.8.3",
     "lucide-react": "^1.47.0",
     "motion": "14.6.0",
     "next": "16.3.6",
@@ -39,8 +40,10 @@
     "react": "19.2.8",
     "react-day-picker": "^10.0.2",
     "react-dom": "19.2.8",
+    "read-excel-file": "9.3.20",
     "server-only": "^0.0.1",
-    "sonner": "^2.0.8"
+    "sonner": "^2.0.8",
+    "write-excel-file": "4.1.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

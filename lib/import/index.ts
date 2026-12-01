@@ -7,7 +7,7 @@
 import { toCsv } from "./csv"
 
 export { parseCsv, toCsv } from "./csv"
-export { IMPORT_LIMITS, readImportFile, type ImportColumn, type ImportFileError, type ImportRecord } from "./file"
+export { IMPORT_LIMITS, importRecords, readImportFile, type ImportColumn, type ImportFileError, type ImportRecord } from "./file"
 export { importFileMessage, type Bilingual } from "./messages"
 
 // For each row whose key another row repeats: every row holding that key, in

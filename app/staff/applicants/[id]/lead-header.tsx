@@ -45,7 +45,7 @@ export function LeadHeader({
             <StatusChip status={lead.status} />
             {statusSince && <span className="lr-since">since {formatDate(statusSince)}</span>}
             {lead.closure && <StatusChip status={lead.closure} />}
-            {!isClosed(lead) && !lead.currentStudent && <LostSeatTags leadId={lead.id} />}
+            {!isClosed(lead) && <LostSeatTags leadId={lead.id} />}
             {lead.initiallyDeclined && <Tag tone="line">Initially declined</Tag>}
             {lead.returningFamily && <Tag tone="line">Returning family</Tag>}
             {importMark?.batch &&

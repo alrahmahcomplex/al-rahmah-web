@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/school-calendar"
 import { recordSeatCall } from "@/lib/services/seat-calls"
 
 import { dayMonth } from "../app/staff/follow-ups/seat-call-words"
+import { addCurrentStudent } from "../tests/support/current-students"
 import { asSystem, createThrowawayStaff, signedIn } from "../tests/support/db"
 import { ACCOUNTANT, ADMISSIONS } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
@@ -11,17 +12,30 @@ import { expect, test } from "./staff-test"
 import { payDeposit, pupil, streamYear, today, type StreamYear } from "./streams"
 
 // Record a refund (#590, slice C4; prototype Seat Map Build 2 v3, "Lost seat
-// and refund"): a new student whose seat went to another family is on Lost
-// seats; the School fee tab offers "Refund the parent", and the refund
-// closes the application as Declined, No seat available. The test claims a
+// and refund"): a new student, or a current student, whose seat went to
+// another family is on Lost seats; the School fee tab offers "Refund the
+// parent", and the refund closes the application as Declined, No seat
+// available. The test claims a
 // year of its own (e2e/streams.ts). Every name is made up. Behaviour only;
 // screenshots in the PR prove the look.
 
 let years: StreamYear[] = []
 let leads: string[] = []
+let students: string[] = []
 
 test.afterEach(async () => {
-  // A child left on Lost seats leaves it when declined.
+  // A child left on Lost seats leaves it when declined; a current student is withdrawn.
+  if (students.length) {
+    await asSystem(async (sql) => {
+      await sql.query("select set_config('app.current_student_path', 'withdraw', true)")
+      await sql.query(
+        `update public.leads set current_student_withdrawn = true, status = 'Declined', declined_reason = 'Other',
+           declined_explanation = 'Test student withdrawn', declined_at = now(), status_before_decline = 'Interviewed'
+         where id = any ($1) and status <> 'Declined'`,
+        [students],
+      )
+    })
+  }
   if (leads.length) {
     await asSystem((sql) =>
       sql.query(
@@ -35,16 +49,29 @@ test.afterEach(async () => {
   await Promise.all(years.map((each) => each.done()))
   years = []
   leads = []
+  students = []
 })
 
-/** A child who paid the 300,000 deposit and lost the seat to another child's payment, as the claim records it; the parent wants the money back. */
-async function lostChild() {
+/**
+ * A child who paid the 300,000 deposit and lost the seat to another child's
+ * payment, as the claim records it; the parent wants the money back. A
+ * current student loses it to the whole fee, when every stream has 50.
+ */
+async function lostChild({ current = false }: { current?: boolean } = {}) {
   const fixture = await streamYear()
   years.push(fixture)
   const { year, className } = fixture
-  const child = await pupil(year, className)
+  let child: { id: string; name: string }
+  if (current) {
+    const name = `REFUND ${randomUUID().slice(0, 6).toUpperCase()} PUPIL`
+    child = { id: await asSystem((sql) => addCurrentStudent(sql, year, className, { name })), name }
+    students.push(child.id)
+  } else {
+    child = await pupil(year, className)
+    leads.push(child.id)
+  }
   const taker = await pupil(year, className)
-  leads.push(child.id, taker.id)
+  leads.push(taker.id)
   await payDeposit(child.id)
   await payDeposit(taker.id)
   const lostSeatId = await asSystem(async (sql) => {
@@ -131,4 +158,33 @@ test("staff who may view payments but not record them see the step without Recor
   await page.goto(`/staff/applicants/${child.id}?tab=school-fee`)
   await expect(page.getByRole("region", { name: "Refund the parent" })).toContainText("The parent wants the money back.")
   await expect(page.getByRole("button", { name: "Record a refund" })).toHaveCount(0)
+})
+
+test("a current student on Lost seats gets the same chips, Refund the parent and Record a refund", async ({ page }) => {
+  const child = await lostChild({ current: true })
+
+  await signInOnce(page, ACCOUNTANT.email, ACCOUNTANT.password)
+  await page.goto(`/staff/applicants/${child.id}?tab=school-fee`)
+  const header = page.locator("header").filter({ has: page.getByRole("heading", { level: 1, name: child.name }) })
+  await expect(header).toContainText("Current student")
+  await expect(header).toContainText("Lost seat")
+  await expect(header).toContainText("Waiting for a stream")
+
+  const step = page.getByRole("region", { name: "Refund the parent" })
+  await expect(step).toContainText(`Lost the seat in ${child.className} A on ${dayMonth(today)}. The parent wants the money back.`)
+  await step.getByRole("button", { name: "Record a refund" }).click()
+  const sheet = page.getByRole("dialog", { name: "Record a refund" })
+  await expect(sheet).toContainText(`${child.name} · ADMSN-`)
+  await expect(sheet.getByLabel("Amount (TZS)")).toHaveValue("300,000")
+  await sheet.getByLabel("Amount (TZS)").fill("100,000")
+  await sheet.getByRole("button", { name: "Review the refund" }).click()
+  await expect(sheet.getByRole("region", { name: "Review the refund" })).toContainText("TZS 200,000now TZS 300,000")
+  await sheet.getByRole("button", { name: "Confirm the refund" }).click()
+
+  await expect(page.getByRole("status").filter({ hasText: "Refund recorded" })).toBeVisible()
+  await expect(header).toContainText("Declined")
+  await expect(header).not.toContainText("Lost seat")
+  await expect(page.getByRole("region", { name: "The application is closed" })).toContainText(
+    `Declined, No seat available. Refund of TZS 100,000 recorded on ${formatDate(today)}.`,
+  )
 })

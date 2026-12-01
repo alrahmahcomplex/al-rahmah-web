@@ -15,6 +15,7 @@ import { FamilySection } from "./family-section"
 import { LEAD_CARD } from "./lead-card"
 import { readFee } from "./lead-reads"
 import { LeadTabs } from "./lead-tabs"
+import { LostSeatTags } from "./lost-seat-tags"
 import { FeeSummaryPanel } from "./overview-panels"
 import { LEAD_PANELS, type LeadPanelProps } from "./panels"
 import { leadTabHref, type LeadTab } from "./tabs"
@@ -113,6 +114,8 @@ const PANELS: readonly Panel[] = [
   { key: "parent", tab: "overview", Panel: ParentCard },
   { key: "family", tab: "overview", Panel: PendingFamily },
   { key: "fee-summary", tab: "overview", Panel: (props) => <FeeSummaryPanel {...props} link={false} /> },
+  // A student on Lost seats who paid: Refund the parent, as on any application (#590).
+  shared("refund"),
   shared("school-fee"),
   shared("discounts"),
 ]
@@ -150,6 +153,7 @@ export async function CurrentStudentPage({
               <h1 className="kit-ph-title">{name}</h1>
               <Tag tone="line">Current student</Tag>
               {chip && <Tag tone={chip.tone}>{chip.label}</Tag>}
+              {open && <LostSeatTags leadId={lead.id} />}
               {!open && <StatusChip status={lead.closure ?? lead.status} />}
             </div>
             <p className="lr-meta">

@@ -18,7 +18,9 @@
 --    or nothing, one import at a time, the verdicts read again under the
 --    lock, the seats synced before it counts them.
 --    withdraw_current_student_import(batch): declines every student of an
---    import who has not paid; their rows stop counting as on file.
+--    import who has not paid; their rows stop counting as on file, they
+--    leave the parents the file gave them, and a family that waited on such
+--    a parent becomes a Family of its own.
 --    current_student_import_numbers(batch): the new Admission Numbers.
 --    All four need current_students.manage and leads.view.
 -- 4. raise_reopening_request refuses a withdrawn import's student.
@@ -615,6 +617,10 @@ begin
     -- kept. A withdrawn student is never reopened, and is taken off the
     -- parent the file gave them: a contact left with no child is no Family,
     -- so the corrected file's parents match nothing the mistake left behind.
+    -- A contact that waited on such a contact to be confirmed as its Family
+    -- (a parent's form came in with the same number) is settled as its own
+    -- Family, as reject_family_match does, the oldest first; any others then
+    -- wait on that one.
     create function public.withdraw_current_student_import(batch_id uuid)
     returns jsonb
     language plpgsql
@@ -624,6 +630,11 @@ begin
     declare
         staff_id uuid;
         students uuid[];
+        batch_contacts uuid[];
+        waiting_contacts uuid[];
+        emptied uuid;
+        first_waiting uuid;
+        withdrawn_ids uuid[] := '{}';
         target public.leads;
         withdrawn integer := 0;
         kept integer := 0;
@@ -652,15 +663,29 @@ begin
             raise exception 'nothing_to_withdraw';
         end if;
 
+        -- The parents the file gave them, and the contacts waiting on one of
+        -- those to be confirmed as their Family.
+        select coalesce(array_agg(distinct l.guardian_contact_id), '{}') into batch_contacts
+        from public.leads l
+        where l.id = any (students) and l.guardian_contact_id is not null;
+        select coalesce(array_agg(g.id), '{}') into waiting_contacts
+        from public.guardian_contacts g
+        where g.pending_family_match_id = any (batch_contacts);
+
         -- Every Family lock first, sorted; then their pending reopening
         -- requests, before the rows, as an approval takes them; then the rows
-        -- in id order.
-        perform public.lock_lead_families(students);
+        -- in id order; then the contacts, as confirm_family_match takes them.
+        -- Holding the parents' contacts keeps a new match from pointing at them.
+        perform public.lock_registration(waiting_contacts, students);
         perform 1 from public.reopening_requests r
         where r.lead_id = any (students) and r.state = 'pending'
         order by r.id
         for update;
         perform 1 from public.leads l where l.id = any (students) order by l.id for update;
+        perform 1 from public.guardian_contacts g
+        where g.id = any (batch_contacts) or g.pending_family_match_id = any (batch_contacts)
+        order by g.id
+        for update;
 
         perform set_config('app.current_student_path', 'withdraw', true);
         for target in
@@ -695,13 +720,42 @@ begin
                     custodian_relationship_description = null
                 where l.id = target.id;
             end if;
-            -- A reopening asked for them can no longer be approved: it is closed here, with the reason.
-            update public.reopening_requests r
-            set state = 'rejected', decided_by = staff_id, decided_at = now(), rejection_reason = 'Import withdrawn'
-            where r.lead_id = target.id and r.state = 'pending';
+            withdrawn_ids := withdrawn_ids || target.id;
             withdrawn := withdrawn + 1;
         end loop;
         perform set_config('app.current_student_path', '', true);
+
+        -- A reopening asked for them can no longer be approved: it is closed here, with the reason.
+        update public.reopening_requests r
+        set state = 'rejected', decided_by = staff_id, decided_at = now(), rejection_reason = 'Import withdrawn'
+        where r.lead_id = any (withdrawn_ids) and r.state = 'pending';
+
+        -- A parent's contact left with no child: whoever waited on it becomes
+        -- a Family of their own.
+        for emptied in
+            select c from unnest(batch_contacts) c
+            where not exists (select 1 from public.leads l where l.guardian_contact_id = c)
+            order by c
+        loop
+            select g.id into first_waiting
+            from public.guardian_contacts g
+            where g.pending_family_match_id = emptied
+              and exists (select 1 from public.leads l where l.guardian_contact_id = g.id)
+            order by g.created_at, g.id
+            limit 1;
+            if first_waiting is not null then
+                update public.guardian_contacts g set pending_family_match_id = null where g.id = first_waiting;
+                update public.leads l
+                set returning_family_joined = false
+                where l.guardian_contact_id = first_waiting and l.returning_family_joined;
+            end if;
+            update public.guardian_contacts g
+            set pending_family_match_id = first_waiting
+            where g.pending_family_match_id = emptied;
+        end loop;
+
+        -- The desks they held are free before the answer, as confirm counts them.
+        perform public.flush_seat_queue();
 
         return jsonb_build_object('withdrawn', withdrawn, 'kept', kept);
     end;

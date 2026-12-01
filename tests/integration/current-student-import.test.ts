@@ -364,7 +364,8 @@ describe("withdrawing an import", () => {
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       await open(sql, year, c, "A", "Mixed", 3)
-      const rows = [row(2, from), row(3, from), row(4, from)]
+      // The student removed below came with a parent: the withdrawal takes them off that parent too.
+      const rows = [row(2, from), row(3, from, { parent_name: "Mzazi Wa Aliyeondoka", parent_phone: phone() }), row(4, from)]
       const { confirmed } = await checkAndConfirm(sql, year, rows)
       const batch = confirmed.batch_id as string
       const [paid, removed, plain] = await imported(sql, batch)
@@ -389,7 +390,7 @@ describe("withdrawing an import", () => {
       expect(after[paid.id]).toMatchObject({ status: "Interviewed", current_student_withdrawn: false })
       expect(after[plain.id]).toMatchObject({ status: "Declined", current_student_withdrawn: true, declined_explanation: "Import withdrawn" })
       // Removed before the withdrawal: still "Left the school", and no longer counted.
-      expect(after[removed.id]).toMatchObject({ status: "Declined", current_student_withdrawn: true, declined_explanation: "Left the school" })
+      expect(after[removed.id]).toMatchObject({ status: "Declined", current_student_withdrawn: true, declined_explanation: "Left the school", guardian_contact_id: null, custodian_relationship: null })
       expect(await placements(sql, [paid.id, plain.id, removed.id])).toEqual({ [paid.id]: "A", [plain.id]: null, [removed.id]: null })
 
       // The request asked before the withdrawal is closed with the reason, and nobody withdrawn comes back by a reopening.
@@ -406,6 +407,50 @@ describe("withdrawing an import", () => {
       const again = await checkAndConfirm(sql, year, rows)
       expect(again.checked.rows.map((r) => r.verdict.verdict).sort()).toEqual(["create", "create", "present"])
       expect(again.confirmed).toMatchObject({ outcome: "imported", created: 2, present: 1, seated: 2 })
+    })
+  })
+})
+
+describe("a family that waited on a parent the withdrawn import gave", () => {
+  test("becomes a Family of its own, the oldest first, and the corrected file matches it (Gemini on PR #585)", async () => {
+    const { year } = await yearAndClasses(1)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const number = phone()
+      const rows = [row(2, "STD 2", { parent_name: "Mzazi Wa Kwanza", parent_phone: number })]
+      const first = await checkAndConfirm(sql, year, rows)
+      const batch = first.confirmed.batch_id as string
+      const [student] = await imported(sql, batch)
+      const given = student.guardian_contact_id as string
+
+      // Before the head sees the mistake, two parents' forms come in with the same number: each waits on that contact.
+      await asOwner(sql)
+      const waiting: string[] = []
+      for (const name of ["MZAZI WA FOMU", "MZAZI WA FOMU YA PILI"]) {
+        const contact = (await sql.query<{ id: string }>("insert into public.guardian_contacts (full_name, phone, origin, pending_family_match_id) values ($1, public.normalize_phone($2), 'admission_form', $3) returning id", [name, number, given])).rows[0].id
+        await sql.query(
+          `insert into public.leads (admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, returning_family_joined)
+           select free.number, $3, 'KG 1', $1, 'Day', 'Applied', $2, 'Mother', true
+           from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
+                 where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`,
+          [year, contact, "Mtoto " + name],
+        )
+        waiting.push(contact)
+      }
+
+      await as(sql, HEAD)
+      await sql.query("select public.withdraw_current_student_import($1)", [batch])
+      await asOwner(sql)
+      const contacts = Object.fromEntries(
+        (await sql.query<{ id: string; pending_family_match_id: string | null }>("select id, pending_family_match_id from public.guardian_contacts where id = any ($1)", [waiting])).rows.map((g) => [g.id, g.pending_family_match_id]),
+      )
+      // The older form is now the Family; the other waits on it, not on the emptied contact.
+      expect(contacts).toEqual({ [waiting[0]]: null, [waiting[1]]: waiting[0] })
+      expect((await sql.query("select returning_family_joined from public.leads where guardian_contact_id = $1", [waiting[0]])).rows).toEqual([{ returning_family_joined: false }])
+
+      // The corrected file's parent matches that Family, not the contact the mistake made.
+      const again = await check(sql, year, rows)
+      expect(again.rows[0].verdict).toMatchObject({ verdict: "create", family: { contact_id: waiting[0] } })
     })
   })
 })

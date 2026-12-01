@@ -93,12 +93,22 @@ test(`an import of ${ROWS} rows saves every student once, with a number of their
       [confirmed.batch_id],
     )
     expect(made.rows[0]).toEqual({ numbers: ROWS, students: ROWS, contacts: Math.ceil(ROWS / 6) })
-    return { checkMs, confirmMs, timeout }
+
+    // The whole import taken back, its desks freed, within the same limit.
+    await actAsStaff(sql, HEAD.id)
+    const withdrawing = performance.now()
+    const withdrawn = (await sql.query<{ w: { withdrawn: number; kept: number } }>("select public.withdraw_current_student_import($1) as w", [confirmed.batch_id])).rows[0].w
+    const withdrawMs = Math.round(performance.now() - withdrawing)
+    expect(withdrawn).toEqual({ withdrawn: ROWS, kept: 0 })
+    await sql.query("reset role")
+    expect((await sql.query("select 1 from public.seat_placements p join public.leads l on l.id = p.lead_id where l.import_batch_id = $1 and p.stream_id is not null", [confirmed.batch_id])).rowCount).toBe(0)
+    return { checkMs, confirmMs, withdrawMs, timeout }
   })
 
   // Printed for the PR's timing report; vitest hides console output here.
-  process.stdout.write(`current-student import, ${ROWS} rows: check ${timing.checkMs} ms, confirm ${timing.confirmMs} ms (statement timeout ${timing.timeout})\n`)
+  process.stdout.write(`current-student import, ${ROWS} rows: check ${timing.checkMs} ms, confirm ${timing.confirmMs} ms, withdraw ${timing.withdrawMs} ms (statement timeout ${timing.timeout})\n`)
   expect(timing.timeout).toMatch(/^\d+s$/)
   expect(timing.checkMs).toBeLessThan(parseInt(timing.timeout, 10) * 1000)
   expect(timing.confirmMs).toBeLessThan(parseInt(timing.timeout, 10) * 1000)
+  expect(timing.withdrawMs).toBeLessThan(parseInt(timing.timeout, 10) * 1000)
 }, 180_000)

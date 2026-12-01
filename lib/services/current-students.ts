@@ -7,7 +7,7 @@ import type { Result } from "./result"
 // marked `current_student` so they hold a seat in the next year with no
 // payment (ADR 0009). The database checks every rule and the permission
 // `current_students.manage` itself
-// (supabase/migrations/20270211100100_current_students.sql); these calls
+// (supabase/migrations/20270212100100_current_students.sql); these calls
 // translate what it answers.
 
 export type CurrentStudentError =

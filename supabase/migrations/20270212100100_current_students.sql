@@ -37,9 +37,9 @@
 --    seat (check_school_fee_payment, payment_needs_stream,
 --    record_school_fee_payment). Reads: `occupied` in year_seat_figures,
 --    names gated on leads.view in year_streams and year_stream_children,
---    which also give each child's old label. The stream page's read
---    (stream_seats) is slice A's; it gains the Occupied kind once it is on
---    main.
+--    which also give each child's old label. stream_seats (slice A's
+--    read, 20270211810100) lists current students first, as `occupied`
+--    until they pay, with its columns unchanged.
 -- 6. Applicant lists and counts leave current students out: Home
 --    (home_applications_by_day, home_chart_counts), Reports (dashboard_count,
 --    dashboard_leads_by_class, sibling_lead_counts), follow-ups
@@ -3314,6 +3314,84 @@ begin
             ), '[]'::jsonb);
         end loop;
         return out_children;
+    end;
+    $fn$;
+
+    -- stream_seats, as 20270211810100 made it: current students are listed,
+    -- first, with the kind `occupied` until a payment gives them a Seat
+    -- priority. Their order among themselves is when they were placed, then
+    -- the Admission Number, never what they have paid, so a payment changes
+    -- a desk's kind and not its place. The columns are unchanged.
+    create or replace function public.stream_seats(stream_id uuid)
+    returns table (
+        seat integer,
+        lead_id uuid,
+        admission_number text,
+        student_name text,
+        kind text,
+        locked boolean,
+        current_student boolean,
+        booked_on date,
+        paid bigint,
+        school_fee integer
+    )
+    language plpgsql
+    stable
+    security definer
+    set search_path = ''
+    as $fn$
+    declare
+        names boolean;
+    begin
+        if auth.role() is distinct from 'authenticated' or not public.has_permission('payments.view') then
+            raise exception 'not_permitted';
+        end if;
+        if not exists (select 1 from public.streams s where s.id = stream_seats.stream_id) then
+            raise exception 'stream_not_found';
+        end if;
+        names := public.has_permission('leads.view');
+
+        -- The Seat priority as lead_seat_priority reads it, from one call of
+        -- lead_fee_crossings per child. A new student left in a seat for a
+        -- moment after a payment is voided, with no priority, is not listed,
+        -- as seat_holders leaves them out; a current student holds the seat
+        -- with no priority (#581, ADR 0009).
+        return query
+        with crossed as (
+            select l.id, l.admission_number, l.student_name, l.current_student, p.changed_at as placed_at,
+                   fc.school_fee, fc.total_paid,
+                   case when not fc.has_schedule or fc.payments = 0 then null
+                        when fc.full_on is not null then 'Full'
+                        when fc.first_on is not null then 'First instalment'
+                        when fc.deposit_on is not null then 'Deposit'
+                   end as priority,
+                   least(fc.deposit_on, fc.first_on, fc.full_on) as booked_on,
+                   (select min(e.recorded_at) from public.effective_school_fee_payments(l.id) e
+                    where e.payment_type <> 'pre_form_one_fee') as first_recorded
+            from public.seat_placements p
+            join public.leads l on l.id = p.lead_id
+            cross join lateral public.lead_fee_crossings(l.id) fc
+            where p.stream_id = stream_seats.stream_id
+        )
+        select (row_number() over (
+                   order by x.current_student desc,
+                            case when x.current_student then x.placed_at end,
+                            case when not x.current_student then x.booked_on end,
+                            case when not x.current_student then x.first_recorded end nulls last,
+                            x.admission_number
+               ))::integer,
+               x.id,
+               x.admission_number,
+               case when names then x.student_name end,
+               case when x.priority = 'Deposit' then 'booked' when x.priority is null then 'occupied' else 'taken' end,
+               coalesce(x.priority = 'Full', false),
+               x.current_student,
+               x.booked_on,
+               coalesce(x.total_paid, 0)::bigint,
+               x.school_fee
+        from crossed x
+        where x.priority is not null or x.current_student
+        order by 1;
     end;
     $fn$;
 

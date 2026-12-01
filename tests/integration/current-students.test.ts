@@ -410,6 +410,47 @@ describe("the Occupied seat", () => {
     })
   })
 
+  test("the stream page's read lists current students first, as Occupied; a payment changes a desk's kind and not its place; names go only to leads.view", async () => {
+    const { year, classes: [c] } = await yearAndClasses(1)
+    const newcomer = await holder(year, c, "Boy", 4)
+    const seatsOnly = await createThrowawayStaff(["payments.view"])
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const stream = await open(sql, year, c, "A", "Mixed", 4)
+      const one = await seated(sql, year, c)
+      const two = await seated(sql, year, c)
+      type Desk = { seat: number; lead_id: string; admission_number: string; student_name: string | null; kind: string; locked: boolean; current_student: boolean; booked_on: string | null; paid: string }
+      const desks = async (staff: { id: string }) => {
+        await as(sql, staff)
+        const { rows } = await sql.query<Desk>("select * from public.stream_seats($1) order by seat", [stream.id])
+        await asOwner(sql)
+        return rows
+      }
+      const before = await desks(MANAGER)
+      // Placed in one transaction, the two keep the order of their Admission Numbers.
+      const [first, second] = [one, two].toSorted((a, b) =>
+        (before.find((d) => d.lead_id === a)?.admission_number ?? "").localeCompare(before.find((d) => d.lead_id === b)?.admission_number ?? ""),
+      )
+      expect(before.map((d) => [d.seat, d.lead_id, d.kind, d.locked, d.current_student])).toEqual([
+        [1, first, "occupied", false, true],
+        [2, second, "occupied", false, true],
+        [3, newcomer, "booked", false, false],
+      ])
+      expect(before[0]).toMatchObject({ booked_on: null, paid: "0" })
+
+      // The second one pays: Booked now, and still the second desk.
+      await pay(sql, second, 300_000)
+      await flushSeats(sql)
+      expect((await desks(MANAGER)).map((d) => [d.seat, d.lead_id, d.kind])).toEqual([
+        [1, first, "occupied"],
+        [2, second, "booked"],
+        [3, newcomer, "booked"],
+      ])
+      expect((await desks(seatsOnly)).map((d) => d.student_name)).toEqual([null, null, null])
+      expect((await desks(MANAGER)).every((d) => d.student_name !== null)).toBe(true)
+    })
+  })
+
   test("a lead that is not a current student still needs a passed interview to pay", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     const applicant = await visitor(year, c)

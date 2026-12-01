@@ -54,7 +54,7 @@ export type Permission = (typeof PERMISSIONS)[number]
 // one needed. Check-in needs school-fee payments (#460,
 // supabase/migrations/20270103100100_check_in_implies_payments_view.sql).
 // A current student is a record, so managing them needs leads.view (#581,
-// supabase/migrations/20270211100100_current_students.sql).
+// supabase/migrations/20270212100100_current_students.sql).
 // No needed permission needs another, so one step is always enough.
 export const PERMISSION_NEEDS: Readonly<Partial<Record<Permission, Permission>>> = {
   "reports.view": "leads.view",

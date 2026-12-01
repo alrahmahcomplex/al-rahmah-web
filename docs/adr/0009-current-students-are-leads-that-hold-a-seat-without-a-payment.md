@@ -4,7 +4,7 @@ Date: 2026-12-01
 
 ## Status
 
-Accepted. The owner approved the Class Seat Map prototype (v23) and answered its questions on 2026-11-30 (#581). The design is the B0 note on the ticket, its independent review and the lead's decisions there. The records, the seat rule and the guards came in `20270211100100_current_students.sql`. Amends [ADR 0008](0008-seats-are-held-in-streams.md) on three points: who holds a seat, which stream a holder tries first, and what a stream's seats count.
+Accepted. The owner approved the Class Seat Map prototype (v23) and answered its questions on 2026-11-30 (#581). The design is the B0 note on the ticket, its independent review and the lead's decisions there. The records, the seat rule and the guards came in `20270212100100_current_students.sql`. Amends [ADR 0008](0008-seats-are-held-in-streams.md) on three points: who holds a seat, which stream a holder tries first, and what a stream's seats count.
 
 ## Context
 
@@ -37,4 +37,4 @@ Payments, fees, Seat priority, Enrolled, discounts, Sibling groups, seat placeme
 - Until the full-class rules are built (Build 2), a class whose desks are all Occupied refuses every new student's first payment.
 - A current student's parent may have no relationship on that child, so anything that reads a contact's relationship reads the first child that has one.
 - `father_full_name` is not derived for a current student: the file gives the student's own names. Staff give it when they link a sibling.
-- The stream page's read (`stream_seats`, slice A) gains the Occupied kind once it is on main.
+- The stream page's read (`stream_seats`) lists current students first. Their order among themselves is when they were placed, then the Admission Number, never what they have paid, so a payment never moves a desk on the drawing.

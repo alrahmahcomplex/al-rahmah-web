@@ -338,6 +338,8 @@ describe("calls about a seat", () => {
       await sql.query("set local session_replication_role = origin")
       const late = await call(sql, student, "orange", "pays_by_date", yesterday, { requestId: dated })
       expect(late.id).toBe(promised.id)
+      // The same request with only another date is a conflict too.
+      expect(await refused(sql, ADMISSIONS, CALL, [student, "orange", "pays_by_date", daysAhead(2), null, dated])).toBe("conflict")
       // A new save with that past date is still refused.
       expect(await callRefusal(sql, student, "orange", "pays_by_date", yesterday)).toBe("invalid")
     })

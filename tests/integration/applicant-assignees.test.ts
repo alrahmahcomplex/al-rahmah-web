@@ -104,6 +104,12 @@ describe("who may be assigned", () => {
     await asSystem((sql) => sql.query("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2)", [head.roleId, SUPER_ADMIN.roleId]).catch(() => null))
     const before = await listAssignableStaff(await signedIn(head))
     expect(before.ok && before.data.map((each) => each.id)).not.toContain(SUPER_ADMIN.id)
+    // Nor can the Super Admin pick themselves, which would show their hidden account's name to others.
+    const superAdmin = await signedIn(SUPER_ADMIN)
+    const theirs = await listAssignableStaff(superAdmin)
+    expect(theirs.ok && theirs.data.map((each) => each.id)).not.toContain(SUPER_ADMIN.id)
+    expect(theirs.ok && theirs.data.map((each) => each.id)).toContain(secretary.id)
+    expect(await assignApplicant(superAdmin, await applicant(), SUPER_ADMIN.id)).toEqual({ ok: false, error: "not-assignable" })
     await asSystem((sql) => sql.query("update public.roles set retired = true where id = $1", [secretary.roleId]))
     const after = await listAssignableStaff(await signedIn(head))
     expect(after.ok && after.data.map((each) => each.id)).not.toContain(secretary.id)

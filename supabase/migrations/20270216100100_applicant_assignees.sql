@@ -10,7 +10,8 @@
 --   3. assignable_staff(): the people the signed-in person may assign, the
 --      staff on the roles their own role manages (as Staff and roles sets it,
 --      manages_role), active, joined (staff_member_invited: an invite not yet
---      accepted can't act), holding leads.view.
+--      accepted can't act), holding leads.view. Never the Super Admin, whose
+--      account stays hidden from other staff, themselves included.
 --   4. assign_applicant(lead_id, staff_id): assigns, changes or (with a null
 --      staff_id) removes the assignee of an open applicant, and records an
 --      applicant_assigned action with both names, as the history shows them.
@@ -119,7 +120,8 @@ as $$
       and s.active
       and not public.staff_member_invited(s.id)
       and not r.retired
-      and (r.id = public.super_admin_role_id() or 'leads.view' = any (r.permissions))
+      and r.id <> public.super_admin_role_id()
+      and 'leads.view' = any (r.permissions)
       and not public.hidden_staff_member(s.id)
       and public.manages_role(s.role_id)
     order by s.full_name, s.id;
@@ -210,6 +212,7 @@ as $$
     from public.staff_members s
     where s.id = assignee_name.staff_id
       and public.has_permission('leads.view')
+      and not public.hidden_staff_member(s.id)
       and exists (select 1 from public.applicant_assignees a where a.staff_id = s.id);
 $$;
 

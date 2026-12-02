@@ -210,14 +210,18 @@ export async function createRoleFromTemplate(
 
   const [roles, pairs] = await Promise.all([
     supabase.from("roles").select("id, name, retired"),
-    supabase.from("role_managed_roles").select("managed_role_id").eq("active", true),
+    supabase.from("role_managed_roles").select("role_id, managed_role_id").eq("active", true),
   ])
   if (roles.error || pairs.error) {
     console.error("Could not read the roles to link a new role", roles.error ?? pairs.error)
     return { ok: false, error: refusal("unavailable") }
   }
-  const managed = new Set((pairs.data ?? []).map((pair) => pair.managed_role_id as string))
-  const named = (roles.data ?? []).map((role) => ({ ...role, managed: managed.has(role.id) }))
+  const active = (pairs.data ?? []) as { role_id: string; managed_role_id: string }[]
+  const named = (roles.data ?? []).map((role) => ({
+    ...role,
+    managed: active.some((pair) => pair.managed_role_id === role.id),
+    manages: active.filter((pair) => pair.role_id === role.id).map((pair) => pair.managed_role_id),
+  }))
   return createRole(supabase, name, { permissions: template.permissions, ...templateLinks(template, named) })
 }
 

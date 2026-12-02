@@ -92,8 +92,9 @@ export function roleTemplate(name: string): RoleTemplate | undefined {
   return ROLE_TEMPLATES.find((template) => template.name === name)
 }
 
-// `managed`: another role already manages it.
-type NamedRole = { id: string; name: string; retired: boolean; managed?: boolean }
+// `managed`: another role already manages it. `manages`: the ids of the
+// roles it manages now.
+type NamedRole = { id: string; name: string; retired: boolean; managed?: boolean; manages?: readonly string[] }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -103,19 +104,34 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 // Manager's set, so the order the Super Admin creates roles in doesn't
 // matter. A role renamed away from its template's name is not matched, and
 // neither is one another role already manages: a role has one managing role
-// (#615).
+// (#615). Nor is one that already manages the new role's manager, directly
+// or through other roles, since management has no cycles.
 export function templateLinks(
   template: RoleTemplate,
   roles: readonly NamedRole[],
 ): { manages: string[]; managedBy: string[] } {
   const current = roles.filter((role) => !role.retired)
-  const manages = current
-    .filter((role) => !role.managed && template.manages.some((name) => same(name, role.name)))
-    .map((role) => role.id)
   const managedBy = current
     .filter((role) =>
       ROLE_TEMPLATES.some((other) => same(other.name, role.name) && other.manages.includes(template.name)),
     )
     .map((role) => role.id)
+  const manages = current
+    .filter((role) => !role.managed && template.manages.some((name) => same(name, role.name)))
+    .filter((role) => !managedBy.some((manager) => reaches(roles, role.id, manager)))
+    .map((role) => role.id)
   return { manages, managedBy }
+}
+
+// Whether `from` is `to` or manages it, directly or through other roles.
+function reaches(roles: readonly NamedRole[], from: string, to: string): boolean {
+  const seen = new Set<string>()
+  const next = [from]
+  for (let id = next.pop(); id !== undefined; id = next.pop()) {
+    if (id === to) return true
+    if (seen.has(id)) continue
+    seen.add(id)
+    next.push(...(roles.find((role) => role.id === id)?.manages ?? []))
+  }
+  return false
 }

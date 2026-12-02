@@ -93,7 +93,7 @@ describe("createRoleFromTemplate", () => {
   ) {
     const rpc = vi.fn().mockResolvedValue({ data: { id: "new-role", role: "Made" }, error: null })
     const select = vi.fn().mockResolvedValue({ data: readError ? null : roles, error: readError })
-    const pairs = { select: () => ({ eq: vi.fn().mockResolvedValue({ data: managedIds.map((id) => ({ managed_role_id: id })), error: null }) }) }
+    const pairs = { select: () => ({ eq: vi.fn().mockResolvedValue({ data: managedIds.map((id) => ({ role_id: "someone", managed_role_id: id })), error: null }) }) }
     const from = vi.fn((table: string) => (table === "role_managed_roles" ? pairs : { select }))
     return { client: { rpc, from } as unknown as SupabaseClient, rpc, from }
   }

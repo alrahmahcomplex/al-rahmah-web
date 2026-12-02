@@ -64,7 +64,7 @@ beforeAll(async () => {
   // left its own Head Accountant and Administrator managing the seeded
   // roles; let go of them so this run's may.
   await asSystem((sql) =>
-    sql.query("update public.role_managed_roles set active = false where active and managed_role_id = any ($1)", [
+    withoutLockWaits(sql, "update public.role_managed_roles set active = false where active and managed_role_id = any ($1)", [
       [ROLE.accountant, ROLE.admissionsManager],
     ]),
   )

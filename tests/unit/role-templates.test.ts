@@ -102,6 +102,15 @@ describe("templateLinks", () => {
     expect(templateLinks(roleTemplate("Admissions Manager")!, managed)).toEqual({ manages: [], managedBy: ["admin"] })
   })
 
+  it("leaves out a role that already manages the new role's manager, however far down (#615)", () => {
+    // A custom tree: Admissions Staff manages a role that manages the Administrator.
+    const tree = [
+      ...roles.filter((role) => role.id !== "manager"),
+      { id: "middle", name: "Middle", retired: false, manages: ["admin"] },
+    ].map((role) => (role.id === "staff" ? { ...role, manages: ["middle"] } : role))
+    expect(templateLinks(roleTemplate("Admissions Manager")!, tree)).toEqual({ manages: [], managedBy: ["admin"] })
+  })
+
   it("leaves out retired roles and roles that don't exist yet", () => {
     expect(templateLinks(roleTemplate("Head Accountant")!, roles)).toEqual({ manages: [], managedBy: ["admin"] })
     expect(templateLinks(roleTemplate("Accountant")!, roles)).toEqual({ manages: [], managedBy: [] })

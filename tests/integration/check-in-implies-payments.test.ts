@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest"
 
 import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { SUPER_ADMIN } from "../support/fixtures"
+import { withoutSchools } from "../support/schools"
 
 // visits.record implies payments.view (#460). Whoever can check in or
 // register a student also sees school-fee payments. Every path that writes a
@@ -29,7 +30,7 @@ async function permissionsOf(id: string): Promise<string[]> {
   const { rows } = await inRolledBackTransaction((sql) =>
     sql.query<{ permissions: string[] }>("select permissions from public.roles where id = $1", [id]),
   )
-  return rows[0].permissions
+  return withoutSchools(rows[0].permissions)
 }
 
 async function auditRows(sql: Client, id: string): Promise<AuditRow[]> {
@@ -38,7 +39,7 @@ async function auditRows(sql: Client, id: string): Promise<AuditRow[]> {
      where table_name = 'roles' and row_id = $1 order by id`,
     [id],
   )
-  return rows
+  return rows.map((row) => ({ ...row, new_values: { ...row.new_values, permissions: withoutSchools(row.new_values.permissions) ?? undefined } }))
 }
 
 function permit(client: SupabaseClient, roleId: string, permission: string, granted: boolean) {

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
+import { NOT_YET_SHOWN_PERMISSIONS } from "@/lib/permissions"
 import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-admin"
 import { managesStaff } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -62,7 +63,11 @@ export default async function StaffAndRolesPage({ searchParams }: { searchParams
       <div className="ro-grid" data-stage-fill="">
         <RoleRail roles={overview.data.roles} selectedId={selectedId} yourRoleId={yourRoleId ?? null} viewer={viewer} />
         {role && (
-          <RolePane key={role.id} role={role} permissions={overview.data.permissions}>
+          <RolePane
+            key={role.id}
+            role={role}
+            permissions={overview.data.permissions.filter((p) => !NOT_YET_SHOWN_PERMISSIONS.includes(p.name))}
+          >
             {history && <History result={history} />}
           </RolePane>
         )}

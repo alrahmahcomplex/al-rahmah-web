@@ -27,6 +27,8 @@ const ADMISSIONS_STAFF: readonly Permission[] = [
   "leads.view",
   "payments.view",
   "results.send",
+  "school.primary",
+  "school.secondary",
   "visits.record",
 ]
 
@@ -38,6 +40,8 @@ const ACCOUNTANT: readonly Permission[] = [
   "payments.record",
   "payments.view",
   "reports.view",
+  "school.primary",
+  "school.secondary",
 ]
 
 export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
@@ -79,7 +83,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
   {
     name: "Administrator",
     summary: "Manages Admissions Managers and Head Accountants. Reads applications, payments and Reports; changes neither.",
-    permissions: ["leads.view", "payments.view", "reports.view"],
+    permissions: ["leads.view", "payments.view", "reports.view", "school.primary", "school.secondary"],
     manages: ["Admissions Manager", "Head Accountant"],
   },
 ]
@@ -88,7 +92,8 @@ export function roleTemplate(name: string): RoleTemplate | undefined {
   return ROLE_TEMPLATES.find((template) => template.name === name)
 }
 
-type NamedRole = { id: string; name: string; retired: boolean }
+// `managed`: another role already manages it.
+type NamedRole = { id: string; name: string; retired: boolean; managed?: boolean }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -96,14 +101,16 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 // current roles whose own template manages it, matched by name. Creating
 // Admissions Staff after the Admissions Manager still puts it in the
 // Manager's set, so the order the Super Admin creates roles in doesn't
-// matter. A role renamed away from its template's name is not matched.
+// matter. A role renamed away from its template's name is not matched, and
+// neither is one another role already manages: a role has one managing role
+// (#615).
 export function templateLinks(
   template: RoleTemplate,
   roles: readonly NamedRole[],
 ): { manages: string[]; managedBy: string[] } {
   const current = roles.filter((role) => !role.retired)
   const manages = current
-    .filter((role) => template.manages.some((name) => same(name, role.name)))
+    .filter((role) => !role.managed && template.manages.some((name) => same(name, role.name)))
     .map((role) => role.id)
   const managedBy = current
     .filter((role) =>

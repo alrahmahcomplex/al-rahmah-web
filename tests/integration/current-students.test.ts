@@ -13,6 +13,7 @@ import { countLeadsByYear, createLead, getLead, searchLeads } from "@/lib/servic
 import { addCurrentStudent, flushSeats } from "../support/current-students"
 import { actAsStaff, asSystem, createThrowawayStaff, inOneSnapshot, inRolledBackTransaction, signedIn, unusedAdmissionNumber, whileUnchanged } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../support/fixtures"
+import { withoutSchools } from "../support/schools"
 import { asOwner, child, daysAgo, holder, named, open, placements, refusal, streamYears, thisYear, today } from "../support/streams"
 
 // Current students (#581, slice B1a; ADR 0009): leads marked
@@ -190,7 +191,7 @@ describe("the permission", () => {
         "insert into public.roles (name, permissions) values ($1, array['current_students.manage']) returning id, permissions",
         [`Head ${randomUUID().slice(0, 8)}`],
       )
-      expect(made.rows[0].permissions).toEqual(["current_students.manage", "leads.view"])
+      expect(withoutSchools(made.rows[0].permissions)).toEqual(["current_students.manage", "leads.view"])
       const after = await sql.query<{ permissions: string[] }>("update public.roles set permissions = array['current_students.manage'] where id = $1 returning permissions", [made.rows[0].id])
       expect(after.rows[0].permissions).toEqual([])
       // A write that skips the trigger still can't leave the one without the other.

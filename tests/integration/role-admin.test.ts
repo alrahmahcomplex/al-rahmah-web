@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { anonClient, createThrowawayStaff, inRolledBackTransaction, signedIn, withoutLockWaits } from "../support/db"
 import { ACCOUNTANT, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { withoutSchools } from "../support/schools"
 
 // The guardrailed role functions behind the Staff and roles screen, called
 // the way the screen calls them: as the signed-in Super Admin, the only one
@@ -37,7 +38,7 @@ async function roleRow(id: string) {
       [id],
     ),
   )
-  return rows[0]
+  return { ...rows[0], permissions: withoutSchools(rows[0].permissions) }
 }
 
 async function auditRows(rowId: string) {
@@ -55,7 +56,9 @@ async function auditRows(rowId: string) {
       [rowId],
     ),
   )
-  return rows
+  const strip = (values: Record<string, unknown> | null) =>
+    values && Array.isArray(values.permissions) ? { ...values, permissions: withoutSchools(values.permissions as string[]) } : values
+  return rows.map((row) => ({ ...row, old_values: strip(row.old_values), new_values: strip(row.new_values)! }))
 }
 
 // A refusal comes back as its code, with the names the message needs.

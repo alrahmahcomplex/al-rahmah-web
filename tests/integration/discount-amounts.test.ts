@@ -17,6 +17,7 @@ import { registerApprovedAgent } from "../support/agents"
 import { anonClient, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { actAs, discountPhone, expectedFee, leadWithCode, lockedAmount, payInterview } from "../support/discount-codes"
 import { ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { withoutSchools } from "../support/schools"
 
 // Discount amounts (owner decisions of 2026-11-09): the standard interview
 // discount and each agent's own amount, in whole TZS off TZS 50,000. Writes
@@ -67,7 +68,7 @@ describe("who may set discount amounts", () => {
       )
       return { made: made.rows[0].permissions, dropped: dropped.rows[0].permissions }
     })
-    expect(roles.made).toEqual(["discount_codes.manage", "leads.view"])
+    expect(withoutSchools(roles.made)).toEqual(["discount_codes.manage", "leads.view"])
     expect(roles.dropped).toEqual([])
   })
 })

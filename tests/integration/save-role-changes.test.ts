@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest"
 
 import { inRolledBackTransaction, signedIn } from "../support/db"
 import { MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { withoutSchools } from "../support/schools"
 
 // The Roles page saves once (owner request of 2026-11-27): save_role_changes
 // applies only the boxes that changed, all or nothing, and the rows one save
@@ -37,7 +38,7 @@ async function stateOf(id: string): Promise<{ permissions: string[]; manages: st
       "select managed_role_id from public.role_managed_roles where role_id = $1 and active order by managed_role_id",
       [id],
     )
-    return { permissions: role.rows[0].permissions, manages: pairs.rows.map((row) => row.managed_role_id) }
+    return { permissions: withoutSchools(role.rows[0].permissions), manages: pairs.rows.map((row) => row.managed_role_id) }
   })
 }
 

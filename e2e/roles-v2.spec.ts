@@ -54,7 +54,9 @@ test("the Super Admin creates an Admissions Manager role from its template and i
   // The template's permissions and managed set, as ordinary role data.
   await expect(page.getByRole("checkbox", { name: "Approve discounts" })).toBeChecked()
   await expect(page.getByRole("checkbox", { name: "Record payments and maintain fees" })).not.toBeChecked()
-  await expect(page.getByRole("checkbox", { name: "Admissions Staff", exact: true })).toBeChecked()
+  // The seeded Admissions Staff already has its managing role, and a role
+  // has only one (#615), so the new role doesn't take it.
+  await expect(page.getByRole("checkbox", { name: "Admissions Staff", exact: true })).not.toBeChecked()
   await expect(page.getByRole("checkbox", { name: "Accountant", exact: true })).not.toBeChecked()
 
   await page.getByLabel("Full name").fill(invitee.name)
@@ -93,7 +95,22 @@ test("the Manager sees the Admissions Staff only, and no control on any role", a
 
 test("an Administrator manages a Manager, changes no role and has no audit screen", async ({ page }) => {
   const superAdmin = await signedIn(SUPER_ADMIN)
-  const managerRole = await roleId("Admissions Manager")
+  // A Manager role of its own: the seeded one may already have its
+  // managing role, and a role has only one (#615).
+  const managerName = unique("Admissions Manager")
+  const staffMade = await superAdmin.rpc("create_role", {
+    name: unique("Admissions Staff"),
+    permissions: roleTemplate("Admissions Staff")!.permissions,
+  })
+  expect(staffMade.error).toBeNull()
+  const managerMade = await superAdmin.rpc("create_role", {
+    name: managerName,
+    permissions: roleTemplate("Admissions Manager")!.permissions,
+    manages: [staffMade.data.id],
+    managed_by: [],
+  })
+  expect(managerMade.error).toBeNull()
+  const managerRole: string = managerMade.data.id
   const created = await superAdmin.rpc("create_role", {
     name: unique("Administrator"),
     permissions: roleTemplate("Administrator")!.permissions,
@@ -109,7 +126,7 @@ test("an Administrator manages a Manager, changes no role and has no audit scree
   await expect(nav.getByRole("link", { name: "Audit" })).toHaveCount(0)
   await nav.getByRole("link", { name: "Staff and roles" }).click()
 
-  await expect(page.getByRole("heading", { name: "Admissions Manager", level: 2 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: managerName, level: 2 })).toBeVisible()
   await expect(page.getByRole("checkbox")).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Rename" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "History" })).toHaveCount(0)

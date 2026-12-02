@@ -27,6 +27,8 @@ export type RefusalCode =
   | "not_found"
   | "role_not_retired"
   | "manages_itself"
+  | "already_managed"
+  | "management_cycle"
   | "unknown_template"
   | "role_has_active_holders"
   | "duplicate_role_name"
@@ -48,7 +50,14 @@ export type RefusalCode =
 
 export type Refusal = { code: RefusalCode; message: string }
 
-type RefusalNames = { name?: string; role?: string; names?: string[]; email?: string; active?: boolean }
+type RefusalNames = {
+  name?: string
+  role?: string
+  manager?: string
+  names?: string[]
+  email?: string
+  active?: boolean
+}
 
 const LIST = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" })
 
@@ -72,6 +81,10 @@ const MESSAGES: Record<RefusalCode, (names: RefusalNames) => string> = {
   manages_itself: ({ role }) => `${role} can't manage its own staff: its holders would manage each other.`,
   role_has_active_holders: ({ role, names = [] }) =>
     `${role} is still held by ${LIST.format(names)}. Move them to another role first.`,
+  already_managed: ({ role, manager }) =>
+    `${role} is already managed by ${manager}. A role has only one managing role, so take it out of ${manager}'s roles first.`,
+  management_cycle: ({ role, manager }) =>
+    `${manager} can't manage ${role}: ${role} already manages ${manager}, directly or through another role.`,
   duplicate_role_name: ({ role }) => `A role called "${role}" already exists.`,
   role_name_required: () => "Enter a name for the role.",
   unknown_permission: () => "That permission no longer exists. Reload the page and try again.",
@@ -195,12 +208,17 @@ export async function createRoleFromTemplate(
   const template = roleTemplate(templateName)
   if (!template) return { ok: false, error: refusal("unknown_template") }
 
-  const { data, error } = await supabase.from("roles").select("id, name, retired")
-  if (error) {
-    console.error("Could not read the roles to link a new role", error)
+  const [roles, pairs] = await Promise.all([
+    supabase.from("roles").select("id, name, retired"),
+    supabase.from("role_managed_roles").select("managed_role_id").eq("active", true),
+  ])
+  if (roles.error || pairs.error) {
+    console.error("Could not read the roles to link a new role", roles.error ?? pairs.error)
     return { ok: false, error: refusal("unavailable") }
   }
-  return createRole(supabase, name, { permissions: template.permissions, ...templateLinks(template, data ?? []) })
+  const managed = new Set((pairs.data ?? []).map((pair) => pair.managed_role_id as string))
+  const named = (roles.data ?? []).map((role) => ({ ...role, managed: managed.has(role.id) }))
+  return createRole(supabase, name, { permissions: template.permissions, ...templateLinks(template, named) })
 }
 
 export function renameRole(supabase: SupabaseClient, roleId: string, name: string) {

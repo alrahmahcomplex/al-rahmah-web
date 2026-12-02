@@ -86,10 +86,15 @@ describe("the staff-admin writes", () => {
 })
 
 describe("createRoleFromTemplate", () => {
-  function fakeWithRoles(roles: { id: string; name: string; retired: boolean }[], readError: { message: string } | null = null) {
+  function fakeWithRoles(
+    roles: { id: string; name: string; retired: boolean }[],
+    readError: { message: string } | null = null,
+    managedIds: string[] = [],
+  ) {
     const rpc = vi.fn().mockResolvedValue({ data: { id: "new-role", role: "Made" }, error: null })
     const select = vi.fn().mockResolvedValue({ data: readError ? null : roles, error: readError })
-    const from = vi.fn(() => ({ select }))
+    const pairs = { select: () => ({ eq: vi.fn().mockResolvedValue({ data: managedIds.map((id) => ({ managed_role_id: id })), error: null }) }) }
+    const from = vi.fn((table: string) => (table === "role_managed_roles" ? pairs : { select }))
     return { client: { rpc, from } as unknown as SupabaseClient, rpc, from }
   }
 
@@ -116,6 +121,12 @@ describe("createRoleFromTemplate", () => {
       manages: ["staff"],
       managed_by: ["admin"],
     })
+  })
+
+  it("leaves out a role that already has its managing role (#615)", async () => {
+    const { client, rpc } = fakeWithRoles([{ id: "staff", name: "Admissions Staff", retired: false }], null, ["staff"])
+    await createRoleFromTemplate(client, "Second office lead", "Admissions Manager")
+    expect(rpc).toHaveBeenCalledWith("create_role", expect.objectContaining({ manages: [] }))
   })
 
   it("refuses an unknown template and fails closed when the roles can't be read, creating nothing", async () => {
@@ -157,6 +168,16 @@ describe("refusal messages", () => {
     ["not_found", null, "That staff member or role no longer exists. Reload the page and try again."],
     ["role_not_retired", { role: "Accountant" }, "Accountant is already a current role."],
     ["manages_itself", { role: "Accountant" }, "Accountant can't manage its own staff: its holders would manage each other."],
+    [
+      "already_managed",
+      { role: "Accountant", manager: "Head Accountant" },
+      "Accountant is already managed by Head Accountant. A role has only one managing role, so take it out of Head Accountant's roles first.",
+    ],
+    [
+      "management_cycle",
+      { role: "Administrator", manager: "Accountant" },
+      "Accountant can't manage Administrator: Administrator already manages Accountant, directly or through another role.",
+    ],
     [
       "role_has_active_holders",
       { role: "Receptionist", names: ["Neema Mushi"] },

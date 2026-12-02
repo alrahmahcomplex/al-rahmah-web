@@ -9,6 +9,7 @@ import {
   CANARY_OTHER_CHILD_COLUMNS,
   CANARY_SETUP,
   CANARY_MUST_REACH,
+  CANARY_LIST_REFUSED,
   CANARY_NOT_REFUSED,
   CANARY_SHOWN,
   CANARY_TABLES_SHOWN,
@@ -563,6 +564,8 @@ describe("the school split's canary", () => {
     signature: string
     shown: boolean
     refusedNoAccess: boolean
+    // Refused with no_access, whatever the detail.
+    refusedAnyNoAccess: boolean
     aboutOneLead: boolean
     adminRefused: string | null
     adminShown: boolean
@@ -581,6 +584,7 @@ describe("the school split's canary", () => {
           signature: fn.signature,
           shown: shows(JSON.stringify(got), canary.number ?? ""),
           refusedNoAccess: "refused" in got && got.refused === `no_access (${NO_ACCESS_DETAIL})`,
+          refusedAnyNoAccess: "refused" in got && got.refused.startsWith("no_access"),
           aboutOneLead: aboutOneLead(FUNCTIONS[fn.signature]),
           adminRefused: "refused" in adminGot ? adminGot.refused : null,
           adminShown: shows(JSON.stringify(adminGot), admin.number ?? ""),
@@ -628,6 +632,18 @@ describe("the school split's canary", () => {
     expect(unlisted, "call require_lead_access in these, or list them in CANARY_NOT_REFUSED with a reason").toEqual([])
     const stale = Object.keys(CANARY_NOT_REFUSED).filter((signature) => !acting.includes(signature))
     expect(stale, "these now refuse the canary: remove them from CANARY_NOT_REFUSED").toEqual([])
+  })
+
+  // A list or count leaves out a student the caller may not see. Refusing the
+  // whole answer would break the page for everyone with one school.
+  test("no list or count refuses with no_access, except those listed", { timeout: 600_000 }, async () => {
+    const refusing = (await sweepFunctions())
+      .filter((got) => !got.aboutOneLead && got.refusedAnyNoAccess)
+      .map((got) => got.signature)
+    const unlisted = refusing.filter((signature) => !CANARY_LIST_REFUSED[signature])
+    expect(unlisted, "filter these by school, or list them in CANARY_LIST_REFUSED with a reason").toEqual([])
+    const stale = Object.keys(CANARY_LIST_REFUSED).filter((signature) => !refusing.includes(signature))
+    expect(stale, "these no longer refuse the canary: remove them from CANARY_LIST_REFUSED").toEqual([])
   })
 
   // The tables that hold a student's rows: a foreign key to leads, direct or

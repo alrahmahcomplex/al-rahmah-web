@@ -558,6 +558,12 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { family_contact_id: "'c0c0c0c0-0000-4000-8000-000000000431'" },
     agent: { returns: [[]] },
   },
+  // lead_family's children in classes the caller may not see (part 3a).
+  "public.family_hidden_children(family_contact_id uuid)": {
+    roles: ["authenticated"],
+    args: { family_contact_id: "'c0c0c0c0-0000-4000-8000-000000000431'" },
+    agent: { returns: [[]] },
+  },
   "public.fee_band_of(class_name lead_class)": {
     roles: ["authenticated"],
     args: { class_name: "'STD 2'" },
@@ -1157,8 +1163,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
         'day_or_boarding', 'Day', 'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')))`,
     },
     // A new primary child on the canary's family, with its father's name: the
-    // same-father question names the child it matched (part 3). The brother
-    // takes another father's name, so the match is the canary.
+    // Super Admin is asked whether it shares the canary's father; the
+    // primary-only staff member isn't (part 3a). The brother takes another
+    // father's name, so the match is the canary.
     canarySetup: "update public.leads set father_full_name = 'OMARI ALLY KANARI' where id = 'b5b50000-0000-4000-8000-000000000616'",
     canary: {
       people: `'[{"contact_id": "c0c00616-0000-4000-8000-000000000001"}]'::jsonb`,
@@ -2580,6 +2587,8 @@ export const CANARY_OTHER_CHILD_COLUMNS: Record<string, string> = {
 //     student, but it can't say which school.
 //   super_admin_only: needs a permission only the Super Admin holds, and the
 //     Super Admin sees both schools, so no caller can meet the canary.
+//   name_class_id: a family read shows a brother or sister in another
+//     school as name, class and id, by design (part 3a, ADR 0011).
 //   part 2c, part 3: that part of the school split scopes it.
 export type CanaryCategory =
   | "agent_portal"
@@ -2589,17 +2598,18 @@ export type CanaryCategory =
   // A number: the count check compares the staff member's with the Super Admin's.
   | "count"
   | "super_admin_only"
+  | "name_class_id"
   | "part 2c"
   | "part 3"
 
 export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: string }> = {
+  "public.family_hidden_children(family_contact_id uuid)": {
+    category: "name_class_id",
+    reason: "the family's children in another school, for lead_family: name, class and id by design (part 3a); only to a caller who sees a child of the family",
+  },
   "public.home_activity(day date, row_offset integer, row_limit integer)": {
     category: "part 3",
     reason: "Activity log entries about a student the caller may not see",
-  },
-  "public.register_students(visited_on date, people jsonb, students jsonb)": {
-    category: "part 3",
-    reason: "a new child on a family's contact is asked whether it shares a father with a child already on file; the question names that child (other_lead_id, other_admission_number) even in the other school; part 3 (#617) redacts it",
   },
 }
 
@@ -2788,6 +2798,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.dismiss_notices(through bigint)": {
     category: "no_student_data",
     reason: "the signed-in staff member's notices",
+  },
+  "public.family_hidden_children(family_contact_id uuid)": {
+    category: "name_class_id",
+    reason: "it answers only children the caller may not see, so the Super Admin, who sees every class, gets nothing; the staff member's answer holds the canary (CANARY_SHOWN)",
   },
   "public.fee_band_of(class_name lead_class)": {
     category: "internal",

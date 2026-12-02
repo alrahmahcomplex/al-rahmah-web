@@ -145,6 +145,8 @@ describe("the group view", () => {
       fullPayerLeadId: "a",
       anchors: [],
       grantsPaused: false,
+      hiddenMembers: [],
+      fullPayerTie: null,
       members: [
         member({ leadId: "a", studentName: "Khalid Ali Khamis", reason: "full_payer", fullPayer: true, highestFee: true }),
         member({ leadId: "b", studentName: "Zuhura Ali Khamis", reason: "full_payer_sibling", becauseOf: ["a"], result: "ten" }),
@@ -171,6 +173,8 @@ describe("the group view", () => {
       fullPayerLeadId: "a",
       anchors: [],
       grantsPaused: true,
+      hiddenMembers: [],
+      fullPayerTie: null,
       members: [
         member({ leadId: "a", studentName: "Khalid Ali Khamis", reason: "full_payer", fullPayer: true }),
         member({ leadId: "b", studentName: "Rashidi Ali Khamis", reason: "full_payer_sibling", becauseOf: ["a"], result: "none", notes: ["grants_paused"] }),
@@ -193,6 +197,8 @@ describe("the group view", () => {
       fullPayerLeadId: null,
       anchors: [],
       grantsPaused: false,
+      hiddenMembers: [],
+      fullPayerTie: null,
       members: [
         member({ leadId: "a", studentName: "Latifa Omari Hassan", reason: "no_full_payer" }),
         member({ leadId: "b", studentName: "Bakari Rashidi Said", reason: "request_needed", basis: "request_needed" }),

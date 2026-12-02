@@ -4,7 +4,7 @@ import type { LastNameFrom } from "@/lib/names"
 import type { Permission } from "@/lib/permissions"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getSiblingLeadFacts, type SiblingLeadFacts } from "@/lib/services/lead-details"
-import { getFullPayerTie, explainSiblingGroup } from "@/lib/services/sibling-counts"
+import { explainSiblingGroup } from "@/lib/services/sibling-counts"
 import { getPriorSibling, getSiblingFeeEditNote } from "@/lib/services/sibling-groups"
 import { getLeadSiblingRequests } from "@/lib/services/sibling-requests"
 import { counts, describeSiblingGroup, firstName, outsideNames, type SiblingMemberView } from "@/lib/sibling-group-view"
@@ -92,12 +92,9 @@ export async function describeGroupFor(
     if (prior.ok && prior.data) priorSiblings[m.leadId] = `${prior.data.name}, ${prior.data.className}`
   })
 
-  let tie = fullPayerTie ?? null
-  const payer = group.members.find((m) => m.fullPayer && m.highestFee === true)
-  if (fullPayerTie === undefined && payer) {
-    const read = await getFullPayerTie(supabase, payer.leadId)
-    tie = read.ok ? read.data : null
-  }
+  // The database answers the tie with the group, so a full payer in the
+  // other school doesn't refuse it.
+  const tie = fullPayerTie === undefined ? group.fullPayerTie : fullPayerTie
 
   const closures: Record<string, "Inactive" | "Archived"> = {}
   const names: Record<string, string> = {}
@@ -105,6 +102,8 @@ export async function describeGroupFor(
     names[row.id] = row.studentName
     if (row.closure) closures[row.id] = row.closure
   }
+  // A member in the other school is read by name only (ADR 0011).
+  for (const hidden of group.hiddenMembers) names[hidden.leadId] ??= hidden.studentName
 
   return {
     members: describeSiblingGroup(group, { names, closures, priorSiblings, fullPayerTie: tie, formatDate: dateOf }, hereLeadId),
@@ -127,7 +126,11 @@ export async function readSiblingGroup(
   const here = group.members.find((m) => m.leadId === leadId)
   if (!here) return null
   const person = (id: string): SiblingPerson => {
-    const name = leads.get(id)?.studentName ?? group.members.find((m) => m.leadId === id)?.studentName ?? ""
+    const name =
+      leads.get(id)?.studentName ??
+      group.members.find((m) => m.leadId === id)?.studentName ??
+      group.hiddenMembers.find((m) => m.leadId === id)?.studentName ??
+      ""
     return { leadId: id, firstName: firstName(name), studentName: name, father: leads.get(id)?.fatherFullName ?? null }
   }
 

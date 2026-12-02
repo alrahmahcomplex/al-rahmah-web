@@ -22,6 +22,9 @@ export type ComparedField = {
   storedMissing: boolean
   // Said under the sent value: why the family sent none.
   sentNote: string | null
+  // The family sent nothing to compare: no Discount code, or no father's
+  // name on a form from before the question.
+  nothingSent: boolean
 }
 
 const FIELDS: ReApplicationField[] = [
@@ -59,6 +62,7 @@ function values(field: ReApplicationField, lead: Lead, sent: SubmittedDetails, r
         same: sameFatherName(sent.fatherFullName, leadFather),
         storedMissing: leadFather === null,
         sentNote: sent.fatherFullName === null ? "Sent before the form asked for the father’s three names." : null,
+        nothingSent: sent.fatherFullName === null,
       }
     case "class_name":
       return { stored: lead.className, sent: sent.className }
@@ -91,6 +95,7 @@ function values(field: ReApplicationField, lead: Lead, sent: SubmittedDetails, r
         stored: referralCode ?? "None",
         sent: sent.discountCode ?? "None",
         same: sent.discountCode !== null && sent.discountCode === referralCode,
+        nothingSent: sent.discountCode === null,
       }
   }
 }
@@ -120,19 +125,19 @@ export function compareFields(
       matchesNow: "same" in shown ? Boolean(shown.same) : shown.stored === shown.sent,
       storedMissing: "storedMissing" in shown ? Boolean(shown.storedMissing) : false,
       sentNote: "sentNote" in shown ? (shown.sentNote ?? null) : null,
+      nothingSent: "nothingSent" in shown ? Boolean(shown.nothingSent) : false,
     }
   })
 }
 
 // Whether a field folds away under "N more fields match" (prototype
-// XscvDpZzbCKhQWiPZ8W8oD v2): it matched when the form arrived and the two
-// sides still read the same. A field the lead changed since stays in view.
-// Some fields never count as matching though both sides read alike (no
-// Discount code sent, a WhatsApp with no parent on file, a father's name the
-// form never asked for); they fold too.
+// XscvDpZzbCKhQWiPZ8W8oD v2): it did not differ when the form arrived, and it
+// still matches, or the family sent nothing to compare, or the two sides
+// still read the same (a WhatsApp with no parent on file). A field the lead
+// changed since the form arrived stays in view.
 export function foldsAway(row: ComparedField): boolean {
   if (row.differed) return false
-  if (row.matchesNow || row.storedMissing || row.sentNote !== null) return true
+  if (row.matchesNow || row.nothingSent) return true
   return row.stored === row.sent
 }
 

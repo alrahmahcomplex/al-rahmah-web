@@ -60,6 +60,12 @@ describe("which fields fold under the matching fields", () => {
     expect(foldsAway(rows.find((row) => row.field === "father_full_name")!)).toBe(true)
   })
 
+  it("folds the Discount code when none was sent, though the lead holds a Referral code", () => {
+    const rows = compareFields(lead, sent, ["class_name"], "ABC12", null)
+    const code = rows.find((row) => row.field === "discount_code")!
+    expect([code.stored, code.sent, foldsAway(code)]).toEqual(["ABC12", "None", true])
+  })
+
   it("keeps in view a field the lead changed after the form arrived", () => {
     const rows = compareFields({ ...lead, dayOrBoarding: "Boarding" }, sent, ["class_name"], null, null)
     expect(foldsAway(rows.find((row) => row.field === "day_or_boarding")!)).toBe(false)

@@ -149,6 +149,23 @@ grant execute on function public.staff_sees_all() to authenticated;
 --    roles they manage (part 5), so management must be a tree.
 -- ---------------------------------------------------------------------------
 
+-- Before any row of a statement is written: one writer at a time, so two
+-- saves can't each pass the checks against the other's missing row.
+create function public.lock_managed_sets()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+    perform pg_advisory_xact_lock(hashtext('public.role_managed_roles'));
+    return null;
+end;
+$$;
+
+revoke execute on function public.lock_managed_sets() from public, anon, authenticated;
+
+-- After each row is written, so a statement writing several rows sees its
+-- own earlier rows.
 create function public.check_managed_set_shape()
 returns trigger
 language plpgsql
@@ -158,12 +175,8 @@ declare
     other_manager text;
 begin
     if not new.active then
-        return new;
+        return null;
     end if;
-
-    -- Two saves at once can't each pass the checks against the other's
-    -- missing row.
-    perform pg_advisory_xact_lock(hashtext('public.role_managed_roles'));
 
     select r.name into other_manager
     from public.role_managed_roles m
@@ -198,16 +211,19 @@ begin
         )::text;
     end if;
 
-    return new;
+    return null;
 end;
 $$;
 
 revoke execute on function public.check_managed_set_shape() from public, anon, authenticated;
 
--- Named to run after refuse_super_admin_managed_set, whose refusal comes
--- first.
-create trigger require_managed_set_tree
+create trigger lock_managed_sets
     before insert or update on public.role_managed_roles
+    for each statement
+    execute function public.lock_managed_sets();
+
+create trigger require_managed_set_tree
+    after insert or update on public.role_managed_roles
     for each row
     execute function public.check_managed_set_shape();
 

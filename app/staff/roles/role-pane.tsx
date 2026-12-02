@@ -363,7 +363,7 @@ export function RolePane({
         </fieldset>
       ) : (
         <Section title="What this role can do">
-          {role.permissions.length === 0 ? (
+          {!permissions.some((permission) => role.permissions.includes(permission.name)) ? (
             <p className="ro-plain ro-quiet">Nothing yet.</p>
           ) : (
             <ul aria-label={`What ${role.name} can do`} className="ro-ticks">

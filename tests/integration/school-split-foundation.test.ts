@@ -140,10 +140,12 @@ describe("staff_classes", () => {
       await sql.query("select public.set_audit_actor('system')")
       await sql.query("update public.staff_members set active = false where id = $1", [staff.id])
       await actAsStaff(sql, staff.id)
-      const { rows } = await sql.query<{ classes: string[] }>("select public.staff_classes()::text[] as classes")
-      return rows[0].classes
+      const { rows } = await sql.query<{ classes: string[]; all: boolean }>(
+        "select public.staff_classes()::text[] as classes, public.staff_sees_all() as all",
+      )
+      return rows[0]
     })
-    expect(result).toEqual([])
+    expect(result).toEqual({ classes: [], all: false })
   })
 })
 
@@ -167,6 +169,17 @@ describe("the managed sets", () => {
       await manage(sql, b.id, c.id)
       // A switched-off pair may stay switched off beside the new manager.
       await manage(sql, a.id, c.id, false)
+    })
+  })
+
+  test("one statement writing several rows is checked row by row", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      await sql.query("select public.set_audit_actor('system')")
+      const [a, b, c] = [await insertRole(sql, []), await insertRole(sql, []), await insertRole(sql, [])]
+      const both = (rows: [string, string][]) =>
+        sql.query("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2), ($3, $4)", rows.flat())
+      expect((await refusal(sql, () => both([[a.id, c.id], [b.id, c.id]]))).message).toBe("already_managed")
+      expect((await refusal(sql, () => both([[a.id, b.id], [b.id, a.id]]))).message).toBe("management_cycle")
     })
   })
 

@@ -612,7 +612,9 @@ describe("who reads a name", () => {
   test("the Seats reads give names only to leads.view", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     const seatsOnly = await createThrowawayStaff(["payments.view"])
-    const streamsOnly = await createThrowawayStaff(["academic_years.manage"])
+    // Both schools: without leads.view or payments.view a role holds none (#616),
+    // and a role with no school sees no student at all.
+    const streamsOnly = await createThrowawayStaff(["academic_years.manage", "school.primary", "school.secondary"])
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       await open(sql, year, c, "A", "Mixed", 1)

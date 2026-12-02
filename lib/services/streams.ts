@@ -249,7 +249,7 @@ export type NewStream = {
 }
 
 /** Opens a stream at the end of its class's order. Needs academic_years.manage. */
-export async function openStream(supabase: SupabaseClient, stream: NewStream): Promise<Result<Stream, StreamError>> {
+export async function openStream(supabase: SupabaseClient, stream: NewStream): Promise<Result<Stream, StreamError> | NoAccess> {
   const { data, error } = await supabase.rpc("open_stream", {
     schedule_year: stream.year,
     class: stream.className,
@@ -258,6 +258,9 @@ export async function openStream(supabase: SupabaseClient, stream: NewStream): P
     seats: stream.seats,
     request_id: stream.requestId,
   })
+  // A class in a school the caller may not see.
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: streamError(error, "open a stream") }
   return { ok: true, data: toStream(data as StreamRow) }
 }
@@ -317,7 +320,7 @@ export type StreamChangeRefusal =
  * seat, after the children already waiting; with none, they wait. The seats
  * never go below the children who stay. Needs academic_years.manage.
  */
-export async function changeStream(supabase: SupabaseClient, change: StreamChange): Promise<{ ok: true; data: StreamChanged } | StreamChangeRefusal> {
+export async function changeStream(supabase: SupabaseClient, change: StreamChange): Promise<{ ok: true; data: StreamChanged } | StreamChangeRefusal | NoAccess> {
   const { data, error } = await supabase.rpc("change_stream", {
     stream_id: change.streamId,
     label: change.label.trim() || null,
@@ -330,6 +333,8 @@ export async function changeStream(supabase: SupabaseClient, change: StreamChang
     raise_stream: change.raise?.streamId ?? null,
     raise_seats: change.raise?.seats ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const code = streamError(error, "change a stream")
     const detail = detailOf(error)
@@ -407,11 +412,13 @@ export async function getYearStreamChildren(supabase: SupabaseClient, year: numb
 }
 
 /** Brings the year before's streams up one class into `year`, with 0 seats. Needs academic_years.manage. */
-export async function bringUpStreams(supabase: SupabaseClient, year: number, sources: string[]): Promise<Result<Stream[], StreamError>> {
+export async function bringUpStreams(supabase: SupabaseClient, year: number, sources: string[]): Promise<Result<Stream[], StreamError> | NoAccess> {
   const { data, error } = await supabase.rpc("bring_up_streams", {
     schedule_year: year,
     sources,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: streamError(error, "bring up streams") }
   return { ok: true, data: (data as StreamRow[]).map(toStream) }
 }
@@ -425,8 +432,10 @@ export type StreamDeleteRefusal =
  * Deletes a stream nobody is placed in, for good (delete_stream); the streams
  * after it move up one place. Needs academic_years.manage.
  */
-export async function deleteStream(supabase: SupabaseClient, streamId: string): Promise<{ ok: true; data: Stream } | StreamDeleteRefusal> {
+export async function deleteStream(supabase: SupabaseClient, streamId: string): Promise<{ ok: true; data: Stream } | StreamDeleteRefusal | NoAccess> {
   const { data, error } = await supabase.rpc("delete_stream", { stream_id: streamId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const code = streamError(error, "delete a stream")
     if (code === "not_empty") return { ok: false, error: code, placed: placedFromDetail(detailOf(error)) }

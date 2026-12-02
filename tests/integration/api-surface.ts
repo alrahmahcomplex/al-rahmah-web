@@ -2328,10 +2328,10 @@ export const POLICIES: Record<string, PolicyEntry> = {
     using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
     check: null,
   },
-  "public.discount_amount_changes: Staff who may view leads read discount amount changes": {
+  "public.discount_amount_changes: Staff who see every class read discount amount changes": {
     command: "SELECT",
     roles: ["authenticated"],
-    using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
+    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) AND ( SELECT staff_sees_all() AS staff_sees_all))",
     check: null,
   },
   "public.export_log: The Super Admin reads exports": {
@@ -3081,10 +3081,6 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
 // Tables a staff member may read whose rows name the canary in a column
 // that is not a key: a list of students in one row. Each must still show it.
 export const CANARY_TABLES_SHOWN: Record<string, { category: CanaryCategory; reason: string }> = {
-  "public.discount_amount_changes": {
-    category: "part 2c",
-    reason: "a change to a discount lists every student it touched (lead_ids, student_count); 2c reads it through a function that counts only students the caller may see",
-  },
   "public.sibling_fee_edits": {
     category: "part 3",
     reason: "an edit's changes name every brother or sister whose fee moved, the other school's too; part 3 decides what a family read shows of them",
@@ -3115,8 +3111,10 @@ export const CANARY_COUNTS: Record<string, { setup?: string; count: string }> = 
     count: "select public.group_invitation_family_count(2027)",
   },
   "public.home_admission_years()": {
-    setup: "update public.leads set enrollment_year = 2041 where id = 'ca9a0000-0000-4000-8000-000000000001'",
-    count: "select count(*)::integer from public.home_admission_years()",
+    // A year no other student has: other tests leave students in years of their own.
+    setup:
+      "select set_config('canary.year', (select min(y) from generate_series(2000, 2100) y where not exists (select 1 from public.leads l where l.enrollment_year = y))::text, true); update public.leads set enrollment_year = current_setting('canary.year')::integer where id = 'ca9a0000-0000-4000-8000-000000000001'",
+    count: "select count(*)::integer from public.home_admission_years() y where y.year = current_setting('canary.year')::integer",
   },
   "public.home_chart_counts(year integer)": {
     count: "select sum(t.n)::integer from public.home_chart_counts(2027) as t (kind, key, n) where t.kind = 'class'",

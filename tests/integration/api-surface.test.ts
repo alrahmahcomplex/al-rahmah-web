@@ -765,6 +765,30 @@ describe("the school split's canary", () => {
     expect(stale, "these no longer refuse the canary: remove them from CANARY_LIST_REFUSED").toEqual([])
   })
 
+  // A paged read pages over the students the caller may see.
+  // interview_release_status_of_year runs as the caller, so row-level
+  // security on interviews drops other schools' students before the page
+  // limit. Paging the year five at a time, stopping at the first short page
+  // as the Interviews screen does, the staff member reads every interview of
+  // a primary student. Making the function security definer breaks this.
+  test("a paged read leaves out other schools' students before the page, not after", async () => {
+    const read = await withCanary(async (_number, asStaff) => {
+      const { rows: seen } = await sql.query(
+        `select count(*)::integer as n from public.interviews i join public.leads l on l.id = i.lead
+         where i.serial_year = 2027 and public.school_of_class(l.class_name) = 'primary'`,
+      )
+      await asStaff()
+      let paged = 0
+      for (let offset = 0; ; offset += 5) {
+        const { rows } = await sql.query("select interview_id from public.interview_release_status_of_year(2027, 5, $1)", [offset])
+        paged += rows.length
+        if (rows.length < 5) break
+      }
+      return { paged, seen: seen[0].n }
+    })
+    expect(read.paged).toBe(read.seen)
+  })
+
   // A count can't show the canary by name: with the canary set up to be
   // counted, the gap between the Super Admin's count and the staff member's
   // closes by exactly one when the canary moves to the primary school. Every

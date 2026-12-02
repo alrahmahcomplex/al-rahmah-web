@@ -20,6 +20,9 @@
 --   * A stream belongs to its class's school: opening, changing, deleting or
 --     bringing up a stream, and its seats, refuse a class the caller may not
 --     see with no_access, through the new require_class_access.
+--   * discount_amount_changes rows list every student a discount change
+--     touched, in both schools (lead_ids, student_count). Only staff who see
+--     every class read them; no screen does.
 
 -- public.require_class_access(class_name lead_class)
 -- require_lead_access's school check for a class: no_access with the class's
@@ -47,6 +50,12 @@ end;
 $$;
 
 revoke execute on function public.require_class_access(public.lead_class) from public, anon, authenticated;
+
+drop policy "Staff who may view leads read discount amount changes" on public.discount_amount_changes;
+create policy "Staff who see every class read discount amount changes"
+    on public.discount_amount_changes for select
+    to authenticated
+    using ((select public.has_permission('leads.view')) and (select public.staff_sees_all()));
 
 -- public.agent_recreate_preview(agent_id uuid)
 CREATE OR REPLACE FUNCTION public.agent_recreate_preview(agent_id uuid)

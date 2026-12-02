@@ -2985,6 +2985,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
     category: "super_admin_only",
     reason: "needs audit.view, which only the Super Admin holds",
   },
+  "public.result_sms_budget()": {
+    category: "no_student_data",
+    reason: "the day's SMS budget and what is left of it, summed over SMS parts; never a student",
+  },
   "public.retire_role(role_id uuid)": {
     category: "no_student_data",
     reason: "a role",

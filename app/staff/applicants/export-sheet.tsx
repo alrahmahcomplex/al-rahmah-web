@@ -160,11 +160,12 @@ export function ExportSheet({
           ))}
 
           <div className="ap-field">
-            <label htmlFor={scopeId} className="ap-label">
+            <label htmlFor={scopeId} className="sr-only">
               Which applicants
             </label>
             <Select
               id={scopeId}
+              placeholder="Which applicants"
               value={scope === "year" ? `year-${year}` : scope}
               onValueChange={(value) => {
                 if (value.startsWith("year-")) {

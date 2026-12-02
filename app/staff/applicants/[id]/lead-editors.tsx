@@ -86,26 +86,33 @@ export function Refusal({ refusal }: { refusal: Unsaved | null }) {
   )
 }
 
-// A labelled field: the label over the control, then the hint. The control
-// takes the id and the hint's id from `children`.
+// A box in a lead form, then its hint. No label above the box
+// (design/components/inputs.md): `label` names it through a visually hidden
+// label, and the control shows its words as the placeholder. A named box
+// (`named`: a date or number with its name inside) carries its own label, so
+// this one draws none. The control takes the ids from `children`.
 export function Field({
   label,
   hint,
   invalid,
+  named,
   children,
 }: {
   label: string
   hint?: string
   invalid?: boolean
+  named?: boolean
   children: (ids: { id: string; labelId: string; describedBy: string | undefined; invalid: boolean }) => React.ReactNode
 }) {
   const id = useId()
   const hintId = `${id}-hint`
   return (
     <div className="lr-field">
-      <label id={`${id}-label`} htmlFor={id} className="lr-label">
-        {label}
-      </label>
+      {!named && (
+        <label id={`${id}-label`} htmlFor={id} className="sr-only">
+          {label}
+        </label>
+      )}
       {children({ id, labelId: `${id}-label`, describedBy: hint ? hintId : undefined, invalid: Boolean(invalid) })}
       {hint && (
         <p id={hintId} className="lr-hint">
@@ -239,6 +246,7 @@ function StudentDetailsForm({
             id={id}
             required
             autoComplete="off"
+            placeholder="Student's full name"
             value={studentName}
             onChange={(event) => setStudentName(event.target.value)}
             aria-invalid={invalid || undefined}
@@ -250,6 +258,7 @@ function StudentDetailsForm({
           <Select
             id={id}
             value={className}
+            placeholder="Class"
             onValueChange={(value) => setClassName(value as LeadClass)}
             aria-invalid={invalid || undefined}
             options={LEAD_CLASSES.map((choice) => ({ value: choice, label: choice }))}
@@ -260,6 +269,8 @@ function StudentDetailsForm({
         {({ id, invalid }) => (
           <Select
             id={id}
+            prefix="Year"
+            placeholder="Enrollment year"
             value={enrollmentYear}
             onValueChange={setEnrollmentYear}
             aria-invalid={invalid || undefined}
@@ -294,10 +305,11 @@ function VisitDateForm({ lead, today, onDone }: { lead: Lead; today: string; onD
       }}
     >
       <Refusal refusal={refusal} />
-      <Field label="Visit date" hint="The day the family came to campus: today or earlier.">
+      <Field label="Visit date" hint="The day the family came to campus: today or earlier." named>
         {({ id, describedBy }) => (
           <DateField
             id={id}
+            label="Visited"
             required
             max={today}
             value={visitDate}
@@ -423,6 +435,7 @@ export function ContactForm({
             id={id}
             required
             autoComplete="off"
+            placeholder="Full name"
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
             aria-invalid={invalid || undefined}
@@ -434,7 +447,7 @@ export function ContactForm({
           <Select
             id={id}
             value={relationship}
-            placeholder="Choose a relationship"
+            placeholder="Relationship to the student"
             onValueChange={(value) => setRelationship(value as Relationship)}
             options={RELATIONSHIPS.map((choice) => ({ value: choice, label: choice }))}
           />
@@ -451,6 +464,7 @@ export function ContactForm({
               id={id}
               required
               autoComplete="off"
+              placeholder="Describe the relationship"
               value={relationshipDescription}
               onChange={(event) => setRelationshipDescription(event.target.value)}
               aria-describedby={describedBy}
@@ -464,8 +478,10 @@ export function ContactForm({
           <Input
             id={id}
             type="tel"
+            icon="phone"
             required
             autoComplete="off"
+            placeholder="Phone"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             aria-describedby={describedBy}
@@ -482,7 +498,9 @@ export function ContactForm({
           <Input
             id={id}
             type="tel"
+            icon="chat"
             autoComplete="off"
+            placeholder="WhatsApp (optional)"
             value={whatsapp}
             onChange={(event) => setWhatsapp(event.target.value)}
             aria-describedby={describedBy}

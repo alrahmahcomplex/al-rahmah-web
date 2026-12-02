@@ -163,6 +163,7 @@ function CodeForm({
             <Input
               id={id}
               name="referral_code"
+              placeholder="Referral code"
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
               autoFocus
@@ -172,7 +173,7 @@ function CodeForm({
               maxLength={40}
               aria-describedby={typed.trim() ? `${id}-agent ${id}-reminder` : `${id}-agent`}
               aria-invalid={lookup.status === "none" || (lookup.status === "found" && found === null)}
-              className="max-w-48 uppercase"
+              className="max-w-48 uppercase placeholder:normal-case"
             />
             {/* Names the agent as the code is typed. */}
             <p

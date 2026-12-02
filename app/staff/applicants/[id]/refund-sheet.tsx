@@ -213,15 +213,15 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
         >
           {alert}
           <div className="lr-refund-sec">
-            <label htmlFor={amountId} className="lr-refund-label">
-              Amount (TZS)
-            </label>
             <Field
               id={amountId}
               alignStart
+              unit="TZS"
               inputMode="numeric"
               required
               autoComplete="off"
+              placeholder="Amount"
+              aria-label="Amount (TZS)"
               className="lr-refund-short"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
@@ -233,14 +233,11 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
             </p>
           </div>
           <div className="lr-refund-sec">
-            <label htmlFor={dateId} className="lr-refund-label">
-              Refund date
-            </label>
             <DateField
               id={dateId}
+              label="Refunded"
               required
               max={today}
-              className="lr-refund-short"
               value={refundedOn}
               onChange={(day) => setRefundedOn(day)}
               aria-describedby={`${dateId}-hint`}
@@ -251,11 +248,10 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
             </p>
           </div>
           <div className="lr-refund-sec">
-            <label htmlFor={noteId} className="lr-refund-label">
-              Note (optional)
-            </label>
             <TextArea
               id={noteId}
+              placeholder="Note (optional)"
+              aria-label="Note (optional)"
               maxLength={NOTE_MAX}
               value={note}
               onChange={(event) => setNote(event.target.value)}

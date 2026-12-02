@@ -138,7 +138,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
       {step === "choose" ? (
         <form id={formId} className="lr-form" onSubmit={review} noValidate>
           <div className="lr-field">
-            <label htmlFor={reasonId} className="lr-label">
+            <label htmlFor={reasonId} className="sr-only">
               Reason
             </label>
             <Select
@@ -150,16 +150,17 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
               }}
               aria-invalid={missing === "reason" || undefined}
               aria-describedby={missing === "reason" ? errorId : undefined}
-              placeholder="Choose a reason"
+              placeholder="Reason"
               options={reasons.map((choice) => ({ value: choice, label: choice }))}
             />
           </div>
           <div className="lr-field">
-            <label htmlFor={explanationId} className="lr-label">
+            <label htmlFor={explanationId} className="sr-only">
               Explanation
             </label>
             <TextArea
               id={explanationId}
+              placeholder="Explanation"
               value={explanation}
               maxLength={DECLINE_EXPLANATION_MAX}
               onChange={(event) => {

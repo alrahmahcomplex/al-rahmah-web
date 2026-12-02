@@ -75,7 +75,7 @@ test.describe("recording the visit of an Applied family", () => {
     await expect(detail(page, "Visit date")).toHaveText("Not visited yet")
     await page.getByRole("button", { name: "Record visit" }).click()
     const form = page.getByRole("form", { name: "Record visit" })
-    const visitDate = form.getByLabel("Visit date")
+    const visitDate = form.getByLabel("Visited")
     // Today, unless the family came earlier.
     await expect(visitDate).toHaveValue(dayFirst(today))
 
@@ -130,7 +130,7 @@ test.describe("when Record visit is offered", () => {
     await card.getByRole("button", { name: "Record visit" }).focus()
     await page.keyboard.press("Enter")
     const form = page.getByRole("form", { name: "Record visit" })
-    await expect(form.getByLabel("Visit date")).toBeFocused()
+    await expect(form.getByLabel("Visited")).toBeFocused()
 
     await form.getByRole("button", { name: "Cancel" }).click()
     await expect(form).toHaveCount(0)
@@ -149,7 +149,7 @@ test.describe("when Record visit is offered", () => {
       await page.goto(`/staff/applicants/${lead.id}`)
 
       await page.getByRole("button", { name: "Record visit" }).click()
-      const visitDate = page.getByRole("form", { name: "Record visit" }).getByLabel("Visit date")
+      const visitDate = page.getByRole("form", { name: "Record visit" }).getByLabel("Visited")
       await expect(visitDate, deviceDay).toHaveValue(dayFirst(today))
     }
   })
@@ -169,7 +169,7 @@ test.describe("when Record visit is offered", () => {
 
     await recordVisit.click()
     const form = page.getByRole("form", { name: "Record visit" })
-    await expect(form.getByLabel("Visit date")).toHaveValue(dayFirst(today))
+    await expect(form.getByLabel("Visited")).toHaveValue(dayFirst(today))
     await form.getByRole("button", { name: "Record visit" }).click()
 
     await expect(page.getByRole("status").filter({ hasText: "Visit recorded" })).toHaveText(
@@ -194,7 +194,7 @@ test.describe("when Record visit is offered", () => {
     await recordVisit.focus()
     await page.keyboard.press("Enter")
     const form = page.getByRole("form", { name: "Record visit" })
-    await expect(form.getByLabel("Visit date")).toBeFocused()
+    await expect(form.getByLabel("Visited")).toBeFocused()
 
     await form.getByRole("button", { name: "Cancel" }).click()
     await expect(form).toHaveCount(0)

@@ -2,6 +2,5 @@
 .lr-refund { display: flex; flex-direction: column; gap: 16px; }
 .lr-refund > p { margin: 0; }
 .lr-refund-sec { display: flex; flex-direction: column; }
-.lr-refund-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: var(--gf-ink); }
 .lr-refund-hint { margin: 6px 0 0; font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }
 .lr-refund-short { max-width: 220px; }

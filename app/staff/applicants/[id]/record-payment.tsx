@@ -339,7 +339,7 @@ function PaymentForm({
             value={type}
             onValueChange={(value) => setType(value as RecordablePaymentType)}
             aria-invalid={invalid("type")}
-            placeholder="Choose a type"
+            placeholder="Payment type"
             options={choices.map((choice) => ({ value: choice, label: PAYMENT_TYPE_NAMES[choice] }))}
           />
         )}
@@ -354,9 +354,10 @@ function PaymentForm({
             <Input
               id={id}
               inputMode="numeric"
+              unit="TZS"
               required
               autoComplete="off"
-              className="max-w-48"
+              placeholder="Amount"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
               aria-describedby={describedBy}
@@ -365,13 +366,13 @@ function PaymentForm({
           )}
         </Field>
       )}
-      <Field label="Payment date" hint="The day the family paid: today or earlier.">
+      <Field label="Payment date" hint="The day the family paid: today or earlier." named>
         {({ id, describedBy }) => (
           <DateField
             id={id}
+            label="Paid on"
             required
             max={today}
-            className="max-w-48"
             value={paidOn}
             onChange={setPaidOn}
             aria-describedby={describedBy}

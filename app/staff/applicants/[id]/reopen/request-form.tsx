@@ -46,11 +46,12 @@ export function RequestReopeningForm({ leadId, source }: { leadId: string; sourc
   return (
     <form onSubmit={send} noValidate className="lr-form">
       <div className="lr-field">
-        <label htmlFor={reasonId} className="lr-label">
+        <label htmlFor={reasonId} className="sr-only">
           Why is the family back?
         </label>
         <TextArea
           id={reasonId}
+          placeholder="Why is the family back?"
           value={reason}
           maxLength={REOPENING_REASON_MAX}
           rows={4}

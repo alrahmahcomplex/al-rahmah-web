@@ -198,11 +198,12 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
       >
         <form id={formId} className="lr-form" onSubmit={reject} noValidate>
           <div className="lr-field">
-            <label htmlFor={reasonId} className="lr-label">
+            <label htmlFor={reasonId} className="sr-only">
               Why is it rejected?
             </label>
             <TextArea
               id={reasonId}
+              placeholder="Why is it rejected?"
               value={reason}
               maxLength={REOPENING_REASON_MAX}
               onChange={(event) => {

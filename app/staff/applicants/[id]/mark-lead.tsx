@@ -90,7 +90,7 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
     >
       <form id={formId} className="lr-form" onSubmit={send} noValidate>
         <div className="lr-field">
-          <label htmlFor={reasonId} className="lr-label">
+          <label htmlFor={reasonId} className="sr-only">
             Reason
           </label>
           <Select
@@ -102,16 +102,17 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
             }}
             aria-invalid={missing || undefined}
             aria-describedby={missing ? errorId : undefined}
-            placeholder="Choose a reason"
+            placeholder="Reason"
             options={CLOSURE_REASONS.map((choice) => ({ value: choice, label: choice }))}
           />
         </div>
         <div className="lr-field">
-          <label htmlFor={noteId} className="lr-label">
+          <label htmlFor={noteId} className="sr-only">
             Note
           </label>
           <TextArea
             id={noteId}
+            placeholder="Note"
             value={note}
             maxLength={CLOSURE_NOTE_MAX}
             onChange={(event) => setNote(event.target.value)}

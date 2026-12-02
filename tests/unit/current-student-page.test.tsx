@@ -111,7 +111,8 @@ describe("Parent or guardian", () => {
     expect(screen.queryByText("Relationship")).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "Change" }))
     const form = screen.getByRole("form", { name: "Edit parent or guardian" })
-    expect(within(form).getByText("Choose a relationship")).toBeTruthy()
+    // No choice yet: the list shows its grey words.
+    expect(within(form).getByRole("combobox", { name: "Relationship to the student" }).textContent).toContain("Relationship to the student")
     await userEvent.click(within(form).getByRole("button", { name: "Save" }))
     await waitFor(() => expect(actions.correctContact).toHaveBeenCalled())
     // No relationship chosen: none is sent, and the database keeps it empty.

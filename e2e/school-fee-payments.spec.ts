@@ -106,7 +106,7 @@ test.describe("recording a school-fee payment", () => {
 
     await section.getByRole("button", { name: "Record payment" }).click()
     const form = page.getByRole("form", { name: "Record payment" })
-    await expect(form.getByLabel("Payment date")).toHaveValue(dayFirst(today))
+    await expect(form.getByLabel("Paid on")).toHaveValue(dayFirst(today))
     await chooseOption(form.getByLabel("Payment type"), "Initial deposit")
     await form.getByLabel("Amount (TZS)").fill("850,000")
     await form.getByRole("button", { name: "Review payment" }).click()

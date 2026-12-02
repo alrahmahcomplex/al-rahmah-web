@@ -2,14 +2,14 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, Note } from "@/components/kit"
+import { Button, ChoiceTiles, NamedField, Note } from "@/components/kit"
 import type { InterviewResult } from "@/lib/services/interviews"
 
 import { visitDateToday } from "./actions"
 import { DateField } from "./form-controls"
 import { recordResult } from "./interview-actions"
 import type { RecordOutcome, ResultField } from "./interview-outcome"
-import { Field, Input, Saved } from "./lead-editors"
+import { Field, Saved } from "./lead-editors"
 
 const LOST_REQUEST: RecordOutcome = {
   status: "refused",
@@ -132,10 +132,13 @@ function ResultForm({
       {refusal && (
         <Note tone="bad" role="alert">{refusal.message}</Note>
       )}
-      <Field label="Interview date" hint="The day of the interview: today or earlier.">
+      <Field label="Interview date" hint="The day of the interview: today or earlier." named>
         {({ id, describedBy }) => (
           <DateField
             id={id}
+            label="Date"
+            icon="interviews"
+            aria-label="Interview date"
             required
             min={interview.registeredOn}
             max={today}
@@ -160,17 +163,21 @@ function ResultForm({
       {result === "Conditional" && (
         <Note tone="wait">Below the pass mark, taken on an agreement. The family signs it before paying the School fee.</Note>
       )}
-      <Field label="Score (%)" hint="From 0 to 100, with one decimal place at most.">
+      <Field label="Score (%)" hint="From 0 to 100, with one decimal place at most." named>
         {({ id, describedBy }) => (
-          <Input
+          <NamedField
             id={id}
+            name="Score"
+            icon="reports"
+            size="compact"
+            unit="%"
+            aria-label="Score (%)"
             type="number"
             inputMode="decimal"
             required
             min={0}
             max={100}
             step={0.1}
-            className="max-w-32"
             value={score}
             onChange={(event) => setScore(event.target.value)}
             aria-describedby={describedBy}

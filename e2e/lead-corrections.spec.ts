@@ -136,7 +136,7 @@ test.describe("correcting a lead", () => {
     await signIn(page, ADMISSIONS)
     await page.goto(`/staff/applicants/${lead.id}`)
     await page.getByRole("button", { name: "Correct Visit date" }).click()
-    const input = page.getByLabel("Visit date", { exact: true })
+    const input = page.getByLabel("Visited", { exact: true })
     // A later day is typed as any other; the server refuses it.
     const later = new Date(`${today}T00:00:00Z`)
     later.setUTCDate(later.getUTCDate() + 1)

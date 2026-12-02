@@ -104,6 +104,9 @@ export function useFatherNameFlow({
     [],
   )
   const [pending, startTransition] = useTransition()
+  // One save at a time: a second click lands before `pending` shows, and its
+  // answer would close the sheet the first save opened.
+  const saving = useRef(false)
   const refreshed = useRefreshed(onChanged)
   const first = firstOf(studentName)
 
@@ -169,6 +172,8 @@ export function useFatherNameFlow({
   }
 
   function save(name: string, answer: Answer | null, siblingFather: string | null, confirmed = false) {
+    if (saving.current) return
+    saving.current = true
     const asked = confirmed && flow?.kind === "ask" ? flow : undefined
     startTransition(async () => {
       let outcome: FatherOutcome
@@ -176,6 +181,8 @@ export function useFatherNameFlow({
         outcome = saver ? await saver(name, answer, siblingFather, confirmed) : await saveFatherName(leadId, name, answer, siblingFather)
       } catch {
         outcome = { status: "refused", message: LOST }
+      } finally {
+        saving.current = false
       }
       const theirs = answer === "typo-theirs" && siblingFather
       const sibling = theirs && flow?.kind === "question" ? flow.sibling : null

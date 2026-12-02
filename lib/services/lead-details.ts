@@ -204,16 +204,21 @@ function fatherNameQuestion(error: RpcError): FatherNameCorrectionError | null {
 }
 
 // What saving a father's full name would do, with nothing saved (#421):
-// whether it takes the lead out of its sibling group's count, and each School
-// fee that would change. `fees` is null for staff who may not view payments.
+// whether it takes the lead out of its sibling group's count, whether the
+// lead's own School fee rises (an Enrolled, edited or larger-discount fee
+// doesn't), and each School fee that would change. `fees` is null for staff
+// who may not view payments.
 export type FatherNamePreview = {
   stopsCounting: boolean
+  feeRises: boolean
   fees: { leadId: string; before: number | null; after: number | null }[] | null
 }
 
-// Needs leads.edit. The database runs the save and rolls it back, so it
-// refuses as the save would: a name close to the group's comes back as
-// `father-name-question`, like correctFatherFullName without an answer.
+// Needs leads.edit. For a lead that counts in a sibling group by its
+// father's name, the database runs the save and rolls it back, so it refuses
+// as the save would: a name close to the group's comes back as
+// `father-name-question`, like correctFatherFullName without an answer. Any
+// other lead can't stop counting and comes back unchecked.
 export async function previewFatherNameChange(
   supabase: SupabaseClient,
   leadId: string,
@@ -225,11 +230,12 @@ export async function previewFatherNameChange(
     if (question) return { ok: false, error: question }
     return { ok: false, error: correctionError(error, "preview a father's full name") }
   }
-  const row = data as { stops_counting: boolean; fees: { lead_id: string; before: number | null; after: number | null }[] | null }
+  const row = data as { stops_counting: boolean; fee_rises: boolean; fees: { lead_id: string; before: number | null; after: number | null }[] | null }
   return {
     ok: true,
     data: {
       stopsCounting: row.stops_counting === true,
+      feeRises: row.fee_rises === true,
       fees: row.fees ? row.fees.map((f) => ({ leadId: f.lead_id, before: f.before, after: f.after })) : null,
     },
   }

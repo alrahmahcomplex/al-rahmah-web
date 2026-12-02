@@ -42,7 +42,7 @@ const ASK = {
   discounted: true,
 }
 
-function renderApply() {
+function renderApply(pronoun: string | null = "She") {
   render(
     <ApplyFatherName
       reApplicationId="re-app"
@@ -50,7 +50,7 @@ function renderApply() {
       studentName="AMINA ALI HASSAN MOHAMED"
       sent="OMARI JUMA SALIM"
       enrolled={false}
-      pronoun="She"
+      pronoun={pronoun}
       offered
     />,
   )
@@ -122,7 +122,19 @@ describe("Apply on a father's name that is clearly different from the siblings'"
     ).toBeTruthy()
   })
 
-  it("names the child again when the Boy / Girl answer is not known, and says the group when there is no 10% to lose", async () => {
+  it("names the child again when the Boy / Girl answer is not known", async () => {
+    actions.applyFatherAction.mockResolvedValueOnce(ASK)
+    renderApply(null)
+    const sheet = await apply()
+
+    expect(
+      within(sheet).getByText(
+        "Applying this name takes AMINA off the Sibling 10%. AMINA pays the full fee until the Admissions Manager grants a Sibling request. Changing it back later also needs the Manager.",
+      ),
+    ).toBeTruthy()
+  })
+
+  it("says the group when the child's own fee does not rise", async () => {
     actions.applyFatherAction.mockResolvedValueOnce({
       ...ASK,
       discounted: false,
@@ -137,6 +149,39 @@ describe("Apply on a father's name that is clearly different from the siblings'"
       ),
     ).toBeTruthy()
     expect(within(sheet).queryByText("Fees that change")).toBeNull()
+  })
+})
+
+describe("Apply this name clicked twice", () => {
+  beforeEach(() => {
+    actions.applyFatherAction.mockReset()
+    toasts.mockReset()
+  })
+
+  it("saves once, so the Sibling request the save opens stays open", async () => {
+    let finish: (value: unknown) => void = () => {}
+    actions.applyFatherAction.mockResolvedValueOnce(ASK).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    renderApply()
+    const sheet = await apply()
+    const button = within(sheet).getByRole("button", { name: "Apply this name" })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    await act(async () => {
+      finish({
+        status: "different",
+        father: "OMARI JUMA SALIM",
+        sibling: YUSUF,
+        sentence: "Full fee: the fathers’ names don’t match, and no Sibling request has been sent.",
+        moves: [],
+      })
+    })
+
+    expect(actions.applyFatherAction).toHaveBeenCalledTimes(2)
+    expect(await screen.findByRole("dialog", { name: "Request the Sibling discount" })).toBeTruthy()
   })
 })
 

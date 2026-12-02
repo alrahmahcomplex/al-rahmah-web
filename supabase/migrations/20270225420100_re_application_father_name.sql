@@ -17,13 +17,16 @@
 --    Differs, with Apply. Audited as the system's change.
 -- 4. preview_father_name_change(lead_id, father_full_name), under leads.edit:
 --    whether saving that name would take the lead out of its sibling group's
---    count (from Matched or Typing mistake confirmed to not counting), and
---    the School fees that would change, with nothing saved. Apply asks staff
---    first, because changing the name back later needs the Admissions
---    Manager (a Sibling request). It runs update_lead_details in a block it
---    then rolls back, so the rules, refusals and triggers are the ones a real
---    save meets: father_name_question, invalid, lead_closed, not_permitted
---    and not_found come back as the save would raise them. The fees come
+--    count (from Matched or Typing mistake confirmed to not counting),
+--    whether the lead's own School fee would rise, and the School fees that
+--    would change, with nothing saved. Apply asks staff first, because
+--    changing the name back later needs the Admissions Manager (a Sibling
+--    request). A lead that does not count by its father's name (no group,
+--    legacy, or another basis) can't stop counting and comes back at once,
+--    unchecked. For one that counts it takes the save's lock, then runs
+--    update_lead_details in a block it rolls back, so the rules, refusals and
+--    triggers are the ones a real save meets: father_name_question, invalid
+--    and lead_closed come back as the save would raise them. The fees come
 --    back only to staff who may view payments (lead_school_fee's rule), and
 --    null to anyone else.
 --
@@ -274,9 +277,12 @@ AS $function$
     as $fn$
     declare
         member public.sibling_group_members;
+        counted boolean := false;
         member_ids uuid[];
         after_basis text;
         sees_fees boolean;
+        own_before integer;
+        own_after integer;
         fees_before jsonb := '{}'::jsonb;
         fees_after jsonb := '{}'::jsonb;
         fees jsonb := '[]'::jsonb;
@@ -285,34 +291,43 @@ AS $function$
         if auth.role() is distinct from 'authenticated' or not public.has_permission('leads.edit') then
             raise exception 'not_permitted';
         end if;
-
-        -- Only a member that counts by its father's name can stop counting.
-        select * into member from public.sibling_group_members m where m.lead_id = preview_father_name_change.lead_id;
-        if member.group_id is null or member.legacy or coalesce(member.basis::text, '') not in ('matched', 'typo_confirmed') then
-            return jsonb_build_object('stops_counting', false, 'fees', null);
-        end if;
-
-        select array_agg(m.lead_id order by m.lead_id) into member_ids
-        from public.sibling_group_members m
-        where m.group_id = member.group_id;
         -- lead_school_fee's own rule: leads.view and payments.view.
         sees_fees := public.has_permission('leads.view') and public.has_permission('payments.view');
-        if sees_fees then
-            foreach other in array member_ids loop
-                fees_before := fees_before || jsonb_build_object(other::text, (select f.school_fee from public.lead_school_fee(other) f));
-            end loop;
-        end if;
 
-        -- The save itself, then rolled back. Only this block raises U0421, so
-        -- any other error is the save's own refusal and leaves the function.
+        -- Everything below runs and is rolled back. Only this block raises
+        -- U0421, so any other error is the save's own refusal and leaves the
+        -- function. The save's lock comes first, so the group and the fees
+        -- read before it are the ones the save starts from. Variables keep
+        -- their values after the rollback; the rows don't.
         begin
+            perform public.lock_lead_family(preview_father_name_change.lead_id);
+
+            -- Only a member that counts by its father's name can stop counting.
+            select * into member from public.sibling_group_members m where m.lead_id = preview_father_name_change.lead_id;
+            if member.group_id is null or member.legacy or coalesce(member.basis::text, '') not in ('matched', 'typo_confirmed') then
+                raise exception 'preview_only' using errcode = 'U0421';
+            end if;
+            counted := true;
+
+            member_ids := public.sibling_fee_edit_reach(preview_father_name_change.lead_id);
+            -- The lead's own School fee is read for everyone: whether it
+            -- rises is the warning's subject, not an amount.
+            own_before := (select f.school_fee from public.lead_fee_amounts(preview_father_name_change.lead_id) f);
+            if sees_fees then
+                foreach other in array member_ids loop
+                    fees_before := fees_before || jsonb_build_object(other::text, (select f.school_fee from public.lead_school_fee(other) f));
+                end loop;
+            end if;
+
             perform public.update_lead_details(
                 preview_father_name_change.lead_id,
                 jsonb_build_object('father_full_name', preview_father_name_change.father_full_name)
             );
+
             select m.basis::text into after_basis
             from public.sibling_group_members m
             where m.lead_id = preview_father_name_change.lead_id;
+            own_after := (select f.school_fee from public.lead_fee_amounts(preview_father_name_change.lead_id) f);
             if sees_fees then
                 foreach other in array member_ids loop
                     fees_after := fees_after || jsonb_build_object(other::text, (select f.school_fee from public.lead_school_fee(other) f));
@@ -322,6 +337,10 @@ AS $function$
         exception when sqlstate 'U0421' then
             null;
         end;
+
+        if not counted then
+            return jsonb_build_object('stops_counting', false, 'fee_rises', false, 'fees', null);
+        end if;
 
         if sees_fees then
             foreach other in array member_ids loop
@@ -337,6 +356,7 @@ AS $function$
 
         return jsonb_build_object(
             'stops_counting', after_basis is null or after_basis not in ('matched', 'typo_confirmed'),
+            'fee_rises', coalesce(own_after > own_before, false),
             'fees', case when sees_fees then fees end
         );
     end;

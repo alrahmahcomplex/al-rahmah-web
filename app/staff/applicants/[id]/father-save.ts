@@ -257,7 +257,6 @@ export async function askBeforeFatherSave(supabase: SupabaseClient, leadId: stri
   )
   if (!people) return detailRefusal({ kind: "unavailable" })
 
-  const here = group.data.members.find((m) => m.leadId === leadId)
   const others = group.data.members.filter((m) => m.leadId !== leadId)
   const sibling = others.find(counts) ?? others[0] ?? null
   const nameOf = (id: string) => people.get(id)?.name ?? group.data.members.find((m) => m.leadId === id)?.studentName ?? ""
@@ -273,6 +272,6 @@ export async function askBeforeFatherSave(supabase: SupabaseClient, leadId: stri
     moves: (preview.data.fees ?? []).flatMap((fee) =>
       fee.before !== null && fee.after !== null ? [`${firstName(nameOf(fee.leadId))}: ${tzs(fee.before)} becomes ${tzs(fee.after)}.`] : [],
     ),
-    discounted: here?.result === "ten",
+    discounted: preview.data.feeRises,
   }
 }

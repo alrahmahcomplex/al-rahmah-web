@@ -186,8 +186,20 @@ describe("previewing a father's name change", () => {
     expect(before).toMatchObject({ father: name, basis: "matched" })
 
     const preview = await previewFatherNameChange(await signedIn(MANAGER), cheap, "OMARI JUMA SALIM")
-    expect(preview).toEqual({ ok: true, data: { stopsCounting: true, fees: [{ leadId: cheap, before: KG1 - KG1 / 10, after: KG1 }] } })
+    expect(preview).toEqual({
+      ok: true,
+      data: { stopsCounting: true, feeRises: true, fees: [{ leadId: cheap, before: KG1 - KG1 / 10, after: KG1 }] },
+    })
     expect(await stateOf(cheap)).toEqual(before)
+  })
+
+  test("the child who pays full fee stops counting without paying more; the sibling loses the 10%", async () => {
+    const { dear, cheap } = await siblings()
+    const preview = await previewFatherNameChange(await signedIn(MANAGER), dear, "OMARI JUMA SALIM")
+    expect(preview).toEqual({
+      ok: true,
+      data: { stopsCounting: true, feeRises: false, fees: [{ leadId: cheap, before: KG1 - KG1 / 10, after: KG1 }] },
+    })
   })
 
   test("staff who may not view payments learn whether it stops counting, not the fees", async () => {
@@ -195,7 +207,7 @@ describe("previewing a father's name change", () => {
     const editor = await createThrowawayStaff(["leads.view", "leads.edit"])
     expect(await previewFatherNameChange(await signedIn(editor), cheap, "OMARI JUMA SALIM")).toEqual({
       ok: true,
-      data: { stopsCounting: true, fees: null },
+      data: { stopsCounting: true, feeRises: true, fees: null },
     })
   })
 
@@ -212,7 +224,7 @@ describe("previewing a father's name change", () => {
     const alone = await child(year, father(), "KG 1")
     expect(await previewFatherNameChange(await signedIn(ADMISSIONS), alone, "OMARI JUMA SALIM")).toEqual({
       ok: true,
-      data: { stopsCounting: false, fees: null },
+      data: { stopsCounting: false, feeRises: false, fees: null },
     })
   })
 

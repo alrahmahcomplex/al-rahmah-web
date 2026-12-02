@@ -174,6 +174,9 @@ describe("the father's full name (#421)", () => {
   it("says Not recorded yet when the lead holds no father's name", () => {
     const rows = compareFields(lead, { ...sent, fatherFullName: "ALI HASSAN MOHAMED" }, ["father_full_name"], null, null)
     expect(father(rows)).toMatchObject({ storedMissing: true, matchesNow: false })
+    // Never folded, even on a re-application from before it was counted as differing.
+    const unflagged = compareFields(lead, { ...sent, fatherFullName: "ALI HASSAN MOHAMED" }, [], null, null)
+    expect(foldsAway(father(unflagged)!)).toBe(false)
   })
 
   it("says why a form sent before the three names sent none, which never matches or applies", () => {

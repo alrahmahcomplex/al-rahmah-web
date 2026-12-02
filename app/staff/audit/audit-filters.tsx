@@ -34,18 +34,17 @@ export function AuditFiltersForm({ filters, actors }: { filters: AuditFilters; a
     <form method="get" action="/staff/audit" className="au-filters" aria-label="Filter the audit">
       <div key={fieldsKey} className="contents">
         <div className="au-f au-f-date">
-          <label htmlFor="audit-from">From</label>
-          <DateField id="audit-from" name="from" defaultValue={shown.from ?? ""} />
+          <DateField id="audit-from" label="From" name="from" defaultValue={shown.from ?? ""} />
         </div>
         <div className="au-f au-f-date">
-          <label htmlFor="audit-to">To</label>
-          <DateField id="audit-to" name="to" defaultValue={shown.to ?? ""} />
+          <DateField id="audit-to" label="To" name="to" defaultValue={shown.to ?? ""} />
         </div>
         <div className="au-f au-f-who">
-          <label htmlFor="audit-actor">Who</label>
           <Select
             id="audit-actor"
             name="actor"
+            prefix="Who"
+            aria-label="Who"
             defaultValue={shown.actor ?? ""}
             options={[
               { value: "", label: "Anyone" },
@@ -55,19 +54,20 @@ export function AuditFiltersForm({ filters, actors }: { filters: AuditFilters; a
           />
         </div>
         <div className="au-f au-f-area">
-          <label htmlFor="audit-area">Area</label>
           <Select
             id="audit-area"
             name="area"
+            prefix="Area"
+            aria-label="Area"
             defaultValue={shown.area ?? ""}
             options={[{ value: "", label: "Everything" }, ...AUDIT_AREAS.map((area) => ({ value: area.value, label: area.label }))]}
           />
         </div>
         <div className="au-f au-f-rec">
-          <label htmlFor="audit-record">Record</label>
           <Field
             id="audit-record"
             name="record"
+            aria-label="Record"
             size="compact"
             alignStart
             placeholder="Admission Number or record id"

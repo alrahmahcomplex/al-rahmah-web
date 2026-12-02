@@ -43,14 +43,14 @@ test.describe("the choice list", () => {
   test("its empty field says the placeholder, and it posts the chosen value", async ({ page }) => {
     const card = await openKit(page)
     const list = card.getByRole("combobox", { name: "Payment type" })
-    await expect(list).toHaveText("Choose a type")
+    await expect(list).toHaveText("Payment type")
     expect((await posted(card)).payment_type).toBe("")
 
     await list.click()
     const popup = choiceList(page)
     await expect(popup.getByRole("option")).toHaveText(["Full payment", "Initial deposit", "First instalment", "Second instalment", "Third instalment"])
     // The placeholder is the quiet heading, not an item.
-    await expect(page.locator(".kit-sel-head")).toHaveText("Choose a type")
+    await expect(page.locator(".kit-sel-head")).toHaveText("Payment type")
     await popup.getByRole("option", { name: "First instalment" }).click()
     await expect(list).toHaveText("First instalment")
     expect((await posted(card)).payment_type).toBe("First instalment")
@@ -123,18 +123,18 @@ test.describe("the choice list", () => {
     const pop = page.getByRole("dialog", { name: "Visited applicants" })
     await expect(pop).toBeVisible()
     const period = pop.getByRole("combobox", { name: "Period" })
-    await expect(period).toHaveText("All time")
+    await expect(period).toHaveText(/^Period\s*All time$/)
     await period.click()
     await expect(choiceList(page).getByRole("option")).toHaveText(["All time", "Date", "Week", "Month", "Year"])
     await choiceList(page).getByRole("option", { name: "Week" }).click()
-    await expect(period).toHaveText("Week")
+    await expect(period).toHaveText(/^Period\s*Week$/)
     // The filter is on: the button keeps its name and shows its on state.
     await expect(filter).toHaveAttribute("data-on", "")
 
     await period.click()
     await expect(choiceList(page)).toBeVisible()
     await choiceList(page).getByRole("option", { name: "All time" }).click()
-    await expect(period).toHaveText("All time")
+    await expect(period).toHaveText(/^Period\s*All time$/)
     await expect(filter).not.toHaveAttribute("data-on")
 
     await period.click()
@@ -164,18 +164,18 @@ test("the empty string is a real choice: Anyone is shown, picked, posted and dra
   const form = card.locator('form[data-kit-form="who"]')
   const actor = () => form.evaluate((el: HTMLFormElement) => new FormData(el).get("actor"))
   const who = card.getByRole("combobox", { name: "Who" })
-  await expect(who).toHaveText("Anyone")
+  await expect(who).toHaveText(/^Who\s*Anyone$/)
   await expect(who).not.toHaveAttribute("data-empty")
   expect(await actor()).toBe("")
 
   await chooseOption(who, "System")
-  await expect(who).toHaveText("System")
+  await expect(who).toHaveText(/^Who\s*System$/)
   expect(await actor()).toBe("system")
 
   await who.click()
   const anyone = choiceList(page).getByRole("option", { name: "Anyone" })
   await anyone.click()
-  await expect(who).toHaveText("Anyone")
+  await expect(who).toHaveText(/^Who\s*Anyone$/)
   expect(await actor()).toBe("")
   await who.click()
   await expect(anyone).toHaveAttribute("aria-selected", "true")
@@ -186,7 +186,7 @@ test("the empty string is a real choice: Anyone is shown, picked, posted and dra
 test.describe("the date field", () => {
   test("reads the day first, tidies it, refuses an impossible date and posts YYYY-MM-DD", async ({ page }) => {
     const card = await openKit(page)
-    const date = card.getByLabel("Payment date")
+    const date = card.getByLabel("Paid on")
     await expect(date).toHaveAttribute("placeholder", "DD/MM/YYYY")
 
     await date.fill("5/9/2026")
@@ -218,7 +218,7 @@ test.describe("the date field", () => {
   test("its calendar greys out the days after today, picks with the keyboard and offers Today", async ({ page }) => {
     const card = await openKit(page)
     const today = await deviceToday(page)
-    const date = card.getByLabel("Payment date")
+    const date = card.getByLabel("Paid on")
     const open = card.getByRole("button", { name: "Open the calendar" }).first()
     await open.click()
     const cal = page.getByRole("dialog", { name: "Choose a date" })
@@ -258,8 +258,8 @@ test.describe("the date field", () => {
   test("the date with a time tidies the time and posts the datetime-local format", async ({ page }) => {
     const card = await openKit(page)
     const today = await deviceToday(page)
-    const group = card.getByRole("group", { name: "Contacted at" })
-    await expect(group.getByLabel("Date")).toHaveValue(today.shown)
+    const group = card.getByRole("group", { name: "When" })
+    await expect(group.getByLabel("When", { exact: true })).toHaveValue(today.shown)
     const time = group.getByLabel("Time, 24-hour clock")
     await expect(time).toHaveValue("14:30")
     expect((await posted(card)).contacted_at).toBe(`${today.iso}T14:30`)
@@ -285,7 +285,7 @@ test.describe("the date field", () => {
     })
     // The required list has its answer, so only the date can hold the form back.
     await chooseOption(card.getByRole("combobox", { name: "Payment type" }), "Full payment")
-    const date = card.getByLabel("Payment date")
+    const date = card.getByLabel("Paid on")
     await date.fill("31/02/2026")
     let bubble = false
     page.on("dialog", () => (bubble = true))
@@ -311,7 +311,7 @@ test.describe("the date field", () => {
       el.addEventListener("submit", () => (el.dataset.submits = String(Number(el.dataset.submits) + 1)))
     })
     await chooseOption(card.getByRole("combobox", { name: "Payment type" }), "Full payment")
-    const date = card.getByLabel("Payment date")
+    const date = card.getByLabel("Paid on")
     await expect(date).toHaveAttribute("required", "")
     await expect(date).toHaveValue("")
     // The browser's own message, in its own words (the part adds none for "empty").
@@ -344,7 +344,7 @@ test("a required list with nothing chosen holds the form, takes the invalid look
       el.addEventListener("submit", () => (el.dataset.submits = String(Number(el.dataset.submits) + 1)))
     })
     // The required date further down has its answer, so the list is the only field holding the form.
-    await card.getByLabel("Payment date").fill(dayFirst("2026-11-02"))
+    await card.getByLabel("Paid on").fill(dayFirst("2026-11-02"))
     const list = card.getByRole("combobox", { name: "Payment type" })
     await expect(list).toHaveAttribute("aria-required", "true")
     // The validity sits on the list's posted input, in the browser's own words for a missing value.

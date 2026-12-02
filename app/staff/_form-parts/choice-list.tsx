@@ -32,6 +32,7 @@ export function MenuChoiceList({
   value,
   onValueChange,
   "aria-label": label,
+  prefix,
   className,
 }: {
   id?: string
@@ -39,6 +40,8 @@ export function MenuChoiceList({
   value: string
   onValueChange: (value: string) => void
   "aria-label": string
+  /** The quiet name before the value, for a filter that opens filled ("Period", "Enrollment year"). */
+  prefix?: string
   /** `grow` shares a row with another list; `full` takes the row. */
   className?: "grow" | "full"
 }) {
@@ -49,6 +52,7 @@ export function MenuChoiceList({
       value={value}
       onValueChange={onValueChange}
       aria-label={label}
+      prefix={prefix}
       className={className === "grow" ? "rp-grow" : undefined}
     />
   )

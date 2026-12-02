@@ -117,11 +117,10 @@ function AcademicYearForm({
       }}
     >
       <div className="fs-field">
-        <label htmlFor={startId} className="fs-label">
-          Academic-year start
-        </label>
         <DateField
           id={startId}
+          label="Starts"
+          aria-label="Academic-year start"
           min={`${year}-01-01`}
           max={`${year}-01-31`}
           value={draft}

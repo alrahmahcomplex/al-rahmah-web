@@ -41,10 +41,10 @@ export function SeatsYearFilter({ year, years }: { year: number; years: number[]
     >
       <div className="rp-filter">
         <div>
-          <label htmlFor="seats-filter-year">Enrollment year</label>
           <MenuChoiceList
             id="seats-filter-year"
             aria-label="Enrollment year"
+            prefix="Enrollment year"
             options={years.map((each) => ({ value: String(each), label: String(each) }))}
             value={String(shown)}
             onValueChange={(value) => choose(Number(value))}

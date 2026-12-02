@@ -71,16 +71,11 @@ const WHY_HINT = "Optional. Anything the reason alone doesn’t say."
 // The tabs link to this page, wherever it is served (design. or /design).
 const tabHref = (page: string, key: string) => (key ? `${page}?tab=${key}` : page)
 
-function Labelled({ id, label, hint, hintId, children }: { id?: string; label: string; hint?: string; hintId?: string; children: React.ReactNode }) {
+// No label above a box (owner, 2 Dec 2026): the box carries its own words or
+// name; a hint stays under it.
+function Hinted({ hint, hintId, children }: { hint?: string; hintId?: string; children: React.ReactNode }) {
   return (
     <div className="kp-fld">
-      {id ? (
-        <label className="kp-fl" htmlFor={id}>
-          {label}
-        </label>
-      ) : (
-        <span className="kp-fl">{label}</span>
-      )}
       {children}
       {hint && (
         <p className="kp-spec" id={hintId}>
@@ -142,11 +137,12 @@ function DeclineSheet() {
           </>
         }
       >
-        <Labelled id={ids.reason} label="Reason">
+        <Hinted>
           <Select
             ref={reasonRef}
             id={ids.reason}
-            placeholder="Choose a reason"
+            placeholder="Reason"
+            aria-label="Reason"
             options={WHY_NOT}
             value={reason}
             onValueChange={(next) => {
@@ -156,10 +152,10 @@ function DeclineSheet() {
             // As the prototype: no sentence, the pill turns invalid and takes focus.
             invalid={missing}
           />
-        </Labelled>
-        <Labelled id={ids.note} label="Explanation" hint={reason === "Other" ? "Required for Other." : WHY_HINT} hintId={ids.hint}>
-          <TextArea id={ids.note} value={note} onChange={(event) => setNote(event.target.value)} aria-describedby={ids.hint} />
-        </Labelled>
+        </Hinted>
+        <Hinted hint={reason === "Other" ? "Required for Other." : WHY_HINT} hintId={ids.hint}>
+          <TextArea id={ids.note} placeholder="Explanation" aria-label="Explanation" value={note} onChange={(event) => setNote(event.target.value)} aria-describedby={ids.hint} />
+        </Hinted>
       </Sheet>
     </>
   )
@@ -190,7 +186,7 @@ function WeekPart({ today }: { today: string }) {
 export function FormPartsCard({ page, tab, today }: { page: string; tab: string; today: string }) {
   const [filters, setFilters] = useState([false, true])
   const current = TABS.find(([, key]) => key === tab) ?? TABS[0]
-  const ids = { pay: useId(), paid: useId(), paidHint: useId(), at: useId(), atLabel: useId(), why: useId(), whyHint: useId(), ends: useId() }
+  const ids = { pay: useId(), paid: useId(), paidHint: useId(), at: useId(), why: useId(), whyHint: useId(), ends: useId() }
 
   return (
     <Card id="form-parts" title="Form parts on the student’s record" data-bento="full">
@@ -206,29 +202,26 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
         </div>
         <div className="kp-fpc">
           <h3>Choice list</h3>
-          <Labelled id={ids.pay} label="Payment type">
-            <Select id={ids.pay} name="payment_type" required placeholder="Choose a type" options={PAYMENT_TYPES} />
-          </Labelled>
+          <Hinted>
+            <Select id={ids.pay} name="payment_type" required placeholder="Payment type" aria-label="Payment type" options={PAYMENT_TYPES} />
+          </Hinted>
           <p className="kp-spec">Hover is Lavender Mist. The chosen item is Lavender Whisper with indigo words and an indigo tick.</p>
         </div>
         <div className="kp-fpc">
           <h3>Date</h3>
-          <Labelled id={ids.paid} label="Payment date" hint="The day the family paid: today or earlier." hintId={ids.paidHint}>
-            <DateField id={ids.paid} name="paid_on" required max={today} aria-describedby={ids.paidHint} />
-          </Labelled>
-          <div className="kp-fld">
-            <span className="kp-fl" id={ids.atLabel}>
-              Contacted at
-            </span>
-            <DateTimeField id={ids.at} name="contacted_at" defaultValue={`${today}T14:30`} max={`${today}T23:59`} aria-labelledby={ids.atLabel} />
-          </div>
+          <Hinted hint="The day the family paid: today or earlier." hintId={ids.paidHint}>
+            <DateField id={ids.paid} label="Paid on" name="paid_on" required max={today} aria-describedby={ids.paidHint} />
+          </Hinted>
+          <Hinted>
+            <DateTimeField id={ids.at} label="When" icon="clock" name="contacted_at" defaultValue={`${today}T14:30`} max={`${today}T23:59`} />
+          </Hinted>
           <p className="kp-spec">Type the date, or pick it from the calendar. Days that are not allowed are greyed out. A time is typed on the 24-hour clock.</p>
         </div>
         <div className="kp-fpc">
           <h3>Long text</h3>
-          <Labelled id={ids.why} label="Explanation" hint={WHY_HINT} hintId={ids.whyHint}>
-            <TextArea id={ids.why} name="explanation" aria-describedby={ids.whyHint} />
-          </Labelled>
+          <Hinted hint={WHY_HINT} hintId={ids.whyHint}>
+            <TextArea id={ids.why} name="explanation" placeholder="Explanation" aria-label="Explanation" aria-describedby={ids.whyHint} />
+          </Hinted>
         </div>
         <div className="kp-fpc">
           <h3>Checkbox</h3>
@@ -261,9 +254,9 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
             <p className="kp-spec">No changes yet.</p>
           </Disclosure>
           <Disclosure variant="boxed" label="More options">
-            <Labelled id={ids.ends} label="Ends on">
-              <DateField id={ids.ends} name="ends_on" />
-            </Labelled>
+            <Hinted>
+              <DateField id={ids.ends} label="Ends on" name="ends_on" />
+            </Hinted>
           </Disclosure>
           <p className="kp-spec">The chevron turns and the content folds open under it.</p>
         </div>
@@ -346,26 +339,17 @@ export function ListInPopoverCard() {
           closeLabel="Close"
         >
           <div className="kp-fld kp-pop-fld">
-            <label className="kp-fl" htmlFor={id}>
-              Period
-            </label>
-            <Select id={id} options={PERIODS} value={period} onValueChange={setPeriod} />
+            <Select id={id} prefix="Period" aria-label="Period" options={PERIODS} value={period} onValueChange={setPeriod} />
           </div>
         </Popover>
       </div>
       {/* As the Audit filter: a plain GET form, sent by the browser with no handler of ours. */}
       <form method="get" className="kp-fpc" data-kit-form="who" aria-label="Filter the audit">
         <div className="kp-fld">
-          <label className="kp-fl" htmlFor={fromId}>
-            From
-          </label>
-          <DateField id={fromId} name="from" />
+          <DateField id={fromId} label="From" name="from" />
         </div>
         <div className="kp-fld">
-          <label className="kp-fl" htmlFor={whoId}>
-            Who
-          </label>
-          <Select id={whoId} name="actor" defaultValue="" options={WHO} />
+          <Select id={whoId} prefix="Who" aria-label="Who" name="actor" defaultValue="" options={WHO} />
         </div>
         <Button type="submit" size="small" style={{ alignSelf: "flex-start" }}>
           Apply

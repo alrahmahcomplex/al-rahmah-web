@@ -49,23 +49,23 @@ test.describe("the Fee schedule", () => {
       ["Secondary", "2,800,000", "4,300,000"],
     ]
     for (const [band, day, boarding] of fees) {
-      await form.getByLabel(`${band} Day fee`).fill(day)
-      await form.getByLabel(`${band} Boarding fee`).fill(boarding)
+      await form.getByRole("textbox", { name: `${band} Day`, exact: true }).fill(day)
+      await form.getByRole("textbox", { name: `${band} Boarding`, exact: true }).fill(boarding)
     }
-    await form.getByLabel("First instalment due date").fill(`${year - 1}-11-01`)
-    await form.getByLabel("Second instalment due date").fill(`${year}-04-01`)
-    await form.getByLabel("Third instalment due date").fill(`${year}-06-01`)
+    await form.getByRole("textbox", { name: "First Due date", exact: true }).fill(`${year - 1}-11-01`)
+    await form.getByRole("textbox", { name: "Second Due date", exact: true }).fill(`${year}-04-01`)
+    await form.getByRole("textbox", { name: "Third Due date", exact: true }).fill(`${year}-06-01`)
     await form.getByLabel("Minimum Initial deposit").fill("300000")
-    await form.getByLabel("Pre-Form One programme Day fee").fill("450000")
-    await form.getByLabel("Pre-Form One programme Boarding fee").fill("580000")
+    await form.getByRole("textbox", { name: "Pre-Form One Day", exact: true }).fill("450000")
+    await form.getByRole("textbox", { name: "Pre-Form One Boarding", exact: true }).fill("580000")
 
     // 40 + 40 + 30 is 110%.
-    await form.getByLabel("Third instalment share (%)").fill("30")
+    await form.getByRole("textbox", { name: "Third Share", exact: true }).fill("30")
     await form.getByRole("button", { name: "Create schedule" }).click()
     await expect(form.getByRole("alert")).toContainText("The three instalment shares must add up to 100%.")
-    await expect(form.getByLabel("Third instalment share (%)")).toHaveAttribute("aria-invalid", "true")
+    await expect(form.getByRole("textbox", { name: "Third Share", exact: true })).toHaveAttribute("aria-invalid", "true")
 
-    await form.getByLabel("Third instalment share (%)").fill("20")
+    await form.getByRole("textbox", { name: "Third Share", exact: true }).fill("20")
     await form.getByRole("button", { name: "Create schedule" }).click()
     await expect(page.getByRole("status")).toHaveText(`The ${year} Fee schedule is saved.`)
 

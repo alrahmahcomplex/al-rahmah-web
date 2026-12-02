@@ -84,13 +84,12 @@ export default async function FeeSchedulesPage({ searchParams }: { searchParams:
         {canEdit && (
           <Card title="New schedule" titleId="fees-new-schedule">
             <form action="/staff/fees" aria-label="New schedule" className="fs-card-body">
-              <label htmlFor="new-schedule-year" className="fs-label">
-                Enrollment year
-              </label>
               <div className="fs-year-row">
                 <Field
                   id="new-schedule-year"
                   name="year"
+                  placeholder="Year"
+                  aria-label="Enrollment year"
                   size="compact"
                   inputMode="numeric"
                   required

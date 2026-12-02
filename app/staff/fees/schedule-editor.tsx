@@ -2,13 +2,12 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, DateField, Field, Note } from "@/components/kit"
+import { Button, DateField, Field, FieldTable, NamedField, Note } from "@/components/kit"
 import { BAND_NAMES, FEE_BANDS, type FeeAmounts, type FeeBand, type FeeField } from "@/lib/services/fees"
 
 import { saveSchedule } from "./actions"
-import { FieldLabel } from "./field-label"
 import type { SaveScheduleOutcome } from "./outcome"
-import { bandClasses, INSTALMENTS } from "./format"
+import { INSTALMENTS } from "./format"
 
 type Refused = Extract<SaveScheduleOutcome, { status: "refused" }>
 
@@ -150,6 +149,9 @@ function ScheduleForm({
   const [draft, setDraft] = useState(() => draftOf(amounts))
   const [refusal, setRefusal] = useState<Refused | null>(null)
   const [pending, startTransition] = useTransition()
+  const depositId = useId()
+  // The share boxes' "%" is not read out; the hint under them says it.
+  const shareHintId = useId()
   const invalid = (...fields: FeeField[]) => (refusal?.field && fields.includes(refusal.field)) || undefined
   const shares = INSTALMENTS.map(([, key]) => wholeNumber(draft.split[key]))
   const shareTotal = shares.every(Number.isFinite) ? shares.reduce((a, b) => a + b, 0) : null
@@ -180,82 +182,88 @@ function ScheduleForm({
     >
       <fieldset>
         <legend className="fs-legend">Annual school fees, in TZS</legend>
-        {FEE_BANDS.map((band) => (
-          <fieldset key={band}>
-            <legend className="fs-sublegend">
-              {BAND_NAMES[band]} <small>({bandClasses(band)})</small>
-            </legend>
-            <div className="fs-two">
+        <FieldTable
+          label="Annual school fees, in TZS"
+          columns={DAY_AND_BOARDING}
+          rows={FEE_BANDS.map((band) => BAND_NAMES[band])}
+          cell={({ row, column, labelledBy }) => {
+            const band = FEE_BANDS[row]
+            const key = column === 0 ? "day" : "boarding"
+            return (
               <AmountField
-                label={`${BAND_NAMES[band]} Day fee`}
-                shortLabel="Day"
-                value={draft.bands[band].day}
-                invalid={invalid(`${band}.day_fee`)}
-                onChange={(day) => setDraft({ ...draft, bands: { ...draft.bands, [band]: { ...draft.bands[band], day } } })}
+                labelledBy={labelledBy}
+                value={draft.bands[band][key]}
+                invalid={invalid(`${band}.${key === "day" ? "day_fee" : "boarding_fee"}`)}
+                onChange={(amount) => setDraft({ ...draft, bands: { ...draft.bands, [band]: { ...draft.bands[band], [key]: amount } } })}
               />
-              <AmountField
-                label={`${BAND_NAMES[band]} Boarding fee`}
-                shortLabel="Boarding"
-                value={draft.bands[band].boarding}
-                invalid={invalid(`${band}.boarding_fee`)}
-                onChange={(boarding) =>
-                  setDraft({ ...draft, bands: { ...draft.bands, [band]: { ...draft.bands[band], boarding } } })
-                }
-              />
-            </div>
-          </fieldset>
-        ))}
+            )
+          }}
+        />
       </fieldset>
 
       <fieldset>
         <legend className="fs-legend">Instalments</legend>
-        {INSTALMENTS.map(([label, key]) => (
-          <div key={key} className="fs-instalment">
-            <AmountField
-              label={`${label} instalment share (%)`}
-              shortLabel={`${label} (%)`}
-              value={draft.split[key]}
-              invalid={invalid(`${key}_share`, "split")}
-              onChange={(share) => setDraft({ ...draft, split: { ...draft.split, [key]: share } })}
-            />
-            <DueDateField
-              label={`${label} instalment due date`}
-              shortLabel="Due date"
-              value={draft.dueDates[key]}
-              invalid={invalid(`${key}_due`)}
-              onChange={(due) => setDraft({ ...draft, dueDates: { ...draft.dueDates, [key]: due } })}
-            />
-          </div>
-        ))}
-        <p className="fs-hint" aria-live="polite">
+        <FieldTable
+          label="Instalments"
+          shortNames
+          columns={SHARE_AND_DUE}
+          rows={INSTALMENTS.map(([label]) => label)}
+          cell={({ row, column, labelledBy }) => {
+            const key = INSTALMENTS[row][1]
+            return column === 0 ? (
+              <AmountField
+                labelledBy={labelledBy}
+                describedBy={shareHintId}
+                unit="%"
+                value={draft.split[key]}
+                invalid={invalid(`${key}_share`, "split")}
+                onChange={(share) => setDraft({ ...draft, split: { ...draft.split, [key]: share } })}
+              />
+            ) : (
+              <DateField
+                aria-labelledby={labelledBy}
+                value={draft.dueDates[key]}
+                invalid={invalid(`${key}_due`)}
+                onChange={(due) => setDraft({ ...draft, dueDates: { ...draft.dueDates, [key]: due } })}
+              />
+            )
+          }}
+        />
+        <p id={shareHintId} className="fs-hint" aria-live="polite">
           The three shares must add up to 100%.{shareTotal !== null && ` Now: ${shareTotal}%.`}
         </p>
       </fieldset>
 
       <fieldset>
         <legend className="fs-legend">Deposit and programmes, in TZS</legend>
-        <AmountField
-          label="Minimum Initial deposit"
+        <NamedField
+          id={depositId}
+          name="Deposit"
+          icon="fees"
+          size="compact"
+          aria-label="Minimum Initial deposit"
+          inputMode="numeric"
+          autoComplete="off"
           value={draft.minimumDeposit}
+          onChange={(event) => setDraft({ ...draft, minimumDeposit: event.target.value })}
           invalid={invalid("minimum_deposit")}
-          onChange={(minimumDeposit) => setDraft({ ...draft, minimumDeposit })}
         />
-        <div className="fs-two">
-          <AmountField
-            label="Pre-Form One programme Day fee"
-            shortLabel="Pre-Form One, Day"
-            value={draft.preFormOne.day}
-            invalid={invalid("pre_form_one_day_fee")}
-            onChange={(day) => setDraft({ ...draft, preFormOne: { ...draft.preFormOne, day } })}
-          />
-          <AmountField
-            label="Pre-Form One programme Boarding fee"
-            shortLabel="Pre-Form One, Boarding"
-            value={draft.preFormOne.boarding}
-            invalid={invalid("pre_form_one_boarding_fee")}
-            onChange={(boarding) => setDraft({ ...draft, preFormOne: { ...draft.preFormOne, boarding } })}
-          />
-        </div>
+        <FieldTable
+          label="Pre-Form One programme, in TZS"
+          columns={DAY_AND_BOARDING}
+          rows={["Pre-Form One"]}
+          cell={({ column, labelledBy }) => {
+            const key = column === 0 ? "day" : "boarding"
+            return (
+              <AmountField
+                labelledBy={labelledBy}
+                value={draft.preFormOne[key]}
+                invalid={invalid(key === "day" ? "pre_form_one_day_fee" : "pre_form_one_boarding_fee")}
+                onChange={(amount) => setDraft({ ...draft, preFormOne: { ...draft.preFormOne, [key]: amount } })}
+              />
+            )
+          }}
+        />
       </fieldset>
 
       {refusal && (
@@ -277,42 +285,41 @@ function ScheduleForm({
   )
 }
 
-type FieldProps = {
-  label: string
-  shortLabel?: string
+// No label above a box (owner, 2 Dec 2026): one heading for each column and
+// the row's name at its start. Each box is named by its row and its column.
+const DAY_AND_BOARDING = [{ heading: "Day" }, { heading: "Boarding" }]
+const SHARE_AND_DUE = [{ heading: "Share", narrow: true }, { heading: "Due date" }]
+
+// An amount or a share in a table: whole numbers, right-aligned with tabular
+// figures, as the tables show them. A share keeps its "%" at the box's end.
+function AmountField({
+  labelledBy,
+  describedBy,
+  unit,
+  value,
+  invalid,
+  onChange,
+}: {
+  labelledBy: string
+  describedBy?: string
+  unit?: "%"
   value: string
   invalid: true | undefined
   onChange: (value: string) => void
-}
-
-// An amount, share or count: whole numbers, right-aligned with tabular
-// figures, as the tables show them.
-function AmountField({ label, shortLabel, value, invalid, onChange }: FieldProps) {
-  const id = useId()
+}) {
   return (
-    <div className="fs-field">
-      <FieldLabel htmlFor={id} label={label} shortLabel={shortLabel} />
-      <Field
-        id={id}
-        size="compact"
-        inputMode="numeric"
-        autoComplete="off"
-        className="fs-money"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        invalid={invalid}
-      />
-    </div>
-  )
-}
-
-// A due date, typed day first or picked in the kit calendar.
-function DueDateField({ label, shortLabel, value, invalid, onChange }: FieldProps) {
-  const id = useId()
-  return (
-    <div className="fs-field">
-      <FieldLabel htmlFor={id} label={label} shortLabel={shortLabel} />
-      <DateField id={id} value={value} invalid={invalid} onChange={onChange} />
-    </div>
+    <Field
+      size="compact"
+      alignEnd={!unit}
+      unit={unit}
+      unitAt="end"
+      inputMode="numeric"
+      autoComplete="off"
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      invalid={invalid}
+    />
   )
 }

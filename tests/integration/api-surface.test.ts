@@ -8,12 +8,14 @@ import {
   CANARY_ARGS,
   CANARY_OTHER_CHILD_COLUMNS,
   CANARY_SETUP,
-  CANARY_MUST_REACH,
+  CANARY_COUNTS,
+  CANARY_NOT_REACHED,
   CANARY_LIST_REFUSED,
   CANARY_NOT_REFUSED,
   CANARY_SHOWN,
   CANARY_TABLES_SHOWN,
   FUNCTIONS,
+  ONE_CLASS_ARGS,
   ONE_LEAD_ARGS,
   POLICIES,
   RELATIONS,
@@ -82,6 +84,11 @@ function sampleArgs(entry: FunctionEntry, canary: boolean): string[] {
 function aboutOneLead(entry: FunctionEntry): boolean {
   if (entry.canaryLookup) return false
   return Boolean(entry.canary) || ONE_LEAD_ARGS.some((name) => name in entry.args)
+}
+
+// Whether a call pointed at the canary acts on one stream or class.
+function aboutOneClass(entry: FunctionEntry): boolean {
+  return ONE_CLASS_ARGS.some((name) => name in entry.args)
 }
 
 // Whether a call pointed at the canary reaches it through a row the entry
@@ -446,8 +453,13 @@ describe("the school split's canary", () => {
 
   // Runs `work` with the canary made, as the primary-only staff member from
   // `asStaff` on, in a transaction that is rolled back.
-  async function withCanary<T>(work: (number: string, asStaff: () => Promise<void>) => Promise<T>): Promise<T> {
-    await sql.query("begin")
+  // `snapshot`: one snapshot for the whole transaction, so students other
+  // tests add meanwhile don't move a count between two reads.
+  async function withCanary<T>(
+    work: (number: string, asStaff: () => Promise<void>) => Promise<T>,
+    { snapshot = false }: { snapshot?: boolean } = {},
+  ): Promise<T> {
+    await sql.query(snapshot ? "begin isolation level repeatable read" : "begin")
     try {
       await sql.query("select public.set_audit_actor('system')")
       await sql.query(CANARY_SETUP)
@@ -671,6 +683,7 @@ describe("the school split's canary", () => {
     // Refused with no_access, whatever the detail.
     refusedAnyNoAccess: boolean
     aboutOneLead: boolean
+    aboutOneClass: boolean
     adminRefused: string | null
     adminShown: boolean
   }
@@ -690,6 +703,7 @@ describe("the school split's canary", () => {
           refusedNoAccess: "refused" in got && got.refused === `no_access (${NO_ACCESS_DETAIL})`,
           refusedAnyNoAccess: "refused" in got && got.refused.startsWith("no_access"),
           aboutOneLead: aboutOneLead(FUNCTIONS[fn.signature]),
+          aboutOneClass: aboutOneClass(FUNCTIONS[fn.signature]),
           adminRefused: "refused" in adminGot ? adminGot.refused : null,
           adminShown: shows(JSON.stringify(adminGot), admin.number ?? ""),
         })
@@ -713,10 +727,16 @@ describe("the school split's canary", () => {
     expect(refused, "fix these canary arguments in tests/integration/api-surface.ts").toEqual([])
   })
 
-  test("the canary reaches every function that must show it to the Super Admin", { timeout: 600_000 }, async () => {
-    const must = new Set([...CANARY_MUST_REACH, ...Object.keys(CANARY_SHOWN)])
-    const missed = (await sweepFunctions()).filter((got) => must.has(got.signature) && !got.adminShown).map((got) => got.signature)
-    expect(missed, "give the canary what these read (CANARY_SETUP or the entry's canarySetup)").toEqual([])
+  // Every function signed-in staff may call reaches the canary: the Super
+  // Admin's answer shows it, or the staff member's call is refused with the
+  // canary's no_access. A function that can't is listed with a reason, so a
+  // new function is on neither list until someone decides which it is.
+  test("the canary reaches every function signed-in staff may call, except those listed", { timeout: 600_000 }, async () => {
+    const missed = (await sweepFunctions()).filter((got) => !got.adminShown && !got.refusedNoAccess).map((got) => got.signature)
+    const unlisted = missed.filter((signature) => !CANARY_NOT_REACHED[signature])
+    expect(unlisted, "give the canary what these read (CANARY_SETUP, or the entry's canary and canarySetup), or list them in CANARY_NOT_REACHED with a reason").toEqual([])
+    const stale = Object.keys(CANARY_NOT_REACHED).filter((signature) => !missed.includes(signature))
+    expect(stale, "these now reach the canary: remove them from CANARY_NOT_REACHED").toEqual([])
   })
 
   test("no function shows the canary, except those listed with a reason", { timeout: 300_000 }, async () => {
@@ -742,12 +762,137 @@ describe("the school split's canary", () => {
   // whole answer would break the page for everyone with one school.
   test("no list or count refuses with no_access, except those listed", { timeout: 600_000 }, async () => {
     const refusing = (await sweepFunctions())
-      .filter((got) => !got.aboutOneLead && got.refusedAnyNoAccess)
+      .filter((got) => !got.aboutOneLead && !got.aboutOneClass && got.refusedAnyNoAccess)
       .map((got) => got.signature)
     const unlisted = refusing.filter((signature) => !CANARY_LIST_REFUSED[signature])
     expect(unlisted, "filter these by school, or list them in CANARY_LIST_REFUSED with a reason").toEqual([])
     const stale = Object.keys(CANARY_LIST_REFUSED).filter((signature) => !refusing.includes(signature))
     expect(stale, "these no longer refuse the canary: remove them from CANARY_LIST_REFUSED").toEqual([])
+  })
+
+  // A paged read pages over the students the caller may see.
+  // interview_release_status_of_year runs as the caller, so row-level
+  // security on interviews drops other schools' students before the page
+  // limit. Paging the year five at a time, stopping at the first short page
+  // as the Interviews screen does, the staff member reads every interview of
+  // a primary student. Making the function security definer breaks this.
+  test("a paged read leaves out other schools' students before the page, not after", async () => {
+    const read = await withCanary(async (_number, asStaff) => {
+      const { rows: seen } = await sql.query(
+        `select count(*)::integer as n from public.interviews i join public.leads l on l.id = i.lead
+         where i.serial_year = 2027 and public.school_of_class(l.class_name) = 'primary'`,
+      )
+      // The year's first page must hold another school's interview, or
+      // filtering after the page would pass too.
+      const { rows: mixed } = await sql.query(
+        `select count(*)::integer as n from (
+           select l.class_name from public.interviews i join public.leads l on l.id = i.lead
+           where i.serial_year = 2027 order by i.serial_number limit 5
+         ) first where public.school_of_class(first.class_name) <> 'primary'`,
+      )
+      await asStaff()
+      let paged = 0
+      for (let offset = 0; ; offset += 5) {
+        const { rows } = await sql.query("select interview_id from public.interview_release_status_of_year(2027, 5, $1)", [offset])
+        paged += rows.length
+        if (rows.length < 5) break
+      }
+      return { paged, seen: seen[0].n, otherSchoolOnFirstPage: mixed[0].n }
+    }, { snapshot: true })
+    expect(read.otherSchoolOnFirstPage, "the seed's first page of 2027 interviews must hold another school's").toBeGreaterThan(0)
+    expect(read.paged).toBe(read.seen)
+  })
+
+  // Greptile on #627: a row naming a student keeps the class it was made
+  // for, and the student may have moved since into the other school. The
+  // canary, now in FORM 2, was asked a STD 7 stream for twice: once still
+  // open and once closed.
+  test("a stream request made for the canary in a primary class shows her only to those who see her class now", async () => {
+    const OPEN = `${CANARY.idPrefix}000000000711`
+    const CLOSED = `${CANARY.idPrefix}000000000712`
+    const seen = await withCanary(async (number, asStaff) => {
+      await sql.query(
+        `insert into public.stream_requests (id, enrollment_year, class_name, need, lead_id, requested_by, resolved_at)
+         values ($1, 2027, 'STD 7', 'Girls', $3, $4, null), ($2, 2027, 'STD 7', null, $3, $4, now())`,
+        [OPEN, CLOSED, CANARY.leadId, SUPER_ADMIN.id],
+      )
+      const read = async () => {
+        const { rows } = await sql.query<{ streams: { requests: { id: string }[] } }>("select public.year_streams(2027) as streams")
+        const requests = rows[0].streams.requests.filter((r) => [OPEN, CLOSED].includes(r.id))
+        return { requests: requests.map((r) => r.id).sort(), shows: shows(JSON.stringify(requests), number) }
+      }
+      await sql.query("savepoint before_staff")
+      await asStaff()
+      const staff = await read()
+      await sql.query("rollback to savepoint before_staff")
+      await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: SUPER_ADMIN.userId, role: "authenticated" })])
+      await sql.query("set local role authenticated")
+      const admin = await read()
+      return { staff, admin }
+    })
+    expect(seen.staff).toEqual({ requests: [], shows: false })
+    expect(seen.admin).toEqual({ requests: [OPEN, CLOSED].sort(), shows: true })
+  })
+
+  // A count can't show the canary by name: with the canary set up to be
+  // counted, the gap between the Super Admin's count and the staff member's
+  // closes by one for each of the canary's rows it counts when the canary
+  // moves to the primary school. Every count on CANARY_NOT_REACHED has a
+  // check, one for each number it answers.
+  test("every count leaves out the canary: moving it to the primary school closes the gap by one", { timeout: 300_000 }, async () => {
+    const counts = Object.keys(CANARY_NOT_REACHED).filter((signature) => CANARY_NOT_REACHED[signature].category === "count")
+    expect(Object.keys(CANARY_COUNTS).sort(), "give each count on CANARY_NOT_REACHED a check in CANARY_COUNTS").toEqual(counts.sort())
+    const gaps: Record<string, (number | string)[]> = {}
+    for (const [signature, check] of Object.entries(CANARY_COUNTS)) {
+      const queries = [check.count].flat()
+      gaps[signature] = await withCanary(async () => {
+        if (check.setup) {
+          await sql.query("savepoint setup")
+          try {
+            await sql.query(check.setup)
+          } catch (error) {
+            await sql.query("rollback to savepoint setup")
+            return [`setup: ${(error as Error).message}`]
+          }
+        }
+        const ask = async (userId: string, query: string): Promise<number | string> => {
+          await sql.query("savepoint count")
+          try {
+            await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })])
+            await sql.query("set local role authenticated")
+            const { rows } = await sql.query({ text: query, rowMode: "array" })
+            return Number(rows[0]?.[0] ?? 0)
+          } catch (error) {
+            return (error as Error).message
+          } finally {
+            await sql.query("rollback to savepoint count")
+          }
+        }
+        const gap = async (query: string): Promise<number | string> => {
+          const staff = await ask(primaryOnly.userId, query)
+          const admin = await ask(SUPER_ADMIN.userId, query)
+          return typeof staff === "number" && typeof admin === "number" ? admin - staff : `staff ${staff}, Super Admin ${admin}`
+        }
+        const gapsOf = async () => {
+          const each: (number | string)[] = []
+          for (const query of queries) each.push(await gap(query))
+          return each
+        }
+        // Other students of the secondary school are missing from the staff
+        // member's count too; moving the canary to the primary school shows
+        // what the canary alone takes away.
+        const hidden = await gapsOf()
+        await sql.query("update public.leads set class_name = 'STD 3' where id = $1", [CANARY.leadId])
+        const seen = await gapsOf()
+        return hidden.map((before, i) => {
+          const after = seen[i]
+          return typeof before === "number" && typeof after === "number" ? before - after : `${before}; in STD 3: ${after}`
+        })
+      }, { snapshot: true })
+    }
+    expect(gaps).toEqual(
+      Object.fromEntries(Object.entries(CANARY_COUNTS).map(([signature, check]) => [signature, check.gaps ?? [check.count].flat().map(() => 1)])),
+    )
   })
 
   // The tables that hold a student's rows: a foreign key to leads, direct or

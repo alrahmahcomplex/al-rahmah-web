@@ -14,6 +14,7 @@ import {
   type StreamError,
   type StreamTakes,
 } from "@/lib/services/streams"
+import { asNotFound } from "@/lib/services/no-access"
 import { createClient } from "@/utils/supabase/server"
 
 // Seats, once streams are on (#449, prototype v42): open, change, bring up and
@@ -94,7 +95,8 @@ export async function openStreamAction(input: {
     seats: input.seats,
     requestId: input.requestId,
   })
-  if (!opened.ok) return opened.error === "label_taken" ? { status: "refused", message: labelTaken(input.label) } : refused(opened.error)
+  // A class in another school reads, until part 6, as one not found.
+  if (!opened.ok) return opened.error === "label_taken" ? { status: "refused", message: labelTaken(input.label) } : refused(asNotFound(opened.error, "not_found"))
   revalidateSeats()
   const message = `${input.name} is open with ${opened.data.seats} seats.`
   if (typeof input.forLeadId !== "string") return { status: "done", message }
@@ -149,6 +151,7 @@ export async function changeStreamAction(input: {
     raise,
   })
   if (!changed.ok) {
+    if (changed.error === "no_access") return { status: "refused", message: refused("not_found").message }
     if (changed.error === "below_placed") {
       // The database's count: a payment may have placed a child since the sheet opened.
       revalidateSeats()
@@ -197,6 +200,7 @@ export async function deleteStreamAction(input: { streamId: string; name: string
   const supabase = await createClient()
   const deleted = await deleteStream(supabase, input.streamId)
   if (!deleted.ok) {
+    if (deleted.error === "no_access") return refused("not_found")
     if (deleted.error === "not_empty") {
       // A payment may have placed a child since the sheet opened.
       revalidateSeats()
@@ -226,7 +230,7 @@ export async function bringUpAction(input: { year: number; sources: string[] }):
   }
   const supabase = await createClient()
   const brought = await bringUpStreams(supabase, input.year, input.sources)
-  if (!brought.ok) return refused(brought.error)
+  if (!brought.ok) return refused(asNotFound(brought.error, "not_found"))
   revalidateSeats()
   const n = brought.data.length
   return {

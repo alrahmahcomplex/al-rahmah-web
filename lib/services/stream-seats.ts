@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { noAccess, type NoAccess } from "./no-access"
 import type { Result } from "./result"
 
 // One stream's seats, desk by desk (#581, the seat map): who holds each seat
@@ -70,8 +71,11 @@ type Row = {
 const KINDS: ReadonlySet<string> = new Set<SeatKindHeld>(["occupied", "booked", "taken"])
 const CALL_STATES: ReadonlySet<string> = new Set<SeatCallState>(["protected", "not_called", "promised", "can_go"])
 
-export async function getStreamSeats(supabase: SupabaseClient, streamId: string): Promise<Result<StreamSeat[], StreamSeatsError>> {
+export async function getStreamSeats(supabase: SupabaseClient, streamId: string): Promise<Result<StreamSeat[], StreamSeatsError> | NoAccess> {
   const { data, error } = await supabase.rpc("stream_seats", { stream_id: streamId })
+  // A stream of a class in a school the caller may not see.
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.message === "stream_not_found" || error.code === "22P02") return { ok: false, error: "not_found" }

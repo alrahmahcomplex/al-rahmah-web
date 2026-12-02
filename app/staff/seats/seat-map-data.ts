@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { SeatCounts, SeatInfo } from "@/components/kit"
 import { countSeats, deskSeats } from "@/lib/seat-map"
 import type { LeadClass } from "@/lib/services/leads"
+import { asNotFound } from "@/lib/services/no-access"
 import { getStreamSeats, type StreamSeat } from "@/lib/services/stream-seats"
 import { getYearStreams, type Stream } from "@/lib/services/streams"
 
@@ -37,7 +38,7 @@ export async function readStreamSeats(
   const stream = streams.data.classes.find((each) => each.className === className)?.streams.find((each) => each.id === streamId)
   if (!stream) return { ok: false, error: "not_found" }
   const held = await getStreamSeats(supabase, stream.id)
-  if (!held.ok) return { ok: false, error: held.error }
+  if (!held.ok) return { ok: false, error: asNotFound(held.error, "not_found") }
   const desks = deskSeats(held.data, stream.seats)
   return { ok: true, data: { stream, held: held.data, desks, counts: countSeats(desks, stream.seats) } }
 }
@@ -56,7 +57,7 @@ export async function readClassSeats(
   const seats = await Promise.all(ordered.map((stream) => getStreamSeats(supabase, stream.id)))
   const rows: StreamSeats[] = []
   for (const [i, read] of seats.entries()) {
-    if (!read.ok) return { ok: false, error: read.error }
+    if (!read.ok) return { ok: false, error: asNotFound(read.error, "not_found") }
     const desks = deskSeats(read.data, ordered[i].seats)
     rows.push({ stream: ordered[i], held: read.data, desks, counts: countSeats(desks, ordered[i].seats) })
   }

@@ -16,7 +16,7 @@ import {
 import { addCurrentStudent, flushSeats } from "../support/current-students"
 import { actAsStaff, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
 import { NO_SCHEDULE_YEAR } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
 import { asOwner, child, holder, named, open, placements, refusal, streamYears, thisYear, today } from "../support/streams"
 
 // The import of current students (#581, slice B1b): check, confirm,
@@ -878,6 +878,87 @@ describe("pinned after the review of PR #585", () => {
         expect(await refused(sql, HEAD, "select public.confirm_current_student_import($1, 'f.csv', 1, $2::jsonb)", [year, sent]), String(sheetRow)).toBe("invalid")
         expect(await refused(sql, HEAD, "select public.check_current_student_import($1, $2::jsonb)", [year, sent]), String(sheetRow)).toBe("invalid")
       }
+    })
+  })
+})
+
+// The school split (#616, ADR 0011): a head who sees only the primary school
+// imports only primary classes.
+describe("a head of one school", () => {
+  let PRIMARY_HEAD: FixtureStaff
+  beforeAll(async () => {
+    PRIMARY_HEAD = await createThrowawayStaff(["leads.view", "current_students.manage", "school.primary"])
+  })
+
+  test("a row in a class the head may not see is refused as a wrong class, the same whether or not a student matches it; the Super Admin imports it", async () => {
+    const { year } = await yearAndClasses(1)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      // A secondary current student already on file, imported by a head of both schools.
+      const onFile = row(2, "FORM 2")
+      const first = await checkAndConfirm(sql, year, [onFile])
+      expect(first.confirmed).toMatchObject({ outcome: "imported", created: 1 })
+
+      const rows = [
+        { ...onFile, sheet_row: 2 }, // matches the secondary student on file
+        row(3, "FORM 2"), // matches nobody
+        row(4, "STD 6"), // into STD 7: the head's
+        row(5, "STD 7"), // into FORM 1: not the head's
+        row(6, "FORM 4"), // leaves a class that is not the head's
+        row(7, "FORM 2", { gender: "Kid" }), // wrong already: keeps its own field
+      ]
+      const checked = await check(sql, year, rows, PRIMARY_HEAD)
+      const refusedClass = { verdict: "refused", field: "class" }
+      expect(verdictOf(checked, 2)).toEqual(refusedClass)
+      expect(verdictOf(checked, 3)).toEqual(refusedClass)
+      expect(verdictOf(checked, 5)).toEqual(refusedClass)
+      expect(verdictOf(checked, 6)).toEqual(refusedClass)
+      expect(verdictOf(checked, 7)).toEqual({ verdict: "refused", field: "gender" })
+      expect(verdictOf(checked, 4)).toMatchObject({ verdict: "create", class_name: "STD 7" })
+      expect(checked.classes.map((c) => c.class_name)).toEqual(["STD 7"])
+
+      // Confirm imports the head's row and nothing else: no unique-key
+      // error naming the row of the student on file.
+      const confirmed = await confirm(sql, year, rows, checked, PRIMARY_HEAD)
+      expect(confirmed).toMatchObject({ outcome: "imported", created: 1, refused: 5 })
+      const made = await imported(sql, confirmed.batch_id as string)
+      expect(made.map((m) => m.class_name)).toEqual(["STD 7"])
+    })
+
+    // The Super Admin, seeing every class, finds the student on file and creates the rest.
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const onFile = row(2, "FORM 2")
+      await checkAndConfirm(sql, year, [onFile])
+      const rows = [onFile, row(3, "FORM 2"), row(4, "STD 7"), row(5, "FORM 4")]
+      const checked = await check(sql, year, rows, SUPER_ADMIN)
+      expect(verdictOf(checked, 2)).toMatchObject({ verdict: "present" })
+      expect(verdictOf(checked, 3)).toMatchObject({ verdict: "create", class_name: "FORM 3" })
+      expect(verdictOf(checked, 4)).toMatchObject({ verdict: "create", class_name: "FORM 1" })
+      expect(verdictOf(checked, 5)).toEqual({ verdict: "leaves" })
+      expect(await confirm(sql, year, rows, checked, SUPER_ADMIN)).toMatchObject({ outcome: "imported", created: 2, present: 1, leaves: 1 })
+    })
+  })
+
+  // Fallback review on PR #627: the file's classes are the head's, but the
+  // student on file was moved since into a class the head may not see.
+  test("a student of the head's file moved since into another school's class is refused as a wrong class, never created again", async () => {
+    const { year } = await yearAndClasses(1)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const onFile = row(2, "STD 6")
+      const first = await checkAndConfirm(sql, year, [onFile])
+      expect(first.confirmed).toMatchObject({ outcome: "imported", created: 1 })
+      const [student] = await imported(sql, first.confirmed.batch_id as string)
+      await as(sql, SUPER_ADMIN)
+      await sql.query("select public.move_current_student($1, 'FORM 1')", [student.id])
+      await asOwner(sql)
+
+      const rows = [onFile, row(3, "STD 6")]
+      const checked = await check(sql, year, rows, PRIMARY_HEAD)
+      expect(verdictOf(checked, 2)).toEqual({ verdict: "refused", field: "class" })
+      expect(verdictOf(checked, 3)).toMatchObject({ verdict: "create", class_name: "STD 7" })
+      expect(await confirm(sql, year, rows, checked, PRIMARY_HEAD)).toMatchObject({ outcome: "imported", created: 1, refused: 1 })
     })
   })
 })

@@ -12,7 +12,7 @@ import { countLeadsByYear, createLead, getLead, searchLeads } from "@/lib/servic
 
 import { addCurrentStudent, flushSeats } from "../support/current-students"
 import { actAsStaff, asSystem, createThrowawayStaff, inOneSnapshot, inRolledBackTransaction, signedIn, unusedAdmissionNumber, whileUnchanged } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
 import { withoutSchools } from "../support/schools"
 import { asOwner, child, daysAgo, holder, named, open, placements, refusal, streamYears, thisYear, today } from "../support/streams"
 
@@ -612,7 +612,9 @@ describe("who reads a name", () => {
   test("the Seats reads give names only to leads.view", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     const seatsOnly = await createThrowawayStaff(["payments.view"])
-    const streamsOnly = await createThrowawayStaff(["academic_years.manage"])
+    // Both schools: without leads.view or payments.view a role holds none (#616),
+    // and a role with no school sees no student at all.
+    const streamsOnly = await createThrowawayStaff(["academic_years.manage", "school.primary", "school.secondary"])
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       await open(sql, year, c, "A", "Mixed", 1)
@@ -935,6 +937,38 @@ describe("edges pinned after the review of PR #584", () => {
       const id = (await sql.query<{ id: string }>("select public.record_re_application($1, $2, $3::jsonb) as id", [student, randomUUID(), JSON.stringify(sent)])).rows[0].id
       const differing = (await sql.query<{ differing_fields: string[] }>("select differing_fields from public.re_applications where id = $1", [id])).rows[0].differing_fields
       expect(differing).toContain("relationship")
+    })
+  })
+
+  // The school split (#616, ADR 0011): a move into a class the head may not
+  // see needs that school too, as a stream there would.
+  test("a head of the primary school is refused a move into FORM 1 with no_access; a head of both schools and the Super Admin may make it", async () => {
+    const PRIMARY_HEAD = await createThrowawayStaff(["leads.view", "current_students.manage", "school.primary"])
+    const BOTH_HEAD = await createThrowawayStaff(["leads.view", "current_students.manage", "school.primary", "school.secondary"])
+    const { year } = await yearAndClasses(1, ["STD 7"])
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      const student = await addCurrentStudent(sql, year, "STD 7", { gender: "Girl" })
+      await as(sql, PRIMARY_HEAD)
+      await sql.query("savepoint move")
+      const answer = await sql.query("select public.move_current_student($1, 'FORM 1')", [student]).then(
+        () => ({ message: "no refusal", detail: null as string | null }),
+        (error: { message: string; detail?: string }) => ({ message: error.message, detail: error.detail ?? null }),
+      )
+      await sql.query("rollback to savepoint move")
+      await asOwner(sql)
+      expect(answer).toEqual({ message: "no_access", detail: '{"school": "secondary"}' })
+      expect((await lead(sql, student)).class_name).toBe("STD 7")
+
+      for (const head of [BOTH_HEAD, SUPER_ADMIN]) {
+        await sql.query("savepoint each")
+        expect(await refused(sql, head, "select public.move_current_student($1, 'FORM 1')", [student]), head.name).toBe("no refusal")
+        await as(sql, head)
+        await sql.query("select public.move_current_student($1, 'FORM 1')", [student])
+        await asOwner(sql)
+        expect((await lead(sql, student)).class_name).toBe("FORM 1")
+        await sql.query("rollback to savepoint each")
+      }
     })
   })
 })

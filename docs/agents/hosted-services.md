@@ -194,16 +194,17 @@ All of these live under Authentication in the Supabase dashboard.
 
 ### SMS (Beem, #503)
 
-Agent self-confirm, mobile sign-in resets and the courtesy SMS send through Beem Africa's send API from the server (`lib/services/sms.ts`). The sender name is **AL-RAHMAH**, registered on the school's bundle (35,302 SMS on 2026-11-21).
+Agent self-confirm, mobile sign-in resets, the courtesy and approval SMS, and the Admission form SMS send through Beem Africa's send API from the server (`lib/services/sms.ts`). The sender name is **AL-RAHMAH**, registered on the school's bundle (35,302 SMS on 2026-11-21).
 
 | Setting | Where | Value |
 |---|---|---|
 | `BEEM_API_KEY`, `BEEM_SECRET_KEY`, `BEEM_SENDER_ID` | Vercel, Production only, Sensitive | In place since 2026-11-21. The owner added them; they never pass through chat |
-| Daily budget | `sms_settings.daily_budget` | 500 SMS a day, all kinds, counted by the day in Tanzania |
-| Confirmation numbers per mobile | `sms_settings.per_mobile_hour`, `per_mobile_day` | 3 an hour, 5 a day; the courtesy SMS counts against the budget only |
+| Daily budget | `sms_settings.daily_budget` | 500 SMS a day, all kinds, counted in SMS parts by the day in Tanzania |
+| Confirmation numbers per mobile | `sms_settings.per_mobile_hour`, `per_mobile_day` | 3 an hour, 5 a day; the courtesy and approval SMS count against the budget only |
+| Admission form SMS | `sms_settings.form_daily_cap`, `form_per_mobile_day` | Stop once 400 SMS are used that day; 3 a day to one mobile; one per form |
 
 - **Only Production has the Beem keys.** Without them `smsSender()` refuses every send (`beem_keys_missing` in `sms_sends`), so a missing key shows as failed sends rather than silence. Local runs and CI's test jobs set `SMS_FAKE=1` for a fake that sends nothing and logs the message. The fake also needs `NEXT_PUBLIC_SUPABASE_URL` on 127.0.0.1 or localhost, so no deployment can use it, whatever its environment variables say. Previews have neither, so SMS fails there.
-- **One SMS, one place in the budget.** A message must fit one GSM-7 segment (160 characters; `€[]{}^~|\` count two). Anything longer, or with a character outside GSM-7 such as a curly apostrophe, is refused before it is reserved.
+- **Each SMS part, one place in the budget.** A message must be GSM-7 (`€[]{}^~|\` count two): 160 characters for one SMS, 153 a part once joined. Only the Admission form SMS may take more than one part (up to 4; a form with several students goes as 2). A character outside GSM-7, such as a curly apostrophe, is refused before it is reserved; the Admission form SMS drops such characters from names first.
 - **Every send is in `sms_sends`** with its kind, mobile, result and Beem's request id. "Sent" means Beem accepted it, not that the phone received it; Beem reports delivery only when asked, at least 5 minutes after sending.
 - **The settings are rows, not code.** Change one with a reviewed migration after `set_audit_actor`, like the other settings rows.
 

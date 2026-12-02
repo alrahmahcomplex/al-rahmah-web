@@ -4,6 +4,7 @@ import { ENROLMENT_LABELS } from "../applicants/[id]/history/enrolment-history"
 import { GROUP_INVITATION_LABELS } from "../applicants/[id]/history/group-invitation-history"
 import { LEAD_HISTORY_LABELS } from "../applicants/[id]/history/describe"
 import { REOPENING_LABELS } from "../applicants/[id]/history/reopening-history"
+import { ADMISSION_SMS_LABELS } from "../applicants/[id]/history/admission-sms-history"
 import { RESULT_RELEASE_LABELS } from "../applicants/[id]/history/result-release-history"
 import { SEAT_LABELS } from "../applicants/[id]/history/seat-history"
 import { SIBLING_LABELS } from "../applicants/[id]/history/sibling-history"
@@ -441,6 +442,8 @@ export const AUDIT_TABLE_FIELDS: Readonly<Record<string, Readonly<Record<string,
     daily_budget: word("SMS a day, for everyone"),
     per_mobile_hour: word("SMS to one mobile in an hour"),
     per_mobile_day: word("SMS to one mobile in a day"),
+    form_daily_cap: word("Admission form SMS stop at, in a day"),
+    form_per_mobile_day: word("Admission form SMS to one mobile in a day"),
   },
 
   // ---- agents ----
@@ -635,6 +638,11 @@ export const AUDIT_ACTION_FIELDS: Readonly<Record<string, Readonly<Record<string
     serial_number: word(RESULT_RELEASE_LABELS.serial_number),
     number_used: word(RESULT_RELEASE_LABELS.number_used),
     template_id: word(RESULT_RELEASE_LABELS.template_id),
+  },
+  // The Admission form SMS (admission-sms-history.ts).
+  admission_sms_sent: {
+    admission_number: word(ADMISSION_SMS_LABELS.admission_number),
+    sent_to: word(ADMISSION_SMS_LABELS.sent_to),
   },
   seat_priority_changed: {
     cause: leftOut("link"),

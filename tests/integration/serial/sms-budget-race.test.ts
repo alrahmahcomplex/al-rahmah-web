@@ -17,7 +17,7 @@ test("simultaneous reservations never overspend the day's budget", async () => {
   const before = await asSystem(async (sql) => {
     const { rows } = await sql.query<{ budget: number; spent: number }>(
       `select (select daily_budget from public.sms_settings) as budget,
-              (select count(*)::int from public.sms_sends
+              (select coalesce(sum(parts), 0)::int from public.sms_sends
                where tz_day = (now() at time zone 'Africa/Dar_es_Salaam')::date
                  and result in ('reserved', 'sent', 'provider_error')) as spent`,
     )

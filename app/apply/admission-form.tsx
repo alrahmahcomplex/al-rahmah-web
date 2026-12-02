@@ -264,7 +264,7 @@ export function AdmissionFormSteps({
   // so the empty first render never replaces a draft.
   const [restored, setRestored] = useState(false)
   const [notice, setNotice] = useState<Notice>(null)
-  const [confirmed, setConfirmed] = useState<{ outcomes: Outcome[]; saved: number } | null>(null)
+  const [confirmed, setConfirmed] = useState<{ outcomes: Outcome[]; saved: number; smsTo: string | null } | null>(null)
   const [alreadySent, setAlreadySent] = useState<"all" | "some" | null>(null)
   const [sending, startSending] = useTransition()
   // Counts restarts, so an answer to a send from before a restart is ignored:
@@ -851,7 +851,11 @@ export function AdmissionFormSteps({
         pos.current = 0
         // An earlier send went through without this send's edits, so its code
         // (and any saving) is unknown here: promise no discount.
-        setConfirmed({ outcomes: result.children, saved: result.status === "confirmed" ? saved : 0 })
+        setConfirmed({
+          outcomes: result.children,
+          saved: result.status === "confirmed" ? saved : 0,
+          smsTo: result.status === "confirmed" ? (result.smsTo ?? null) : null,
+        })
         setAlreadySent(result.status === "already-sent" ? (result.complete ? "all" : "some") : null)
         announce(copy.doneTitle)
         return
@@ -977,6 +981,7 @@ export function AdmissionFormSteps({
               copy={copy}
               outcomes={confirmed.outcomes}
               alreadySent={alreadySent}
+              smsTo={confirmed.smsTo}
               officePhone={officePhone}
               headingRef={doneHeading}
               savedTotal={confirmed.saved}

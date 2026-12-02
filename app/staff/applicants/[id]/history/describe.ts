@@ -10,6 +10,7 @@ import {
   isPriorityChange,
   PRIORITY_CHANGE_HIDDEN,
 } from "./adjustment-history"
+import { ADMISSION_SMS_SUMMARY, admissionSmsLabel, isAdmissionSms } from "./admission-sms-history"
 import { ASSIGNEE_HIDDEN, assigneeSummary, isAssigneeChange } from "./assignee-history"
 import { isBecause, rowCauses, withCause } from "./because"
 import {
@@ -477,6 +478,7 @@ function summarize(
 
   // An action event: something done that changed no row.
   if (isResultRelease(entry)) return resultReleaseSummary(entry)
+  if (isAdmissionSms(entry)) return ADMISSION_SMS_SUMMARY
   if (isAssigneeChange(entry)) return assigneeSummary(entry)
   return `recorded ${entry.action}`
 }
@@ -599,6 +601,7 @@ function describeChanges(
       field: c.field,
       label:
         resultReleaseLabel(entry.action, c.field) ??
+        admissionSmsLabel(entry.action, c.field) ??
         groupInvitationLabel(entry.record, c.field) ??
         reopeningLabel(entry.record, c.field) ??
         discountLabel(entry.record, c.field) ??

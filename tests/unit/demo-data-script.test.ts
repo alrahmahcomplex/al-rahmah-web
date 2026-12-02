@@ -151,7 +151,7 @@ describe("the roles", () => {
 
   it("the Manager manages Admissions Staff, as its template says", () => {
     expect(ROLE_TEMPLATES.find((role) => role.name === "Admissions Manager")?.manages).toEqual(["Admissions Staff"])
-    expect(sql).toMatch(/'reports\.view'\],\s+'Admissions Staff'\)/)
+    expect(sql).toMatch(/\(2, 'Admissions Manager', array\[[^\]]+\],\s+'Admissions Staff'\)/)
   })
 })
 

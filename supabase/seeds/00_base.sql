@@ -28,15 +28,17 @@ select public.set_audit_actor('system');
 insert into public.roles (id, name, permissions) values
     ('7e000000-0000-4000-8000-000000000001', 'Admissions Staff', array[
         'follow_ups.record', 'group_links.manage', 'interviews.record', 'leads.close', 'leads.create',
-        'leads.decline', 'leads.edit', 'leads.view', 'payments.view', 'results.send', 'visits.record']),
+        'leads.decline', 'leads.edit', 'leads.view', 'payments.view', 'results.send', 'school.primary',
+        'school.secondary', 'visits.record']),
     ('7e000000-0000-4000-8000-000000000002', 'Admissions Manager', array[
         'academic_years.manage', 'agents.approve', 'discount_codes.manage', 'discounts.approve', 'follow_ups.record',
         'group_links.manage', 'interviews.record', 'leads.close', 'leads.create', 'leads.decline',
         'leads.edit', 'leads.export', 'leads.import', 'leads.view', 'lifecycle.intervene', 'payments.view',
-        'reopenings.approve', 'reports.view', 'results.send', 'visits.record']),
+        'reopenings.approve', 'reports.view', 'results.send', 'school.primary', 'school.secondary', 'visits.record']),
     ('7e000000-0000-4000-8000-000000000003', 'Accountant', array[
-        'interview_payments.record', 'leads.view', 'payments.record', 'payments.view', 'reports.view']),
-    ('7e000000-0000-4000-8000-000000000004', 'Receptionist', array['leads.view', 'leads.create']);
+        'interview_payments.record', 'leads.view', 'payments.record', 'payments.view', 'reports.view',
+        'school.primary', 'school.secondary']),
+    ('7e000000-0000-4000-8000-000000000004', 'Receptionist', array['leads.view', 'leads.create', 'school.primary', 'school.secondary']);
 
 insert into public.role_managed_roles (role_id, managed_role_id) values
     ('7e000000-0000-4000-8000-000000000002', '7e000000-0000-4000-8000-000000000001');

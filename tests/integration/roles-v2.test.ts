@@ -12,6 +12,7 @@ import { getAuditPage } from "@/lib/services/system-audit"
 
 import { asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn, withoutLockWaits } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
+import { withoutSchools } from "../support/schools"
 
 // Roles v2 (#241): the Super Admin makes every role from a template and
 // alone changes roles; a role's managed set decides whose staff its holders
@@ -59,6 +60,14 @@ let headAccountant: Person
 let administrator: Person
 
 beforeAll(async () => {
+  // A role has one managing role (#615). An earlier run on this database
+  // left its own Head Accountant and Administrator managing the seeded
+  // roles; let go of them so this run's may.
+  await asSystem((sql) =>
+    withoutLockWaits(sql, "update public.role_managed_roles set active = false where active and managed_role_id = any ($1)", [
+      [ROLE.accountant, ROLE.admissionsManager],
+    ]),
+  )
   headAccountantRole = await fromTemplate("Head Accountant", [ROLE.accountant])
   administratorRole = await fromTemplate("Administrator", [ROLE.admissionsManager, headAccountantRole])
   headAccountant = await createThrowawayStaff([], { onRole: headAccountantRole })
@@ -105,7 +114,7 @@ describe("roles become templates", () => {
     const { rows } = await inRolledBackTransaction((sql) =>
       sql.query<{ permissions: string[] }>("select permissions from public.roles where name = $1", [name]),
     )
-    expect(rows).toEqual([{ permissions: ["leads.view", "reports.view"] }])
+    expect(rows.map((row) => withoutSchools(row.permissions))).toEqual([["leads.view", "reports.view"]])
   })
 
   test("the legacy guards are gone", async () => {
@@ -127,10 +136,12 @@ describe("the Super Admin creates each template", () => {
   test("every template becomes a role in one call, the template's permissions and managed set included", async () => {
     const client = await superAdmin()
     for (const template of ROLE_TEMPLATES) {
+      // A role of its own to manage: a seeded one may already have its manager (#615).
+      const managed = template.manages.length > 0 ? [await fromTemplate("Admissions Staff", [])] : []
       const { data, error } = await client.rpc("create_role", {
         name: unique(template.name),
         permissions: template.permissions,
-        manages: template.manages.length > 0 ? [ROLE.admissionsStaff] : [],
+        manages: managed,
         managed_by: [],
       })
       expect(error, template.name).toBeNull()
@@ -266,13 +277,16 @@ describe("the Admissions Manager manages Admissions Staff", () => {
   })
 
   test("loses the set the moment the Super Admin takes the role out of it", async () => {
-    const managerRole = await fromTemplate("Admissions Manager", [ROLE.admissionsStaff])
+    // The seeded Admissions Staff already has its manager, so this manager
+    // gets an Admissions Staff role of its own.
+    const staffRole = await fromTemplate("Admissions Staff", [])
+    const managerRole = await fromTemplate("Admissions Manager", [staffRole])
     const manager = await createThrowawayStaff([], { onRole: managerRole })
     const client = await signedIn(manager)
-    const invite = () => client.rpc("invite_staff_member", { full_name: "Live Check", email: newEmail(), role_id: ROLE.admissionsStaff })
+    const invite = () => client.rpc("invite_staff_member", { full_name: "Live Check", email: newEmail(), role_id: staffRole })
     expect(code(await invite())).toBeNull()
 
-    expect(code(await (await superAdmin()).rpc("set_role_manages", { role_id: managerRole, managed_role_id: ROLE.admissionsStaff, manages: false }))).toBeNull()
+    expect(code(await (await superAdmin()).rpc("set_role_manages", { role_id: managerRole, managed_role_id: staffRole, manages: false }))).toBeNull()
     // The set is now empty, so they manage nobody at all.
     expect(code(await invite())).toBe("not_permitted")
   })
@@ -576,10 +590,13 @@ describe("the refusals under the secret key, each on a fresh connection", () => 
   })
 
   test("an ordinary pair written directly still goes through, audited", async () => {
-    const roles = await asSystem(async (sql) => {
-      const role = await sql.query<{ id: string }>("insert into public.roles (name) values ($1) returning id", [unique("Pair probe")])
-      return role.rows[0].id
+    const [manager, managed] = await asSystem(async (sql) => {
+      const role = await sql.query<{ id: string }>("insert into public.roles (name) values ($1), ($2) returning id", [
+        unique("Pair probe"),
+        unique("Pair probe"),
+      ])
+      return role.rows.map((row) => row.id)
     })
-    expect(await asServiceRole("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2)", [roles, ROLE.accountant])).toBe("accepted")
+    expect(await asServiceRole("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2)", [manager, managed])).toBe("accepted")
   })
 })

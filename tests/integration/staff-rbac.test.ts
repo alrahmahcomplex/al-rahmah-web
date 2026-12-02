@@ -15,6 +15,7 @@ import {
   TEST_CAPTCHA_TOKEN,
 } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER, RETIRED_ROLE, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
+import { withoutSchools } from "../support/schools"
 
 // What staff, roles and the audit log allow, tested through the same doors a
 // user, a server or an operator would use. See tests/support/db.ts.
@@ -598,10 +599,12 @@ describe("the Super Admin changes every role", () => {
   test("edits the permissions of a role, retires it, reactivates it and changes its managed set", async () => {
     const client = await signedIn(SUPER_ADMIN)
     const role = (await client.rpc("create_role", { name: unique("Edited role") })).data as { id: string }
+    // A role of its own to manage: the seeded ones may already have a manager (#615).
+    const managed = (await client.rpc("create_role", { name: unique("Managed role") })).data as { id: string }
 
     expect((await client.rpc("set_role_permission", { role_id: role.id, permission: "leads.view", granted: true })).error).toBeNull()
-    expect((await client.rpc("set_role_manages", { role_id: role.id, managed_role_id: SEEDED_ROLE_IDS.Accountant, manages: true })).error).toBeNull()
-    expect((await client.rpc("set_role_manages", { role_id: role.id, managed_role_id: SEEDED_ROLE_IDS.Accountant, manages: false })).error).toBeNull()
+    expect((await client.rpc("set_role_manages", { role_id: role.id, managed_role_id: managed.id, manages: true })).error).toBeNull()
+    expect((await client.rpc("set_role_manages", { role_id: role.id, managed_role_id: managed.id, manages: false })).error).toBeNull()
     expect((await client.rpc("retire_role", { role_id: role.id })).error).toBeNull()
     expect((await client.rpc("reactivate_role", { role_id: role.id })).error).toBeNull()
 
@@ -612,6 +615,8 @@ describe("the Super Admin changes every role", () => {
         [role.id],
       ),
     )
-    expect(rows).toEqual([{ permissions: ["leads.view"], retired: false, manages: false }])
+    expect(rows.map((row) => ({ ...row, permissions: withoutSchools(row.permissions) }))).toEqual([
+      { permissions: ["leads.view"], retired: false, manages: false },
+    ])
   })
 })

@@ -395,10 +395,12 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   // Role writes are the Super Admin's alone (#241): everyone else is forbidden.
   "public.create_role(name text, permissions text[], manages uuid[], managed_by uuid[])": {
     roles: ["authenticated"],
+    // A role with no manager yet: a role has one managing role (#615).
+    setup: "insert into public.roles (name) values ('Sample managed role')",
     args: {
       name: "'Sample role'",
       permissions: "array['leads.view']",
-      manages: "array[(select id from public.roles where name = 'Admissions Staff')]",
+      manages: "array[(select id from public.roles where name = 'Sample managed role')]",
       managed_by: "array[(select id from public.roles where name = 'Admissions Manager')]",
     },
     agent: { refused: "forbidden" },
@@ -1563,20 +1565,24 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   },
   "public.save_role_changes(role_id uuid, add_permissions text[], remove_permissions text[], add_managed_role_ids uuid[], remove_managed_role_ids uuid[])": {
     roles: ["authenticated"],
+    // A role with no manager yet: a role has one managing role (#615).
+    setup: "insert into public.roles (name) values ('Sample managed role')",
     args: {
       role_id: "(select id from public.roles where name = 'Accountant')",
       add_permissions: "array['leads.view']",
       remove_permissions: "array[]::text[]",
-      add_managed_role_ids: "array[(select id from public.roles where name = 'Admissions Staff')]",
+      add_managed_role_ids: "array[(select id from public.roles where name = 'Sample managed role')]",
       remove_managed_role_ids: "array[]::uuid[]",
     },
     agent: { refused: "forbidden" },
   },
   "public.set_role_manages(role_id uuid, managed_role_id uuid, manages boolean)": {
     roles: ["authenticated"],
+    // A role with no manager yet: a role has one managing role (#615).
+    setup: "insert into public.roles (name) values ('Sample managed role')",
     args: {
       role_id: "(select id from public.roles where name = 'Accountant')",
-      managed_role_id: "(select id from public.roles where name = 'Admissions Staff')",
+      managed_role_id: "(select id from public.roles where name = 'Sample managed role')",
       manages: "true",
     },
     agent: { refused: "forbidden" },
@@ -1639,6 +1645,23 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   // standard amount is the figure every public page states, so an agent
   // reading it learns nothing private; agent_discount_amount only reads the
   // row it is given and the standard.
+  // School split (#615): which school a class is in is a public fact; the
+  // classes a caller may see are none for anyone who is not staff.
+  "public.school_of_class(class_name lead_class)": {
+    roles: ["authenticated"],
+    args: { class_name: "'FORM 2'" },
+    agent: { returns: ["secondary"] },
+  },
+  "public.staff_classes()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [[]] },
+  },
+  "public.staff_sees_all()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [false] },
+  },
   "public.staff_bell_counts()": {
     roles: ["authenticated"],
     args: {},

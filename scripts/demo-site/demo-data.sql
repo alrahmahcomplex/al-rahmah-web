@@ -723,16 +723,19 @@ begin
         select * from (values
             (1, 'Admissions Staff', array[
                 'follow_ups.record', 'group_links.manage', 'interviews.record', 'leads.close', 'leads.create',
-                'leads.decline', 'leads.edit', 'leads.view', 'payments.view', 'results.send', 'visits.record'],
+                'leads.decline', 'leads.edit', 'leads.view', 'payments.view', 'results.send', 'visits.record',
+                'school.primary', 'school.secondary'],
                 null::text),
             (2, 'Admissions Manager', array[
                 'follow_ups.record', 'group_links.manage', 'interviews.record', 'leads.close', 'leads.create',
                 'leads.decline', 'leads.edit', 'leads.view', 'payments.view', 'results.send', 'visits.record',
                 'academic_years.manage', 'agents.approve', 'discount_codes.manage', 'discounts.approve',
-                'leads.export', 'leads.import', 'lifecycle.intervene', 'reopenings.approve', 'reports.view'],
+                'leads.export', 'leads.import', 'lifecycle.intervene', 'reopenings.approve', 'reports.view',
+                'school.primary', 'school.secondary'],
                 'Admissions Staff'),
             (3, 'Accountant', array[
-                'interview_payments.record', 'leads.view', 'payments.record', 'payments.view', 'reports.view'],
+                'interview_payments.record', 'leads.view', 'payments.record', 'payments.view', 'reports.view',
+                'school.primary', 'school.secondary'],
                 null::text)
         ) as r(place, role_name, role_permissions, manages_role)
         order by r.place

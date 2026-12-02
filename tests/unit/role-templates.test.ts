@@ -45,6 +45,14 @@ describe("the role templates", () => {
     }
   })
 
+  it("hold both schools wherever they view applicants or payments (#615)", () => {
+    for (const template of ROLE_TEMPLATES) {
+      const views = template.permissions.some((p) => p === "leads.view" || p === "payments.view")
+      expect(template.permissions.includes("school.primary"), template.name).toBe(views)
+      expect(template.permissions.includes("school.secondary"), template.name).toBe(views)
+    }
+  })
+
   it("manage only other templates", () => {
     const names = ROLE_TEMPLATES.map((t) => t.name)
     for (const template of ROLE_TEMPLATES) {
@@ -87,6 +95,20 @@ describe("templateLinks", () => {
   it("manages the current roles named in the template, and joins the sets of the current roles whose template manages it", () => {
     expect(templateLinks(roleTemplate("Admissions Manager")!, roles)).toEqual({ manages: ["staff"], managedBy: ["admin"] })
     expect(templateLinks(roleTemplate("Admissions Staff")!, roles)).toEqual({ manages: [], managedBy: ["manager"] })
+  })
+
+  it("leaves out a role another role already manages (#615)", () => {
+    const managed = roles.map((role) => (role.id === "staff" ? { ...role, managed: true } : role))
+    expect(templateLinks(roleTemplate("Admissions Manager")!, managed)).toEqual({ manages: [], managedBy: ["admin"] })
+  })
+
+  it("leaves out a role that already manages the new role's manager, however far down (#615)", () => {
+    // A custom tree: Admissions Staff manages a role that manages the Administrator.
+    const tree = [
+      ...roles.filter((role) => role.id !== "manager"),
+      { id: "middle", name: "Middle", retired: false, manages: ["admin"] },
+    ].map((role) => (role.id === "staff" ? { ...role, manages: ["middle"] } : role))
+    expect(templateLinks(roleTemplate("Admissions Manager")!, tree)).toEqual({ manages: [], managedBy: ["admin"] })
   })
 
   it("leaves out retired roles and roles that don't exist yet", () => {

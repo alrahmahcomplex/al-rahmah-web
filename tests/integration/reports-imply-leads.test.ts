@@ -10,6 +10,7 @@ import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-adm
 
 import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { SUPER_ADMIN } from "../support/fixtures"
+import { withoutSchools } from "../support/schools"
 
 // reports.view implies leads.view (#244). Every path that writes a role's
 // permissions keeps the pair together, and the implied change is part of the
@@ -35,7 +36,7 @@ async function permissionsOf(id: string): Promise<string[]> {
   const { rows } = await inRolledBackTransaction((sql) =>
     sql.query<{ permissions: string[] }>("select permissions from public.roles where id = $1", [id]),
   )
-  return rows[0].permissions
+  return withoutSchools(rows[0].permissions)
 }
 
 async function auditRows(id: string): Promise<AuditRow[]> {
@@ -46,7 +47,11 @@ async function auditRows(id: string): Promise<AuditRow[]> {
       [id],
     ),
   )
-  return rows
+  return rows.map((row) => ({
+    ...row,
+    old_values: row.old_values && { ...row.old_values, permissions: withoutSchools(row.old_values.permissions) ?? undefined },
+    new_values: { ...row.new_values, permissions: withoutSchools(row.new_values.permissions) ?? undefined },
+  }))
 }
 
 function permit(client: SupabaseClient, roleId: string, permission: string, granted: boolean) {
@@ -63,7 +68,7 @@ async function directly(role: "service_role" | "postgres", statement: string, pa
     if (role === "service_role") await sql.query("set local role service_role")
     await sql.query("select public.set_audit_actor('system')")
     const { rows } = await sql.query<{ permissions: string[] }>(statement, params)
-    return { outcome: "accepted", permissions: rows[0]?.permissions ?? null }
+    return { outcome: "accepted", permissions: withoutSchools(rows[0]?.permissions) ?? null }
   } catch (error) {
     return { outcome: (error as Error).message, permissions: null }
   } finally {
@@ -139,7 +144,7 @@ describe("set_role_permission", () => {
     const name = overview.data.roles.find((role) => role.id === id)!.name
     const change = history.data.find((entry) => entry.summary === `changed the role ${name}`)
     // One line per permission added or taken away (Roles save once, 2026-11-28).
-    expect(change?.changes).toEqual([
+    expect(change?.changes.filter((line) => !/school data/.test(String(line.to)))).toEqual([
       { field: "permissions", from: null, to: "added View applicants and their history" },
       { field: "permissions", from: null, to: "added View reports" },
     ])

@@ -279,17 +279,20 @@ test.describe("shaping roles, the Super Admin's alone", () => {
 
   test("a role's managed set joins the same Save as its permissions, in one History entry", async ({ page }) => {
     const role = await systemRole()
+    // A role of its own to manage: a role has one managing role (#615), so
+    // a retry must not meet the first attempt's pair on a seeded role.
+    const managed = await systemRole()
     await signIn(page, SUPER_ADMIN)
     await page.goto(`/staff/roles?role=${role.id}`)
 
-    const accountants = page.getByRole("checkbox", { name: "Accountant", exact: true })
+    const accountants = page.getByRole("checkbox", { name: managed.name, exact: true })
     await accountants.click()
     await page.getByRole("checkbox", { name: "Decline applicants" }).click()
     const bar = page.getByRole("region", { name: "Unsaved changes" })
     await expect(bar).toContainText("2 changes not saved")
     await bar.getByRole("button", { name: "Save changes" }).click()
     await expect(callout(page)).toContainText(`Saved 2 changes to ${role.name}.`)
-    await expect(callout(page)).toContainText("Now manages the staff in: Accountant.")
+    await expect(callout(page)).toContainText(`Now manages the staff in: ${managed.name}.`)
     await expect(accountants).toBeChecked()
 
     await openStaffHistoryAsSuperAdmin(page)
@@ -299,7 +302,7 @@ test.describe("shaping roles, the Super Admin's alone", () => {
       .filter({ hasText: `changed the role ${role.name}` })
     await expect(change).toHaveCount(1)
     await expect(change).toContainText("permissions: added Decline applicants")
-    await expect(change).toContainText("manages the staff in: added Accountant")
+    await expect(change).toContainText(`manages the staff in: added ${managed.name}`)
   })
 
   test("leaving with unsaved changes asks first, and Undo changes puts every box back", async ({ page }) => {

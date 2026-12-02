@@ -40,10 +40,17 @@ describe("the Admission form SMS", () => {
   })
 
   it("keeps eight students with long names within the joined SMS the database allows", () => {
-    const eight = Array.from({ length: 8 }, (_, i) => ({ fullName: `ABDULRAHMANI${i} MUHAMMADI KHAMISI`, admissionNumber: `ADMSN-1000${i}` }))
-    const parts = smsParts(admissionSmsText("sw", "MWANAMKUBWA ABDULKADIRI SHARIFF", eight))
-    expect(parts).not.toBeNull()
-    expect(parts).toBeLessThanOrEqual(4)
+    // The longest the form lets through: eight students whose first name alone
+    // runs past 60 letters, and a parent's name as long.
+    const long = "ABDULRAHMANI".repeat(6)
+    const eight = Array.from({ length: 8 }, (_, i) => ({ fullName: `${long} MUHAMMADI KHAMISI`, admissionNumber: `ADMSN-1000${i}` }))
+    for (const language of ["sw", "en"] as const) {
+      const text = admissionSmsText(language, `${long} SHARIFF`, eight)
+      const parts = smsParts(text)
+      expect(parts).not.toBeNull()
+      expect(parts).toBeLessThanOrEqual(4)
+      for (const child of eight) expect(text).toContain(child.admissionNumber)
+    }
   })
 
   it("drops accents and anything outside GSM-7 from names, so the SMS never needs a costlier encoding", () => {

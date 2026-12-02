@@ -22,9 +22,10 @@
 --
 -- Rollback: put reserve_sms back as in 20270207100100 (dropping this one
 -- first, as its arguments differ) and record_sms as in 20270120120100; delete
--- the 'admission_form' rows and the 'admission_sms_sent' audit rows; drop the
--- columns, the index and the two settings; put the kind check back without
--- 'admission_form'.
+-- the 'admission_form' rows; drop the columns, the index and the two
+-- settings; put the kind check back without 'admission_form'. The
+-- 'admission_sms_sent' history rows stay: audit_log refuses deletes, and
+-- they are a true record of SMS that went.
 
 -- ---------------------------------------------------------------------------
 -- 1. The two guards.

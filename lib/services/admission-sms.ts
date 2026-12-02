@@ -42,8 +42,13 @@ export function smsName(name: string): string {
 // "Assalaam Alaykum MARIAM." or, with no name left, "Assalaam Alaykum."
 const greeting = (parent: string) => (parent ? `Assalaam Alaykum ${parent}.` : "Assalaam Alaykum.")
 
+// With several students each goes by their first name, at most 20 letters, so
+// eight students with the longest names still fit the 4 joined SMS the
+// database allows, with every Admission Number.
+const FIRST_NAME_LENGTH = 20
+
 function firstName(fullName: string): string {
-  return smsName(fullName).split(" ")[0] ?? ""
+  return (smsName(fullName).split(" ")[0] ?? "").slice(0, FIRST_NAME_LENGTH)
 }
 
 export function admissionSmsText(language: Language, parentName: string, children: readonly AdmissionSmsChild[]): string {

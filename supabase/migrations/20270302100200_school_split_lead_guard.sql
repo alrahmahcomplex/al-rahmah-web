@@ -2444,6 +2444,58 @@ end;
 $function$
 ;
 
+-- public.lead_details_last_changed(lead_id uuid)
+create or replace function public.lead_details_last_changed(lead_id uuid)
+returns timestamptz
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+    created timestamptz;
+    contact uuid;
+    changed timestamptz;
+    contact_changed timestamptz;
+begin
+    if not public.has_permission('leads.view') then
+        raise exception 'forbidden';
+    end if;
+    -- School split (ADR 0011): a lead in a class the caller may not see.
+    perform public.require_lead_access(lead_details_last_changed.lead_id);
+
+    select l.created_at, l.guardian_contact_id into created, contact
+    from public.leads l
+    where l.id = lead_details_last_changed.lead_id;
+    if not found then
+        raise exception 'not_found';
+    end if;
+
+    select max(a.created_at) into changed
+    from public.audit_log a
+    where a.table_name = 'leads'
+      and a.row_id = lead_details_last_changed.lead_id
+      and a.action in ('insert', 'update')
+      and a.new_values ?| array[
+          'student_name', 'father_full_name', 'class_name', 'enrollment_year',
+          'day_or_boarding', 'referral_code', 'guardian_contact_id',
+          'custodian_relationship', 'custodian_relationship_description'
+      ];
+
+    if contact is not null then
+        select max(a.created_at) into contact_changed
+        from public.audit_log a
+        where a.table_name = 'guardian_contacts'
+          and a.row_id = contact
+          and a.action in ('insert', 'update')
+          and a.new_values ?| array['full_name', 'phone', 'whatsapp'];
+    end if;
+
+    -- greatest skips a null, so either half may have no row.
+    return coalesce(greatest(changed, contact_changed), created);
+end;
+$$;
+
 -- public.lead_discount_requests(lead_id uuid)
 CREATE OR REPLACE FUNCTION public.lead_discount_requests(lead_id uuid)
  RETURNS jsonb

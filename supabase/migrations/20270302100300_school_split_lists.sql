@@ -3188,6 +3188,9 @@ AS $function$
                 left join public.leads l on l.id = r.lead_id
                 where r.enrollment_year = schedule_year
                   and r.class_name = any ((select public.staff_classes())::public.lead_class[])
+                  -- A request naming a student keeps the class it was made for;
+                  -- the student may have moved since into the other school.
+                  and (r.lead_id is null or l.class_name = any ((select public.staff_classes())::public.lead_class[]))
             ), '[]'::jsonb)
         );
     end;

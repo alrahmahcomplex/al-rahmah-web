@@ -803,6 +803,37 @@ describe("the school split's canary", () => {
     expect(read.paged).toBe(read.seen)
   })
 
+  // Greptile on #627: a row naming a student keeps the class it was made
+  // for, and the student may have moved since into the other school. The
+  // canary, now in FORM 2, was asked a STD 7 stream for twice: once still
+  // open and once closed.
+  test("a stream request made for the canary in a primary class shows her only to those who see her class now", async () => {
+    const OPEN = `${CANARY.idPrefix}000000000711`
+    const CLOSED = `${CANARY.idPrefix}000000000712`
+    const seen = await withCanary(async (number, asStaff) => {
+      await sql.query(
+        `insert into public.stream_requests (id, enrollment_year, class_name, need, lead_id, requested_by, resolved_at)
+         values ($1, 2027, 'STD 7', 'Girls', $3, $4, null), ($2, 2027, 'STD 7', null, $3, $4, now())`,
+        [OPEN, CLOSED, CANARY.leadId, SUPER_ADMIN.id],
+      )
+      const read = async () => {
+        const { rows } = await sql.query<{ streams: { requests: { id: string }[] } }>("select public.year_streams(2027) as streams")
+        const requests = rows[0].streams.requests.filter((r) => [OPEN, CLOSED].includes(r.id))
+        return { requests: requests.map((r) => r.id).sort(), shows: shows(JSON.stringify(requests), number) }
+      }
+      await sql.query("savepoint before_staff")
+      await asStaff()
+      const staff = await read()
+      await sql.query("rollback to savepoint before_staff")
+      await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: SUPER_ADMIN.userId, role: "authenticated" })])
+      await sql.query("set local role authenticated")
+      const admin = await read()
+      return { staff, admin }
+    })
+    expect(seen.staff).toEqual({ requests: [], shows: false })
+    expect(seen.admin).toEqual({ requests: [OPEN, CLOSED].sort(), shows: true })
+  })
+
   // A count can't show the canary by name: with the canary set up to be
   // counted, the gap between the Super Admin's count and the staff member's
   // closes by one for each of the canary's rows it counts when the canary

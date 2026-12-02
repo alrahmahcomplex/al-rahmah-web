@@ -8,12 +8,14 @@ import {
   CANARY_ARGS,
   CANARY_OTHER_CHILD_COLUMNS,
   CANARY_SETUP,
+  CANARY_COUNTS,
   CANARY_NOT_REACHED,
   CANARY_LIST_REFUSED,
   CANARY_NOT_REFUSED,
   CANARY_SHOWN,
   CANARY_TABLES_SHOWN,
   FUNCTIONS,
+  ONE_CLASS_ARGS,
   ONE_LEAD_ARGS,
   POLICIES,
   RELATIONS,
@@ -82,6 +84,11 @@ function sampleArgs(entry: FunctionEntry, canary: boolean): string[] {
 function aboutOneLead(entry: FunctionEntry): boolean {
   if (entry.canaryLookup) return false
   return Boolean(entry.canary) || ONE_LEAD_ARGS.some((name) => name in entry.args)
+}
+
+// Whether a call pointed at the canary acts on one stream or class.
+function aboutOneClass(entry: FunctionEntry): boolean {
+  return ONE_CLASS_ARGS.some((name) => name in entry.args)
 }
 
 // Whether a call pointed at the canary reaches it through a row the entry
@@ -671,6 +678,7 @@ describe("the school split's canary", () => {
     // Refused with no_access, whatever the detail.
     refusedAnyNoAccess: boolean
     aboutOneLead: boolean
+    aboutOneClass: boolean
     adminRefused: string | null
     adminShown: boolean
   }
@@ -690,6 +698,7 @@ describe("the school split's canary", () => {
           refusedNoAccess: "refused" in got && got.refused === `no_access (${NO_ACCESS_DETAIL})`,
           refusedAnyNoAccess: "refused" in got && got.refused.startsWith("no_access"),
           aboutOneLead: aboutOneLead(FUNCTIONS[fn.signature]),
+          aboutOneClass: aboutOneClass(FUNCTIONS[fn.signature]),
           adminRefused: "refused" in adminGot ? adminGot.refused : null,
           adminShown: shows(JSON.stringify(adminGot), admin.number ?? ""),
         })
@@ -748,12 +757,61 @@ describe("the school split's canary", () => {
   // whole answer would break the page for everyone with one school.
   test("no list or count refuses with no_access, except those listed", { timeout: 600_000 }, async () => {
     const refusing = (await sweepFunctions())
-      .filter((got) => !got.aboutOneLead && got.refusedAnyNoAccess)
+      .filter((got) => !got.aboutOneLead && !got.aboutOneClass && got.refusedAnyNoAccess)
       .map((got) => got.signature)
     const unlisted = refusing.filter((signature) => !CANARY_LIST_REFUSED[signature])
     expect(unlisted, "filter these by school, or list them in CANARY_LIST_REFUSED with a reason").toEqual([])
     const stale = Object.keys(CANARY_LIST_REFUSED).filter((signature) => !refusing.includes(signature))
     expect(stale, "these no longer refuse the canary: remove them from CANARY_LIST_REFUSED").toEqual([])
+  })
+
+  // A count can't show the canary by name: with the canary set up to be
+  // counted, the gap between the Super Admin's count and the staff member's
+  // closes by exactly one when the canary moves to the primary school. Every
+  // count on CANARY_NOT_REACHED has a check.
+  test("every count leaves out the canary: moving it to the primary school closes the gap by one", { timeout: 300_000 }, async () => {
+    const counts = Object.keys(CANARY_NOT_REACHED).filter((signature) => CANARY_NOT_REACHED[signature].category === "count")
+    expect(Object.keys(CANARY_COUNTS).sort(), "give each count on CANARY_NOT_REACHED a check in CANARY_COUNTS").toEqual(counts.sort())
+    const gaps: Record<string, number | string> = {}
+    for (const [signature, check] of Object.entries(CANARY_COUNTS)) {
+      gaps[signature] = await withCanary(async () => {
+        if (check.setup) {
+          await sql.query("savepoint setup")
+          try {
+            await sql.query(check.setup)
+          } catch (error) {
+            await sql.query("rollback to savepoint setup")
+            return `setup: ${(error as Error).message}`
+          }
+        }
+        const ask = async (userId: string): Promise<number | string> => {
+          await sql.query("savepoint count")
+          try {
+            await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })])
+            await sql.query("set local role authenticated")
+            const { rows } = await sql.query({ text: check.count, rowMode: "array" })
+            return Number(rows[0]?.[0] ?? 0)
+          } catch (error) {
+            return (error as Error).message
+          } finally {
+            await sql.query("rollback to savepoint count")
+          }
+        }
+        const gap = async (): Promise<number | string> => {
+          const staff = await ask(primaryOnly.userId)
+          const admin = await ask(SUPER_ADMIN.userId)
+          return typeof staff === "number" && typeof admin === "number" ? admin - staff : `staff ${staff}, Super Admin ${admin}`
+        }
+        // Other students of the secondary school are missing from the staff
+        // member's count too; moving the canary to the primary school shows
+        // what the canary alone takes away.
+        const hidden = await gap()
+        await sql.query("update public.leads set class_name = 'STD 3' where id = $1", [CANARY.leadId])
+        const seen = await gap()
+        return typeof hidden === "number" && typeof seen === "number" ? hidden - seen : `${hidden}; in STD 3: ${seen}`
+      })
+    }
+    expect(gaps).toEqual(Object.fromEntries(Object.keys(CANARY_COUNTS).map((signature) => [signature, 1])))
   })
 
   // The tables that hold a student's rows: a foreign key to leads, direct or

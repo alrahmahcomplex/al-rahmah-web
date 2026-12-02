@@ -2541,10 +2541,6 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     category: "part 2c",
     reason: "a list or count; filtered by school",
   },
-  "public.lead_next_step_inputs(lead_ids uuid[])": {
-    category: "part 2c",
-    reason: "a list or count; filtered by school",
-  },
   "public.lead_seat_priorities(lead_ids uuid[])": {
     category: "part 2c",
     reason: "a list or count; filtered by school",

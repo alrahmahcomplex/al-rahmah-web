@@ -203,6 +203,19 @@ describe("sending many results", () => {
     ])
   })
 
+  it("shows a result's new sent date instead of Didn't go once it was sent from its record", async () => {
+    stubs.send.mockResolvedValueOnce({ status: "not_sent" })
+    const { rerender } = render(<Board rows={[row(1)]} />)
+    await tick("STUDENT 1")
+    await userEvent.click(screen.getByRole("button", { name: "Send 1 result by SMS" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Send 1 result" }))
+    expect(await screen.findByText("Didn't go")).toBeInTheDocument()
+
+    // Sent from the student's record meanwhile; the list read again.
+    rerender(<Board rows={[row(1, { sentOn: "2026-12-02", readyToSend: false })]} />)
+    expect(screen.queryByText("Didn't go")).toBeNull()
+  })
+
   it("offers no Send when today's SMS are used up", async () => {
     stubs.budget.mockResolvedValue({ dailyBudget: 500, leftToday: 0 })
     render(<Board rows={[row(1)]} />)

@@ -23,14 +23,15 @@ const SMS_EACH = 2
 
 type Step = "pick" | "confirm" | "sending" | "done"
 type Outcome = "sent" | "failed" | "waiting"
-// What this page did with a row, for the result and score it sent.
-type Mark = { outcome: Outcome; result: BoardRow["result"]; score: BoardRow["score"] }
+// What this page did with a row, for the result, score and last sent date it
+// showed then.
+type Mark = { outcome: Outcome; result: BoardRow["result"]; score: BoardRow["score"]; sentOn: BoardRow["sentOn"] }
 type Run = { done: number; total: number; sent: number; notSent: number; cannot: number; refused: number; over: number }
 // The result and score a row showed when it was ticked.
 type Seen = Pick<BoardRow, "result" | "score">
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-const mark = (row: BoardRow, outcome: Outcome) => [row.id, { outcome, result: row.result, score: row.score }] as const
+const mark = (row: BoardRow, outcome: Outcome) => [row.id, { outcome, result: row.result, score: row.score, sentOn: row.sentOn }] as const
 
 export function useSendMany(rows: readonly BoardRow[]) {
   const router = useRouter()
@@ -41,10 +42,15 @@ export function useSendMany(rows: readonly BoardRow[]) {
   const [run, setRun] = useState<Run | null>(null)
 
   // A mark holds only while the row shows the result and score it was made
-  // for: a result corrected since is a new one to send.
+  // for: a result corrected since is a new one to send. Didn't go and Waiting
+  // also give way once the row has a new sent date (sent from its record
+  // meanwhile), so the date shows, never an old Didn't go. Sent now stays,
+  // as the list read after this page's own send shows today's date.
   const outcomeOf = (row: BoardRow): Outcome | undefined => {
     const made = marks.get(row.id)
-    return made && made.result === row.result && made.score === row.score ? made.outcome : undefined
+    if (!made || made.result !== row.result || made.score !== row.score) return undefined
+    if (made.outcome !== "sent" && made.sentOn !== row.sentOn) return undefined
+    return made.outcome
   }
   const canTick = (row: BoardRow) => row.readyToSend && outcomeOf(row) !== "sent"
   // Only rows still on the list, still ready, and showing the result and score

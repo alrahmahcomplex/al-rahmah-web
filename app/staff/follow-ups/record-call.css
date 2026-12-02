@@ -1,5 +1,4 @@
 /* Record the call (#590): the sheet's sections, as the stream sheets draw theirs. Imported by the sheet itself, so the stream page has them too. Tokens only. */
 .fu-call { display: flex; flex-direction: column; gap: 16px; }
 .fu-call-sec { display: flex; flex-direction: column; }
-.fu-call-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: var(--gf-ink); }
 .fu-call-hint { margin: 6px 0 0; font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }

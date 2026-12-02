@@ -95,7 +95,7 @@ function AddParentForm({ leadId, onDone }: { leadId: string; onDone: (saved: str
       <Refusal refusal={refusal} />
       <Field label="Full name" invalid={invalid("contact_name")}>
         {({ id, invalid }) => (
-          <Input id={id} required autoComplete="off" value={fullName} onChange={(event) => setFullName(event.target.value)} aria-invalid={invalid || undefined} />
+          <Input id={id} required autoComplete="off" placeholder="Full name" value={fullName} onChange={(event) => setFullName(event.target.value)} aria-invalid={invalid || undefined} />
         )}
       </Field>
       <Field label="Phone" hint="For example 0712 345 678." invalid={invalid("phone")}>
@@ -103,8 +103,10 @@ function AddParentForm({ leadId, onDone }: { leadId: string; onDone: (saved: str
           <Input
             id={id}
             type="tel"
+            icon="phone"
             required
             autoComplete="off"
+            placeholder="Phone"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
             aria-describedby={describedBy}

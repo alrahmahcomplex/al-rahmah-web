@@ -118,11 +118,12 @@ export function RefuseReason({
   return (
     <>
       <div className="lr-field">
-        <label htmlFor={reasonId} className="lr-label">
+        <label htmlFor={reasonId} className="sr-only">
           Why is it refused?
         </label>
         <TextArea
           id={reasonId}
+          placeholder="Why is it refused?"
           value={reason}
           maxLength={DISCOUNT_TEXT_MAX}
           autoFocus={autoFocus}

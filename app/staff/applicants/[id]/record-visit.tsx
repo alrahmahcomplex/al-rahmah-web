@@ -110,11 +110,12 @@ function RecordVisitForm({
       }}
     >
       <Refusal refusal={refusal} />
-      <Field label="Visit date" hint="The day the family came to campus: today or earlier.">
+      <Field label="Visit date" hint="The day the family came to campus: today or earlier." named>
         {({ id, describedBy }) => (
           <DateField
             ref={visitDateRef}
             id={id}
+            label="Visited"
             required
             max={today}
             value={visitDate}

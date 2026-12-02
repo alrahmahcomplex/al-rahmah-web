@@ -69,7 +69,7 @@ export function RequestDiscount({ leadId, kinds }: { leadId: string; kinds: read
             required
             value={kind}
             onValueChange={(value) => setKind(value as DiscountKind)}
-            placeholder="Choose a discount"
+            placeholder="Discount"
             options={kinds.map((choice) => ({ value: choice, label: discountLabel(choice) }))}
           />
         )}
@@ -79,6 +79,7 @@ export function RequestDiscount({ leadId, kinds }: { leadId: string; kinds: read
           <TextArea
             id={id}
             required
+            placeholder="Note for the Manager"
             value={note}
             maxLength={DISCOUNT_TEXT_MAX}
             onChange={(event) => setNote(event.target.value)}

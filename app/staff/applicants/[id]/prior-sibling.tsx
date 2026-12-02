@@ -99,6 +99,7 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
               <Input
                 id={id}
                 required
+                placeholder="Sibling's name"
                 value={name}
                 maxLength={PRIOR_SIBLING_NAME_MAX}
                 aria-invalid={invalid || undefined}
@@ -114,7 +115,7 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
                 value={className}
                 aria-invalid={invalid || undefined}
                 onValueChange={(value) => setClassName(value as LeadClass)}
-                placeholder="Choose a class"
+                placeholder="Sibling's class"
                 options={LEAD_CLASSES.map((choice) => ({ value: choice, label: choice }))}
               />
             )}

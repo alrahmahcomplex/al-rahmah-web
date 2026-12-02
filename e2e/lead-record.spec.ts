@@ -67,7 +67,7 @@ test.describe("a date the field cannot read is never saved", () => {
     await open(page, SUPER_ADMIN, leadUrl(APPLIED))
     await page.getByRole("button", { name: "Record visit" }).click()
     const form = page.getByRole("form", { name: "Record visit" })
-    await refusesGarbage(form, "Visit date", "Record visit", "next tuesday")
+    await refusesGarbage(form, "Visited", "Record visit", "next tuesday")
     await expect(form).toBeVisible()
     await page.reload()
     await expect(page.getByRole("button", { name: "Record visit" })).toBeVisible()
@@ -82,7 +82,7 @@ test.describe("a date the field cannot read is never saved", () => {
     await chooseOption(type, (await listOptions(type))[0])
     const amount = form.getByLabel("Amount (TZS)")
     if (await amount.count()) await amount.fill("100,000")
-    await refusesGarbage(form, "Payment date", "Review payment")
+    await refusesGarbage(form, "Paid on", "Review payment")
     await expect(page.getByRole("region", { name: "Review payment" })).toHaveCount(0)
   })
 

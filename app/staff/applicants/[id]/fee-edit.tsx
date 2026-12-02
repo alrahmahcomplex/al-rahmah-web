@@ -313,7 +313,7 @@ function KeepFeeForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
 
   return (
     <form noValidate onSubmit={submit} className="fs-form" aria-label="Leave the fee as it is">
-      <label htmlFor={fieldId} className="lr-label">
+      <label htmlFor={fieldId} className="sr-only">
         Why does the fee stay as it is?
       </label>
       <TextArea
@@ -321,6 +321,7 @@ function KeepFeeForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
         rows={2}
         autoFocus
         maxLength={NOTE_MAX}
+        placeholder="Why does the fee stay as it is?"
         value={reason}
         onChange={(event) => {
           setReason(event.target.value)

@@ -202,11 +202,9 @@ export function CallSheet({
         </section>
         {chosen?.dated && (
           <section className="fu-call-sec">
-            <label htmlFor={dateId} className="fu-call-label">
-              Pays by
-            </label>
             <DateField
               id={dateId}
+              label="Pays by"
               required
               min={today}
               max={addDays(today, 365)}
@@ -222,11 +220,10 @@ export function CallSheet({
         )}
         {chosen && <Note>{chosen.note}</Note>}
         <section className="fu-call-sec">
-          <label htmlFor={noteId} className="fu-call-label">
-            Note (optional)
-          </label>
           <TextArea
             id={noteId}
+            placeholder="Note (optional)"
+            aria-label="Note (optional)"
             maxLength={NOTE_MAX}
             value={note}
             onChange={(event) => setNote(event.target.value)}

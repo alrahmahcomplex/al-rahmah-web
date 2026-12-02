@@ -293,21 +293,24 @@ export function SiblingRequestSheet({
           mother’s name must match on both.
         </Note>
         <form id={formId} noValidate onSubmit={submit} className="lr-field">
-          <label htmlFor={noteId} className="lr-label">
+          <label htmlFor={noteId} className="sr-only">
             What proof will the family bring?
           </label>
           <TextArea
             id={noteId}
             value={note}
             maxLength={1000}
-            placeholder="For example: both birth certificates on Thursday"
+            placeholder="What proof will the family bring?"
             onChange={(event) => {
               setNote(event.target.value)
               setError(null)
             }}
             aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
+            aria-describedby={error ? `${noteId}-hint ${errorId}` : `${noteId}-hint`}
           />
+          <p id={`${noteId}-hint`} className="lr-hint">
+            For example: both birth certificates on Thursday.
+          </p>
           {error && (
             <p id={errorId} role="alert" className="lr-error">
               {error}

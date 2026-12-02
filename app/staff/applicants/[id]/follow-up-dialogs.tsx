@@ -200,10 +200,13 @@ function ScheduleForm({
       }}
     >
       <Refused refusal={refusal} />
-      <Field label="Follow-up date" hint={DATE_HINT}>
+      <Field label="Follow-up date" hint={DATE_HINT} named>
         {({ id, describedBy }) => (
           <DateField
             id={id}
+            label="Date"
+            icon="followups"
+            aria-label="Follow-up date"
             required
             min={today}
             max={addDays(today, 365)}
@@ -218,6 +221,7 @@ function ScheduleForm({
         {({ id, describedBy }) => (
           <TextArea
             id={id}
+            placeholder="Note (optional)"
             maxLength={500}
             value={note}
             onChange={(event) => setNote(event.target.value)}
@@ -279,10 +283,12 @@ function ChangeDateForm({
       }}
     >
       <Refused refusal={refusal} />
-      <Field label="New date" hint={DATE_HINT}>
+      <Field label="New date" hint={DATE_HINT} named>
         {({ id, describedBy }) => (
           <DateField
             id={id}
+            label="New date"
+            icon="followups"
             required
             min={today}
             max={addDays(today, 365)}
@@ -300,6 +306,7 @@ function ChangeDateForm({
             required
             minLength={3}
             maxLength={500}
+            placeholder="Reason"
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             aria-describedby={describedBy}
@@ -312,6 +319,7 @@ function ChangeDateForm({
           <TextArea
             id={id}
             maxLength={500}
+            placeholder="New note (optional)"
             value={note}
             onChange={(event) => setNote(event.target.value)}
             aria-describedby={describedBy}
@@ -441,6 +449,7 @@ function RecordForm({
             required
             minLength={3}
             maxLength={2000}
+            placeholder="Comment"
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             aria-describedby={describedBy}
@@ -448,35 +457,37 @@ function RecordForm({
           />
         )}
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Contact method">
-          {({ id }) => (
-            <Select
-              id={id}
-              value={method}
-              onValueChange={(value) => setMethod(value)}
-              aria-invalid={refusal?.field === "method" ? true : undefined}
-              options={CONTACT_METHODS.map((choice) => ({ value: choice, label: choice }))}
-            />
-          )}
-        </Field>
-        <Field label="Made the contact">
-          {({ id }) => (
-            <Select
-              id={id}
-              value={contactedBy}
-              onValueChange={(value) => setContactedBy(value)}
-              aria-invalid={refusal?.field === "contacted_by" ? true : undefined}
-              options={choices.map((person) => ({ value: person.id, label: person.name }))}
-            />
-          )}
-        </Field>
-      </div>
-      <Field label="When" hint="Tanzania time. Not later than now.">
-        {({ id, labelId, describedBy }) => (
+      <Field label="Contact method">
+        {({ id }) => (
+          <Select
+            id={id}
+            placeholder="Contact method"
+            value={method}
+            onValueChange={(value) => setMethod(value)}
+            aria-invalid={refusal?.field === "method" ? true : undefined}
+            options={CONTACT_METHODS.map((choice) => ({ value: choice, label: choice }))}
+          />
+        )}
+      </Field>
+      <Field label="Made the contact">
+        {({ id }) => (
+          <Select
+            id={id}
+            prefix="By"
+            placeholder="Made the contact"
+            value={contactedBy}
+            onValueChange={(value) => setContactedBy(value)}
+            aria-invalid={refusal?.field === "contacted_by" ? true : undefined}
+            options={choices.map((person) => ({ value: person.id, label: person.name }))}
+          />
+        )}
+      </Field>
+      <Field label="When" hint="Tanzania time. Not later than now." named>
+        {({ id, describedBy }) => (
           <DateTimeField
             id={id}
-            aria-labelledby={labelId}
+            label="When"
+            icon="clock"
             required
             max={now}
             value={contactedAt}
@@ -508,7 +519,7 @@ function RecordForm({
                 value={declineReason}
                 onValueChange={(value) => setDeclineReason(value as DeclinedReason | "")}
                 aria-invalid={refusal?.field === "decline_reason" ? true : undefined}
-                placeholder="Choose a reason"
+                placeholder="Declined reason"
                 options={declineReasons.map((choice) => ({ value: choice, label: choice }))}
               />
             )}
@@ -521,6 +532,7 @@ function RecordForm({
               <TextArea
                 id={id}
                 maxLength={DECLINE_EXPLANATION_MAX}
+                placeholder="Explanation"
                 value={declineNote}
                 onChange={(event) => setDeclineNote(event.target.value)}
                 aria-describedby={describedBy}
@@ -539,10 +551,14 @@ function RecordForm({
                 ? "The student is Enrolled, so a next date is optional. Any day after today, up to one year ahead."
                 : "Any day after today, up to one year ahead."
             }
+            named
           >
             {({ id, describedBy }) => (
               <DateField
                 id={id}
+                label="Next"
+                icon="followups"
+                aria-label={enrolled ? "Next follow-up date (optional)" : "Next follow-up date"}
                 required={!enrolled}
                 min={addDays(today, 1)}
                 max={addDays(today, 365)}
@@ -558,6 +574,7 @@ function RecordForm({
               <TextArea
                 id={id}
                 maxLength={500}
+                placeholder="Next follow-up note (optional)"
                 value={nextNote}
                 disabled={enrolled && nextDueOn === ""}
                 onChange={(event) => setNextNote(event.target.value)}

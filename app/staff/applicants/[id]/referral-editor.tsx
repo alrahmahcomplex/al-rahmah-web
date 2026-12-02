@@ -163,6 +163,7 @@ function CodeForm({
             <Input
               id={id}
               name="referral_code"
+              placeholder="Referral code"
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
               autoFocus

@@ -236,7 +236,7 @@ function AdjustForm({
               value={reason}
               onValueChange={(value) => setReason(value as AdjustmentReason)}
               aria-invalid={invalid("reason")}
-              placeholder="Choose a reason"
+              placeholder="Reason"
               options={reasons.map((choice) => ({ value: choice, label: choice }))}
             />
           )}
@@ -256,6 +256,7 @@ function AdjustForm({
                   value={type}
                   onValueChange={(value) => setType(value as RecordedPaymentType)}
                   aria-invalid={invalid("type")}
+                  placeholder="Payment type"
                   options={typeChoices(original.type).map((choice) => ({ value: choice, label: PAYMENT_TYPE_NAMES[choice] }))}
                 />
               )}
@@ -266,9 +267,10 @@ function AdjustForm({
                   <Input
                     id={id}
                     inputMode="numeric"
+                    unit="TZS"
                     required
                     autoComplete="off"
-                    className="max-w-48"
+                    placeholder="Amount"
                     value={amount}
                     onChange={(event) => setAmount(event.target.value)}
                     aria-describedby={describedBy}
@@ -277,13 +279,13 @@ function AdjustForm({
                 )}
               </Field>
             )}
-            <Field label="Payment date" hint="The day the family paid: today or earlier.">
+            <Field label="Payment date" hint="The day the family paid: today or earlier." named>
               {({ id, describedBy }) => (
                 <DateField
                   id={id}
+                  label="Paid on"
                   required
                   max={today}
-                  className="max-w-48"
                   value={paidOn}
                   onChange={setPaidOn}
                   aria-describedby={describedBy}
@@ -298,6 +300,7 @@ function AdjustForm({
             <TextArea
               id={id}
               maxLength={1000}
+              placeholder="Note (optional)"
               value={note}
               onChange={(event) => setNote(event.target.value)}
               aria-describedby={describedBy}

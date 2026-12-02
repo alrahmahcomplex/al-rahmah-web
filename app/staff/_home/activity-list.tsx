@@ -78,6 +78,18 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   const open = sheet.row
   const [pending, startTransition] = useTransition()
   const [stepping, startStep] = useTransition()
+  // One step at a time. The ref stops a second press that comes before
+  // `stepping` has rendered; it clears when the step ends.
+  const busy = useRef(false)
+  function takeStep(work: () => Promise<void>) {
+    startStep(async () => {
+      try {
+        await work()
+      } finally {
+        busy.current = false
+      }
+    })
+  }
   // The newest page asked for. Only its answer may replace the rows.
   const asked = useRef(0)
   const headingId = useId()
@@ -135,7 +147,9 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   }
 
   function remind(requestId: string) {
-    startStep(async () => {
+    if (busy.current) return
+    busy.current = true
+    takeStep(async () => {
       try {
         const outcome = await remindManager(requestId)
         if (outcome.status === "done") finished("The Manager will see your reminder on Home.")
@@ -172,10 +186,11 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   // stops it; the tab goes to the family's chat once the ask is recorded, and
   // closes if it is refused (as Result release does).
   function sendProofByWhatsApp(requestId: string) {
-    if (stepping) return
+    if (busy.current) return
+    busy.current = true
     const tab = window.open("", "_blank")
     if (tab) tab.opener = null
-    startStep(async () => {
+    takeStep(async () => {
       try {
         const outcome = await askForSiblingProof(requestId, "whatsapp")
         if (outcome.status === "done" && outcome.link) {
@@ -196,8 +211,9 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   // Send SMS instead records the ask, then shows the text and the number to
   // copy and send from the office phone.
   function sendProofBySms(requestId: string) {
-    if (stepping) return
-    startStep(async () => {
+    if (busy.current) return
+    busy.current = true
+    takeStep(async () => {
       try {
         const outcome = await askForSiblingProof(requestId, "sms")
         if (outcome.status === "done" && outcome.sms) {
@@ -227,10 +243,11 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   // group; Copy message copies it for pasting there. Either records the
   // announcement (#433).
   function announce(step: Extract<ActivityStep, { type: "announce" }>, channel: "whatsapp" | "copy") {
-    if (stepping) return
+    if (busy.current) return
+    busy.current = true
     const tab = channel === "whatsapp" && step.whatsappHref ? window.open("", "_blank") : null
     if (tab) tab.opener = null
-    startStep(async () => {
+    takeStep(async () => {
       if (channel === "copy" && !(await copy(step.message, "Message"))) return
       try {
         const outcome = await announceFee(step.paymentId, channel, step.templateId)
@@ -327,7 +344,8 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   if (open && sheetView.mode === "proof") {
     const { draft, sms } = sheetView
     sheetTitle = "Ask the parents for proof"
-    sheetHint = draft ? `To ${draft.to}${draft.maskedPhone ? ` · ${draft.maskedPhone}` : ""}` : whoLine(open)
+    // Once the SMS is shown, its body names the whole direct number; the masked one would differ when WhatsApp is another number.
+    sheetHint = draft ? `To ${draft.to}${!sms && draft.maskedPhone ? ` · ${draft.maskedPhone}` : ""}` : whoLine(open)
     sheetBody = sms ? (
       <div className="al-msg">
         <p className="al-msg-k">SMS to {sms.phone}</p>
@@ -395,7 +413,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
             Announce in group
           </Button>
         )}
-        <Button variant="ghost" size="wide" icon="copy" pending={stepping && !step.whatsappHref} onClick={() => announce(step, "copy")}>
+        <Button variant="ghost" size="wide" icon="copy" pending={stepping} onClick={() => announce(step, "copy")}>
           Copy message
         </Button>
         {back}

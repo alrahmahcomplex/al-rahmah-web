@@ -42,6 +42,7 @@ create index discount_requests_decided_at_idx on public.discount_requests (decid
 create index re_applications_received_at_idx on public.re_applications (received_at);
 create index seat_calls_recorded_at_idx on public.seat_calls (recorded_at);
 create index school_fee_refunds_recorded_at_idx on public.school_fee_refunds (recorded_at);
+create index follow_ups_due_on_idx on public.follow_ups (due_on);
 
 -- ---------------------------------------------------------------------------
 -- The three records.
@@ -612,6 +613,9 @@ begin
           and a.action in ('insert', 'update')
           and a.actor_kind = 'staff'
           and a.new_values ->> 'status' = 'Visited'
+          -- A visit moves an applicant from Applied. A reopened Declined
+          -- record, or an Enrolled one whose payment was voided, did not visit.
+          and (a.action = 'insert' or a.old_values ->> 'status' = 'Applied')
           -- A workbook import is not a visit.
           and not (a.action = 'insert' and l.import_batch_id is not null)
     ),

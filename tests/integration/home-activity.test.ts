@@ -19,7 +19,7 @@ import { adjustPayment } from "@/lib/services/payment-adjustments"
 import { recordPayment } from "@/lib/services/school-fee-payments"
 
 import { agentWithLogin } from "../support/agent-students"
-import { actAsStaff, anonClient, asSystem, createThrowawayStaff, inOneSnapshot, secretClient, signedIn } from "../support/db"
+import { actAsStaff, anonClient, asStaffActor, asSystem, createThrowawayStaff, inOneSnapshot, secretClient, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
@@ -352,6 +352,17 @@ describe("days", () => {
     expect(mine(await activityAs(ADMISSIONS.id, yesterday), [dueYesterday])).toMatchObject([
       { kind: "call_back", waiting: false, called_by: ADMISSIONS.name, called_at: expect.any(String) },
     ])
+  })
+
+  test("a record that comes back to Visited from a later status is not a check-in", async () => {
+    const form = await formSent([{ name: `${word()} Back To Visited` }])
+    const lead = form.leadIds[0]
+    expect((await recordVisit(await signedIn(ADMISSIONS), lead, today)).ok).toBe(true)
+    // As a reopened Declined record, or an Enrolled one whose payment was voided, comes back.
+    await asStaffActor(MANAGER.id, (sql) => sql.query("update public.leads set status = 'Interviewed' where id = $1", [lead]))
+    await asStaffActor(MANAGER.id, (sql) => sql.query("update public.leads set status = 'Visited' where id = $1", [lead]))
+    const checkIns = (await activityAs(MANAGER.id)).rows.filter((row) => row.lead_id === lead && row.kind === "checked_in")
+    expect(checkIns).toMatchObject([{ checked_in_by: ADMISSIONS.name }])
   })
 
   test("a check-in, a call and a seat call are the day's, named by who did them", async () => {

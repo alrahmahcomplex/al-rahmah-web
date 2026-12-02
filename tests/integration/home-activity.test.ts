@@ -465,6 +465,9 @@ describe("days", () => {
     expect(mine(await activityAs(ADMISSIONS.id, yesterday), [`${year}:first`])).toEqual([])
     const leadsOnly = await createThrowawayStaff(["leads.view"])
     expect(mine(await activityAs(leadsOnly.id), [`${year}:first`])).toEqual([])
+    // A year with nobody in it has no one to ask.
+    const empty = await feeYear(today)
+    expect(mine(await activityAs(MANAGER.id), [`${empty}:first`])).toEqual([])
   })
 })
 

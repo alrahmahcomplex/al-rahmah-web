@@ -847,7 +847,8 @@ begin
           and r.recorded_at >= day_start
           and r.recorded_at < day_end
     ),
-    -- One row for each instalment of a Fee schedule due that day.
+    -- One row for each instalment of a Fee schedule due that day, for a
+    -- year with students to ask.
     instalment_due as (
         select
             true, true, false, day_start, 'instalment_due'::text, s.enrollment_year::text || ':' || due.instalment,
@@ -862,6 +863,7 @@ begin
         cross join lateral public.instalment_due_counts(s.enrollment_year, due.instalment) counts
         where sees_payments
           and due.due_on = home_activity.day
+          and counts.students > 0
     ),
     activity (all_day, dated, waiting, at, kind, id, body) as (
         select * from expected

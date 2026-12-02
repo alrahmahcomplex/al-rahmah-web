@@ -1126,7 +1126,10 @@ CREATE OR REPLACE FUNCTION public.current_student_import_verdicts(schedule_year 
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-        with r as materialized (
+        with seen as (
+            select (select public.staff_classes())::public.lead_class[] as classes
+        ),
+        r as materialized (
             -- A row whose class, in the file or moved up to, the caller may
             -- not see is refused as a wrong class, whether or not a student
             -- matches it: the answer tells nothing beyond the file.
@@ -1136,13 +1139,13 @@ AS $function$
                        case when not f.from_class = any (seen.classes) or not f.class_name = any (seen.classes) then 'class' end)
                        as refused_field
             from public.current_student_import_rows(current_student_import_verdicts.rows) f
-            cross join (select (select public.staff_classes())::public.lead_class[] as classes) seen
+            cross join seen
         ),
         present as (
-            select r.sheet_row, l.id, l.admission_number, l.status
+            select r.sheet_row, l.id, l.admission_number, l.status, l.class_name
             from r
             cross join lateral (
-                select l.id, l.admission_number, l.status::text as status
+                select l.id, l.admission_number, l.status::text as status, l.class_name
                 from public.leads l
                 where r.refused_field is null and r.class_name is not null
                   and l.current_student and not l.current_student_withdrawn
@@ -1150,7 +1153,6 @@ AS $function$
                   and l.moved_up_from_class = r.from_class
                   and lower(coalesce(l.moved_up_from_label, '')) = lower(coalesce(r.label, ''))
                   and l.imported_name_key = r.name_key
-                  and l.class_name = any ((select public.staff_classes())::public.lead_class[])
                 limit 1
             ) l
         ),
@@ -1180,6 +1182,11 @@ AS $function$
                     then jsonb_build_object('verdict', 'refused', 'field', r.refused_field)
                 when r.class_name is null
                     then jsonb_build_object('verdict', 'leaves')
+                -- The student on file was moved since into a class the caller
+                -- may not see: refused like any other row in such a class,
+                -- never created again (the one-student-per-row key).
+                when p.sheet_row is not null and not p.class_name = any (seen.classes)
+                    then jsonb_build_object('verdict', 'refused', 'field', 'class')
                 when p.sheet_row is not null
                     then jsonb_build_object('verdict', 'present', 'lead',
                         jsonb_build_object('id', p.id, 'admission_number', p.admission_number, 'status', p.status))
@@ -1197,6 +1204,7 @@ AS $function$
             r.from_class, r.class_name, r.label, r.student_name, r.name_key, r.gender, r.day_or_boarding,
             r.parent_name, r.parent_phone
         from r
+        cross join seen
         left join present p on p.sheet_row = r.sheet_row
         left join creating c on c.sheet_row = r.sheet_row
         left join family f on f.sheet_row = c.family_row

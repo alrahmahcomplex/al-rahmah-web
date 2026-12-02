@@ -190,7 +190,12 @@ describe("the managed sets", () => {
       await manage(sql, a.id, b.id)
       await manage(sql, b.id, c.id)
 
-      expect((await refusal(sql, () => manage(sql, b.id, a.id))).message).toBe("management_cycle")
+      const cycle = await refusal(sql, () => manage(sql, b.id, a.id))
+      expect(cycle.message).toBe("management_cycle")
+      const names = await sql.query<{ name: string }>("select name from public.roles where id = any ($1) order by array_position($1, id)", [
+        [a.id, b.id],
+      ])
+      expect(cycle.detail).toEqual({ role: names.rows[0].name, manager: names.rows[1].name })
       expect((await refusal(sql, () => manage(sql, c.id, a.id))).message).toBe("management_cycle")
 
       // A switched-off link no longer counts.

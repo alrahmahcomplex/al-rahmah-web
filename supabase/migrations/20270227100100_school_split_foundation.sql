@@ -164,8 +164,8 @@ $$;
 
 revoke execute on function public.lock_managed_sets() from public, anon, authenticated;
 
--- After each row is written, so a statement writing several rows sees its
--- own earlier rows.
+-- After-row checks run once the statement has written all its rows, so each
+-- check sees every row the statement wrote.
 create function public.check_managed_set_shape()
 returns trigger
 language plpgsql

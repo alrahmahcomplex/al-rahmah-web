@@ -18,8 +18,10 @@
 --   * The family-match writes (confirm_family_match, reject_family_match,
 --     separate_from_family) are guarded in lock_lead_contact, which each of
 --     them calls first.
---   * find_lead_discount_code and follow_up_record_staff check a student that
---     exists, so a missing one still answers nothing.
+--   * find_lead_discount_code, follow_up_record_staff and lead_is_closed
+--     check a student that exists, so a missing one still answers nothing.
+--   * Functions that say 'not-found' for a missing student themselves check
+--     the school after that, so the answer keeps its spelling.
 --
 --   * lead_next_step_inputs and sibling_list_tags call guarded functions for
 --     each student; they leave out students the caller may not see, so a
@@ -2444,13 +2446,12 @@ AS $function$
         if auth.role() is distinct from 'authenticated' or not public.has_permission('leads.view') then
             raise exception 'forbidden';
         end if;
-        -- School split (ADR 0011): a lead in a class the caller may not see.
-        perform public.require_lead_access(lead_group_invitation.lead_id);
-
         select * into lead_row from public.leads l where l.id = lead_group_invitation.lead_id;
         if not found then
             raise exception 'not-found';
         end if;
+        -- School split (ADR 0011): a lead in a class the caller may not see.
+        perform public.require_lead_access(lead_group_invitation.lead_id);
 
         select g.url into current_url from public.whatsapp_group_links g where g.enrollment_year = lead_row.enrollment_year;
 
@@ -2623,7 +2624,8 @@ begin
         raise exception 'forbidden';
     end if;
     -- School split (ADR 0011): a lead in a class the caller may not see.
-    perform public.require_lead_access(lead_is_closed.lead_id);
+    -- A missing one is simply not closed.
+    perform public.require_lead_access(l.id) from public.leads l where l.id = lead_is_closed.lead_id;
 
     return exists (
         select 1 from public.leads l
@@ -5267,13 +5269,12 @@ begin
     if not public.has_permission('leads.view') then
         raise exception 'forbidden';
     end if;
-    -- School split (ADR 0011): a lead in a class the caller may not see.
-    perform public.require_lead_access(result_release_state.lead_id);
-
     select * into lead_row from public.leads l where l.id = result_release_state.lead_id;
     if not found then
         raise exception 'not-found';
     end if;
+    -- School split (ADR 0011): a lead in a class the caller may not see.
+    perform public.require_lead_access(result_release_state.lead_id);
 
     select * into current_row
     from public.interviews i
@@ -5432,8 +5433,6 @@ AS $function$
            or not public.has_permission('leads.view') then
             raise exception 'forbidden';
         end if;
-        -- School split (ADR 0011): a lead in a class the caller may not see.
-        perform public.require_lead_access(send_group_invitation.lead_id);
         if send_group_invitation.method is null or send_group_invitation.method not in ('link', 'copy') then
             raise exception 'invalid_method';
         end if;
@@ -5446,6 +5445,8 @@ AS $function$
         if not found then
             raise exception 'not-found';
         end if;
+        -- School split (ADR 0011): a lead in a class the caller may not see.
+        perform public.require_lead_access(send_group_invitation.lead_id);
         perform public.assert_lead_open(lead_row.id);
         if lead_row.current_student then
             raise exception 'forbidden';

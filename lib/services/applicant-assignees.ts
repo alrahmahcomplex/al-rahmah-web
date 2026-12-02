@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Who an applicant is assigned to (prototype D7FoCbSoow7QWMMDAf1MVf v5). An
 // applicant has no assignee until someone holding leads.assign picks one of
@@ -27,8 +28,10 @@ export async function assignApplicant(
   supabase: SupabaseClient,
   leadId: string,
   staffId: string | null,
-): Promise<Result<{ changed: boolean }, AssignError>> {
+): Promise<Result<{ changed: boolean }, AssignError> | NoAccess> {
   const { data, error } = await supabase.rpc("assign_applicant", { lead_id: leadId, staff_id: staffId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // 42501: not granted at all, as for someone signed out. 22P02: an id that isn't one.
     if (error.code === "42501") return { ok: false, error: "forbidden" }

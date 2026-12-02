@@ -11,6 +11,7 @@ import {
   type FatherNameCorrectionError,
 } from "@/lib/services/lead-details"
 import { getLeadFee } from "@/lib/services/lead-fees"
+import { asNotFound, type NoAccess } from "@/lib/services/no-access"
 import type { Result } from "@/lib/services/result"
 import { explainSiblingGroup, type SiblingGroupExplanation } from "@/lib/services/sibling-counts"
 import { counts, firstName } from "@/lib/sibling-group-view"
@@ -125,7 +126,7 @@ const basisCounts = (basis: string | null | undefined) => basis === "matched" ||
 export type FatherCorrection = (change: {
   answer?: "typo" | "different"
   spelling?: string
-}) => Promise<Result<null, FatherNameCorrectionError>>
+}) => Promise<Result<null, FatherNameCorrectionError> | NoAccess>
 
 export async function saveFather(
   supabase: SupabaseClient,
@@ -141,7 +142,7 @@ export async function saveFather(
   const seesFees = permissions.includes("payments.view")
 
   const before = await explainSiblingGroup(supabase, leadId)
-  if (!before.ok) return before.error === "not-found" ? detailRefusal({ kind: "not-found" }) : detailRefusal({ kind: "unavailable" })
+  if (!before.ok) return asNotFound(before.error, "not-found") === "not-found" ? detailRefusal({ kind: "not-found" }) : detailRefusal({ kind: "unavailable" })
   const ids = before.data.members.map((m) => m.leadId)
   const hereBefore = before.data.members.find((m) => m.leadId === leadId)
   const feesBefore = seesFees && before.data.groupId ? await feesOf(supabase, ids) : null
@@ -152,6 +153,7 @@ export async function saveFather(
     ...(answer === "typo-theirs" ? { answer: "typo" as const, spelling: siblingFather ?? "" } : {}),
   })
   if (!saved.ok) {
+    if (saved.error === "no_access") return detailRefusal({ kind: "not-found" })
     if (saved.error.kind !== "father-name-question") return detailRefusal(saved.error)
     const question = saved.error
     const people = await fathersOf(supabase, [question.siblingLeadId, ...ids])
@@ -256,14 +258,17 @@ export async function saveFather(
 // included: the save asks "One name, or two?" itself.
 export async function askBeforeFatherSave(supabase: SupabaseClient, leadId: string, fatherFullName: string): Promise<FatherOutcome | null> {
   const preview = await previewFatherNameChange(supabase, leadId, fatherFullName)
-  if (!preview.ok) return preview.error.kind === "father-name-question" ? null : detailRefusal(preview.error)
+  if (!preview.ok) {
+    const error = asNotFound(preview.error, { kind: "not-found" })
+    return error.kind === "father-name-question" ? null : detailRefusal(error)
+  }
   if (!preview.data.stopsCounting) return null
 
   // Nothing is saved yet, so a failed read refuses rather than ask with names missing.
   const group = await explainSiblingGroup(supabase, leadId)
   if (!group.ok)
     return detailRefusal({
-      kind: group.error === "not-found" ? "not-found" : "unavailable",
+      kind: asNotFound(group.error, "not-found") === "not-found" ? "not-found" : "unavailable",
     })
   const people = await fathersOf(
     supabase,

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { OFFICE_PHONE } from "@/lib/office"
+import { asNotFound } from "@/lib/services/no-access"
 import { releaseResult } from "@/lib/services/result-release"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -28,7 +29,7 @@ export async function sendResultByWhatsApp(
   if (!allowed.ok) return releaseRefusal("forbidden")
 
   const released = await releaseResult(supabase, interviewId, "whatsapp", { officePhone: OFFICE_PHONE, seenReleases })
-  if (!released.ok) return releaseRefusal(released.error)
+  if (!released.ok) return releaseRefusal(asNotFound(released.error, "not-found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   if (released.data.channel !== "whatsapp") return releaseRefusal("unavailable")
   return { status: "released", link: released.data.link }
@@ -51,7 +52,7 @@ export async function sendResultBySms(
   if (!allowed.ok) return releaseRefusal("forbidden")
 
   const released = await releaseResult(supabase, interviewId, "sms", { officePhone: OFFICE_PHONE, seenReleases })
-  if (!released.ok) return releaseRefusal(released.error)
+  if (!released.ok) return releaseRefusal(asNotFound(released.error, "not-found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   if (released.data.channel !== "sms") return releaseRefusal("unavailable")
   const { text, phone } = released.data

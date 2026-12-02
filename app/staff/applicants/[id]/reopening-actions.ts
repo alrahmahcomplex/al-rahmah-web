@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { asNotFound } from "@/lib/services/no-access"
 import { isReopeningSource, raiseReopeningRequest, withdrawReopeningRequest } from "@/lib/services/reopening-requests"
 import { getStaffUser } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -22,7 +23,7 @@ export async function raiseReopeningAction(leadId: string, reason: string, sourc
   if (!staff.ok || !canRaiseReopening(staff.data.permissions)) return raiseOutcome({ kind: "forbidden" })
 
   const result = await raiseReopeningRequest(supabase, leadId, { reason, source })
-  if (!result.ok) return raiseOutcome(result.error)
+  if (!result.ok) return raiseOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "raised" }
 }
@@ -35,7 +36,7 @@ export async function withdrawReopeningAction(leadId: string, requestId: string)
   if (!staff.ok || !canRaiseReopening(staff.data.permissions)) return withdrawOutcome("forbidden")
 
   const result = await withdrawReopeningRequest(supabase, requestId)
-  if (!result.ok) return withdrawOutcome(result.error)
+  if (!result.ok) return withdrawOutcome(asNotFound(result.error, "not-found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "withdrawn" }
 }

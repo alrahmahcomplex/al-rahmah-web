@@ -2,6 +2,7 @@
 
 import { COUNTRY_NAMES, onList, OUTSIDE_TANZANIA } from "@/lib/places"
 import { correctPreviousSchool, type PreviousSchoolType } from "@/lib/services/lead-details"
+import { asNotFound } from "@/lib/services/no-access"
 import { explainSiblingGroup } from "@/lib/services/sibling-counts"
 import { decideSiblingRequest, previewSiblingGrant, requestSiblingDiscount } from "@/lib/services/sibling-requests"
 import { getStaffUser } from "@/lib/services/staff-auth"
@@ -80,7 +81,7 @@ export async function savePreviousSchool(leadId: string, school: SchoolInput): P
         }
       : school,
   )
-  if (!saved.ok) return detailRefusal(saved.error)
+  if (!saved.ok) return detailRefusal(asNotFound(saved.error, { kind: "not-found" }))
   revalidate([leadId])
   return { status: "saved" }
 }
@@ -96,7 +97,7 @@ export async function sendSiblingRequest(leadId: string, note: string, requestId
   const staff = await getStaffUser(supabase)
   if (!staff.ok || !staff.data.permissions.includes("leads.edit")) return requestRefusal({ kind: "forbidden" })
   const sent = await requestSiblingDiscount(supabase, { leadId, note: clean, requestId })
-  if (!sent.ok) return requestRefusal(sent.error)
+  if (!sent.ok) return requestRefusal(asNotFound(sent.error, { kind: "not-found" }))
   revalidate([leadId])
   return { status: "sent" }
 }
@@ -120,7 +121,7 @@ export async function previewGrant(requestId: string, leadId: string): Promise<G
   if (!staff.ok || !staff.data.permissions.includes("discounts.approve")) return decideRefusal("forbidden", "preview")
 
   const preview = await previewSiblingGrant(supabase, requestId)
-  if (!preview.ok) return decideRefusal(preview.error, "preview")
+  if (!preview.ok) return decideRefusal(asNotFound(preview.error, "not-found"), "preview")
   const { explanation, fullPayerTie, changes } = preview.data
   // "Neema: TZS 1,800,000 becomes TZS 1,620,000.", for staff who may view payments.
   const lines =
@@ -174,7 +175,7 @@ export async function decideSibling(
     requestId,
     decision === "grant" ? { decision: "grant" } : { decision: "refuse", reason: (reason ?? "").trim() },
   )
-  if (!decided.ok) return decideRefusal(decided.error, decision)
+  if (!decided.ok) return decideRefusal(asNotFound(decided.error, "not-found"), decision)
   revalidate([leadId, ...(before.ok ? before.data.members.map((m) => m.leadId) : [])])
   return { status: "done" }
 }

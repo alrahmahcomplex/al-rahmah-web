@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { LeadClass, LeadStatus } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Importing the school's current students (#581, ADR 0009): the heads of
 // school give last year's list, and each student is put on file one class
@@ -277,8 +278,10 @@ export async function confirmCurrentStudentImport(
 export async function withdrawCurrentStudentImport(
   supabase: SupabaseClient,
   batchId: string,
-): Promise<Result<{ withdrawn: number; kept: number }, CurrentStudentImportError>> {
+): Promise<Result<{ withdrawn: number; kept: number }, CurrentStudentImportError> | NoAccess> {
   const { data, error } = await supabase.rpc("withdraw_current_student_import", { batch_id: batchId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const refused = refusal(error)
     if (refused) return { ok: false, error: refused }

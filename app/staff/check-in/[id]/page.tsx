@@ -32,7 +32,7 @@ export default async function CheckInFamilyPage({ params }: { params: Promise<{ 
   const { id } = await params
   const supabase = await createClient()
   const family = await getAdmissionFormFamily(supabase, id)
-  if (!family.ok && family.error === "not-found") return <StaffNotFound />
+  if (!family.ok && (family.error === "not-found" || family.error === "no_access")) return <StaffNotFound />
   if (!family.ok && family.error === "not-admission-form") redirect(`/staff/applicants/${id}`)
   if (!family.ok) {
     return (

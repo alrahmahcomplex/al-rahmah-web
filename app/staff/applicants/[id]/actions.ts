@@ -16,6 +16,7 @@ import {
   type ContactChanges,
   type LeadDetailsChanges,
 } from "@/lib/services/leads"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -104,7 +105,7 @@ export async function correctStudent(leadId: string, changes: LeadDetailsChanges
     enrollmentYear: changes.enrollmentYear,
     dayOrBoarding: changes.dayOrBoarding,
   })
-  if (!result.ok) return correctionOutcome(result.error)
+  if (!result.ok) return correctionOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "saved" }
 }
@@ -152,7 +153,7 @@ export async function correctContact(
     // Left out keeps the number; null clears it.
     whatsapp: absent(changes.whatsapp) ? undefined : (changes.whatsapp ?? null),
   }, children, undefined, leadId)
-  if (!result.ok) return correctionOutcome(result.error)
+  if (!result.ok) return correctionOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath("/staff/applicants", "layout")
   return { status: "saved" }
 }
@@ -167,7 +168,7 @@ export async function correctVisit(leadId: string, visitDate: string): Promise<C
   if (!allowed.ok) return correctionOutcome({ kind: "forbidden" })
 
   const result = await correctVisitDate(supabase, leadId, visitDate)
-  if (!result.ok) return correctionOutcome(result.error)
+  if (!result.ok) return correctionOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "saved" }
 }
@@ -189,7 +190,7 @@ export async function recordArrival(leadId: string, visitDate: string): Promise<
   if (!allowed.ok) return recordVisitOutcome({ kind: "forbidden" })
 
   const result = await recordVisit(supabase, leadId, visitDate)
-  if (!result.ok) return recordVisitOutcome(result.error)
+  if (!result.ok) return recordVisitOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "saved" }
 }

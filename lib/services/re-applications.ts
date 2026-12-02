@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { DayOrBoarding, LeadClass, LeadClosure, LeadStatus, Relationship } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The re-application module: staff reading and reviewing Re-applications.
 // The Admission form records them (record_re_application, through the
@@ -305,8 +306,10 @@ export async function getReApplication(
 export async function markReApplicationReviewed(
   supabase: SupabaseClient,
   id: string,
-): Promise<Result<null, MarkReviewedError>> {
+): Promise<Result<null, MarkReviewedError> | NoAccess> {
   const { error } = await supabase.rpc("mark_re_application_reviewed", { re_application_id: id })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // Refused by the function, or by the grant for visitors not signed in.
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
@@ -326,8 +329,10 @@ export async function markReApplicationReviewed(
 export async function notThisChild(
   supabase: SupabaseClient,
   id: string,
-): Promise<Result<{ leadId: string; admissionNumber: string }, NotThisChildError>> {
+): Promise<Result<{ leadId: string; admissionNumber: string }, NotThisChildError> | NoAccess> {
   const { data, error } = await supabase.rpc("re_application_not_this_child", { re_application_id: id })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }
@@ -351,8 +356,10 @@ export type ApplyParentError = "forbidden" | "not-found" | "not-this-child" | "h
 export async function applyReApplicationParent(
   supabase: SupabaseClient,
   id: string,
-): Promise<Result<{ familyMatch: boolean }, ApplyParentError>> {
+): Promise<Result<{ familyMatch: boolean }, ApplyParentError> | NoAccess> {
   const { data, error } = await supabase.rpc("apply_re_application_parent", { re_application_id: id })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }

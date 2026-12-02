@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { asNotFound } from "@/lib/services/no-access"
 import { setPreFormOne } from "@/lib/services/pre-form-one"
 import { getStaffUser } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -20,7 +21,7 @@ export async function setPreFormOneAction(leadId: string, ticked: boolean): Prom
   if (!staff.ok || !staff.data.permissions.includes("leads.edit")) return preFormOneOutcome("forbidden")
 
   const result = await setPreFormOne(supabase, leadId, ticked)
-  if (!result.ok) return preFormOneOutcome(result.error)
+  if (!result.ok) return preFormOneOutcome(asNotFound(result.error, "not-found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "done" }
 }

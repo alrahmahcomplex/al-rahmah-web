@@ -4,6 +4,7 @@ import type { LastNameFrom } from "@/lib/names"
 
 import type { DayOrBoarding, LeadClass, LeadClosure, LeadStatus, Relationship, StudentGender } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The Admission form family of one lead (#309): what the form already gave,
 // so check-in asks only the rest. The database function
@@ -101,8 +102,10 @@ function child(r: Row): FormChild {
 }
 
 /** The family of the Admission form that created this lead, or why there is none. */
-export async function getAdmissionFormFamily(supabase: SupabaseClient, leadId: string): Promise<Result<AdmissionFormFamily, AdmissionFormFamilyError>> {
+export async function getAdmissionFormFamily(supabase: SupabaseClient, leadId: string): Promise<Result<AdmissionFormFamily, AdmissionFormFamilyError> | NoAccess> {
   const { data, error } = await supabase.rpc("admission_form_family", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.code === "22P02") return { ok: false, error: "not-found" }

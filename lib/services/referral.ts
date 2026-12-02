@@ -4,6 +4,7 @@ import { boxHyphenTwin } from "@/lib/discount-code-rules"
 
 import type { AgentStatus } from "./marketing-agents"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The referral module (slice 4, #80): a lead's Referral code, the Marketing
 // Agent it names, and the interview fee it sets. A lead stores only the
@@ -128,7 +129,7 @@ function referralStateOf(row: DiscountRow): ReferralState {
 export async function getLeadReferral(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<LeadReferral, GetLeadReferralError>> {
+): Promise<Result<LeadReferral, GetLeadReferralError> | NoAccess> {
   const [discount, fee] = await Promise.all([
     supabase.rpc("lead_interview_discount", { lead_id: leadId }).single<DiscountRow>(),
     supabase
@@ -136,6 +137,8 @@ export async function getLeadReferral(
       .single<{ amount: number; discount_applied: boolean }>(),
   ])
   const failed = discount.error ?? fee.error
+  const denied = noAccess(failed)
+  if (denied) return denied
   if (failed) {
     // A malformed id is no lead at all; so is one the caller may not see.
     // 42501: the function isn't granted to the caller at all, as for someone signed out.
@@ -202,8 +205,10 @@ export async function setLeadReferralCode(
   supabase: SupabaseClient,
   leadId: string,
   code: string | null,
-): Promise<Result<{ code: string | null }, SetReferralCodeError>> {
+): Promise<Result<{ code: string | null }, SetReferralCodeError> | NoAccess> {
   const { data, error } = await supabase.rpc("set_lead_referral_code", { lead_id: leadId, code })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: setError(error) }
   return { ok: true, data: { code: (data as string | null) ?? null } }
 }
@@ -234,7 +239,7 @@ export async function findDiscountCode(
   supabase: SupabaseClient,
   code: string,
   { leadId }: { leadId?: string } = {},
-): Promise<Result<FoundDiscountCode | null, "unavailable">> {
+): Promise<Result<FoundDiscountCode | null, "unavailable"> | NoAccess> {
   const query = leadId
     ? supabase.rpc("find_lead_discount_code", { lead_id: leadId, typed_code: code })
     : supabase.rpc("find_discount_code", { typed_code: code })
@@ -248,6 +253,8 @@ export async function findDiscountCode(
       promo_code_id: string | null
       sent_before_code?: boolean
     }>()
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // A malformed lead id is no lead at all.
     if (leadId && error.code === "22P02") return { ok: true, data: null }

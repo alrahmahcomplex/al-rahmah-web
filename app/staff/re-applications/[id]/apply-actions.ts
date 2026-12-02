@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { asNotFound } from "@/lib/services/no-access"
 import { applyReApplicationField, type AppliedField } from "@/lib/services/re-application-apply"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -40,7 +41,7 @@ export async function applyAction(
   if (!allowed.ok) return applyOutcome({ kind: "forbidden" })
 
   const result = await applyReApplicationField(supabase, reApplicationId, field, children)
-  if (!result.ok) return applyOutcome(result.error)
+  if (!result.ok) return applyOutcome(asNotFound(result.error, { kind: "not-found" }))
   // The lead, every child on a changed contact, and this comparison change.
   revalidatePath("/staff", "layout")
   return { status: "saved" }

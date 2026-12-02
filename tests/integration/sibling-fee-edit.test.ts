@@ -745,7 +745,7 @@ describe('"Granted: fee edit needed" (#302)', () => {
         randomUUID(),
       ),
     ];
-    expect(failed.map((f) => (f.ok ? "saved" : f.error.kind))).toEqual([
+    expect(failed.map((f) => (f.ok ? "saved" : f.error === "no_access" ? f.error : f.error.kind))).toEqual([
       "forbidden",
       "request-reused",
       "invalid",

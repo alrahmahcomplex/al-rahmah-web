@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { tanzaniaToday } from "@/lib/school-calendar"
 
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The audit history is the Super Admin's alone (#237). This module reads the
 // system-wide audit screen and the one fact every other lead reader keeps:
@@ -156,8 +157,10 @@ async function readAuditPage(supabase: SupabaseClient, filters: AuditFilters, pa
 // When the lead's status last changed, as a day in East Africa Time
 // (YYYY-MM-DD). Needs leads.view. The date decorates the lead screen, so a
 // failure is logged and the screen shows the status alone.
-export async function getLeadStatusSince(supabase: SupabaseClient, leadId: string): Promise<Result<string, "unavailable">> {
+export async function getLeadStatusSince(supabase: SupabaseClient, leadId: string): Promise<Result<string, "unavailable"> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_status_since", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error || typeof data !== "string") {
     // A missing lead is the lead screen's own 404.
     if (error?.message === "not_found" || error?.code === "22P02") return { ok: false, error: "unavailable" }

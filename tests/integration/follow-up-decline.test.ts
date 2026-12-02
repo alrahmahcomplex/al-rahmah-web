@@ -274,7 +274,7 @@ describe("two staff at once", () => {
       recordFollowUp(second, lead, { ...declining(planned), outcome: { kind: "next_date", dueOn: addDays(today, 7) } }),
     ])
     expect(results.filter((r) => r.ok)).toHaveLength(1)
-    expect(results.filter((r) => !r.ok).map((r) => !r.ok && r.error.kind)).toEqual([
+    expect(results.filter((r) => !r.ok).map((r) => !r.ok && r.error !== "no_access" && r.error.kind)).toEqual([
       expect.stringMatching(/^(read-only|conflict)$/),
     ])
     expect(await recordKinds(lead)).toHaveLength(1)

@@ -11,6 +11,7 @@ import {
   type InterviewResult,
   type InterviewResultInput,
 } from "@/lib/services/interviews"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -43,7 +44,7 @@ export async function registerInterview(leadId: string): Promise<RegisterOutcome
   if (!allowed.ok) return registerOutcome("forbidden")
 
   const result = await registerForInterview(supabase, leadId)
-  if (!result.ok) return registerOutcome(result.error)
+  if (!result.ok) return registerOutcome(asNotFound(result.error, "not_found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   return registeredOutcome(result.data)
 }
@@ -74,7 +75,7 @@ export async function recordResult(
     result: input.result,
     score: input.score,
   })
-  if (!recorded.ok) return recordOutcome(recorded.error)
+  if (!recorded.ok) return recordOutcome(asNotFound(recorded.error, "not_found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   // The Interviews list shows the result and the fee too, and its side sheet records them.
   revalidatePath("/staff/interviews")
@@ -92,7 +93,7 @@ export async function setFeeStatus(leadId: string, interviewId: string, status: 
   if (!allowed.ok) return feeOutcome("forbidden")
 
   const changed = await setInterviewFeeStatus(supabase, interviewId, status)
-  if (!changed.ok) return feeOutcome(changed.error)
+  if (!changed.ok) return feeOutcome(asNotFound(changed.error, "not_found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   // The Interviews list shows the result and the fee too, and its side sheet records them.
   revalidatePath("/staff/interviews")
@@ -109,7 +110,7 @@ export async function markAgreement(leadId: string, interviewId: string): Promis
   if (!allowed.ok) return agreementOutcome("forbidden")
 
   const marked = await markAgreementSigned(supabase, interviewId)
-  if (!marked.ok) return agreementOutcome(marked.error)
+  if (!marked.ok) return agreementOutcome(asNotFound(marked.error, "not_found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   // The Interviews list shows the result and the fee too, and its side sheet records them.
   revalidatePath("/staff/interviews")

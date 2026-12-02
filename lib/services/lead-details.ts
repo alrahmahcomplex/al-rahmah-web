@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { LastNameFrom } from "@/lib/names"
 
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The father's full name and the previous school on a lead (#299, #298),
 // read and corrected on the lead record (#310). Both are corrected through
@@ -169,7 +170,7 @@ export async function correctFatherFullName(
   supabase: SupabaseClient,
   leadId: string,
   change: { fatherFullName: string; answer?: "typo" | "different"; spelling?: string },
-): Promise<Result<null, FatherNameCorrectionError>> {
+): Promise<Result<null, FatherNameCorrectionError> | NoAccess> {
   const { error } = await supabase.rpc("update_lead_details", {
     lead_id: leadId,
     changes: {
@@ -178,6 +179,8 @@ export async function correctFatherFullName(
       ...(change.spelling !== undefined ? { father_name_spelling: change.spelling } : {}),
     },
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
   return { ok: false, error: fatherNameCorrectionError(error, "correct a father's full name") }
 }
@@ -227,8 +230,10 @@ export async function previewFatherNameChange(
   supabase: SupabaseClient,
   leadId: string,
   fatherFullName: string,
-): Promise<Result<FatherNamePreview, FatherNameCorrectionError>> {
+): Promise<Result<FatherNamePreview, FatherNameCorrectionError> | NoAccess> {
   const { data, error } = await supabase.rpc("preview_father_name_change", { lead_id: leadId, father_full_name: fatherFullName })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const question = fatherNameQuestion(error)
     if (question) return { ok: false, error: question }
@@ -254,7 +259,7 @@ export async function correctPreviousSchool(
   supabase: SupabaseClient,
   leadId: string,
   school: { kind: "school"; name: string; type: PreviousSchoolType; region: string; country?: string } | { kind: "not-known" },
-): Promise<Result<null, DetailCorrectionError>> {
+): Promise<Result<null, DetailCorrectionError> | NoAccess> {
   const { error } = await supabase.rpc("update_lead_details", {
     lead_id: leadId,
     changes:
@@ -268,6 +273,8 @@ export async function correctPreviousSchool(
             ...(school.country ? { previous_school_country: school.country } : {}),
           },
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
   return { ok: false, error: correctionError(error, "correct a previous school") }
 }

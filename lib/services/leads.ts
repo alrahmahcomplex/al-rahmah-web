@@ -4,6 +4,7 @@ import type { LastNameFrom, StudentNameParts } from "@/lib/names"
 
 import type { Result } from "./result"
 import type { SiblingBasis } from "./sibling-groups"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The lead module: every read and write of leads and their parent/guardian
 // contacts goes through here. Writes are database functions that check the
@@ -553,7 +554,7 @@ function checkInPayload(student: CheckInStudent) {
 export async function completeAdmissionVisit(
   supabase: SupabaseClient,
   input: CompleteAdmissionVisitInput,
-): Promise<Result<CompleteAdmissionVisitOutcome, CompleteAdmissionVisitError>> {
+): Promise<Result<CompleteAdmissionVisitOutcome, CompleteAdmissionVisitError> | NoAccess> {
   const args = {
     visited_on: input.visitDate,
     people: input.people.map(personPayload),
@@ -564,6 +565,8 @@ export async function completeAdmissionVisit(
   for (;;) {
     attempt += 1
     const { data, error } = await supabase.rpc("complete_admission_visit", args)
+    const denied = noAccess(error)
+    if (denied) return denied
     if (error) {
       if (error.code === "40001" && attempt < 3) continue
       const detail = detailOf(error.details)
@@ -1035,8 +1038,10 @@ type CorrectionRow =
 
 type RpcAnswer = { data: unknown; error: { message: string; details?: string | null; code?: string } | null }
 
-async function correction(call: PromiseLike<RpcAnswer>, what: string): Promise<Result<null, CorrectionError>> {
+async function correction(call: PromiseLike<RpcAnswer>, what: string): Promise<Result<null, CorrectionError> | NoAccess> {
   const { data, error } = await call
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted") return { ok: false, error: { kind: "forbidden" } }
     // A malformed id is a missing lead, not an outage.
@@ -1080,7 +1085,7 @@ export async function updateLeadDetails(
   supabase: SupabaseClient,
   id: string,
   changes: LeadDetailsChanges,
-): Promise<Result<null, CorrectionError>> {
+): Promise<Result<null, CorrectionError> | NoAccess> {
   const parts = changes.nameParts
   return correction(
     supabase.rpc("update_lead_details", {
@@ -1127,7 +1132,7 @@ export async function updateGuardianContact(
   expectedChildren?: string[],
   sourceLeadId?: string,
   childId?: string,
-): Promise<Result<null, CorrectionError>> {
+): Promise<Result<null, CorrectionError> | NoAccess> {
   const leadId = sourceLeadId ?? childId
   return correction(
     supabase.rpc(sourceLeadId === undefined ? "update_guardian_contact" : "update_guardian_contact_for_lead", {
@@ -1152,7 +1157,7 @@ export async function correctVisitDate(
   supabase: SupabaseClient,
   id: string,
   visitDate: string,
-): Promise<Result<null, CorrectionError>> {
+): Promise<Result<null, CorrectionError> | NoAccess> {
   return correction(supabase.rpc("correct_visit_date", { lead_id: id, visited_on: visitDate }), "correct a Visit date")
 }
 
@@ -1225,8 +1230,10 @@ export async function recordVisit(
   supabase: SupabaseClient,
   id: string,
   visitDate: string,
-): Promise<Result<null, RecordVisitError>> {
+): Promise<Result<null, RecordVisitError> | NoAccess> {
   const { error } = await supabase.rpc("record_visit", { lead_id: id, visited_on: visitDate })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
 
   // 42501: the function isn't granted to the caller at all, as for someone
@@ -1479,7 +1486,7 @@ export type FamilyLinkError =
   // The lead is alone on its contact, so there is no Family to leave.
   | { kind: "not-shared" }
 
-async function familyLink(call: PromiseLike<RpcAnswer>, what: string): Promise<Result<null, FamilyLinkError>> {
+async function familyLink(call: PromiseLike<RpcAnswer>, what: string): Promise<Result<null, FamilyLinkError> | NoAccess> {
   const answer = await call
   const code = answer.error?.message
   if (code === "no_pending_match") return { ok: false, error: { kind: "no-pending-match" } }
@@ -1500,7 +1507,7 @@ export async function confirmFamilyMatch(
   supabase: SupabaseClient,
   leadId: string,
   expectedChildren?: string[],
-): Promise<Result<null, FamilyLinkError>> {
+): Promise<Result<null, FamilyLinkError> | NoAccess> {
   return familyLink(
     supabase.rpc("confirm_family_match", { lead_id: leadId, expected_lead_ids: expectedChildren ?? null }),
     "confirm a Family match",
@@ -1515,7 +1522,7 @@ export async function rejectFamilyMatch(
   supabase: SupabaseClient,
   leadId: string,
   expectedChildren?: string[],
-): Promise<Result<null, FamilyLinkError>> {
+): Promise<Result<null, FamilyLinkError> | NoAccess> {
   return familyLink(
     supabase.rpc("reject_family_match", { lead_id: leadId, expected_lead_ids: expectedChildren ?? null }),
     "reject a Family match",
@@ -1528,6 +1535,6 @@ export async function rejectFamilyMatch(
 export async function separateFromFamily(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<null, FamilyLinkError>> {
+): Promise<Result<null, FamilyLinkError> | NoAccess> {
   return familyLink(supabase.rpc("separate_from_family", { lead_id: leadId }), "separate a lead from its Family")
 }

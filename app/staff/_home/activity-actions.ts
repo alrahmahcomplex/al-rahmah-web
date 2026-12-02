@@ -10,6 +10,7 @@ import {
   type StepDone,
   type StepRefusal,
 } from "@/lib/services/activity-follow-through"
+import { asNotFound } from "@/lib/services/no-access"
 import { getStaffUser } from "@/lib/services/staff-auth"
 import { buildWhatsAppLink, pickWhatsAppNumber } from "@/lib/whatsapp"
 import { createClient } from "@/utils/supabase/server"
@@ -155,5 +156,5 @@ export async function announceFee(paymentId: string, channel: "whatsapp" | "copy
   const supabase = await signedIn()
   if (!supabase) return { status: "refused", message: SIGNED_OUT }
   const saved = await recordFeeAnnouncement(supabase, paymentId, channel, templateId)
-  return saved.ok ? { status: "done", done: saved.data } : { status: "refused", message: STEP_WORDS[saved.error] }
+  return saved.ok ? { status: "done", done: saved.data } : { status: "refused", message: STEP_WORDS[asNotFound(saved.error, "not_found")] }
 }

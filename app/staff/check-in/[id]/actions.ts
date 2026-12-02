@@ -1,6 +1,7 @@
 "use server"
 
 import { completeAdmissionVisit, MAX_STUDENTS_PER_FORM, type CheckInStudent, type RegistrationInvalidField, type RegistrationPerson, type RegistrationQuestion } from "@/lib/services/leads"
+import { asNotFound } from "@/lib/services/no-access"
 import { explainSiblingGroup } from "@/lib/services/sibling-counts"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -63,7 +64,7 @@ export async function completeVisit(form: CompleteVisitForm): Promise<CompleteVi
 
   const result = await completeAdmissionVisit(supabase, { visitDate, people, students })
   if (!result.ok) {
-    const e = result.error
+    const e = asNotFound(result.error, { kind: "invalid", field: "lead_id", reason: "not_found" })
     switch (e.kind) {
       case "duplicate":
         return { status: "duplicate", duplicates: e.duplicates.map((d) => ({ student: d.student, admissionNumber: d.admissionNumber, leadId: d.id })) }

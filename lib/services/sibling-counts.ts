@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Result } from "./result"
 import type { SiblingBasis, SiblingFeeEditReason, SiblingFeeEditValue, SiblingResult } from "./sibling-groups"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Sibling counts and the group explanation (#306). Read-only: these show
 // staff what still needs a look after the system let them go on (a typing
@@ -398,8 +399,10 @@ function member(row: MemberRow): SiblingMemberExplanation {
 export async function explainSiblingGroup(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<SiblingGroupExplanation, CountError | "not-found">> {
+): Promise<Result<SiblingGroupExplanation, CountError | "not-found"> | NoAccess> {
   const { data, error } = await supabase.rpc("explain_sibling_group", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // 22P02: an id that isn't a uuid, so no lead has it.
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }
@@ -424,8 +427,10 @@ export function toExplanation(row: ExplanationRow): SiblingGroupExplanation {
 // For the group's full payer: whether another member ranked for the place
 // has the same School fee, so the full payer is the one that joined first.
 // Null without payments.view, and for a lead that isn't the full payer.
-export async function getFullPayerTie(supabase: SupabaseClient, leadId: string): Promise<Result<boolean | null, CountError>> {
+export async function getFullPayerTie(supabase: SupabaseClient, leadId: string): Promise<Result<boolean | null, CountError> | NoAccess> {
   const { data, error } = await supabase.rpc("sibling_full_payer_tie", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: countError(error, "Could not read whether the full payer's fee ties") }
   return { ok: true, data: data as boolean | null }
 }

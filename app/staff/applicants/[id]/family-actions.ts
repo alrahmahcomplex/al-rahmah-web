@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { confirmFamilyMatch, rejectFamilyMatch, separateFromFamily } from "@/lib/services/leads"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -32,7 +33,7 @@ export async function confirmMatch(leadId: string, children: string[]): Promise<
   if (!allowed.ok) return familyOutcome({ kind: "forbidden" })
 
   const result = await confirmFamilyMatch(supabase, leadId, children)
-  if (!result.ok) return familyOutcome(result.error)
+  if (!result.ok) return familyOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath("/staff/applicants", "layout")
   return { status: "saved" }
 }
@@ -47,7 +48,7 @@ export async function rejectMatch(leadId: string, children: string[]): Promise<C
   if (!allowed.ok) return familyOutcome({ kind: "forbidden" })
 
   const result = await rejectFamilyMatch(supabase, leadId, children)
-  if (!result.ok) return familyOutcome(result.error)
+  if (!result.ok) return familyOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath("/staff/applicants", "layout")
   return { status: "saved" }
 }
@@ -60,7 +61,7 @@ export async function separateLead(leadId: string): Promise<CorrectionOutcome> {
   if (!allowed.ok) return familyOutcome({ kind: "forbidden" })
 
   const result = await separateFromFamily(supabase, leadId)
-  if (!result.ok) return familyOutcome(result.error)
+  if (!result.ok) return familyOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath("/staff/applicants", "layout")
   return { status: "saved" }
 }

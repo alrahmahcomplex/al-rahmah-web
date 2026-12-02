@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/school-calendar"
 import { assignApplicant, getApplicantAssignee, type AssignError } from "@/lib/services/applicant-assignees"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed } from "@/lib/services/leads"
+import { asNotFound } from "@/lib/services/no-access"
 import { createClient } from "@/utils/supabase/server"
 
 import { formatShillings } from "../fees/format"
@@ -124,6 +125,6 @@ export async function assignApplicantAction(
   const staff = await requireStaff()
   if (!staff.permissions.includes("leads.assign")) return { ok: false, message: ASSIGN_WORDS.forbidden }
   const saved = await assignApplicant(await createClient(), leadId, staffId)
-  if (!saved.ok) return { ok: false, message: ASSIGN_WORDS[saved.error] }
+  if (!saved.ok) return { ok: false, message: ASSIGN_WORDS[asNotFound(saved.error, "not-found")] }
   return { ok: true, changed: saved.data.changed }
 }

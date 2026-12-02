@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 
 import { addCurrentStudentParent, moveCurrentStudent, removeCurrentStudent } from "@/lib/services/current-students"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -31,7 +32,7 @@ export async function removeStudent(leadId: string): Promise<CurrentStudentOutco
   const allowed = await requirePermission(supabase, "current_students.manage")
   if (!allowed.ok) return currentStudentOutcome("forbidden")
   const result = await removeCurrentStudent(supabase, leadId)
-  if (!result.ok) return currentStudentOutcome(result.error)
+  if (!result.ok) return currentStudentOutcome(asNotFound(result.error, "not_found"))
   refreshAfterSeatChange(leadId)
   return { status: "done" }
 }
@@ -43,7 +44,7 @@ export async function moveStudent(leadId: string, className: LeadClass): Promise
   const allowed = await requirePermission(supabase, "current_students.manage")
   if (!allowed.ok) return currentStudentOutcome("forbidden")
   const result = await moveCurrentStudent(supabase, leadId, className)
-  if (!result.ok) return currentStudentOutcome(result.error)
+  if (!result.ok) return currentStudentOutcome(asNotFound(result.error, "not_found"))
   refreshAfterSeatChange(leadId)
   return { status: "done" }
 }
@@ -56,7 +57,7 @@ export async function addParent(leadId: string, fullName: string, phone: string)
   const allowed = await requirePermission(supabase, "leads.edit")
   if (!allowed.ok) return addParentOutcome({ kind: "forbidden" })
   const result = await addCurrentStudentParent(supabase, leadId, { fullName, phone })
-  if (!result.ok) return addParentOutcome(result.error)
+  if (!result.ok) return addParentOutcome(asNotFound(result.error, { kind: "not_found" }))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "saved" }
 }

@@ -140,6 +140,7 @@ export async function undoCurrentStudentImport(batchId: string): Promise<UndoAns
   if (!client.ok) return refused({ kind: client.error })
   const result = await withdrawCurrentStudentImport(client.supabase, batchId)
   if (!result.ok) {
+    if (result.error === "no_access") return refused({ kind: "not-found" })
     if (result.error.kind === "uncertain") seatPages()
     return refused(result.error)
   }

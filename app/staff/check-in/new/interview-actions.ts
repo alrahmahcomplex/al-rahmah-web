@@ -1,6 +1,7 @@
 "use server"
 
 import { registerForInterview } from "@/lib/services/interviews"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -23,6 +24,6 @@ export async function registerInterviewFromFinish(leadId: string): Promise<Finis
   if (!allowed.ok) return registerOutcome("forbidden")
 
   const result = await registerForInterview(supabase, leadId)
-  if (!result.ok) return result.error === "already_registered" ? { status: "already" } : registerOutcome(result.error)
+  if (!result.ok) return result.error === "already_registered" ? { status: "already" } : registerOutcome(asNotFound(result.error, "not_found"))
   return registeredOutcome(result.data)
 }

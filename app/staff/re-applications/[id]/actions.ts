@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { asNotFound } from "@/lib/services/no-access"
 import { markReApplicationReviewed, notThisChild } from "@/lib/services/re-applications"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -25,7 +26,7 @@ export async function markReviewedAction(reApplicationId: string): Promise<MarkR
   // The re-application, its lead's list, the queue and the count in the
   // navigation all change.
   if (result.ok || result.error === "no-change") revalidatePath("/staff", "layout")
-  return markReviewedOutcome(result.ok ? { ok: true } : result)
+  return markReviewedOutcome(result.ok ? { ok: true } : { ok: false, error: asNotFound(result.error, "not-found") })
 }
 
 // Not this child (#590): makes a new application from a form matched to a
@@ -44,5 +45,5 @@ export async function notThisChildAction(reApplicationId: string): Promise<NotTh
   const result = await notThisChild(supabase, reApplicationId)
   // The re-application, the queue, its count and the new application change.
   if (result.ok || result.error === "already-used") revalidatePath("/staff", "layout")
-  return notThisChildOutcome(result.ok ? { ok: true } : result)
+  return notThisChildOutcome(result.ok ? { ok: true } : { ok: false, error: asNotFound(result.error, "not-found") })
 }

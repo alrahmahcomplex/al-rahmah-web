@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { LeadClass, Relationship } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The steps the Activity log takes on a row (prototype HVYEGfBB17CBXUgsa3Byps
 // v2): remind the Admissions Manager about a discount request (#431), ask the
@@ -109,8 +110,10 @@ export async function recordFeeAnnouncement(
   paymentId: string,
   channel: "whatsapp" | "copy",
   templateId: string,
-): Promise<Result<StepDone, StepRefusal>> {
+): Promise<Result<StepDone, StepRefusal> | NoAccess> {
   const { data, error } = await supabase.rpc("record_fee_announcement", { payment_id: paymentId, channel, template_id: templateId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: refusal(error, "record the announcement") }
   const saved = data as { announced_by: string; announced_at: string }
   return { ok: true, data: { by: saved.announced_by, at: saved.announced_at } }

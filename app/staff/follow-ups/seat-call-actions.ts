@@ -54,6 +54,7 @@ export async function saveSeatCall(form: SeatCallForm): Promise<SeatCallOutcomeR
     note: note.trim() || null,
     requestId,
   })
+  if (!result.ok && result.error === "no_access") return refused("not-found")
   if (!result.ok) return refused(result.error.kind, result.error.kind === "invalid" ? result.error.field : null)
   revalidatePath("/staff/follow-ups")
   revalidatePath("/staff/seats", "layout")

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { DayOrBoarding, LeadClass } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Staff child and Qualified orphan discounts (#112), part of the fees module
 // in a file of its own. Admissions Staff request one on a lead with a note;
@@ -89,8 +90,10 @@ export async function requestDiscount(
   kind: DiscountKind,
   note: string,
   requestId: string,
-): Promise<Result<string, RequestDiscountError>> {
+): Promise<Result<string, RequestDiscountError> | NoAccess> {
   const { data, error } = await supabase.rpc("request_discount", { lead_id: leadId, kind, note, request_id: requestId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: data as string }
 
   const common = commonError(error)
@@ -139,12 +142,14 @@ export async function decideDiscount(
   supabase: SupabaseClient,
   requestId: string,
   decision: DiscountDecision,
-): Promise<Result<null, DecideDiscountError>> {
+): Promise<Result<null, DecideDiscountError> | NoAccess> {
   const { error } = await supabase.rpc("decide_discount", {
     request_id: requestId,
     decision: decision.decision,
     reason: decision.decision === "refuse" ? decision.reason : null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
 
   const common = commonError(error)
@@ -199,8 +204,10 @@ type LeadRequestRow = {
 export async function getLeadDiscounts(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<LeadDiscounts, CommonError>> {
+): Promise<Result<LeadDiscounts, CommonError> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_discount_requests", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const common = commonError(error)
     if (common) return { ok: false, error: common }

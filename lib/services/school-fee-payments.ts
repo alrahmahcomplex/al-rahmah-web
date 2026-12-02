@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { LeadClass } from "./leads"
 import { toAdjustment, type AdjustmentRow, type PaymentAdjustment } from "./payment-adjustments"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // School-fee payments: what the Accountant records against a lead's School
 // fee, and the Seat priority the database derives from them. Every rule lives
@@ -249,8 +250,10 @@ export async function previewPayment(
   supabase: SupabaseClient,
   leadId: string,
   payment: PaymentInput,
-): Promise<Result<PaymentPreview, PaymentError>> {
+): Promise<Result<PaymentPreview, PaymentError> | NoAccess> {
   const { data, error } = await supabase.rpc("preview_school_fee_payment", rpcArgs(leadId, payment))
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: paymentError(error, "preview a school-fee payment") }
   const row = data as PreviewRow
   return {
@@ -309,13 +312,15 @@ export async function recordPayment(
   payment: PaymentInput,
   requestId: string,
   expected: ExpectedSeat | null = null,
-): Promise<Result<RecordedPayment, PaymentError>> {
+): Promise<Result<RecordedPayment, PaymentError> | NoAccess> {
   const { data, error } = await supabase.rpc("record_school_fee_payment", {
     ...rpcArgs(leadId, payment),
     request_id: requestId,
     expected_case: expected?.case ?? null,
     expected_loser_lead_id: expected?.loserLeadId ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: paymentError(error, "record a school-fee payment") }
   const row = data as RecordedRow
   return {
@@ -368,8 +373,10 @@ type PaymentRow = {
 export async function listPayments(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<SchoolFeePayment[], "forbidden" | "not-found" | "unavailable">> {
+): Promise<Result<SchoolFeePayment[], "forbidden" | "not-found" | "unavailable"> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_school_fee_payments", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "forbidden" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }

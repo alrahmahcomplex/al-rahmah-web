@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The Pre-Form One programme (#114), part of the fees module in a file of its
 // own. Staff tick it on a FORM 1 lead when the family takes it up. Its fee
@@ -42,8 +43,10 @@ export async function setPreFormOne(
   supabase: SupabaseClient,
   leadId: string,
   ticked: boolean,
-): Promise<Result<null, SetPreFormOneError>> {
+): Promise<Result<null, SetPreFormOneError> | NoAccess> {
   const { error } = await supabase.rpc("set_pre_form_one", { lead_id: leadId, ticked })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
 
   // 42501: the function isn't granted to the caller at all, as for someone

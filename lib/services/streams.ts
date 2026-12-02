@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { LeadClass, StudentGender } from "./leads"
 import type { Result } from "./result"
 import type { SeatPriority } from "./school-fee-payments"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Streams (#449): groups inside a class and Enrollment year, such as FORM 1 A
 // (Boys), each with its own seats: the desks in its room (#581). A child
@@ -443,7 +444,7 @@ export async function deleteStream(supabase: SupabaseClient, streamId: string): 
 export async function requestStream(
   supabase: SupabaseClient,
   target: { leadId: string } | { year: number; className: LeadClass; need: StreamTakes | null },
-): Promise<Result<{ id: string; requestedAt: string }, StreamError>> {
+): Promise<Result<{ id: string; requestedAt: string }, StreamError> | NoAccess> {
   const args =
     "leadId" in target
       ? { lead_id: target.leadId, schedule_year: null, class: null, need: null }
@@ -454,6 +455,8 @@ export async function requestStream(
           need: target.need,
         }
   const { data, error } = await supabase.rpc("request_stream", args)
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: streamError(error, "send a stream request") }
   const row = data as { id: string; requested_at: string }
   return { ok: true, data: { id: row.id, requestedAt: row.requested_at } }
@@ -522,10 +525,12 @@ const toRef = (row: StreamRef | null) =>
     : null
 
 /** What Record payment shows about a child's seat. Needs leads.view and payments.view. */
-export async function getSeatOutlook(supabase: SupabaseClient, leadId: string): Promise<Result<SeatOutlook, StreamError>> {
+export async function getSeatOutlook(supabase: SupabaseClient, leadId: string): Promise<Result<SeatOutlook, StreamError> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_seat_outlook", {
     lead_id: leadId,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: streamError(error, "read a child's seat") }
   const row = data as {
     has_streams: boolean
@@ -590,8 +595,10 @@ export type GenderOutlook = {
 }
 
 /** What correcting a child's Boy or girl answer would do to their seat. Needs leads.view and leads.edit. */
-export async function getGenderOutlook(supabase: SupabaseClient, leadId: string, gender: StudentGender): Promise<Result<GenderOutlook, StreamError>> {
+export async function getGenderOutlook(supabase: SupabaseClient, leadId: string, gender: StudentGender): Promise<Result<GenderOutlook, StreamError> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_gender_outlook", { lead_id: leadId, gender })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: streamError(error, "read what a Boy or girl correction does") }
   const row = data as { placed: StreamRef | null; moves: boolean; would_take: StreamRef | null }
   return { ok: true, data: { placed: toRef(row.placed), moves: row.moves, wouldTake: toRef(row.would_take) } }

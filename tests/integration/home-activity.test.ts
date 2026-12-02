@@ -624,6 +624,20 @@ describe("#433 Announce in group", () => {
     expect(mine(await activityAs(ADMISSIONS.id, yesterday), [first])).toMatchObject([{ announced_by: ADMISSIONS.name }])
   })
 
+  test("an earlier Fee waived row does not keep the first payment from waiting", async () => {
+    await announcingSinceTwoDaysAgo()
+    const lead = await payableLead()
+    await asSystem((sql) =>
+      sql.query(
+        "insert into public.school_fee_payments (lead_id, payment_type, amount, paid_on, recorded_by, recorded_at) values ($1, 'fee_waived', null, $2, $3, $4)",
+        [lead, yesterday, ACCOUNTANT.id, new Date(dayStart.getTime() - 60_000)],
+      ),
+    )
+    const first = await pay(lead, 400_000)
+    await recordedAt(first, new Date(dayStart.getTime() - 1000))
+    expect(mine(await activityAs(ADMISSIONS.id), [first])).toMatchObject([{ kind: "fee_paid", waiting: true, first: true }])
+  })
+
   test("a payment from before announcing began never waits", async () => {
     await announcingSinceTwoDaysAgo()
     const lead = await payableLead()

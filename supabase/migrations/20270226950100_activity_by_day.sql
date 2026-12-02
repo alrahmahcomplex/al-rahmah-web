@@ -860,18 +860,23 @@ begin
                or (is_today and announces and p.recorded_at < day_start and p.recorded_at >= announce_from
                    and not coalesce(l.current_student, false)
                    and not exists (select 1 from public.fee_announcements f where f.lead_id = p.lead_id)
-                   -- Only the child's earliest school-fee payment can be its
-                   -- first, so a later instalment is not asked about.
+                   -- Only the child's earliest school-fee payment, as payments
+                   -- count now (newest adjustment, voided ones left out), can be
+                   -- its first, so a later instalment is not asked about.
                    and not exists (
                        select 1 from public.school_fee_payments e
+                       left join lateral (
+                           select v.voided, v.payment_type
+                           from public.payment_adjustments v
+                           where v.payment_id = e.id
+                           order by v.sequence desc
+                           limit 1
+                       ) ea on true
                        where e.lead_id = p.lead_id
-                         and e.payment_type <> 'pre_form_one_fee'
                          and (e.recorded_at, e.id) < (p.recorded_at, p.id)
-                         and not exists (
-                             select 1 from public.payment_adjustments v
-                             where v.payment_id = e.id and v.voided
-                               and v.sequence = (select max(w.sequence) from public.payment_adjustments w where w.payment_id = e.id)
-                         )
+                         and not coalesce(ea.voided, false)
+                         and coalesce(ea.payment_type, e.payment_type) in
+                             ('full_payment', 'initial_deposit', 'first_instalment', 'second_instalment', 'third_instalment')
                    )))
     ),
     fee_paid as (

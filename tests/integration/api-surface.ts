@@ -1257,7 +1257,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       interview_id: "'1e7e0000-0000-4000-8000-000000000601'",
       parts: "2",
       expected_result: "'Passed'",
-      expected_score: "78",
+      expected_score: "82",
       seen_releases: "null",
     },
     agent: { refused: "forbidden" },

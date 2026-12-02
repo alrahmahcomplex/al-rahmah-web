@@ -612,7 +612,8 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
                   value={parent.whatsapp}
                   maxLength={200}
                   autoComplete="off"
-                  placeholder={`${copy.whatsapp} (${copy.optional})`}
+                  // The full words clip on a phone: the box shows the shorter ones.
+                  placeholder={`WhatsApp (${copy.optional})`}
                   aria-label={`${copy.whatsapp} (${copy.optional})`}
                   icon={<MessageCircle className="size-5" aria-hidden />}
                   invalid={Boolean(whatsappError)}

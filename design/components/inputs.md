@@ -16,7 +16,7 @@
 - **A unit stays inside the box.** An amount shows a quiet "TZS" at its start and the grey word "Amount" (`Field unit`). A score shows "%" at its end.
 - **Phone, WhatsApp and email boxes carry their icon** at the start (`Field icon`): `phone`, `chat`, `mail`. Every such box, so they match.
 - **Named box, only where a number or a date opens already filled** (`NamedField`, or a date's `label`). Icon and one short name at the left, the value in the middle.
-- **A date on a phone shows alone.** At 520px and under, a named date hides its icon and name and looks like the plain date box. Wider, it is the named box. The name still names the box at every width.
+- **A date on a phone shows alone.** At 520px and under, a named date hides its icon and name and looks like the plain date box. While it is empty, its name is the grey words, not "DD/MM/YYYY". Wider, it is the named box. The name still names the box at every width.
 - **A choice list or filter that opens filled on a person or a year** uses the Select's `prefix`: the quiet name, then the value.
 - A choice list that opens empty, or holds a value that says what it is, is a plain box. Its `placeholder` is the label's words.
 - **Boxes in columns** (`FieldTable`, the fee schedule): one heading for each column, the row's name at the start of the row.
@@ -36,6 +36,7 @@
 **Named date** (`DateField` and `DateTimeField` with `label`, owner 2 Dec 2026)
 - The named field's icon and name at the left of the date box. The date is centred in the room left. The calendar button stays at the end.
 - At 520px and under, the icon and name are hidden from view. The box looks like the plain date box.
+- At 520px and under, an empty named date shows its name ("From", "Ends on") as the grey words in place of "DD/MM/YYYY": the placeholder's font, size, colour and place. It goes as soon as a character is typed or a day is picked, like any placeholder. A screen reader hears the name once, from the label.
 - The name is the date's real `<label>` at every width. With a time, it names the pair too.
 
 **Boxes in columns** (`FieldTable`, the fee schedule, owner 2 Dec 2026)

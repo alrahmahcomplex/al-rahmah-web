@@ -141,7 +141,9 @@ export type DateFieldProps = {
    * the icon and this one short name inside the box on the left, the date
    * centred in the room left. It is the input's `<label>`. On a phone (520px
    * and under) the icon and name are hidden from view and the box looks like
-   * the plain date box; the name still names the input.
+   * the plain date box; the name still names the input. While that box is
+   * empty, the name shows as its grey words in place of "DD/MM/YYYY", and
+   * goes as soon as anything is typed or picked.
    */
   label?: string
   /** The named look's icon, with `label`. `today` unless given. */
@@ -180,7 +182,7 @@ function DateBox({ id, label, icon = "today", text, onText, min, max, required, 
 
   return (
     <BasePopover.Root open={open} onOpenChange={(next) => setOpen(next)} modal={false}>
-      <div ref={anchor} className="kit-date" data-named={label ? "" : undefined}>
+      <div ref={anchor} className="kit-date" data-named={label ? "" : undefined} data-name={label}>
         {label && <Icon name={icon} />}
         {label && (
           <label id={nameId(inputId)} htmlFor={inputId}>

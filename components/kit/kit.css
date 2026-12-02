@@ -780,11 +780,26 @@ html.rm .kit-cf { display: none; }
   font: 600 13.5px var(--font-sans), system-ui, sans-serif; color: var(--kit-quiet, var(--gf-quiet));
 }
 .kit-date[data-named] > .kit-field.kit-date-in { padding-left: 100px; text-align: center; }
-/* On a phone the date shows alone: the icon goes, the name is hidden from view but still names the input. */
+/* On a phone the date shows alone: the icon goes, the name is hidden from view but still names the input.
+   While the box is empty its name stands in for "DD/MM/YYYY" as the grey words (owner 2 Dec 2026): drawn
+   from data-name in the placeholder's place and look, with no text of its own for a screen reader, which
+   hears the name once, from the label. It goes when the input stops showing its placeholder. A browser that
+   cannot keep drawn text silent (no `/ ""`) or lacks :has keeps "DD/MM/YYYY". */
 @media (max-width: 520px) {
   .kit-date[data-named] > .gf-ic { display: none; }
   .kit-date[data-named] > label { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .kit-date[data-named] > .kit-field.kit-date-in { padding-left: 20px; text-align: left; }
+}
+@supports (content: "" / "") {
+  @media (max-width: 520px) {
+    .kit-date[data-named]:has(> .kit-date-in:placeholder-shown)::before {
+      content: attr(data-name) / "";
+      position: absolute; left: calc(var(--gf-stroke) + 20px); right: 52px; top: 50%; transform: translateY(-50%);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+      font: 400 16px var(--font-sans), system-ui, sans-serif; color: var(--gf-placeholder);
+    }
+    .kit-date[data-named]:has(> .kit-date-in:placeholder-shown) > .kit-date-in::placeholder { color: transparent; }
+  }
 }
 .kit-date-btn {
   position: absolute; right: 5px; top: 50%; width: 34px; height: 34px; margin-top: -17px; padding: 0; border: 0; border-radius: 50%;

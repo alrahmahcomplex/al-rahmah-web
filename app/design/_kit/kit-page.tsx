@@ -326,7 +326,7 @@ function FieldsCard() {
       <DateTimeField id="kp-named-when" label="When" icon="clock" defaultValue="2026-12-02T09:30" />
       <p className="kp-spec">
         The named field keeps its name inside the box when it holds a value, only where a number or a date opens already filled. On a phone a named date shows the date
-        alone.
+        alone; while it is empty, its name is the grey words.
       </p>
     </Card>
   )

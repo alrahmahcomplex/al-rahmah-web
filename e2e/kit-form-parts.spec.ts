@@ -366,6 +366,42 @@ test("a required list with nothing chosen holds the form, takes the invalid look
   }
 })
 
+/**
+ * The grey words an empty date box shows a person: the name drawn in the placeholder's place, which
+ * stands in for the placeholder, else the placeholder while it shows; "" once the box holds text.
+ * A drawn name must be silent (an empty alternative text), so a screen reader hears it only from the label.
+ */
+const greyWords = (input: Locator) =>
+  input.evaluate((el: HTMLInputElement) => {
+    const drawn = getComputedStyle(el.parentElement as Element, "::before").content
+    if (drawn !== "none" && drawn !== "normal") {
+      const silent = /^"([^"]*)" \/ ""$/.exec(drawn)
+      return silent ? silent[1] : `spoken: ${drawn}`
+    }
+    return el.matches(":placeholder-shown") ? el.placeholder : ""
+  })
+
+test("on a phone, an empty named date shows its name as its grey words until a date is typed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  const card = await openPart(page, "popover-list")
+  const from = card.getByRole("form", { name: "Filter the audit" }).getByRole("textbox", { name: "From", exact: true })
+  expect(await greyWords(from)).toBe("From")
+  await from.pressSequentially("0")
+  expect(await greyWords(from)).toBe("")
+  await from.clear()
+  expect(await greyWords(from)).toBe("From")
+  // Wider, the name sits beside the box and the empty box shows "DD/MM/YYYY".
+  await page.setViewportSize({ width: 1280, height: 900 })
+  expect(await greyWords(from)).toBe("DD/MM/YYYY")
+
+  // A plain date keeps "DD/MM/YYYY" on a phone.
+  await page.setViewportSize({ width: 390, height: 900 })
+  const table = await openPart(page, "field-table")
+  const due = table.getByRole("textbox", { name: "First Due date", exact: true })
+  await due.clear()
+  expect(await greyWords(due)).toBe("DD/MM/YYYY")
+})
+
 test("in a plain GET form, an unreadable date stops the search and focus moves to the field from the clicked Apply", async ({ page }) => {
   const card = await openPart(page, "popover-list")
   const form = card.getByRole("form", { name: "Filter the audit" })

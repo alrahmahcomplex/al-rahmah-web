@@ -352,23 +352,6 @@ create or replace function public.link_sibling_locked(
                 end if;
                 replaced := case when public.father_name_match(clean_spelling, x_name) = 'same'
                                  then checked.other_name else x_name end;
-                -- School split (ADR 0011): the spelling is written to every
-                -- member of the group with the replaced name. Never to a child
-                -- the caller may not see.
-                if auth.role() = 'authenticated' then
-                    select l.class_name into hidden_class
-                    from public.sibling_group_members m
-                    join public.leads l on l.id = m.lead_id
-                    where m.group_id = gt
-                      and public.normalize_father_name(l.father_full_name) = public.normalize_father_name(replaced)
-                      and not (l.class_name = any ((select public.staff_classes())::public.lead_class[]))
-                    order by l.id
-                    limit 1;
-                    if hidden_class is not null then
-                        raise exception 'no_access'
-                            using detail = jsonb_build_object('school', public.school_of_class(hidden_class))::text;
-                    end if;
-                end if;
                 x_basis := 'typo_confirmed';
             else
                 x_basis := 'request_needed';
@@ -467,6 +450,24 @@ create or replace function public.link_sibling_locked(
             updated_at = now();
 
         if x_basis = 'typo_confirmed' then
+            -- School split (ADR 0011): the spelling is written to every
+            -- member of the group with the replaced name, those a merge
+            -- has just brought in too. Never to a child the caller may
+            -- not see: the whole link is refused.
+            if auth.role() = 'authenticated' then
+                select l.class_name into hidden_class
+                from public.sibling_group_members m
+                join public.leads l on l.id = m.lead_id
+                where m.group_id = gt
+                  and public.normalize_father_name(l.father_full_name) = public.normalize_father_name(replaced)
+                  and not (l.class_name = any ((select public.staff_classes())::public.lead_class[]))
+                order by l.id
+                limit 1;
+                if hidden_class is not null then
+                    raise exception 'no_access'
+                        using detail = jsonb_build_object('school', public.school_of_class(hidden_class))::text;
+                end if;
+            end if;
             perform public.write_typo_spelling(gt, clean_spelling, replaced);
         end if;
 

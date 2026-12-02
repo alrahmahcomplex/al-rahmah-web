@@ -74,14 +74,17 @@ export async function sendResultBySms(
 // released only once Beem takes the SMS, by the staff member who sent it; one
 // that didn't go records no release, so staff can try again or copy the text.
 // Refused like the other channels when the page saw fewer releases than
-// exist, and when the result or score changed since the page built the SMS.
+// exist, and when the SMS built now differs from the one the page showed
+// (shownText): a corrected score or an edited name.
 export async function sendResultByBeem(
   leadId: string,
   interviewId: string,
   seenReleases: number,
+  shownText: string,
 ): Promise<BeemOutcome> {
   if (typeof leadId !== "string" || typeof interviewId !== "string") return releaseRefusal("not-found")
   if (!isCount(seenReleases)) return releaseRefusal("sent_meanwhile")
+  if (typeof shownText !== "string") return resultSmsRefusal("changed")
 
   const supabase = await createClient()
   const allowed = await requirePermission(supabase, "results.send")
@@ -93,6 +96,7 @@ export async function sendResultByBeem(
     leadId,
     interviewId,
     seenReleases,
+    shown: { text: shownText },
     officePhone: OFFICE_PHONE,
   })
   if (!sent.ok) {

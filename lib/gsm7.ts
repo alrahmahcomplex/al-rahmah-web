@@ -19,16 +19,15 @@ export function gsm7Length(text: string): number | null {
   return length
 }
 
-// A name as an SMS can carry it: one line, accents dropped, curly apostrophes
-// straightened, and anything else outside GSM-7 left out, so a name never
-// turns the message into a costlier encoding. A name with nothing left (all
-// of it outside GSM-7) stays as typed, on one line.
+// A name as an SMS carries it: letters, spaces, apostrophes and hyphens only,
+// on one line, accents dropped, curly apostrophes and dashes straightened.
+// Names can come from the public form, so a "name" never carries digits or
+// links into an SMS sent under the school's name, nor a character that makes
+// the SMS cost more. A name with nothing left comes back empty.
 export function gsm7Name(name: string): string {
-  const oneLine = name.replace(/\s+/g, " ").trim()
-  const folded = [...oneLine.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[‘’`´]/g, "'")]
-    .filter((char) => gsm7Length(char) !== null)
+  return [...name.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[‘’`´]/g, "'").replace(/[‐‑‒–—―]/g, "-")]
+    .filter((char) => /[\p{L}\s'-]/u.test(char) && gsm7Length(char) !== null)
     .join("")
     .replace(/\s+/g, " ")
     .trim()
-  return folded === "" ? oneLine : folded
 }

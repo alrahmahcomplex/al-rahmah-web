@@ -113,7 +113,7 @@ describe("sending a result by SMS through Beem", () => {
     expect(screen.getByRole("group", { name: "SMS text" })).toHaveTextContent("Assalaam Alaykum MWANAISHA.")
     expect(screen.getByText("27 characters · 1 SMS")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Send result by SMS" }))
-    expect(actions.beem).toHaveBeenCalledWith("lead-1", "interview-1", 0)
+    expect(actions.beem).toHaveBeenCalledWith("lead-1", "interview-1", 0, "Assalaam Alaykum MWANAISHA.")
     expect(await screen.findByRole("status")).toHaveTextContent("by ASHA.")
     expect(screen.queryByRole("group", { name: "SMS text" })).toBeNull()
     expect(screen.getByRole("button", { name: "Also send through WhatsApp" })).toBeInTheDocument()
@@ -131,7 +131,7 @@ describe("sending a result by SMS through Beem", () => {
     await userEvent.click(screen.getByRole("button", { name: "Send result by SMS" }))
     expect(actions.beem).not.toHaveBeenCalled()
     await userEvent.click(await screen.findByRole("button", { name: "Send again by SMS" }))
-    expect(actions.beem).toHaveBeenCalledWith("lead-1", "interview-1", 1)
+    expect(actions.beem).toHaveBeenCalledWith("lead-1", "interview-1", 1, "Assalaam Alaykum MWANAISHA.")
   })
 
   it("offers Try again, which asks nothing, or the copied text, when Beem didn't take it", async () => {

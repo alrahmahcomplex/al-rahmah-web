@@ -152,7 +152,7 @@ export function SendResult({
     startTransition(async () => {
       let result
       try {
-        result = await sendResultByBeem(leadId, interviewId, seenReleases)
+        result = await sendResultByBeem(leadId, interviewId, seenReleases, beem?.text ?? "")
       } catch {
         result = LOST_REQUEST
       }

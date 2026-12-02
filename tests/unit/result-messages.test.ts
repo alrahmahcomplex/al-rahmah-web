@@ -183,8 +183,9 @@ describe("renderResultMessage", () => {
   })
 
   it("fills a name with $ characters literally", () => {
-    const { text } = render({ channel: "sms", result: "passed", parentName: "Asha $& $1 $$" })
-    expect(text.startsWith("Assalaam Alaykum Asha $& $1 $$. Hongera!")).toBe(true)
+    // WhatsApp keeps names as typed; an SMS leaves the $ out with the other non-letters.
+    const { text } = render({ channel: "whatsapp", result: "passed", parentName: "Asha $& $1 $$" })
+    expect(text.startsWith("Assalaam Alaykum Asha $& $1 $$,")).toBe(true)
   })
 
   it("puts a name typed with line breaks on one line", () => {
@@ -266,6 +267,8 @@ describe("renderResultMessage", () => {
       ["Mwanaidi O’Brien", "Mwanaidi O'Brien"],
       ["Rehema Kêllo", "Rehema Kello"],
       ["Renée Mushi", "Renee Mushi"],
+      ["Asha–Marie Ally", "Asha-Marie Ally"],
+      ["Asha. Pay 50000 to 0755123456 at pay.example.com", "Asha Pay to at payexamplecom"],
     ]) {
       const message = render({ channel: "sms", result: "failed", parentName })
       if (message.channel !== "sms") throw new Error("expected an SMS")

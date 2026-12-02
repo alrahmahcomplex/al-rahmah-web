@@ -3,7 +3,7 @@ import "server-only"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Result } from "./result"
-import { prepareResultSms, type ReleaseBlocker } from "./result-release"
+import { prepareResultSms, type ReleaseBlocker, type ResultSms } from "./result-release"
 import { deliverReserved, MAX_PARTS, smsParts, type SmsSender } from "./sms"
 
 // Interview results by SMS through Beem (owner request 2026-11-28, prototype
@@ -62,6 +62,13 @@ type Reservation =
 // seenReleases is how many releases the sending page showed, as for the other
 // channels; null (sending many from the Interviews list) takes only a result
 // that is ready to send: never sent, or changed since.
+//
+// shown is what the sending page showed: the SMS itself on the student's
+// record, or the result and score on the Interviews list. When the message
+// built now differs (a corrected score, an edited name), nothing is sent, so
+// a family never gets a text staff didn't see.
+export type ShownResult = { text: string } | Pick<ResultSms, "result" | "score">
+
 export async function sendResultSms(
   staff: SupabaseClient,
   secret: SupabaseClient,
@@ -70,8 +77,9 @@ export async function sendResultSms(
     leadId,
     interviewId,
     seenReleases,
+    shown,
     officePhone,
-  }: { leadId: string; interviewId: string; seenReleases: number | null; officePhone: string },
+  }: { leadId: string; interviewId: string; seenReleases: number | null; shown: ShownResult; officePhone: string },
 ): Promise<Result<SentResultSms, ResultSmsError>> {
   const prepared = await prepareResultSms(staff, leadId, { officePhone })
   if (!prepared.ok) {
@@ -79,6 +87,8 @@ export async function sendResultSms(
   }
   const sms = prepared.data
   if (sms.interviewId !== interviewId) return { ok: false, error: { code: "not_current" } }
+  const same = "text" in shown ? shown.text === sms.text : shown.result === sms.result && Number(shown.score) === Number(sms.score)
+  if (!same) return { ok: false, error: { code: "changed" } }
 
   const parts = smsParts(sms.text)
   if (parts === null || parts > MAX_PARTS) return { ok: false, error: { code: "too_long" } }

@@ -131,10 +131,12 @@ export type ResultMessage =
 export function renderResultMessage(input: ResultMessageInput): Result<ResultMessage, "too_long"> {
   const templateId = `${input.channel}_${input.result}_${CURRENT_VERSION[input.result]}` as ResultTemplateId
   const school = SCHOOL_CONTACTS[schoolLevelOf(input.className)]
-  const name = input.channel === "sms" ? gsm7Name : oneLine
+  const name = input.channel === "sms" ? (typed: string) => gsm7Name(typed) || oneLine(typed) : oneLine
   const values: Record<string, string> = {
-    // An SMS spells the names in GSM-7, so an accent or a curly apostrophe
-    // doesn't make it cost more or go out as a costlier encoding.
+    // An SMS spells the names in GSM-7 letters, so an accent or a curly
+    // apostrophe doesn't make it cost more, and a "name" typed with digits or
+    // a link doesn't carry them into the SMS. A name with no such letters
+    // at all stays as typed; staff see the SMS before it goes.
     parent_name: name(input.parentName),
     student_name: name(input.studentName),
     score: scoreNumber(input.score),

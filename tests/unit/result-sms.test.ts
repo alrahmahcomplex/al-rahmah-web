@@ -41,7 +41,13 @@ function secretClient() {
   return { rpc: vi.fn(async () => ({ data: null, error: null })) }
 }
 
-const ARGS = { leadId: "lead-1", interviewId: "interview-1", seenReleases: 0, officePhone: "+255 700 000 000" }
+const ARGS = {
+  leadId: "lead-1",
+  interviewId: "interview-1",
+  seenReleases: 0,
+  shown: { result: "Passed" as const, score: 81 },
+  officePhone: "+255 700 000 000",
+}
 
 describe("sendResultSms", () => {
   it("reserves with the result, score and parts the message was built from, sends it and records it", async () => {
@@ -117,6 +123,26 @@ describe("sendResultSms", () => {
     const answer = await sendResultSms(staff as never, secretClient() as never, vi.fn(), { ...ARGS, interviewId: "interview-0" })
     expect(answer).toEqual({ ok: false, error: { code: "not_current" } })
     expect(staff.rpc).not.toHaveBeenCalledWith("reserve_result_sms", expect.anything())
+  })
+
+  it("sends nothing when the SMS or result differs from what the page showed", async () => {
+    for (const shown of [{ text: "Assalaam Alaykum MWANAISHA ALI HASSAN. An older text." }, { result: "Passed" as const, score: 70 }, { result: "Failed" as const, score: 81 }]) {
+      const staff = staffClient(STATE, { data: RESERVED })
+      const send = vi.fn<SmsSender>()
+      expect(await sendResultSms(staff as never, secretClient() as never, send, { ...ARGS, shown })).toEqual({ ok: false, error: { code: "changed" } })
+      expect(staff.rpc).not.toHaveBeenCalledWith("reserve_result_sms", expect.anything())
+      expect(send).not.toHaveBeenCalled()
+    }
+  })
+
+  it("sends the SMS the page showed, word for word", async () => {
+    const first = vi.fn<SmsSender>(async () => ({ ok: true, data: { requestId: "beem-1" } }))
+    await sendResultSms(staffClient(STATE, { data: RESERVED }) as never, secretClient() as never, first, ARGS)
+    const text = first.mock.calls[0][1]
+    const again = vi.fn<SmsSender>(async () => ({ ok: true, data: { requestId: "beem-2" } }))
+    const answer = await sendResultSms(staffClient(STATE, { data: RESERVED }) as never, secretClient() as never, again, { ...ARGS, shown: { text } })
+    expect(answer.ok).toBe(true)
+    expect(again.mock.calls[0][1]).toBe(text)
   })
 
   it("says why a blocked result can't go, before reserving", async () => {

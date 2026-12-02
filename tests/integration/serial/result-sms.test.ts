@@ -71,6 +71,7 @@ async function send(
     leadId: lead.leadId,
     interviewId: lead.interviewId,
     seenReleases,
+    shown: { result: "Passed", score: 81 },
     officePhone: OFFICE,
   })
 }

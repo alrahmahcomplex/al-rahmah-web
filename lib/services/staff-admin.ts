@@ -66,7 +66,7 @@ const MESSAGES: Record<RefusalCode, (names: RefusalNames) => string> = {
   not_permitted: ({ role }) =>
     role ? `Your role, ${role}, doesn't manage any staff.` : "Your role doesn't manage any staff.",
   forbidden: () =>
-    "Your role can't make that change. Only the Super Admin changes roles, and you manage only the staff in the roles your role manages.",
+    "You can only change roles your role manages.",
   own_role: () => "You can't change your own role. The Super Admin, or someone whose role manages yours, has to do it.",
   own_account: () => "You can't deactivate yourself.",
   role_retired: ({ role }) => `"${role}" is retired, so nobody can be given it.`,

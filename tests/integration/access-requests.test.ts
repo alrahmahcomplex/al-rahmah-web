@@ -124,6 +124,32 @@ describe("asking for access", () => {
     expect((await ask(lonerClient, ["reports.view"])).data.to).toEqual([SUPER_ADMIN.name])
   })
 
+  test("goes to the Super Admin when the managing role can't give the schools that come with it", async () => {
+    // Until part 7, giving applicants to a role with no school gives it both
+    // schools, and this head holds only the primary school.
+    const { asker, askerClient } = await headAndAsker(["leads.view", "school.primary"], ["follow_ups.record"])
+    expect((await ask(askerClient, ["leads.view"])).data.to).toEqual([SUPER_ADMIN.name])
+    expect((await requestRows(asker.id))[0].routed_to_role_id).toBeNull()
+
+    // A role with a school gets none with it, so the head can give it.
+    const schooled = await headAndAsker(["leads.view", "school.primary"], ["follow_ups.record", "school.primary"])
+    expect((await ask(schooled.askerClient, ["leads.view"])).data.to).toEqual([schooled.head.name])
+  })
+
+  test("waits for the Super Admin once nobody in the role it went to can answer it", async () => {
+    const { head, asker, headClient, askerClient } = await headAndAsker(["leads.view", "reports.view"])
+    const admin = await signedIn(SUPER_ADMIN)
+    expect((await ask(askerClient, ["reports.view"])).data.to).toEqual([head.name])
+    const [row] = await requestRows(asker.id)
+    expect((await waitingFor(admin)).map((q) => q.id)).not.toContain(row.id)
+
+    // The head leaves the staff.
+    await asSystem((sql) => sql.query("update public.staff_members set active = false where id = $1", [head.id]))
+    expect(await waitingFor(headClient)).toEqual([])
+    expect((await waitingFor(admin)).map((q) => q.id)).toContain(row.id)
+    expect(await mine(askerClient)).toMatchObject({ id: row.id, state: "waiting", sent_to: [SUPER_ADMIN.name] })
+  })
+
   test("refuses what it can't send", async () => {
     const asker = await createThrowawayStaff(["leads.view", "follow_ups.record"])
     const client = await signedIn(asker)
@@ -144,6 +170,12 @@ describe("asking for access", () => {
 
     expect(await waitingFor(headClient)).toEqual([])
     expect(await mine(askerClient)).toBeNull()
+    // A card still open can't answer it: a decline finds nothing, and a save
+    // that adds what it asked for marks nothing.
+    const [stale] = await requestRows(asker.id)
+    expect((await headClient.rpc("decline_access_request", { request_id: stale.id })).error?.message).toBe("not_found")
+    expect((await save(headClient, asker.roleId, ["reports.view"])).data).toMatchObject({ answered: [] })
+    expect((await requestRows(asker.id))[0]).toMatchObject({ id: stale.id, state: "waiting" })
     expect((await ask(askerClient, ["leads.export"])).error).toBeNull()
     const rows = await requestRows(asker.id)
     expect(rows).toHaveLength(1)
@@ -191,6 +223,29 @@ describe("answering", () => {
     await ask(askerClient, ["leads.export"])
     expect((await save(headClient, asker.roleId, [], ["reports.view"])).data).toMatchObject({ answered: [] })
     expect((await requestRows(asker.id)).map((q) => q.state)).toEqual(["added", "waiting"])
+  })
+
+  test("a request whose asker has left the staff can't be declined", async () => {
+    const { asker, headClient, askerClient } = await headAndAsker(["leads.view", "reports.view"])
+    await ask(askerClient, ["reports.view"])
+    const [row] = await requestRows(asker.id)
+    await asSystem((sql) => sql.query("update public.staff_members set active = false where id = $1", [asker.id]))
+    expect(await waitingFor(headClient)).toEqual([])
+    expect((await headClient.rpc("decline_access_request", { request_id: row.id })).error?.message).toBe("not_found")
+    expect((await requestRows(asker.id))[0].state).toBe("waiting")
+  })
+
+  test("a request the role already answers in full waits for nobody", async () => {
+    // A save that lands between the ask's read of the role and its write
+    // leaves it waiting; the list and the bell leave it out.
+    const { asker, headClient, askerClient } = await headAndAsker(["leads.view", "reports.view"])
+    await ask(askerClient, ["reports.view"])
+    await asSystem((sql) =>
+      sql.query("update public.roles set permissions = array_append(permissions, 'reports.view') where id = $1", [asker.roleId]),
+    )
+    expect((await requestRows(asker.id))[0].state).toBe("waiting")
+    expect(await waitingFor(headClient)).toEqual([])
+    expect(await getBellCounts(headClient)).toMatchObject({ ok: true, data: { accessRequests: 0 } })
   })
 
   test("every change to a request is audited, naming who made it", async () => {

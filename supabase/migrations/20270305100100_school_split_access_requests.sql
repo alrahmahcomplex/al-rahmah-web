@@ -63,8 +63,33 @@ create trigger refuse_truncate
 -- ---------------------------------------------------------------------------
 -- Who answers, and who a request goes to.
 
+-- The role a request sent to routed_to_role_id waits for now: that role while
+-- it still manages role_id, is current and someone who has joined holds it;
+-- otherwise null, the Super Admin, so a request never waits for nobody.
+create function public.access_request_answerer(routed_to_role_id uuid, role_id uuid)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+    select r.id
+    from public.roles r
+    join public.role_managed_roles m
+      on m.role_id = r.id and m.managed_role_id = access_request_answerer.role_id and m.active
+    where r.id = access_request_answerer.routed_to_role_id
+      and not r.retired
+      and exists (
+          select 1 from public.staff_members s
+          where s.role_id = r.id and s.active and not public.staff_member_invited(s.id)
+      );
+$$;
+
+revoke execute on function public.access_request_answerer(uuid, uuid) from public, anon, authenticated;
+
 -- The caller answers a request routed to their role (they hold it and still
--- manage the asker's role), or, as the Super Admin, one routed to nobody.
+-- manage the asker's role), or, as the Super Admin, one routed to nobody or
+-- whose role can no longer answer it.
 create function public.answers_access_request(routed_to_role_id uuid, role_id uuid)
 returns boolean
 language sql
@@ -73,7 +98,8 @@ security definer
 set search_path = ''
 as $$
     select case
-        when answers_access_request.routed_to_role_id is null then public.is_super_admin()
+        when public.access_request_answerer(answers_access_request.routed_to_role_id, answers_access_request.role_id) is null
+            then public.is_super_admin()
         else exists (
             select 1 from public.staff_members s
             where s.id = public.current_staff_id()
@@ -86,8 +112,12 @@ $$;
 revoke execute on function public.answers_access_request(uuid, uuid) from public, anon;
 grant execute on function public.answers_access_request(uuid, uuid) to authenticated;
 
--- The role that manages role_id, when it holds at least one of needs and
+-- The role that manages role_id, when it can give at least one of needs and
 -- someone who has joined holds it; null sends the request to the Super Admin.
+-- It can give a need it holds, unless giving it would also give schools it
+-- doesn't hold: until part 7 drops imply_role_schools, a role with no school
+-- that gets applicants or payments, or a permission needing them, gets both
+-- schools, so only a role holding both can give those.
 create function public.access_request_route(role_id uuid, needs text[])
 returns uuid
 language sql
@@ -98,10 +128,22 @@ as $$
     select r.id
     from public.role_managed_roles m
     join public.roles r on r.id = m.role_id
+    join public.roles t on t.id = m.managed_role_id
     where m.managed_role_id = access_request_route.role_id
       and m.active
       and not r.retired
-      and r.permissions && access_request_route.needs
+      and exists (
+          select 1 from unnest(access_request_route.needs) as n (permission)
+          where n.permission = any (r.permissions)
+            and (
+                r.permissions @> array['school.primary', 'school.secondary']
+                or t.permissions && array['school.primary', 'school.secondary']
+                or n.permission <> all (array[
+                    'leads.view', 'payments.view', 'reports.view', 'discount_codes.manage', 'leads.export',
+                    'visits.record', 'current_students.manage', 'leads.assign'
+                ])
+            )
+      )
       and exists (
           select 1 from public.staff_members s
           where s.role_id = r.id and s.active and not public.staff_member_invited(s.id)
@@ -290,7 +332,11 @@ security definer
 set search_path = ''
 as $$
     select q.id, q.state, q.page, q.needs, q.asked_at, q.decided_at, d.full_name,
-           case when q.state = 'waiting' then public.access_request_receiver_names(q.routed_to_role_id) else '{}'::text[] end
+           case
+               when q.state = 'waiting'
+                   then public.access_request_receiver_names(public.access_request_answerer(q.routed_to_role_id, q.role_id))
+               else '{}'::text[]
+           end
     from public.access_requests q
     join public.staff_members s on s.id = q.staff_id and s.role_id = q.role_id
     left join public.staff_members d on d.id = q.decided_by
@@ -308,7 +354,8 @@ grant execute on function public.my_access_request() to authenticated;
 -- Answering.
 
 -- The requests waiting for the caller, oldest first. A request whose asker
--- has left the role, or the staff, waits for nobody.
+-- has left the role, or the staff, waits for nobody, and so does one the
+-- role now answers in full (a save that raced the ask).
 create function public.waiting_access_requests()
 returns table (
     id uuid,
@@ -327,10 +374,12 @@ as $$
     select q.id, q.staff_id, s.full_name, q.role_id, q.page, q.needs, q.asked_at
     from public.access_requests q
     join public.staff_members s on s.id = q.staff_id
+    join public.roles r on r.id = q.role_id
     where auth.role() = 'authenticated'
       and q.state = 'waiting'
       and s.active
       and s.role_id = q.role_id
+      and not (q.needs <@ r.permissions)
       and public.answers_access_request(q.routed_to_role_id, q.role_id)
     order by q.asked_at, q.id;
 $$;
@@ -352,7 +401,14 @@ begin
         raise exception 'forbidden';
     end if;
     select * into request from public.access_requests q where q.id = decline_access_request.request_id for update;
-    if not found or not public.answers_access_request(request.routed_to_role_id, request.role_id) then
+    -- Like waiting_access_requests: a request whose asker has left the staff
+    -- or the role waits for nobody.
+    if not found
+       or not public.answers_access_request(request.routed_to_role_id, request.role_id)
+       or not exists (
+           select 1 from public.staff_members s
+           where s.id = request.staff_id and s.active and s.role_id = request.role_id
+       ) then
         raise exception 'not_found';
     end if;
     if request.state <> 'waiting' then

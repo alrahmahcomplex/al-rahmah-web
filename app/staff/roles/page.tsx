@@ -58,6 +58,7 @@ export default async function StaffAndRolesPage({ searchParams }: { searchParams
   const givable = givablePermissions(
     shown.map((p) => p.name),
     staff,
+    overview.data.roles.find((r) => r.id === selectedId)?.permissions ?? [],
   )
   // The access requests waiting at the top of this role. A list that can't
   // be read leaves the cards out; the bell says so when it opens.

@@ -9,8 +9,8 @@ import { openStaffHistoryAsSuperAdmin, signInAsSuperAdmin } from "./super-admin"
 import { signInOnce } from "./log-in"
 
 // The Staff and roles screen (#241): the Super Admin shapes every role and
-// manages everyone; the seeded Manager manages the Admissions Staff and reads
-// the roles. Tests that change someone change a throwaway staff member of
+// manages everyone; the seeded Manager manages the Admissions Staff and gives
+// it what their own role holds (#619). Tests that change someone change a throwaway staff member of
 // their own, so parallel tests and the seeded fixtures never collide.
 
 async function signIn(page: Page, person: FixtureStaff) {
@@ -76,33 +76,30 @@ test.describe("the rail and pane", () => {
     await expect(personRow(page, RETIRED_ROLE.name)).toContainText("Deactivated")
   })
 
-  test("the Manager opens on the Admissions Staff, and reads every role without a control to change it", async ({ page }) => {
+  test("the Manager opens on the Admissions Staff, gives it only what their role holds, and sees no other role", async ({ page }) => {
     await signIn(page, MANAGER)
     await page.goto("/staff/roles")
 
     await expect(page.getByRole("heading", { name: "Admissions Staff", level: 2 })).toBeVisible()
-    await expect(page.getByText("You manage the staff in this role. Only the Super Admin changes what it can do.")).toBeVisible()
+    await expect(page.getByText("You manage the staff in this role. Only the Super Admin changes what it can do.")).toHaveCount(0)
     await expect(page.getByRole("list", { name: "People in Admissions Staff" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Send invite", exact: true })).toBeEnabled()
-
-    for (const name of ["Admissions Staff", "Admissions Manager", "Accountant"]) {
-      await page.goto(`/staff/roles?role=${await roleId(name)}`)
-      await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible()
-      await expect(page.getByRole("list", { name: `What ${name} can do` })).toBeVisible()
-      await expect(page.getByRole("checkbox")).toHaveCount(0)
-      await expect(page.getByRole("button", { name: "Rename" })).toHaveCount(0)
-      await expect(page.getByRole("button", { name: /Retire role|Reactivate role/ })).toHaveCount(0)
-    }
+    await expect(page.getByRole("checkbox", { name: "Approve reopening requests", exact: true })).toBeEnabled()
+    await expect(page.getByRole("checkbox", { name: "Record payments and maintain fees", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Rename" })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: /Retire role|Reactivate role/ })).toHaveCount(0)
     await expect(page.getByRole("navigation", { name: "Roles" }).getByRole("form", { name: "New role" })).toHaveCount(0)
 
-    await page.goto(`/staff/roles?role=${await roleId("Admissions Manager")}`)
-    await expect(page.getByText("This is your role. Only the Super Admin changes it.")).toBeVisible()
-    await expect(page.getByRole("list", { name: /^People in / })).toHaveCount(0)
-
-    await page.goto(`/staff/roles?role=${await roleId("Accountant")}`)
-    await expect(page.getByText("Your role doesn't manage the staff in this role. Only the Super Admin changes roles.")).toBeVisible()
+    // Their own role and a role they don't manage open the Admissions Staff
+    // instead, and show nothing of their own.
+    for (const name of ["Admissions Manager", "Accountant"]) {
+      await page.goto(`/staff/roles?role=${await roleId(name)}`)
+      await expect(page.getByRole("heading", { name: "Admissions Staff", level: 2 })).toBeVisible()
+      await expect(page.getByRole("heading", { name, level: 2 })).toHaveCount(0)
+      await expect(page.getByRole("list", { name: `What ${name} can do` })).toHaveCount(0)
+      await expect(page.getByRole("list", { name: `People in ${name}` })).toHaveCount(0)
+    }
     await expect(page.getByText(ACCOUNTANT.email)).toHaveCount(0)
-    await expect(page.getByRole("button", { name: "Send invite", exact: true })).toHaveCount(0)
   })
 })
 

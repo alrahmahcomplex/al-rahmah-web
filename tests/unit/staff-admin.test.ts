@@ -147,7 +147,7 @@ describe("refusal messages", () => {
     [
       "forbidden",
       null,
-      "Your role can't make that change. Only the Super Admin changes roles, and you manage only the staff in the roles your role manages.",
+      "You can only change roles your role manages.",
     ],
     [
       "own_role",

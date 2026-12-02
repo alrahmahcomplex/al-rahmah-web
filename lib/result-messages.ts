@@ -176,7 +176,7 @@ const GSM7_EXTENSION = "\f^{}\\[~]|€"
 
 // Whether the text is all GSM-7 and how many SMS it takes: 160 septets in one,
 // 153 per part when split; otherwise UCS-2 at 70 in one, 67 per part.
-function smsSegments(text: string): { gsm7: boolean; segments: number } {
+export function smsSegments(text: string): { gsm7: boolean; segments: number } {
   let septets = 0
   for (const char of text) {
     if (GSM7_BASIC.includes(char)) septets += 1

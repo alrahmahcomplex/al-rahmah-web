@@ -98,6 +98,13 @@ const CURRENT_STUDENT_ROW = (extra = "") => `jsonb_build_array(jsonb_build_objec
         'sheet_row', 2, 'class', 'STD 3', 'stream', null, 'first_name', 'Sample', 'middle_name', 'Surface', 'last_name', 'Pupil',
         'gender', 'Boy', 'day_or_boarding', null, 'parent_name', null, 'parent_phone', null${extra}))`
 
+// A pending Sibling request on an open lead, for the proof steps (#432).
+const SIBLING_PROOF_SETUP =
+  "with g as (insert into public.sibling_groups (id, cause) values ('5b100000-0000-4000-8000-000000000433', 'lead_created') returning id) " +
+  "insert into public.discount_requests (id, lead_id, kind, note, requested_by, request_id, group_id) " +
+  "select 'd15c0000-0000-4000-8000-000000000433', '1ead0000-0000-4000-8000-000000000431', 'sibling', 'A note', " +
+  "'a1a1a1a1-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000433', g.id from g"
+
 export const FUNCTIONS: Record<string, FunctionEntry> = {
   'graphql_public.graphql("operationName" text, query text, variables jsonb, extensions jsonb)': {
     roles: ["anon", "authenticated"],
@@ -586,10 +593,40 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { permission: "'leads.view'" },
     agent: { returns: [false] },
   },
-  "public.home_activity(row_offset integer, row_limit integer)": {
+  "public.home_activity(day date, row_offset integer, row_limit integer)": {
     roles: ["authenticated"],
-    args: { row_offset: "0", row_limit: "10" },
+    args: { day: "public.tanzania_today()", row_offset: "0", row_limit: "10" },
     agent: { refused: "not_permitted" },
+  },
+  // The Activity log's steps (#431, #432, #433).
+  "public.remind_discount_manager(request_id uuid)": {
+    roles: ["authenticated"],
+    args: { request_id: "'d15c0000-0000-4000-8000-000000000907'" },
+    agent: { refused: "forbidden" },
+  },
+  "public.sibling_proof_draft(request_id uuid)": {
+    roles: ["authenticated"],
+    setup: SIBLING_PROOF_SETUP,
+    args: { request_id: "'d15c0000-0000-4000-8000-000000000433'" },
+    agent: { refused: "forbidden" },
+  },
+  "public.record_sibling_proof_ask(request_id uuid, channel text, template_id text)": {
+    roles: ["authenticated"],
+    setup: SIBLING_PROOF_SETUP,
+    args: { request_id: "'d15c0000-0000-4000-8000-000000000433'", channel: "'sms'", template_id: "'sms_sibling_proof_v1'" },
+    agent: { refused: "forbidden" },
+  },
+  "public.record_fee_announcement(payment_id uuid, channel text, template_id text)": {
+    roles: ["authenticated"],
+    args: {
+      payment_id:
+        // A first payment that may still be announced: an open new student's,
+        // recorded since announcing began, the child not yet announced.
+        "(select sp.id from public.leads l join public.school_fee_payments sp on sp.id = public.first_school_fee_payment(l.id) where l.status <> 'Declined' and l.closure is null and not l.current_student and sp.recorded_at >= (select s.since from public.fee_announcements_start s) and not exists (select 1 from public.fee_announcements f where f.lead_id = l.id) order by l.id limit 1)",
+      channel: "'copy'",
+      template_id: "'fee_announcement_v1'",
+    },
+    agent: { refused: "forbidden" },
   },
   "public.home_admission_years()": {
     roles: ["authenticated"],
@@ -1891,6 +1928,23 @@ export const RELATIONS: Record<string, RelationEntry> = {
     anon: ["select", "references", "trigger", "maintain"],
   },
   "public.seat_sync_queue": { authenticated: [], anon: [] },
+  // The Activity log's steps (#431, #432, #433): read only; written by their functions.
+  "public.discount_reminders": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
+  "public.sibling_proof_asks": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
+  "public.fee_announcements": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
+  "public.fee_announcements_start": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
   "public.stream_requests": {
     authenticated: ["select", "references", "trigger", "maintain"],
     anon: ["select", "references", "trigger", "maintain"],
@@ -2142,6 +2196,30 @@ export const POLICIES: Record<string, PolicyEntry> = {
     command: "SELECT",
     roles: ["authenticated"],
     using: "( SELECT has_permission('payments.view'::text) AS has_permission)",
+    check: null,
+  },
+  "public.discount_reminders: Staff who may view leads read discount reminders": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
+    check: null,
+  },
+  "public.sibling_proof_asks: Staff who may view leads read sibling proof asks": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
+    check: null,
+  },
+  "public.fee_announcements: Staff who may view leads and payments read fee announcements": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) AND ( SELECT has_permission('payments.view'::text) AS has_permission))",
+    check: null,
+  },
+  "public.fee_announcements_start: Active staff read when announcing began": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "( SELECT is_active_staff() AS is_active_staff)",
     check: null,
   },
   "public.seat_calls: Staff who may view leads read seat calls": {

@@ -10,7 +10,7 @@ import { countInterviewsByDay, countRegistrationsByDay } from "@/lib/services/ho
 import { getMyNotices } from "@/lib/services/staff-admin"
 import { createClient } from "@/utils/supabase/server"
 
-import { fullClassesFor, mayReadActivity } from "./_home/activity-data"
+import { mayReadActivity } from "./_home/activity-data"
 import { ActivityLog, ActivitySkeleton } from "./_home/activity-log"
 import { ChartCard } from "./_home/chart-card"
 import { classesTab, monthsTab, sourcesTab, statusTab, type ChartTab } from "./_home/charts"
@@ -137,7 +137,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
       <QuickActions actions={actions} />
       {mayReadActivity(permissions) && (
         <Suspense fallback={<ActivitySkeleton />}>
-          <ActivityLog permissions={permissions} today={today} full={fullClassesFor(permissions, seats?.ok ? seats.data : null)} />
+          <ActivityLog permissions={permissions} today={today} />
         </Suspense>
       )}
     </div>

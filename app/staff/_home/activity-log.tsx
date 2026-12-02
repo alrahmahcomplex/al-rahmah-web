@@ -1,6 +1,5 @@
 import { Card, Note, SkeletonBlock } from "@/components/kit"
 import type { Permission } from "@/lib/permissions"
-import type { FullClass } from "@/lib/services/home-activity"
 import { createClient } from "@/utils/supabase/server"
 
 import { activityScreenPage } from "./activity-data"
@@ -8,19 +7,19 @@ import { ActivityList } from "./activity-list"
 import "./activity.css"
 
 /**
- * Home's Activity log card (#406): the first page, read as this staff member.
- * Nothing shows when the log is empty, or for a role that sees no kind of
- * row; a failed read says so in Home's usual words.
+ * Home's Activity log card (prototype HVYEGfBB17CBXUgsa3Byps v2): today's
+ * first page, read as this staff member. The card stays on an empty day, with
+ * the day picker to look at another; a failed read says so in Home's usual
+ * words.
  */
-export async function ActivityLog({ permissions, today, full }: { permissions: readonly Permission[]; today: string; full: FullClass[] }) {
+export async function ActivityLog({ permissions, today }: { permissions: readonly Permission[]; today: string }) {
   const supabase = await createClient()
-  const first = await activityScreenPage(supabase, { page: 1, permissions, today, full })
+  const first = await activityScreenPage(supabase, { day: today, page: 1, permissions, today })
   if (!first.ok) {
     if (first.error === "forbidden") return null
     return <Note tone="bad">The Activity log could not be loaded. Try again in a moment.</Note>
   }
-  if (first.data.total === 0) return null
-  return <ActivityList first={first.data} />
+  return <ActivityList first={first.data} today={today} />
 }
 
 /** The card's shape while the first page loads. */

@@ -1583,8 +1583,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
         ", 'expected', jsonb_build_object('verdict', 'create', 'class_name', 'STD 4', 'label', null, 'family_row', null, 'family', null)",
       ),
     },
-    // The canary's secondary current student, expected new: the answer says it
-    // changed and names the match.
+    // The canary's secondary current student, expected new: the row's class
+    // is one the caller may not see, so the answer says it changed to a
+    // refused class, as for any FORM row, and names no student.
     canarySetup: `insert into public.import_batches (id, kind, file_name, imported_by, row_count, created_count, updated_count, skipped_count) values ('ca9a0000-0000-4000-8000-000000000e01', 'current_students', 'canary.xlsx', 'a1a1a1a1-0000-4000-8000-000000000001', 1, 1, 0, 0); select set_config('app.current_student_path', 'import', true); insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key, import_batch_id) select 'ca9a0000-0000-4000-8000-000000000e02', free.number, 'ZAHRA ZZCANARY HAMISI', 'FORM 3', ${currentAdmissionYear()}, 'Day', 'Interviewed', true, 'FORM 2', 'zahra zzcanary hamisi', 'ca9a0000-0000-4000-8000-000000000e01' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; select set_config('app.current_student_path', '', true)`,
     canary: {
       rows: `jsonb_build_array(jsonb_build_object(
@@ -2592,10 +2593,6 @@ export type CanaryCategory =
   | "part 3"
 
 export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: string }> = {
-  "public.confirm_current_student_import(schedule_year integer, file_name text, row_count integer, rows jsonb)": {
-    category: "part 2c",
-    reason: "a roster row matching a current student in a class the caller may not see is no longer matched, so the import tries to add the student again and the database's one-student-per-roster-row key refuses it, naming the row; waits on the lead's decision whether such rows are refused instead",
-  },
   "public.home_activity(day date, row_offset integer, row_limit integer)": {
     category: "part 3",
     reason: "Activity log entries about a student the caller may not see",

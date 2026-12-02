@@ -17,6 +17,9 @@
 --     and current-student import matches, a known family by phone) find only
 --     students the caller may see. The Admission form, on the server's secret
 --     key, still matches every student.
+--   * An import of current students refuses a row whose class, in the file
+--     or moved up to, the caller may not see, as a wrong class, matched or
+--     not, so the import never tries to add a student it can't see again.
 --   * A stream belongs to its class's school: opening, changing, deleting or
 --     bringing up a stream, and its seats, refuse a class the caller may not
 --     see with no_access, through the new require_class_access.
@@ -1124,7 +1127,16 @@ CREATE OR REPLACE FUNCTION public.current_student_import_verdicts(schedule_year 
  SET search_path TO ''
 AS $function$
         with r as materialized (
-            select * from public.current_student_import_rows(current_student_import_verdicts.rows)
+            -- A row whose class, in the file or moved up to, the caller may
+            -- not see is refused as a wrong class, whether or not a student
+            -- matches it: the answer tells nothing beyond the file.
+            select f.sheet_row, f.from_class, f.class_name, f.label, f.student_name, f.name_key, f.gender, f.day_or_boarding,
+                   f.parent_name, f.parent_phone,
+                   coalesce(f.refused_field,
+                       case when not f.from_class = any (seen.classes) or not f.class_name = any (seen.classes) then 'class' end)
+                       as refused_field
+            from public.current_student_import_rows(current_student_import_verdicts.rows) f
+            cross join (select (select public.staff_classes())::public.lead_class[] as classes) seen
         ),
         present as (
             select r.sheet_row, l.id, l.admission_number, l.status

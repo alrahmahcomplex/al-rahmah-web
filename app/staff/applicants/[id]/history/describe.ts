@@ -43,7 +43,10 @@ import { interviewSerials, withInterviewSerial } from "./interview-history"
 import { REOPENING_HIDDEN, reopenedLeadSummary, reopeningLabel, reopeningSummary, reopeningValue } from "./reopening-history"
 import {
   isResultRelease,
+  isResultSmsFailed,
   RESULT_RELEASE_HIDDEN,
+  RESULT_SMS_FAILED_HIDDEN,
+  RESULT_SMS_FAILED_SUMMARY,
   resultReleaseLabel,
   resultReleaseSummary,
   resultReleaseValue,
@@ -478,6 +481,7 @@ function summarize(
 
   // An action event: something done that changed no row.
   if (isResultRelease(entry)) return resultReleaseSummary(entry)
+  if (isResultSmsFailed(entry)) return RESULT_SMS_FAILED_SUMMARY
   if (isAdmissionSms(entry)) return ADMISSION_SMS_SUMMARY
   if (isAssigneeChange(entry)) return assigneeSummary(entry)
   return `recorded ${entry.action}`
@@ -594,6 +598,7 @@ function describeChanges(
     .filter((c) => !unprovenOpening(entry, c.field, context.openings))
     .filter((c) => !(isPriorityChange(entry) && PRIORITY_CHANGE_HIDDEN.has(c.field)))
     .filter((c) => !(isResultRelease(entry) && RESULT_RELEASE_HIDDEN.has(c.field)))
+    .filter((c) => !(isResultSmsFailed(entry) && RESULT_SMS_FAILED_HIDDEN.has(c.field)))
     .filter((c) => !(isAssigneeChange(entry) && ASSIGNEE_HIDDEN.has(c.field)))
     .filter((c) => fromOld || !isEmpty(c.to) || seatKeepsEmpty(entry, c.field))
     .sort((a, b) => rank(entry.record, a.field) - rank(entry.record, b.field))

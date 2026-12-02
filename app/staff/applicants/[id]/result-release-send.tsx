@@ -4,38 +4,61 @@ import { useState, useTransition, type ReactNode } from "react"
 
 import { Button, Note, Sheet } from "@/components/kit"
 
-import { sendResultBySms, sendResultByWhatsApp } from "./result-release-actions"
-import { spacedPhone, type ReleaseRefusal } from "./result-release-outcome"
+import { sendResultByBeem, sendResultBySms, sendResultByWhatsApp } from "./result-release-actions"
+import { BEEM_NOT_SENT, beemLimitText, spacedPhone, type ReleaseRefusal } from "./result-release-outcome"
 
 const LOST_REQUEST: ReleaseRefusal = {
   status: "refused",
   message: "Sending could not be confirmed. Check your connection, reload the page and see whether it shows as sent.",
 }
 
+type Channel = "whatsapp" | "sms" | "beem"
+
 type Outcome =
   | { status: "whatsapp"; blockedLink: string | null }
   | { status: "sms"; text: string; phone: string; note: string | null }
+  | { status: "sent"; line: string }
+  | { status: "not_sent" }
+  | { status: "limit"; dailyBudget: number }
   | ReleaseRefusal
 
-// The Result release section's send buttons: Send through WhatsApp with Send
-// SMS instead beside it, or Send SMS alone when no number can take a WhatsApp
-// link. Each click records a release.
+// The SMS the app sends through Beem, shown before it goes.
+export type BeemSms = {
+  text: string
+  // The direct phone as +255…, checked again when the SMS goes.
+  phone: string
+  // The direct phone, spaced as staff read it.
+  to: string
+  // "229 characters · 2 SMS".
+  size: string
+}
+
+// The Result release section's send buttons. Each send records a release.
+//
+// With `beem` (decision 3 A, 2026-12-02), Send result by SMS sends the SMS
+// shown above it through Beem, and Also send through WhatsApp sits beside it
+// when a number can take a WhatsApp link. The release is recorded only once
+// Beem takes the SMS. One that didn't go records nothing and offers Try again
+// or Copy the text instead; once today's SMS are used up, it offers WhatsApp
+// or the copied text. Once WhatsApp has opened, Send result by SMS stays, for
+// a family that doesn't use WhatsApp. While one channel sends, the others
+// wait. The SMS goes only to the phone shown; one changed since is refused.
+//
+// Without it (the direct phone isn't a Tanzanian mobile, or the names make
+// the SMS too long for the app to send), it is as before: Send through
+// WhatsApp with Send SMS instead beside it, or Send SMS alone. Send SMS
+// records the release and only then shows the text and the number, each
+// with a Copy button, for staff to send from the office phone.
 //
 // Send through WhatsApp opens its tab inside the click, so no pop-up blocker
 // stops it; the tab is pointed at the wa.me link once the release is
 // recorded, and closed if the release is refused. If the browser blocked the
 // tab anyway, the link shows here to open by hand.
 //
-// Send SMS records the release and only then shows the short text and the
-// number, each with a Copy button, for staff to send from the office phone.
-// The WhatsApp preview then gives way, so staff copy only the SMS's number.
-// The note about a long SMS text shows before and after the send.
-//
-// Once the result has been sent, either button first asks staff to confirm,
+// Once the result has been sent, every button first asks staff to confirm,
 // saying when, how and by whom it last went. Only Send again records a
-// release, and for WhatsApp opens the tab inside that click; cancelling does
-// neither. Each send says how many releases the page showed, and is refused
-// if someone sent the result since; the WhatsApp tab then closes.
+// release; cancelling does nothing. Each send says how many releases the page
+// showed, and is refused if someone sent the result since.
 export function SendResult({
   leadId,
   interviewId,
@@ -43,6 +66,8 @@ export function SendResult({
   seenReleases,
   repeat,
   whatsappPreview,
+  whatsapp = whatsappPreview !== undefined,
+  beem,
 }: {
   leadId: string
   interviewId: string
@@ -51,22 +76,23 @@ export function SendResult({
   seenReleases: number
   // What the confirmation says about the last release, once there is one.
   repeat: string | null
-  // The WhatsApp message and number, when WhatsApp is offered.
+  // The WhatsApp message and number, when WhatsApp is offered without Beem.
   whatsappPreview?: ReactNode
+  // Whether WhatsApp is offered.
+  whatsapp?: boolean
+  beem?: BeemSms
 }) {
-  const whatsapp = whatsappPreview !== undefined
   const [outcome, setOutcome] = useState<Outcome | null>(null)
-  const [sending, setSending] = useState<"whatsapp" | "sms" | null>(null)
+  const [sending, setSending] = useState<Channel | null>(null)
   const [pending, startTransition] = useTransition()
   // The channel the confirmation is for. It outlives the dialog's closing,
   // so the button's label doesn't change while the dialog fades out.
-  const [confirming, setConfirming] = useState<"whatsapp" | "sms">("whatsapp")
+  const [confirming, setConfirming] = useState<Channel>("whatsapp")
   const [asking, setAsking] = useState(false)
 
-  function ask(channel: "whatsapp" | "sms") {
+  function ask(channel: Channel) {
     if (repeat === null) {
-      if (channel === "whatsapp") sendWhatsApp()
-      else sendSms()
+      send(channel)
       return
     }
     setConfirming(channel)
@@ -77,8 +103,13 @@ export function SendResult({
     // A second click while the dialog fades out sends nothing more.
     if (!asking) return
     setAsking(false)
-    if (confirming === "whatsapp") sendWhatsApp()
-    else sendSms()
+    send(confirming)
+  }
+
+  function send(channel: Channel) {
+    if (channel === "whatsapp") sendWhatsApp()
+    else if (channel === "sms") sendSms()
+    else sendBeem()
   }
 
   function sendWhatsApp() {
@@ -119,62 +150,180 @@ export function SendResult({
     })
   }
 
+  function sendBeem() {
+    setOutcome(null)
+    setSending("beem")
+    startTransition(async () => {
+      let result
+      try {
+        result = await sendResultByBeem(leadId, interviewId, seenReleases, beem?.text ?? "", beem?.phone ?? "")
+      } catch {
+        result = LOST_REQUEST
+      }
+      setOutcome(result)
+    })
+  }
+
+  const busy = (channel: Channel) => pending && sending === channel
+  // While one channel sends, the others wait, so a first release never goes
+  // two ways at once without the repeat-send question.
+  const held = (channel: Channel) => (pending && sending !== channel) || undefined
+  const whatsappSent = outcome?.status === "whatsapp" && (
+    <p role="status" className="lr-saved">
+      {outcome.blockedLink ? (
+        <>
+          Recorded as sent. The browser blocked the WhatsApp tab:{" "}
+          <a href={outcome.blockedLink} target="_blank" rel="noopener noreferrer" className="lr-link">
+            open WhatsApp
+          </a>{" "}
+          and press send there.
+        </>
+      ) : (
+        "Recorded as sent. WhatsApp opened in a new tab: press send there."
+      )}
+    </p>
+  )
+  const copied = outcome?.status === "sms" && <SmsToSend text={outcome.text} phone={outcome.phone} note={outcome.note} />
+  const refused = outcome?.status === "refused" && (
+    <Note tone="bad" role="alert">
+      {outcome.message}
+    </Note>
+  )
+  const sheet = (
+    <Sheet
+      open={asking}
+      onOpenChange={setAsking}
+      title="Send the result again?"
+      hint={repeat}
+      closeLabel="Close"
+      foot={
+        <>
+          <Button size="wide" onClick={sendAgain} aria-disabled={pending || undefined}>
+            {confirming === "whatsapp" ? "Send again through WhatsApp" : "Send again by SMS"}
+          </Button>
+          <Button variant="ghost" size="wide" onClick={() => setAsking(false)}>
+            Don&apos;t send
+          </Button>
+        </>
+      }
+    >
+      {null}
+    </Sheet>
+  )
+
+  if (beem) {
+    const copyInstead = (
+      <Button variant="ghost" size="small" icon="copy" onClick={() => ask("sms")} pending={busy("sms")} aria-disabled={held("sms")}>
+        {busy("sms") ? "Recording…" : "Copy the text instead"}
+      </Button>
+    )
+    const alsoWhatsApp = (label: string, variant?: "ghost") =>
+      whatsapp && (
+        <Button variant={variant} size="small" icon="chat" onClick={() => ask("whatsapp")} pending={busy("whatsapp")} aria-disabled={held("whatsapp")}>
+          {busy("whatsapp") ? "Opening WhatsApp…" : label}
+        </Button>
+      )
+
+    let body: ReactNode
+    if (outcome?.status === "sent") {
+      body = (
+        <>
+          <Note tone="good" role="status">
+            {outcome.line}
+          </Note>
+          <div className="lr-acts">
+            {alsoWhatsApp("Also send through WhatsApp", "ghost")}
+            <Button variant="ghost" size="small" onClick={() => ask("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
+              Send again
+            </Button>
+          </div>
+        </>
+      )
+    } else if (outcome?.status === "not_sent") {
+      body = (
+        <>
+          <Note tone="bad" role="alert">
+            {BEEM_NOT_SENT}
+          </Note>
+          <div className="lr-acts">
+            {/* Nothing was recorded, so trying again asks nothing more. */}
+            <Button size="small" icon="reset" onClick={() => send("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
+              Try again
+            </Button>
+            {copyInstead}
+          </div>
+        </>
+      )
+    } else if (outcome?.status === "limit") {
+      body = (
+        <>
+          <Note tone="wait" role="alert">
+            {beemLimitText(outcome.dailyBudget, whatsapp)}
+          </Note>
+          <div className="lr-acts">
+            {alsoWhatsApp("Send through WhatsApp")}
+            {copyInstead}
+          </div>
+        </>
+      )
+    } else if (outcome?.status === "sms") {
+      body = null
+    } else {
+      body = (
+        <>
+          <div role="group" aria-label="SMS text" className="lr-quote">
+            {beem.text}
+          </div>
+          <p className="lr-quiet flex flex-wrap gap-x-3">
+            <span>
+              To <b className="font-medium">{beem.to}</b>
+            </span>
+            <span>{beem.size}</span>
+          </p>
+          <div className="lr-acts">
+            <Button size="small" icon="smscode" onClick={() => ask("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
+              {busy("beem") ? "Sending…" : "Send result by SMS"}
+            </Button>
+            {/* Once WhatsApp has opened, the SMS stays, in case the family
+                doesn't use WhatsApp; it asks before sending again. */}
+            {outcome?.status !== "whatsapp" && alsoWhatsApp("Also send through WhatsApp", "ghost")}
+          </div>
+        </>
+      )
+    }
+
+    return (
+      <div className="lr-card">
+        {body}
+        {whatsappSent}
+        {copied}
+        {refused}
+        {sheet}
+      </div>
+    )
+  }
+
   const sentBySms = outcome?.status === "sms"
 
   return (
     <div className="lr-card">
-      {whatsapp &&
+      {whatsappPreview !== undefined &&
         (sentBySms ? <p className="lr-quiet">Sent by SMS instead of WhatsApp.</p> : whatsappPreview)}
       <div className="lr-acts">
         {whatsapp && (
           <Button variant="ghost" size="small" onClick={() => ask("whatsapp")} pending={pending}>
-            {pending && sending === "whatsapp" ? "Opening WhatsApp…" : "Send through WhatsApp"}
+            {busy("whatsapp") ? "Opening WhatsApp…" : "Send through WhatsApp"}
           </Button>
         )}
         <Button variant="ghost" size="small" onClick={() => ask("sms")} pending={pending}>
-          {pending && sending === "sms" ? "Recording…" : whatsapp ? "Send SMS instead" : "Send SMS"}
+          {busy("sms") ? "Recording…" : whatsapp ? "Send SMS instead" : "Send SMS"}
         </Button>
       </div>
-      {outcome?.status === "whatsapp" && (
-        <p role="status" className="lr-saved">
-          {outcome.blockedLink ? (
-            <>
-              Recorded as sent. The browser blocked the WhatsApp tab:{" "}
-              <a href={outcome.blockedLink} target="_blank" rel="noopener noreferrer" className="lr-link">
-                open WhatsApp
-              </a>{" "}
-              and press send there.
-            </>
-          ) : (
-            "Recorded as sent. WhatsApp opened in a new tab: press send there."
-          )}
-        </p>
-      )}
+      {whatsappSent}
       {smsNote && !sentBySms && <p className="lr-warn">{smsNote}</p>}
-      {outcome?.status === "sms" && <SmsToSend text={outcome.text} phone={outcome.phone} note={outcome.note} />}
-      {outcome?.status === "refused" && (
-        <Note tone="bad" role="alert">{outcome.message}</Note>
-      )}
-
-      <Sheet
-        open={asking}
-        onOpenChange={setAsking}
-        title="Send the result again?"
-        hint={repeat}
-        closeLabel="Close"
-        foot={
-          <>
-            <Button size="wide" onClick={sendAgain} aria-disabled={pending || undefined}>
-              {confirming === "sms" ? "Send again by SMS" : "Send again through WhatsApp"}
-            </Button>
-            <Button variant="ghost" size="wide" onClick={() => setAsking(false)}>
-              Don&apos;t send
-            </Button>
-          </>
-        }
-      >
-        {null}
-      </Sheet>
+      {copied}
+      {refused}
+      {sheet}
     </div>
   )
 }
@@ -191,11 +340,7 @@ function SmsToSend({ text, phone, note }: { text: string; phone: string; note: s
         </p>
         <CopyButton label="Copy number" value={phone} />
       </div>
-      <div
-        role="group"
-        aria-label="SMS text"
-        className="lr-quote"
-      >
+      <div role="group" aria-label="SMS text" className="lr-quote">
         {text}
       </div>
       {note && <p className="lr-warn">{note}</p>}

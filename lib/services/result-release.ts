@@ -273,6 +273,46 @@ export async function getResultRelease(
   }
 }
 
+// The SMS of a lead's current result as the app sends it through Beem, with
+// the result and score it was built from, which reserve_result_sms checks
+// are still the interview's. Records nothing. Needs results.send.
+export type ResultSms = {
+  interviewId: string
+  result: InterviewOutcome
+  score: number
+  directPhone: string
+  text: string
+}
+
+export async function prepareResultSms(
+  supabase: SupabaseClient,
+  leadId: string,
+  { officePhone }: { officePhone: string },
+): Promise<Result<ResultSms, CommonError | ReleaseBlocker> | NoAccess> {
+  const read = await readReleaseState(supabase, leadId)
+  if (!read.ok) return read
+  const row = read.data
+  if (row.blocked !== null) return { ok: false, error: row.blocked }
+  if (!row.can_send) return { ok: false, error: "forbidden" }
+  if (!row.interview_id || !row.direct_phone) return { ok: false, error: "unavailable" }
+  const values = row as StateRow & MessageValues
+  const sms = renderResultMessage(messageInput(values, "sms", officePhone))
+  if (!sms.ok) {
+    console.error("Could not prepare a result message")
+    return { ok: false, error: "unavailable" }
+  }
+  return {
+    ok: true,
+    data: {
+      interviewId: row.interview_id,
+      result: values.result,
+      score: Number(values.score),
+      directPhone: row.direct_phone,
+      text: sms.data.text,
+    },
+  }
+}
+
 // Where an interview's result stands with the family, for the Interviews
 // screen.
 export type ReleaseStatus = {

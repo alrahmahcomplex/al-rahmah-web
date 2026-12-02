@@ -188,11 +188,11 @@ test.describe("the Interviews screen", () => {
     await expect(listRows(page, year)).toHaveCount(1)
     await expect(listRows(page, year).locator(SENT_CELL)).toHaveText("")
 
-    // Released from the record, by SMS.
+    // Released from the record, by SMS through Beem.
     await page.goto(`/staff/applicants/${lead.leadId}?tab=interview`)
     const release = page.getByRole("region", { name: "Result release" })
-    await release.getByRole("button", { name: "Send SMS instead" }).click()
-    await expect(release.getByRole("status")).toHaveText("Recorded as sent. Send this text from the office phone.", { timeout: 15_000 })
+    await release.getByRole("button", { name: "Send result by SMS" }).click()
+    await expect(release.getByRole("status")).toContainText("Sent by SMS to ", { timeout: 15_000 })
 
     await page.goto(`/staff/interviews?year=${year}&q=${lead.admissionNumber}&sent=not-sent`)
     await expect(page.getByText(`No one matching “${lead.admissionNumber}” is on the ${year} list with these filters.`)).toBeVisible()

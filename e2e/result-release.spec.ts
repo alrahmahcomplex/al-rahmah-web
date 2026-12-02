@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto"
+import { randomInt } from "node:crypto"
 
 import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
@@ -44,7 +44,8 @@ async function interviewedLead({
   score = 81.5,
   parentName = "Release Parent",
 }: { phone?: string; whatsapp?: string | null; result?: "Passed" | "Failed"; score?: number; parentName?: string } = {}) {
-  const studentName = `Candidate ${randomUUID().slice(0, 6)}`
+  // Letters only: an SMS leaves digits out of names.
+  const studentName = `Candidate ${Array.from({ length: 6 }, () => String.fromCharCode(97 + randomInt(26))).join("")}`
   const created = await createLead(await signedIn(ADMISSIONS), {
     guardian: {
       contact: { fullName: parentName, relationship: "Mother", phone, whatsapp: whatsapp ?? undefined },
@@ -70,7 +71,7 @@ const release = (page: Page) => page.getByRole("region", { name: "Result release
 const sentToday = `Sent by WhatsApp on ${formatDate(today)} by ${ADMISSIONS.name}`
 
 test.describe("releasing a result through WhatsApp", () => {
-  test("blocked while the fee is Not Paid; once Paid, staff check the message and Send through WhatsApp opens it addressed to the parent", async ({
+  test("blocked while the fee is Not Paid; once Paid, staff check the SMS, and Also send through WhatsApp opens the WhatsApp message addressed to the parent", async ({
     page,
     context,
   }) => {
@@ -82,8 +83,9 @@ test.describe("releasing a result through WhatsApp", () => {
     await page.goto(leadUrl(lead.id, "Interview"))
     await expect(release(page)).toContainText("Not sent yet.")
     await expect(release(page)).toContainText("The result can't be sent until the interview fee is Paid. The family owes TZS 50,000.")
-    await expect(release(page).getByRole("button", { name: "Send through WhatsApp" })).toHaveCount(0)
-    await expect(release(page).getByRole("group", { name: "Message preview" })).toHaveCount(0)
+    await expect(release(page).getByRole("button", { name: "Also send through WhatsApp" })).toHaveCount(0)
+    await expect(release(page).getByRole("button", { name: "Send result by SMS" })).toHaveCount(0)
+    await expect(release(page).getByRole("group", { name: "SMS text" })).toHaveCount(0)
 
     await markPaid(lead.interviewId)
     await page.reload()
@@ -103,12 +105,11 @@ test.describe("releasing a result through WhatsApp", () => {
     const link = buildWhatsAppLink(message.data.text, `255${lead.whatsapp.slice(1)}`)
     if (!link.ok) throw new Error("the expected link could not be built")
 
-    await expect(release(page)).toContainText(`By WhatsApp to +255 ${lead.whatsapp.slice(1, 4)} ${lead.whatsapp.slice(4, 7)} ${lead.whatsapp.slice(7)}.`)
-    await expect(release(page).getByRole("group", { name: "Message preview" })).toHaveText(message.data.text, { useInnerText: true })
+    await expect(release(page).getByRole("group", { name: "SMS text" })).toContainText(lead.studentName)
 
     const leadPage = page.url()
     const opened = page.waitForEvent("popup")
-    await release(page).getByRole("button", { name: "Send through WhatsApp" }).click()
+    await release(page).getByRole("button", { name: "Also send through WhatsApp" }).click()
     const tab = await opened
     await tab.waitForURL(/^https:\/\/wa\.me\//)
     expect(tab.url()).toBe(link.data)
@@ -137,8 +138,8 @@ test.describe("releasing a result through WhatsApp", () => {
     // A Paid result nobody has sent yet.
     await page.goto(leadUrl(SEEDED_PAID, "Interview"))
     await expect(release(page)).toContainText("Not sent yet.")
-    await expect(page.getByRole("button", { name: "Send through WhatsApp" })).toHaveCount(0)
-    await expect(page.getByRole("group", { name: "Message preview" })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Send result by SMS" })).toHaveCount(0)
+    await expect(page.getByRole("group", { name: "SMS text" })).toHaveCount(0)
   })
 
   test("the Accountant's Next step says a corrected result is waiting, and only opens the Interview tab", async ({ page }) => {
@@ -213,32 +214,27 @@ test.describe("releasing a result by SMS", () => {
     await expect(page.getByText("sent the result by SMS: Failed, 45%")).toBeVisible()
   })
 
-  test("where WhatsApp is offered, Send SMS instead sends the SMS text to the direct phone", async ({ page }) => {
+  test("Send result by SMS sends it through Beem to the direct phone, and says who sent it", async ({ page }) => {
     const lead = await interviewedLead()
     await markPaid(lead.interviewId)
+    const direct = lead.phone.slice(1)
+    const spaced = `+255 ${direct.slice(0, 3)} ${direct.slice(3, 6)} ${direct.slice(6)}`
 
     await signIn(page, ADMISSIONS)
     await page.goto(leadUrl(lead.id, "Interview"))
-    await expect(release(page).getByRole("button", { name: "Send through WhatsApp" })).toBeVisible()
-    await expect(release(page).getByRole("group", { name: "Message preview" })).toBeVisible()
-    await expect(release(page)).toContainText("By WhatsApp to")
-    await release(page).getByRole("button", { name: "Send SMS instead" }).click()
-
-    await expect(release(page).getByRole("status")).toHaveText("Recorded as sent. Send this text from the office phone.", {
-      timeout: 15_000,
-    })
-    // The WhatsApp preview and number give way, so staff copy only the SMS.
-    await expect(release(page)).toContainText("Sent by SMS instead of WhatsApp.")
-    await expect(release(page).getByRole("group", { name: "Message preview" })).toHaveCount(0)
-    await expect(release(page)).not.toContainText("By WhatsApp to")
-    const whatsappNumber = lead.whatsapp.slice(1)
-    await expect(release(page)).not.toContainText(
-      `+255 ${whatsappNumber.slice(0, 3)} ${whatsappNumber.slice(3, 6)} ${whatsappNumber.slice(6)}`,
-    )
-    const direct = lead.phone.slice(1)
-    await expect(release(page)).toContainText(`To +255 ${direct.slice(0, 3)} ${direct.slice(3, 6)} ${direct.slice(6)}`)
     await expect(release(page).getByRole("group", { name: "SMS text" })).toContainText(lead.studentName)
+    await expect(release(page)).toContainText(`To ${spaced}`)
+    await expect(release(page)).toContainText(/\d+ characters · 2 SMS/)
+    await release(page).getByRole("button", { name: "Send result by SMS" }).click()
+
+    const sent = release(page).getByRole("status")
+    await expect(sent).toContainText(`Sent by SMS to ${spaced} today at `, { timeout: 15_000 })
+    await expect(sent).toContainText(`by ${ADMISSIONS.name}. Beem accepted it; the app can't see whether the phone received it.`)
+    await expect(release(page).getByRole("group", { name: "SMS text" })).toHaveCount(0)
     await expect(release(page)).toContainText(`Sent by SMS on ${formatDate(today)} by ${ADMISSIONS.name}`)
+
+    await openLeadHistoryAsSuperAdmin(page, lead.id)
+    await expect(page.getByText("sent the result by SMS through Beem: Passed, 81.5%")).toBeVisible()
   })
 
   test("names too long for WhatsApp offer Send SMS alone, warning before the send that the text runs long", async ({ page }) => {
@@ -299,10 +295,10 @@ test.describe("sending a result again", () => {
     await expect(warning).toHaveText(
       "The result or score has been corrected since it was last sent, as Passed, 81.5%. Send it again so the family has the corrected result.",
     )
-    await expect(release(page).getByRole("group", { name: "Message preview" })).toContainText("90%")
+    await expect(release(page).getByRole("group", { name: "SMS text" })).toContainText("90%")
 
     // Cancelling records nothing and opens no tab.
-    await release(page).getByRole("button", { name: "Send through WhatsApp" }).click()
+    await release(page).getByRole("button", { name: "Also send through WhatsApp" }).click()
     const dialog = page.getByRole("dialog", { name: "Send the result again?" })
     await expect(dialog).toContainText(`It was already sent by WhatsApp on ${formatDate(today)} at `)
     await expect(dialog).toContainText(
@@ -310,7 +306,7 @@ test.describe("sending a result again", () => {
     )
     await dialog.getByRole("button", { name: "Don't send" }).click()
     await expect(dialog).toHaveCount(0)
-    await release(page).getByRole("button", { name: "Send SMS instead" }).click()
+    await release(page).getByRole("button", { name: "Send result by SMS" }).click()
     await expect(dialog).toBeVisible()
     await page.keyboard.press("Escape")
     await expect(dialog).toHaveCount(0)
@@ -319,19 +315,16 @@ test.describe("sending a result again", () => {
     await expect(release(page).getByRole("status")).toHaveCount(0)
 
     // Confirming sends the corrected result, and the warning clears.
-    await release(page).getByRole("button", { name: "Send SMS instead" }).click()
+    await release(page).getByRole("button", { name: "Send result by SMS" }).click()
     await dialog.getByRole("button", { name: "Send again by SMS" }).click()
-    await expect(release(page).getByRole("status")).toHaveText("Recorded as sent. Send this text from the office phone.", {
-      timeout: 15_000,
-    })
-    await expect(release(page).getByRole("group", { name: "SMS text" })).toContainText("90%")
+    await expect(release(page).getByRole("status")).toContainText("Sent by SMS to ", { timeout: 15_000 })
     await expect(release(page)).toContainText(`Sent by SMS on ${formatDate(today)} by ${ADMISSIONS.name}`)
     await expect(warning).toHaveCount(0)
     expect(await releases()).toBe(2)
 
     // With nothing changed, the confirmation says so, and confirming opens WhatsApp.
     await page.reload()
-    await release(page).getByRole("button", { name: "Send through WhatsApp" }).click()
+    await release(page).getByRole("button", { name: "Also send through WhatsApp" }).click()
     await expect(dialog).toContainText(
       `It was already sent by SMS on ${formatDate(today)} at `,
     )
@@ -363,7 +356,7 @@ test.describe("a send from a stale page", () => {
     if (!other.ok) throw new Error(`release failed: ${other.error}`)
 
     const opened = page.waitForEvent("popup")
-    await release(page).getByRole("button", { name: "Send through WhatsApp" }).click()
+    await release(page).getByRole("button", { name: "Also send through WhatsApp" }).click()
     const tab = await opened
     await expect(release(page).getByRole("alert")).toHaveText(
       "This result was sent by someone else meanwhile, so nothing was sent. Reload to see it.",

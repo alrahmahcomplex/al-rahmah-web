@@ -1,12 +1,33 @@
 import { Note } from "@/components/kit"
 import { OFFICE_PHONE } from "@/lib/office"
-import { getResultRelease } from "@/lib/services/result-release"
+import { normalizeTanzanianMobile } from "@/lib/phone"
+import { getResultRelease, type ReleaseOffer } from "@/lib/services/result-release"
+import { MAX_PARTS, smsParts } from "@/lib/services/sms"
 import { createClient } from "@/utils/supabase/server"
 
 import { blockedText, changedSinceSentText, releaseLine, repeatSendText, smsNote, spacedPhone } from "./result-release-outcome"
-import { SendResult } from "./result-release-send"
+import { SendResult, type BeemSms } from "./result-release-send"
 
-// The Result release section of the interview panel (slice 6). It says why
+// The SMS the app can send through Beem: to a Tanzanian mobile, in GSM-7
+// and at most MAX_PARTS SMS. Otherwise the text is copied, as before.
+function beemSms(offer: ReleaseOffer): BeemSms | null {
+  const parts = smsParts(offer.smsMessage.text)
+  const mobile = normalizeTanzanianMobile(offer.directPhone)
+  if (!mobile || parts === null || parts > MAX_PARTS) return null
+  const characters = offer.smsMessage.text.length
+  return {
+    text: offer.smsMessage.text,
+    phone: mobile,
+    to: spacedPhone(offer.directPhone),
+    size: `${characters} characters · ${parts} SMS`,
+  }
+}
+
+// The Result release section of the interview panel (slice 6). With a
+// Tanzanian mobile on the record, staff who may send it see the result's SMS
+// and Send result by SMS, which sends it through Beem, with Also send through
+// WhatsApp beside it when a number can take a WhatsApp link (decision 3 A,
+// 2026-12-02). Otherwise it says why
 // the current result can't go yet, or shows staff who may send it the
 // prepared message with Send through WhatsApp and Send SMS instead, or Send
 // SMS alone when no number can take a WhatsApp link or the names make the
@@ -22,6 +43,7 @@ export async function ResultReleaseSection({ leadId }: { leadId: string }) {
   const last = view.ok ? (view.data.latestRelease ?? undefined) : undefined
   const changed = view.ok && view.data.changedSinceSent
   const repeat = last ? repeatSendText(last, changed) : null
+  const beem = view.ok && view.data.offer ? beemSms(view.data.offer) : null
 
   return (
     <section aria-labelledby="result-release" className="lr-part">
@@ -44,7 +66,18 @@ export async function ResultReleaseSection({ leadId }: { leadId: string }) {
           )}
           {view.data.blocked !== null ? (
             <p className="lr-quiet">{blockedText(view.data.blocked, view.data.amountOwed)}</p>
-          ) : !view.data.offer || !view.data.interviewId ? null : view.data.offer.channel === "whatsapp" &&
+          ) : !view.data.offer || !view.data.interviewId ? null : beem ? (
+            <SendResult
+              key={view.data.interviewId}
+              leadId={leadId}
+              interviewId={view.data.interviewId}
+              smsNote={null}
+              seenReleases={view.data.releaseCount}
+              repeat={repeat}
+              whatsapp={view.data.offer.channel === "whatsapp" && view.data.offer.whatsappMessage !== null}
+              beem={beem}
+            />
+          ) : view.data.offer.channel === "whatsapp" &&
             view.data.offer.whatsappMessage ? (
             <SendResult
               key={view.data.interviewId}

@@ -924,6 +924,7 @@ export function describeAuditEntry(entry: AuditEntry, lookups: AuditLookups = EM
   const isLeadAction =
     entry.table === null &&
     (entry.action === "result_released" ||
+      entry.action === "result_sms_failed" ||
       entry.action === "admission_sms_sent" ||
       entry.action === "seat_priority_changed" ||
       entry.action === "applicant_assigned")

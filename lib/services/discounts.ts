@@ -292,9 +292,10 @@ export async function listPendingDiscountRequests(
   }
 }
 
-// How many Staff child and Qualified orphan requests are Pending, for the
-// bell's count; app/staff/nav-counts.ts adds the Sibling requests (#302,
-// #310). Read through the table, which staff who may view leads can read.
+// How many Staff child and Qualified orphan requests are Pending, for Home's
+// quick action. The bell counts them with the Sibling requests in one call
+// (lib/services/bell-counts.ts). Read through the table, which staff who may
+// view leads can read.
 export async function countPendingDiscountRequests(
   supabase: SupabaseClient,
 ): Promise<Result<number, "unavailable">> {

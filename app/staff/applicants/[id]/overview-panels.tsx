@@ -103,12 +103,15 @@ export async function StudentPanel({ lead, staff, open }: LeadPanelProps) {
 }
 
 export async function ParentPanel({ lead, staff, open }: LeadPanelProps) {
-  const canEditDetails = open && staff.permissions.includes("leads.edit")
+  // The correction form needs a parent with a relationship; a current
+  // student may have neither (#581), and is then not offered it.
+  const contact = lead.contact?.relationship ? lead.contact : null
+  const canEditDetails = open && staff.permissions.includes("leads.edit") && contact !== null
   // The children a contact correction would also reach, closed ones included.
   // If they can't be listed, the correction is not offered, so it is never
   // made unwarned.
   const [children, details] = await Promise.all([
-    canEditDetails ? listContactChildren(await createClient(), lead.contact.id) : null,
+    canEditDetails && contact ? listContactChildren(await createClient(), contact.id) : null,
     readFatherAndSchool(lead.id),
   ])
   const siblings = children?.ok ? children.data.filter((child) => child.id !== lead.id) : []
@@ -137,8 +140,9 @@ export async function SiblingGroupPanel({ lead, staff, open }: LeadPanelProps) {
 }
 
 // The School fee at a glance, for staff who may view payments; the School
-// fee tab has the instalments and payments.
-export async function FeeSummaryPanel({ lead, staff }: LeadPanelProps) {
+// fee tab has the instalments and payments. A current student's page leaves
+// out the link (`link`), as its prototype draws the card (#581, v24).
+export async function FeeSummaryPanel({ lead, staff, link = true }: LeadPanelProps & { link?: boolean }) {
   if (!staff.permissions.includes("payments.view")) return null
   const fee = await readFee(lead.id)
 
@@ -148,9 +152,11 @@ export async function FeeSummaryPanel({ lead, staff }: LeadPanelProps) {
         id="lead-fee-summary"
         title="School fee summary"
         action={
-          <Link href={leadTabHref(lead.id, "school-fee")} className="lr-link">
-            Open School fee
-          </Link>
+          link && (
+            <Link href={leadTabHref(lead.id, "school-fee")} className="lr-link">
+              Open School fee
+            </Link>
+          )
         }
       />
       {!fee.ok ? (

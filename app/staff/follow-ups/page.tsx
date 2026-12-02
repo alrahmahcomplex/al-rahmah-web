@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ButtonLink, Card, EmptyState, ListRow, Note, PageHeader, pageTitle, Pagination, StatusChip, Tag } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getFollowUpQueue, type FollowUpQueueItem, type FollowUpQueuePage, type FollowUpQueueSection } from "@/lib/services/follow-ups"
+import { getSeatCallQueue } from "@/lib/services/seat-calls"
 import { createClient } from "@/utils/supabase/server"
 
 import { leadTabHref } from "../applicants/[id]/tabs"
@@ -12,13 +13,16 @@ import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
 import { followUpCount, lastContactText, rowDue, splitToday } from "./queue-format"
 import { followUpsHref, parseFollowUpSearch, type FollowUpSearch } from "./search-params"
+import { SeatCalls } from "./seat-calls"
+import { waitingText } from "./seat-call-words"
 import "./follow-ups.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Follow-ups"),
 }
 
-// The follow-up queue: Overdue, oldest first, then Upcoming, with today's
+// The follow-up queue: the calls about seats (#590), Orange seats and Lost
+// seats, each card shown only while it has a row; then Overdue, oldest first, then Upcoming, with today's
 // follow-ups under Today and later ones nearest first. Each section pages 50
 // rows at a time. A row opens the lead's Follow-ups panel, where staff who
 // may record follow-ups act; the queue itself has no actions. Drawn in the
@@ -33,16 +37,25 @@ export default async function FollowUpsPage({
 
   const search = parseFollowUpSearch(await searchParams)
   const supabase = await createClient()
-  const [overdue, upcoming] = await Promise.all([
+  const [overdue, upcoming, seatCalls] = await Promise.all([
     getFollowUpQueue(supabase, { section: "overdue", page: search.overdue }),
     getFollowUpQueue(supabase, { section: "upcoming", page: search.upcoming }),
+    getSeatCallQueue(supabase),
   ])
   const today = tanzaniaToday()
+  const waiting = seatCalls.ok ? seatCalls.data.waitingCalls : 0
 
   return (
     <>
-      <PageHeader title="Follow-ups" />
+      <PageHeader title="Follow-ups" subtitle={waiting > 0 ? waitingText(waiting) : undefined} />
       <div className="fu-stack">
+        {seatCalls.ok ? (
+          <SeatCalls queue={seatCalls.data} today={today} canRecord={staff.permissions.includes("follow_ups.record")} />
+        ) : (
+          <Note tone="bad" role="alert">
+            Calls about seats could not be loaded. Try again in a moment.
+          </Note>
+        )}
         <Section section="overdue" title="Overdue" result={overdue} search={search}>
           {(page) =>
             page.items.length === 0 ? (

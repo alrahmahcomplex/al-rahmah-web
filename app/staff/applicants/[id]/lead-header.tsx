@@ -2,11 +2,12 @@ import type { ReactNode } from "react"
 
 import { ButtonLink, StatusChip, Tag, TitleTrail, type TrailStep } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
-import type { Lead } from "@/lib/services/leads"
+import { isClosed, type Lead } from "@/lib/services/leads"
 import type { LeadImportMark } from "@/lib/services/student-import"
 
 import { initials } from "../../initials"
 import "./lead.css"
+import { LostSeatTags } from "./lost-seat-tags"
 
 // The top of the lead page: who the student is and where the lead stands,
 // with History for the Super Admin and the More menu on the right.
@@ -44,6 +45,7 @@ export function LeadHeader({
             <StatusChip status={lead.status} />
             {statusSince && <span className="lr-since">since {formatDate(statusSince)}</span>}
             {lead.closure && <StatusChip status={lead.closure} />}
+            {!isClosed(lead) && <LostSeatTags leadId={lead.id} />}
             {lead.initiallyDeclined && <Tag tone="line">Initially declined</Tag>}
             {lead.returningFamily && <Tag tone="line">Returning family</Tag>}
             {importMark?.batch &&

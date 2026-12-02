@@ -9,6 +9,13 @@
 - **Slim** (`size="slim"`, owner 30 Nov 2026): full width, at least 52px, 16px label, a full pill in every variant. For plain actions stacked in a card, such as Share and Copy in the Discount code app, and the second step under a sign-in form. A screen never squeezes a wide button to get this size.
 - **Round:** a 44px outlined circle in a guided form (Back, Start over, the brand menu). A 40px outlined circle in the staff top bar (the bell, the Menu button). A 36px borderless circle to close a sheet. Hover: Lavender Whisper. Press: scale 0.92.
 - **Text link:** indigo, 600, 14px, underlined 3px below ("Edit", "Add", "Clear").
+- **Page actions:** a page header's buttons are Small, each with its icon first: Import (`upload`), Export (`download`), Register students (`plus`, Go).
+
+**Folding button** (`FoldingButton`, Home #323 and Applicants)
+- A page's main Go link, at its own size: 56px on Home, Small on Applicants.
+- When its place scrolls up out of view, it folds into a 48px round Sunrise Orange button with its white icon, in the stage's top right gutter. On a phone it is 56px, bottom right.
+- It unfolds into place when its place returns. Fold 420ms, unfold 380ms, easing out. Under reduced motion it swaps without moving.
+- While it is folded, a stuck list toolbar ends before it, so it covers nothing.
 
 **Focus**
 - Buttons, choices, links and rows show a 3px indigo outline at 47% (`--gf-focus-ring`), 2px out: 3.16:1 on Paper and 3.07:1 on Lavender Whisper, over the 3:1 a focus ring needs.

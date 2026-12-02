@@ -37,6 +37,8 @@ const whatsappText = (whatsapp: string | null) => (whatsapp ? displayPhone(whats
 // `referralCode` is the lead's Referral code, which the Discount code is
 // compared with.
 function values(field: ReApplicationField, lead: Lead, sent: SubmittedDetails, referralCode: string | null) {
+  // A Re-application is matched by the parent's number, so its lead has a
+  // parent; only a current student's parent may lack a relationship (#581).
   const contact = lead.contact
   switch (field) {
     case "student_name":
@@ -48,22 +50,22 @@ function values(field: ReApplicationField, lead: Lead, sent: SubmittedDetails, r
     case "day_or_boarding":
       return { stored: lead.dayOrBoarding, sent: sent.dayOrBoarding }
     case "contact_name":
-      return { stored: contact.fullName, sent: sent.contactName }
+      return { stored: contact?.fullName ?? "None", sent: sent.contactName }
     case "relationship":
-      return { stored: contact.relationship, sent: sent.relationship }
+      return { stored: contact?.relationship ?? "None", sent: sent.relationship }
     case "relationship_description":
       return {
-        stored: contact.relationshipDescription ?? "None",
+        stored: contact?.relationshipDescription ?? "None",
         sent: sent.relationshipDescription ?? "None",
-        same: contact.relationshipDescription === sent.relationshipDescription,
+        same: (contact?.relationshipDescription ?? null) === sent.relationshipDescription,
       }
     case "phone":
-      return { stored: displayPhone(contact.phone), sent: displayPhone(sent.phone), same: contact.phone === sent.phone }
+      return { stored: contact ? displayPhone(contact.phone) : "None", sent: displayPhone(sent.phone), same: contact?.phone === sent.phone }
     case "whatsapp":
       return {
-        stored: whatsappText(contact.whatsapp),
+        stored: whatsappText(contact?.whatsapp ?? null),
         sent: whatsappText(sent.whatsapp),
-        same: contact.whatsapp === sent.whatsapp,
+        same: contact !== null && contact.whatsapp === sent.whatsapp,
         typedAs: sent.whatsappAsSent && sent.whatsappAsSent !== whatsappText(sent.whatsapp) ? sent.whatsappAsSent : null,
       }
     case "discount_code":

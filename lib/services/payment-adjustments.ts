@@ -77,6 +77,8 @@ export type AdjustmentError =
   | "note_too_long"
   // The adjustment would leave the payment as it already counts.
   | "unchanged"
+  // The adjustment would bring what was paid below what was refunded (#590).
+  | "below_refunds"
   | "forbidden"
   | "not_found"
   | "unavailable"
@@ -98,6 +100,7 @@ const REFUSALS: ReadonlySet<string> = new Set<AdjustmentError>([
   "date_in_future",
   "note_too_long",
   "unchanged",
+  "below_refunds",
 ])
 
 export type AdjustedPayment = { adjustmentId: string; totalPaid: number; priority: SeatPriority | null }

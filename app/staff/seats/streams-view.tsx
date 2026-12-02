@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { Card, Note, PageHeader, Tag } from "@/components/kit"
+import { ButtonLink, Card, Note, PageHeader, StreamRow, StreamRows, Tag } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -10,14 +10,16 @@ import { streamName, type ClassStreams, type PlacedChild, type Stream, type Year
 import { seatsAnchor } from "../_new-shell/search-anchors"
 import { declineHref } from "../applicants/decline-link"
 import { BringUpButton, ChangeStreamButton, OpenStreamButton, RequestStreamButton, TakesTag } from "./stream-sheets"
-import { bringUpPlan, seatNeeds, tanzaniaTime, type SeatNeed } from "./stream-rules"
+import { classHref, streamHref } from "./seat-map-routes"
+import { bringUpPlan, childName, seatNeeds, tanzaniaTime, type SeatNeed } from "./stream-rules"
 
 // Seats once streams are on (#449, prototype v42): the notices, the children
 // waiting for a stream, and a card per class with its streams. Words are
 // v42's. The Manager (academic_years.manage) opens and changes streams;
 // other staff who may view payments see the same and can ask for a stream.
 
-export type Who = { manages: boolean; mayDecline: boolean }
+// imports: may import current students (#581, slice B2).
+export type Who = { manages: boolean; mayDecline: boolean; imports: boolean }
 
 /** "26 boys · 14 girls" under a stream’s name, with any child who has no Boy or girl answer. */
 export function mixLine(stream: Stream): string {
@@ -34,6 +36,47 @@ export function mixLine(stream: Stream): string {
 
 const needWord = (need: "Boys" | "Girls") => (need === "Boys" ? "boys" : "girls")
 
+const andList = (names: string[]) => (names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`)
+
+/**
+ * The Manager's red notice for a class and need whose streams are all full
+ * (#590, prototype "Class Over Places" v3, its "places" said as "seats"): at
+ * 50, over their seats, or full. Null when no stream takes the need, which
+ * keeps v42's words. `atFifty`: only the whole fee can take a seat.
+ */
+export function fullNotice(need: Pick<SeatNeed, "className" | "need">, classStreams: readonly Stream[]): { title: string; text: string; atFifty: boolean } | null {
+  const taking = classStreams
+    // A child with no Boy or girl answer, or a class of Mixed streams only (need null), fits Mixed streams only.
+    .filter((s) => s.takes === "Mixed" || s.takes === need.need)
+    .toSorted((a, b) => a.position - b.position)
+  if (taking.length === 0) return null
+  const name = (s: Stream) => streamName(need.className, s.label, s.takes)
+  const side = need.need ? ` for ${needWord(need.need)}` : ""
+  if (taking.every((s) => s.placed >= 50)) {
+    return {
+      title: `${andList(taking.map(name))} ${taking.length === 1 ? "is" : "are"} at 50, the most a stream can hold.`,
+      text: `Only the whole fee can take a seat until a new stream${side} opens.`,
+      atFifty: true,
+    }
+  }
+  const over = taking.filter((s) => s.placed > s.seats)
+  if (over.length > 0) {
+    const one = over.length === 1
+    const counts = over.map((s) => `${one ? "It" : (s.label ? `${need.className} ${s.label}` : need.className)} has ${s.placed} students for ${s.seats} seats.`)
+    return {
+      title: `${andList(over.map(name))} ${one ? "is over its seats" : "are over their seats"}.`,
+      text: `${counts.join(" ")} Open a new stream${side}, or raise the seats.`,
+      atFifty: false,
+    }
+  }
+  const child = need.need === "Boys" ? "A boy" : need.need === "Girls" ? "A girl" : "A child"
+  return {
+    title: `The ${need.className} streams${side} are full.`,
+    text: `${child} who pays the deposit now goes over the seats of the stream with the fewest students, up to 50.`,
+    atFifty: false,
+  }
+}
+
 function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: number; classStreams: Stream[]; who: Who }) {
   // No full stream to name when no stream takes these children at all.
   const full = need.fullStream ? `${streamName(need.className, need.fullStream.label, need.fullStream.takes)} is full.` : null
@@ -49,6 +92,37 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
     const askedBy =
       by &&
       (asked?.studentName && childNeed ? ` ${by}: ${asked.studentName} can’t pay ${pronoun.his} school fee until a stream takes ${pronoun.him}.` : ` ${by}.`)
+    // Since #590 a child in a full class can still pay, over the seats: the
+    // child is named as unable to pay only at 50.
+    const notice = fullNotice(need, classStreams)
+    const open = (
+      <OpenStreamButton
+        year={year}
+        className={need.className}
+        streams={classStreams}
+        need={need.need ?? "Mixed"}
+        label={`Open a new ${need.className} stream`}
+        variant="go"
+      />
+    )
+    if (notice) {
+      // Never a role name here: production roles are the owner's own (#590 lead).
+      const plainBy = asked && `${asked.requestedByName} asked at ${tanzaniaTime(asked.requestedAt)}`
+      const tail =
+        plainBy &&
+        (asked?.studentName && childNeed && notice.atFifty
+          ? ` ${plainBy}: ${asked.studentName} can’t pay ${pronoun.his} school fee until a stream takes ${pronoun.him}.`
+          : ` ${plainBy}.`)
+      return (
+        <Note tone="bad" className="st-notice">
+          <span>
+            <b>{notice.title}</b> {notice.text}
+            {tail}
+          </span>
+          {open}
+        </Note>
+      )
+    }
     return (
       <Note tone="wait" className="st-notice">
         <span>
@@ -69,14 +143,7 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
             </>
           )}
         </span>
-        <OpenStreamButton
-          year={year}
-          className={need.className}
-          streams={classStreams}
-          need={need.need ?? "Mixed"}
-          label={`Open a new ${need.className} stream`}
-          variant="go"
-        />
+        {open}
       </Note>
     )
   }
@@ -110,6 +177,19 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
       />
     </Note>
   )
+}
+
+/** Children over a stream's seats (#590). */
+const overOf = (stream: Stream) => Math.max(0, stream.placed - stream.seats)
+
+/** A stream's count on Seats: Over by N, Type the seats, Full, or "3 empty" (#449, v42; over from "Class Over Places" v3). */
+function StreamCount({ stream }: { stream: Stream }) {
+  // Children placed in a stream whose seats aren't typed yet are over them too.
+  const over = overOf(stream)
+  if (over > 0) return <Tag tone="bad">Over by {over}</Tag>
+  if (stream.seats === 0) return <Tag tone="wait">Type the seats</Tag>
+  const free = Math.max(0, stream.seats - stream.placed)
+  return free === 0 ? <Tag tone="bad">Full</Tag> : <>{free} empty</>
 }
 
 function ClassCard({
@@ -148,41 +228,33 @@ function ClassCard({
     <Card className="st-class" id={seatsAnchor(className)}>
       <header className="st-class-head">
         <div>
-          <h2 className="kit-card-title">{className}</h2>
+          <h2 className="kit-card-title">
+            <Link href={classHref(year, className)} className="st-cls-link">
+              {className}
+            </Link>
+          </h2>
           <p className="kit-card-cap st-num">
-            {held} of {seats} seats taken · {streams.length} {streams.length === 1 ? "stream" : "streams"}
+            {held} of {seats} seats filled · {streams.length} {streams.length === 1 ? "stream" : "streams"}
           </p>
         </div>
         {add}
       </header>
-      <ol className="st-streams" aria-label={`${className} streams`}>
-        {streams.map((stream, i) => {
-          const free = Math.max(0, stream.seats - stream.placed)
-          const full = stream.seats === 0 || free === 0
-          return (
-            <li key={stream.id} data-full={full || undefined}>
-              <span className="st-pos">{i + 1}</span>
-              <span className="st-stream">
-                <b>
-                  {stream.label ? `${className} ${stream.label}` : className}
-                </b>
-                <TakesTag takes={stream.takes} />
-                {mixLine(stream) && <span className="st-mix st-num">{mixLine(stream)}</span>}
-              </span>
-              <span className="st-meter" aria-hidden>
-                <i
-                  style={{
-                    width: `${stream.seats ? Math.round((stream.placed / stream.seats) * 100) : 100}%`,
-                  }}
-                />
-              </span>
-              <span className="st-count st-num">
-                {stream.seats === 0 ? <Tag tone="wait">Type the places</Tag> : free === 0 ? <Tag tone="bad">Full</Tag> : `${free} free`}
-                <small>
-                  {stream.placed} of {stream.seats}
-                </small>
-              </span>
-              {who.manages && placed !== null && (
+      <StreamRows label={`${className} streams`}>
+        {streams.map((stream, i) => (
+          <StreamRow
+            key={stream.id}
+            position={i + 1}
+            name={stream.label ? `${className} ${stream.label}` : className}
+            href={streamHref(year, className, stream.id)}
+            tags={<TakesTag takes={stream.takes} />}
+            caption={mixLine(stream) || undefined}
+            seats={stream.seats}
+            placed={stream.placed}
+            count={<StreamCount stream={stream} />}
+            of={`${stream.placed} of ${stream.seats}${overOf(stream) > 0 && stream.placed >= 50 ? " · at 50" : ""}`}
+            action={
+              who.manages &&
+              placed !== null && (
                 <ChangeStreamButton
                   year={year}
                   className={className}
@@ -191,11 +263,11 @@ function ClassCard({
                   placed={placed}
                   waiting={entry?.waiting ?? []}
                 />
-              )}
-            </li>
-          )
-        })}
-      </ol>
+              )
+            }
+          />
+        ))}
+      </StreamRows>
     </Card>
   )
 }
@@ -216,16 +288,18 @@ function WaitingCard({ classes, who }: { classes: ClassStreams[]; who: Who }) {
             <span className="st-no">{i + 1}.</span>
             <span className="st-who">
               <Link href={`/staff/applicants/${child.leadId}`} className="st-name">
-                {child.studentName}
+                {childName(child)}
               </Link>
               <span className="st-cap">
-                {child.className} · {child.priority} since {formatDate(child.reachedOn)}
+                {/* A current student who has not paid holds no Seat priority yet (#581). */}
+                {child.priority && child.reachedOn ? `${child.className} · ${child.priority} since ${formatDate(child.reachedOn)}` : child.className}
               </span>
             </span>
-            {who.mayDecline && (
+            {/* A current student is removed from their record, never declined (#581). */}
+            {who.mayDecline && !child.currentStudent && (
               <Link
                 href={declineHref(child.leadId, SEAT_RELEASE_REASON)}
-                aria-label={`Decline ${child.studentName}: ${SEAT_RELEASE_REASON}`}
+                aria-label={`Decline ${childName(child)}: ${SEAT_RELEASE_REASON}`}
                 className="st-decline"
               >
                 Decline: {SEAT_RELEASE_REASON}
@@ -265,8 +339,15 @@ export function StreamsView({
         title="Seats"
         subtitle={
           fresh
-            ? "A new year starts with no streams. The Manager brings last year’s streams up one class and types the places for new students."
-            : "Streams and their seats for the Enrollment year. Each child takes a seat in the first stream of their class, in order, that has a free seat and takes them. Seats are the places for new students, not the stream’s size."
+            ? "Bring up last year’s streams one class, then type the seats in each room."
+            : "Streams and their seats for the Enrollment year. Press a class to see its streams, or a stream to see its seats."
+        }
+        actions={
+          who.imports ? (
+            <ButtonLink variant="ghost" href="/staff/seats/import">
+              Import current students
+            </ButtonLink>
+          ) : undefined
         }
       />
       <div className="st-stack">
@@ -296,7 +377,7 @@ export function StreamsView({
             <b>
               {zero} {zero === 1 ? "stream has" : "streams have"} 0 seats.
             </b>{" "}
-            Children can’t take a seat in them until you type the places. Use the pencil on each.
+            Children can’t take a seat in them until you type the seats. Use the pencil on each.
           </Note>
         )}
 

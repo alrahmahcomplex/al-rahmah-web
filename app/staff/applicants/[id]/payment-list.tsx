@@ -2,6 +2,7 @@ import { Tag } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { PaymentAdjustment } from "@/lib/services/payment-adjustments"
 import { PAYMENT_TYPE_NAMES, type SchoolFeePayment } from "@/lib/services/school-fee-payments"
+import type { SchoolFeeRefund } from "@/lib/services/school-fee-refunds"
 
 import { formatShillings } from "../../fees/format"
 import { AdjustPayment } from "./adjust-payment"
@@ -28,10 +29,36 @@ function adjustmentText(adjustment: PaymentAdjustment): string {
 // adjusted lists its original entry and every adjustment beneath it, oldest
 // first, with who made each and when. Adjust shows only when `canAdjust`:
 // for staff who may record payments, on an open or a closed lead alike.
-export function PaymentList({ leadId, payments, canAdjust }: { leadId: string; payments: SchoolFeePayment[]; canAdjust: boolean }) {
+// Refunds (#590) come first: a refund closes the application, so it is the
+// last money the school records for it.
+export function PaymentList({
+  leadId,
+  payments,
+  refunds = [],
+  canAdjust,
+}: {
+  leadId: string
+  payments: SchoolFeePayment[]
+  refunds?: SchoolFeeRefund[]
+  canAdjust: boolean
+}) {
   const today = tanzaniaToday()
   return (
     <ul aria-label="Payments" className="lr-list">
+      {refunds.map((refund) => (
+        <li key={refund.id} className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="lr-strong flex flex-wrap items-center gap-2">
+              Refund
+              <Tag tone="line">Refund</Tag>
+            </p>
+            <p className="lr-hint">
+              Paid back {formatDate(refund.refundedOn)}. Recorded by {by(refund.recordedBy, refund.recordedAt)}.
+            </p>
+          </div>
+          <p className="lr-num lr-strong shrink-0 text-right">TZS {formatShillings(refund.amount)}</p>
+        </li>
+      ))}
       {payments.map((payment) => {
         const shown = payment.effective ?? payment
         const adjusted = payment.adjustments.length > 0

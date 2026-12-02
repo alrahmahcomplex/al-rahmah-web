@@ -1,27 +1,9 @@
 /* The Applicants list, its side sheet and its Import and Export sheets (#324),
    on the kit's tokens. No hex values (scripts/design-lint.mjs). */
 
-.ap-page { display: flex; flex-direction: column; gap: 16px; }
-
-/* The pills, then the two lists and the chip, wrapping as one row. */
-.ap-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
-.ap-tools .kit-tools { margin-bottom: 0; }
-.ap-selects { display: flex; flex-wrap: wrap; gap: 8px; }
-.ap-selects > * { min-width: 200px; }
-.ap-chip-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-.ap-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 24px; }
-
-.ap-count { margin: 0 0 6px; font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }
-
-/* The Student cell: the name, the Admission Number under it. */
-.ap-who { display: flex; flex-direction: column; min-width: 10rem; }
-.ap-who small { font-weight: 400; font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
-.ap-nowrap { white-space: nowrap; }
-/* The next step wraps to a few lines, not a word a line, when the table scrolls on a phone. */
-.ap-step { display: block; min-width: 12rem; }
+/* The chips of an import's summary. */
 .ap-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-
-.ap-pages { margin-top: 16px; }
+.ap-nowrap { white-space: nowrap; }
 
 .ap-quiet { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
 
@@ -47,3 +29,20 @@
 /* The father's name and the previous school under Student (#310). */
 .ap-rows { display: flex; flex-direction: column; gap: 8px; }
 .ap-rows dl.kit-kv { margin-block: 0; }
+
+/* ---------- The list (prototype D7FoCbSoow7QWMMDAf1MVf v5): the standard list page's layout is
+   Interviews' (interviews.css); these are Applicants' own cells. ---------- */
+.ap-class { display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
+.ap-class small, .ap-due small { font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
+.ap-code { font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+.ap-next { display: block; }
+.ap-due { display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
+.ap-due[data-late] small { color: var(--gf-red); font-weight: 600; }
+.ap-assignee { display: block; }
+.ap-warn { margin: 0; font-size: 13.5px; color: var(--gf-red); }
+
+/* The side sheet's Assignee: the name, Assign or Change, and the staff to pick from. */
+.ap-assign { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.ap-assign b { font-weight: 600; }
+.ap-assign-list { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 6px; border-radius: 18px; border: var(--gf-stroke) solid var(--gf-line); }
+.ap-assign-list > .ap-small { padding: 4px 12px 2px; }

@@ -50,6 +50,11 @@ export type TableProps<Row> = {
   sticky?: boolean
   /** With fixed widths: below this width the table scrolls sideways. */
   minWidth?: number
+  /**
+   * With fixed widths: 10px of side room in each cell instead of 14px, for a
+   * table of eight columns or more (Applicants, prototype D7FoCbSoow7QWMMDAf1MVf v5).
+   */
+  compact?: boolean
   className?: string
 }
 
@@ -62,7 +67,20 @@ const plainName = <Row,>(column: TableColumn<Row>) => column.name ?? (typeof col
  * in place over the empty state; with `sticky`, the headings stay in view
  * while the page scrolls (prototype XmeNSdGyrZk4HWkgc7nJnW v9).
  */
-export function Table<Row>({ label, columns, rows, rowKey, onOpen, rowLabel, total, empty, sticky = false, minWidth, className }: TableProps<Row>) {
+export function Table<Row>({
+  label,
+  columns,
+  rows,
+  rowKey,
+  onOpen,
+  rowLabel,
+  total,
+  empty,
+  sticky = false,
+  minWidth,
+  compact = false,
+  className,
+}: TableProps<Row>) {
   const body = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
   const headScroll = useRef<HTMLDivElement>(null)
@@ -130,7 +148,7 @@ export function Table<Row>({ label, columns, rows, rowKey, onOpen, rowLabel, tot
     </tr>
   )
   const table = (
-    <table className="kit-tbl" aria-label={label} data-fixed={fixed ? "" : undefined} style={tableStyle}>
+    <table className="kit-tbl" aria-label={label} data-fixed={fixed ? "" : undefined} data-compact={fixed && compact ? "" : undefined} style={tableStyle}>
       {colgroup}
       {sticky ? (
         // The headings a screen reader reads; the ones shown sit in the bar above.
@@ -206,7 +224,7 @@ export function Table<Row>({ label, columns, rows, rowKey, onOpen, rowLabel, tot
       <div ref={head} className="kit-tbl-head" data-stuck={stuck ? "" : undefined}>
         {/* Tabbing to a heading off to the side scrolls the bar; the rows follow it, as it follows them. */}
         <div ref={headScroll} className="kit-tw kit-tw-head" onScroll={(event) => body.current && (body.current.scrollLeft = event.currentTarget.scrollLeft)}>
-          <table className="kit-tbl" role="presentation" data-fixed={fixed ? "" : undefined} style={tableStyle}>
+          <table className="kit-tbl" role="presentation" data-fixed={fixed ? "" : undefined} data-compact={fixed && compact ? "" : undefined} style={tableStyle}>
             {colgroup}
             <thead>{headings}</thead>
           </table>
@@ -214,5 +232,18 @@ export function Table<Row>({ label, columns, rows, rowKey, onOpen, rowLabel, tot
       </div>
       {scrollArea}
     </div>
+  )
+}
+
+/**
+ * A figure in a table cell that needs attention, such as no empty seat or
+ * children over the seats on Reports (#590, prototype "Class Over Places"
+ * v3): Red and bold. Without a tone it is a plain figure.
+ */
+export function TableFigure({ tone, children }: { tone?: "bad"; children: ReactNode }) {
+  return (
+    <span className="kit-fig" data-tone={tone}>
+      {children}
+    </span>
   )
 }

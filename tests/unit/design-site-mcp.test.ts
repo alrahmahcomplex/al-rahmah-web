@@ -43,7 +43,7 @@ describe("the MCP server", () => {
   })
 
   it("opens a part as a small page, then its code alone, cut out of the files it shares", async () => {
-    expect(textOf(await call({ path: "parts" }))).toContain("Actions: buttons, button-states, chip-buttons")
+    expect(textOf(await call({ path: "parts" }))).toContain("Actions: buttons, button-states, folding-button, chip-buttons")
     const part = textOf(await call({ path: "parts/password-field" }))
     expect(part).toMatch(/^# Password field/)
     expect(part).toContain('import { PasswordField } from "@/components/kit"')

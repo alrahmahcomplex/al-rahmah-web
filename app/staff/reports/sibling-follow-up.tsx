@@ -8,7 +8,7 @@ import { getSiblingFeeCounts, getSiblingLeadCounts, getSiblingRequestCounts, typ
 import { FEE_EDIT_REASONS } from "@/lib/sibling-sentences"
 
 import { FEE_EDIT_REASON_ORDER } from "../applicants/[id]/fee-edit-outcome"
-import { leadsHref } from "../applicants/search-params"
+import { applicantsHref } from "../applicants/board"
 
 // "Sibling discount follow-up" on Reports (#311, B10): the stuck or unusual
 // Sibling cases, each behind the permission that already guards what it
@@ -19,7 +19,7 @@ import { leadsHref } from "../applicants/search-params"
 
 type Row = { title: string; caption: string; count: number; href?: string }
 
-const followUpHref = (kind: SiblingFollowUp) => leadsHref({ siblingFollowUp: kind, closure: "open", page: 1 })
+const followUpHref = (kind: SiblingFollowUp) => applicantsHref(null, { sibling: kind })
 
 // "Example Staff One 2 · Example Staff Two 1".
 const byStaff = (rows: readonly { name: string; count: number }[]) => rows.map((r) => `${r.name} ${r.count}`).join(" · ")

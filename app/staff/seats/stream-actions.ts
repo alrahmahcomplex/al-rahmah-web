@@ -33,6 +33,10 @@ function revalidateSeats() {
 
 const LOST = "The change could not be saved just now. Try again in a moment."
 
+// More than 50 seats typed, in the words of the approved Class Over Places
+// prototype v3 (#590). Not exported: a "use server" file exports only actions.
+const TOO_MANY_SEATS = "A stream can hold up to 50 students. Type 50 or fewer."
+
 // A label refusal in the screen's words. An empty label is refused when a
 // stream of the class it overlaps already has none (owner 2026-11-26).
 function labelTaken(label: string, newStream = false): string {
@@ -52,6 +56,8 @@ function refused(error: StreamError): StreamOutcome {
         status: "refused",
         message: "That label is already taken in this class. Choose another label.",
       }
+    case "too_many_seats":
+      return { status: "refused", message: TOO_MANY_SEATS }
     case "no_schedule":
       return {
         status: "refused",
@@ -93,7 +99,7 @@ export async function openStreamAction(input: {
   const message = `${input.name} is open with ${opened.data.seats} seats.`
   if (typeof input.forLeadId !== "string") return { status: "done", message }
   const outlook = await getSeatOutlook(supabase, input.forLeadId)
-  return { status: "done", message, childCanPay: outlook.ok && !outlook.data.blocked }
+  return { status: "done", message, childCanPay: outlook.ok && !outlook.data.blocked && !outlook.data.wholeFeeOnly }
 }
 
 // What a saved change did, for the sheet's message: the stream as saved, the
@@ -147,11 +153,14 @@ export async function changeStreamAction(input: {
       // The database's count: a payment may have placed a child since the sheet opened.
       revalidateSeats()
       const placed = changed.placed
+      // The fewest seats allowed: the children, or the seats now of a stream
+      // holding more children than seats (#590).
+      const least = changed.least ?? placed
       if (changed.raised) {
         const n = placed ?? raise?.seats ?? 0
         return {
           status: "refused",
-          message: `${input.raiseName ?? "That stream"} has ${n} ${n === 1 ? "child" : "children"} placed. The seats can’t go below ${n}.`,
+          message: `${input.raiseName ?? "That stream"} has ${n} ${n === 1 ? "child" : "children"} placed. The seats can’t go below ${least ?? n}.`,
         }
       }
       return {
@@ -159,7 +168,7 @@ export async function changeStreamAction(input: {
         message:
           placed === null
             ? "More children stay in this stream than those seats. Type more seats."
-            : `${placed} ${placed === 1 ? "child stays" : "children stay"} in ${input.name}, so the seats can’t go below ${placed}.`,
+            : `${placed} ${placed === 1 ? "child stays" : "children stay"} in ${input.name}, so the seats can’t go below ${least}.`,
       }
     }
     if (changed.error === "label_taken") {
@@ -222,7 +231,7 @@ export async function bringUpAction(input: { year: number; sources: string[] }):
   const n = brought.data.length
   return {
     status: "done",
-    message: `${n} ${n === 1 ? "stream" : "streams"} brought up into ${input.year} with 0 seats. Type the places for each.`,
+    message: `${n} ${n === 1 ? "stream" : "streams"} brought up into ${input.year} with 0 seats. Type the seats for each.`,
   }
 }
 

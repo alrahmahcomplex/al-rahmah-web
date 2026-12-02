@@ -56,6 +56,48 @@ export type PolicyEntry = {
   check: string | null
 }
 
+// A current student (#581) for the entries that act on one: a made-up
+// name, on an Admission Number nobody holds.
+const CURRENT_STUDENT_SETUP =
+  "select set_config('app.current_student_path', 'import', true); " +
+  "insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key) select '1ead0000-0000-4000-8000-000000000581', free.number, 'SAMPLE CURRENT PUPIL', 'STD 3', 2040, 'Day', 'Interviewed', true, 'STD 2', 'sample current pupil' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; " +
+  "select set_config('app.current_student_path', '', true)"
+
+// An import of current students (#581) holding one student, for the entries
+// that act on a whole import.
+const CURRENT_STUDENT_IMPORT_SETUP =
+  "insert into public.import_batches (id, kind, file_name, imported_by, row_count, created_count, updated_count, skipped_count) values ('1b000000-0000-4000-8000-000000000581', 'current_students', 'current students.xlsx', 'a1a1a1a1-0000-4000-8000-000000000001', 1, 1, 0, 0); " +
+  "select set_config('app.current_student_path', 'import', true); " +
+  "insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key, import_batch_id) select '1ead0000-0000-4000-8000-000000000582', free.number, 'SAMPLE IMPORTED PUPIL', 'STD 3', 2040, 'Day', 'Interviewed', true, 'STD 2', 'sample imported pupil', '1b000000-0000-4000-8000-000000000581' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; " +
+  "select set_config('app.current_student_path', '', true)"
+
+// A form matched by name to that current student (#590), for Apply of the
+// parent and Not this child.
+const NAME_MATCH_SETUP =
+  "insert into public.re_applications (id, lead_id, submission_key, contact_name, relationship, phone_as_sent, phone, student_name, class_name, enrollment_year, day_or_boarding, matched_by, sent_form) " +
+  "values ('2e000000-0000-4000-8000-000000000590', '1ead0000-0000-4000-8000-000000000581', gen_random_uuid(), 'SAMPLE PARENT', 'Mother', '0712000590', public.normalize_phone('0712000590'), 'SAMPLE CURRENT PUPIL', 'STD 3', 2040, 'Day', 'name', " +
+  "jsonb_build_object('contact', jsonb_build_object('full_name', 'SAMPLE PARENT', 'relationship', 'Mother', 'phone', '0712000590'), " +
+  "'student', jsonb_build_object('full_name', 'SAMPLE CURRENT PUPIL', 'class_name', 'STD 3', 'enrollment_year', 2040, 'day_or_boarding', 'Day')))"
+
+// A current student placed in a stream of their own with nothing paid (#590):
+// an orange seat to call about.
+const ORANGE_SEAT_SETUP =
+  "insert into public.streams (id, enrollment_year, class_name, label, takes, seats, position) values ('5a5a0000-0000-4000-8000-000000000590', 2027, 'FORM 1', 'Z', 'Mixed', 1, 99); " +
+  "select set_config('app.current_student_path', 'import', true); " +
+  "insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key) select '1ead0000-0000-4000-8000-000000000590', free.number, 'SAMPLE ORANGE PUPIL', 'FORM 1', 2027, 'Day', 'Interviewed', true, 'STD 7', 'sample orange pupil' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; " +
+  "select set_config('app.current_student_path', '', true); " +
+  "insert into public.seat_placements (lead_id, stream_id, cause) values ('1ead0000-0000-4000-8000-000000000590', '5a5a0000-0000-4000-8000-000000000590', 'current_student')"
+
+// The seeded Juma Malipo (deposit of 300,000) on Lost seats (#590, C1c): a
+// child a refund may be recorded for.
+const LOST_SEAT_SETUP =
+  "insert into public.lost_seats (lead_id, enrollment_year, class_name, stream_label, stream_takes, taken_by_lead_id, taken_by_payment_id, rule) " +
+  "values ('1ead0000-0000-4000-8000-000000000902', 2027, 'STD 2', 'A', 'Mixed', '1ead0000-0000-4000-8000-000000000902', 'fee00000-0000-4000-8000-000000000902', 'whole_fee')"
+
+const CURRENT_STUDENT_ROW = (extra = "") => `jsonb_build_array(jsonb_build_object(
+        'sheet_row', 2, 'class', 'STD 3', 'stream', null, 'first_name', 'Sample', 'middle_name', 'Surface', 'last_name', 'Pupil',
+        'gender', 'Boy', 'day_or_boarding', null, 'parent_name', null, 'parent_phone', null${extra}))`
+
 export const FUNCTIONS: Record<string, FunctionEntry> = {
   'graphql_public.graphql("operationName" text, query text, variables jsonb, extensions jsonb)': {
     roles: ["anon", "authenticated"],
@@ -376,6 +418,13 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     agent: { refused: "forbidden" },
   },
+  "public.dashboard_counts(requests jsonb)": {
+    roles: ["authenticated"],
+    args: {
+      requests: `'[{"metric": "visited_leads", "period_kind": "month", "anchor": "2026-11-05", "enrollment_year": 2027}]'::jsonb`,
+    },
+    agent: { refused: "forbidden" },
+  },
   "public.dashboard_enrollment_years()": {
     roles: ["authenticated"],
     args: {},
@@ -575,6 +624,31 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { interview_id: "'1e7e0000-0000-4000-8000-000000000503'" },
     agent: { refused: "forbidden" },
   },
+  // An applicant's assignee (prototype D7FoCbSoow7QWMMDAf1MVf v5): leads.assign,
+  // and only staff the caller's role manages. Removing a missing assignee changes nothing.
+  "public.assign_applicant(lead_id uuid, staff_id uuid)": {
+    roles: ["authenticated"],
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'", staff_id: "null" },
+    agent: { refused: "not_permitted" },
+  },
+  // Who the caller may assign: nobody without leads.assign.
+  "public.assignable_staff()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [] },
+  },
+  // An assignee's name, for staff with leads.view: null for anyone else.
+  "public.assignee_name(staff_id uuid)": {
+    roles: ["authenticated"],
+    args: { staff_id: "'a1a1a1a1-0000-4000-8000-000000000003'" },
+    agent: { returns: [null] },
+  },
+  // A year's assignees, read with the caller's row security: no rows for an agent.
+  "public.assignee_names(enrollment_year integer)": {
+    roles: ["authenticated"],
+    args: { enrollment_year: "2027" },
+    agent: { returns: [] },
+  },
   "public.interview_discount()": {
     roles: ["authenticated"],
     args: {},
@@ -591,6 +665,16 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       interview_ids: "array['1e7e0000-0000-4000-8000-000000000501']::uuid[]",
     },
     agent: { refused: "forbidden" },
+  },
+  "public.interview_release_status_of_year(enrollment_year integer, page_limit integer, page_offset integer)": {
+    roles: ["authenticated"],
+    args: { enrollment_year: "2027", page_limit: "1000", page_offset: "0" },
+    agent: { refused: "forbidden" },
+  },
+  "public.interview_year_counts()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [] },
   },
   "public.interview_years()": {
     roles: ["authenticated"],
@@ -932,7 +1016,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     agent: { refused: "not_permitted" },
   },
-  "public.record_school_fee_payment(lead_id uuid, payment_type text, amount numeric, paid_on date, request_id uuid)": {
+  "public.record_school_fee_payment(lead_id uuid, payment_type text, amount numeric, paid_on date, request_id uuid, expected_case text, expected_loser_lead_id uuid)": {
     roles: ["authenticated"],
     args: {
       lead_id: "'1ead0000-0000-4000-8000-000000000902'",
@@ -940,6 +1024,8 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       amount: "100000",
       paid_on: "current_date",
       request_id: "'00000000-0000-4000-8000-000000000188'",
+      expected_case: "null",
+      expected_loser_lead_id: "null",
     },
     agent: { refused: "not_permitted" },
   },
@@ -1215,6 +1301,59 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'" },
     agent: { refused: "forbidden" },
   },
+  // The seat map (#581): one stream's seats desk by desk; payments.view, names only with leads.view.
+  "public.stream_seats(stream_id uuid)": {
+    roles: ["authenticated"],
+    setup:
+      "insert into public.streams (id, enrollment_year, class_name, label, takes, seats, position) values ('5a5a0000-0000-4000-8000-000000000581', 2027, 'FORM 1', 'Z', 'Mixed', 1, 99)",
+    args: { stream_id: "'5a5a0000-0000-4000-8000-000000000581'" },
+    agent: { refused: "not_permitted" },
+  },
+  // Who keeps a seat (#590, C1a): a call about an orange or a lost seat needs
+  // follow_ups.record; Follow-ups' two lists need leads.view.
+  "public.record_seat_call(lead_id uuid, kind text, outcome text, promised_on date, note text, request_id uuid)": {
+    roles: ["authenticated"],
+    setup: ORANGE_SEAT_SETUP,
+    args: {
+      lead_id: "'1ead0000-0000-4000-8000-000000000590'",
+      kind: "'orange'",
+      outcome: "'no_date'",
+      promised_on: "null",
+      note: "null",
+      request_id: "'5a5a0000-0000-4000-8000-000000000591'",
+    },
+    agent: { refused: "not_permitted" },
+  },
+  "public.seat_call_queue()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { refused: "not_permitted" },
+  },
+  // Refunds (#590, C1c): recorded and reviewed by staff who record payments;
+  // read by staff who view payments.
+  "public.record_school_fee_refund(lead_id uuid, amount numeric, refunded_on date, note text, request_id uuid)": {
+    roles: ["authenticated"],
+    setup: LOST_SEAT_SETUP,
+    args: {
+      lead_id: "'1ead0000-0000-4000-8000-000000000902'",
+      amount: "100000",
+      refunded_on: "current_date",
+      note: "null",
+      request_id: "'5a5a0000-0000-4000-8000-000000000592'",
+    },
+    agent: { refused: "not_permitted" },
+  },
+  "public.preview_school_fee_refund(lead_id uuid, amount numeric, refunded_on date)": {
+    roles: ["authenticated"],
+    setup: LOST_SEAT_SETUP,
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000902'", amount: "100000", refunded_on: "current_date" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.lead_school_fee_refunds(lead_id uuid)": {
+    roles: ["authenticated"],
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000902'" },
+    agent: { refused: "forbidden" },
+  },
   // Slice 5c: Reports’ seats by stream, counts only; payments.view.
   "public.year_seat_figures(schedule_year integer)": {
     roles: ["authenticated"],
@@ -1234,6 +1373,70 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     setup:
       "insert into public.streams (enrollment_year, class_name, label, takes, seats, position) values (2027, 'FORM 2', 'Z', 'Mixed', 0, 99)",
     args: { lead_id: "null", schedule_year: "2027", class: "'FORM 2'", need: "null" },
+    agent: { refused: "not_permitted" },
+  },
+  // Current students (#581): current_students.manage. Each call's student is
+  // made here, on the import's path, in a year with no schedule and no streams.
+  "public.remove_current_student(lead_id uuid)": {
+    roles: ["authenticated"],
+    setup: CURRENT_STUDENT_SETUP,
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000581'" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.move_current_student(lead_id uuid, class_name text)": {
+    roles: ["authenticated"],
+    setup: CURRENT_STUDENT_SETUP,
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000581'", class_name: "'STD 4'" },
+    agent: { refused: "not_permitted" },
+  },
+  // Add a parent (#581, B3): leads.edit, on a current student with none.
+  "public.add_current_student_parent(lead_id uuid, full_name text, phone text)": {
+    roles: ["authenticated"],
+    setup: CURRENT_STUDENT_SETUP,
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000581'", full_name: "'SAMPLE PARENT'", phone: "'0712000581'" },
+    agent: { refused: "not_permitted" },
+  },
+  // The re-application of a current student (#590): leads.edit.
+  "public.apply_re_application_parent(re_application_id uuid)": {
+    roles: ["authenticated"],
+    setup: `${CURRENT_STUDENT_SETUP}; ${NAME_MATCH_SETUP}`,
+    args: { re_application_id: "'2e000000-0000-4000-8000-000000000590'" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.re_application_not_this_child(re_application_id uuid)": {
+    roles: ["authenticated"],
+    setup: `${CURRENT_STUDENT_SETUP}; ${NAME_MATCH_SETUP}`,
+    args: { re_application_id: "'2e000000-0000-4000-8000-000000000590'" },
+    agent: { refused: "not_permitted" },
+  },
+  // The import of current students (#581): current_students.manage.
+  "public.check_current_student_import(schedule_year integer, rows jsonb)": {
+    roles: ["authenticated"],
+    args: { schedule_year: String(currentAdmissionYear()), rows: CURRENT_STUDENT_ROW() },
+    agent: { refused: "not_permitted" },
+  },
+  "public.confirm_current_student_import(schedule_year integer, file_name text, row_count integer, rows jsonb)": {
+    roles: ["authenticated"],
+    args: {
+      schedule_year: String(currentAdmissionYear()),
+      file_name: "'current students.xlsx'",
+      row_count: "1",
+      rows: CURRENT_STUDENT_ROW(
+        ", 'expected', jsonb_build_object('verdict', 'create', 'class_name', 'STD 4', 'label', null, 'family_row', null, 'family', null)",
+      ),
+    },
+    agent: { refused: "not_permitted" },
+  },
+  "public.withdraw_current_student_import(batch_id uuid)": {
+    roles: ["authenticated"],
+    setup: CURRENT_STUDENT_IMPORT_SETUP,
+    args: { batch_id: "'1b000000-0000-4000-8000-000000000581'" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.current_student_import_numbers(batch_id uuid)": {
+    roles: ["authenticated"],
+    setup: CURRENT_STUDENT_IMPORT_SETUP,
+    args: { batch_id: "'1b000000-0000-4000-8000-000000000581'" },
     agent: { refused: "not_permitted" },
   },
   "public.bring_up_streams(schedule_year integer, sources uuid[])": {
@@ -1386,6 +1589,11 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   // standard amount is the figure every public page states, so an agent
   // reading it learns nothing private; agent_discount_amount only reads the
   // row it is given and the standard.
+  "public.staff_bell_counts()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [{ pending_discounts: null, pending_reopenings: null }] },
+  },
   "public.standard_interview_discount()": {
     roles: ["authenticated"],
     args: {},
@@ -1549,6 +1757,10 @@ export const RELATIONS: Record<string, RelationEntry> = {
     authenticated: ["select", "references", "trigger", "maintain"],
     anon: ["select", "references", "trigger", "maintain"],
   },
+  "public.applicant_assignees": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
   "public.guardian_contacts": {
     authenticated: ["select", "references", "trigger", "maintain"],
     anon: ["select", "references", "trigger", "maintain"],
@@ -1652,6 +1864,19 @@ export const RELATIONS: Record<string, RelationEntry> = {
     anon: ["select", "references", "trigger", "maintain"],
   },
   "public.seat_settings": { authenticated: [], anon: [] },
+  // Who keeps a seat (#590): read only; written by the seat functions.
+  "public.lost_seats": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
+  "public.seat_calls": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
+  "public.school_fee_refunds": {
+    authenticated: ["select", "references", "trigger", "maintain"],
+    anon: ["select", "references", "trigger", "maintain"],
+  },
   "public.seat_sync_queue": { authenticated: [], anon: [] },
   "public.stream_requests": {
     authenticated: ["select", "references", "trigger", "maintain"],
@@ -1739,6 +1964,13 @@ export const POLICIES: Record<string, PolicyEntry> = {
     using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
     check: null,
   },
+  // As the applicant: the lead's own row security decides.
+  "public.applicant_assignees: Staff who view an applicant read its assignee": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) AND (EXISTS ( SELECT 1\n   FROM leads l\n  WHERE (l.id = applicant_assignees.lead_id))))",
+    check: null,
+  },
   "public.follow_ups: Staff who may view leads read follow-ups": {
     command: "SELECT",
     roles: ["authenticated"],
@@ -1754,7 +1986,7 @@ export const POLICIES: Record<string, PolicyEntry> = {
   "public.import_batches: Staff who may view leads read imports": {
     command: "SELECT",
     roles: ["authenticated"],
-    using: "((kind = ANY (ARRAY['agents'::text, 'students'::text])) AND ( SELECT has_permission('leads.view'::text) AS has_permission))",
+    using: "((kind = ANY (ARRAY['agents'::text, 'students'::text, 'current_students'::text])) AND ( SELECT has_permission('leads.view'::text) AS has_permission))",
     check: null,
   },
   "public.interviews: Staff who may view leads read interviews": {
@@ -1884,6 +2116,25 @@ export const POLICIES: Record<string, PolicyEntry> = {
     command: "SELECT",
     roles: ["authenticated"],
     using: "( SELECT has_permission('payments.view'::text) AS has_permission)",
+    check: null,
+  },
+  // Who keeps a seat (#590).
+  "public.lost_seats: Staff who may view leads or payments read lost seats": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) OR ( SELECT has_permission('payments.view'::text) AS has_permission))",
+    check: null,
+  },
+  "public.school_fee_refunds: Staff who may view payments read refunds": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "( SELECT has_permission('payments.view'::text) AS has_permission)",
+    check: null,
+  },
+  "public.seat_calls: Staff who may view leads read seat calls": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
     check: null,
   },
   "public.streams: Staff who may view payments read streams": {

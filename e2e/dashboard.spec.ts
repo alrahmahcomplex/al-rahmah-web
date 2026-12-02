@@ -233,7 +233,8 @@ test("a role that reads leads and payments but lacks reports.view sees no statis
 
 const seatsPanel = (page: Page) => page.getByRole("region", { name: "Seats by class" })
 // The cells of the row that starts with `name`: Stream, Takes, Seats, Full,
-// First instalment, Deposit, Free. Seats are counted in streams (#449).
+// First instalment, Deposit, Current students, Empty. Seats are counted in
+// streams (#449).
 const seatsCells = (page: Page, name: RegExp) => seatsPanel(page).getByRole("row", { name }).getByRole("cell")
 
 test("the Manager sees Seats by class for 2031, counts only, with the link to the Seats screen", async ({ page }) => {
@@ -243,17 +244,17 @@ test("the Manager sees Seats by class for 2031, counts only, with the link to th
   const panel = seatsPanel(page)
   await expect(panel.getByTestId("seats-period")).toHaveText("Now · Enrollment year 2031")
 
-  // A row per stream, then its class's total. STD 2 A is full, and the
+  // A row per stream, then its class's total, the last column Over (#590). STD 2 A is full, and the
   // fourth child holding a Seat priority there waits for a stream.
-  await expect(seatsCells(page, /^STD 2 A/)).toHaveText(["STD 2 A", "Mixed", "3", "2", "1", "0", "0"])
-  await expect(seatsCells(page, /^STD 2 total/)).toHaveText(["STD 2 total", "1 waiting", "3", "2", "1", "0", "0"])
+  await expect(seatsCells(page, /^STD 2 A/)).toHaveText(["STD 2 A", "Mixed", "3", "2", "1", "0", "0", "0", "–"])
+  await expect(seatsCells(page, /^STD 2 total/)).toHaveText(["STD 2 total", "1 waiting", "3", "2", "1", "0", "0", "0", "–"])
 
   // The Declined lead in STD 3 takes no seat: one is free.
-  await expect(seatsCells(page, /^STD 3 A/)).toHaveText(["STD 3 A", "Mixed", "3", "1", "1", "0", "1"])
+  await expect(seatsCells(page, /^STD 3 A/)).toHaveText(["STD 3 A", "Mixed", "3", "1", "1", "0", "0", "1", "–"])
 
   // No stream, so no seat number: the children holding a Seat priority (an
   // Archived lead among them) are still counted.
-  await expect(seatsCells(page, /^STD 4 total/)).toHaveText(["STD 4 total", "", "Seats not set", "3", "0", "0", /Seats not set/])
+  await expect(seatsCells(page, /^STD 4 total/)).toHaveText(["STD 4 total", "", "Seats not set", "3", "0", "0", "0", /Seats not set/, ""])
 
   await expect(panel).not.toContainText("Takwimu")
   await expect(panel).not.toContainText("ADMSN-")

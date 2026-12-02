@@ -52,10 +52,13 @@ import { CodeChipCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCa
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
+import "@/components/kit/folding-button.css"
+
 import "./kit-page.css"
 import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./overlays"
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
+import { ClassPictureCard, ClassroomMapCard, SeatCapsulesCard, SeatCard, SeatTilesCard, StreamRowCard, StreamTableCard, TableFigureCard } from "./seat-parts"
 
 // The cards of the approved prototype's "Design system" page (version 13),
 // rebuilt with the kit, then the kit's other pieces, filled with the
@@ -608,6 +611,35 @@ function FilterTableSlot() {
   )
 }
 
+function FoldingButtonCard() {
+  return (
+    <Card id="folding-button" title="Folding button">
+      <div className="kp-rowx">
+        <Button variant="ghost" size="small" icon="upload">
+          Import
+        </Button>
+        <Button variant="ghost" size="small" icon="download">
+          Export
+        </Button>
+        <Button size="small" icon="plus">
+          Register students
+        </Button>
+      </div>
+      <div className="kp-rowx">
+        <span className="kit-fab kp-fab-still" data-folded="" aria-hidden="true">
+          <Icon name="plus" />
+        </span>
+        <span className="kp-spec">Folded: 48px round, the white icon on Sunrise Orange.</span>
+      </div>
+      <p className="kp-spec">
+        A page’s main Go link at its own size (Home’s 56px, Applicants’ Small). When its place scrolls out of view it folds into the round button in the stage’s top
+        right gutter, bottom right on a phone, and unfolds when its place comes back. A stuck list toolbar makes room for it. Under reduced motion it swaps without
+        moving.
+      </p>
+    </Card>
+  )
+}
+
 function TableCard() {
   return (
     <Card id="table" title="Table" data-bento="full">
@@ -840,6 +872,8 @@ function ChipsCard() {
         <Tag tone="bad">Overdue</Tag>
         <Tag tone="line">Tomorrow</Tag>
         <Tag tone="wait">Not known yet</Tag>
+        <Tag>Year 2027</Tag>
+        <Tag tone="taken">Taken and locked</Tag>
       </div>
     </Card>
   )
@@ -946,6 +980,7 @@ const CARDS: Record<string, () => ReactNode> = {
   illustrations: IllustrationsCard,
   buttons: ButtonsCard,
   "button-states": ButtonStatesCard,
+  "folding-button": FoldingButtonCard,
   "chip-buttons": ChipButtonsCard,
   fields: FieldsCard,
   "compact-fields": CompactFieldsCard,
@@ -983,6 +1018,11 @@ const CARDS: Record<string, () => ReactNode> = {
   "sections-kv": SectionsCard,
   accordion: AccordionCard,
   timeline: TimelineCard,
+  "seat-tiles": SeatTilesCard,
+  "stream-table": StreamTableCard,
+  "stream-row": StreamRowCard,
+  "seat-capsules": SeatCapsulesCard,
+  "table-figure": TableFigureCard,
   "code-block": CodeBlockCard,
   "message-box": MessageBoxCard,
   "search-field": SearchFieldCard,
@@ -1010,6 +1050,9 @@ const CARDS: Record<string, () => ReactNode> = {
   shell: ShellCard,
   avatars: AvatarsCard,
   "code-chip": CodeChipCard,
+  seat: SeatCard,
+  "classroom-map": ClassroomMapCard,
+  "class-picture": ClassPictureCard,
   "top-bar-swap": TopBarSwapCard,
   "key-hint": KeyHintCard,
   "search-results": SearchResultsCard,

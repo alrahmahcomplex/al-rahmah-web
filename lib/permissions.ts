@@ -36,6 +36,12 @@ export const PERMISSIONS = [
   // Marking the agreement of a Conditional interview result signed: the
   // heads of school hold the agreements (owner decision of 2026-11-27).
   "agreements.mark",
+  // Importing the school's current students, and removing or moving one
+  // (#581): the heads of school. The Super Admin ticks it on their roles.
+  "current_students.manage",
+  // Assigning an applicant to one of the staff the holder's role manages
+  // (prototype D7FoCbSoow7QWMMDAf1MVf v5, owner answers of 2026-12-01).
+  "leads.assign",
 ] as const
 
 // Never offered on a role, so the Roles tab leaves it out.
@@ -50,6 +56,8 @@ export type Permission = (typeof PERMISSIONS)[number]
 // the role screen uses this to select and clear them together and name the
 // one needed. Check-in needs school-fee payments (#460,
 // supabase/migrations/20270103100100_check_in_implies_payments_view.sql).
+// A current student is a record, so managing them needs leads.view (#581,
+// supabase/migrations/20270212100100_current_students.sql).
 // No needed permission needs another, so one step is always enough.
 export const PERMISSION_NEEDS: Readonly<Partial<Record<Permission, Permission>>> = {
   "reports.view": "leads.view",
@@ -57,6 +65,8 @@ export const PERMISSION_NEEDS: Readonly<Partial<Record<Permission, Permission>>>
   "leads.import": "leads.create",
   "leads.export": "leads.view",
   "visits.record": "payments.view",
+  "current_students.manage": "leads.view",
+  "leads.assign": "leads.view",
 }
 
 // The other permissions that change when `permission` is selected or

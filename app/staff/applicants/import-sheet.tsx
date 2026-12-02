@@ -43,7 +43,7 @@ import {
   toCreate,
   type ImportMessage,
 } from "./import-messages"
-import { leadsHref } from "./search-params"
+import { applicantsHref } from "./board"
 
 type Step =
   | { name: "upload" }
@@ -172,7 +172,7 @@ export function ImportSheet({ staffName }: { staffName: string }) {
 
   function showInList(batchId: string) {
     setOpen(false)
-    router.push(leadsHref({ page: 1, importBatchId: batchId }))
+    router.push(applicantsHref(null, { importBatch: batchId }))
   }
 
   const summary = step.name === "review" ? studentImportSummary(step.rows) : null

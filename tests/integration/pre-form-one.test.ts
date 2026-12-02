@@ -246,7 +246,7 @@ describe("a Pre-Form One fee payment", () => {
       }),
     })
     const recorded = await record(id, big)
-    expect(recorded).toEqual({ ok: true, data: { paymentId: expect.any(String), totalPaid: 300_000, priority: "Deposit" } })
+    expect(recorded).toEqual({ ok: true, data: { paymentId: expect.any(String), totalPaid: 300_000, priority: "Deposit", seat: null } })
 
     const after = await feeOf(id)
     expect(after).toMatchObject({ totalPaid: 300_000, balance: 2_500_000, priority: "Deposit", priorityReachedOn: today, enrolment: null })

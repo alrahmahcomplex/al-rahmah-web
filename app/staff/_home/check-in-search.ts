@@ -23,6 +23,8 @@ export type CheckInRowView = {
 export type CheckInView =
   | { kind: "rows"; count: number; rows: CheckInRowView[] }
   | { kind: "checked-in"; name: string; visitedOn: string; href: string }
+  // An exact Admission Number of a current student (#581): no check-in for them, only their page.
+  | { kind: "current-student"; name: string; href: string }
   | { kind: "none" }
 
 const plain = (text: string): Marked => ({ text, marks: [] })
@@ -52,6 +54,7 @@ function numberMatched(admissionNumber: string, words: readonly string[]): boole
 export function checkInView(query: string, found: CheckInSearch, today: string, checkInHref: (leadId: string) => string | null): CheckInView {
   const record = (leadId: string) => `/staff/applicants/${leadId}`
   if (found.rows.length === 0) {
+    if (found.currentStudent) return { kind: "current-student", name: found.currentStudent.studentName.toUpperCase(), href: record(found.currentStudent.leadId) }
     const done = found.checkedIn
     return done ? { kind: "checked-in", name: done.studentName.toUpperCase(), visitedOn: dayLabel(done.visitDate, today), href: record(done.leadId) } : { kind: "none" }
   }

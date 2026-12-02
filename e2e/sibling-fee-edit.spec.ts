@@ -188,13 +188,12 @@ test.describe("the Sibling fee edit", () => {
     await page.getByRole("row", { name: new RegExp(bakari) }).click()
     await expect(page.getByRole("dialog", { name: new RegExp(bakari) }).getByRole("button", { name: "Edit fee" })).toBeVisible()
 
-    // The Applicants list says a request waits; the desk's side sheet has no Edit fee.
+    // The desk's side sheet has no Edit fee. (The Applicants list no longer has a Sibling discount
+    // column, prototype D7FoCbSoow7QWMMDAf1MVf v5; the sheet's Sibling group says it.)
     const desk = await (await browser.newContext()).newPage()
     await signIn(desk, ADMISSIONS)
     await desk.goto(`/staff/applicants?q=${bakari}`)
     const row = desk.getByRole("row", { name: new RegExp(bakari) })
-    await expect(row).toContainText("Full fee for now")
-    await expect(row).toContainText("Request waiting")
     await row.click()
     const sheet = desk.getByRole("dialog", { name: new RegExp(bakari) })
     await expect(sheet.getByRole("heading", { name: "Sibling group" })).toBeVisible()

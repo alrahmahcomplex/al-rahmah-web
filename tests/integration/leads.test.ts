@@ -104,7 +104,7 @@ describe("phone numbers", () => {
       expect(created.ok, say(digits)).toBe(true)
       if (!created.ok) continue
       const lead = await getLead(staff, created.data.leadId)
-      expect(lead.ok && lead.data.contact.phone).toBe(`+255${digits}`)
+      expect(lead.ok && lead.data.contact!.phone).toBe(`+255${digits}`)
     }
   })
 
@@ -291,7 +291,7 @@ describe("Families", () => {
     if (!firstLead.ok) throw new Error("lead missing")
 
     const sibling = await createLead(staff, {
-      guardian: { contactId: firstLead.data.contact.id },
+      guardian: { contactId: firstLead.data.contact!.id },
       student: student(),
       start: { kind: "walk-in", visitDate: today },
     })
@@ -300,7 +300,7 @@ describe("Families", () => {
 
     const siblingLead = await getLead(staff, sibling.data.leadId)
     expect(siblingLead.ok && siblingLead.data).toMatchObject({ returningFamily: true })
-    expect(siblingLead.ok && siblingLead.data.contact.id).toBe(firstLead.data.contact.id)
+    expect(siblingLead.ok && siblingLead.data.contact!.id).toBe(firstLead.data.contact!.id)
     expect(firstLead.data.returningFamily).toBe(false)
   })
 })
@@ -392,7 +392,7 @@ describe("the Admission form start", () => {
     if (!desk.ok) throw new Error("setup failed")
 
     const forDesk = await createLead(secretClient(), {
-      guardian: { contactId: desk.data.contact.id },
+      guardian: { contactId: desk.data.contact!.id },
       student: student(),
       start: { kind: "admission-form" },
     })

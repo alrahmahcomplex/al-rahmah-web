@@ -10,6 +10,7 @@ import {
   isPriorityChange,
   PRIORITY_CHANGE_HIDDEN,
 } from "./adjustment-history"
+import { ASSIGNEE_HIDDEN, assigneeSummary, isAssigneeChange } from "./assignee-history"
 import { isBecause, rowCauses, withCause } from "./because"
 import {
   DISCOUNT_HIDDEN,
@@ -154,6 +155,8 @@ export const LEAD_HISTORY_LABELS: Record<string, string> = {
   payment_type: "Payment type",
   amount: "Amount",
   paid_on: "Payment date",
+  // Its refunds (#590), shown only to staff who may view payments.
+  refunded_on: "Refund date",
   // Its re-applications, which also use the lead's and contact's labels.
   discount_code: "Discount code",
   differing_fields: "Differs from the application",
@@ -191,6 +194,9 @@ export const LEAD_HISTORY_HIDDEN: Record<string, ReadonlySet<string>> = {
   // only stops a retried Confirm recording it twice.
   school_fee_payments: new Set(["lead_id", "recorded_by", "recorded_at", "request_id"]),
   payment_adjustments: ADJUSTMENT_HIDDEN,
+  // The entry says who recorded the refund, and when; the lost seat it
+  // closed shows on its own entry.
+  school_fee_refunds: new Set(["lead_id", "lost_seat_id", "recorded_by", "recorded_at", "request_id"]),
   // The numbers as typed show as stored instead. The entry itself says who
   // reviewed it, and when.
   re_applications: new Set([
@@ -203,6 +209,13 @@ export const LEAD_HISTORY_HIDDEN: Record<string, ReadonlySet<string>> = {
     "reviewed_by",
     // Kept for staff since #400; shown once #421 decides how.
     "father_full_name",
+    // How the form was matched, the form kept for Not this child, and who
+    // used it and when (#590): the entry says what happened.
+    "matched_by",
+    "sent_form",
+    "not_this_child_at",
+    "not_this_child_by",
+    "not_this_child_lead_id",
   ]),
   // A record's follow-ups show as their own entries; its kind and entry time
   // show in the entry itself.
@@ -265,6 +278,7 @@ function display(field: string, value: unknown, contactNames: Readonly<Record<st
     case "interview_date":
     case "due_on":
     case "paid_on":
+    case "refunded_on":
       return typeof value === "string" ? formatDate(value) : raw(value)
     case "guardian_contact_id":
     case "pending_family_match_id":
@@ -442,9 +456,11 @@ function summarize(
   if (entry.record === "school_fee_payments" && insert) {
     return changed.get("payment_type")?.to === "pre_form_one_fee" ? "recorded a Pre-Form One fee payment" : "recorded a school-fee payment"
   }
+  if (entry.record === "school_fee_refunds" && insert) return "recorded a refund"
   const adjustment = adjustmentSummary(entry)
   if (adjustment) return adjustment
   if (entry.record === "re_applications" && insert) return "recorded a re-application"
+  if (entry.record === "re_applications" && changed.get("not_this_child_at")?.to) return "chose Not this child on the re-application"
   if (entry.record === "re_applications" && changed.get("reviewed_at")?.to) return "marked the re-application reviewed"
   if (entry.record === "follow_up_records") {
     if (!insert) return entry.action
@@ -463,6 +479,7 @@ function summarize(
 
   // An action event: something done that changed no row.
   if (isResultRelease(entry)) return resultReleaseSummary(entry)
+  if (isAssigneeChange(entry)) return assigneeSummary(entry)
   return `recorded ${entry.action}`
 }
 
@@ -470,8 +487,11 @@ function summarize(
 // they came. A sibling or seat table lists its own fields in its own order.
 const ORDER = [...Object.keys(LEAD_HISTORY_LABELS), ...ENROLMENT_FIELDS]
 
+// A refund (#590) reads as its sheet asks: the amount, the day, the note.
+const REFUND_ORDER = ["amount", "refunded_on", "note"]
+
 function rank(record: string | null, field: string) {
-  const order = siblingOrder(record) ?? seatOrder(record) ?? ORDER
+  const order = siblingOrder(record) ?? seatOrder(record) ?? (record === "school_fee_refunds" ? REFUND_ORDER : ORDER)
   const at = order.indexOf(field)
   return at === -1 ? order.length : at
 }
@@ -574,6 +594,7 @@ function describeChanges(
     .filter((c) => !unprovenOpening(entry, c.field, context.openings))
     .filter((c) => !(isPriorityChange(entry) && PRIORITY_CHANGE_HIDDEN.has(c.field)))
     .filter((c) => !(isResultRelease(entry) && RESULT_RELEASE_HIDDEN.has(c.field)))
+    .filter((c) => !(isAssigneeChange(entry) && ASSIGNEE_HIDDEN.has(c.field)))
     .filter((c) => fromOld || !isEmpty(c.to) || seatKeepsEmpty(entry, c.field))
     .sort((a, b) => rank(entry.record, a.field) - rank(entry.record, b.field))
     .map((c) => ({

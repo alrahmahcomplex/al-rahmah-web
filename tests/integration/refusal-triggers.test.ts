@@ -30,6 +30,8 @@ const APPEND_ONLY = [
   "follow_up_records",
   "follow_ups",
   "import_batches",
+  "school_fee_refunds",
+  "seat_calls",
   "whatsapp_group_invitations",
 ]
 

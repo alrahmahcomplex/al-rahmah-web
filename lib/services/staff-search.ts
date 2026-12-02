@@ -213,6 +213,9 @@ async function searchFollowUps({ supabase, filters, today }: Reads): Promise<Are
   for (const filter of filters) select = select.or(filter)
   const candidates = await select
     .is("closure", null)
+    // A current student has no follow-ups, and hundreds of them would push
+    // the applicants out of this window (#581).
+    .eq("current_student", false)
     .in("status", ["Applied", "Visited", "Interviewed"])
     .order("enrollment_year", { ascending: false })
     .order("created_at", { ascending: false })

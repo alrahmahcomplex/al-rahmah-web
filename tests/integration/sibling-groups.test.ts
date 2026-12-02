@@ -73,7 +73,7 @@ function student() {
 async function contactOf(leadId: string): Promise<string> {
   const lead = await getLead(await signedIn(ADMISSIONS), leadId)
   if (!lead.ok) throw new Error(`no lead: ${lead.error}`)
-  return lead.data.contact.id
+  return lead.data.contact!.id
 }
 
 async function pass(leadId: string, year: number) {
@@ -255,7 +255,7 @@ describe("groups follow the confirmed Family", () => {
     if (!lead.ok) throw new Error("setup failed")
     const formClient = secretClient()
     const first = await createLead(formClient, {
-      guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: lead.data.contact.phone } },
+      guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: lead.data.contact!.phone } },
       student: student(),
       start: { kind: "admission-form" },
     })
@@ -288,7 +288,7 @@ describe("groups follow the confirmed Family", () => {
     if (!lead.ok) throw new Error("setup failed")
     const formClient = secretClient()
     const first = await createLead(formClient, {
-      guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: lead.data.contact.phone } },
+      guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: lead.data.contact!.phone } },
       student: student(),
       start: { kind: "admission-form" },
     })

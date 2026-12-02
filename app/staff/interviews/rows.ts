@@ -8,8 +8,8 @@ export type InterviewRow = InterviewListItem & {
   sentOn: string | null
 }
 
-// The list is read before the release status, and a result can be corrected
-// and sent in between. Each row takes its result and score from the status
+// The list and the release status are two reads, and a result can be
+// corrected and sent in between. Each row takes its result and score from the status
 // read, so they are the ones its sent date was judged against. An interview
 // the status read did not find keeps the list's values and claims no send.
 export function interviewRows(

@@ -14,6 +14,7 @@ import { ReApplicationSection } from "./re-application-section"
 import { ReopenedNote } from "./reopened-note"
 import { ReopeningSection } from "./reopening-section"
 import { ReferralSection } from "./referral-section"
+import { RefundSection } from "./refund-section"
 import { SchoolFeeSection } from "./school-fee-section"
 import type { LeadTab } from "./tabs"
 
@@ -100,6 +101,9 @@ export const LEAD_PANELS: readonly LeadPanel[] = [
   },
   // A closed lead keeps showing its latest invitation, without the button.
   { key: "group-invitation", tab: "interview", readOnlyWhenClosed: true, Panel: GroupInvitationSection },
+  // A child on Lost seats: Refund the parent; once refunded, what closed the
+  // application (#590). Above the School fee, as the prototype draws it.
+  { key: "refund", tab: "school-fee", wide: true, readOnlyWhenClosed: true, Panel: RefundSection },
   {
     key: "school-fee",
     tab: "school-fee",

@@ -266,6 +266,13 @@ export const upload = icon({
   detail: <path d="M12 15.5V4.5M7.5 8.5 12 4l4.5 4.5" />,
 })
 
+// Export's icon, upload turned round (Applicants, prototype D7FoCbSoow7QWMMDAf1MVf
+// v2): the same tray, the arrow pointing down as the detail.
+export const download = icon({
+  outline: <path d="M4.5 14.5v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3" />,
+  detail: <path d="M12 4v11M7.5 11 12 15.5 16.5 11" />,
+})
+
 // The password field's show and hide button (design site round, owner, 27 Nov
 // 2026): an open eye with its pupil as the detail, and the same eye struck
 // through, the slash as the detail.
@@ -368,6 +375,7 @@ export const ICONS = {
   down,
   calendar,
   upload,
+  download,
   eye,
   "eye-off": eyeOff,
   up,

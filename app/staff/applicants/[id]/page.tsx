@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import type { ComponentProps } from "react"
 
 import { Bento, ButtonLink, Note, pageTitle } from "@/components/kit"
 import { declinedReasonsFor, marksAllowed } from "@/lib/services/lead-closure"
@@ -9,9 +10,11 @@ import { createClient } from "@/utils/supabase/server"
 
 import StaffForbidden from "../../forbidden"
 import { interviewsBackHref } from "../../interviews/record-link"
+import { applicantsBackHref } from "../record-link"
 import StaffNotFound from "../../not-found"
 import { requireStaff } from "../../session"
 import { ClosedLeadBanner } from "./closed-lead-banner"
+import { CurrentStudentPage } from "./current-student-page"
 import { LEAD_CARD } from "./lead-card"
 import { LeadHeader } from "./lead-header"
 import { LeadTabs } from "./lead-tabs"
@@ -31,14 +34,21 @@ export default async function LeadPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ tab?: string | string[]; from?: string | string[] }>
+  searchParams: Promise<{ tab?: string | string[]; from?: string | string[]; do?: string | string[] }>
 }) {
   const staff = await requireStaff()
   if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
 
-  const [{ id }, { tab: tabParam, from }] = await Promise.all([params, searchParams])
+  const [{ id }, { tab: tabParam, from, do: doParam }] = await Promise.all([params, searchParams])
   // Opened from the Interviews list's side sheet: the title leads back to that list.
   const backToInterviews = interviewsBackHref(from)
+  // Or from the Applicants list's: the title leads back to it.
+  const backToApplicants = applicantsBackHref(from)
+  const backTo = backToInterviews
+    ? { label: "Interviews", href: backToInterviews }
+    : backToApplicants
+      ? { label: "Applicants", href: backToApplicants }
+      : null
   const tab = leadTab(tabParam)
   const supabase = await createClient()
   const [lead, statusSince, importMark] = await Promise.all([
@@ -55,6 +65,21 @@ export default async function LeadPage({
 
   const open = !isClosed(lead.data)
   const canRequestReopening = !open && canRaiseReopening(staff.permissions)
+
+  // A current student has their own, smaller page (#581, v24).
+  if (lead.data.currentStudent) {
+    const sheet = Array.isArray(doParam) ? doParam[0] : doParam
+    return (
+      <CurrentStudentPage
+        lead={lead.data}
+        staff={staff}
+        tab={tab}
+        opening={sheet === "move" || sheet === "remove" ? sheet : null}
+        canRequestReopening={canRequestReopening && (await nobodyHasAsked(lead.data.id))}
+      />
+    )
+  }
+
   // A mark is the one change a closed lead takes, so Mark inactive and Archive
   // follow the lead's mark rather than `open`.
   const marks = staff.permissions.includes("leads.close") ? marksAllowed(lead.data.closure) : []
@@ -63,12 +88,12 @@ export default async function LeadPage({
     <div className="lr-page">
       <LeadHeader
         lead={lead.data}
-        trail={backToInterviews ? [{ label: "Interviews", href: backToInterviews }] : undefined}
+        trail={backTo ? [backTo] : undefined}
         statusSince={statusSince.ok ? statusSince.data : undefined}
         canViewHistory={staff.permissions.includes("audit.view")}
         importMark={importMark.ok ? importMark.data : undefined}
         more={
-          <LeadMoreMenu
+          <MoreMenu
             lead={{
               id: lead.data.id,
               studentName: lead.data.studentName,
@@ -77,7 +102,7 @@ export default async function LeadPage({
             }}
             declineReasons={open && staff.permissions.includes("leads.decline") ? declinedReasonsFor(staff.permissions) : null}
             marks={marks}
-            canRequestReopening={canRequestReopening && (await nobodyHasAsked(lead.data.id))}
+            canRequestReopening={canRequestReopening}
           />
         }
       />
@@ -88,7 +113,7 @@ export default async function LeadPage({
         <ClosedLeadBanner lead={lead.data} canRequestReopening={canRequestReopening} />
       )}
 
-      <LeadTabs leadId={lead.data.id} tab={tab} from={backToInterviews ? (Array.isArray(from) ? from[0] : from) : undefined} />
+      <LeadTabs leadId={lead.data.id} tab={tab} from={backTo ? (Array.isArray(from) ? from[0] : from) : undefined} />
 
       <Bento columns={2}>
         {LEAD_PANELS.filter((panel) => panel.tab === tab && (open || panel.readOnlyWhenClosed)).map(
@@ -107,4 +132,11 @@ export default async function LeadPage({
       </div>
     </div>
   )
+}
+
+// The More menu, once it knows whether anyone has asked to reopen the lead. Its
+// own component, so that read runs beside the Next step and the panels'
+// reads instead of before them.
+async function MoreMenu({ canRequestReopening, ...menu }: ComponentProps<typeof LeadMoreMenu>) {
+  return <LeadMoreMenu {...menu} canRequestReopening={canRequestReopening && (await nobodyHasAsked(menu.lead.id))} />
 }

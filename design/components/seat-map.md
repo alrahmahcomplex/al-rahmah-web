@@ -1,0 +1,21 @@
+### Seat map
+- The seat map shows a class's streams and each stream's seats (#581, prototype "Class Seat Map" v23).
+- A seat is a desk and a chair: a 56 × 42 desk with 8px corners and a 30 × 8.5 chair under it, in a 60 × 72 box.
+- The desk carries the Admission Number, digits only. An empty desk carries nothing. No seat number is stored or shown.
+- Four kinds of seat. Empty: Paper with an indigo line. Occupied: Orange Tint with an orange line and Sunrise Deep digits. Booked: the green tint with a green line. Taken: Success Green `#0f7a3d` with white digits.
+- A padlock marks a Taken seat whose whole fee is paid. It sits on the desk's top right corner, a little past the edge, clear of the number. Taken and Taken with the padlock never look the same.
+- The padlock is a small coloured drawing, not a line icon: a yellow body, a metal shackle, a keyhole and a white halo. Its colours are the `--gf-lock-*` tokens.
+- A classroom has five rows. The columns stand in groups with a walkway between them: 35 seats as 2 | 3 | 2, 40 as four groups of 2, 45 as 3 | 3 | 3. Other sizes have seats ÷ 5 columns, rounded up, in groups of 2 or 3. The last row fills from the left.
+- Desks fill from the front left, row by row, in desk order.
+- Children over the seats stand in an extra row at the back, aligned with the room's columns, under the red caption "Over the seats". The Class picture never shows them.
+- The room has thin dark walls with light inner faces, a faint lavender floor, two windows on each side (thinner than the walls), a whiteboard in the middle of the front wall and the words "Front of the class" under it.
+- The door is at the top left. The wall from the front corner stops where the top of the door touches it. The door leans back, with no frame. Below it the doorway is clear: nothing is drawn there.
+- No furniture and no decoration.
+- On a phone the room is the same, smaller: thinner walls, narrow walkways, larger digits.
+- Seat tiles count each kind for a stream or a class: five across, two across in a narrow space.
+- The Stream table lists a class's streams: the stream's name as a link over the whole row, its bar in the seat colours, its seats and how many of each kind.
+- A Stream row is one stream on Seats: its place, its name as a link over the whole row, its tags, the stream meter, the count and the pencil. A full stream, or one over its seats, turns Red Tint with a red tag: "Full" or "Over by N".
+- The stream meter is indigo within the seats and red once full. Over the seats it runs red to the end, with a white mark where the seats end.
+- Seats capsules show one class each: paid in full, partial payment and current students stacked from the foot, and children over the seats on top in Red. Over the seats, the empty part turns Red Tint. "Full" and "N over" are red.
+- The Class picture is the image parents get, 1080 wide. It shows the plain logo, the indigo school pill in Exo 800 italic, the ISO 9001:2015 mark, the class, its line, the key, the classroom and three closing lines.
+- The Class picture never shows a name. Its desks carry Admission Numbers only.

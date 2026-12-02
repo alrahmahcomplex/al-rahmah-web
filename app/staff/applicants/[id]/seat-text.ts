@@ -1,8 +1,10 @@
 import type { LeadClass, StudentGender } from "@/lib/services/leads"
+import type { SeatClaim, SeatLoser } from "@/lib/services/school-fee-payments"
 import type { SeatOutlook, SeatStream, StreamTakes } from "@/lib/services/streams"
 import { streamName } from "@/lib/services/streams"
 
 import { formatShillings } from "../../fees/format"
+import { dayMonth } from "../../follow-ups/seat-call-words"
 
 // The applicant page's words about a child's seat once streams are on (#449,
 // prototype v42, and the lead's answers of 2026-11-18). v42 shows a boy;
@@ -146,4 +148,103 @@ export function noAnswerNote(child: SeatChild, classStreams: readonly { takes: S
 export function genderHint(child: Pick<SeatChild, "studentName" | "gender">): string {
   const where = child.gender ? `${words(child).his} record` : "the record"
   return `Saved on ${where}. A Boy or girl answer can be changed but not cleared.`
+}
+
+// ---------------------------------------------------------------------------
+// Who keeps a seat (#590, prototype "Seat Map Build 2" v3, Record a payment;
+// the lead's word answers of 2026-12-01). Names in capitals; the child who
+// loses a seat by Admission Number for staff who may not view leads.
+// ---------------------------------------------------------------------------
+
+/** The paying child's first name in capitals: "HASSANI". */
+export const firstNameCaps = (child: Pick<SeatChild, "studentName">) => firstName(child).toUpperCase()
+
+/** "for boys in FORM 1", or "in FORM 1" for a child with no Boy or girl answer. */
+function sideOf(child: Pick<SeatChild, "gender" | "className">): string {
+  return child.gender ? `for ${forNeed(child.gender)} in ${child.className}` : `in ${child.className}`
+}
+
+/** "Every FORM 1 stream for boys has 50 students." */
+function everyAtFifty(child: Pick<SeatChild, "gender" | "className">): string {
+  return `Every ${child.className} stream${child.gender ? ` for ${forNeed(child.gender)}` : ""} has 50 students.`
+}
+
+/** The child who loses a seat: their name in capitals, or their Admission Number. */
+export function loserName(loser: Pick<SeatLoser, "studentName" | "admissionNumber">): string {
+  return loser.studentName ? loser.studentName.toUpperCase() : loser.admissionNumber
+}
+
+type Claimed = Pick<SeatClaim, "case" | "stream" | "overBy" | "loser">
+
+/**
+ * The orange note at review when the payment moves a seat; null for any
+ * other case. Orange seat: "No empty seat for boys in FORM 1. This payment
+ * takes the orange seat of X. Their parent gave no date on 2 Dec." Over:
+ * "No empty seat for boys in FORM 1, and no orange seat can go. HASSANI goes
+ * over the seats of FORM 1 C (Boys), the stream with the fewest students."
+ * Whole fee: "Every FORM 1 stream for boys has 50 students. This payment of
+ * the whole fee takes the seat of X, who paid least: TZS 200,000 of TZS
+ * 2,200,000."
+ */
+export function seatMoveNote(child: SeatChild, claim: Claimed): string | null {
+  const noEmpty = `No empty seat ${sideOf(child)}`
+  if (claim.case === "orange" && claim.loser) {
+    const { call, callOn } = claim.loser
+    const said =
+      call === "missed" && callOn ? ` Their parent missed the date, ${dayMonth(callOn)}.` : call === "no_date" && callOn ? ` Their parent gave no date on ${dayMonth(callOn)}.` : ""
+    return `${noEmpty}. This payment takes the orange seat of ${loserName(claim.loser)}.${said}`
+  }
+  if (claim.case === "over" && claim.stream) {
+    const { className, label, takes } = claim.stream
+    return `${noEmpty}, and no orange seat can go. ${firstNameCaps(child)} goes over the seats of ${streamName(className, label, takes)}, the stream with the fewest students.`
+  }
+  if (claim.case === "whole_fee" && claim.loser) {
+    const { totalPaid, schoolFee } = claim.loser
+    const paid = totalPaid !== null && schoolFee !== null ? `: TZS ${formatShillings(totalPaid)} of TZS ${formatShillings(schoolFee)}` : ""
+    return `${everyAtFifty(child)} This payment of the whole fee takes the seat of ${loserName(claim.loser)}, who paid least${paid}.`
+  }
+  return null
+}
+
+/** The review's "Stream after" for a child going over the seats: "41 of 40 seats · a stream holds up to 50". */
+export function overLine(stream: { seats: number }, overBy: number): string {
+  return `${stream.seats + overBy} of ${stream.seats} seats · a stream holds up to 50`
+}
+
+/**
+ * The red note when a payment is refused because no step of the seat order
+ * takes it. At 50: "Every FORM 1 stream for boys has 50 students. Only the
+ * whole fee, TZS 2,200,000, can take a seat now." (the balance). Below what
+ * books a seat, with no empty seat: "No empty seat for boys in FORM 1. Only
+ * the deposit, TZS 300,000, or more can take a seat now."
+ */
+export function atFiftyNote(child: SeatChild, balance: number): string {
+  return `${everyAtFifty(child)} Only the whole fee, TZS ${formatShillings(balance)}, can take a seat now.`
+}
+
+export function belowDepositNote(child: SeatChild, outlook: Pick<SeatOutlook, "booksAt" | "booksKind">): string {
+  const amount = outlook.booksAt === null ? "" : outlook.booksKind === "deposit" ? `the deposit, TZS ${formatShillings(outlook.booksAt)}, ` : `TZS ${formatShillings(outlook.booksAt)} `
+  return `No empty seat ${sideOf(child)}. Only ${amount || "the deposit "}or more can take a seat now.`
+}
+
+/** What the note after a payment needs: the case, where the child sits, and who lost a seat. */
+export type SeatMove = {
+  case: SeatClaim["case"]
+  stream: Pick<NonNullable<SeatClaim["stream"]>, "className" | "label" | "takes"> | null
+  loser: Pick<SeatLoser, "studentName" | "admissionNumber"> | null
+}
+
+/**
+ * After a payment that moved a seat: "HASSANI has a seat in FORM 1 C (Boys).
+ * X goes to Lost seats on Follow-ups.", or for over the seats "HASSANI has a
+ * seat in FORM 1 C (Boys), over its seats." Null for any other case.
+ */
+export function seatMovedText(child: Pick<SeatChild, "studentName">, claim: SeatMove): string | null {
+  if (!claim.stream) return null
+  const where = streamName(claim.stream.className, claim.stream.label, claim.stream.takes)
+  if (claim.case === "over") return `${firstNameCaps(child)} has a seat in ${where}, over its seats.`
+  if ((claim.case === "orange" || claim.case === "whole_fee") && claim.loser) {
+    return `${firstNameCaps(child)} has a seat in ${where}. ${loserName(claim.loser)} goes to Lost seats on Follow-ups.`
+  }
+  return null
 }

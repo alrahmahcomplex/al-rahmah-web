@@ -11,12 +11,13 @@ function withFrom(href: string, from: string | undefined): string {
 // aria-current on the open one. A tab only changes the section, so the page
 // keeps its place. A record opened from the Interviews list keeps `from`
 // on every tab, so its title still leads back to that list.
-export function LeadTabs({ leadId, tab, from }: { leadId: string; tab: LeadTab; from?: string }) {
+// A current student's page shows only some of them (`only`, #581).
+export function LeadTabs({ leadId, tab, from, only }: { leadId: string; tab: LeadTab; from?: string; only?: readonly LeadTab[] }) {
   const href = (key: LeadTab) => withFrom(leadTabHref(leadId, key), from)
   return (
     <Tabs
       label="Application sections"
-      tabs={LEAD_TABS.map(({ key, label }) => ({ label, href: href(key) }))}
+      tabs={LEAD_TABS.filter(({ key }) => !only || only.includes(key)).map(({ key, label }) => ({ label, href: href(key) }))}
       current={href(tab)}
       scroll={false}
     />

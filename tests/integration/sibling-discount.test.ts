@@ -80,7 +80,7 @@ function student(className: LeadClass) {
 async function contactOf(leadId: string): Promise<string> {
   const lead = await getLead(await signedIn(ADMISSIONS), leadId)
   if (!lead.ok) throw new Error(`no lead: ${lead.error}`)
-  return lead.data.contact.id
+  return lead.data.contact!.id
 }
 
 // Interviewed and Passed today, then moved into `year`.
@@ -125,7 +125,7 @@ async function unconfirmedFamily(year: number): Promise<{ known: string; matched
   const contact = await getLead(await signedIn(ADMISSIONS), known)
   if (!contact.ok) throw new Error("setup failed")
   const form = await createLead(secretClient(), {
-    guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: contact.data.contact.phone } },
+    guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: contact.data.contact!.phone } },
     student: student("STD 2"),
     start: { kind: "admission-form" },
   })

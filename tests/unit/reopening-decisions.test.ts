@@ -25,6 +25,9 @@ describe("the retake choice", () => {
     expect(needsRetakeChoice("Visited")).toBe(false)
     expect(needsRetakeChoice("Applied")).toBe(false)
     expect(needsRetakeChoice(null)).toBe(false)
+    // A current student had no interview and always comes back without one (#581).
+    expect(needsRetakeChoice("Interviewed", true)).toBe(false)
+    expect(needsRetakeChoice("Enrolled", true)).toBe(false)
   })
 
   it("reads in words, and says nothing when it didn't apply", () => {

@@ -1,3 +1,5 @@
+import { useId } from "react"
+
 import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
@@ -43,18 +45,21 @@ export function OtherSchoolCard({
   /** "STD 3". */
   studentClass: string
   school: School
+  /** The heading's id; one is made when left out. The card is a region named by the student. */
   headingId?: string
   /** 2 on the Family page; 3 where the card sits under another heading. */
   level?: 2 | 3
   className?: string
 }) {
   const Heading = level === 2 ? "h2" : "h3"
+  const madeId = useId()
+  const titleId = headingId ?? madeId
   return (
-    <section className={cn("kit-card kit-oth", className)} aria-labelledby={headingId}>
+    <section className={cn("kit-card kit-oth", className)} aria-labelledby={titleId}>
       <div className="kit-oth-head">
         <Avatar initials={(name.trim()[0] ?? "?").toUpperCase()} size={40} />
         <div className="kit-oth-who">
-          <Heading id={headingId} className="kit-oth-name">
+          <Heading id={titleId} className="kit-oth-name">
             {name}
           </Heading>
           <span className="kit-dot" aria-hidden="true">

@@ -78,6 +78,11 @@ describe("OtherSchoolCard", () => {
     expect(within(card).queryByRole("link")).toBeNull()
     expect(within(card).queryByRole("button")).toBeNull()
   })
+
+  it("is still a region named by the student without a heading id", () => {
+    render(<OtherSchoolCard name="IDRISA YUSUF SAIDI" studentClass="STD 3" school="secondary" />)
+    expect(screen.getByRole("region", { name: "IDRISA YUSUF SAIDI" })).toHaveTextContent("In the secondary school.")
+  })
 })
 
 describe("SiblingRows", () => {

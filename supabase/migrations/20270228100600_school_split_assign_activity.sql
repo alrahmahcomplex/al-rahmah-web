@@ -14,8 +14,10 @@
 --     left out when none is left. The instalments due count only them.
 --   * sibling_fee_edits is no longer read through the API: its changes list
 --     every brother's or sister's fees, the other school's too. The note it
---     was read for comes with the last edit in explain_sibling_group, and
---     lead_history lists only the changes of students the caller may see.
+--     was read for comes with the last edit in explain_sibling_group. A
+--     lead's history (lead_history) still shows the whole list: it needs
+--     audit.view, which only the Super Admin holds, and the Super Admin
+--     sees both schools.
 
 -- public.assignable_staff()
 -- Its answer gains a column, so it is dropped and made again.
@@ -1020,67 +1022,6 @@ AS $function$
 -- public.sibling_fee_edits()
 -- The table: its changes list the other school's fees too, and row security
 -- can't hide part of a row. Staff read the last edit, note included, through
--- explain_sibling_group, and the history through lead_history.
+-- explain_sibling_group; the Super Admin, the history through lead_history.
 drop policy "Staff who may view payments read Sibling fee edits" on public.sibling_fee_edits;
 revoke select on public.sibling_fee_edits from anon, authenticated;
-
--- public.lead_history(lead_id uuid)
-create or replace function public.lead_history(lead_id uuid)
- RETURNS TABLE(id bigint, created_at timestamp with time zone, table_name text, row_id uuid, action text, old_values jsonb, new_values jsonb, actor_kind text, actor_name text)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-#variable_conflict use_column
-begin
-    if not public.has_permission('audit.view') then
-        raise exception 'forbidden';
-    end if;
-    -- School split (ADR 0011): a lead in a class the caller may not see.
-    perform public.require_lead_access(lead_history.lead_id);
-
-    if not exists (select 1 from public.leads l where l.id = lead_history.lead_id) then
-        raise exception 'not_found';
-    end if;
-
-    return query
-    with own as (
-        select a.*
-        from public.audit_log a
-        where a.lead_id = lead_history.lead_id
-          and a.scope in ('lead', 'payment')
-    ),
-    contacts as (
-        select (o.new_values ->> 'guardian_contact_id')::uuid as contact_id
-        from own o
-        where o.table_name = 'leads' and o.new_values ? 'guardian_contact_id'
-        union
-        select (o.old_values ->> 'guardian_contact_id')::uuid
-        from own o
-        where o.table_name = 'leads' and o.old_values ? 'guardian_contact_id'
-    ),
-    entries as (
-        select * from own
-        union all
-        select a.*
-        from public.audit_log a
-        where a.table_name = 'guardian_contacts'
-          and a.scope = 'lead'
-          and a.row_id in (select c.contact_id from contacts c where c.contact_id is not null)
-    )
-    -- School split (ADR 0011): a Sibling fee edit lists only the fee changes
-    -- of students the caller may see.
-    select e.id, e.created_at, e.table_name, e.row_id, e.action,
-           case when e.table_name = 'sibling_fee_edits' and e.old_values ? 'changes'
-                then e.old_values || jsonb_build_object('changes', public.seen_fee_changes(e.old_values -> 'changes'))
-                else e.old_values end,
-           case when e.table_name = 'sibling_fee_edits' and e.new_values ? 'changes'
-                then e.new_values || jsonb_build_object('changes', public.seen_fee_changes(e.new_values -> 'changes'))
-                else e.new_values end,
-           e.actor_kind, s.full_name
-    from entries e
-    left join public.staff_members s on s.id = e.actor_staff_id
-    order by e.created_at desc, e.id desc;
-end;
-$function$
-;

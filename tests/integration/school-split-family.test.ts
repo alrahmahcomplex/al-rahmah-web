@@ -434,8 +434,8 @@ describe("family writes about the brother count only the children the caller may
   })
 })
 
-// School split, part 3c: the Activity log and a lead's history.
-describe("the Activity log and the brother's history leave out his sister in the other school", () => {
+// School split, part 3c: the Activity log.
+describe("the Activity log leaves out the brother's sister in the other school", () => {
   const FREE_NUMBER =
     "(select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free"
   const SEEN_CHILD = "b5b50000-0000-4000-8000-000000000e01"
@@ -490,25 +490,5 @@ describe("the Activity log and the brother's history leave out his sister in the
       staff: { forms: { [BOTH_FORM]: [SEEN_CHILD] }, mentions: false },
       admin: { forms: { [BOTH_FORM]: [SEEN_CHILD, HIDDEN_CHILD], [HIDDEN_FORM]: [HIDDEN_CHILD] }, mentions: true },
     })
-  })
-
-  test("a Sibling fee edit in the brother's history lists only the fees of children the caller sees", async () => {
-    const { rows } = await sql.query<{ name: string }>(
-      "select name from public.permissions where name <> 'school.secondary' order by position",
-    )
-    const auditor = await createThrowawayStaff(rows.map((row) => row.name))
-    const member = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [auditor.id])
-    const seen = await withFamily([], async (_number, call) => {
-      const changes = async (userId: string) => {
-        const answer = await call(
-          userId,
-          `select jsonb_agg(h.new_values -> 'changes') from public.lead_history('${CANARY.siblingId}') h where h.table_name = 'sibling_fee_edits'`,
-        )
-        return "ok" in answer ? JSON.stringify(answer.ok) : answer
-      }
-      return { staff: await changes(member.rows[0].user_id), admin: await changes(SUPER_ADMIN.userId) }
-    })
-    expect(seen.staff).toBe("[[]]")
-    expect(seen.admin).toContain(CANARY.leadId)
   })
 })

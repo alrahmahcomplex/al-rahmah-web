@@ -253,11 +253,12 @@ describe("exporting the list as filtered now", () => {
 // applicant's school, and a class change into a school its assignee doesn't
 // see removes the assignee.
 describe("the school split", () => {
-  async function classesOf(school: string): Promise<string[]> {
+  // In class order, as the database lists them.
+  async function classesOf(...schools: string[]): Promise<string[]> {
     return asSystem(async (sql) => {
       const { rows } = await sql.query<{ classes: string[] }>(
-        "select array_agg(c::text order by c) as classes from unnest(enum_range(null::public.lead_class)) c where public.school_of_class(c) = $1",
-        [school],
+        "select array_agg(c::text order by c) as classes from unnest(enum_range(null::public.lead_class)) c where public.school_of_class(c) = any ($1::text[])",
+        [schools],
       )
       return rows[0].classes
     })
@@ -286,7 +287,7 @@ describe("the school split", () => {
     const classes = new Map(listed.ok ? listed.data.map((each) => [each.id, each.classes]) : [])
     expect(classes.get(primary.id)).toEqual(primaryClasses)
     expect(classes.get(secondary.id)).toEqual(secondaryClasses)
-    expect(classes.get(both.id)).toEqual([...primaryClasses, ...secondaryClasses].sort())
+    expect(classes.get(both.id)).toEqual(await classesOf("primary", "secondary"))
 
     // A primary-only head: the two-school person sees only primary classes
     // with them, and the secondary-only one isn't offered.

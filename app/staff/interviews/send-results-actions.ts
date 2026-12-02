@@ -15,9 +15,16 @@ import { smsClient } from "@/utils/supabase/sms"
 // record. The database checks results.send and the whole gate again, and
 // takes only a result that is ready to send: never sent, or changed since.
 
-// What one send is told: sent; Beem didn't take it; today's SMS are used up;
-// or refused for another reason (sent meanwhile, the fee no longer Paid, …).
-export type ListSendOutcome = { status: "sent" } | { status: "not_sent" } | { status: "limit" } | { status: "refused" }
+// What one send is told: sent; didn't go, worth trying again (Beem didn't
+// take it, or the app couldn't reach the database); today's SMS are used up;
+// can't go by SMS (no Tanzanian mobile on the record, or names too long), to
+// send from the record instead; or refused because the result moved on (sent
+// meanwhile, corrected, the fee no longer Paid, …).
+export type ListSendOutcome =
+  | { status: "sent" }
+  | { status: "not_sent" }
+  | { status: "limit" }
+  | { status: "refused"; reason: "cannot" | "moved" }
 
 // shown is the result and score the list showed for it; a result corrected
 // since goes nowhere (refused), so a family never gets one staff didn't see.
@@ -26,11 +33,11 @@ export async function sendResultFromList(
   interviewId: string,
   shown: { result: InterviewOutcome; score: number },
 ): Promise<ListSendOutcome> {
-  if (typeof leadId !== "string" || typeof interviewId !== "string") return { status: "refused" }
-  if (!shown || typeof shown.result !== "string" || typeof shown.score !== "number") return { status: "refused" }
+  if (typeof leadId !== "string" || typeof interviewId !== "string") return { status: "refused", reason: "moved" }
+  if (!shown || typeof shown.result !== "string" || typeof shown.score !== "number") return { status: "refused", reason: "moved" }
   const supabase = await createClient()
   const allowed = await requirePermission(supabase, "results.send")
-  if (!allowed.ok) return { status: "refused" }
+  if (!allowed.ok) return { status: "refused", reason: "moved" }
   const secret = smsClient()
   if (!secret) return { status: "not_sent" }
 
@@ -43,8 +50,9 @@ export async function sendResultFromList(
   })
   if (sent.ok) return { status: "sent" }
   if (sent.error.code === "budget_reached") return { status: "limit" }
-  if (sent.error.code === "not_sent") return { status: "not_sent" }
-  return { status: "refused" }
+  if (sent.error.code === "not_sent" || sent.error.code === "unavailable") return { status: "not_sent" }
+  if (sent.error.code === "no_sms_number" || sent.error.code === "too_long") return { status: "refused", reason: "cannot" }
+  return { status: "refused", reason: "moved" }
 }
 
 // Today's SMS budget and what is left of it, for the confirmation. Null when

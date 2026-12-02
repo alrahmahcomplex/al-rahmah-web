@@ -23,7 +23,7 @@ const SMS_EACH = 2
 
 type Step = "pick" | "confirm" | "sending" | "done"
 type Outcome = "sent" | "failed" | "waiting"
-type Run = { done: number; total: number; sent: number; notSent: number; refused: number; over: number }
+type Run = { done: number; total: number; sent: number; notSent: number; cannot: number; refused: number; over: number }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -55,7 +55,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
 
   async function send() {
     const queue = ticked.slice(0, fits)
-    const tally: Run = { done: 0, total: queue.length, sent: 0, notSent: 0, refused: 0, over: ticked.length - queue.length }
+    const tally: Run = { done: 0, total: queue.length, sent: 0, notSent: 0, cannot: 0, refused: 0, over: ticked.length - queue.length }
     setStep("sending")
     setRun({ ...tally })
     setOutcomes((now) => new Map([...now, ...queue.map((row) => [row.id, "waiting"] as const)]))
@@ -65,7 +65,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
       try {
         answer =
           row.result === null || row.score === null
-            ? { status: "refused" }
+            ? { status: "refused", reason: "moved" }
             : await sendResultFromList(row.leadId, row.id, { result: row.result, score: row.score })
       } catch {
         answer = { status: "not_sent" }
@@ -81,17 +81,23 @@ export function useSendMany(rows: readonly BoardRow[]) {
         tally.sent += 1
         left.delete(row.id)
       } else if (answer.status === "not_sent") tally.notSent += 1
-      else {
-        // Refused: sent meanwhile, corrected, or no longer ready. Its row
-        // shows what is true once the list is read again.
+      else if (answer.reason === "cannot") {
+        // No Tanzanian mobile on the record, or names too long: trying again
+        // won't help, so it unticks and says Didn't go; staff send it from the record.
+        tally.cannot += 1
+        left.delete(row.id)
+      } else {
+        // Sent meanwhile, corrected, or no longer ready. Its row shows what is
+        // true once the list is read again.
         tally.refused += 1
         left.delete(row.id)
       }
-      const status = answer.status
+      const moved = answer.status === "refused" && answer.reason === "moved"
+      const sent = answer.status === "sent"
       setOutcomes((now) => {
         const next = new Map(now)
-        if (status === "refused") next.delete(row.id)
-        else next.set(row.id, status === "sent" ? "sent" : "failed")
+        if (moved) next.delete(row.id)
+        else next.set(row.id, sent ? "sent" : "failed")
         return next
       })
       setPicked(new Set(left))
@@ -151,10 +157,15 @@ export function useSendMany(rows: readonly BoardRow[]) {
       </SelectionBar>
     )
   } else if (step === "done" && run) {
-    const failed = run.notSent + run.refused
+    const failed = run.notSent + run.cannot + run.refused
     const lines = [`${run.sent} sent by SMS.`]
     if (run.notSent > 0) {
-      lines.push(`${run.notSent} didn't go (Beem didn't answer) and ${run.notSent === 1 ? "stays" : "stay"} ticked.`)
+      lines.push(`${run.notSent} didn't go and ${run.notSent === 1 ? "stays" : "stay"} ticked to try again.`)
+    }
+    if (run.cannot > 0) {
+      lines.push(
+        `${run.cannot} can't go by SMS: the phone on the record isn't a Tanzanian mobile, or the names make the SMS too long. Send ${run.cannot === 1 ? "it" : "them"} from the student's record.`,
+      )
     }
     if (run.refused > 0) {
       lines.push(`${run.refused} didn't go: ${run.refused === 1 ? "its result was" : "their results were"} changed or sent meanwhile.`)

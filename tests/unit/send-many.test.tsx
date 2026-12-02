@@ -90,7 +90,7 @@ describe("sending many results", () => {
     await userEvent.click(screen.getByRole("button", { name: "Send 2 results by SMS" }))
     await userEvent.click(await screen.findByRole("button", { name: "Send 2 results" }))
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("1 sent by SMS. 1 didn't go (Beem didn't answer) and stays ticked.")
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 sent by SMS. 1 didn't go and stays ticked to try again.")
     expect(stubs.send.mock.calls).toEqual([
       ["lead-1", "interview-1", { result: "Passed", score: 80 }],
       ["lead-2", "interview-2", { result: "Passed", score: 80 }],
@@ -104,7 +104,7 @@ describe("sending many results", () => {
   })
 
   it("unticks a result refused as changed or sent meanwhile, and leaves its row to say what is true", async () => {
-    stubs.send.mockResolvedValueOnce({ status: "refused" })
+    stubs.send.mockResolvedValueOnce({ status: "refused", reason: "moved" })
     render(<Board rows={[row(1, { sentOn: "2026-12-01" })]} />)
     await tick("STUDENT 1")
     await userEvent.click(screen.getByRole("button", { name: "Send 1 result by SMS" }))
@@ -112,6 +112,20 @@ describe("sending many results", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("0 sent by SMS. 1 didn't go: its result was changed or sent meanwhile.")
     expect(screen.queryByText("Didn't go")).toBeNull()
+    expect(screen.getByRole("checkbox", { name: "Select STUDENT 1" })).not.toBeChecked()
+    expect(screen.queryByRole("button", { name: /Try again/ })).toBeNull()
+  })
+
+  it("says a result with no Tanzanian mobile on the record can't go by SMS, and to send it from the record", async () => {
+    stubs.send.mockResolvedValueOnce({ status: "refused", reason: "cannot" })
+    render(<Board rows={[row(1)]} />)
+    await tick("STUDENT 1")
+    await userEvent.click(screen.getByRole("button", { name: "Send 1 result by SMS" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Send 1 result" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 can't go by SMS: the phone on the record isn't a Tanzanian mobile")
+    expect(screen.getByRole("alert")).toHaveTextContent("Send it from the student's record.")
+    expect(within(screen.getByRole("row", { name: /STUDENT 1/ })).getByText("Didn't go")).toBeInTheDocument()
     expect(screen.getByRole("checkbox", { name: "Select STUDENT 1" })).not.toBeChecked()
     expect(screen.queryByRole("button", { name: /Try again/ })).toBeNull()
   })

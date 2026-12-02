@@ -75,7 +75,7 @@ export function AgentFields({
               spellCheck={false}
               required={field === "full_name" || field === "phone"}
               disabled={disabled}
-              className={field === "code" ? "ag-mono ag-upper" : undefined}
+              className={field === "code" ? "ag-mono ag-upper ag-code-field" : undefined}
               // On a short phone the keyboard can cover the field; keep it in view.
               onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
               // A code is ABC-123, with the hyphen added by itself.

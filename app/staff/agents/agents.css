@@ -111,6 +111,8 @@
 .ag-pages { display: flex; align-items: center; gap: 12px; }
 .ag-pages p { margin: 0; font-size: 14px; color: var(--kit-quiet, var(--gf-quiet)); }
 .ag-upper { text-transform: uppercase; }
+/* The agent form's code box: its grey words look like the other boxes'; what is typed stays mono capitals. */
+.ag-code-field::placeholder { font-family: var(--font-sans), system-ui, sans-serif; text-transform: none; }
 .ag-lines { display: flex; flex-direction: column; gap: 4px; }
 /* A titled card's content, under its title and caption. */
 .ag-card-body { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; min-width: 0; }

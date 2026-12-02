@@ -61,6 +61,7 @@ const family = (children: FormChild[]): AdmissionFormFamily => ({
   onFile: [
     { leadId: "o1", admissionNumber: "ADMSN-80001", studentName: "SALMA ALI HASSAN", className: "STD 4", status: "Enrolled", closure: null, fatherFullName: "ALI OMARI HASSAN" },
   ],
+  hidden: [],
 })
 
 describe("the name parts check-in starts from", () => {

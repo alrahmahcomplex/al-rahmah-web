@@ -305,7 +305,18 @@ export type SiblingGroupExplanation = {
   anchors: string[]
   grantsPaused: boolean
   members: SiblingMemberExplanation[]
+  // Members in a class the caller may not see (the school split, ADR 0011):
+  // name and class only. They still count in the group's rule; the screens
+  // draw them from part 6 of #614.
+  hiddenMembers: HiddenSiblingMember[]
+  // The full payer's tie (getFullPayerTie's answer), read by the database so
+  // a payer in another school keeps it.
+  fullPayerTie: boolean | null
 }
+
+export type HiddenSiblingMember = { leadId: string; studentName: string; className: string }
+
+type HiddenMemberRow = { lead_id: string; student_name: string; class_name: string; hidden: true }
 
 type MemberRow = {
   lead_id: string
@@ -350,8 +361,11 @@ export type ExplanationRow = {
   full_payer_lead_id: string | null
   anchors: string[]
   grants_paused: boolean
-  members: MemberRow[]
+  full_payer_tie?: boolean | null
+  members: (MemberRow | HiddenMemberRow)[]
 }
+
+const isHidden = (row: MemberRow | HiddenMemberRow): row is HiddenMemberRow => "hidden" in row && row.hidden === true
 
 function member(row: MemberRow): SiblingMemberExplanation {
   return {
@@ -420,7 +434,9 @@ export function toExplanation(row: ExplanationRow): SiblingGroupExplanation {
     fullPayerLeadId: row.full_payer_lead_id,
     anchors: row.anchors,
     grantsPaused: row.grants_paused,
-    members: row.members.map(member),
+    members: row.members.filter((m): m is MemberRow => !isHidden(m)).map(member),
+    hiddenMembers: row.members.filter(isHidden).map((m) => ({ leadId: m.lead_id, studentName: m.student_name, className: m.class_name })),
+    fullPayerTie: row.full_payer_tie ?? null,
   }
 }
 

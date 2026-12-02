@@ -54,13 +54,18 @@ export type OnFileChild = {
   fatherFullName: string | null
 }
 
+// A child of the form or on file in a class the caller may not see (ADR 0011): name and class only.
+export type HiddenFamilyChild = { leadId: string; studentName: string; className: LeadClass }
+
 export type AdmissionFormFamily = {
   sentOn: string
   contact: FormContact | null
-  // Every child the form created, waiting or not: read them through waitingChildren.
+  // Every child the form created that the caller may see, waiting or not: read them through waitingChildren.
   children: FormChild[]
-  // The parent's other children. A form child no longer waiting (visited, enrolled or closed) is here too.
+  // The parent's other children the caller may see. A form child no longer waiting (visited, enrolled or closed) is here too.
   onFile: OnFileChild[]
+  // The form's children and children on file in classes the caller may not see. The screens ignore them until part 6.
+  hidden: HiddenFamilyChild[]
 }
 
 export type AdmissionFormFamilyError = "not-found" | "not-admission-form" | "forbidden" | "unavailable"
@@ -68,6 +73,14 @@ export type AdmissionFormFamilyError = "not-found" | "not-admission-form" | "for
 type Row = Record<string, unknown>
 
 const text = (v: unknown) => (typeof v === "string" ? v : null)
+
+const isHidden = (r: Row) => r.hidden === true
+
+const hiddenChild = (r: Row): HiddenFamilyChild => ({
+  leadId: r.lead_id as string,
+  studentName: r.student_name as string,
+  className: r.class_name as LeadClass,
+})
 
 function child(r: Row): FormChild {
   const school = text(r.previous_school_name)
@@ -116,6 +129,8 @@ export async function getAdmissionFormFamily(supabase: SupabaseClient, leadId: s
   if (row.result === "not_found") return { ok: false, error: "not-found" }
   if (row.result === "not_admission_form") return { ok: false, error: "not-admission-form" }
   const c = row.contact as Row | null
+  const children = row.children as Row[]
+  const onFile = row.on_file as Row[]
   return {
     ok: true,
     data: {
@@ -131,8 +146,8 @@ export async function getAdmissionFormFamily(supabase: SupabaseClient, leadId: s
             familyMatch: c.family_match === true,
           }
         : null,
-      children: (row.children as Row[]).map(child),
-      onFile: (row.on_file as Row[]).map((r) => ({
+      children: children.filter((r) => !isHidden(r)).map(child),
+      onFile: onFile.filter((r) => !isHidden(r)).map((r) => ({
         leadId: r.lead_id as string,
         admissionNumber: r.admission_number as string,
         studentName: r.student_name as string,
@@ -141,6 +156,7 @@ export async function getAdmissionFormFamily(supabase: SupabaseClient, leadId: s
         closure: (text(r.closure) as LeadClosure | null) ?? null,
         fatherFullName: text(r.father_full_name),
       })),
+      hidden: [...children, ...onFile].filter(isHidden).map(hiddenChild),
     },
   }
 }

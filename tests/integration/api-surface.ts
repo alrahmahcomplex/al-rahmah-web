@@ -1157,8 +1157,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
         'day_or_boarding', 'Day', 'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')))`,
     },
     // A new primary child on the canary's family, with its father's name: the
-    // same-father question names the child it matched (part 3). The brother
-    // takes another father's name, so the match is the canary.
+    // Super Admin is asked whether it shares the canary's father; the
+    // primary-only staff member isn't (part 3a). The brother takes another
+    // father's name, so the match is the canary.
     canarySetup: "update public.leads set father_full_name = 'OMARI ALLY KANARI' where id = 'b5b50000-0000-4000-8000-000000000616'",
     canary: {
       people: `'[{"contact_id": "c0c00616-0000-4000-8000-000000000001"}]'::jsonb`,
@@ -2596,10 +2597,6 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
   "public.home_activity(day date, row_offset integer, row_limit integer)": {
     category: "part 3",
     reason: "Activity log entries about a student the caller may not see",
-  },
-  "public.register_students(visited_on date, people jsonb, students jsonb)": {
-    category: "part 3",
-    reason: "a new child on a family's contact is asked whether it shares a father with a child already on file; the question names that child (other_lead_id, other_admission_number) even in the other school; part 3 (#617) redacts it",
   },
 }
 

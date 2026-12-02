@@ -20,7 +20,6 @@ const GROUP = `${CANARY.idPrefix}000000000c02`
 const FORM = "b5b50000-0000-4000-8000-000000000d02"
 const NEW_CHILD = "b5b50000-0000-4000-8000-000000000d03"
 const REQUEST = "b5b50000-0000-4000-8000-000000000c08"
-const OWN_GROUP = "b5b50000-0000-4000-8000-000000000c09"
 
 let sql: Client
 let primaryOnly: string
@@ -122,6 +121,19 @@ const IN_GROUP = [
    join public.leads l on l.id = x.id`,
 ]
 
+// The brother, a boarder, pays more than his sister (3,000,000 against
+// 2,800,000 in 2027), so he is the group's full payer. `brotherBasis` is
+// how he joined; the canary joined matched and gets the 10%.
+const BROTHER_PAYS = (brotherBasis: string) => [
+  `update public.leads set day_or_boarding = 'Boarding' where id = '${CANARY.siblingId}'`,
+  `update public.sibling_group_members set basis = 'matched', sibling_of_lead_id = '${CANARY.siblingId}' where lead_id = '${CANARY.leadId}'`,
+  `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+   values ('${CANARY.siblingId}', '${GROUP}', false, '${brotherBasis}', 'sibling_link', now() - interval '1 day')
+   on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, joined_at = excluded.joined_at`,
+  `select public.recompute_lead_fee('${CANARY.siblingId}', 'sibling')`,
+  `select public.recompute_sibling_group('${GROUP}', 'sibling')`,
+]
+
 describe("family reads about the brother show his sister in the other school as name, class and id", () => {
   test("the group explanation, the family, the Admission form family and the father's-name preview", async () => {
     const seen = await withFamily(IN_GROUP, async (number, call) => {
@@ -154,7 +166,8 @@ describe("family reads about the brother show his sister in the other school as 
   // Q2: the hidden member is left out of the preview's rows, with no
   // warning, and the save still changes her fee by the group rule.
   test("a Sibling fee edit leaves her out of its rows, and still changes her fee", async () => {
-    const seen = await withFamily(IN_GROUP, async (number, call) => {
+    // His manual 10% makes her the full payer: she loses her 10%.
+    const seen = await withFamily(BROTHER_PAYS("matched"), async (number, call) => {
       const fees = async () => {
         const { rows } = await sql.query("select public.sibling_fee_edit_fees(array[$1]::uuid[]) -> $1 as fees", [CANARY.leadId])
         return rows[0].fees
@@ -194,14 +207,12 @@ describe("family reads about the brother show his sister in the other school as 
   })
 
   test("a Sibling request naming her, and what granting it would do", async () => {
+    // Granting him the place in her group makes him the full payer, and
+    // gives her the 10%.
     const setup = [
-      `with g as (insert into public.sibling_groups (id, cause) values ('${OWN_GROUP}', 'sibling_link') returning id),
-       m as (insert into public.sibling_group_members as m (lead_id, group_id, legacy, basis, cause, joined_at)
-             select '${CANARY.siblingId}', g.id, false, 'request_needed', 'sibling_link', now() from g
-             on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, cause = excluded.cause, joined_at = excluded.joined_at
-             returning m.group_id)
-       insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, group_id, sibling_of_lead_id, merge_from_group_id)
-       select '${REQUEST}', '${CANARY.siblingId}', 'sibling', 'Sister in FORM 2', 'a1a1a1a1-0000-4000-8000-000000000001', 'pending', m.group_id, '${CANARY.leadId}', '${GROUP}' from m`,
+      ...BROTHER_PAYS("request_needed"),
+      `insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, group_id, sibling_of_lead_id)
+       values ('${REQUEST}', '${CANARY.siblingId}', 'sibling', 'Sister in FORM 2', 'a1a1a1a1-0000-4000-8000-000000000001', 'pending', '${GROUP}', '${CANARY.leadId}')`,
     ]
     const seen = await withFamily(setup, async (number, call) => {
       const requests = await call(primaryOnly, `select public.lead_sibling_requests('${CANARY.siblingId}')`)

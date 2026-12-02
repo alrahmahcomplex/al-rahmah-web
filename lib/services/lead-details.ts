@@ -179,9 +179,13 @@ export async function correctFatherFullName(
     },
   })
   if (!error) return { ok: true, data: null }
-  const question = fatherNameQuestion(error)
-  if (question) return { ok: false, error: question }
-  return { ok: false, error: correctionError(error, "correct a father's full name") }
+  return { ok: false, error: fatherNameCorrectionError(error, "correct a father's full name") }
+}
+
+// A failed father's-name save as the screens read it: the typing-mistake
+// question, or the refusal. For the saves that run update_lead_details.
+export function fatherNameCorrectionError(error: RpcError, what: string): FatherNameCorrectionError {
+  return fatherNameQuestion(error) ?? correctionError(error, what)
 }
 
 // The typing-mistake question the database raised, or null for any other error.

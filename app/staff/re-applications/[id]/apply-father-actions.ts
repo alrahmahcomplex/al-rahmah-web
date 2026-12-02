@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { reApplicationFather } from "@/lib/services/re-application-apply"
+import { applyReApplicationFatherName, reApplicationFather } from "@/lib/services/re-application-apply"
 import { getStaffUser } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -55,7 +55,11 @@ export async function applyFatherAction(
     if (ask) return ask
   }
 
-  const outcome = await saveFather(supabase, staff.data.permissions, leadId, fatherFullName, answer, siblingFather)
+  // The database reads the name from the re-application again as it saves,
+  // so a form marked Not this child since is refused, never applied.
+  const outcome = await saveFather(supabase, staff.data.permissions, leadId, fatherFullName, answer, siblingFather, (change) =>
+    applyReApplicationFatherName(supabase, reApplicationId, change),
+  )
   // This comparison, and the queue's Matches now, change with the lead.
   if (outcome.status !== "refused" && outcome.status !== "question") revalidatePath("/staff/re-applications", "layout")
   if (outcome.status !== "saved") return outcome

@@ -4,8 +4,14 @@ import { revalidatePath } from "next/cache"
 
 import { sameFatherName, type LastNameFrom } from "@/lib/names"
 import type { Permission } from "@/lib/permissions"
-import { correctFatherFullName, getSiblingLeadFacts, previewFatherNameChange } from "@/lib/services/lead-details"
+import {
+  correctFatherFullName,
+  getSiblingLeadFacts,
+  previewFatherNameChange,
+  type FatherNameCorrectionError,
+} from "@/lib/services/lead-details"
 import { getLeadFee } from "@/lib/services/lead-fees"
+import type { Result } from "@/lib/services/result"
 import { explainSiblingGroup, type SiblingGroupExplanation } from "@/lib/services/sibling-counts"
 import { counts, firstName } from "@/lib/sibling-group-view"
 import type { SupabaseClient } from "@supabase/supabase-js"
@@ -115,6 +121,12 @@ const basisCounts = (basis: string | null | undefined) => basis === "matched" ||
 
 // Saves `fatherFullName` on the lead, with the desk's answer when "One name,
 // or two?" was asked, and says what changed.
+// Saves the father's name with the "One name, or two?" answer, if any.
+export type FatherCorrection = (change: {
+  answer?: "typo" | "different"
+  spelling?: string
+}) => Promise<Result<null, FatherNameCorrectionError>>
+
 export async function saveFather(
   supabase: SupabaseClient,
   permissions: Permission[],
@@ -122,6 +134,9 @@ export async function saveFather(
   fatherFullName: string,
   answer: FatherAnswer | null,
   siblingFather: string | null,
+  // The save itself. Apply on a Re-application saves through the
+  // re-application (#421); the lead's own Edit corrects the lead.
+  correct: FatherCorrection = (change) => correctFatherFullName(supabase, leadId, { fatherFullName, ...change }),
 ): Promise<FatherOutcome> {
   const seesFees = permissions.includes("payments.view")
 
@@ -131,8 +146,7 @@ export async function saveFather(
   const hereBefore = before.data.members.find((m) => m.leadId === leadId)
   const feesBefore = seesFees && before.data.groupId ? await feesOf(supabase, ids) : null
 
-  const saved = await correctFatherFullName(supabase, leadId, {
-    fatherFullName,
+  const saved = await correct({
     ...(answer === "different" ? { answer: "different" as const } : {}),
     ...(answer === "typo-mine" ? { answer: "typo" as const, spelling: fatherFullName } : {}),
     ...(answer === "typo-theirs" ? { answer: "typo" as const, spelling: siblingFather ?? "" } : {}),

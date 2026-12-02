@@ -12,7 +12,7 @@ import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { previewFatherNameChange } from "@/lib/services/lead-details"
 import { createLead, type LeadClass } from "@/lib/services/leads"
-import { reApplicationFather } from "@/lib/services/re-application-apply"
+import { applyReApplicationFatherName, reApplicationFather } from "@/lib/services/re-application-apply"
 import { linkSibling } from "@/lib/services/sibling-groups"
 
 import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
@@ -104,6 +104,44 @@ describe("the father's full name a Re-application sends", () => {
     const same = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
     const [matches] = await sendTwice(same, same)
     expect(await reApplicationFather(admissions, matches.id)).toEqual({ ok: false, error: { kind: "not-differing" } })
+  })
+})
+
+describe("Apply saving the father's full name a Re-application sent", () => {
+  test("saves the name the form sent onto the lead", async () => {
+    const kid = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
+    const changed = { ...kid, fatherMiddle: word() }
+    const [sent] = await sendTwice(kid, changed)
+    expect(await applyReApplicationFatherName(await signedIn(ADMISSIONS), sent.id, {})).toEqual({ ok: true, data: null })
+    const father = await asSystem(
+      async (sql) =>
+        (
+          await sql.query<{ father: string }>(
+            "select l.father_full_name as father from public.leads l join public.re_applications r on r.lead_id = l.id where r.id = $1",
+            [sent.id],
+          )
+        ).rows[0].father,
+    )
+    expect(father).toBe(fatherFullName(changed))
+  })
+
+  test("refuses a form marked Not this child, and staff without leads.edit", async () => {
+    const kid = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
+    const [sent] = await sendTwice(kid, { ...kid, fatherMiddle: word() })
+    expect(await applyReApplicationFatherName(await signedIn(ACCOUNTANT), sent.id, {})).toEqual({ ok: false, error: { kind: "forbidden" } })
+
+    // Marked as Not this child marks it: by name, reviewed, with the new application.
+    await asSystem((sql) =>
+      sql.query(
+        `update public.re_applications r
+         set matched_by = 'name', sent_form = '{}'::jsonb, reviewed_at = now(), reviewed_by = s.id,
+             not_this_child_at = now(), not_this_child_by = s.id, not_this_child_lead_id = r.lead_id
+         from (select id from public.staff_members order by id limit 1) s
+         where r.id = $1`,
+        [sent.id],
+      ),
+    )
+    expect(await applyReApplicationFatherName(await signedIn(ADMISSIONS), sent.id, {})).toEqual({ ok: false, error: { kind: "not-found" } })
   })
 })
 

@@ -12,6 +12,7 @@ import {
   type Lead,
   type LeadDetailsChanges,
 } from "./leads"
+import { fatherNameCorrectionError, type FatherNameCorrectionError } from "./lead-details"
 import {
   applyReApplicationParent,
   getReApplication,
@@ -143,6 +144,25 @@ export async function reApplicationFather(
   const { lead, sent } = found.data
   if (sent.fatherFullName === null) return { ok: false, error: { kind: "not-differing" } }
   return { ok: true, data: { leadId: lead.id, fatherFullName: sent.fatherFullName } }
+}
+
+// Saves the father's full name a re-application sent onto its lead (#421),
+// with the "One name, or two?" answer when there is one. The database reads
+// the name from the re-application and holds it while it saves, so a form
+// marked Not this child meanwhile is refused (`not-found`), never applied.
+export async function applyReApplicationFatherName(
+  supabase: SupabaseClient,
+  reApplicationId: string,
+  change: { answer?: "typo" | "different"; spelling?: string },
+): Promise<Result<null, FatherNameCorrectionError>> {
+  const { error } = await supabase.rpc("apply_re_application_father", {
+    re_application_id: reApplicationId,
+    father_name_answer: change.answer ?? null,
+    father_name_spelling: change.spelling ?? null,
+  })
+  if (!error) return { ok: true, data: null }
+  if (error.message === "not_this_child") return { ok: false, error: { kind: "not-found" } }
+  return { ok: false, error: fatherNameCorrectionError(error, "apply a re-application's father's full name") }
 }
 
 // The parent the form sent, onto a student with none (#590).

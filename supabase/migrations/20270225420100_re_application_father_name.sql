@@ -29,9 +29,16 @@
 --    and lead_closed come back as the save would raise them. The fees come
 --    back only to staff who may view payments (lead_school_fee's rule), and
 --    null to anyone else.
+-- 5. apply_re_application_father(re_application_id, father_name_answer,
+--    father_name_spelling), under leads.edit: Apply on the Father's full name
+--    row. It holds the re-application as Not this child holds it, so the two
+--    can't cross, refuses one marked Not this child (not_this_child) or with
+--    no father's name sent (not_found), and saves the name the form sent
+--    through update_lead_details with the "One name, or two?" answer, so
+--    every rule and refusal of that save applies.
 --
 -- One block: any failure leaves the database as it was. Rollback: drop
--- preview_father_name_change, put back record_re_application as
+-- apply_re_application_father and preview_father_name_change, put back record_re_application as
 -- 20270215300100 made it, remove `father_full_name` from every
 -- differing_fields array, then put back the check constraint without it.
 
@@ -363,5 +370,51 @@ AS $function$
     $fn$;
     revoke execute on function public.preview_father_name_change(uuid, text) from public, anon, authenticated, service_role;
     grant execute on function public.preview_father_name_change(uuid, text) to authenticated;
+
+    -- -----------------------------------------------------------------------
+    -- 5. Apply the father's full name a re-application sent.
+    -- -----------------------------------------------------------------------
+    create function public.apply_re_application_father(
+        re_application_id uuid,
+        father_name_answer text default null,
+        father_name_spelling text default null
+    )
+    returns void
+    language plpgsql
+    security definer
+    set search_path = ''
+    as $fn$
+    declare
+        entry public.re_applications;
+    begin
+        if auth.role() is distinct from 'authenticated' or not public.has_permission('leads.edit') then
+            raise exception 'not_permitted';
+        end if;
+
+        -- Held, as Not this child holds it, so a Not this child running
+        -- alongside waits for this save or this one finds its mark.
+        select * into entry
+        from public.re_applications r
+        where r.id = apply_re_application_father.re_application_id
+        for update;
+        if not found or entry.father_full_name is null then
+            raise exception 'not_found';
+        end if;
+        if entry.not_this_child_at is not null then
+            raise exception 'not_this_child';
+        end if;
+
+        perform public.update_lead_details(
+            entry.lead_id,
+            jsonb_strip_nulls(jsonb_build_object(
+                'father_full_name', entry.father_full_name,
+                'father_name_answer', apply_re_application_father.father_name_answer,
+                'father_name_spelling', apply_re_application_father.father_name_spelling
+            ))
+        );
+    end;
+    $fn$;
+    revoke execute on function public.apply_re_application_father(uuid, text, text) from public, anon, authenticated, service_role;
+    grant execute on function public.apply_re_application_father(uuid, text, text) to authenticated;
 end;
 $migration$;

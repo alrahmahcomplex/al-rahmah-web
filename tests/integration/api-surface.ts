@@ -48,9 +48,12 @@ export type FunctionEntry = {
   // The school split's canary (below): sample arguments that point the call
   // at the canary, beyond those CANARY_ARGS names.
   canary?: Record<string, string>
-  // A look-up by something a caller could guess, such as a phone number: it
-  // finds nothing for a student the caller may not see, and never answers
-  // no_access.
+  // SQL run after CANARY_SETUP and `setup` for the call pointed at the
+  // canary, when the function needs more of the canary than every call does.
+  canarySetup?: string
+  // A look-up by something a caller could guess, such as a phone number, or
+  // a list: it leaves out a student the caller may not see, and never
+  // answers no_access.
   canaryLookup?: true
 }
 
@@ -329,6 +332,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.check_in_waiting()": {
     roles: ["authenticated"],
     args: {},
+    canarySetup: "insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship) select 'ca9a0000-0000-4000-8000-000000000d01', free.number, 'ZURI ZZCANARY HAMISI', 'FORM 1', extract(year from public.tanzania_today())::int + 1, 'Day', 'Applied', 'c0c00616-0000-4000-8000-000000000001', 'Mother' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; insert into public.admission_submissions (submission_key, payload_hash, child_count, contact_id, outcomes) select 'ca9a0000-0000-4000-8000-000000000d02', repeat('c', 64), 1, 'c0c00616-0000-4000-8000-000000000001', jsonb_build_object('0', jsonb_build_object('result', 'created', 'lead_id', l.id, 'admission_number', l.admission_number)) from public.leads l where l.id = 'ca9a0000-0000-4000-8000-000000000d01'",
     agent: { refused: "not_permitted" },
   },
   "public.check_marketing_agent(full_name text, phone text, whatsapp text, email text, code text)": {
@@ -609,6 +613,10 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.home_activity(day date, row_offset integer, row_limit integer)": {
     roles: ["authenticated"],
     args: { day: "public.tanzania_today()", row_offset: "0", row_limit: "10" },
+    // The day of the canary's discount request, a day of its own, so other
+    // activity never pushes it off the page.
+    canary: { day: "date '2026-11-02'", row_limit: "100" },
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   // The Activity log's steps (#431, #432, #433).
@@ -979,6 +987,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     setup:
       "with g as (insert into public.sibling_groups (id, cause) values ('5b100000-0000-4000-8000-000000000310', 'sibling_link') returning id), m as (insert into public.sibling_group_members as m (lead_id, group_id, legacy, basis, cause, joined_at) select '1ead0000-0000-4000-8000-000000000431', g.id, false, 'request_needed', 'sibling_link', now() from g on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, cause = excluded.cause, joined_at = excluded.joined_at returning m.group_id) insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, group_id) select 'd15c0000-0000-4000-8000-000000000310', '1ead0000-0000-4000-8000-000000000431', 'sibling', 'A note', 'a1a1a1a1-0000-4000-8000-000000000001', 'pending', m.group_id from m",
     args: { request_id: "'d15c0000-0000-4000-8000-000000000310'" },
+    canary: { request_id: "'ca9a0000-0000-4000-8000-000000000c03'" },
     agent: { refused: "not_permitted" },
   },
   // What saving a father's name would do, unsaved (#421): leads.edit.
@@ -1144,6 +1153,14 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       students: `jsonb_build_array(jsonb_build_object(
         'lead_id', '1ead0000-0000-4000-8000-000000000305',
         'first_name', 'Sample', 'father_first', 'Pupil', 'father_middle', 'Api', 'father_last', 'Surface',
+        'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')))`,
+    },
+    canarySetup: "insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship) select 'ca9a0000-0000-4000-8000-000000000d01', free.number, 'ZURI ZZCANARY HAMISI', 'FORM 1', extract(year from public.tanzania_today())::int + 1, 'Day', 'Applied', 'c0c00616-0000-4000-8000-000000000001', 'Mother' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; insert into public.admission_submissions (submission_key, payload_hash, child_count, contact_id, outcomes) select 'ca9a0000-0000-4000-8000-000000000d02', repeat('c', 64), 1, 'c0c00616-0000-4000-8000-000000000001', jsonb_build_object('0', jsonb_build_object('result', 'created', 'lead_id', l.id, 'admission_number', l.admission_number)) from public.leads l where l.id = 'ca9a0000-0000-4000-8000-000000000d01'",
+    canary: {
+      people: `'[{"contact_id": "c0c00616-0000-4000-8000-000000000001"}]'::jsonb`,
+      students: `jsonb_build_array(jsonb_build_object(
+        'lead_id', 'ca9a0000-0000-4000-8000-000000000d01',
+        'first_name', 'Zuri', 'father_first', 'Zzcanary', 'father_middle', 'Juma', 'father_last', 'Hamisi',
         'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')))`,
     },
     agent: { refused: "not_permitted" },
@@ -1337,6 +1354,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.year_stream_children(schedule_year integer)": {
     roles: ["authenticated"],
     args: { schedule_year: "2027" },
+    canarySetup: "insert into public.streams (id, enrollment_year, class_name, label, takes, seats, position) values ('5a5a0616-0000-4000-8000-000000000001', 2027, 'FORM 2', 'Z', 'Mixed', 1, 50); update public.seat_placements set stream_id = '5a5a0616-0000-4000-8000-000000000001', waiting_since = null, waiting_xid = null, waiting_year = null, waiting_class = null where lead_id = 'ca9a0000-0000-4000-8000-000000000001'",
     agent: { refused: "not_permitted" },
   },
   // Deleting an empty stream (owner 2026-11-26): academic_years.manage; the
@@ -1371,6 +1389,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     setup:
       "insert into public.streams (id, enrollment_year, class_name, label, takes, seats, position) values ('5a5a0000-0000-4000-8000-000000000581', 2027, 'FORM 1', 'Z', 'Mixed', 1, 99)",
     args: { stream_id: "'5a5a0000-0000-4000-8000-000000000581'" },
+    canarySetup: "insert into public.streams (id, enrollment_year, class_name, label, takes, seats, position) values ('5a5a0616-0000-4000-8000-000000000001', 2027, 'FORM 2', 'Z', 'Mixed', 1, 50); update public.seat_placements set stream_id = '5a5a0616-0000-4000-8000-000000000001', waiting_since = null, waiting_xid = null, waiting_year = null, waiting_class = null where lead_id = 'ca9a0000-0000-4000-8000-000000000001'",
+    canary: { stream_id: "'5a5a0616-0000-4000-8000-000000000001'" },
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   // Who keeps a seat (#590, C1a): a call about an orange or a lost seat needs
@@ -1502,12 +1523,17 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     roles: ["authenticated"],
     setup: CURRENT_STUDENT_IMPORT_SETUP,
     args: { batch_id: "'1b000000-0000-4000-8000-000000000581'" },
+    canarySetup: "insert into public.import_batches (id, kind, file_name, imported_by, row_count, created_count, updated_count, skipped_count) values ('ca9a0000-0000-4000-8000-000000000e01', 'current_students', 'canary.xlsx', 'a1a1a1a1-0000-4000-8000-000000000001', 1, 1, 0, 0); select set_config('app.current_student_path', 'import', true); insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key, import_batch_id) select 'ca9a0000-0000-4000-8000-000000000e02', free.number, 'ZAHRA ZZCANARY HAMISI', 'FORM 3', 2040, 'Day', 'Interviewed', true, 'FORM 2', 'zahra zzcanary hamisi', 'ca9a0000-0000-4000-8000-000000000e01' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; select set_config('app.current_student_path', '', true)",
+    canary: { batch_id: "'ca9a0000-0000-4000-8000-000000000e01'" },
     agent: { refused: "not_permitted" },
   },
   "public.current_student_import_numbers(batch_id uuid)": {
     roles: ["authenticated"],
     setup: CURRENT_STUDENT_IMPORT_SETUP,
     args: { batch_id: "'1b000000-0000-4000-8000-000000000581'" },
+    canarySetup: "insert into public.import_batches (id, kind, file_name, imported_by, row_count, created_count, updated_count, skipped_count) values ('ca9a0000-0000-4000-8000-000000000e01', 'current_students', 'canary.xlsx', 'a1a1a1a1-0000-4000-8000-000000000001', 1, 1, 0, 0); select set_config('app.current_student_path', 'import', true); insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key, import_batch_id) select 'ca9a0000-0000-4000-8000-000000000e02', free.number, 'ZAHRA ZZCANARY HAMISI', 'FORM 3', 2040, 'Day', 'Interviewed', true, 'FORM 2', 'zahra zzcanary hamisi', 'ca9a0000-0000-4000-8000-000000000e01' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; select set_config('app.current_student_path', '', true)",
+    canary: { batch_id: "'ca9a0000-0000-4000-8000-000000000e01'" },
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   "public.bring_up_streams(schedule_year integer, sources uuid[])": {
@@ -2244,19 +2270,19 @@ export const POLICIES: Record<string, PolicyEntry> = {
   "public.discount_reminders: Staff who may view leads read discount reminders": {
     command: "SELECT",
     roles: ["authenticated"],
-    using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
+    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) AND (( SELECT staff_sees_all() AS staff_sees_all) OR (EXISTS ( SELECT 1\n   FROM (discount_requests r\n     JOIN leads l ON ((l.id = r.lead_id)))\n  WHERE (r.id = discount_reminders.request_id)))))",
     check: null,
   },
   "public.sibling_proof_asks: Staff who may view leads read sibling proof asks": {
     command: "SELECT",
     roles: ["authenticated"],
-    using: "( SELECT has_permission('leads.view'::text) AS has_permission)",
+    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) AND (( SELECT staff_sees_all() AS staff_sees_all) OR (EXISTS ( SELECT 1\n   FROM (discount_requests r\n     JOIN leads l ON ((l.id = r.lead_id)))\n  WHERE (r.id = sibling_proof_asks.request_id)))))",
     check: null,
   },
   "public.fee_announcements: Staff who may view leads and payments read fee announcements": {
     command: "SELECT",
     roles: ["authenticated"],
-    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) AND ( SELECT has_permission('payments.view'::text) AS has_permission))",
+    using: "(( SELECT has_permission('leads.view'::text) AS has_permission) AND ( SELECT has_permission('payments.view'::text) AS has_permission) AND (( SELECT staff_sees_all() AS staff_sees_all) OR (EXISTS ( SELECT 1\n   FROM leads l\n  WHERE (l.id = fee_announcements.lead_id)))))",
     check: null,
   },
   "public.fee_announcements_start: Active staff read when announcing began": {
@@ -2299,12 +2325,17 @@ export const POLICIES: Record<string, PolicyEntry> = {
 
 // The school split's canary (#616, ADR 0011). A FORM 2 student with a
 // distinctive name, an interview, a payment and its correction, a follow-up
-// and its record, a discount request, a re-application, an assignee, a lost
-// seat with its call and refund, a seat, a stream request, a group
-// invitation, a reopening request and a Sibling fee edit, and a brother in
-// STD 3 on the same contact. A staff member who holds every permission but
-// the secondary school must find none of it in any function's answer or any
-// table. Each call runs in a transaction that is rolled back.
+// and its record, a discount request with a reminder, a pending Sibling
+// request in a group of its own with its proof asked for, a discount change
+// that touched it, a reviewed re-application, an assignee, a lost seat with
+// its call and part refund, a seat, a stream request, a group invitation and
+// a fee announcement, a reopening request and a Sibling fee edit, and a
+// brother in STD 3 on the same contact. Some functions need more, given in
+// their entry's canarySetup: an Applied sister with her form, a secondary
+// current-student import, or the seat placed in a stream. A staff member who
+// holds every permission but the secondary school must find none of it in any
+// function's answer or any table. Each call runs in a transaction that is
+// rolled back.
 export const CANARY = {
   leadId: "ca9a0000-0000-4000-8000-000000000001",
   // Every row of the canary's that the fixture makes has an id starting so.
@@ -2331,6 +2362,7 @@ export const CANARY_ARGS: Record<string, string> = {
   payment_id: `'${CANARY_ID("201")}'`,
   follow_up_id: `'${CANARY_ID("301")}'`,
   re_application_id: `'${CANARY_ID("501")}'`,
+  re_application_ids: `array['${CANARY_ID("501")}']::uuid[]`,
   family_contact_id: `'${CANARY.contactId}'`,
 }
 export const ONE_LEAD_ARGS = ["lead_id", "interview_id", "payment_id", "follow_up_id", "re_application_id"]
@@ -2360,17 +2392,31 @@ export const CANARY_SETUP = [
   `insert into public.follow_ups (id, lead_id, due_on, note) values ('${CANARY_ID("301")}', '${CANARY.leadId}', date '2027-01-10', 'Call about the deposit')`,
   `insert into public.follow_up_records (id, lead_id, follow_up_id, kind, outcome, comment, method, contacted_by, contacted_at, next_follow_up_id)
    values ('${CANARY_ID("302")}', '${CANARY.leadId}', '${CANARY_ID("301")}', 'contact', 'next_date', 'Called the mother', 'Phone call', '${ADMISSIONS_STAFF}', timestamptz '2026-12-01 10:00:00+03', '${CANARY_ID("301")}')`,
-  `insert into public.discount_requests (id, lead_id, kind, note, requested_by)
-   values ('${CANARY_ID("401")}', '${CANARY.leadId}', 'staff_child', 'Child of a teacher', '${ADMISSIONS_STAFF}')`,
-  `insert into public.re_applications (id, lead_id, submission_key, contact_name, relationship, phone_as_sent, phone, student_name, class_name, enrollment_year, day_or_boarding)
-   values ('${CANARY_ID("501")}', '${CANARY.leadId}', '${CANARY_ID("502")}', 'MWANAHAWA KANARI', 'Mother', '0799616001', '+255799616001', '${CANARY_NAME}', 'FORM 2', 2027, 'Day')`,
+  `insert into public.discount_requests (id, lead_id, kind, note, requested_by, requested_at)
+   values ('${CANARY_ID("401")}', '${CANARY.leadId}', 'staff_child', 'Child of a teacher', '${ADMISSIONS_STAFF}', timestamptz '2026-11-02 10:00:00+03')`,
+  `insert into public.discount_reminders (id, request_id, reminded_by, reminded_on)
+   values ('${CANARY_ID("c05")}', '${CANARY_ID("401")}', '${ADMISSIONS_STAFF}', public.tanzania_today())`,
+  // A Sibling request in a group of its own, pending, with its proof asked for.
+  `with g as (insert into public.sibling_groups (id, cause) values ('${CANARY_ID("c02")}', 'sibling_link') returning id),
+   m as (insert into public.sibling_group_members as m (lead_id, group_id, legacy, basis, cause, joined_at)
+         select '${CANARY.leadId}', g.id, false, 'request_needed', 'sibling_link', now() from g
+         on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, cause = excluded.cause, joined_at = excluded.joined_at
+         returning m.group_id)
+   insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, group_id)
+   select '${CANARY_ID("c03")}', '${CANARY.leadId}', 'sibling', 'Brother in STD 3', '${ADMISSIONS_STAFF}', 'pending', m.group_id from m`,
+  `insert into public.sibling_proof_asks (id, request_id, channel, template_id, asked_by)
+   values ('${CANARY_ID("c06")}', '${CANARY_ID("c03")}', 'sms', 'sms_sibling_proof_v1', '${ADMISSIONS_STAFF}')`,
+  `insert into public.discount_amount_changes (id, kind, old_value, new_value, student_count, lead_ids)
+   values ('${CANARY_ID("c01")}', 'standard', '10000', '20000', 1, array['${CANARY.leadId}']::uuid[])`,
+  `insert into public.re_applications (id, lead_id, submission_key, contact_name, relationship, phone_as_sent, phone, student_name, class_name, enrollment_year, day_or_boarding, reviewed_at, reviewed_by)
+   values ('${CANARY_ID("501")}', '${CANARY.leadId}', '${CANARY_ID("502")}', 'MWANAHAWA KANARI', 'Mother', '0799616001', '+255799616001', '${CANARY_NAME}', 'FORM 2', 2027, 'Day', now(), '${ADMISSIONS_STAFF}')`,
   `insert into public.applicant_assignees (lead_id, staff_id, assigned_by) values ('${CANARY.leadId}', '${ADMISSIONS_STAFF}', 'a1a1a1a1-0000-4000-8000-000000000001')`,
   `insert into public.lost_seats (id, lead_id, enrollment_year, class_name, stream_label, stream_takes, taken_by_lead_id, taken_by_payment_id, rule)
    values ('${CANARY_ID("601")}', '${CANARY.leadId}', 2027, 'FORM 2', 'A', 'Mixed', '${CANARY.leadId}', '${CANARY_ID("201")}', 'whole_fee')`,
   `insert into public.seat_calls (id, lead_id, enrollment_year, kind, outcome, lost_seat_id, called_by, request_id)
    values ('${CANARY_ID("602")}', '${CANARY.leadId}', 2027, 'lost', 'refund', '${CANARY_ID("601")}', '${ADMISSIONS_STAFF}', '${CANARY_ID("603")}')`,
   `insert into public.school_fee_refunds (id, lead_id, lost_seat_id, amount, refunded_on, recorded_by, request_id)
-   values ('${CANARY_ID("604")}', '${CANARY.leadId}', '${CANARY_ID("601")}', 300000, date '2026-12-01', '${ACCOUNTANT_STAFF}', '${CANARY_ID("605")}')`,
+   values ('${CANARY_ID("604")}', '${CANARY.leadId}', '${CANARY_ID("601")}', 40000, date '2026-12-01', '${ACCOUNTANT_STAFF}', '${CANARY_ID("605")}')`,
   `insert into public.stream_requests (id, enrollment_year, class_name, need, lead_id, requested_by)
    values ('${CANARY_ID("701")}', 2027, 'FORM 2', 'Girls', '${CANARY.leadId}', '${ACCOUNTANT_STAFF}')`,
   `insert into public.whatsapp_group_invitations (id, lead_id, enrollment_year, url, template_version, channel, sibling_lead_ids, sent_by)
@@ -2383,6 +2429,8 @@ export const CANARY_SETUP = [
    where not exists (select 1 from public.lead_sibling_results where lead_id = '${CANARY.leadId}')`,
   `insert into public.seat_placements (id, lead_id, cause) select '${CANARY_ID("b03")}', '${CANARY.leadId}', 'payment'
    where not exists (select 1 from public.seat_placements where lead_id = '${CANARY.leadId}')`,
+  `insert into public.fee_announcements (id, lead_id, payment_id, channel, template_id, announced_by)
+   values ('${CANARY_ID("c07")}', '${CANARY.leadId}', '${CANARY_ID("201")}', 'copy', 'fee_announcement_v1', '${ADMISSIONS_STAFF}')`,
   `insert into public.sibling_fee_edits (id, request_id, lead_id, staff_id, value, reason, old_result, old_source, new_result, new_source, changes)
    values ('${CANARY_ID("a01")}', '${CANARY_ID("a02")}', '${CANARY.leadId}', '${ACCOUNTANT_STAFF}', 'automatic', 'data_entry_correction', 'none', 'auto', 'none', 'auto', '[]')`,
 ].join(";\n")
@@ -2413,6 +2461,14 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
+  "public.check_in_waiting()": {
+    category: "part 2c",
+    reason: "a list or count; filtered by school",
+  },
+  "public.current_student_import_numbers(batch_id uuid)": {
+    category: "part 2c",
+    reason: "a list or count; filtered by school",
+  },
   "public.edit_sibling_fee(lead_id uuid, value text, reason text, note text, request_id uuid)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
@@ -2424,6 +2480,10 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
   "public.export_leads(filters jsonb, columns text[])": {
     category: "part 2c",
     reason: "a list or count; filtered by school",
+  },
+  "public.home_activity(day date, row_offset integer, row_limit integer)": {
+    category: "part 3",
+    reason: "Activity log entries about a student the caller may not see",
   },
   "public.interview_release_status(interview_ids uuid[])": {
     category: "part 2c",
@@ -2457,6 +2517,14 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
+  "public.lead_seat_priorities(lead_ids uuid[])": {
+    category: "part 2c",
+    reason: "a list or count; filtered by school",
+  },
+  "public.lead_sibling_requests(lead_id uuid)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
   "public.pending_discount_requests()": {
     category: "part 2c",
     reason: "a list or count; filtered by school",
@@ -2465,9 +2533,25 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     category: "part 2c",
     reason: "a list or count; filtered by school",
   },
+  "public.pending_sibling_requests()": {
+    category: "part 2c",
+    reason: "a list or count; filtered by school",
+  },
+  "public.preview_school_fee_refund(lead_id uuid, amount numeric, refunded_on date)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
   "public.preview_sibling_fee_edit(lead_id uuid, value text)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
+  },
+  "public.preview_sibling_grant(request_id uuid)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
+  "public.re_application_reviewers(re_application_ids uuid[])": {
+    category: "part 2c",
+    reason: "a list or count; filtered by school",
   },
   "public.record_interview_result(interview_id uuid, interviewed_on date, outcome text, score numeric)": {
     category: "part 2b",
@@ -2498,6 +2582,18 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     reason: "a list or count; filtered by school",
   },
   "public.sibling_list_tags(lead_ids uuid[])": {
+    category: "part 2c",
+    reason: "a list or count; filtered by school",
+  },
+  "public.sibling_request_counts(year integer)": {
+    category: "part 2c",
+    reason: "a list or count; filtered by school",
+  },
+  "public.stream_seats(stream_id uuid)": {
+    category: "part 2c",
+    reason: "a list or count; filtered by school",
+  },
+  "public.year_stream_children(schedule_year integer)": {
     category: "part 2c",
     reason: "a list or count; filtered by school",
   },
@@ -2541,6 +2637,10 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     reason: "acts on one lead; require_lead_access",
   },
   "public.change_follow_up_date(follow_up_id uuid, due_on date, reason text, note text)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
+  "public.complete_admission_visit(visited_on date, people jsonb, students jsonb)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
@@ -2632,8 +2732,6 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
-  "public.lead_school_fee(lead_id uuid, OUT enrollment_year integer, OUT band fee_band, OUT day_or_boarding day_or_boarding, OUT has_schedule boolean, OUT school_fee integer, OUT total_paid bigint, OUT balance bigint, OUT first_amount integer, OUT first_due date, OUT second_amount integer, OUT second_due date, OUT third_amount integer, OUT third_due date, OUT priority seat_priority, OUT priority_reached_on date, OUT enrolled_trigger text, OUT enrolled_on date, OUT enrolled_payment_type school_fee_payment_type, OUT enrolled_payment_amount integer, OUT band_fee integer, OUT discount text, OUT discount_percent integer, OUT pre_form_one boolean, OUT pre_form_one_offered boolean, OUT pre_form_one_applies boolean, OUT pre_form_one_fee integer, OUT pre_form_one_paid bigint, OUT pre_form_one_balance bigint)":
-    { category: "part 2b", reason: "acts on one lead; require_lead_access" },
   "public.lead_school_fee_payments(lead_id uuid)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
@@ -2642,6 +2740,8 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
+  "public.lead_school_fee(lead_id uuid, OUT enrollment_year integer, OUT band fee_band, OUT day_or_boarding day_or_boarding, OUT has_schedule boolean, OUT school_fee integer, OUT total_paid bigint, OUT balance bigint, OUT first_amount integer, OUT first_due date, OUT second_amount integer, OUT second_due date, OUT third_amount integer, OUT third_due date, OUT priority seat_priority, OUT priority_reached_on date, OUT enrolled_trigger text, OUT enrolled_on date, OUT enrolled_payment_type school_fee_payment_type, OUT enrolled_payment_amount integer, OUT band_fee integer, OUT discount text, OUT discount_percent integer, OUT pre_form_one boolean, OUT pre_form_one_offered boolean, OUT pre_form_one_applies boolean, OUT pre_form_one_fee integer, OUT pre_form_one_paid bigint, OUT pre_form_one_balance bigint)":
+    { category: "part 2b", reason: "acts on one lead; require_lead_access" },
   "public.lead_seat_outlook(lead_id uuid)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
@@ -2690,6 +2790,10 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
+  "public.preview_sibling_grant(request_id uuid)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
   "public.raise_reopening_request(lead_id uuid, reason text, source text)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
@@ -2699,6 +2803,10 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     reason: "acts on one lead; require_lead_access",
   },
   "public.record_action(kind text, lead_id uuid, details jsonb)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
+  "public.record_fee_announcement(payment_id uuid, channel text, template_id text)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
@@ -2798,11 +2906,11 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
-  "public.update_guardian_contact(contact_id uuid, changes jsonb, expected_lead_ids uuid[], lead_id uuid)": {
+  "public.update_guardian_contact_for_lead(lead_id uuid, contact_id uuid, changes jsonb, expected_lead_ids uuid[])": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
-  "public.update_guardian_contact_for_lead(lead_id uuid, contact_id uuid, changes jsonb, expected_lead_ids uuid[])": {
+  "public.update_guardian_contact(contact_id uuid, changes jsonb, expected_lead_ids uuid[], lead_id uuid)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
@@ -2810,8 +2918,37 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
+  "public.withdraw_current_student_import(batch_id uuid)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
   "public.withdraw_reopening_request(request_id uuid)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
+  },
+}
+
+// Functions the canary once failed to reach (#616 review): the Super Admin's
+// answer, pointed at the canary, must show it, so the staff member's empty
+// answer means the function is scoped and not that it missed the canary.
+// Every function on CANARY_SHOWN is checked the same way.
+export const CANARY_MUST_REACH = [
+  "public.check_in_waiting()",
+  "public.current_student_import_numbers(batch_id uuid)",
+  "public.home_activity(day date, row_offset integer, row_limit integer)",
+  "public.lead_seat_priorities(lead_ids uuid[])",
+  "public.pending_sibling_requests()",
+  "public.preview_sibling_grant(request_id uuid)",
+  "public.re_application_reviewers(re_application_ids uuid[])",
+  "public.stream_seats(stream_id uuid)",
+  "public.year_stream_children(schedule_year integer)",
+]
+
+// Tables a staff member may read whose rows name the canary in a column
+// that is not a key: a list of students in one row. Each must still show it.
+export const CANARY_TABLES_SHOWN: Record<string, { category: CanaryCategory; reason: string }> = {
+  "public.discount_amount_changes": {
+    category: "part 2c",
+    reason: "a change to a discount lists every student it touched (lead_ids, student_count); 2c reads it through a function that counts only students the caller may see",
   },
 }

@@ -142,6 +142,39 @@ alter policy "Staff who view leads read group invitations" on public.whatsapp_gr
              or exists (select 1 from public.leads l where l.id = whatsapp_group_invitations.lead_id))
     );
 
+-- The Activity log's steps (#431, #432, #433): a reminder and a proof ask
+-- belong to a discount request's child, an announcement to its own.
+alter policy "Staff who may view leads read discount reminders" on public.discount_reminders
+    using (
+        (select public.has_permission('leads.view'))
+        and ((select public.staff_sees_all())
+             or exists (
+                 select 1
+                 from public.discount_requests r
+                 join public.leads l on l.id = r.lead_id
+                 where r.id = discount_reminders.request_id
+             ))
+    );
+
+alter policy "Staff who may view leads read sibling proof asks" on public.sibling_proof_asks
+    using (
+        (select public.has_permission('leads.view'))
+        and ((select public.staff_sees_all())
+             or exists (
+                 select 1
+                 from public.discount_requests r
+                 join public.leads l on l.id = r.lead_id
+                 where r.id = sibling_proof_asks.request_id
+             ))
+    );
+
+alter policy "Staff who may view leads and payments read fee announcements" on public.fee_announcements
+    using (
+        (select public.has_permission('leads.view')) and (select public.has_permission('payments.view'))
+        and ((select public.staff_sees_all())
+             or exists (select 1 from public.leads l where l.id = fee_announcements.lead_id))
+    );
+
 -- A contact is readable when one of its children is.
 alter policy "Staff who may view leads read contacts" on public.guardian_contacts
     using (

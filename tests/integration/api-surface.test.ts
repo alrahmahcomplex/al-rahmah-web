@@ -8,8 +8,10 @@ import {
   CANARY_ARGS,
   CANARY_OTHER_CHILD_COLUMNS,
   CANARY_SETUP,
+  CANARY_MUST_REACH,
   CANARY_NOT_REFUSED,
   CANARY_SHOWN,
+  CANARY_TABLES_SHOWN,
   FUNCTIONS,
   ONE_LEAD_ARGS,
   POLICIES,
@@ -103,6 +105,7 @@ async function answer(
         canary.number = rows[0].admission_number
       }
       if (entry.setup) await sql.query(entry.setup)
+      if (canary && entry.canarySetup) await sql.query(entry.canarySetup)
       await sql.query("select set_config('audit.actor_kind', '', true), set_config('audit.actor_staff_id', '', true)")
     }
     const values = args.length
@@ -420,6 +423,8 @@ describe("the Super Admin's freeze", () => {
 // table. Neither may show the canary, except for the functions on
 // CANARY_SHOWN, each with its reason.
 describe("the school split's canary", () => {
+  // What require_lead_access gives as the detail of a secondary student's no_access.
+  const NO_ACCESS_DETAIL = '{"school": "secondary"}'
   let primaryOnly: Caller
 
   beforeAll(async () => {
@@ -469,9 +474,90 @@ describe("the school split's canary", () => {
     expect(seen).toEqual({ all: false, secondary: false, brother: 1 })
   })
 
-  // Every function signed-in staff may call, once, as the staff member and
-  // pointed at the canary. Both tests below read the same sweep.
-  type Swept = { signature: string; shown: boolean; refusedNoAccess: boolean; aboutOneLead: boolean }
+  // What require_lead_access answers each caller. It is granted to no
+  // signed-in role, so it is called as its owner with the session's claims,
+  // as the functions that call it do.
+  test("require_lead_access refuses another school's student, and only for a signed-in session", async () => {
+    const answers = await withCanary(async () => {
+      const ask = async (claims: object | null, leadId: string) => {
+        await sql.query("select set_config('request.jwt.claims', $1, true)", [claims ? JSON.stringify(claims) : ""])
+        await sql.query("savepoint ask")
+        try {
+          await sql.query("select public.require_lead_access($1)", [leadId])
+          return "ok"
+        } catch (error) {
+          const { message, detail } = error as Error & { detail?: string }
+          return detail ? `${message} (${detail})` : message
+        } finally {
+          await sql.query("rollback to savepoint ask")
+        }
+      }
+      const staff = { sub: primaryOnly.userId, role: "authenticated" }
+      return {
+        canary: await ask(staff, CANARY.leadId),
+        brother: await ask(staff, CANARY.siblingId),
+        missing: await ask(staff, "ca9a0000-0000-4000-8000-ffffffffffff"),
+        superAdmin: await ask({ sub: SUPER_ADMIN.userId, role: "authenticated" }, CANARY.leadId),
+        serverKey: await ask({ role: "service_role" }, CANARY.leadId),
+        visitor: await ask({ role: "anon" }, CANARY.leadId),
+        noSession: await ask(null, CANARY.leadId),
+      }
+    })
+    expect(answers).toEqual({
+      canary: `no_access (${NO_ACCESS_DETAIL})`,
+      brother: "ok",
+      missing: "not_found",
+      superAdmin: "ok",
+      // The server's secret key, the public forms and the database's own jobs
+      // act on any student; each function that calls the guard refuses them
+      // itself where it must.
+      serverKey: "ok",
+      visitor: "ok",
+      noSession: "ok",
+    })
+  })
+
+  // A contact is readable when one of its children is, and a sibling group
+  // when one of its members is: with the brother moved to the secondary
+  // school too, the family is out of sight.
+  test("a contact or sibling group whose students are all in the other school is hidden", async () => {
+    const seen = await withCanary(async (_number, asStaff) => {
+      const read = async () => {
+        const { rows } = await sql.query<{ contacts: number; groups: number }>(
+          `select (select count(*)::int from public.guardian_contacts where id = $1) as contacts,
+             (select count(*)::int from public.sibling_groups where id = $2) as groups`,
+          [CANARY.contactId, `${CANARY.idPrefix}000000000c02`],
+        )
+        return rows[0]
+      }
+      await sql.query(
+        `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+         values ($1, $2, false, 'request_needed', 'sibling_link', now())
+         on conflict (lead_id) do update set group_id = excluded.group_id`,
+        [CANARY.siblingId, `${CANARY.idPrefix}000000000c02`],
+      )
+      await asStaff()
+      const withBrother = await read()
+      await sql.query("reset role")
+      await sql.query("update public.leads set class_name = 'FORM 1' where id = $1", [CANARY.siblingId])
+      await asStaff()
+      return { withBrother, without: await read() }
+    })
+    expect(seen).toEqual({ withBrother: { contacts: 1, groups: 1 }, without: { contacts: 0, groups: 0 } })
+  })
+
+  // Every function signed-in staff may call, once as the staff member and
+  // once as the Super Admin, pointed at the canary. The tests below read the
+  // same sweep. The Super Admin sees both schools: their answer shows whether
+  // the call reached the canary at all.
+  type Swept = {
+    signature: string
+    shown: boolean
+    refusedNoAccess: boolean
+    aboutOneLead: boolean
+    adminRefused: string | null
+    adminShown: boolean
+  }
   let sweep: Promise<Swept[]> | undefined
   function sweepFunctions() {
     sweep ??= (async () => {
@@ -480,17 +566,39 @@ describe("the school split's canary", () => {
         if (!fn.roles.includes("authenticated")) continue
         const canary: { number?: string } = {}
         const got = await answer(fn, "authenticated", { asStaff: primaryOnly, canary })
+        const admin: { number?: string } = {}
+        const adminGot = await answer(fn, "authenticated", { asStaff: true, canary: admin })
         answers.push({
           signature: fn.signature,
           shown: shows(JSON.stringify(got), canary.number ?? ""),
-          refusedNoAccess: "refused" in got && got.refused.startsWith("no_access"),
+          refusedNoAccess: "refused" in got && got.refused === `no_access (${NO_ACCESS_DETAIL})`,
           aboutOneLead: aboutOneLead(FUNCTIONS[fn.signature]),
+          adminRefused: "refused" in adminGot ? adminGot.refused : null,
+          adminShown: shows(JSON.stringify(adminGot), admin.number ?? ""),
         })
       }
       return answers
     })()
     return sweep
   }
+
+  // An empty answer pointed at the canary proves something only if it is a
+  // call the Super Admin can make: one refused for a bad argument is refused
+  // whoever asks. A function about one lead is exempt: no_access with the
+  // canary's school can only come from require_lead_access, which runs before
+  // the function's own checks.
+  test("every call pointed at the canary that is not about one lead is one the Super Admin can make", { timeout: 600_000 }, async () => {
+    const refused = (await sweepFunctions())
+      .filter((got) => !got.aboutOneLead && got.adminRefused)
+      .map((got) => `${got.signature}: ${got.adminRefused}`)
+    expect(refused, "fix these canary arguments in tests/integration/api-surface.ts").toEqual([])
+  })
+
+  test("the canary reaches every function that must show it to the Super Admin", { timeout: 600_000 }, async () => {
+    const must = new Set([...CANARY_MUST_REACH, ...Object.keys(CANARY_SHOWN)])
+    const missed = (await sweepFunctions()).filter((got) => must.has(got.signature) && !got.adminShown).map((got) => got.signature)
+    expect(missed, "give the canary what these read (CANARY_SETUP or the entry's canarySetup)").toEqual([])
+  })
 
   test("no function shows the canary, except those listed with a reason", { timeout: 300_000 }, async () => {
     const shown = (await sweepFunctions()).filter((got) => got.shown).map((got) => got.signature)
@@ -564,21 +672,24 @@ describe("the school split's canary", () => {
     expect(result.read, "the staff member read these canary rows").toEqual({})
   })
 
-  test("no table the staff member reads shows the canary's name or Admission Number", async () => {
+  test("no table the staff member reads shows the canary's name, Admission Number or ids, except those listed", async () => {
     const found = await withCanary(async (number, asStaff) => {
       await asStaff()
       const shown: string[] = []
       for (const [relation, entry] of Object.entries(RELATIONS)) {
         if (!entry.authenticated.includes("select")) continue
-        const { rows } = await sql.query<{ n: number }>(`select count(*)::int as n from ${relation} t where upper(t::text) like $1 or t::text like $2`, [
-          `%${CANARY.nameToken}%`,
-          `%${number}%`,
-        ])
+        const { rows } = await sql.query<{ n: number }>(
+          `select count(*)::int as n from ${relation} t where upper(t::text) like $1 or t::text like $2 or t::text like $3`,
+          [`%${CANARY.nameToken}%`, `%${number}%`, `%${CANARY.idPrefix}%`],
+        )
         if (rows[0].n > 0) shown.push(relation)
       }
       return shown
     })
-    expect(found).toEqual([])
+    const unlisted = found.filter((relation) => !CANARY_TABLES_SHOWN[relation])
+    expect(unlisted, "scope these by school, or list them in CANARY_TABLES_SHOWN with a reason").toEqual([])
+    const stale = Object.keys(CANARY_TABLES_SHOWN).filter((relation) => !found.includes(relation))
+    expect(stale, "these no longer show the canary: remove them from CANARY_TABLES_SHOWN").toEqual([])
   })
 
   test("every view in the exposed schemas runs as its caller", async () => {

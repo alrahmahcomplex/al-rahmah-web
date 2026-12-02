@@ -109,8 +109,9 @@ function pickColumn<Row>(pick: TablePick<Row>, rows: Row[], rowKey: (row: Row) =
   const all = open.length > 0 && ticked.length === open.length
   const tickAll = (on: boolean) => {
     const next = new Set(pick.picked)
-    if (!on) open.forEach((key) => next.delete(key))
-    else for (const key of open) if (pick.most === undefined || next.size < pick.most) next.add(key)
+    if (on) for (const key of open) if (pick.most === undefined || next.size < pick.most) next.add(key)
+    // Clearing, or a dash that can tick no more (the most are ticked): clear the rows shown.
+    if (!on || next.size === pick.picked.size) open.forEach((key) => next.delete(key))
     pick.onChange(next)
   }
   const tick = (key: string) => (on: boolean) => {

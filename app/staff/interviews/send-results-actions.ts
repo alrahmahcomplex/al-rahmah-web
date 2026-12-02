@@ -1,6 +1,7 @@
 "use server"
 
 import { OFFICE_PHONE } from "@/lib/office"
+import type { InterviewResult as InterviewOutcome } from "@/lib/services/interviews"
 import { getResultSmsBudget, sendResultSms, type ResultSmsBudget } from "@/lib/services/result-sms"
 import { smsSender } from "@/lib/services/sms"
 import { requirePermission } from "@/lib/services/staff-auth"
@@ -18,8 +19,15 @@ import { smsClient } from "@/utils/supabase/sms"
 // or refused for another reason (sent meanwhile, the fee no longer Paid, …).
 export type ListSendOutcome = { status: "sent" } | { status: "not_sent" } | { status: "limit" } | { status: "refused" }
 
-export async function sendResultFromList(leadId: string, interviewId: string): Promise<ListSendOutcome> {
+// shown is the result and score the list showed for it; a result corrected
+// since goes nowhere (refused), so a family never gets one staff didn't see.
+export async function sendResultFromList(
+  leadId: string,
+  interviewId: string,
+  shown: { result: InterviewOutcome; score: number },
+): Promise<ListSendOutcome> {
   if (typeof leadId !== "string" || typeof interviewId !== "string") return { status: "refused" }
+  if (!shown || typeof shown.result !== "string" || typeof shown.score !== "number") return { status: "refused" }
   const supabase = await createClient()
   const allowed = await requirePermission(supabase, "results.send")
   if (!allowed.ok) return { status: "refused" }
@@ -30,6 +38,7 @@ export async function sendResultFromList(leadId: string, interviewId: string): P
     leadId,
     interviewId,
     seenReleases: null,
+    shown: { result: shown.result, score: shown.score },
     officePhone: OFFICE_PHONE,
   })
   if (sent.ok) return { status: "sent" }

@@ -65,6 +65,9 @@ describe("Table pick", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: "Select every ready row" }))
     expect(screen.getByText("a,c")).toBeInTheDocument()
     expect(screen.getByRole("checkbox", { name: "Select DAUDI" })).toHaveAttribute("aria-disabled", "true")
+    // At the most, the dash in the heading clears the rows shown.
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select every ready row" }))
+    expect(screen.getByText("none")).toBeInTheDocument()
   })
 })
 

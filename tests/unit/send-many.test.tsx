@@ -92,8 +92,8 @@ describe("sending many results", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("1 sent by SMS. 1 didn't go (Beem didn't answer) and stays ticked.")
     expect(stubs.send.mock.calls).toEqual([
-      ["lead-1", "interview-1"],
-      ["lead-2", "interview-2"],
+      ["lead-1", "interview-1", { result: "Passed", score: 80 }],
+      ["lead-2", "interview-2", { result: "Passed", score: 80 }],
     ])
     expect(within(screen.getByRole("row", { name: /STUDENT 1/ })).getByText("Sent now")).toBeInTheDocument()
     expect(within(screen.getByRole("row", { name: /STUDENT 2/ })).getByText("Didn't go")).toBeInTheDocument()
@@ -101,6 +101,27 @@ describe("sending many results", () => {
     expect(screen.getByRole("checkbox", { name: "Select STUDENT 2" })).toBeChecked()
     expect(screen.getByRole("button", { name: "Try again for 1" })).toBeInTheDocument()
     expect(stubs.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it("unticks a result refused as changed or sent meanwhile, and leaves its row to say what is true", async () => {
+    stubs.send.mockResolvedValueOnce({ status: "refused" })
+    render(<Board rows={[row(1, { sentOn: "2026-12-01" })]} />)
+    await tick("STUDENT 1")
+    await userEvent.click(screen.getByRole("button", { name: "Send 1 result by SMS" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Send 1 result" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("0 sent by SMS. 1 didn't go: its result was changed or sent meanwhile.")
+    expect(screen.queryByText("Didn't go")).toBeNull()
+    expect(screen.getByRole("checkbox", { name: "Select STUDENT 1" })).not.toBeChecked()
+    expect(screen.queryByRole("button", { name: /Try again/ })).toBeNull()
+  })
+
+  it("still confirms when today's SMS can't be read", async () => {
+    stubs.budget.mockRejectedValue(new Error("offline"))
+    render(<Board rows={[row(1)]} />)
+    await tick("STUDENT 1")
+    await userEvent.click(screen.getByRole("button", { name: "Send 1 result by SMS" }))
+    expect(await screen.findByRole("button", { name: "Send 1 result" })).toBeInTheDocument()
   })
 
   it("sends only what fits in today's SMS, and the rest stay ticked for tomorrow", async () => {

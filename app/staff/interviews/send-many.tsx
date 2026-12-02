@@ -43,7 +43,13 @@ export function useSendMany(rows: readonly BoardRow[]) {
   const busy = step === "sending"
 
   async function confirm() {
-    setBudget(await readResultSmsBudget())
+    let read: ResultSmsBudget | null = null
+    try {
+      read = await readResultSmsBudget()
+    } catch {
+      // The sends still stop at the budget; the confirmation just can't say what's left.
+    }
+    setBudget(read)
     setStep("confirm")
   }
 
@@ -57,7 +63,10 @@ export function useSendMany(rows: readonly BoardRow[]) {
     for (const row of queue) {
       let answer: ListSendOutcome
       try {
-        answer = await sendResultFromList(row.leadId, row.id)
+        answer =
+          row.result === null || row.score === null
+            ? { status: "refused" }
+            : await sendResultFromList(row.leadId, row.id, { result: row.result, score: row.score })
       } catch {
         answer = { status: "not_sent" }
       }
@@ -72,8 +81,19 @@ export function useSendMany(rows: readonly BoardRow[]) {
         tally.sent += 1
         left.delete(row.id)
       } else if (answer.status === "not_sent") tally.notSent += 1
-      else tally.refused += 1
-      setOutcomes((now) => new Map(now).set(row.id, answer.status === "sent" ? "sent" : "failed"))
+      else {
+        // Refused: sent meanwhile, corrected, or no longer ready. Its row
+        // shows what is true once the list is read again.
+        tally.refused += 1
+        left.delete(row.id)
+      }
+      const status = answer.status
+      setOutcomes((now) => {
+        const next = new Map(now)
+        if (status === "refused") next.delete(row.id)
+        else next.set(row.id, status === "sent" ? "sent" : "failed")
+        return next
+      })
       setPicked(new Set(left))
       setRun({ ...tally })
     }
@@ -89,7 +109,8 @@ export function useSendMany(rows: readonly BoardRow[]) {
   }
 
   const pick: TablePick<BoardRow> = {
-    picked,
+    // Only what still counts, so a row no longer ready never holds one of the 50 places.
+    picked: new Set(ticked.map((row) => row.id)),
     onChange: (next) => {
       setPicked(next)
       if (step === "done" && next.size === 0) setStep("pick")
@@ -132,8 +153,11 @@ export function useSendMany(rows: readonly BoardRow[]) {
   } else if (step === "done" && run) {
     const failed = run.notSent + run.refused
     const lines = [`${run.sent} sent by SMS.`]
-    if (failed > 0) {
-      lines.push(`${failed} didn't go${run.refused === 0 ? " (Beem didn't answer)" : ""} and ${failed === 1 ? "stays" : "stay"} ticked.`)
+    if (run.notSent > 0) {
+      lines.push(`${run.notSent} didn't go (Beem didn't answer) and ${run.notSent === 1 ? "stays" : "stay"} ticked.`)
+    }
+    if (run.refused > 0) {
+      lines.push(`${run.refused} didn't go: ${run.refused === 1 ? "its result was" : "their results were"} changed or sent meanwhile.`)
     }
     if (run.over > 0) lines.push(`${run.over} didn't fit in today's limit and ${run.over === 1 ? "stays" : "stay"} ticked for tomorrow.`)
     bar = (

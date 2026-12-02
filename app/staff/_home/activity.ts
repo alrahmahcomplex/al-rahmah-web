@@ -355,8 +355,8 @@ export function activityView(row: ActivityRow, context: ActivityContext): Activi
         icon: "fees",
         task: `${INSTALMENT[row.instalment]} instalment due`,
         who: row.owing === 1 ? "1 student" : `${row.owing} students`,
-        about: "still owe it",
-        details: `Due on the ${row.enrollmentYear} Fee schedule. ${row.owing} of ${row.students} students haven’t paid it in full.`,
+        about: row.owing === 1 ? "still owes it" : "still owe it",
+        details: `Due on the ${row.enrollmentYear} Fee schedule. ${row.owing} of ${row.students} ${row.students === 1 ? "student" : "students"} ${row.owing === 1 ? "hasn’t" : "haven’t"} paid it in full.`,
         action: null,
         recordedBy: null,
       }

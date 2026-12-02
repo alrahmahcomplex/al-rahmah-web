@@ -262,6 +262,11 @@ describe("what each row says", () => {
       details: "Due on the 2027 Fee schedule. 12 of 40 students haven’t paid it in full.",
       action: null,
     })
+    expect(activityView({ ...due, students: 1, owing: 1 }, as(ACCOUNTANT))).toMatchObject({
+      who: "1 student",
+      about: "still owes it",
+      details: "Due on the 2027 Fee schedule. 1 of 1 student hasn’t paid it in full.",
+    })
   })
 })
 

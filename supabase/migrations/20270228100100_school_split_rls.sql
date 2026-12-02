@@ -15,7 +15,7 @@
 --      group when one of its members is.
 --   3. require_lead_access(lead_id): not_found for a missing lead, no_access
 --      (detail: the lead's school) for a lead in a class the caller may not
---      see. Security definer functions call it; parts 2b and 2c do.
+--      see, for a signed-in session only. Parts 2b and 2c call it.
 --
 -- Payment tables keep their payments.view check, and the look-up through
 -- leads also needs leads.view. Until part 7 every role holds both schools and
@@ -211,6 +211,12 @@ as $$
 declare
     lead_class public.lead_class;
 begin
+    -- Only a signed-in session is scoped. The server's secret key, the
+    -- public forms and the database's own jobs act as before; each function
+    -- calling this has already refused anyone else.
+    if auth.role() is distinct from 'authenticated' then
+        return;
+    end if;
     select l.class_name into lead_class from public.leads l where l.id = require_lead_access.lead_id;
     if not found then
         raise exception 'not_found';

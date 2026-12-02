@@ -234,7 +234,7 @@ function AgentDiscountSheet({
                 setReason(value)
                 setErrors((current) => ({ ...current, reason: undefined }))
               }}
-              placeholder="e.g. Head teacher, agreed with the Director"
+              help="For example: Head teacher, agreed with the Director."
               error={errors.reason}
             />
             <DiscountImpact impact={impact} />

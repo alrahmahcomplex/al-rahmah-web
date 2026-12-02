@@ -38,14 +38,14 @@ describe("SchoolSheet", () => {
   it("requires a country for Outside Tanzania and saves it when chosen", async () => {
     render(<Sheet school={{ kind: "school", name: "EXAMPLE PRIMARY SCHOOL", type: "public", region: "Dar es Salaam" }} />)
 
-    const region = within(sheet()).getByRole("combobox", { name: "Region" })
+    const region = within(sheet()).getByRole("combobox", { name: "Which region is the school in?" })
     fireEvent.change(region, { target: { value: "Outside Tanzania (Other Country)" } })
     await save()
 
     expect(within(sheet()).getByRole("alert")).toHaveTextContent("Choose the country from the list.")
     expect(actions.savePreviousSchool).not.toHaveBeenCalled()
 
-    const country = within(sheet()).getByRole("combobox", { name: "Country" })
+    const country = within(sheet()).getByRole("combobox", { name: "Which country is the school in?" })
     fireEvent.change(country, { target: { value: "Kenya" } })
     await save()
 
@@ -61,8 +61,8 @@ describe("SchoolSheet", () => {
   it("drops the country when switching from Outside Tanzania to a Tanzanian region", async () => {
     render(<Sheet school={{ kind: "school", name: "GREEN HILLS", type: "private", region: "Outside Tanzania", country: "Kenya" }} />)
 
-    expect(within(sheet()).getByRole("combobox", { name: "Country" })).toHaveValue("Kenya")
-    fireEvent.change(within(sheet()).getByRole("combobox", { name: "Region" }), { target: { value: "Arusha" } })
+    expect(within(sheet()).getByRole("combobox", { name: "Which country is the school in?" })).toHaveValue("Kenya")
+    fireEvent.change(within(sheet()).getByRole("combobox", { name: "Which region is the school in?" }), { target: { value: "Arusha" } })
     await save()
 
     expect(actions.savePreviousSchool).toHaveBeenCalledWith("lead", {
@@ -86,24 +86,24 @@ describe("SchoolSheet", () => {
     fireEvent.click(within(sheet()).getByRole("button", { name: "Show all regions" }))
     fireEvent.click(within(await screen.findByRole("listbox", { name: "Regions" })).getByRole("option", { name: "Outside Tanzania (Other Country)" }))
     expect(sheet()).toBeInTheDocument()
-    expect(within(sheet()).getByRole("combobox", { name: "Region" })).toHaveValue("Outside Tanzania (Other Country)")
+    expect(within(sheet()).getByRole("combobox", { name: "Which region is the school in?" })).toHaveValue("Outside Tanzania (Other Country)")
     expect(list).not.toBeInTheDocument()
   })
 
   it("keeps the sheet open when Escape dismisses a faint suggestion inside the box, and keeps country while retyping Outside Tanzania", async () => {
     render(<Sheet school={{ kind: "school", name: "GREEN HILLS", type: "private", region: "Outside Tanzania", country: "Kenya" }} />)
 
-    const country = within(sheet()).getByRole("combobox", { name: "Country" })
+    const country = within(sheet()).getByRole("combobox", { name: "Which country is the school in?" })
     fireEvent.focus(country)
     fireEvent.change(country, { target: { value: "Uga" } })
     fireEvent.keyDown(country, { key: "Escape" })
     expect(sheet()).toBeInTheDocument()
     fireEvent.change(country, { target: { value: "Kenya" } })
 
-    const region = within(sheet()).getByRole("combobox", { name: "Region" })
+    const region = within(sheet()).getByRole("combobox", { name: "Which region is the school in?" })
     fireEvent.change(region, { target: { value: "Outside Tanzania (Other Countr" } })
     fireEvent.change(region, { target: { value: "Outside Tanzania (Other Country)" } })
-    expect(within(sheet()).getByRole("combobox", { name: "Country" })).toHaveValue("Kenya")
+    expect(within(sheet()).getByRole("combobox", { name: "Which country is the school in?" })).toHaveValue("Kenya")
   })
 
   it("for another school, saves the saved country only once staff pick it again (#511)", async () => {
@@ -123,7 +123,7 @@ describe("SchoolSheet", () => {
 
   it("refuses a country typed off the list instead of keeping the old one (#511)", async () => {
     render(<Sheet school={{ kind: "school", name: "GREEN HILLS", type: "private", region: "Outside Tanzania", country: "Kenya" }} />)
-    fireEvent.change(within(sheet()).getByRole("combobox", { name: "Country" }), { target: { value: "Uganada" } })
+    fireEvent.change(within(sheet()).getByRole("combobox", { name: "Which country is the school in?" }), { target: { value: "Uganada" } })
     await save()
     expect(actions.savePreviousSchool).not.toHaveBeenCalled()
     expect(within(sheet()).getByRole("alert")).toHaveTextContent("Choose the country from the list.")
@@ -132,7 +132,7 @@ describe("SchoolSheet", () => {
   it("refuses a typo in an empty country box on an old school abroad (#511)", async () => {
     render(<Sheet school={{ kind: "school", name: "Green Hills", type: "private", region: "Outside Tanzania" }} />)
     fireEvent.click(within(sheet()).getByRole("radio", { name: "Public" }))
-    fireEvent.input(within(sheet()).getByRole("combobox", { name: "Country" }), { target: { value: "Uganada" } })
+    fireEvent.input(within(sheet()).getByRole("combobox", { name: "Which country is the school in?" }), { target: { value: "Uganada" } })
     await save()
     expect(actions.savePreviousSchool).not.toHaveBeenCalled()
     expect(within(sheet()).getByRole("alert")).toHaveTextContent("Choose the country from the list.")

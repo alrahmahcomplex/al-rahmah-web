@@ -2,6 +2,7 @@
 
 import { useId } from "react"
 
+import type { IconName } from "@/components/icons"
 import { formatAgentCode } from "@/components/guided-form/typing"
 import { Field } from "@/components/kit"
 import type { AgentDraftField } from "@/lib/services/marketing-agents"
@@ -17,6 +18,17 @@ const KEYS: Record<AgentDraftField, keyof AgentDraftInput> = {
   email: "email",
   code: "code",
 }
+
+// The label's words, inside the box (owner, 2 Dec 2026: no label above a box).
+const PLACEHOLDERS: Record<AgentDraftField, string> = {
+  full_name: FIELD_LABELS.full_name,
+  phone: FIELD_LABELS.phone,
+  whatsapp: `${FIELD_LABELS.whatsapp} (optional)`,
+  email: `${FIELD_LABELS.email} (optional)`,
+  code: `${FIELD_LABELS.code} (optional)`,
+}
+
+const ICONS: Partial<Record<AgentDraftField, IconName>> = { phone: "phone", whatsapp: "chat", email: "mail" }
 
 const HINTS: Partial<Record<AgentDraftField, string>> = {
   whatsapp: "Optional. Leave empty if it is the mobile.",
@@ -49,14 +61,13 @@ export function AgentFields({
         const hint = HINTS[field]
         return (
           <div key={field} className="ag-field">
-            <label htmlFor={`${id}-${field}`} className="ag-label">
-              {FIELD_LABELS[field]}
-              {(field === "full_name" || field === "phone") && <span className="sr-only"> (required)</span>}
-            </label>
             <Field
               size="compact"
               alignStart
+              icon={ICONS[field]}
               id={`${id}-${field}`}
+              placeholder={PLACEHOLDERS[field]}
+              aria-label={FIELD_LABELS[field]}
               value={value[key]}
               type={field === "email" ? "email" : field === "phone" || field === "whatsapp" ? "tel" : "text"}
               inputMode={field === "phone" || field === "whatsapp" ? "tel" : undefined}
@@ -64,7 +75,7 @@ export function AgentFields({
               spellCheck={false}
               required={field === "full_name" || field === "phone"}
               disabled={disabled}
-              className={field === "code" ? "ag-mono ag-upper" : undefined}
+              className={field === "code" ? "ag-mono ag-upper ag-code-field" : undefined}
               // On a short phone the keyboard can cover the field; keep it in view.
               onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
               // A code is ABC-123, with the hyphen added by itself.

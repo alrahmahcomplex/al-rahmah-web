@@ -29,9 +29,8 @@ export function LinkForm({ year, saved }: { year: number; saved: string | null }
         }
       })
     }}>
-      <label htmlFor="group-link" className="ag-label">WhatsApp group link</label>
       <Field id="group-link" name="link" type="url" size="compact" alignStart required maxLength={200} defaultValue={saved ?? ""}
-        placeholder="https://chat.whatsapp.com/…" aria-describedby="replace-note" disabled={pending} />
+        placeholder="WhatsApp group link" aria-label="WhatsApp group link" aria-describedby="replace-note" disabled={pending} />
       <p id="replace-note" className="ag-hint">Replacing the link only affects new invitations. Families already invited still hold the earlier link.</p>
       {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "ag-p" : "ag-error"}>{message.text}</p>}
       <div><Button type="submit" pending={pending}>{pending ? "Saving…" : "Save link"}</Button></div>

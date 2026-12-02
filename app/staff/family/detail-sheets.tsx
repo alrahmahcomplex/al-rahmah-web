@@ -15,8 +15,9 @@ import { LOST, saveStudent, useSheetSave, type StudentDetails } from "./saving"
 const OUTSIDE_LABEL = "Outside Tanzania (Other Country)"
 const REGION_OPTIONS = regionsOutsideFirst(REGIONS).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? OUTSIDE_LABEL : r }))
 const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
+// The school's region and country boxes: the question is the box's name.
 const listLabels = (one: string, many: string) => ({
-  field: one[0].toUpperCase() + one.slice(1),
+  field: `Which ${one} is the school in?`,
   placeholder: `Type or choose a ${one}`,
   showAll: `Show all ${many}`,
   search: `Search ${many}`,
@@ -250,9 +251,6 @@ export function SchoolSheet({
               setProblem(null)
             }}
           />
-          <p className="fam-q" id={`${id}-region`}>
-            Which region is the school in?
-          </p>
           <TypeAheadField
             id={`${id}-region-field`}
             compact
@@ -277,9 +275,6 @@ export function SchoolSheet({
                 if (e.target instanceof HTMLElement && e.target.id === `${id}-country-field`) setCountryTouched(true)
               }}
             >
-              <p className="fam-q" id={`${id}-country`}>
-                Which country is the school in?
-              </p>
               <TypeAheadField
                 id={`${id}-country-field`}
                 compact

@@ -657,9 +657,6 @@ export function DiscountCodeForm({
                   </ChangeLink>
                   {whatsappOn && (
                     <div id="whatsapp-field" className="flex w-full flex-col gap-1.5">
-                      <label htmlFor="whatsapp" className="text-[15px] font-semibold text-slate-800">
-                        {copy.whatsapp} <span className="font-normal text-slate-500">({copy.optional})</span>
-                      </label>
                       <FieldInput
                         id="whatsapp"
                         name="whatsapp"
@@ -667,7 +664,9 @@ export function DiscountCodeForm({
                         type="tel"
                         inputMode="tel"
                         autoComplete="off"
-                        placeholder="0712 345 678"
+                        // The full words clip on a phone: the box shows the shorter ones.
+                        placeholder={`WhatsApp (${copy.optional})`}
+                        aria-label={`${copy.whatsapp} (${copy.optional})`}
                         icon={<MessageCircle className="size-5" strokeWidth={1.75} aria-hidden />}
                         value={draft.whatsapp}
                         onChange={(event) => update({ whatsapp: event.target.value })}

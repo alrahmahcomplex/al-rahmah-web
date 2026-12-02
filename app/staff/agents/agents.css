@@ -79,9 +79,8 @@
 .ag-inline { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px dashed var(--gf-line); }
 .ag-inline-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
-/* Two fields side by side from 640px. */
+/* The Promo code sheet's More options: one box per line, so the named date and the grey words keep their room in the side sheet. */
 .ag-two { display: grid; gap: 14px; padding: 4px 14px 14px; }
-@media (min-width: 640px) { .ag-two { grid-template-columns: 1fr 1fr; } }
 
 /* The claim queue's cards. */
 .ag-claims { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }

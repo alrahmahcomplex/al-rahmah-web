@@ -9,7 +9,7 @@ import { getLeadHistory } from "@/lib/services/audit"
 import { recordInterviewResult, registerForInterview, setInterviewFeeStatus } from "@/lib/services/interviews"
 import { createLead } from "@/lib/services/leads"
 import { getLatestResultRelease, listReleaseStatus } from "@/lib/services/result-release"
-import { sendResultSms } from "@/lib/services/result-sms"
+import { getResultSmsBudget, sendResultSms } from "@/lib/services/result-sms"
 import type { SmsSender } from "@/lib/services/sms"
 
 import { anonClient, asSystem, secretClient, signedIn } from "../../support/db"
@@ -251,5 +251,21 @@ describe("sending a result by SMS through Beem", () => {
     expect((await (await signedIn(ACCOUNTANT)).rpc("reserve_result_sms", args)).error?.message).toBe("forbidden")
     expect((await anonClient().rpc("reserve_result_sms", args)).error?.code).toBe("42501")
     expect(await resultSends(lead.interviewId)).toEqual([])
+  })
+
+  test("the day's budget, and what is left of it, go only to staff who may send results", async () => {
+    const before = await getResultSmsBudget(await signedIn(ADMISSIONS))
+    if (!before.ok) throw new Error(before.error)
+    expect(before.data.leftToday).toBeLessThanOrEqual(before.data.dailyBudget)
+
+    // One result sent takes its parts off what is left today.
+    const lead = await interviewedLead()
+    expect((await send(lead, keptSender().send)).ok).toBe(true)
+    const [sent] = await resultSends(lead.interviewId)
+    const after = await getResultSmsBudget(await signedIn(ADMISSIONS))
+    expect(after).toEqual({ ok: true, data: { dailyBudget: before.data.dailyBudget, leftToday: Math.max(before.data.leftToday - sent.parts, 0) } })
+
+    expect(await getResultSmsBudget(await signedIn(ACCOUNTANT))).toEqual({ ok: false, error: "forbidden" })
+    expect((await anonClient().rpc("result_sms_budget")).error?.code).toBe("42501")
   })
 })

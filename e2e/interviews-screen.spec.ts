@@ -203,6 +203,33 @@ test.describe("the Interviews screen", () => {
     await expect(listRows(page, year).locator(SENT_CELL)).toHaveText(formatDate(tanzaniaToday()))
   })
 
+  test("ticked results go by SMS together, and the list says how it went", async ({ page }) => {
+    const year = claim.year
+    const first = await ownLead(year, { passed: true })
+    const second = await ownLead(year, { passed: true })
+    const waiting = await ownLead(year)
+    await signIn(page, ADMISSIONS)
+    await page.goto(`/staff/interviews?year=${year}`)
+    const rowOf = (lead: { admissionNumber: string }) => listRows(page, year).filter({ hasText: lead.admissionNumber })
+
+    // Only a result ready to send can be ticked.
+    await expect(rowOf(waiting).getByRole("checkbox")).toHaveCount(0)
+    await rowOf(first).getByRole("checkbox").check()
+    await rowOf(second).getByRole("checkbox").check()
+    await expect(page.getByText(/2 selected/)).toBeVisible()
+    await page.getByRole("button", { name: "Send 2 results by SMS" }).click()
+    await expect(sheet(page)).toContainText("Each goes to the parent's phone on the record")
+    await sheet(page).getByRole("button", { name: "Send 2 results" }).click()
+
+    await expect(page.getByRole("status").filter({ hasText: "sent by SMS." })).toHaveText("2 sent by SMS.", { timeout: 30_000 })
+    for (const lead of [first, second]) {
+      await expect(rowOf(lead).locator(SENT_CELL)).toHaveText("Sent now")
+      await expect(rowOf(lead).getByRole("checkbox")).toHaveCount(0)
+    }
+    await page.reload()
+    await expect(rowOf(first).locator(SENT_CELL)).toHaveText(formatDate(tanzaniaToday()))
+  })
+
   test("says plainly when a year has no registrations", async ({ page }) => {
     await signIn(page, ADMISSIONS)
     await page.goto(`/staff/interviews?year=${EMPTY_YEAR}`)

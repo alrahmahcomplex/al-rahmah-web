@@ -40,4 +40,5 @@
 .iv-sn-big b { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .iv-sn-rule { margin: 4px 0 0; font-size: 13px; color: var(--gf-quiet); }
 .iv-text { margin: 8px 0 0; font-size: 14px; }
+.iv-send-list { margin: 0 0 12px; padding-left: 20px; list-style: disc; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .iv-others { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }

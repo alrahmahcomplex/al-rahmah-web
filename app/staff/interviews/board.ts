@@ -33,6 +33,8 @@ export type BoardRow = {
   // The day the result on show was last sent, in Tanzania; null when never
   // sent or changed since.
   sentOn: string | null
+  // Whether its result can be sent now, so the row can be ticked to send by SMS.
+  readyToSend: boolean
   // A closed lead stays on the list, marked with how it closed.
   closed: { text: string; declined: boolean } | null
 }

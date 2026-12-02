@@ -61,6 +61,7 @@ import "@/components/kit/folding-button.css"
 import "./kit-page.css"
 import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./overlays"
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
+import { TablePickCard } from "./pick-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
 import { AccessRequestCardCard, NoAccessCard, OtherSchoolCardCard, SiblingRowsCard } from "./school-parts"
 import { ClassPictureCard, ClassroomMapCard, SeatCapsulesCard, SeatCard, SeatTilesCard, StreamRowCard, StreamTableCard, TableFigureCard } from "./seat-parts"
@@ -1129,6 +1130,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "stream-row": StreamRowCard,
   "seat-capsules": SeatCapsulesCard,
   "table-figure": TableFigureCard,
+  "table-pick": TablePickCard,
   "code-block": CodeBlockCard,
   "message-box": MessageBoxCard,
   "search-field": SearchFieldCard,

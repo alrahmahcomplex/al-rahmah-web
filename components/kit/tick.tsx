@@ -18,6 +18,8 @@ type TickProps = {
   hint?: ReactNode
   /** Controlled. */
   checked?: boolean
+  /** A tick box only: some of what it stands for is ticked, such as some rows of a table. Indigo with a white dash. */
+  indeterminate?: boolean
   onCheckedChange?: (checked: boolean) => void
   /** Uncontrolled inside a form: the field's name, first state and posted value ("on" by default). */
   name?: string
@@ -56,7 +58,7 @@ function describedBy(own: string | undefined, hintId: string, hint: ReactNode, l
  * touch screen. A tick box is saved with its form; a Switch takes effect at
  * once. On base-ui's Checkbox, as components/ui/checkbox.tsx is.
  */
-export function Checkbox({ id, label, hint, checked, onCheckedChange, name, defaultChecked, value, disabled, required, className, ref, ...aria }: TickProps) {
+export function Checkbox({ id, label, hint, checked, indeterminate, onCheckedChange, name, defaultChecked, value, disabled, required, className, ref, ...aria }: TickProps) {
   const hintId = useId()
   return (
     <Row kind="ck" label={label} hint={hint} hintId={hintId} disabled={disabled} className={className}>
@@ -64,6 +66,7 @@ export function Checkbox({ id, label, hint, checked, onCheckedChange, name, defa
         ref={ref}
         id={id}
         checked={checked}
+        indeterminate={indeterminate}
         defaultChecked={defaultChecked}
         onCheckedChange={onCheckedChange ? (next) => onCheckedChange(next) : undefined}
         name={name}
@@ -77,7 +80,7 @@ export function Checkbox({ id, label, hint, checked, onCheckedChange, name, defa
         className={cn("kit-ck", !label && className)}
       >
         <BaseCheckbox.Indicator keepMounted className="kit-ck-tick">
-          <Icon name="check" size={16} />
+          {indeterminate ? <span className="kit-ck-dash" /> : <Icon name="check" size={16} />}
         </BaseCheckbox.Indicator>
       </BaseCheckbox.Root>
     </Row>

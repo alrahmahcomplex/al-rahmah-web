@@ -6,6 +6,9 @@ export type InterviewRow = InterviewListItem & {
   // The day the result on show was last sent, in Tanzania ("YYYY-MM-DD");
   // null when never sent, or changed since, which counts as not sent.
   sentOn: string | null
+  // Whether release_result would take it now: current, the lead open, a
+  // result, the fee Paid, and never sent or changed since.
+  readyToSend: boolean
 }
 
 // The list and the release status are two reads, and a result can be
@@ -18,13 +21,14 @@ export function interviewRows(
 ): InterviewRow[] {
   return interviews.map((interview) => {
     const status = statuses.get(interview.id)
-    if (!status) return { ...interview, sentOn: null }
+    if (!status) return { ...interview, sentOn: null, readyToSend: false }
     const sent = status.lastReleasedAt !== null && !status.changedSinceSent
     return {
       ...interview,
       result: status.result,
       score: status.score,
       sentOn: sent ? tanzaniaToday(new Date(status.lastReleasedAt!)) : null,
+      readyToSend: status.readyToSend,
     }
   })
 }

@@ -39,6 +39,7 @@ const ROW: BoardRow = {
   score: 77,
   feeStatus: "Paid",
   sentOn: null,
+  readyToSend: false,
   closed: null,
 }
 

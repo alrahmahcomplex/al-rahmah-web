@@ -7,14 +7,18 @@ import { createPortal } from "react-dom"
 import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
+import { RoundButtonLink } from "./button"
 import "./kit.css"
+import { SCHOOL_NAME, type School } from "./school"
+import "./school-parts.css"
 
 /** The id of the actions slot at the right of the page header. */
 export const PAGE_ACTIONS_ID = "kit-page-actions"
 
 /**
  * The top of a staff page (DESIGN.md, Typography): the one h1 in Exo 800
- * italic, a Slate Soft subtitle, and the actions on the right. A page passes
+ * italic, a Slate Soft subtitle, and the actions on the right. Before the
+ * title an optional Round Back; after it an optional count and School tag. A page passes
  * its actions here; a client part deeper in the page can add one through
  * PageActions instead.
  */
@@ -25,6 +29,8 @@ export function PageHeader({
   count,
   countLabel,
   trail,
+  back,
+  school,
   level = 1,
   className,
 }: {
@@ -37,6 +43,10 @@ export function PageHeader({
   countLabel?: string
   /** The pages before this one, each a link, as on a record reached from a list. */
   trail?: readonly TrailStep[]
+  /** The 40px Round Back button left of the title, linking to `href`. */
+  back?: { href: string; label?: string }
+  /** The School tag after the count, for someone who sees one school only. */
+  school?: School
   /** 1 on a page. 2 only where the header is shown as an example, as on the kit page. */
   level?: 1 | 2
   className?: string
@@ -46,9 +56,11 @@ export function PageHeader({
     <header className={cn("kit-ph", className)}>
       <div>
         <div className="kit-ph-line">
+          {back && <RoundButtonLink href={back.href} icon="back" label={back.label ?? "Back"} size={40} className="kit-ph-back" />}
           {trail && <TitleTrail steps={trail} />}
           <Heading className="kit-ph-title">{title}</Heading>
           {count !== undefined && <TitleCount count={count} label={countLabel} />}
+          {school && <TitleSchool school={school} />}
         </div>
         {subtitle && <p className="kit-ph-sub">{subtitle}</p>}
       </div>
@@ -82,6 +94,16 @@ export function TitleCount({ count, label }: { count: number; label?: string }) 
   return (
     <span className="kit-ph-count" role="img" aria-label={label ?? String(count)}>
       {count}
+    </span>
+  )
+}
+
+/** The School tag at the count pill's size: the line Tag with the school icon. */
+export function TitleSchool({ school }: { school: School }) {
+  return (
+    <span className="kit-chip kit-ph-school" data-tone="line">
+      <Icon name="school" size={16} />
+      {SCHOOL_NAME[school]}
     </span>
   )
 }

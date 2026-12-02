@@ -169,7 +169,7 @@ describe("family reads about the brother show his sister in the other school as 
     // His manual 10% makes her the full payer: she loses her 10%.
     const seen = await withFamily(BROTHER_PAYS("matched"), async (number, call) => {
       const fees = async () => {
-        const { rows } = await sql.query("select public.sibling_fee_edit_fees(array[$1]::uuid[]) -> $1 as fees", [CANARY.leadId])
+        const { rows } = await sql.query("select public.sibling_fee_edit_fees(array[$1::uuid]) -> $2::text as fees", [CANARY.leadId, CANARY.leadId])
         return rows[0].fees
       }
       let value: string | undefined

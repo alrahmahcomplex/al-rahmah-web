@@ -321,3 +321,114 @@ describe("family reads about the brother show his sister in the other school as 
     expect(seen).toEqual({ withBrother: 1, without: [] })
   })
 })
+
+// Part 3b (#617): writes about the brother's family compare, check and
+// change only the children the caller may see. The parent is one record, so
+// a name or number change still reaches the canary's parent.
+describe("family writes about the brother count only the children the caller may see", () => {
+  const OTHER_CONTACT = "c0c00616-0000-4000-8000-000000000b01"
+  const OTHER_LEAD = "b5b50000-0000-4000-8000-000000000b02"
+  const OTHER_PHONE = "+255799616077"
+
+  // Another family on OTHER_PHONE with a child named `name` in `className`.
+  const otherFamily = (name: string, className: string) => [
+    `insert into public.guardian_contacts (id, full_name, phone, origin) values ('${OTHER_CONTACT}', 'ZAINABU KANARI', '${OTHER_PHONE}', 'front_desk')`,
+    `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship)
+     select '${OTHER_LEAD}', free.number, '${name}', '${className}', 2027, 'Day', 'Applied', '${OTHER_CONTACT}', 'Mother'
+     from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
+           where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`,
+  ]
+
+  const result = (answer: Answer) => ("ok" in answer ? (answer.ok as { result?: string } | null)?.result ?? "ok" : answer.refused)
+
+  test("a contact edit given the children the caller sees is saved, and a relationship is copied to those children only", async () => {
+    const seen = await withFamily([], async (_number, call) => {
+      const edit = (ids: string) =>
+        `select public.update_guardian_contact_for_lead('${CANARY.siblingId}', '${CANARY.contactId}', '{"relationship": "Father"}'::jsonb, ${ids})`
+      const staff = await call(primaryOnly, edit(`array['${CANARY.siblingId}']::uuid[]`))
+      const admin = await call(SUPER_ADMIN.userId, edit(`array['${CANARY.siblingId}']::uuid[]`))
+      // Saved, then read back as the system.
+      await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: primaryOnly, role: "authenticated" })])
+      await sql.query("set local role authenticated")
+      await sql.query(edit(`array['${CANARY.siblingId}']::uuid[]`))
+      await sql.query("reset role")
+      const { rows } = await sql.query<{ id: string; relationship: string }>(
+        "select id, custodian_relationship as relationship from public.leads where id = any ($1::uuid[]) order by id",
+        [[CANARY.siblingId, CANARY.leadId]],
+      )
+      return { staff: result(staff), admin: result(admin), relationships: Object.fromEntries(rows.map((r) => [r.id, r.relationship])) }
+    })
+    expect(seen).toEqual({
+      staff: "updated",
+      // The Super Admin sees both children: the brother alone is out of date.
+      admin: "children_changed",
+      relationships: { [CANARY.siblingId]: "Father", [CANARY.leadId]: "Mother" },
+    })
+  })
+
+  test("a new number checks the children the caller sees, against students the caller sees", async () => {
+    const seen = await withFamily([], async (_number, call) => {
+      const edit = `select public.update_guardian_contact('${CANARY.contactId}', '{"phone": "${OTHER_PHONE}"}'::jsonb, array['${CANARY.siblingId}']::uuid[], '${CANARY.siblingId}')`
+      const out: Record<string, string> = {}
+      // The canary's name on another family at the new number: she is hidden, so no duplicate.
+      await sql.query("savepoint family")
+      for (const statement of otherFamily(`QUILLA ${CANARY.nameToken} HAMISI`, "FORM 3")) await sql.query(statement)
+      out.hiddenChild = result(await call(primaryOnly, edit))
+      await sql.query("rollback to savepoint family")
+      // The brother's name on a FORM 3 student at the new number: that student is hidden too.
+      for (const statement of otherFamily("TUMAINI KANARI HAMISI", "FORM 3")) await sql.query(statement)
+      out.hiddenMatch = result(await call(primaryOnly, edit))
+      await sql.query("update public.leads set class_name = 'STD 4' where id = $1", [OTHER_LEAD])
+      out.seenMatch = result(await call(primaryOnly, edit))
+      return out
+    })
+    expect(seen).toEqual({ hiddenChild: "updated", hiddenMatch: "updated", seenMatch: "duplicate" })
+  })
+
+  test("a Family match is confirmed or rejected with the children the caller sees, and every child moves", async () => {
+    const pending = [
+      ...otherFamily("NURU KANARI", "STD 5"),
+      `update public.guardian_contacts set pending_family_match_id = '${OTHER_CONTACT}' where id = '${CANARY.contactId}'`,
+    ]
+    const seen = await withFamily(pending, async (_number, call) => {
+      const ids = `array['${CANARY.siblingId}']::uuid[]`
+      const reject = result(await call(primaryOnly, `select public.reject_family_match('${CANARY.siblingId}', ${ids})`))
+      const adminConfirm = result(await call(SUPER_ADMIN.userId, `select public.confirm_family_match('${CANARY.siblingId}', ${ids})`))
+      await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: primaryOnly, role: "authenticated" })])
+      await sql.query("set local role authenticated")
+      const { rows } = await sql.query("select public.confirm_family_match($1, $2::uuid[]) as answer", [CANARY.siblingId, [CANARY.siblingId]])
+      await sql.query("reset role")
+      const moved = await sql.query<{ n: number }>("select count(*)::int as n from public.leads where guardian_contact_id = $1 and id = any ($2::uuid[])", [
+        OTHER_CONTACT,
+        [CANARY.siblingId, CANARY.leadId],
+      ])
+      return { reject, adminConfirm, confirm: (rows[0].answer as { result: string }).result, moved: moved.rows[0].n }
+    })
+    expect(seen).toEqual({ reject: "ok", adminConfirm: "children_changed", confirm: "confirmed", moved: 2 })
+  })
+
+  // The father's-name question when a student's details are edited (the
+  // lead's call): it never names a child the caller may not see or that
+  // child's father. Both count in the group by their names; her father's
+  // name is one letter from the new one.
+  test("editing the brother's father's name to one close to hers asks nothing about her", async () => {
+    const setup = [
+      `update public.sibling_group_members set basis = 'matched' where lead_id = '${CANARY.leadId}'`,
+      `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+       values ('${CANARY.siblingId}', '${GROUP}', false, 'matched', 'sibling_link', now())
+       on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, joined_at = excluded.joined_at`,
+    ]
+    const seen = await withFamily(setup, async (number, call) => {
+      const edit = `select public.update_lead_details('${CANARY.siblingId}', '{"father_full_name": "HAMISI JUMA ZZBABO"}'::jsonb)`
+      const staff = await call(primaryOnly, edit)
+      const admin = await call(SUPER_ADMIN.userId, edit)
+      return {
+        staff: result(staff),
+        staffFather: JSON.stringify(staff).includes("ZZBABA"),
+        admin: result(admin).split(" (")[0],
+        adminFather: JSON.stringify(admin).includes("ZZBABA"),
+      }
+    })
+    expect(seen).toEqual({ staff: "updated", staffFather: false, admin: "father_name_question", adminFather: true })
+  })
+})

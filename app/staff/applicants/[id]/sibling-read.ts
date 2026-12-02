@@ -5,7 +5,7 @@ import type { Permission } from "@/lib/permissions"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getSiblingLeadFacts, type SiblingLeadFacts } from "@/lib/services/lead-details"
 import { explainSiblingGroup } from "@/lib/services/sibling-counts"
-import { getPriorSibling, getSiblingFeeEditNote } from "@/lib/services/sibling-groups"
+import { getPriorSibling } from "@/lib/services/sibling-groups"
 import { getLeadSiblingRequests } from "@/lib/services/sibling-requests"
 import { counts, describeSiblingGroup, firstName, outsideNames, type SiblingMemberView } from "@/lib/sibling-group-view"
 import { FEE_EDIT_REASONS, list } from "@/lib/sibling-sentences"
@@ -150,7 +150,6 @@ export async function readSiblingGroup(
 
   const recorder = permissions.includes("payments.record")
   const edit = here.source === "manual" && here.feeEdit && here.feeEdit.value !== "automatic" ? here.feeEdit : null
-  const note = edit ? await getSiblingFeeEditNote(supabase, edit.editId) : null
   const feeEditNeeded = here.notes.includes("fee_edit_needed")
 
   return {
@@ -187,7 +186,7 @@ export async function readSiblingGroup(
         staff: edit.staffName,
         date: dateOf(edit.createdAt),
         reason: FEE_EDIT_REASONS[edit.reason].en,
-        note: note?.ok ? note.data : null,
+        note: edit.note,
       },
       // Only while the student pays the full fee: a Staff child or Qualified
       // orphan discount, or the prior-sibling tick's 10%, still applies while

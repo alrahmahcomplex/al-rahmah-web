@@ -433,3 +433,128 @@ describe("family writes about the brother count only the children the caller may
     expect(seen).toEqual({ staff: "updated", staffFather: false, admin: "father_name_question", adminFather: true })
   })
 })
+
+// School split, part 3c: the Activity log.
+describe("the Activity log leaves out the brother's sister in the other school", () => {
+  const FREE_NUMBER =
+    "(select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free"
+  const SEEN_CHILD = "b5b50000-0000-4000-8000-000000000e01"
+  const HIDDEN_CHILD = `${CANARY.idPrefix}000000000e02`
+  const BOTH_FORM = "b5b50000-0000-4000-8000-000000000e03"
+  const HIDDEN_FORM = "b5b50000-0000-4000-8000-000000000e04"
+
+  // Two Applied children of the canary's family sent on an Admission form two
+  // days ago, one in STD 1 and one in FORM 1, and a second form with only the
+  // FORM 1 child.
+  const FORMS = [
+    ...[
+      [SEEN_CHILD, "NEEMA KANARI HAMISI", "STD 1"],
+      [HIDDEN_CHILD, `ZAWADI ${CANARY.nameToken} HAMISI`, "FORM 1"],
+    ].map(
+      ([id, name, className]) =>
+        `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, created_at)
+         select '${id}', free.number, '${name}', '${className}', 2027, 'Day', 'Applied', '${CANARY.contactId}', 'Mother', now() - interval '2 days' from ${FREE_NUMBER}`,
+    ),
+    ...[
+      [BOTH_FORM, [SEEN_CHILD, HIDDEN_CHILD]],
+      [HIDDEN_FORM, [HIDDEN_CHILD]],
+    ].map(
+      ([key, children]) =>
+        `insert into public.admission_submissions (submission_key, payload_hash, child_count, contact_id, outcomes, created_at)
+         select '${key}', repeat('c', 64), ${children.length}, '${CANARY.contactId}',
+                jsonb_object_agg(x.position - 1, jsonb_build_object('result', 'created', 'lead_id', l.id, 'admission_number', l.admission_number)),
+                now() - interval '2 days'
+         from unnest(array['${(children as string[]).join("','")}']::uuid[]) with ordinality as x (id, position)
+         join public.leads l on l.id = x.id`,
+    ),
+  ]
+
+  test("the brother's last Sibling fee edit, read with the group, carries its note and none of her fees", async () => {
+    // CANARY_SETUP saves an edit on the brother whose changes hold her fee.
+    const seen = await withFamily(
+      [...IN_GROUP, `update public.sibling_fee_edits set note = 'Fixed after the call' where lead_id = '${CANARY.siblingId}'`],
+      async (number, call) => {
+        const lastEdit = async (userId: string) => {
+          const answer = await call(userId, `select public.explain_sibling_group('${CANARY.siblingId}')`)
+          if (!("ok" in answer)) return answer
+          const members = (answer.ok as { members: { lead_id: string; fee_edit?: Record<string, unknown> | null }[] }).members
+          const edit = members.find((m) => m.lead_id === CANARY.siblingId)?.fee_edit ?? null
+          return {
+            keys: edit && Object.keys(edit).sort().join(),
+            note: edit?.note,
+            mentions: mentions({ ok: edit }, number),
+            leaks: leaks(answer, number),
+          }
+        }
+        return { staff: await lastEdit(primaryOnly), admin: await lastEdit(SUPER_ADMIN.userId) }
+      },
+    )
+    const keys = "created_at,edit_id,note,reason,staff_id,staff_name,value"
+    expect(seen.staff).toEqual({ keys, note: "Fixed after the call", mentions: false, leaks: [] })
+    expect(seen.admin).toMatchObject({ keys, note: "Fixed after the call", mentions: false })
+  })
+
+  // Today's whole Activity log, page by page. Other tests write to today's
+  // log at the same time, so an entry made now can be past the first page.
+  async function wholeDay(call: (userId: string, query: string) => Promise<Answer>, userId: string): Promise<Answer> {
+    const rows: unknown[] = []
+    for (let offset = 0; ; offset += 100) {
+      const answer = await call(userId, `select public.home_activity(public.tanzania_today(), ${offset}, 100)`)
+      if (!("ok" in answer)) return answer
+      const page = (answer.ok as { rows: unknown[] }).rows
+      rows.push(...page)
+      if (page.length < 100) return { ok: { rows } }
+    }
+  }
+
+  test("a Sibling request on the brother names his sister only to those who see her", async () => {
+    const REQUEST = "b5b50000-0000-4000-8000-000000000e05"
+    const seen = await withFamily(
+      [
+        ...IN_GROUP,
+        `insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, decided_at, withdrawn_reason, group_id, sibling_of_lead_id)
+         values ('${REQUEST}', '${CANARY.siblingId}', 'sibling', 'Same mother', (select id from public.staff_members order by id limit 1),
+                 'withdrawn', now(), 'left_group', '${GROUP}', '${CANARY.leadId}')`,
+      ],
+      async (number, call) => {
+        const named = async (userId: string) => {
+          const answer = await wholeDay(call, userId)
+          if (!("ok" in answer)) return answer
+          const rows = (answer.ok as { rows: { kind: string; id: string }[] }).rows
+          const row = rows.find((each) => each.kind === "discount_request" && each.id === REQUEST)
+          return {
+            found: row !== undefined,
+            named: JSON.stringify(row ?? null).includes(CANARY.nameToken),
+            mentions: mentions({ ok: rows }, number),
+          }
+        }
+        return { staff: await named(primaryOnly), admin: await named(SUPER_ADMIN.userId) }
+      },
+    )
+    expect(seen.staff).toEqual({ found: true, named: false, mentions: false })
+    expect(seen.admin).toMatchObject({ found: true, named: true })
+  })
+
+  test("an expected Admission form lists only the children the caller sees, and goes when none is left", async () => {
+    const seen = await withFamily(FORMS, async (number, call) => {
+      const expected = async (userId: string) => {
+        const answer = await wholeDay(call, userId)
+        if (!("ok" in answer)) return answer
+        const rows = (answer.ok as { rows: { kind: string; id: string; children?: { lead_id: string }[] }[] }).rows
+        return {
+          forms: Object.fromEntries(
+            rows
+              .filter((row) => row.kind === "expected" && [BOTH_FORM, HIDDEN_FORM].includes(row.id))
+              .map((row) => [row.id, (row.children ?? []).map((child) => child.lead_id)]),
+          ),
+          mentions: mentions({ ok: rows }, number) || JSON.stringify(rows).includes(HIDDEN_CHILD),
+        }
+      }
+      return { staff: await expected(primaryOnly), admin: await expected(SUPER_ADMIN.userId) }
+    })
+    expect(seen).toEqual({
+      staff: { forms: { [BOTH_FORM]: [SEEN_CHILD] }, mentions: false },
+      admin: { forms: { [BOTH_FORM]: [SEEN_CHILD, HIDDEN_CHILD], [HIDDEN_FORM]: [HIDDEN_CHILD] }, mentions: true },
+    })
+  })
+})

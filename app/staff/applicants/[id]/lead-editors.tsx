@@ -270,6 +270,7 @@ function StudentDetailsForm({
           <Select
             id={id}
             prefix="Year"
+            placeholder="Enrollment year"
             value={enrollmentYear}
             onValueChange={setEnrollmentYear}
             aria-invalid={invalid || undefined}

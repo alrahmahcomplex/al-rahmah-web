@@ -461,6 +461,13 @@ describe("the named date (owner 2 Dec 2026)", () => {
       expect(body).toMatch(/clip-path:\s*inset\(50%\)/)
     }
   })
+
+  it("keeps a FieldTable's corner cell in the table on a phone, so each heading names its own column", () => {
+    const css = readFileSync(join(process.cwd(), "components/kit/kit.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+    const corner = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, selectors]) => selectors.includes(".kit-ft-corner"))
+    expect(corner.length).toBeGreaterThan(0)
+    for (const [, , body] of corner) expect(body).not.toMatch(/display:\s*none|visibility:\s*hidden/)
+  })
 })
 
 describe("TextArea", () => {

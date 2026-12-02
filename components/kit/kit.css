@@ -119,7 +119,7 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-unit[data-at="end"] { right: 14px; font-size: 14px; }
 .kit-fieldwrap > .kit-unit[data-at="start"] ~ .kit-field { padding-left: 56px; font-variant-numeric: tabular-nums; }
 .kit-fieldwrap > .kit-unit[data-at="end"] ~ .kit-field { padding-right: 30px; font-variant-numeric: tabular-nums; }
-.kit-fieldwrap > .kit-unit[data-at="end"] ~ .kit-field:not([data-align]) { padding-left: 14px; }
+.kit-fieldwrap:not(:has(> .gf-ic)) > .kit-unit[data-at="end"] ~ .kit-field:not([data-align]) { padding-left: 14px; }
 /* The password field (design site round, 27 Nov 2026): the lock at the start, a 36px round eye button inside the right end. */
 .kit-pass-eye {
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
@@ -147,7 +147,7 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-named > .kit-unit[data-at="end"] { right: 20px; }
 .kit-named:has(> .kit-unit) > .kit-field { font-variant-numeric: tabular-nums; }
 /* Boxes in columns (owner 2 Dec 2026, the fee schedule): a heading for each column, the row's name at its start. */
-.kit-ftable { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.kit-ftable { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .kit-ft-row { display: grid; grid-template-columns: var(--kit-ft-cols); gap: 8px 12px; align-items: center; min-width: 0; }
 .kit-ft-head { font-size: 12.5px; font-weight: 600; color: var(--kit-quiet, var(--gf-quiet)); text-align: center; }
 .kit-ft-name { min-width: 0; font-size: 14px; font-weight: 600; color: var(--gf-ink); overflow-wrap: anywhere; }
@@ -155,7 +155,8 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-ftable .kit-field[data-align="end"] { padding-inline: 16px; }
 @media (max-width: 520px) {
   .kit-ft-row { grid-template-columns: var(--kit-ft-cols-phone); }
-  .kit-ftable:not([data-short]) .kit-ft-corner { display: none; }
+  /* The corner leaves the grid but stays in the table, so each heading still names its own column. */
+  .kit-ftable:not([data-short]) .kit-ft-corner { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .kit-ftable:not([data-short]) .kit-ft-name { grid-column: 1 / -1; margin-top: 6px; }
   .kit-ftable[data-short] .kit-ft-row { gap: 8px; }
   .kit-ftable .kit-field.kit-date-in { padding-inline: 12px 44px; }

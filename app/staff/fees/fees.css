@@ -21,22 +21,13 @@
 .fs-form[data-width="narrow"] { max-width: 28rem; }
 .fs-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .fs-legend { padding: 0; margin-bottom: 4px; font: italic 800 15px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
-.fs-sublegend { padding: 0; margin-bottom: 2px; font-weight: 600; font-size: 14px; color: var(--gf-ink); }
-.fs-sublegend small { font-weight: 400; font-size: 13px; color: var(--gf-quiet); }
 .fs-hint { margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
-.fs-label { display: block; margin-bottom: 6px; color: var(--gf-ink-soft); font-size: 13px; font-weight: 600; text-align: left; }
 .fs-field { display: flex; flex-direction: column; min-width: 0; }
-.fs-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.fs-instalment { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 12px; }
 .fs-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* Money and shares read the same in the form as in the tables. */
+/* The new schedule's year: right-aligned tabular figures, as the tables show them. */
 .kit-field.fs-money { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* New schedule: the year and Open year on one line. */
 .fs-year-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .fs-year-row .kit-field { width: 8rem; }
-
-@media (max-width: 480px) {
-  .fs-instalment { grid-template-columns: 5.5rem minmax(0, 1fr); }
-}

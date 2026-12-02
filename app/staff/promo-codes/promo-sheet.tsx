@@ -310,7 +310,6 @@ function EditablePromo({
           label="Name"
           value={name}
           maxLength={PROMO_NAME_MAX}
-          placeholder="e.g. Instagram ad, November 2026"
           help="Staff see this. Parents never do."
           error={errors.name}
           onChange={(value) => {
@@ -319,9 +318,6 @@ function EditablePromo({
           }}
         />
         <div className="ag-field">
-          <label htmlFor={`${ids}-code`} className="ag-label">
-            Code parents type
-          </label>
           <Field
             id={`${ids}-code`}
             size="compact"
@@ -329,7 +325,8 @@ function EditablePromo({
             value={isNew ? code : promo.code}
             readOnly={!isNew}
             maxLength={20}
-            placeholder="e.g. INSTA26"
+            placeholder="Code parents type"
+            aria-label="Code parents type"
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
@@ -339,7 +336,7 @@ function EditablePromo({
             }}
             invalid={Boolean(errors.code || codeLine.problem)}
             aria-describedby={`${ids}-code-help`}
-            className="ag-mono ag-upper"
+            className="ag-mono ag-upper ag-code-field"
           />
           <p
             id={`${ids}-code-help`}
@@ -380,7 +377,7 @@ function EditablePromo({
               label="Note"
               value={note}
               maxLength={PROMO_NOTE_MAX}
-              placeholder="Who it is for"
+              placeholder="Note: who it is for"
               error={errors.note}
               onChange={(value) => {
                 setNote(value)
@@ -429,10 +426,11 @@ function TextField({
   onChange,
   help,
   error,
-  placeholder,
+  placeholder = label,
   maxLength,
 }: {
   id: string
+  /** The box's name for a screen reader, and its grey words unless `placeholder` is given. */
   label: string
   value: string
   onChange: (value: string) => void
@@ -444,9 +442,6 @@ function TextField({
   const described = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined
   return (
     <div className="ag-field">
-      <label htmlFor={id} className="ag-label">
-        {label}
-      </label>
       <Field
         id={id}
         size="compact"
@@ -454,6 +449,7 @@ function TextField({
         value={value}
         maxLength={maxLength}
         placeholder={placeholder}
+        aria-label={label}
         autoComplete="off"
         onChange={(event) => onChange(event.target.value)}
         invalid={Boolean(error)}
@@ -484,10 +480,7 @@ function EndsOnField({
   const described = [`${id}-help`, error ? `${id}-error` : null].filter(Boolean).join(" ")
   return (
     <div className="ag-field">
-      <label htmlFor={id} className="ag-label">
-        Ends on
-      </label>
-      <DateField id={id} value={value} onChange={onChange} invalid={Boolean(error)} aria-describedby={described} />
+      <DateField id={id} label="Ends on" value={value} onChange={onChange} invalid={Boolean(error)} aria-describedby={described} />
       <p id={`${id}-help`} className="ag-hint">
         Leave empty for no end date.
       </p>

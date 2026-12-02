@@ -29,35 +29,29 @@ const AMOUNTS: FeeAmounts = {
   preFormOne: { day: 450_010, boarding: 580_011 },
 }
 
-// A field by its accessible label: the label's screen-reader text where the
-// visible one is shorter, its whole text otherwise.
+// A box by its accessible name: in the tables, its row and its column
+// ("Nursery Day"); elsewhere its aria-label.
 function field(name: string): HTMLInputElement {
-  const label = [...document.querySelectorAll("label")].find(
-    (each) => (each.querySelector(".sr-only")?.textContent ?? each.textContent) === name,
-  )
-  if (!label) throw new Error(`No field labelled "${name}"`)
-  const input = document.getElementById(label.htmlFor)
-  if (!(input instanceof HTMLInputElement)) throw new Error(`"${name}" labels no input`)
-  return input
+  return screen.getByLabelText(name, { selector: "input" }) as HTMLInputElement
 }
 
 type AmountCase = { label: string; value: string; expect: (amounts: FeeAmounts) => void }
 
 const amountCases: AmountCase[] = [
   ...FEE_BANDS.flatMap((band) => [
-    { label: `${BAND_NAMES[band]} Day fee`, value: "1,234,567", expect: (a: FeeAmounts) => (a.bands[band].day = 1_234_567) },
-    { label: `${BAND_NAMES[band]} Boarding fee`, value: "7654321", expect: (a: FeeAmounts) => (a.bands[band].boarding = 7_654_321) },
+    { label: `${BAND_NAMES[band]} Day`, value: "1,234,567", expect: (a: FeeAmounts) => (a.bands[band].day = 1_234_567) },
+    { label: `${BAND_NAMES[band]} Boarding`, value: "7654321", expect: (a: FeeAmounts) => (a.bands[band].boarding = 7_654_321) },
   ]),
   ...(["first", "second", "third"] as const).flatMap((key, i) => {
     const label = ["First", "Second", "Third"][i]
     return [
-      { label: `${label} instalment share (%)`, value: "33", expect: (a: FeeAmounts) => (a.split[key] = 33) },
-      { label: `${label} instalment due date`, value: "0" + (i + 2) + "/02/2027", expect: (a: FeeAmounts) => (a.dueDates[key] = "2027-02-0" + (i + 2)) },
+      { label: `${label} Share`, value: "33", expect: (a: FeeAmounts) => (a.split[key] = 33) },
+      { label: `${label} Due date`, value: "0" + (i + 2) + "/02/2027", expect: (a: FeeAmounts) => (a.dueDates[key] = "2027-02-0" + (i + 2)) },
     ]
   }),
   { label: "Minimum Initial deposit", value: "123,456", expect: (a) => (a.minimumDeposit = 123_456) },
-  { label: "Pre-Form One programme Day fee", value: "111111", expect: (a) => (a.preFormOne.day = 111_111) },
-  { label: "Pre-Form One programme Boarding fee", value: "222222", expect: (a) => (a.preFormOne.boarding = 222_222) },
+  { label: "Pre-Form One Day", value: "111111", expect: (a) => (a.preFormOne.day = 111_111) },
+  { label: "Pre-Form One Boarding", value: "222222", expect: (a) => (a.preFormOne.boarding = 222_222) },
 ]
 
 describe("the Fee schedule form", () => {
@@ -88,7 +82,7 @@ describe("the Fee schedule form", () => {
   it("does not save while a due date cannot be read", async () => {
     render(<ScheduleEditor year={YEAR} amounts={AMOUNTS} />)
     fireEvent.click(screen.getByRole("button", { name: "Edit amounts" }))
-    const due = field("Second instalment due date")
+    const due = field("Second Due date")
     fireEvent.change(due, { target: { value: "31/02/20x7" } })
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
 

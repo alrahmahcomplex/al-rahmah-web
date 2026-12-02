@@ -20,7 +20,7 @@ test("a due date that is not a date holds the Fee schedule back, with the field'
   await open(page, ACCOUNTANT, "/staff/fees/2027")
   await page.getByRole("button", { name: "Edit amounts" }).click()
   const form = page.getByRole("form", { name: "Fee schedule 2027" })
-  const due = form.getByLabel("Second instalment due date")
+  const due = form.getByLabel("Second Due date", { exact: true })
   await expect(due).toHaveValue(dayFirst("2027-04-01"))
 
   await due.fill("31/02/20x7")

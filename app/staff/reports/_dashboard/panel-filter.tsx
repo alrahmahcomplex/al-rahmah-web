@@ -118,10 +118,10 @@ export function PanelFilter({
     >
       <div className="rp-filter">
         <div>
-          <label htmlFor={`${id}-period`}>Period</label>
           <MenuChoiceList
             id={`${id}-period`}
             aria-label="Period"
+            prefix="Period"
             options={(Object.keys(PERIOD_LABELS) as PeriodKind[]).map((kind) => ({ value: kind, label: PERIOD_LABELS[kind] }))}
             value={period.kind}
             onValueChange={(value) => chooseKind(value as PeriodKind)}
@@ -165,10 +165,10 @@ export function PanelFilter({
         )}
 
         <div>
-          <label htmlFor={`${id}-year`}>Enrollment year</label>
           <MenuChoiceList
             id={`${id}-year`}
             aria-label="Enrollment year"
+            prefix="Enrollment year"
             options={[{ value: ALL_YEARS, label: "All years" }, ...years.map((year) => ({ value: String(year), label: String(year) }))]}
             value={enrollmentYear === null ? ALL_YEARS : String(enrollmentYear)}
             onValueChange={(value) => apply({ enrollmentYear: value === ALL_YEARS ? null : Number(value) })}

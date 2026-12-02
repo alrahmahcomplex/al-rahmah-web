@@ -197,7 +197,7 @@ for (const width of [1280, 390]) {
     // #414: a choice list with nothing chosen shows its placeholder as text, closed and open.
     await openPart(page, "form-parts")
     const empty = page.getByRole("combobox", { name: "Payment type" })
-    await expect(empty).toHaveText(/Choose a type/)
+    await expect(empty).toHaveText(/Payment type/)
     expect(await axeProblems(page, '[data-kit-form="form-parts"] .kit-sel[data-empty]')).toEqual([])
     await empty.click()
     await expect(choiceList(page)).toBeVisible()

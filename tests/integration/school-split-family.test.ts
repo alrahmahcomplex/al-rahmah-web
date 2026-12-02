@@ -469,6 +469,31 @@ describe("the Activity log leaves out the brother's sister in the other school",
     ),
   ]
 
+  test("the brother's last Sibling fee edit, read with the group, carries its note and none of her fees", async () => {
+    // CANARY_SETUP saves an edit on the brother whose changes hold her fee.
+    const seen = await withFamily(
+      [...IN_GROUP, `update public.sibling_fee_edits set note = 'Fixed after the call' where lead_id = '${CANARY.siblingId}'`],
+      async (number, call) => {
+        const lastEdit = async (userId: string) => {
+          const answer = await call(userId, `select public.explain_sibling_group('${CANARY.siblingId}')`)
+          if (!("ok" in answer)) return answer
+          const members = (answer.ok as { members: { lead_id: string; fee_edit?: Record<string, unknown> | null }[] }).members
+          const edit = members.find((m) => m.lead_id === CANARY.siblingId)?.fee_edit ?? null
+          return {
+            keys: edit && Object.keys(edit).sort().join(),
+            note: edit?.note,
+            mentions: mentions({ ok: edit }, number),
+            leaks: leaks(answer, number),
+          }
+        }
+        return { staff: await lastEdit(primaryOnly), admin: await lastEdit(SUPER_ADMIN.userId) }
+      },
+    )
+    const keys = "created_at,edit_id,note,reason,staff_id,staff_name,value"
+    expect(seen.staff).toEqual({ keys, note: "Fixed after the call", mentions: false, leaks: [] })
+    expect(seen.admin).toMatchObject({ keys, note: "Fixed after the call", mentions: false })
+  })
+
   test("an expected Admission form lists only the children the caller sees, and goes when none is left", async () => {
     const seen = await withFamily(FORMS, async (number, call) => {
       const expected = async (userId: string) => {

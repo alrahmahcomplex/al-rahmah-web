@@ -12,10 +12,12 @@ import { SendResult, type BeemSms } from "./result-release-send"
 // and at most MAX_PARTS SMS. Otherwise the text is copied, as before.
 function beemSms(offer: ReleaseOffer): BeemSms | null {
   const parts = smsParts(offer.smsMessage.text)
-  if (!normalizeTanzanianMobile(offer.directPhone) || parts === null || parts > MAX_PARTS) return null
+  const mobile = normalizeTanzanianMobile(offer.directPhone)
+  if (!mobile || parts === null || parts > MAX_PARTS) return null
   const characters = offer.smsMessage.text.length
   return {
     text: offer.smsMessage.text,
+    phone: mobile,
     to: spacedPhone(offer.directPhone),
     size: `${characters} characters · ${parts} SMS`,
   }

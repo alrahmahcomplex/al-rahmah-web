@@ -25,6 +25,8 @@ type Outcome =
 // The SMS the app sends through Beem, shown before it goes.
 export type BeemSms = {
   text: string
+  // The direct phone as +255…, checked again when the SMS goes.
+  phone: string
   // The direct phone, spaced as staff read it.
   to: string
   // "229 characters · 2 SMS".
@@ -38,7 +40,9 @@ export type BeemSms = {
 // when a number can take a WhatsApp link. The release is recorded only once
 // Beem takes the SMS. One that didn't go records nothing and offers Try again
 // or Copy the text instead; once today's SMS are used up, it offers WhatsApp
-// or the copied text.
+// or the copied text. Once WhatsApp has opened, Send result by SMS stays, for
+// a family that doesn't use WhatsApp. While one channel sends, the others
+// wait. The SMS goes only to the phone shown; one changed since is refused.
 //
 // Without it (the direct phone isn't a Tanzanian mobile, or the names make
 // the SMS too long for the app to send), it is as before: Send through
@@ -152,7 +156,7 @@ export function SendResult({
     startTransition(async () => {
       let result
       try {
-        result = await sendResultByBeem(leadId, interviewId, seenReleases, beem?.text ?? "")
+        result = await sendResultByBeem(leadId, interviewId, seenReleases, beem?.text ?? "", beem?.phone ?? "")
       } catch {
         result = LOST_REQUEST
       }
@@ -161,6 +165,9 @@ export function SendResult({
   }
 
   const busy = (channel: Channel) => pending && sending === channel
+  // While one channel sends, the others wait, so a first release never goes
+  // two ways at once without the repeat-send question.
+  const held = (channel: Channel) => (pending && sending !== channel) || undefined
   const whatsappSent = outcome?.status === "whatsapp" && (
     <p role="status" className="lr-saved">
       {outcome.blockedLink ? (
@@ -206,13 +213,13 @@ export function SendResult({
 
   if (beem) {
     const copyInstead = (
-      <Button variant="ghost" size="small" icon="copy" onClick={() => ask("sms")} pending={busy("sms")}>
+      <Button variant="ghost" size="small" icon="copy" onClick={() => ask("sms")} pending={busy("sms")} aria-disabled={held("sms")}>
         {busy("sms") ? "Recording…" : "Copy the text instead"}
       </Button>
     )
     const alsoWhatsApp = (label: string, variant?: "ghost") =>
       whatsapp && (
-        <Button variant={variant} size="small" icon="chat" onClick={() => ask("whatsapp")} pending={busy("whatsapp")}>
+        <Button variant={variant} size="small" icon="chat" onClick={() => ask("whatsapp")} pending={busy("whatsapp")} aria-disabled={held("whatsapp")}>
           {busy("whatsapp") ? "Opening WhatsApp…" : label}
         </Button>
       )
@@ -226,7 +233,7 @@ export function SendResult({
           </Note>
           <div className="lr-acts">
             {alsoWhatsApp("Also send through WhatsApp", "ghost")}
-            <Button variant="ghost" size="small" onClick={() => ask("beem")} pending={busy("beem")}>
+            <Button variant="ghost" size="small" onClick={() => ask("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
               Send again
             </Button>
           </div>
@@ -240,7 +247,7 @@ export function SendResult({
           </Note>
           <div className="lr-acts">
             {/* Nothing was recorded, so trying again asks nothing more. */}
-            <Button size="small" icon="reset" onClick={() => send("beem")} pending={busy("beem")}>
+            <Button size="small" icon="reset" onClick={() => send("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
               Try again
             </Button>
             {copyInstead}
@@ -259,7 +266,7 @@ export function SendResult({
           </div>
         </>
       )
-    } else if (outcome?.status === "sms" || outcome?.status === "whatsapp") {
+    } else if (outcome?.status === "sms") {
       body = null
     } else {
       body = (
@@ -274,10 +281,12 @@ export function SendResult({
             <span>{beem.size}</span>
           </p>
           <div className="lr-acts">
-            <Button size="small" icon="smscode" onClick={() => ask("beem")} pending={busy("beem")}>
+            <Button size="small" icon="smscode" onClick={() => ask("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
               {busy("beem") ? "Sending…" : "Send result by SMS"}
             </Button>
-            {alsoWhatsApp("Also send through WhatsApp", "ghost")}
+            {/* Once WhatsApp has opened, the SMS stays, in case the family
+                doesn't use WhatsApp; it asks before sending again. */}
+            {outcome?.status !== "whatsapp" && alsoWhatsApp("Also send through WhatsApp", "ghost")}
           </div>
         </>
       )

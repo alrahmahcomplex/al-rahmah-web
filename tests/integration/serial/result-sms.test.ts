@@ -179,6 +179,21 @@ describe("sending a result by SMS through Beem", () => {
     expect(await resultSends(lead.interviewId)).toEqual([])
   })
 
+  test("refuses a phone other than the one the page showed", async () => {
+    const lead = await interviewedLead()
+    const staff = await signedIn(ADMISSIONS)
+    const { error } = await staff.rpc("reserve_result_sms", {
+      interview_id: lead.interviewId,
+      parts: 2,
+      expected_result: "Passed",
+      expected_score: 81,
+      seen_releases: 0,
+      expected_phone: "+255799999999",
+    })
+    expect(error?.message).toBe("phone_changed")
+    expect(await resultSends(lead.interviewId)).toEqual([])
+  })
+
   test("refuses an unpaid fee, a phone that isn't a Tanzanian mobile, and a send already under way", async () => {
     const unpaid = await interviewedLead({ paid: false })
     expect(await send(unpaid, keptSender().send)).toEqual({ ok: false, error: { code: "not_paid" } })

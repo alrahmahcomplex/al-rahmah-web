@@ -90,7 +90,7 @@ describe("sending a result", () => {
 })
 
 // Decision 3 A: the SMS goes through Beem, WhatsApp beside it.
-const BEEM = { text: "Assalaam Alaykum MWANAISHA.", to: "+255 712 345 678", size: "27 characters · 1 SMS" }
+const BEEM = { text: "Assalaam Alaykum MWANAISHA.", phone: "+255712345678", to: "+255 712 345 678", size: "27 characters · 1 SMS" }
 
 function sendByBeem({ repeat = null, whatsapp = true }: { repeat?: string | null; whatsapp?: boolean } = {}) {
   return render(
@@ -113,7 +113,7 @@ describe("sending a result by SMS through Beem", () => {
     expect(screen.getByRole("group", { name: "SMS text" })).toHaveTextContent("Assalaam Alaykum MWANAISHA.")
     expect(screen.getByText("27 characters · 1 SMS")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Send result by SMS" }))
-    expect(actions.beem).toHaveBeenCalledWith("lead-1", "interview-1", 0, "Assalaam Alaykum MWANAISHA.")
+    expect(actions.beem).toHaveBeenCalledWith("lead-1", "interview-1", 0, "Assalaam Alaykum MWANAISHA.", "+255712345678")
     expect(await screen.findByRole("status")).toHaveTextContent("by ASHA.")
     expect(screen.queryByRole("group", { name: "SMS text" })).toBeNull()
     expect(screen.getByRole("button", { name: "Also send through WhatsApp" })).toBeInTheDocument()
@@ -131,7 +131,29 @@ describe("sending a result by SMS through Beem", () => {
     await userEvent.click(screen.getByRole("button", { name: "Send result by SMS" }))
     expect(actions.beem).not.toHaveBeenCalled()
     await userEvent.click(await screen.findByRole("button", { name: "Send again by SMS" }))
-    expect(actions.beem).toHaveBeenCalledWith("lead-1", "interview-1", 1, "Assalaam Alaykum MWANAISHA.")
+    expect(actions.beem).toHaveBeenCalledWith("lead-1", "interview-1", 1, "Assalaam Alaykum MWANAISHA.", "+255712345678")
+  })
+
+  it("holds WhatsApp while the SMS is sending", async () => {
+    let finish: (value: unknown) => void = () => {}
+    actions.beem.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    sendByBeem()
+    await userEvent.click(screen.getByRole("button", { name: "Send result by SMS" }))
+    const whatsapp = screen.getByRole("button", { name: "Also send through WhatsApp" })
+    expect(whatsapp).toHaveAttribute("aria-disabled", "true")
+    await userEvent.click(whatsapp)
+    expect(actions.whatsapp).not.toHaveBeenCalled()
+    finish({ status: "sent", line: "Sent." })
+    expect(await screen.findByRole("status")).toHaveTextContent("Sent.")
+  })
+
+  it("keeps Send result by SMS once WhatsApp has opened, for a family without WhatsApp", async () => {
+    actions.whatsapp.mockResolvedValue({ status: "released", link: "https://wa.me/255712345678?text=Hi" })
+    sendByBeem()
+    await userEvent.click(screen.getByRole("button", { name: "Also send through WhatsApp" }))
+    expect(await screen.findByRole("status")).toHaveTextContent("Recorded as sent. WhatsApp opened in a new tab")
+    expect(screen.getByRole("button", { name: "Send result by SMS" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Also send through WhatsApp" })).toBeNull()
   })
 
   it("offers Try again, which asks nothing, or the copied text, when Beem didn't take it", async () => {

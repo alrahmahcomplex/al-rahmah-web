@@ -152,6 +152,11 @@ export function resultSmsRefusal(error: ResultSmsRefusal): ReleaseRefusal {
         status: "refused",
         message: "The result or score changed after this page loaded, so nothing was sent. Reload the page to see it.",
       }
+    case "phone_changed":
+      return {
+        status: "refused",
+        message: "The parent's phone changed after this page loaded, so nothing was sent. Reload the page to see the new number.",
+      }
     case "already_sent":
       return { status: "refused", message: "This result was already sent, so nothing was sent. Reload the page." }
     case "sending_now":

@@ -2,6 +2,8 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { normalizeTanzanianMobile } from "@/lib/phone"
+
 import type { Result } from "./result"
 import { prepareResultSms, type ReleaseBlocker, type ResultSms } from "./result-release"
 import { deliverReserved, MAX_PARTS, smsParts, type SmsSender } from "./sms"
@@ -26,6 +28,8 @@ export type ResultSmsRefusal =
   | "sent_meanwhile"
   // The result or score changed since the page built the message.
   | "changed"
+  // The direct phone changed since the page showed it.
+  | "phone_changed"
   // Sending many from the Interviews list: already sent, and not changed since.
   | "already_sent"
   // Another send of this result is waiting on Beem.
@@ -48,6 +52,7 @@ const REFUSALS: ReadonlySet<string> = new Set<ResultSmsRefusal>([
   "not_paid",
   "sent_meanwhile",
   "changed",
+  "phone_changed",
   "already_sent",
   "sending_now",
   "no_sms_number",
@@ -63,11 +68,12 @@ type Reservation =
 // channels; null (sending many from the Interviews list) takes only a result
 // that is ready to send: never sent, or changed since.
 //
-// shown is what the sending page showed: the SMS itself on the student's
-// record, or the result and score on the Interviews list. When the message
-// built now differs (a corrected score, an edited name), nothing is sent, so
-// a family never gets a text staff didn't see.
-export type ShownResult = { text: string } | Pick<ResultSms, "result" | "score">
+// shown is what the sending page showed: the SMS itself and the mobile it
+// goes to (+255…) on the student's record, or the result and score on the
+// Interviews list. When the message built now differs (a corrected score, an
+// edited name), or the phone was changed, nothing is sent, so a family never
+// gets a text staff didn't see, and no text goes to a number staff didn't see.
+export type ShownResult = { text: string; phone: string } | Pick<ResultSms, "result" | "score">
 
 export async function sendResultSms(
   staff: SupabaseClient,
@@ -89,6 +95,10 @@ export async function sendResultSms(
   if (sms.interviewId !== interviewId) return { ok: false, error: { code: "not_current" } }
   const same = "text" in shown ? shown.text === sms.text : shown.result === sms.result && Number(shown.score) === Number(sms.score)
   if (!same) return { ok: false, error: { code: "changed" } }
+  const expectedPhone = "text" in shown ? shown.phone : null
+  if (expectedPhone !== null && normalizeTanzanianMobile(sms.directPhone) !== expectedPhone) {
+    return { ok: false, error: { code: "phone_changed" } }
+  }
 
   const parts = smsParts(sms.text)
   if (parts === null || parts > MAX_PARTS) return { ok: false, error: { code: "too_long" } }
@@ -99,6 +109,8 @@ export async function sendResultSms(
     expected_result: sms.result,
     expected_score: sms.score,
     seen_releases: seenReleases,
+    // Checked again under the lock, so a change in between is caught too.
+    expected_phone: expectedPhone,
   })
   if (error) {
     if (error.message === "forbidden" || error.code === "42501") return { ok: false, error: { code: "forbidden" } }

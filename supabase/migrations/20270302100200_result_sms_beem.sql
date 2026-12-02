@@ -8,11 +8,12 @@
 --      sent it and what it carried (the student, the result and score, the
 --      template). A result SMS may take up to 4 parts, like the form SMS.
 --   2. reserve_result_sms(interview_id, parts, expected_result,
---      expected_score, seen_releases), for staff with results.send: checks
---      the gate release_result checks (current interview, lead open, a
---      result, the fee Paid), that the result and score are the ones the
---      page built the message from, that nobody sent it meanwhile, and that
---      the direct phone is a Tanzanian mobile, then takes the SMS's place in
+--      expected_score, seen_releases, expected_phone), for staff with
+--      results.send: checks the gate release_result checks (current
+--      interview, lead open, a result, the fee Paid), that the result and
+--      score are the ones the page built the message from, that nobody sent
+--      it meanwhile, and that the direct phone is a Tanzanian mobile and,
+--      given expected_phone, the one the page showed, then takes the SMS's place in
 --      the day's budget under the same lock as reserve_sms. With
 --      seen_releases null (sending many from the Interviews list) it takes
 --      only a result that is ready to send: never sent, or changed since.
@@ -23,9 +24,10 @@
 --      'result_sms_failed' in the student's history and no release.
 --
 -- Rollback: drop reserve_result_sms; put record_sms back as in
--- 20270301100100; delete the 'result' rows and the 'result_sms_failed' audit
--- rows (the Beem releases stay, as releases); drop the columns and put the
--- kind and parts checks back as in 20270301100100.
+-- 20270301100100; delete the 'result' rows; drop the columns and put the
+-- kind and parts checks back as in 20270301100100. The history rows stay
+-- (audit_log refuses deletes): the Beem releases as releases, and the
+-- 'result_sms_failed' notes as a true record of SMS that didn't go.
 
 -- ---------------------------------------------------------------------------
 -- 1. The kind, the interview, the sender and what it carried.
@@ -66,7 +68,10 @@ create function public.reserve_result_sms(
     parts integer,
     expected_result public.interview_result,
     expected_score numeric,
-    seen_releases integer default null
+    seen_releases integer default null,
+    -- The mobile (+255…) the sending page showed; null from the Interviews
+    -- list, which shows no phone.
+    expected_phone text default null
 )
 returns jsonb
 language plpgsql
@@ -149,6 +154,11 @@ begin
     if mobile is null or mobile !~ '^\+255[67][0-9]{8}$' then
         raise exception 'no_sms_number';
     end if;
+    -- The phone was changed since the page showed it: staff check the new
+    -- one before anything goes.
+    if reserve_result_sms.expected_phone is not null and mobile is distinct from reserve_result_sms.expected_phone then
+        raise exception 'phone_changed';
+    end if;
 
     -- The same lock and day as reserve_sms.
     perform pg_advisory_xact_lock(hashtextextended('sms-reservations', 0));
@@ -208,8 +218,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.reserve_result_sms(uuid, integer, public.interview_result, numeric, integer) from public, anon;
-grant execute on function public.reserve_result_sms(uuid, integer, public.interview_result, numeric, integer) to authenticated;
+revoke execute on function public.reserve_result_sms(uuid, integer, public.interview_result, numeric, integer, text) from public, anon;
+grant execute on function public.reserve_result_sms(uuid, integer, public.interview_result, numeric, integer, text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 3. record_sms, as 20270301100100 made it, plus the result SMS: a release

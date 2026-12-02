@@ -81,10 +81,12 @@ export async function sendResultByBeem(
   interviewId: string,
   seenReleases: number,
   shownText: string,
+  shownPhone: string,
 ): Promise<BeemOutcome> {
   if (typeof leadId !== "string" || typeof interviewId !== "string") return releaseRefusal("not-found")
   if (!isCount(seenReleases)) return releaseRefusal("sent_meanwhile")
   if (typeof shownText !== "string") return resultSmsRefusal("changed")
+  if (typeof shownPhone !== "string") return resultSmsRefusal("phone_changed")
 
   const supabase = await createClient()
   const allowed = await requirePermission(supabase, "results.send")
@@ -96,7 +98,7 @@ export async function sendResultByBeem(
     leadId,
     interviewId,
     seenReleases,
-    shown: { text: shownText },
+    shown: { text: shownText, phone: shownPhone },
     officePhone: OFFICE_PHONE,
   })
   if (!sent.ok) {

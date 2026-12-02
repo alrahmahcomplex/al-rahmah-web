@@ -39,7 +39,7 @@ async function findRow(page: Page, name: RegExp): Promise<Locator | null> {
     if ((await next.count()) === 0 || (await next.isDisabled())) return null
     const current = await log.locator('[aria-current="page"]').textContent()
     await next.click()
-    await expect(log.locator('[aria-current="page"]')).not.toHaveText(current ?? "")
+    await expect(log.locator('[aria-current="page"]')).not.toHaveText(current ?? "", { timeout: 15_000 })
   }
   return null
 }

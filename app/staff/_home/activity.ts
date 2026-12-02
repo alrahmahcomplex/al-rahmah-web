@@ -251,7 +251,13 @@ export function activityView(row: ActivityRow, context: ActivityContext): Activi
         recordedBy: row.calledBy,
       }
     case "call_back": {
-      const when = row.dueOn === today ? "Due today" : row.dueOn < today ? `Overdue since ${longDate(row.dueOn)}` : `Due ${longDate(row.dueOn)}`
+      const when = row.called
+        ? `Due ${longDate(row.dueOn)}`
+        : row.dueOn === today
+          ? "Due today"
+          : row.dueOn < today
+            ? `Overdue since ${longDate(row.dueOn)}`
+            : `Due ${longDate(row.dueOn)}`
       return {
         ...base,
         ...plain,
@@ -261,8 +267,9 @@ export function activityView(row: ActivityRow, context: ActivityContext): Activi
         who: row.custodianName,
         about: `${relationOf(row)} of ${firstName(row.studentName)}`,
         details: row.note ? `${when}: ${row.note}` : `${when}.`,
-        action: has(context, "follow_ups.record") ? { type: "link", label: "Call", href: pageOf(row, "follow-ups", "lead-follow-ups") } : null,
-        recordedBy: null,
+        action: !row.called && has(context, "follow_ups.record") ? { type: "link", label: "Call", href: pageOf(row, "follow-ups", "lead-follow-ups") } : null,
+        done: row.called ? doneBy("Called", row.called) : null,
+        recordedBy: row.called?.by ?? null,
       }
     }
     case "result_ready":
@@ -439,7 +446,7 @@ function feePaidView(row: Extract<ActivityRow, { kind: "fee_paid" }>, context: A
   const first = row.first ? joined(`${her} first payment this year.`, row.seat ? `${she} a seat in ${row.seat}.` : "") : ""
   const mayAnnounce = has(context, "leads.edit", "payments.view")
   let action: ActivityStep | null = null
-  if (row.first && row.open && !row.currentStudent && !row.announced && mayAnnounce) {
+  if (row.first && row.open && !row.currentStudent && !row.beforeAnnouncing && !row.announced && mayAnnounce) {
     const message = renderFeeAnnouncement({ studentName: row.studentName, className: row.className })
     const link = buildWhatsAppLink(message)
     action = {

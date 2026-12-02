@@ -18,6 +18,7 @@ export type StepRefusal =
   | "already_announced"
   | "not_first"
   | "current_student"
+  | "before_announcing"
   | "lead_closed"
   | "unavailable"
 
@@ -30,6 +31,7 @@ const REFUSALS = new Set<StepRefusal>([
   "already_announced",
   "not_first",
   "current_student",
+  "before_announcing",
   "lead_closed",
 ])
 
@@ -62,6 +64,8 @@ export type SiblingProofDraft = {
   channel: "whatsapp" | "sms"
   /** The number the message goes to. Server-side only: the screen gets it masked. */
   phone: string
+  /** The direct phone, where an SMS goes. Server-side only. */
+  smsPhone: string
 }
 
 /** #432: what the proof message needs for a pending Sibling request. Records nothing. */
@@ -81,6 +85,7 @@ export async function readSiblingProofDraft(supabase: SupabaseClient, requestId:
       relationship: (row.relationship as Relationship | null) ?? null,
       channel: row.channel === "whatsapp" ? "whatsapp" : "sms",
       phone: (row.phone as string | null) ?? "",
+      smsPhone: (row.sms_phone as string | null) ?? "",
     },
   }
 }

@@ -46,6 +46,7 @@ const STEP_WORDS: Record<StepRefusal, string> = {
   already_announced: "This student was already announced in the group.",
   not_first: "Only a student’s first payment of the year is announced.",
   current_student: "Returning students are not announced in the group.",
+  before_announcing: "This payment was recorded before announcing began.",
   lead_closed: "This application is closed.",
   unavailable: "That didn’t go through. Try again in a moment.",
 }
@@ -97,13 +98,15 @@ export async function siblingProofDraft(requestId: string): Promise<ProofDraftOu
   const draft = read.data
   const messages = renderSiblingProof(draft)
   const relation = draft.relationship ? RELATION[draft.relationship] : "the family"
+  const whatsapp =
+    draft.channel === "whatsapp" && messages.whatsapp.fits ? { text: messages.whatsapp.text, templateId: messages.whatsapp.templateId } : null
   return {
     status: "ok",
     draft: {
       to: draft.parentName ? `${relation}, ${draft.parentName.toUpperCase()}` : relation,
-      maskedPhone: masked(draft.phone),
-      whatsapp:
-        draft.channel === "whatsapp" && messages.whatsapp.fits ? { text: messages.whatsapp.text, templateId: messages.whatsapp.templateId } : null,
+      // The number the sheet's first button sends to.
+      maskedPhone: masked(whatsapp ? draft.phone : draft.smsPhone),
+      whatsapp,
       sms: { text: messages.sms.text, templateId: messages.sms.templateId, segments: messages.sms.segments },
     },
   }
@@ -139,7 +142,8 @@ export async function askForSiblingProof(requestId: string, channel: "whatsapp" 
   const templateId = channel === "whatsapp" ? messages.whatsapp.templateId : messages.sms.templateId
   const saved = await recordSiblingProofAsk(supabase, requestId, channel, templateId)
   if (!saved.ok) return { status: "refused", message: STEP_WORDS[saved.error] }
-  const phone = /^\+255\d{9}$/.test(read.data.phone) ? `0${read.data.phone.slice(4)}` : read.data.phone
+  const direct = read.data.smsPhone
+  const phone = /^\+255\d{9}$/.test(direct) ? `0${direct.slice(4)}` : direct
   return { status: "done", done: saved.data, link, sms: channel === "sms" ? { text: messages.sms.text, phone } : null }
 }
 

@@ -172,6 +172,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   // stops it; the tab goes to the family's chat once the ask is recorded, and
   // closes if it is refused (as Result release does).
   function sendProofByWhatsApp(requestId: string) {
+    if (stepping) return
     const tab = window.open("", "_blank")
     if (tab) tab.opener = null
     startStep(async () => {
@@ -195,6 +196,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   // Send SMS instead records the ask, then shows the text and the number to
   // copy and send from the office phone.
   function sendProofBySms(requestId: string) {
+    if (stepping) return
     startStep(async () => {
       try {
         const outcome = await askForSiblingProof(requestId, "sms")
@@ -366,7 +368,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
           </Button>
         )}
         {draft && (
-          <Button variant="ghost" size="wide" pending={stepping && !draft.whatsapp} onClick={() => sendProofBySms(sheetView.requestId)}>
+          <Button variant="ghost" size="wide" pending={stepping} onClick={() => sendProofBySms(sheetView.requestId)}>
             {draft.whatsapp ? "Send SMS instead" : "Send SMS"}
           </Button>
         )}

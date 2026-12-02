@@ -73,6 +73,8 @@ export type ActivityRow =
         dueOn: string
         note: string | null
         custodianName: string
+        /** Who made the call back, once made. */
+        called: Done | null
       })
   | (Timed &
       ActivityLead & {
@@ -119,6 +121,8 @@ export type ActivityRow =
         open: boolean
         /** A returning student: never welcomed in the group (#433). */
         currentStudent: boolean
+        /** Recorded before announcing began: welcomed by hand, if at all. */
+        beforeAnnouncing: boolean
         gender: "Boy" | "Girl" | null
         /** "FORM 1 A": where a first payment's child sits now. */
         seat: string | null
@@ -198,6 +202,7 @@ function toRow(row: Row): ActivityRow | null {
         dueOn: row.due_on as string,
         note: text(row.note),
         custodianName: row.custodian_name as string,
+        called: done(row.called_by, row.called_at),
       }
     case "result_ready":
       return {
@@ -264,6 +269,7 @@ function toRow(row: Row): ActivityRow | null {
         first: row.first === true,
         open: row.open === true,
         currentStudent: row.current_student === true,
+        beforeAnnouncing: row.before_announcing === true,
         gender: row.gender === "Boy" || row.gender === "Girl" ? row.gender : null,
         seat: text(row.seat),
         announced: done(row.announced_by, row.announced_at),

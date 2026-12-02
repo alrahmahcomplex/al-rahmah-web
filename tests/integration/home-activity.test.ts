@@ -336,6 +336,24 @@ describe("days", () => {
     expect(mine(await activityAs(ADMISSIONS.id, yesterday), [due.yesterday])).toMatchObject([{ kind: "call_back", waiting: false }])
   })
 
+  test("a call back made later stays on the day it was due, saying who called, and leaves today", async () => {
+    const lead = await walkIn()
+    const dueYesterday = await followUpDue(lead, yesterday)
+    const called = await recordFollowUp(await signedIn(ADMISSIONS), lead, {
+      followUpId: dueYesterday,
+      comment: "Called back as planned.",
+      method: "Phone call",
+      contactedBy: ADMISSIONS.id,
+      contactedAt: new Date().toISOString(),
+      outcome: { kind: "next_date", dueOn: tomorrow },
+    })
+    if (!called.ok) throw new Error(`call failed: ${JSON.stringify(called.error)}`)
+    expect(mine(await activityAs(ADMISSIONS.id), [dueYesterday])).toEqual([])
+    expect(mine(await activityAs(ADMISSIONS.id, yesterday), [dueYesterday])).toMatchObject([
+      { kind: "call_back", waiting: false, called_by: ADMISSIONS.name, called_at: expect.any(String) },
+    ])
+  })
+
   test("a check-in, a call and a seat call are the day's, named by who did them", async () => {
     const form = await formSent([{ name: `${word()} Desk Visit` }])
     expect((await recordVisit(await signedIn(ADMISSIONS), form.leadIds[0], today)).ok).toBe(true)
@@ -519,6 +537,7 @@ describe("#432 Ask the parents for proof", () => {
       parent_name: expect.stringContaining("Walk Parent"),
       relationship: "Father",
       channel: expect.stringMatching(/^(whatsapp|sms)$/),
+      sms_phone: expect.any(String),
     })
 
     const asked = await admissions.rpc("record_sibling_proof_ask", { request_id: requestId, channel: "sms", template_id: "sms_sibling_proof_v1" })
@@ -601,6 +620,9 @@ describe("#433 Announce in group", () => {
     const since = await asSystem(async (sql) => (await sql.query<{ since: Date }>("select since from public.fee_announcements_start")).rows[0].since)
     await recordedAt(old, new Date(since.getTime() - 1000))
     expect(mine(await activityAs(ADMISSIONS.id), [old])).toEqual([])
+    // Families paid before then were welcomed by hand: no announcing it now.
+    const refused = await (await signedIn(ADMISSIONS)).rpc("record_fee_announcement", { payment_id: old, channel: "copy", template_id: "fee_announcement_v1" })
+    expect(refused.error?.message).toBe("before_announcing")
   })
 
   test("a returning student's first payment never waits and cannot be announced", async () => {
@@ -619,6 +641,7 @@ describe("#433 Announce in group", () => {
   })
 
   test("a child stays announced when the announced payment is voided", async () => {
+    await announcingSinceTwoDaysAgo()
     const lead = await payableLead()
     const first = await pay(lead, 400_000)
     const later = await pay(lead, 200_000)

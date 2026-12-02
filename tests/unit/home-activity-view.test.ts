@@ -45,6 +45,7 @@ const payment = (extra: Partial<Extract<ActivityRow, { kind: "fee_paid" }>> = {}
   first: true,
   open: true,
   currentStudent: false,
+  beforeAnnouncing: false,
   gender: "Girl",
   seat: "FORM 1 A",
   announced: null,
@@ -80,10 +81,17 @@ describe("names and times", () => {
       custodianName: "DAUDI PETRO AMANI",
       relationship: "Father",
       relationshipDescription: null,
+      called: null,
     }
     expect(activityView({ ...callBack, waiting: true }, as(OFFICER))).toMatchObject({ time: "6 Nov", waiting: true })
     expect(activityView({ ...callBack, dueOn: TODAY }, as(OFFICER)).time).toBe("Today")
     expect(activityView(callBack, as(OFFICER, "2026-11-06")).time).toBe("All day")
+    // A call back someone made stays on its day, with no Call button.
+    expect(activityView({ ...callBack, called: { by: "Rehema Mussa", at: "2026-11-06T07:00:00Z" } }, as(OFFICER))).toMatchObject({
+      details: "Due 6 November.",
+      action: null,
+      done: "Called by REHEMA M. on 6 Nov",
+    })
   })
 })
 
@@ -112,6 +120,7 @@ describe("a link shows only with the permission its step needs", () => {
         custodianName: "DAUDI PETRO AMANI",
         relationship: "Father",
         relationshipDescription: null,
+        called: null,
       },
       needs: "follow_ups.record",
     },
@@ -352,6 +361,7 @@ describe("a paid school fee (#433)", () => {
     expect(activityView(payment({ first: false }), as(OFFICER))).toMatchObject({ action: null, details: "TZS 600,000, initial deposit." })
     expect(activityView(payment({ open: false }), as(OFFICER)).action).toBeNull()
     expect(activityView(payment({ currentStudent: true }), as(OFFICER)).action).toBeNull()
+    expect(activityView(payment({ beforeAnnouncing: true }), as(OFFICER)).action).toBeNull()
     expect(activityView(payment({ announced: { by: "Rehema Mussa", at: AT } }), as(OFFICER))).toMatchObject({ action: null, done: "Announced by REHEMA M." })
   })
 })

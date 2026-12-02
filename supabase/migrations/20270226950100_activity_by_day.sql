@@ -206,7 +206,9 @@ grant execute on function public.remind_discount_manager(uuid) to authenticated;
 -- must be a pending Sibling request (`not_found`, `decided`, `wrong_kind`).
 -- The number is picked as result_release_channel picks it: the contact's
 -- WhatsApp if it is a Tanzanian mobile, else the direct phone, with
--- `channel` whatsapp when either is one and sms otherwise. Records nothing.
+-- `channel` whatsapp when either is one and sms otherwise. `sms_phone` is
+-- the direct phone, where an SMS goes, as Result release sends it. Records
+-- nothing.
 -- ---------------------------------------------------------------------------
 
 create function public.sibling_proof_draft(request_id uuid)
@@ -250,7 +252,8 @@ begin
         'parent_name', (select g.full_name from public.guardian_contacts g where g.id = lead_row.guardian_contact_id),
         'relationship', lead_row.custodian_relationship,
         'channel', route.channel,
-        'phone', route.phone
+        'phone', route.phone,
+        'sms_phone', (select c.phone from public.guardian_contacts c where c.id = lead_row.guardian_contact_id)
     );
 end;
 $$;
@@ -319,7 +322,9 @@ grant execute on function public.record_sibling_proof_ask(uuid, text, text) to a
 -- leads.edit and payments.view, the group invitation's rule. The payment
 -- must be its child's first school-fee payment of the year as payments
 -- count now (`not_found`, `not_first`), the child's application open
--- (`lead_closed`), the child new to the school (`current_student`: a
+-- (`lead_closed`), recorded since announcing began (`before_announcing`:
+-- families paid before then were welcomed by hand), the child new to the
+-- school (`current_student`: a
 -- returning student is not welcomed, as the group invitation leaves them
 -- out), and the child not yet announced (`already_announced`).
 -- Returns when and by whom.
@@ -359,8 +364,11 @@ begin
     end if;
     -- The lead's row is locked here, so two announcements of one child, or
     -- an announcement beside an adjustment of its payments, take turns.
-    perform public.assert_lead_open(payment.lead_id);
     perform 1 from public.leads l where l.id = payment.lead_id for key share;
+    perform public.assert_lead_open(payment.lead_id);
+    if payment.recorded_at < (select s.since from public.fee_announcements_start s) then
+        raise exception 'before_announcing';
+    end if;
     if exists (select 1 from public.leads l where l.id = payment.lead_id and l.current_student) then
         raise exception 'current_student';
     end if;
@@ -671,6 +679,31 @@ begin
         join public.guardian_contacts g on g.id = l.guardian_contact_id
         where q.due_on = home_activity.day or (is_today and q.due_on < today)
     ),
+    -- Call backs due that day that staff made, saying who called and when.
+    call_back_done as (
+        select
+            false, true, false,
+            (f.due_on::timestamp at time zone 'Africa/Dar_es_Salaam'), 'call_back'::text, f.id::text,
+            jsonb_build_object(
+                'lead_id', l.id,
+                'admission_number', l.admission_number,
+                'student_name', l.student_name,
+                'class_name', l.class_name,
+                'due_on', f.due_on,
+                'note', f.note,
+                'custodian_name', g.full_name,
+                'relationship', l.custodian_relationship,
+                'relationship_description', l.custodian_relationship_description,
+                'called_by', m.full_name,
+                'called_at', r.contacted_at
+            )
+        from public.follow_ups f
+        join public.follow_up_records r on r.follow_up_id = f.id and r.kind = 'contact'
+        join public.leads l on l.id = f.lead_id
+        join public.guardian_contacts g on g.id = l.guardian_contact_id
+        left join public.staff_members m on m.id = r.contacted_by
+        where f.due_on = home_activity.day
+    ),
     result_ready as (
         select
             false, true, i.interview_date < home_activity.day,
@@ -851,6 +884,7 @@ begin
                 'first', p.first,
                 'open', p.lead_status <> 'Declined' and p.lead_closure is null,
                 'current_student', p.current_student,
+                'before_announcing', p.recorded_at < announce_from,
                 'gender', p.gender,
                 'seat', case when p.first then seat.stream end,
                 'announced_by', announcer.full_name,
@@ -913,6 +947,7 @@ begin
         union all select * from follow_up_logged
         union all select * from seat_call
         union all select * from call_back
+        union all select * from call_back_done
         union all select * from result_ready
         union all select * from result_sent
         union all select * from discount_request

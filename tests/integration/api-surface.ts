@@ -620,7 +620,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     roles: ["authenticated"],
     args: {
       payment_id:
-        "(select public.first_school_fee_payment(l.id) from public.leads l where l.status <> 'Declined' and l.closure is null and public.first_school_fee_payment(l.id) is not null order by l.id limit 1)",
+        // A first payment that may still be announced: an open new student's,
+        // recorded since announcing began, the child not yet announced.
+        "(select sp.id from public.leads l join public.school_fee_payments sp on sp.id = public.first_school_fee_payment(l.id) where l.status <> 'Declined' and l.closure is null and not l.current_student and sp.recorded_at >= (select s.since from public.fee_announcements_start s) and not exists (select 1 from public.fee_announcements f where f.lead_id = l.id) order by l.id limit 1)",
       channel: "'copy'",
       template_id: "'fee_announcement_v1'",
     },

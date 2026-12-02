@@ -246,8 +246,9 @@ type ChangeRow = {
   student_count: number
 }
 
-// The changes to one agent's amount or one Promo code, newest first. Staff
-// without leads.view read none.
+// The changes to one agent's amount or one Promo code, newest first. Only
+// staff with leads.view who see every class read them: a change lists
+// students in both schools.
 export async function listDiscountChanges(
   supabase: SupabaseClient,
   of: { agentId: string } | { promoCodeId: string } | { standard: true },

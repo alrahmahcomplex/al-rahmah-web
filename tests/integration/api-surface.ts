@@ -3096,8 +3096,10 @@ export const CANARY_LIST_REFUSED: Record<string, { category: CanaryCategory; rea
 // member and as the Super Admin, with the canary set up to be counted, then
 // again with the canary moved to STD 3. The gap between the two counts
 // closes by exactly one: the canary. `setup` runs first as the database
-// owner; `count` is one query answering one integer.
-export const CANARY_COUNTS: Record<string, { setup?: string; count: string }> = {
+// owner; `count` is one query answering one integer, or one query for each
+// number the function answers. `gaps` gives the gap each query closes by
+// when the canary counts more than once (1 each if left out).
+export const CANARY_COUNTS: Record<string, { setup?: string; count: string | string[]; gaps?: number[] }> = {
   "public.agent_sign_up_notes(agent_ids uuid[])": {
     setup: "update public.marketing_agents set typed_code = 'ZZTYPED1' where id = 'a4a4a4a4-0000-4000-8000-000000000002'; update public.leads set referral_code = 'ZZTYPED1' where id = 'ca9a0000-0000-4000-8000-000000000001'",
     count: "select t.n::integer from public.agent_sign_up_notes(array['a4a4a4a4-0000-4000-8000-000000000002']::uuid[]) as t (id, typed_code, holder, unclaimed, n)",
@@ -3117,7 +3119,9 @@ export const CANARY_COUNTS: Record<string, { setup?: string; count: string }> = 
     count: "select count(*)::integer from public.home_admission_years() y where y.year = current_setting('canary.year')::integer",
   },
   "public.home_chart_counts(year integer)": {
-    count: "select sum(t.n)::integer from public.home_chart_counts(2027) as t (kind, key, n) where t.kind = 'class'",
+    count: ["month", "class", "status", "source"].map(
+      (kind) => `select sum(t.n)::integer from public.home_chart_counts(2027) as t (kind, key, n) where t.kind = '${kind}'`,
+    ),
   },
   "public.lead_count(agent marketing_agents)": {
     setup: "update public.leads set referral_code = 'BJN-402' where id = 'ca9a0000-0000-4000-8000-000000000001'",
@@ -3125,14 +3129,20 @@ export const CANARY_COUNTS: Record<string, { setup?: string; count: string }> = 
   },
   "public.list_promo_codes()": {
     setup: "insert into public.promo_codes (id, code, name, amount, created_at) values ('ca9a0000-0000-4000-8000-000000000e12', 'ZZCANARY2', 'Canary promo', 5000, now() - interval '1 hour'); update public.leads set referral_code = 'ZZCANARY2' where id = 'ca9a0000-0000-4000-8000-000000000001'",
-    count: "select t.n from public.list_promo_codes() as t (id, code, name, note, amount, ends_on, state, effective_state, n, unpaid, created_at, updated_at) where t.code = 'ZZCANARY2'",
+    count: [
+      "select t.n from public.list_promo_codes() as t (id, code, name, note, amount, ends_on, state, effective_state, n, unpaid, created_at, updated_at) where t.code = 'ZZCANARY2'",
+      "select t.unpaid from public.list_promo_codes() as t (id, code, name, note, amount, ends_on, state, effective_state, n, unpaid, created_at, updated_at) where t.code = 'ZZCANARY2'",
+    ],
   },
   "public.pending_reopening_request_count()": {
     count: "select public.pending_reopening_request_count()",
   },
   "public.recreate_marketing_agent(agent_id uuid, full_name text, phone text, whatsapp text, email text, reason text)": {
     setup: "update public.leads set referral_code = 'BJN-402' where id = 'ca9a0000-0000-4000-8000-000000000001'; select set_config('app.agent_status_change', 'a4a4a4a4-0000-4000-8000-000000000002', true); update public.marketing_agents set switched_off_at = now() where id = 'a4a4a4a4-0000-4000-8000-000000000002'; select set_config('app.agent_status_change', '', true)",
-    count: "select (public.recreate_marketing_agent('a4a4a4a4-0000-4000-8000-000000000002', 'Sample Person', '0700000101', null, 'sample@example.test', 'A sample reason') ->> 'student_count')::integer",
+    count: [
+      "select (public.recreate_marketing_agent('a4a4a4a4-0000-4000-8000-000000000002', 'Sample Person', '0700000101', null, 'sample@example.test', 'A sample reason') ->> 'student_count')::integer",
+      "select (public.recreate_marketing_agent('a4a4a4a4-0000-4000-8000-000000000002', 'Sample Person', '0700000101', null, 'sample@example.test', 'A sample reason') ->> 'fee_change_count')::integer",
+    ],
   },
   "public.set_agent_interview_discount(agent_id uuid, amount integer, reason text)": {
     setup: "update public.leads set referral_code = 'BJN-402' where id = 'ca9a0000-0000-4000-8000-000000000001'",
@@ -3147,7 +3157,12 @@ export const CANARY_COUNTS: Record<string, { setup?: string; count: string }> = 
     count: "select (public.set_standard_interview_discount(12000, 'A sample reason') ->> 'fee_change_count')::integer",
   },
   "public.staff_bell_counts()": {
-    count: "select t.reopenings from public.staff_bell_counts() as t (discounts, reopenings)",
+    // The canary holds two pending discount requests: Staff child and Sibling.
+    gaps: [2, 1],
+    count: [
+      "select t.discounts from public.staff_bell_counts() as t (discounts, reopenings)",
+      "select t.reopenings from public.staff_bell_counts() as t (discounts, reopenings)",
+    ],
   },
   "public.update_promo_code(id uuid, name text, amount integer, ends_on date, note text, reason text)": {
     setup: "insert into public.promo_codes (id, code, name, amount, created_at) values ('ca9a0000-0000-4000-8000-000000000e12', 'ZZCANARY2', 'Canary promo', 5000, now() - interval '1 hour'); update public.leads set referral_code = 'ZZCANARY2' where id = 'ca9a0000-0000-4000-8000-000000000001'",

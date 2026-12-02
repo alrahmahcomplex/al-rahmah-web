@@ -777,6 +777,14 @@ describe("the school split's canary", () => {
         `select count(*)::integer as n from public.interviews i join public.leads l on l.id = i.lead
          where i.serial_year = 2027 and public.school_of_class(l.class_name) = 'primary'`,
       )
+      // The year's first page must hold another school's interview, or
+      // filtering after the page would pass too.
+      const { rows: mixed } = await sql.query(
+        `select count(*)::integer as n from (
+           select l.class_name from public.interviews i join public.leads l on l.id = i.lead
+           where i.serial_year = 2027 order by i.serial_number limit 5
+         ) first where public.school_of_class(first.class_name) <> 'primary'`,
+      )
       await asStaff()
       let paged = 0
       for (let offset = 0; ; offset += 5) {
@@ -784,20 +792,23 @@ describe("the school split's canary", () => {
         paged += rows.length
         if (rows.length < 5) break
       }
-      return { paged, seen: seen[0].n }
+      return { paged, seen: seen[0].n, otherSchoolOnFirstPage: mixed[0].n }
     })
+    expect(read.otherSchoolOnFirstPage, "the seed's first page of 2027 interviews must hold another school's").toBeGreaterThan(0)
     expect(read.paged).toBe(read.seen)
   })
 
   // A count can't show the canary by name: with the canary set up to be
   // counted, the gap between the Super Admin's count and the staff member's
-  // closes by exactly one when the canary moves to the primary school. Every
-  // count on CANARY_NOT_REACHED has a check.
+  // closes by one for each of the canary's rows it counts when the canary
+  // moves to the primary school. Every count on CANARY_NOT_REACHED has a
+  // check, one for each number it answers.
   test("every count leaves out the canary: moving it to the primary school closes the gap by one", { timeout: 300_000 }, async () => {
     const counts = Object.keys(CANARY_NOT_REACHED).filter((signature) => CANARY_NOT_REACHED[signature].category === "count")
     expect(Object.keys(CANARY_COUNTS).sort(), "give each count on CANARY_NOT_REACHED a check in CANARY_COUNTS").toEqual(counts.sort())
-    const gaps: Record<string, number | string> = {}
+    const gaps: Record<string, (number | string)[]> = {}
     for (const [signature, check] of Object.entries(CANARY_COUNTS)) {
+      const queries = [check.count].flat()
       gaps[signature] = await withCanary(async () => {
         if (check.setup) {
           await sql.query("savepoint setup")
@@ -805,15 +816,15 @@ describe("the school split's canary", () => {
             await sql.query(check.setup)
           } catch (error) {
             await sql.query("rollback to savepoint setup")
-            return `setup: ${(error as Error).message}`
+            return [`setup: ${(error as Error).message}`]
           }
         }
-        const ask = async (userId: string): Promise<number | string> => {
+        const ask = async (userId: string, query: string): Promise<number | string> => {
           await sql.query("savepoint count")
           try {
             await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })])
             await sql.query("set local role authenticated")
-            const { rows } = await sql.query({ text: check.count, rowMode: "array" })
+            const { rows } = await sql.query({ text: query, rowMode: "array" })
             return Number(rows[0]?.[0] ?? 0)
           } catch (error) {
             return (error as Error).message
@@ -821,21 +832,31 @@ describe("the school split's canary", () => {
             await sql.query("rollback to savepoint count")
           }
         }
-        const gap = async (): Promise<number | string> => {
-          const staff = await ask(primaryOnly.userId)
-          const admin = await ask(SUPER_ADMIN.userId)
+        const gap = async (query: string): Promise<number | string> => {
+          const staff = await ask(primaryOnly.userId, query)
+          const admin = await ask(SUPER_ADMIN.userId, query)
           return typeof staff === "number" && typeof admin === "number" ? admin - staff : `staff ${staff}, Super Admin ${admin}`
+        }
+        const gapsOf = async () => {
+          const each: (number | string)[] = []
+          for (const query of queries) each.push(await gap(query))
+          return each
         }
         // Other students of the secondary school are missing from the staff
         // member's count too; moving the canary to the primary school shows
         // what the canary alone takes away.
-        const hidden = await gap()
+        const hidden = await gapsOf()
         await sql.query("update public.leads set class_name = 'STD 3' where id = $1", [CANARY.leadId])
-        const seen = await gap()
-        return typeof hidden === "number" && typeof seen === "number" ? hidden - seen : `${hidden}; in STD 3: ${seen}`
+        const seen = await gapsOf()
+        return hidden.map((before, i) => {
+          const after = seen[i]
+          return typeof before === "number" && typeof after === "number" ? before - after : `${before}; in STD 3: ${after}`
+        })
       })
     }
-    expect(gaps).toEqual(Object.fromEntries(Object.keys(CANARY_COUNTS).map((signature) => [signature, 1])))
+    expect(gaps).toEqual(
+      Object.fromEntries(Object.entries(CANARY_COUNTS).map(([signature, check]) => [signature, check.gaps ?? [check.count].flat().map(() => 1)])),
+    )
   })
 
   // The tables that hold a student's rows: a foreign key to leads, direct or

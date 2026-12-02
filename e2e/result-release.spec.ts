@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto"
+import { randomInt } from "node:crypto"
 
 import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
@@ -44,7 +44,8 @@ async function interviewedLead({
   score = 81.5,
   parentName = "Release Parent",
 }: { phone?: string; whatsapp?: string | null; result?: "Passed" | "Failed"; score?: number; parentName?: string } = {}) {
-  const studentName = `Candidate ${randomUUID().slice(0, 6)}`
+  // Letters only: an SMS leaves digits out of names.
+  const studentName = `Candidate ${Array.from({ length: 6 }, () => String.fromCharCode(97 + randomInt(26))).join("")}`
   const created = await createLead(await signedIn(ADMISSIONS), {
     guardian: {
       contact: { fullName: parentName, relationship: "Mother", phone, whatsapp: whatsapp ?? undefined },

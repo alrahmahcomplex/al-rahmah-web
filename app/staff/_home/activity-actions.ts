@@ -45,6 +45,7 @@ const STEP_WORDS: Record<StepRefusal, string> = {
   already_reminded: "Someone already reminded the Manager about this request today.",
   already_announced: "This student was already announced in the group.",
   not_first: "Only a student’s first payment of the year is announced.",
+  current_student: "Returning students are not announced in the group.",
   lead_closed: "This application is closed.",
   unavailable: "That didn’t go through. Try again in a moment.",
 }

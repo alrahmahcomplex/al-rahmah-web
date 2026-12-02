@@ -225,6 +225,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   // group; Copy message copies it for pasting there. Either records the
   // announcement (#433).
   function announce(step: Extract<ActivityStep, { type: "announce" }>, channel: "whatsapp" | "copy") {
+    if (stepping) return
     const tab = channel === "whatsapp" && step.whatsappHref ? window.open("", "_blank") : null
     if (tab) tab.opener = null
     startStep(async () => {
@@ -392,7 +393,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
             Announce in group
           </Button>
         )}
-        <Button variant="ghost" size="wide" icon="copy" onClick={() => announce(step, "copy")}>
+        <Button variant="ghost" size="wide" icon="copy" pending={stepping && !step.whatsappHref} onClick={() => announce(step, "copy")}>
           Copy message
         </Button>
         {back}

@@ -460,6 +460,8 @@ describe("days", () => {
     await pay(owes, 300_000)
     const paidUp = await payableLead(year)
     await pay(paidUp, 900_000)
+    // An applicant who has paid nothing is not a student yet.
+    await payableLead(year)
     const rows = mine(await activityAs(MANAGER.id), [`${year}:first`])
     expect(rows).toMatchObject([{ kind: "instalment_due", all_day: true, enrollment_year: year, instalment: "first", students: 2, owing: 1 }])
     expect(mine(await activityAs(ADMISSIONS.id, yesterday), [`${year}:first`])).toEqual([])
@@ -599,6 +601,33 @@ describe("#433 Announce in group", () => {
     const since = await asSystem(async (sql) => (await sql.query<{ since: Date }>("select since from public.fee_announcements_start")).rows[0].since)
     await recordedAt(old, new Date(since.getTime() - 1000))
     expect(mine(await activityAs(ADMISSIONS.id), [old])).toEqual([])
+  })
+
+  test("a returning student's first payment never waits and cannot be announced", async () => {
+    await announcingSinceTwoDaysAgo()
+    const lead = await payableLead()
+    await asSystem(async (sql) => {
+      await sql.query("set local session_replication_role = replica")
+      await sql.query("update public.leads set current_student = true, moved_up_from_class = 'STD 1', imported_name_key = $2 where id = $1", [lead, randomUUID()])
+    })
+    const paymentId = await pay(lead, 400_000)
+    await recordedAt(paymentId, new Date(dayStart.getTime() - 1000))
+    expect(mine(await activityAs(ADMISSIONS.id), [paymentId])).toEqual([])
+    expect(mine(await activityAs(ADMISSIONS.id, yesterday), [paymentId])).toMatchObject([{ first: true, current_student: true }])
+    const refused = await (await signedIn(ADMISSIONS)).rpc("record_fee_announcement", { payment_id: paymentId, channel: "copy", template_id: "fee_announcement_v1" })
+    expect(refused.error?.message).toBe("current_student")
+  })
+
+  test("a child stays announced when the announced payment is voided", async () => {
+    const lead = await payableLead()
+    const first = await pay(lead, 400_000)
+    const later = await pay(lead, 200_000)
+    await recordedAt(first, new Date(dayStart.getTime() - 1000))
+    const announced = await (await signedIn(ADMISSIONS)).rpc("record_fee_announcement", { payment_id: first, channel: "copy", template_id: "fee_announcement_v1" })
+    expect(announced.error).toBeNull()
+    const voided = await adjustPayment(await signedIn(ACCOUNTANT), first, { reason: "Duplicate entry", void: true, note: null }, randomUUID())
+    expect(voided.ok).toBe(true)
+    expect(mine(await activityAs(ADMISSIONS.id), [later])).toMatchObject([{ first: true, announced_by: ADMISSIONS.name }])
   })
 
   test("refuses staff without leads.edit and payments.view, a bad channel or template, an unknown payment, and anon", async () => {

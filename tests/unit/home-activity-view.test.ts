@@ -44,6 +44,7 @@ const payment = (extra: Partial<Extract<ActivityRow, { kind: "fee_paid" }>> = {}
   recordedBy: "Example Accountant",
   first: true,
   open: true,
+  currentStudent: false,
   gender: "Girl",
   seat: "FORM 1 A",
   announced: null,
@@ -340,11 +341,12 @@ describe("a paid school fee (#433)", () => {
     expect(activityView(payment({ gender: "Boy", seat: null }), as(OFFICER)).details).toBe("TZS 600,000, initial deposit. His first payment this year.")
   })
 
-  it("only staff with leads.edit and payments.view announce; a later payment, a closed application or an announced child has no button", () => {
+  it("only staff with leads.edit and payments.view announce; a later payment, a closed application, a returning student or an announced child has no button", () => {
     expect(activityView(payment(), as(ACCOUNTANT)).action).toBeNull()
     expect(activityView(payment(), as(["leads.view", "leads.edit"])).action).toBeNull()
     expect(activityView(payment({ first: false }), as(OFFICER))).toMatchObject({ action: null, details: "TZS 600,000, initial deposit." })
     expect(activityView(payment({ open: false }), as(OFFICER)).action).toBeNull()
+    expect(activityView(payment({ currentStudent: true }), as(OFFICER)).action).toBeNull()
     expect(activityView(payment({ announced: { by: "Rehema Mussa", at: AT } }), as(OFFICER))).toMatchObject({ action: null, done: "Announced by REHEMA M." })
   })
 })

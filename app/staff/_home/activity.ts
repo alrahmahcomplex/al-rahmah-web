@@ -439,7 +439,7 @@ function feePaidView(row: Extract<ActivityRow, { kind: "fee_paid" }>, context: A
   const first = row.first ? joined(`${her} first payment this year.`, row.seat ? `${she} a seat in ${row.seat}.` : "") : ""
   const mayAnnounce = has(context, "leads.edit", "payments.view")
   let action: ActivityStep | null = null
-  if (row.first && row.open && !row.announced && mayAnnounce) {
+  if (row.first && row.open && !row.currentStudent && !row.announced && mayAnnounce) {
     const message = renderFeeAnnouncement({ studentName: row.studentName, className: row.className })
     const link = buildWhatsAppLink(message)
     action = {

@@ -17,6 +17,7 @@ export type StepRefusal =
   | "already_reminded"
   | "already_announced"
   | "not_first"
+  | "current_student"
   | "lead_closed"
   | "unavailable"
 
@@ -28,6 +29,7 @@ const REFUSALS = new Set<StepRefusal>([
   "already_reminded",
   "already_announced",
   "not_first",
+  "current_student",
   "lead_closed",
 ])
 

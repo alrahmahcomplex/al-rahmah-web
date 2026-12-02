@@ -150,6 +150,7 @@ describe("getHomeActivity", () => {
         recordedBy: "Example Accountant",
         first: true,
         open: true,
+        currentStudent: false,
         gender: "Girl",
         seat: "KG 2 A",
         announced: null,

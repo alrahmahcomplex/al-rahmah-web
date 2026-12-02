@@ -117,6 +117,8 @@ export type ActivityRow =
         first: boolean
         /** The child's application is still open. */
         open: boolean
+        /** A returning student: never welcomed in the group (#433). */
+        currentStudent: boolean
         gender: "Boy" | "Girl" | null
         /** "FORM 1 A": where a first payment's child sits now. */
         seat: string | null
@@ -261,6 +263,7 @@ function toRow(row: Row): ActivityRow | null {
         recordedBy: text(row.recorded_by),
         first: row.first === true,
         open: row.open === true,
+        currentStudent: row.current_student === true,
         gender: row.gender === "Boy" || row.gender === "Girl" ? row.gender : null,
         seat: text(row.seat),
         announced: done(row.announced_by, row.announced_at),

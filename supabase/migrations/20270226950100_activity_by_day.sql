@@ -319,7 +319,9 @@ grant execute on function public.record_sibling_proof_ask(uuid, text, text) to a
 -- leads.edit and payments.view, the group invitation's rule. The payment
 -- must be its child's first school-fee payment of the year as payments
 -- count now (`not_found`, `not_first`), the child's application open
--- (`lead_closed`), and the child not yet announced (`already_announced`).
+-- (`lead_closed`), the child new to the school (`current_student`: a
+-- returning student is not welcomed, as the group invitation leaves them
+-- out), and the child not yet announced (`already_announced`).
 -- Returns when and by whom.
 -- ---------------------------------------------------------------------------
 
@@ -359,6 +361,9 @@ begin
     -- an announcement beside an adjustment of its payments, take turns.
     perform public.assert_lead_open(payment.lead_id);
     perform 1 from public.leads l where l.id = payment.lead_id for key share;
+    if exists (select 1 from public.leads l where l.id = payment.lead_id and l.current_student) then
+        raise exception 'current_student';
+    end if;
     if public.first_school_fee_payment(payment.lead_id) is distinct from payment.id then
         raise exception 'not_first';
     end if;
@@ -387,6 +392,11 @@ grant execute on function public.record_fee_announcement(uuid, text, text) to au
 -- refunds), or a current student; one owes the instalment when their net
 -- Total paid is below the School fee's shares due by then (the first; the
 -- first and second; the whole fee). Internal.
+--
+-- Leads that are neither current students nor paid are left out before any
+-- fee is read: lead_seat_priority and lead_fee_amounts run per lead, and
+-- an unpaid applicant's total is 0 (a Pre-Form One fee is not counted), as
+-- 20270225100100_fast_seat_reads does for the seat reads.
 -- ---------------------------------------------------------------------------
 
 create function public.instalment_due_counts(schedule_year integer, instalment text, out students integer, out owing integer)
@@ -394,16 +404,27 @@ language sql
 stable
 set search_path = ''
 as $$
-    with year_students as (
-        select l.id, p.total_paid, f.first_amount, f.second_amount, f.school_fee
+    with candidates as materialized (
+        select l.id, coalesce(l.current_student, false) as current_student,
+               exists (
+                   select 1 from public.school_fee_payments p
+                   where p.lead_id = l.id and p.payment_type <> 'pre_form_one_fee'
+               ) as paid
         from public.leads l
-        cross join lateral public.lead_seat_priority(l.id) p
-        cross join lateral public.lead_fee_amounts(l.id) f
         where l.enrollment_year = instalment_due_counts.schedule_year
           and l.status <> 'Declined'
           and l.closure is null
           and not coalesce(l.current_student_withdrawn, false)
-          and (coalesce(p.total_paid, 0) > 0 or l.current_student)
+    ),
+    year_students as (
+        select c.id, p.total_paid, f.first_amount, f.second_amount, f.school_fee
+        from (select * from candidates c where c.current_student or c.paid offset 0) c
+        left join lateral (
+            -- Read only for a paid lead (offset 0 keeps the gate before the call).
+            select sp.total_paid from public.lead_seat_priority(c.id) sp where c.paid offset 0
+        ) p on true
+        cross join lateral public.lead_fee_amounts(c.id) f
+        where (coalesce(p.total_paid, 0) > 0 or c.current_student)
           and f.has_schedule
     )
     select
@@ -418,10 +439,14 @@ $$;
 revoke execute on function public.instalment_due_counts(integer, text) from public, anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
--- home_activity(day, row_offset, row_limit). Security definer: each kind
--- checks with has_permission what its tables' row-level security asks, as
--- before: every kind needs leads.view, and payments, refunds and instalments
--- also payments.view. It returns no phone numbers. Rows come as
+-- home_activity(day, row_offset, row_limit). Security definer: every kind
+-- needs leads.view, and payments, refunds and instalments also
+-- payments.view. One exception to the tables' row-level security: checked_in
+-- and result_sent read audit_log, which only audit.view may read, and show
+-- leads.view staff only the fields their rows show (who checked in or sent,
+-- and the result, score and channel the record already shows). The owner
+-- approved these rows (prototype HVYEGfBB17CBXUgsa3Byps). It returns no
+-- phone numbers. Rows come as
 -- { kind, id, at, all_day, dated, waiting, ...the kind's fields }, the
 -- day's rows first (all-day rows, then dated ones, then by time), then on
 -- today the waiting rows, oldest first. A first payment waits to be announced
@@ -777,6 +802,7 @@ begin
     -- also the first payments not yet announced since announcing began.
     payment as (
         select p.*, l.student_name, l.admission_number, l.class_name, l.gender, l.status as lead_status, l.closure as lead_closure,
+               coalesce(l.current_student, false) as current_student,
                coalesce(a.payment_type, p.payment_type) as counted_type,
                case when a.id is null then p.amount else a.amount end as counted_amount,
                p.id = public.first_school_fee_payment(p.lead_id) as first
@@ -795,7 +821,21 @@ begin
               ('full_payment', 'initial_deposit', 'first_instalment', 'second_instalment', 'third_instalment')
           and ((p.recorded_at >= day_start and p.recorded_at < day_end)
                or (is_today and announces and p.recorded_at < day_start and p.recorded_at >= announce_from
-                   and not exists (select 1 from public.fee_announcements f where f.lead_id = p.lead_id)))
+                   and not coalesce(l.current_student, false)
+                   and not exists (select 1 from public.fee_announcements f where f.lead_id = p.lead_id)
+                   -- Only the child's earliest school-fee payment can be its
+                   -- first, so a later instalment is not asked about.
+                   and not exists (
+                       select 1 from public.school_fee_payments e
+                       where e.lead_id = p.lead_id
+                         and e.payment_type <> 'pre_form_one_fee'
+                         and (e.recorded_at, e.id) < (p.recorded_at, p.id)
+                         and not exists (
+                             select 1 from public.payment_adjustments v
+                             where v.payment_id = e.id and v.voided
+                               and v.sequence = (select max(w.sequence) from public.payment_adjustments w where w.payment_id = e.id)
+                         )
+                   )))
     ),
     fee_paid as (
         select
@@ -810,6 +850,7 @@ begin
                 'recorded_by', recorder.full_name,
                 'first', p.first,
                 'open', p.lead_status <> 'Declined' and p.lead_closure is null,
+                'current_student', p.current_student,
                 'gender', p.gender,
                 'seat', case when p.first then seat.stream end,
                 'announced_by', announcer.full_name,
@@ -817,7 +858,7 @@ begin
             )
         from payment p
         left join public.staff_members recorder on recorder.id = p.recorded_by
-        left join public.fee_announcements f on f.lead_id = p.lead_id and f.payment_id = p.id
+        left join public.fee_announcements f on f.lead_id = p.lead_id and p.first
         left join public.staff_members announcer on announcer.id = f.announced_by
         left join lateral (
             select s.class_name::text || coalesce(' ' || s.label, '') as stream
@@ -826,7 +867,7 @@ begin
             where sp.lead_id = p.lead_id
         ) seat on true
         where p.recorded_at >= day_start
-           or (p.first and p.lead_status <> 'Declined' and p.lead_closure is null)
+           or (p.first and not p.current_student and p.lead_status <> 'Declined' and p.lead_closure is null)
     ),
     refund as (
         select

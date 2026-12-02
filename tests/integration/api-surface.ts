@@ -2532,10 +2532,6 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     category: "part 2c",
     reason: "a list or count; filtered by school",
   },
-  "public.lead_details_last_changed(lead_id uuid)": {
-    category: "part 2b",
-    reason: "acts on one lead; require_lead_access",
-  },
   "public.lead_discount_requests(lead_id uuid)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
@@ -2748,6 +2744,10 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     reason: "acts on one lead; require_lead_access",
   },
   "public.lead_closure(lead_id uuid)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
+  "public.lead_details_last_changed(lead_id uuid)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },

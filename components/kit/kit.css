@@ -158,7 +158,7 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
   .kit-ftable:not([data-short]) .kit-ft-corner { display: none; }
   .kit-ftable:not([data-short]) .kit-ft-name { grid-column: 1 / -1; margin-top: 6px; }
   .kit-ftable[data-short] .kit-ft-row { gap: 8px; }
-  .kit-ftable .kit-field.kit-date-in { padding-left: 14px; }
+  .kit-ftable .kit-field.kit-date-in { padding-inline: 12px 44px; }
 }
 
 .kit-err { display: grid; grid-template-rows: 0fr; margin-top: -8px; transition: grid-template-rows var(--gf-t-med) var(--gf-ease-out), margin var(--gf-t-med) var(--gf-ease-out); }

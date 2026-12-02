@@ -1,0 +1,75 @@
+"use client"
+
+import { useState } from "react"
+
+import { AccessRequestCard, Card, NoAccess, OtherSchoolCard, SiblingRows, type AccessRequestState } from "@/components/kit"
+
+// The school split's parts (#614, prototype Vz38RcCw1TviygruTuRoVz v6),
+// built in components/kit and shown here before the staff app uses them
+// (DESIGN.md, The Kit First Rule). Fixture data only.
+
+export function NoAccessCard() {
+  const [request, setRequest] = useState<AccessRequestState>({ state: "ask", to: "IDRISA MOHAMED" })
+  return (
+    <Card id="no-access" title="No access">
+      <NoAccess thing="applicants" request={request} onRequest={() => setRequest({ state: "sent", to: "IDRISA MOHAMED" })} />
+      <NoAccess thing="applicants" request={{ state: "sent", to: "IDRISA MOHAMED" }} />
+      <NoAccess thing="this family" request={{ state: "declined", by: "IDRISA MOHAMED", on: "2 Dec" }} />
+      <p className="kp-spec">
+        For a page or data a role can’t see. The Empty state with the <code>locked</code> picture; the line says who gets the request. One orange Request access;
+        once sent, a ghost Request sent that can’t be pressed; after a decline, Request again. The page keeps its title and loses its count, actions, search and
+        filters.
+      </p>
+    </Card>
+  )
+}
+
+export function OtherSchoolCardCard() {
+  return (
+    <Card id="other-school-card" title="Student in the other school">
+      <OtherSchoolCard name="IDRISA YUSUF SAIDI" studentClass="STD 3" school="primary" headingId="kp-oth-idrisa" level={3} />
+      <p className="kp-spec">
+        A Family page card for a child in a school you can’t see, below your own students. Name · class on one line, no “Class” label. Lavender Chrome, a dashed
+        edge, no shadow.
+      </p>
+    </Card>
+  )
+}
+
+export function SiblingRowsCard() {
+  return (
+    <Card id="sibling-rows" title="Sibling group rows">
+      <SiblingRows
+        rows={[
+          { key: "rahim", name: "RAHIM YUSUF SAIDI", studentClass: "FORM 2", status: "Enrolled", fee: { text: "Full fee", tone: "line" }, href: "#sibling-rows" },
+          { key: "halima", name: "HALIMA YUSUF SAIDI", studentClass: "STD 7", status: "Interviewed", fee: { text: "Sibling 10%", tone: "ok" }, here: true },
+          { key: "idrisa", name: "IDRISA YUSUF SAIDI", studentClass: "STD 3", otherSchool: "primary" },
+        ]}
+      />
+      <p className="kp-spec">
+        One line a child: name · class · status Tag, the fee Tag on the right; the child whose record this is on Lavender Chrome. A child in the other school
+        shows name and class only. The fee rule once, at the foot.
+      </p>
+    </Card>
+  )
+}
+
+export function AccessRequestCardCard() {
+  const [added, setAdded] = useState(false)
+  return (
+    <Card id="access-request" title="Access request">
+      <AccessRequestCard
+        name="ZAINABU MSHAMU"
+        from="Applicants"
+        when="today 09:14"
+        permissions={added ? [] : [{ id: "school.primary", label: "Access primary school data" }]}
+        onAdd={() => setAdded(true)}
+        onDecline={() => setAdded(false)}
+      />
+      <p className="kp-spec">
+        At the top of the asker’s role on Staff and roles, for the people who manage that role. One Add for each missing permission you can give; Add selects it
+        below, and nothing changes until Save changes.
+      </p>
+    </Card>
+  )
+}

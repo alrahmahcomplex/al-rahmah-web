@@ -1,7 +1,7 @@
 // The kit (DESIGN.md, Components). Converted staff screens import from here.
 // See README.md for what to use instead of the old parts.
 export { FoldingButton, type FoldingButtonProps } from "./folding-button"
-export { Button, ButtonLink, RoundButton, TextLink, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonProps, type TextLinkProps } from "./button"
+export { Button, ButtonLink, RoundButton, RoundButtonLink, TextLink, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonLinkProps, type RoundButtonProps, type TextLinkProps } from "./button"
 export { Bento, type BentoProps } from "./bento"
 export { Card, TaskCard, type CardProps } from "./card"
 export { SaveBar, type SaveBarProps } from "./save-bar"
@@ -16,9 +16,13 @@ export { FieldTable, type FieldTableColumn, type FieldTableProps } from "./field
 export { GuidedReveal, GuidedTask, type GuidedTaskFinished, type GuidedTaskProps } from "./guided-task"
 export { FilterPills, type FilterLink, type FilterOption } from "./filter-pills"
 export { ListRow, type ListRowProps } from "./list-row"
-export { PAGE_ACTIONS_ID, PageActions, PageHeader, TitleCount, TitleTrail, type TrailStep } from "./page-header"
+export { PAGE_ACTIONS_ID, PageActions, PageHeader, TitleCount, TitleSchool, TitleTrail, type TrailStep } from "./page-header"
 export { pageTitle } from "./page-title"
 export { EmptyState, FinishedState, FinishMark, LoadingState, SkeletonBlock, type FinishedResult } from "./states"
+export { NoAccess, type AccessRequestState } from "./no-access"
+export { OtherSchoolCard, OtherSchoolLine, SCHOOL_NAME, type School } from "./school"
+export { SIBLING_FEE_RULE, SiblingRows, type SiblingRow, type SiblingRowOther, type SiblingRowSeen } from "./sibling-rows"
+export { AccessRequestCard } from "./access-request"
 export { Table, TableFigure, type TableColumn, type TableProps } from "./table"
 export { rainConfetti } from "./confetti"
 export { Popover, PopoverClose, type PopoverProps } from "./popover"

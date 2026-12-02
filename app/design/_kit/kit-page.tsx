@@ -34,6 +34,7 @@ import {
   PageHeader,
   PasswordField,
   RoundButton,
+  RoundButtonLink,
   Section,
   SkeletonBlock,
   StatCard,
@@ -61,6 +62,7 @@ import "./kit-page.css"
 import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./overlays"
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
+import { AccessRequestCardCard, NoAccessCard, OtherSchoolCardCard, SiblingRowsCard } from "./school-parts"
 import { ClassPictureCard, ClassroomMapCard, SeatCapsulesCard, SeatCard, SeatTilesCard, StreamRowCard, StreamTableCard, TableFigureCard } from "./seat-parts"
 
 // The cards of the approved prototype's "Design system" page (version 13),
@@ -84,15 +86,16 @@ const SWATCHES = [
 ] as const
 
 // The prototype's Illustrations card (v38): style C, with what each picture is for.
-const ILLUSTRATIONS: { name: IllustrationName; kind: "Empty" | "Loading" | "Working" | "Error"; title: string; caption: string }[] = [
+const ILLUSTRATIONS: { name: IllustrationName; kind: "Empty" | "Loading" | "Working" | "Error" | "No access"; title: string; caption: string }[] = [
   { name: "search", kind: "Empty", title: "Nothing found", caption: "No applicant matches. Clear the filter to see everyone." },
   { name: "done", kind: "Empty", title: "All caught up", caption: "Nothing is due today. New work shows up here." },
   { name: "inbox", kind: "Empty", title: "No requests", caption: "Discount and reopening requests will be listed here." },
   { name: "finding", kind: "Loading", title: "Finding the family", caption: "Loading: the lens sweeps the list until the record opens." },
   { name: "sending", kind: "Working", title: "Sending invites", caption: "Working: the plane bobs and its trail runs until the batch is done." },
   { name: "oops", kind: "Error", title: "Something went wrong", caption: "Shown with Try again. Your answers are kept." },
+  { name: "locked", kind: "No access", title: "You don’t have access", caption: "A role can’t see a page or its data. Shown with Request access." },
 ]
-const KIND_TONE = { Empty: "line", Loading: "wait", Working: "wait", Error: "bad" } as const
+const KIND_TONE = { Empty: "line", Loading: "wait", Working: "wait", Error: "bad", "No access": "line" } as const
 
 // Kit quiet text on each tint a screen may draw a box in (#380): the box sets --kit-quiet (kit-page.css).
 const TINTS = [
@@ -285,6 +288,7 @@ function ButtonStatesCard() {
       <div className="kp-rowx">
         <RoundButton icon="bell" label="New requests" size={40} />
         <RoundButton icon="x" label="Close" size={36} />
+        <RoundButtonLink href="#button-states" icon="back" label="Back" size={40} />
         <TextLink>Edit</TextLink>
         <TextLink>Add</TextLink>
         <TextLink>Clear</TextLink>
@@ -599,9 +603,12 @@ function PageHeaderCard() {
       />
       <PageHeader level={2} title="Interviews" count={142} countLabel="142 interviews for 2027" />
       <PageHeader level={2} title="Amina Juma Mrisho" trail={[{ label: "Interviews", href: "#page-header" }]} />
+      <PageHeader level={2} title="Applicants" count={57} countLabel="57 applicants for 2027" school="secondary" />
+      <PageHeader level={2} title="The Saidi family" back={{ href: "#page-header" }} />
       <p className="kp-spec">
         The title can take a count, in a pill of its height (<code>count</code>), and the pages before it, each a link
-        (<code>trail</code>), as on a record opened from a list.
+        (<code>trail</code>), as on a record opened from a list. For someone who sees one school, the School tag follows the count at its size
+        (<code>school</code>). <code>back</code> puts the Round Back left of the title; no word, no line under the title.
       </p>
     </Card>
   )
@@ -1098,6 +1105,10 @@ const CARDS: Record<string, () => ReactNode> = {
   toast: ToastCard,
   tooltips: TooltipsCard,
   "empty-state": EmptyStateCard,
+  "no-access": NoAccessCard,
+  "other-school-card": OtherSchoolCardCard,
+  "sibling-rows": SiblingRowsCard,
+  "access-request": AccessRequestCardCard,
   "loading-state": LoadingStateCard,
   skeleton: SkeletonCard,
   finish: FinishCard,

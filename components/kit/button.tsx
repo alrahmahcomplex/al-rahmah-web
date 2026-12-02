@@ -121,6 +121,23 @@ export function RoundButton({ icon, label, size = 44, on, className, type = "but
   )
 }
 
+export type RoundButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "href" | "aria-label"> & {
+  href: string
+  icon: IconName
+  /** The link's name; the icon itself is hidden. */
+  label: string
+  size?: 44 | 40 | 36
+}
+
+/** The Round button as a link to a page, such as Back beside a page title. */
+export function RoundButtonLink({ href, icon, label, size = 44, className, ...props }: RoundButtonLinkProps) {
+  return (
+    <Link href={href} aria-label={label} title={label} data-size={size} data-icon-host="" className={cn("kit-round", className)} {...props}>
+      <Icon name={icon} />
+    </Link>
+  )
+}
+
 export type TextLinkProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & { children: ReactNode; ref?: Ref<HTMLButtonElement> }
 
 /** The underlined indigo text button ("Edit", "Add", "Clear"). */

@@ -49,6 +49,11 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Timeline` | a hand-made list of dated entries |
 | `Note` | `ui/alert` |
 | `EmptyState`, `LoadingState`, `FinishedState`, `FinishMark` | `staff/empty-state`, `staff/success-mark` on a finished task |
+| `NoAccess` | "Not available to your role", "not found" or an empty list shown for missing access |
+| `OtherSchoolCard`, `OtherSchoolLine` | a hand-made card or line for a student in a school the viewer can't see |
+| `SiblingRows` | hand-made Sibling group rows |
+| `AccessRequestCard` | a hand-made access request |
+| `RoundButtonLink` | a `Link` styled as a round button |
 | `SkeletonBlock` | `staff/page-skeleton`'s `Bone`, `ui/skeleton` |
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
@@ -257,13 +262,17 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 </StatCard>
 ```
 
-`PageHeader` is the page's one `h1`. A client part deeper down adds an action to its slot with `<PageActions>`. A `Card` with a title is a region named by it. `TaskCard` is the one lifted card on a page.
+`PageHeader` is the page's one `h1`. `back={{ href }}` puts the 40px Round Back left of the title; `school="primary" | "secondary"` puts the School tag after the count, for someone who sees one school only. A client part deeper down adds an action to its slot with `<PageActions>`. A `Card` with a title is a region named by it. `TaskCard` is the one lifted card on a page.
 
 `ListRow` is a link with `href`, a button with `onClick`, a plain row otherwise; `icon` draws the featured disc, `leading` takes a Line tag instead. `Table` takes `columns` (`header`, `cell`, `align: "end"` for money, `rowHeader` for the cell that names its row, such as a name) and `rows`; `onOpen` makes rows focusable, opened by click or Enter, named by `rowLabel`. `total` adds the bold total row. `KeyValueList` items take a `reason` line and `numeric`. `Section` heads a part of a card or sheet. `Timeline` lists what happened, newest first, as the prototype v38 Design system page draws it: each item has a `title`, a `meta` line (who and when), an optional `tone` (`ok` green, `wait` orange; indigo otherwise) and children below, such as the fields an edit changed; `label` names the list. `Note tone="info" | "good" | "wait" | "bad"` takes a `role`: `status` for news, `alert` for a failure. Each tone is a faint tint with a thin line in its own colour.
 
 ## States
 
-- `EmptyState` (title, hint, at most one action), inside the card where the list would be. `illustration`: `search` when nothing matches (the default), `done` when nothing is due, `inbox` when no request waits, `oops` for a failure with Try again.
+- `EmptyState` (title, hint, at most one action), inside the card where the list would be. `illustration`: `search` when nothing matches (the default), `done` when nothing is due, `inbox` when no request waits, `oops` for a failure with Try again, `locked` for no access.
+- `NoAccess thing="applicants" request={{ state: "ask", to: "IDRISA MOHAMED" }} onRequest={…}` where a role can't see a page or its data: the `locked` picture, "You don’t have access to applicants.", who gets the request, and Request access. `state: "sent"` shows the ghost Request sent, not pressable; `state: "declined"` with `by` and `on` shows Request again. It reads and sends nothing itself.
+- `OtherSchoolCard` (Family page) and the rows of `SiblingRows` with `otherSchool` show a student in a school the viewer can't see: name and class only, with the padlock line (`OtherSchoolLine`).
+- `SiblingRows rows={…}` draws the Sibling group's children, one line each, and the fee rule once at the foot; the card's heading and its requests stay with the screen.
+- `AccessRequestCard name from when permissions onAdd onDecline` draws a waiting access request on Staff and roles.
 - `LoadingState label="Finding the family…"` while a task waits; `role="status"`. `illustration="sending"` for longer work such as a batch.
 - `FinishedState` inside a `TaskCard`: the finish mark, title, hint, `results` (Admission Numbers), then notes and the next actions as children.
 - `FinishMark` is that mark on its own: the live Admission form's 84px green circle, drawn, then its tick left to right. Pass it (its `ref`) to `rainConfetti`.

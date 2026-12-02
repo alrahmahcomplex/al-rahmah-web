@@ -494,6 +494,19 @@ describe("the Activity log leaves out the brother's sister in the other school",
     expect(seen.admin).toMatchObject({ keys, note: "Fixed after the call", mentions: false })
   })
 
+  // Today's whole Activity log, page by page. Other tests write to today's
+  // log at the same time, so an entry made now can be past the first page.
+  async function wholeDay(call: (userId: string, query: string) => Promise<Answer>, userId: string): Promise<Answer> {
+    const rows: unknown[] = []
+    for (let offset = 0; ; offset += 100) {
+      const answer = await call(userId, `select public.home_activity(public.tanzania_today(), ${offset}, 100)`)
+      if (!("ok" in answer)) return answer
+      const page = (answer.ok as { rows: unknown[] }).rows
+      rows.push(...page)
+      if (page.length < 100) return { ok: { rows } }
+    }
+  }
+
   test("a Sibling request on the brother names his sister only to those who see her", async () => {
     const REQUEST = "b5b50000-0000-4000-8000-000000000e05"
     const seen = await withFamily(
@@ -505,7 +518,7 @@ describe("the Activity log leaves out the brother's sister in the other school",
       ],
       async (number, call) => {
         const named = async (userId: string) => {
-          const answer = await call(userId, "select public.home_activity(public.tanzania_today(), 0, 100)")
+          const answer = await wholeDay(call, userId)
           if (!("ok" in answer)) return answer
           const rows = (answer.ok as { rows: { kind: string; id: string }[] }).rows
           const row = rows.find((each) => each.kind === "discount_request" && each.id === REQUEST)
@@ -525,7 +538,7 @@ describe("the Activity log leaves out the brother's sister in the other school",
   test("an expected Admission form lists only the children the caller sees, and goes when none is left", async () => {
     const seen = await withFamily(FORMS, async (number, call) => {
       const expected = async (userId: string) => {
-        const answer = await call(userId, "select public.home_activity(public.tanzania_today(), 0, 100)")
+        const answer = await wholeDay(call, userId)
         if (!("ok" in answer)) return answer
         const rows = (answer.ok as { rows: { kind: string; id: string; children?: { lead_id: string }[] }[] }).rows
         return {

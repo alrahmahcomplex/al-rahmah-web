@@ -7,12 +7,12 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import { requestDiscount } from "@/lib/services/discounts"
 import { createLead } from "@/lib/services/leads"
 
-import { secretClient, signedIn } from "../tests/support/db"
+import { signedIn } from "../tests/support/db"
 import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 
-// Home's Activity log (#406, prototype v39): a row's side sheet and its next
-// step, and who sees which row. The log is the whole school's, so each test
+// Home's Activity log (prototype HVYEGfBB17CBXUgsa3Byps v2): a row's side
+// sheet and its next step, and Remind the manager (#431). The log is the whole school's, so each test
 // makes its own rows and pages through the log to find them.
 
 const today = tanzaniaToday()
@@ -59,25 +59,6 @@ async function staffChildRequest() {
   return name
 }
 
-// An agent with no email whose code someone claimed on the Discount code page.
-async function claimedCode() {
-  const fullName = `ZAWADI ${word()} ${word()}`
-  const phone = `07${String(randomInt(10_000_000, 100_000_000))}`
-  const created = await (await signedIn(MANAGER)).rpc("create_marketing_agent", { full_name: fullName, phone, whatsapp: "", email: "", code: "" })
-  const agent = (created.data as { outcome: string; agent: { code: string } } | null)?.agent
-  if (created.error || !agent) throw new Error(`could not create: ${JSON.stringify(created.error ?? created.data)}`)
-  const claimed = await secretClient().rpc("sign_up_marketing_agent", {
-    full_name: `${fullName} MWENYEWE`,
-    phone,
-    whatsapp: null,
-    email: `activity-${randomUUID().slice(0, 8)}@example.test`,
-    has_code: true,
-    code: agent.code,
-  })
-  if (claimed.error) throw new Error(`claim failed: ${claimed.error.message}`)
-  return fullName
-}
-
 test("the Manager opens a request's side sheet and goes on to decide it", async ({ page }) => {
   const name = await staffChildRequest()
   await signIn(page, MANAGER)
@@ -96,24 +77,20 @@ test("the Manager opens a request's side sheet and goes on to decide it", async 
   await expect(page).toHaveURL(/\/staff\/discounts$/)
 })
 
-test("an Officer sees the request without the Manager's button, and never a claimed code", async ({ page }) => {
+test("an Officer reminds the Manager once, and the Manager reads who reminded them", async ({ page }) => {
   const name = await staffChildRequest()
-  const agent = await claimedCode()
-
-  await signIn(page, MANAGER)
-  expect(await findRow(page, new RegExp(`^Discount code claimed, ${agent}`)), "the Manager sees the claim").not.toBeNull()
 
   await signIn(page, ADMISSIONS)
   const row = await findRow(page, new RegExp(`^Staff child discount request, ${name}`))
   expect(row, "the request's row").not.toBeNull()
-  await expect(row!.locator("xpath=ancestor::li[1]").getByRole("link")).toHaveCount(0)
-  await row!.click()
-  const sheet = page.getByRole("dialog", { name: "Staff child discount request" })
-  await expect(sheet.getByText("Only the Admissions Manager can approve this.")).toBeVisible()
-  await expect(sheet.getByRole("link", { name: "Approve or refuse" })).toHaveCount(0)
-  await sheet.getByRole("button", { name: "Close" }).last().click()
-  await expect(sheet).toBeHidden()
+  const item = row!.locator("xpath=ancestor::li[1]")
+  await expect(item.getByRole("link")).toHaveCount(0)
+  await item.getByRole("button", { name: "Remind the manager" }).click()
+  await expect(item.getByText("Reminded today")).toBeVisible()
+  await expect(item.getByRole("button", { name: "Remind the manager" })).toHaveCount(0)
 
-  await page.goto("/staff")
-  expect(await findRow(page, new RegExp(`^Discount code claimed, ${agent}`)), "the Officer's log").toBeNull()
+  await signIn(page, MANAGER)
+  const managerRow = await findRow(page, new RegExp(`^Staff child discount request, ${name}`))
+  expect(managerRow, "the Manager's row").not.toBeNull()
+  await expect(managerRow!.locator("xpath=ancestor::li[1]")).toContainText(/TEST A\. reminded you today at \d\d:\d\d\./)
 })

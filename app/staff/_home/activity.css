@@ -37,3 +37,17 @@
   .al-a .kit-btn { white-space: normal; height: auto; min-height: 36px; padding: 6px 14px; text-align: left; }
 }
 .al-skel { display: grid; gap: 10px; margin-top: 12px; }
+
+/* v2: the title with the day picker at its right; the empty day's illustration;
+   the line before the tasks still open from earlier days; who took a step; the
+   message sheets. */
+.al-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.al-head .kit-card-title { margin: 0; }
+.al-empty { padding: 20px 12px 12px; }
+.al-sep { grid-column: 1 / -1; margin: 8px 0 2px; padding-top: 12px; border-top: var(--gf-stroke) solid var(--gf-mist); font-size: 12px; font-weight: 600; color: var(--gf-quiet); }
+.al-r[data-first-waiting]::before { display: none; }
+.al-done { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--gf-quiet); text-align: right; }
+.al-msg { display: grid; gap: 10px; }
+.al-msg-k { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--gf-quiet); }
+.al-msg-t { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--gf-chrome); font-size: 13.5px; line-height: 1.5; color: var(--gf-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.al-msg-acts { display: flex; flex-wrap: wrap; gap: 8px; }

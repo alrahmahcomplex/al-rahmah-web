@@ -1,17 +1,27 @@
 "use client"
 
-import { useRef, useState, useTransition } from "react"
+import { useId, useRef, useState, useTransition } from "react"
 
 import { Icon } from "@/components/icons"
-import { Button, ButtonLink, Card, KeyValueList, Note, Pagination, Sheet, type KeyValueItem } from "@/components/kit"
+import { Button, ButtonLink, Card, DateChoice, EmptyState, KeyValueList, Note, Pagination, Sheet, toast, type KeyValueItem } from "@/components/kit"
+import { formatDate } from "@/lib/school-calendar"
 
-import type { ActivityView } from "./activity"
-import { loadActivityPage, type ActivityPageOutcome } from "./activity-actions"
+import type { ActivityStep, ActivityView } from "./activity"
+import {
+  announceFee,
+  askForSiblingProof,
+  loadActivityPage,
+  remindManager,
+  siblingProofDraft,
+  type ActivityPageOutcome,
+  type ProofDraft,
+} from "./activity-actions"
 import type { ActivityScreenPage } from "./activity-data"
 import "./activity.css"
 
 const LOST_REQUEST = "The Activity log could not be loaded. Check your connection and try again."
 const UNAVAILABLE = "The Activity log could not be loaded. Try again in a moment."
+const STEP_LOST = "That didn’t go through. Check your connection and try again."
 // How often one press goes back a page because the log shrank while it loaded.
 const SHRINK_TRIES = 5
 
@@ -20,58 +30,88 @@ const lastPageInstead = (outcome: ActivityPageOutcome): number | null =>
   outcome.status === "ok" && outcome.page.total > 0 && outcome.page.page > outcome.page.pageCount ? outcome.page.pageCount : null
 
 const whoLine = (row: ActivityView) => (row.about ? `${row.who} · ${row.about}` : row.who)
-// v39: a clock time reads "Today 08:05" in the sheet; "All day", "Today" and dates read as they are.
-const sheetTime = (time: string) => (/^\d\d:\d\d$/.test(time) ? `Today ${time}` : time)
+
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long" })
+const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long" })
+/** "Wednesday 2 December". */
+function dayInWords(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`)
+  return `${WEEKDAY.format(date)} ${DAY_MONTH.format(date)}`
+}
+
+// A clock time reads "Today 08:05" in the sheet on today, or with its date on another day.
+function sheetTime(time: string, day: string, today: string): string {
+  if (!/^\d\d:\d\d$/.test(time)) return time
+  return day === today ? `Today ${time}` : `${formatDate(day)} ${time}`
+}
+
+type SheetView =
+  | { mode: "details" }
+  | { mode: "proof"; requestId: string; draft: ProofDraft | null; error: string | null; sms: { text: string; phone: string } | null }
+  | { mode: "announce"; step: Extract<ActivityStep, { type: "announce" }> }
 
 /**
- * Home's Activity log (#406, prototype v39): today's events and what still
- * waits, ten rows a page, oldest first. Pressing a row opens its side sheet;
- * the outlined button takes the next step for staff who may.
+ * Home's Activity log (prototype HVYEGfBB17CBXUgsa3Byps v2): what happened
+ * with the students on one day, today unless another is picked, and on today
+ * the tasks still open from earlier days. Ten rows a page. Pressing a row
+ * opens its side sheet; the outlined button takes the next step for staff who
+ * may, and once someone took it the row says who.
  */
-export function ActivityList({ first }: { first: ActivityScreenPage }) {
-  // The rows on screen, the first page they came from, and any failure to
-  // read another page, kept together so one update decides all three.
-  const [view, setView] = useState<{ from: ActivityScreenPage; shown: ActivityScreenPage; error: string | null }>({
+export function ActivityList({ first, today }: { first: ActivityScreenPage; today: string }) {
+  // The rows on screen, the first page they came from, the day picked and any
+  // failure to read, kept together so one update decides them all.
+  const [view, setView] = useState<{ from: ActivityScreenPage; shown: ActivityScreenPage; day: string; error: string | null }>({
     from: first,
     shown: first,
+    day: first.day,
     error: null,
   })
   // The row in the side sheet, kept after it closes so the sheet slides away
   // with its words still in it.
-  const [sheet, setSheet] = useState<{ row: ActivityView | null; open: boolean }>({ row: null, open: false })
-  const openSheet = (row: ActivityView) => setSheet({ row, open: true })
+  const [sheet, setSheet] = useState<{ row: ActivityView | null; open: boolean; view: SheetView }>({
+    row: null,
+    open: false,
+    view: { mode: "details" },
+  })
+  const openSheet = (row: ActivityView, next: SheetView = { mode: "details" }) => setSheet({ row, open: true, view: next })
   const closeSheet = () => setSheet((now) => ({ ...now, open: false }))
   const open = sheet.row
   const [pending, startTransition] = useTransition()
+  const [stepping, startStep] = useTransition()
   // The newest page asked for. Only its answer may replace the rows.
   const asked = useRef(0)
+  const headingId = useId()
 
-  // Home read the log again (an action revalidated it, or the page was
-  // refreshed): show the new first page, as a reload would.
+  // Home read the log again (the page was refreshed): show the new first page, as a reload would.
   if (view.from !== first) {
-    setView({ from: first, shown: first, error: null })
+    setView({ from: first, shown: first, day: first.day, error: null })
     closeSheet()
   }
   const { shown, error } = view
 
-  function goTo(page: number) {
+  function load(day: string, page: number) {
     const ticket = ++asked.current
     const from = view.from
     // An answer counts only while it is the newest one asked for and the rows
     // still come from the same first page; the check runs on the state as it
-    // is when the answer is applied, so a fresh read always wins.
+    // is when the answer is applied, so a fresh read always wins. A failed
+    // read puts the day picker back on the day still shown.
     const apply = (next: { shown?: ActivityScreenPage; error: string | null }) =>
-      setView((now) => (now.from === from && ticket === asked.current ? { ...now, shown: next.shown ?? now.shown, error: next.error } : now))
-    apply({ error: null })
+      setView((now) =>
+        now.from === from && ticket === asked.current
+          ? { ...now, shown: next.shown ?? now.shown, day: next.shown?.day ?? (next.error ? now.shown.day : now.day), error: next.error }
+          : now,
+      )
+    setView((now) => ({ ...now, day, error: null }))
     startTransition(async () => {
       try {
-        let outcome = await loadActivityPage(page)
+        let outcome = await loadActivityPage(day, page)
         // The log shrank since this page was drawn: go to its new last page,
         // and again if it shrank once more while that page loaded (#464).
         for (let tries = 0; tries < SHRINK_TRIES && ticket === asked.current; tries++) {
           const last = lastPageInstead(outcome)
           if (last === null) break
-          outcome = await loadActivityPage(last)
+          outcome = await loadActivityPage(day, last)
         }
         // Still past the end: keep the rows on screen and say so, never an empty page.
         if (lastPageInstead(outcome) !== null) apply({ error: UNAVAILABLE })
@@ -83,66 +123,365 @@ export function ActivityList({ first }: { first: ActivityScreenPage }) {
     })
   }
 
-  // Nothing is left in the log: the card goes, as it does on a day with none.
-  if (shown.total === 0) return null
+  const goTo = (page: number) => load(shown.day, page)
+  const pickDay = (picked: string) => load(picked || today, 1)
+  // After a step, the page as it is now, so the row says who took it.
+  const reload = () => load(shown.day, shown.page)
+
+  function finished(message: string) {
+    toast(message, { tone: "good" })
+    closeSheet()
+    reload()
+  }
+
+  function remind(requestId: string) {
+    startStep(async () => {
+      try {
+        const outcome = await remindManager(requestId)
+        if (outcome.status === "done") finished("The Manager will see your reminder on Home.")
+        else toast(outcome.message, { tone: "bad" })
+      } catch {
+        toast(STEP_LOST, { tone: "bad" })
+      }
+    })
+  }
+
+  function openProof(row: ActivityView, requestId: string) {
+    openSheet(row, { mode: "proof", requestId, draft: null, error: null, sms: null })
+    // Not a step: the sheet says "Getting the message ready…" meanwhile, and
+    // the send buttons only come once it is ready.
+    void (async () => {
+      let outcome
+      try {
+        outcome = await siblingProofDraft(requestId)
+      } catch {
+        outcome = { status: "refused" as const, message: STEP_LOST }
+      }
+      setSheet((now) =>
+        now.view.mode === "proof" && now.view.requestId === requestId
+          ? {
+              ...now,
+              view: { ...now.view, draft: outcome.status === "ok" ? outcome.draft : null, error: outcome.status === "ok" ? null : outcome.message },
+            }
+          : now,
+      )
+    })()
+  }
+
+  // Send through WhatsApp opens its tab inside the click, so no pop-up blocker
+  // stops it; the tab goes to the family's chat once the ask is recorded, and
+  // closes if it is refused (as Result release does).
+  function sendProofByWhatsApp(requestId: string) {
+    const tab = window.open("", "_blank")
+    if (tab) tab.opener = null
+    startStep(async () => {
+      try {
+        const outcome = await askForSiblingProof(requestId, "whatsapp")
+        if (outcome.status === "done" && outcome.link) {
+          if (tab && !tab.closed) tab.location.href = outcome.link
+          else window.open(outcome.link, "_blank", "noopener")
+          finished("Recorded. Send the message in WhatsApp.")
+        } else {
+          tab?.close()
+          toast(outcome.status === "refused" ? outcome.message : STEP_LOST, { tone: "bad" })
+        }
+      } catch {
+        tab?.close()
+        toast(STEP_LOST, { tone: "bad" })
+      }
+    })
+  }
+
+  // Send SMS instead records the ask, then shows the text and the number to
+  // copy and send from the office phone.
+  function sendProofBySms(requestId: string) {
+    startStep(async () => {
+      try {
+        const outcome = await askForSiblingProof(requestId, "sms")
+        if (outcome.status === "done" && outcome.sms) {
+          const sms = outcome.sms
+          setSheet((now) => (now.view.mode === "proof" && now.view.requestId === requestId ? { ...now, view: { ...now.view, sms } } : now))
+          toast("Recorded. Copy the SMS and send it from the office phone.", { tone: "good" })
+          reload()
+        } else toast(outcome.status === "refused" ? outcome.message : STEP_LOST, { tone: "bad" })
+      } catch {
+        toast(STEP_LOST, { tone: "bad" })
+      }
+    })
+  }
+
+  async function copy(text: string, what: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast(`${what} copied.`, { tone: "good" })
+      return true
+    } catch {
+      toast(`The ${what.toLowerCase()} could not be copied. Select it and copy it by hand.`, { tone: "bad" })
+      return false
+    }
+  }
+
+  // Announce in group opens WhatsApp inside the click to pick the parents'
+  // group; Copy message copies it for pasting there. Either records the
+  // announcement (#433).
+  function announce(step: Extract<ActivityStep, { type: "announce" }>, channel: "whatsapp" | "copy") {
+    const tab = channel === "whatsapp" && step.whatsappHref ? window.open("", "_blank") : null
+    if (tab) tab.opener = null
+    startStep(async () => {
+      if (channel === "copy" && !(await copy(step.message, "Message"))) return
+      try {
+        const outcome = await announceFee(step.paymentId, channel, step.templateId)
+        if (outcome.status === "done") {
+          if (channel === "whatsapp" && step.whatsappHref) {
+            if (tab && !tab.closed) tab.location.href = step.whatsappHref
+            else window.open(step.whatsappHref, "_blank", "noopener")
+          }
+          finished(channel === "whatsapp" ? "Recorded. Pick the parents’ group in WhatsApp." : "Recorded. Paste the message in the parents’ group.")
+        } else {
+          tab?.close()
+          toast(outcome.message, { tone: "bad" })
+        }
+      } catch {
+        tab?.close()
+        toast(STEP_LOST, { tone: "bad" })
+      }
+    })
+  }
+
+  function take(row: ActivityView, step: ActivityStep) {
+    if (step.type === "remind") remind(step.requestId)
+    else if (step.type === "proof") openProof(row, step.requestId)
+    else if (step.type === "announce") openSheet(row, { mode: "announce", step })
+  }
+
+  // The Next column's outlined button, or the sheet's wide one.
+  function stepButton(row: ActivityView, step: ActivityStep, wide = false) {
+    if (step.type === "link") {
+      return (
+        <ButtonLink href={step.href} variant={wide ? undefined : "ghost"} size={wide ? "wide" : "small"} chevron={wide} onClick={(event) => event.stopPropagation()}>
+          {step.label}
+        </ButtonLink>
+      )
+    }
+    return (
+      <Button
+        variant={wide ? undefined : "ghost"}
+        size={wide ? "wide" : "small"}
+        pending={step.type === "remind" && stepping}
+        onClick={(event) => {
+          event.stopPropagation()
+          take(row, step)
+        }}
+      >
+        {step.label}
+      </Button>
+    )
+  }
 
   const facts = (row: ActivityView): KeyValueItem[] => [
     { key: "Who", value: row.who },
     { key: "About", value: row.about ?? "-" },
     { key: "What happened", value: row.details },
     ...(row.recordedBy ? [{ key: "Recorded by", value: row.recordedBy }] : []),
+    ...(row.done ? [{ key: "Done", value: row.done }] : []),
   ]
 
-  return (
-    <Card title="Activity log" caption="Everything that happened today and what to do next. Press a row for the details." className="hm-al">
-      <div className="al-cols" aria-hidden="true">
-        <span>Time</span>
-        <span />
-        <span>Task</span>
-        <span>Details</span>
-        <span>Next</span>
+  const onToday = shown.day === today
+  const firstWaiting = shown.rows.findIndex((row) => row.waiting)
+
+  const sheetView = sheet.view
+  let sheetTitle = open?.task ?? ""
+  let sheetHint = open ? `${sheetTime(open.time, shown.day, today)} · ${whoLine(open)}` : undefined
+  let sheetBody = open && (
+    <>
+      <KeyValueList items={facts(open)} />
+      {open.note && (
+        <Note tone={open.note.tone} icon={open.note.tone === "wait" ? "alert" : open.note.tone === "good" ? "check" : "info"} className="al-sheet-note">
+          {open.note.text}
+        </Note>
+      )}
+    </>
+  )
+  let sheetFoot = open && (
+    <>
+      {open.action && stepButton(open, open.action, true)}
+      {open.more && (
+        <Button variant="ghost" size="wide" onClick={() => open.more && take(open, open.more)}>
+          {open.more.label}
+        </Button>
+      )}
+      <Button variant="ghost" size="wide" onClick={closeSheet}>
+        Close
+      </Button>
+    </>
+  )
+  const back = (
+    <Button variant="ghost" size="wide" onClick={() => setSheet((now) => ({ ...now, view: { mode: "details" } }))}>
+      Back
+    </Button>
+  )
+
+  if (open && sheetView.mode === "proof") {
+    const { draft, sms } = sheetView
+    sheetTitle = "Ask the parents for proof"
+    sheetHint = draft ? `To ${draft.to}${draft.maskedPhone ? ` · ${draft.maskedPhone}` : ""}` : whoLine(open)
+    sheetBody = sms ? (
+      <div className="al-msg">
+        <p className="al-msg-k">SMS to {sms.phone}</p>
+        <p className="al-msg-t">{sms.text}</p>
+        <div className="al-msg-acts">
+          <Button variant="ghost" size="small" icon="copy" onClick={() => copy(sms.text, "SMS")}>
+            Copy the SMS
+          </Button>
+          <Button variant="ghost" size="small" icon="copy" onClick={() => copy(sms.phone, "Number")}>
+            Copy the number
+          </Button>
+        </div>
       </div>
-      <ol className="al" aria-busy={pending || undefined}>
-        {shown.rows.map((row) => (
-          <li key={row.key} className="al-r" onClick={() => openSheet(row)}>
-            <span className="al-t">{row.time}</span>
-            <span className="al-i">
-              <span className="al-ico">
-                <Icon name={row.icon} size={18} />
-              </span>
-            </span>
-            <button
-              type="button"
-              className="al-n"
-              aria-label={`${row.task}, ${whoLine(row)}. Open the details`}
-              onClick={(event) => {
-                event.stopPropagation()
-                openSheet(row)
-              }}
-            >
-              <b>{row.task}</b>
-              <small>{whoLine(row)}</small>
-            </button>
-            <span className="al-d">{row.details}</span>
-            <span className="al-a">
-              {row.action && (
-                <ButtonLink href={row.action.href} variant="ghost" size="small" onClick={(event) => event.stopPropagation()}>
-                  {row.action.label}
-                </ButtonLink>
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <Pagination
-        label="Activity pages"
-        page={shown.page}
-        pageCount={shown.pageCount}
-        onPage={goTo}
-        previousLabel="Previous page"
-        nextLabel="Next page"
-        className="al-pg"
-      />
+    ) : sheetView.error ? (
+      <Note tone="bad" role="alert">
+        {sheetView.error}
+      </Note>
+    ) : !draft ? (
+      <p className="al-msg-k" role="status">
+        Getting the message ready…
+      </p>
+    ) : (
+      <div className="al-msg">
+        <p className="al-msg-k">{draft.whatsapp ? "WhatsApp message" : "SMS"}</p>
+        <p className="al-msg-t">{draft.whatsapp ? draft.whatsapp.text : draft.sms.text}</p>
+        {!draft.whatsapp && <p className="al-msg-k">This family has no WhatsApp number on file, so it goes by SMS.</p>}
+      </div>
+    )
+    sheetFoot = sms ? (
+      <Button variant="ghost" size="wide" onClick={closeSheet}>
+        Done
+      </Button>
+    ) : (
+      <>
+        {draft?.whatsapp && (
+          <Button size="wide" pending={stepping} onClick={() => sendProofByWhatsApp(sheetView.requestId)}>
+            Send through WhatsApp
+          </Button>
+        )}
+        {draft && (
+          <Button variant="ghost" size="wide" pending={stepping && !draft.whatsapp} onClick={() => sendProofBySms(sheetView.requestId)}>
+            {draft.whatsapp ? "Send SMS instead" : "Send SMS"}
+          </Button>
+        )}
+        {back}
+      </>
+    )
+  } else if (open && sheetView.mode === "announce") {
+    const { step } = sheetView
+    sheetTitle = "Announce in group"
+    sheetHint = whoLine(open)
+    sheetBody = (
+      <div className="al-msg">
+        <p className="al-msg-k">Message for the parents’ WhatsApp group</p>
+        <p className="al-msg-t">{step.message}</p>
+        <Note tone="info" icon="info" className="al-sheet-note">
+          Name and class only. Never the amount.
+        </Note>
+      </div>
+    )
+    sheetFoot = (
+      <>
+        {step.whatsappHref && (
+          <Button size="wide" pending={stepping} onClick={() => announce(step, "whatsapp")}>
+            Announce in group
+          </Button>
+        )}
+        <Button variant="ghost" size="wide" icon="copy" onClick={() => announce(step, "copy")}>
+          Copy message
+        </Button>
+        {back}
+      </>
+    )
+  }
+
+  return (
+    <Card className="hm-al" aria-labelledby={headingId}>
+      <div className="al-head">
+        <h2 id={headingId} className="kit-card-title">
+          Activity log
+        </h2>
+        <DateChoice
+          label="Day shown"
+          value={view.day === today ? "" : view.day}
+          onChange={pickDay}
+          formatDay={formatDate}
+          today={today}
+          anyLabel="Today"
+          max={today}
+          className="al-day"
+        />
+      </div>
+      {shown.total === 0 ? (
+        <EmptyState
+          illustration={onToday ? "done" : "inbox"}
+          title={onToday ? "Nothing yet today" : "Nothing on this day"}
+          hint={`No student activity on ${dayInWords(shown.day)}.`}
+          className="al-empty"
+        />
+      ) : (
+        <>
+          <div className="al-cols" aria-hidden="true">
+            <span>Time</span>
+            <span />
+            <span>Task</span>
+            <span>Details</span>
+            <span>Next</span>
+          </div>
+          <ol className="al" aria-busy={pending || undefined}>
+            {shown.rows.map((row, index) => (
+              <li key={row.key} className="al-r" data-first-waiting={index === firstWaiting && index > 0 ? "" : undefined} onClick={() => openSheet(row)}>
+                {index === firstWaiting && <span className="al-sep">Still waiting from earlier days</span>}
+                <span className="al-t">{row.time}</span>
+                <span className="al-i">
+                  <span className="al-ico">
+                    <Icon name={row.icon} size={18} />
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="al-n"
+                  aria-label={`${row.task}, ${whoLine(row)}. Open the details`}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    openSheet(row)
+                  }}
+                >
+                  <b>{row.task}</b>
+                  <small>{whoLine(row)}</small>
+                </button>
+                <span className="al-d">{row.details}</span>
+                <span className="al-a">
+                  {row.action ? (
+                    stepButton(row, row.action)
+                  ) : (
+                    row.done && (
+                      <span className="al-done">
+                        <Icon name="check" size={16} />
+                        {row.done}
+                      </span>
+                    )
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <Pagination
+            label="Activity pages"
+            page={shown.page}
+            pageCount={shown.pageCount}
+            onPage={goTo}
+            previousLabel="Previous page"
+            nextLabel="Next page"
+            className="al-pg"
+          />
+        </>
+      )}
       {error && (
         <Note tone="bad" role="alert">
           {error}
@@ -154,34 +493,12 @@ export function ActivityList({ first }: { first: ActivityScreenPage }) {
           if (!next) closeSheet()
         }}
         placement="side"
-        title={open?.task ?? ""}
-        hint={open ? `${sheetTime(open.time)} · ${whoLine(open)}` : undefined}
+        title={sheetTitle}
+        hint={sheetHint}
         closeLabel="Close"
-        foot={
-          open && (
-            <>
-              {open.action && (
-                <ButtonLink href={open.action.href} size="wide" chevron>
-                  {open.action.label}
-                </ButtonLink>
-              )}
-              <Button variant="ghost" size="wide" onClick={closeSheet}>
-                Close
-              </Button>
-            </>
-          )
-        }
+        foot={sheetFoot}
       >
-        {open && (
-          <>
-            <KeyValueList items={facts(open)} />
-            {open.note && (
-              <Note tone={open.note.tone} icon={open.note.tone === "wait" ? "alert" : "info"} className="al-sheet-note">
-                {open.note.text}
-              </Note>
-            )}
-          </>
-        )}
+        {sheetBody}
       </Sheet>
     </Card>
   )

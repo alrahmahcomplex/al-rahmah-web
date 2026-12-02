@@ -168,6 +168,7 @@ export function DateChoice({
   today,
   anyLabel = "Any date",
   todayLabel = "Today",
+  max,
   className,
 }: {
   /** "YYYY-MM-DD", or "" for any day. */
@@ -181,6 +182,8 @@ export function DateChoice({
   today: string
   anyLabel?: string
   todayLabel?: string
+  /** The last day the calendar offers, "YYYY-MM-DD", such as today for a log of what happened. */
+  max?: string
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -212,7 +215,7 @@ export function DateChoice({
       <BasePopover.Portal>
         <BasePopover.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={16} className="kit-pop-pos">
           <BasePopover.Popup aria-label={label} className="kit-pop kit-datec-pop">
-            <DatePanel value={value} onPick={pick} today={today} anyLabel={anyLabel} todayLabel={todayLabel} />
+            <DatePanel value={value} onPick={pick} today={today} anyLabel={anyLabel} todayLabel={todayLabel} max={max} />
           </BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>
@@ -255,6 +258,7 @@ export function DatePanel({
   today,
   anyLabel = "Any date",
   todayLabel = "Today",
+  max,
 }: {
   value: string
   /** The picked day, or "" for Any date. */
@@ -262,10 +266,12 @@ export function DatePanel({
   today: string
   anyLabel?: string
   todayLabel?: string
+  /** The last day offered, "YYYY-MM-DD"; later days are greyed out. */
+  max?: string
 }) {
   return (
     <>
-      <MonthGrid value={value} onPick={onPick} autoFocus />
+      <MonthGrid value={value} onPick={onPick} max={max} autoFocus />
       <PopFoot onReset={() => onPick("")} resetLabel={anyLabel} canReset={value !== ""}>
         <Button variant="ghost" size="small" onClick={() => onPick(today)}>
           {todayLabel}

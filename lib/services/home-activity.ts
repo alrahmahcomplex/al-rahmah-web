@@ -7,11 +7,11 @@ import type { ReApplicationField } from "./re-applications"
 import type { Result } from "./result"
 import type { PaymentType } from "./school-fee-payments"
 
-// Home's Activity log (#406): what happened today and what is still waiting
-// for someone. The database function home_activity reads every kind but the
-// full classes, checking each kind's permission itself (see its migration);
-// the full classes come from the seats Home already reads, for those who may
-// open Seats, and go first. Both are paged together, ten rows a page.
+// Home's Activity log by day (#406; days and students only since prototype
+// HVYEGfBB17CBXUgsa3Byps v2): what happened with the students on one
+// Tanzania day, and on today the tasks still open from earlier days. The
+// database function home_activity reads it, checking each kind's permission
+// itself (see its migration), ten rows a page.
 
 export const ACTIVITY_PER_PAGE = 10
 // The highest page asked for. Far beyond any real log, and its offset stays
@@ -25,14 +25,55 @@ export type ActivityLead = {
   className: LeadClass
 }
 
-type Timed = { id: string; at: string }
+type Timed = {
+  id: string
+  at: string
+  /** A task still open from a day before the day asked for (today only). */
+  waiting: boolean
+}
+
+type Custodian = { relationship: Relationship | null; relationshipDescription: string | null }
+
+export type DiscountState = "pending" | "granted" | "refused" | "withdrawn"
+export type InstalmentName = "first" | "second" | "third"
+export type SeatCallKindName = "orange" | "lost"
+export type FollowUpMethod = "Phone call" | "WhatsApp" | "SMS" | "In-person"
+
+/** Someone and when, for a step taken on a row. */
+export type Done = { by: string | null; at: string }
 
 export type ActivityRow =
   // An Admission form sent in the 7 days before today, naming only its
   // children still Applied and open.
   | (Timed & { kind: "expected"; sentOn: string; children: ActivityLead[] })
   | (Timed &
-      ActivityLead & { kind: "new_application"; referralCode: string | null; status: LeadStatus; closure: LeadClosure | null })
+      ActivityLead & {
+        kind: "new_application"
+        referralCode: string | null
+        status: LeadStatus
+        closure: LeadClosure | null
+        /** The first call recorded since, if any. */
+        called: Done | null
+      })
+  | (Timed & ActivityLead & { kind: "checked_in"; registered: boolean; checkedInBy: string | null })
+  | (Timed & ActivityLead & Custodian & { kind: "follow_up_logged"; method: FollowUpMethod | null; comment: string | null; contactedBy: string | null })
+  | (Timed &
+      ActivityLead & {
+        kind: "seat_call"
+        call: SeatCallKindName
+        outcome: string
+        promisedOn: string | null
+        note: string | null
+        calledBy: string | null
+      })
+  | (Timed &
+      ActivityLead &
+      Custodian & {
+        kind: "call_back"
+        dueOn: string
+        note: string | null
+        custodianName: string
+      })
   | (Timed &
       ActivityLead & {
         kind: "result_ready"
@@ -42,54 +83,54 @@ export type ActivityRow =
         // True when a release went out and the result or score changed since.
         changedSinceSent: boolean
       })
-  | (Timed & ActivityLead & { kind: "discount_request"; discount: FeeDiscountKind; note: string; requestedBy: string | null })
-  | (Timed & { kind: "agent_claim"; agentId: string; fullName: string; code: string; claims: number })
-  | (Timed & ActivityLead & { kind: "re_application"; askedClass: LeadClass; differingFields: ReApplicationField[] })
-  | (Timed & ActivityLead & { kind: "fee_paid"; paymentType: PaymentType; amount: number; recordedBy: string | null })
+  | (Timed & ActivityLead & Custodian & { kind: "result_sent"; result: string; score: number; channel: "whatsapp" | "sms"; sentBy: string | null })
   | (Timed &
       ActivityLead & {
-        kind: "call_back"
-        dueOn: string
-        note: string | null
-        custodianName: string
-        relationship: Relationship
-        relationshipDescription: string | null
+        kind: "discount_request"
+        discount: FeeDiscountKind
+        note: string
+        requestedBy: string | null
+        state: DiscountState
+        decided: Done | null
+        siblingName: string | null
+        /** The latest reminder to the Manager (#431). */
+        reminded: Done | null
+        /** The latest time the parents were asked for proof (#432). */
+        asked: Done | null
       })
-  | (Timed & {
-      kind: "sign_in_removed"
-      agentId: string
-      fullName: string
-      code: string
-      signedInWith: string
-      joinedAt: string | null
-      removedBy: string | null
-    })
-  | ({ kind: "class_full"; id: string } & FullClass)
+  | (Timed &
+      ActivityLead & {
+        kind: "discount_decided"
+        discount: FeeDiscountKind
+        state: "granted" | "refused"
+        decidedBy: string | null
+        refusalReason: string | null
+      })
+  | (Timed & ActivityLead & { kind: "re_application"; askedClass: LeadClass; differingFields: ReApplicationField[]; reviewed: Done | null })
+  | (Timed &
+      ActivityLead & {
+        kind: "fee_paid"
+        paymentType: PaymentType
+        amount: number
+        recordedBy: string | null
+        /** The child's first school-fee payment of the year. */
+        first: boolean
+        /** The child's application is still open. */
+        open: boolean
+        gender: "Boy" | "Girl" | null
+        /** "FORM 1 A": where a first payment's child sits now. */
+        seat: string | null
+        /** In the parents' group (#433). */
+        announced: Done | null
+      })
+  | (Timed & ActivityLead & { kind: "refund"; amount: number; note: string | null; recordedBy: string | null })
+  | (Timed & { kind: "instalment_due"; enrollmentYear: number; instalment: InstalmentName; students: number; owing: number })
 
 export type ActivityPage = { rows: ActivityRow[]; total: number; page: number; pageCount: number }
 
-/**
- * A class with no free seat (#449, v42): which children it has none for
- * (boys, girls, or any child in a class of Mixed streams), and a stream of
- * the class that still has seats for the others, by name.
- */
-export type FullClass = { className: LeadClass; need: "Boys" | "Girls" | null; elsewhere: string | null }
+type Row = Record<string, unknown> & { kind: string; id: string; at: string; waiting?: boolean }
 
-/**
- * Where page `page` falls when `ahead` rows come before the database's: which
- * of those rows it shows, and the offset and limit to ask the database for.
- * The limit is at least 1, so the total always comes back.
- */
-export function activityWindow(page: number, ahead: number) {
-  const start = (page - 1) * ACTIVITY_PER_PAGE
-  const end = start + ACTIVITY_PER_PAGE
-  const aheadShown = { from: Math.min(start, ahead), to: Math.min(end, ahead) }
-  const offset = Math.max(0, start - ahead)
-  const wanted = end - Math.max(start, ahead)
-  return { aheadShown, offset, limit: Math.max(1, wanted), wanted: Math.max(0, wanted) }
-}
-
-type Row = Record<string, unknown> & { kind: string; id: string; at: string }
+const text = (value: unknown): string | null => (typeof value === "string" ? value : null)
 
 function lead(row: Row): ActivityLead {
   return {
@@ -100,24 +141,61 @@ function lead(row: Row): ActivityLead {
   }
 }
 
+function custodian(row: Row): Custodian {
+  return { relationship: (row.relationship as Relationship | null) ?? null, relationshipDescription: text(row.relationship_description) }
+}
+
+function done(by: unknown, at: unknown): Done | null {
+  return typeof at === "string" ? { by: text(by), at } : null
+}
+
 function toRow(row: Row): ActivityRow | null {
-  const base = { id: row.id, at: row.at }
+  const base = { id: row.id, at: row.at, waiting: row.waiting === true }
   switch (row.kind) {
     case "expected":
-      return {
-        ...base,
-        kind: "expected",
-        sentOn: row.sent_on as string,
-        children: (row.children as Row[]).map(lead),
-      }
+      return { ...base, kind: "expected", sentOn: row.sent_on as string, children: (row.children as Row[]).map(lead) }
     case "new_application":
       return {
         ...base,
         ...lead(row),
         kind: "new_application",
-        referralCode: (row.referral_code as string | null) ?? null,
+        referralCode: text(row.referral_code),
         status: row.status as LeadStatus,
         closure: (row.closure as LeadClosure | null) ?? null,
+        called: done(row.called_by, row.called_at),
+      }
+    case "checked_in":
+      return { ...base, ...lead(row), kind: "checked_in", registered: row.registered === true, checkedInBy: text(row.checked_in_by) }
+    case "follow_up_logged":
+      return {
+        ...base,
+        ...lead(row),
+        ...custodian(row),
+        kind: "follow_up_logged",
+        method: (row.method as FollowUpMethod | null) ?? null,
+        comment: text(row.comment),
+        contactedBy: text(row.contacted_by),
+      }
+    case "seat_call":
+      return {
+        ...base,
+        ...lead(row),
+        kind: "seat_call",
+        call: row.call as SeatCallKindName,
+        outcome: row.outcome as string,
+        promisedOn: text(row.promised_on),
+        note: text(row.note),
+        calledBy: text(row.called_by),
+      }
+    case "call_back":
+      return {
+        ...base,
+        ...lead(row),
+        ...custodian(row),
+        kind: "call_back",
+        dueOn: row.due_on as string,
+        note: text(row.note),
+        custodianName: row.custodian_name as string,
       }
     case "result_ready":
       return {
@@ -129,6 +207,17 @@ function toRow(row: Row): ActivityRow | null {
         score: Number(row.score),
         changedSinceSent: row.changed_since_sent === true,
       }
+    case "result_sent":
+      return {
+        ...base,
+        ...lead(row),
+        ...custodian(row),
+        kind: "result_sent",
+        result: row.result as string,
+        score: Number(row.score),
+        channel: row.channel === "sms" ? "sms" : "whatsapp",
+        sentBy: text(row.sent_by),
+      }
     case "discount_request":
       return {
         ...base,
@@ -136,16 +225,22 @@ function toRow(row: Row): ActivityRow | null {
         kind: "discount_request",
         discount: row.discount as FeeDiscountKind,
         note: row.note as string,
-        requestedBy: (row.requested_by as string | null) ?? null,
+        requestedBy: text(row.requested_by),
+        state: row.state as DiscountState,
+        decided: done(row.decided_by, row.decided_at),
+        siblingName: text(row.sibling_name),
+        reminded: done(row.reminded_by, row.reminded_at),
+        asked: done(row.asked_by, row.asked_at),
       }
-    case "agent_claim":
+    case "discount_decided":
       return {
         ...base,
-        kind: "agent_claim",
-        agentId: row.agent_id as string,
-        fullName: row.full_name as string,
-        code: row.code as string,
-        claims: Number(row.claims),
+        ...lead(row),
+        kind: "discount_decided",
+        discount: row.discount as FeeDiscountKind,
+        state: row.state === "refused" ? "refused" : "granted",
+        decidedBy: text(row.decided_by),
+        refusalReason: text(row.refusal_reason),
       }
     case "re_application":
       return {
@@ -154,6 +249,7 @@ function toRow(row: Row): ActivityRow | null {
         kind: "re_application",
         askedClass: row.asked_class as LeadClass,
         differingFields: (row.differing_fields as ReApplicationField[]) ?? [],
+        reviewed: done(row.reviewed_by, row.reviewed_at),
       }
     case "fee_paid":
       return {
@@ -162,29 +258,23 @@ function toRow(row: Row): ActivityRow | null {
         kind: "fee_paid",
         paymentType: row.payment_type as PaymentType,
         amount: Number(row.amount),
-        recordedBy: (row.recorded_by as string | null) ?? null,
+        recordedBy: text(row.recorded_by),
+        first: row.first === true,
+        open: row.open === true,
+        gender: row.gender === "Boy" || row.gender === "Girl" ? row.gender : null,
+        seat: text(row.seat),
+        announced: done(row.announced_by, row.announced_at),
       }
-    case "call_back":
+    case "refund":
+      return { ...base, ...lead(row), kind: "refund", amount: Number(row.amount), note: text(row.note), recordedBy: text(row.recorded_by) }
+    case "instalment_due":
       return {
         ...base,
-        ...lead(row),
-        kind: "call_back",
-        dueOn: row.due_on as string,
-        note: (row.note as string | null) ?? null,
-        custodianName: row.custodian_name as string,
-        relationship: row.relationship as Relationship,
-        relationshipDescription: (row.relationship_description as string | null) ?? null,
-      }
-    case "sign_in_removed":
-      return {
-        ...base,
-        kind: "sign_in_removed",
-        agentId: row.agent_id as string,
-        fullName: row.full_name as string,
-        code: row.code as string,
-        signedInWith: row.signed_in_with as string,
-        joinedAt: (row.joined_at as string | null) ?? null,
-        removedBy: (row.removed_by as string | null) ?? null,
+        kind: "instalment_due",
+        enrollmentYear: Number(row.enrollment_year),
+        instalment: row.instalment as InstalmentName,
+        students: Number(row.students),
+        owing: Number(row.owing),
       }
     default:
       // A kind a later migration adds before this file knows it.
@@ -194,49 +284,32 @@ function toRow(row: Row): ActivityRow | null {
 }
 
 /**
- * One page (from 1) of the Activity log, with `full` (from fullClassesFor, for
- * those who may open Seats; empty otherwise) first. A page past the end
- * comes back empty with the real total. `forbidden` when the caller sees no
- * kind at all.
+ * One page (from 1) of the log for `day` (YYYY-MM-DD, Tanzania, never after
+ * today). A page past the end comes back empty with the real total.
+ * `forbidden` when the caller may not read the log, `invalid_day` for a day
+ * the database refuses.
  */
 export async function getHomeActivity(
   supabase: SupabaseClient,
+  day: string,
   page: number,
-  full: readonly FullClass[] = [],
-): Promise<Result<ActivityPage, "forbidden" | "unavailable">> {
+): Promise<Result<ActivityPage, "forbidden" | "invalid_day" | "unavailable">> {
   const shownPage = Number.isInteger(page) && page >= 1 ? Math.min(page, ACTIVITY_LAST_PAGE) : 1
-  const window = activityWindow(shownPage, full.length)
-  const { data, error } = await supabase.rpc("home_activity", { row_offset: window.offset, row_limit: window.limit })
-
-  let dbRows: ActivityRow[] = []
-  let dbTotal = 0
+  const { data, error } = await supabase.rpc("home_activity", {
+    day,
+    row_offset: (shownPage - 1) * ACTIVITY_PER_PAGE,
+    row_limit: ACTIVITY_PER_PAGE,
+  })
   if (error) {
-    const refused = error.message === "not_permitted" || error.code === "42501"
-    if (!refused) {
-      console.error("Could not read the activity log", error)
-      return { ok: false, error: "unavailable" }
-    }
-    if (full.length === 0) return { ok: false, error: "forbidden" }
-  } else {
-    const answer = data as { total: number; rows: Row[] }
-    dbTotal = answer.total
-    dbRows = answer.rows
-      .slice(0, window.wanted)
-      .map(toRow)
-      .filter((row): row is ActivityRow => row !== null)
+    if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
+    if (error.message === "invalid" || error.code === "22007" || error.code === "22008") return { ok: false, error: "invalid_day" }
+    console.error("Could not read the activity log", error)
+    return { ok: false, error: "unavailable" }
   }
-
-  const classRows: ActivityRow[] = full
-    .slice(window.aheadShown.from, window.aheadShown.to)
-    .map((entry) => ({ kind: "class_full", id: `${entry.className} ${entry.need ?? "any"}`, ...entry }))
-  const total = full.length + dbTotal
+  const answer = data as { total: number; rows: Row[] }
+  const rows = answer.rows.map(toRow).filter((row): row is ActivityRow => row !== null)
   return {
     ok: true,
-    data: {
-      rows: [...classRows, ...dbRows],
-      total,
-      page: shownPage,
-      pageCount: Math.max(1, Math.ceil(total / ACTIVITY_PER_PAGE)),
-    },
+    data: { rows, total: answer.total, page: shownPage, pageCount: Math.max(1, Math.ceil(answer.total / ACTIVITY_PER_PAGE)) },
   }
 }

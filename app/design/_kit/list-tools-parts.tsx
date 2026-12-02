@@ -83,16 +83,27 @@ export function DateChoiceCard() {
   const today = EXAMPLE_DAY
   const [day, setDay] = useState("")
   const [picked, setPicked] = useState(EXAMPLE_DAY)
+  const [shown, setShown] = useState("")
   return (
     <Card id="date-choice" title="Date choice">
       <div className="kp-rowx">
         <DateChoice label="Registered on" value={day} onChange={setDay} formatDay={formatDate} today={today} />
         <DateChoice label="Registered on" value={picked} onChange={setPicked} formatDay={formatDate} today={today} />
+        <DateChoice
+          label="Day shown"
+          value={shown}
+          onChange={(next) => setShown(next === today ? "" : next)}
+          formatDay={formatDate}
+          today={today}
+          anyLabel="Today"
+          max={today}
+        />
       </div>
       <p className="kp-spec">
         The Select&apos;s 44px pill with the calendar icon, opening the kit&apos;s month calendar with the reset button (Any date) and
         Today at its foot; the reset stays faded until a day is picked. A picked day turns the pill Lavender Whisper with the indigo
-        line, as a filter that is on. One day at a time. On a phone it is a 40px round white button with the calendar alone, like
+        line, as a filter that is on. One day at a time. With a last day (max), later days are greyed out: the third pill shows a log,
+        so it offers today and earlier, and its empty value means today, as the Activity log on Home uses it. On a phone it is a 40px round white button with the calendar alone, like
         Filter; a picked day shows only the orange dot, and the button&apos;s name still says the day.
       </p>
     </Card>

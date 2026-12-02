@@ -1,10 +1,9 @@
 import type { ClassStreamFigures } from "@/lib/services/dashboard"
-import type { FullClass } from "@/lib/services/home-activity"
 import { LEAD_CLASSES } from "@/lib/services/leads"
-import { streamName, type YearStreams } from "@/lib/services/streams"
+import type { YearStreams } from "@/lib/services/streams"
 
 import { classHref } from "../seats/seat-map-routes"
-import { afterQueue, seatNeeds } from "../seats/stream-rules"
+import { seatNeeds } from "../seats/stream-rules"
 import { seatsTabOf, type SeatsTab } from "./charts"
 
 // Home's seats in streams (#449, prototype v42), from the same reads and the
@@ -55,24 +54,4 @@ export function needCaption(data: YearStreams): string | null {
   if (classes.length > 1) return `${classes.length} classes need a new stream`
   const only = needs.length === 1 ? needs[0].need : null
   return `${classes[0]} needs a new stream${only ? ` for ${only.toLowerCase()}` : ""}`
-}
-
-/**
- * The "Class is full" rows: one per class and need with no free seat, with a
- * stream of the class that still has seats for the others, when there is one
- * once the children already waiting take theirs.
- */
-export function namedFullClasses(data: YearStreams): FullClass[] {
-  return seatNeeds(data.classes, data.requests).map((need) => {
-    const entry = data.classes.find((each) => each.className === need.className)
-    const streams = entry?.streams ?? []
-    const other = need.need === "Boys" ? "Girls" : need.need === "Girls" ? "Boys" : null
-    const queue = afterQueue(streams, entry?.waiting ?? [])
-    const elsewhere = other ? streams.toSorted((a, b) => a.position - b.position).find((s) => s.takes === other && queue.freeAfter(s) > 0) : undefined
-    return {
-      className: need.className,
-      need: need.need,
-      elsewhere: elsewhere ? streamName(need.className, elsewhere.label, elsewhere.takes) : null,
-    }
-  })
 }

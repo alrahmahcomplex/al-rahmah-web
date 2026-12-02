@@ -6,17 +6,15 @@ import { describe, expect, onTestFinished, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { rejectEmailClaim } from "@/lib/services/agent-email-claims"
-import { signUpAgent } from "@/lib/services/agent-sign-up"
 import { submitAdmissionForm } from "@/lib/services/admission-form"
 import { decideDiscount, requestDiscount } from "@/lib/services/discounts"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
+import { recordFollowUp } from "@/lib/services/follow-ups"
 import { getHomeActivity } from "@/lib/services/home-activity"
-import { markReApplicationReviewed } from "@/lib/services/re-applications"
 import { releaseResult } from "@/lib/services/result-release"
 import { recordInterviewResult, registerForInterview, setInterviewFeeStatus } from "@/lib/services/interviews"
 import { createLead, recordVisit } from "@/lib/services/leads"
-import { createAgent } from "@/lib/services/marketing-agents"
+import { markReApplicationReviewed } from "@/lib/services/re-applications"
 import { adjustPayment } from "@/lib/services/payment-adjustments"
 import { recordPayment } from "@/lib/services/school-fee-payments"
 
@@ -25,37 +23,40 @@ import { actAsStaff, anonClient, asSystem, createThrowawayStaff, inOneSnapshot, 
 import { claimFeeYear } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
-// Home's Activity log (#406): home_activity against local Supabase, read as
-// each role. Every row a test looks for is one it made; the log is the whole
-// school's, so tests running alongside add rows of their own, and a test only
-// ever looks for its own ids. Reads take every page in one snapshot.
+// Home's Activity log by day (prototype HVYEGfBB17CBXUgsa3Byps v2):
+// home_activity against local Supabase, read as each role, and the three
+// steps it takes (#431, #432, #433). Every row a test looks for is one it
+// made; the log is the whole school's, so tests running alongside add rows of
+// their own, and a test only ever looks for its own ids. Reads take every
+// page in one snapshot.
 
 const DAY = 24 * 60 * 60 * 1000
 const today = tanzaniaToday()
 const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
+const tomorrow = tanzaniaToday(new Date(Date.now() + DAY))
 const thisYear = Number(today.slice(0, 4))
 // Today's first moment in Tanzania (UTC+3), as an instant.
 const dayStart = new Date(`${today}T00:00:00+03:00`)
 
-type Row = { kind: string; id: string; all_day: boolean; at: string } & Record<string, unknown>
+type Row = { kind: string; id: string; all_day: boolean; dated: boolean; waiting: boolean; at: string } & Record<string, unknown>
 type Activity = { total: number; rows: Row[] }
 
-// Every page of the log as `staffId` sees it, read in one snapshot.
-async function activityAs(staffId: string): Promise<Activity> {
+// Every page of `day`'s log as `staffId` sees it, read in one snapshot.
+async function activityAs(staffId: string, day = today): Promise<Activity> {
   return inOneSnapshot(async (sql) => {
     await actAsStaff(sql, staffId)
-    return everyPage(sql)
+    return everyPage(sql, day)
   })
 }
 
-async function everyPage(sql: Client): Promise<Activity> {
-  const first = await sql.query<{ a: Activity }>("select public.home_activity(0, 100) as a")
+async function everyPage(sql: Client, day: string): Promise<Activity> {
+  const first = await sql.query<{ a: Activity }>("select public.home_activity($1::date, 0, 100) as a", [day])
   const { total } = first.rows[0].a
   const rows = [...first.rows[0].a.rows]
   if (total > 100) {
     const rest = await sql.query<{ a: Activity }>(
-      "select public.home_activity(o, 100) as a from generate_series(100, $1 - 1, 100) o order by o",
-      [total],
+      "select public.home_activity($2::date, o, 100) as a from generate_series(100, $1 - 1, 100) o order by o",
+      [total, day],
     )
     for (const page of rest.rows) rows.push(...page.a.rows)
   }
@@ -122,7 +123,9 @@ async function passed(leadId: string) {
   return registered.data.interviewId
 }
 
-const AMOUNTS: FeeAmounts = {
+const plusDays = (days: number) => tanzaniaToday(new Date(Date.now() + days * DAY))
+
+const amounts = (firstDue: string): FeeAmounts => ({
   bands: {
     nursery: { day: 1_100_000, boarding: 3_000_000 },
     primary_lower: { day: 2_000_000, boarding: 3_000_000 },
@@ -130,20 +133,26 @@ const AMOUNTS: FeeAmounts = {
     secondary: { day: 2_800_000, boarding: 4_300_000 },
   },
   split: { first: 40, second: 40, third: 20 },
-  dueDates: { first: "2026-11-01", second: "2027-04-01", third: "2027-06-01" },
+  dueDates: { first: firstDue, second: plusDays(120), third: plusDays(180) },
   minimumDeposit: 300_000,
   preFormOne: { day: 450_000, boarding: 580_000 },
-}
+})
 
-// A Passed lead in a claimed year with a schedule, so payments can be recorded.
-async function payableLead() {
+// A claimed year with a schedule whose first instalment falls on `firstDue`.
+async function feeYear(firstDue = "2026-11-01") {
   const claim = await claimFeeYear()
   onTestFinished(claim.release)
-  const saved = await saveFeeAmounts(await signedIn(ACCOUNTANT), claim.year, AMOUNTS)
+  const saved = await saveFeeAmounts(await signedIn(ACCOUNTANT), claim.year, amounts(firstDue))
   if (!saved.ok) throw new Error(`schedule failed: ${JSON.stringify(saved.error)}`)
+  return claim.year
+}
+
+// A Passed lead in a year with a schedule, so payments can be recorded.
+async function payableLead(year?: number) {
+  const feeYearNow = year ?? (await feeYear())
   const leadId = await walkIn()
   await passed(leadId)
-  await asSystem((sql) => sql.query("update public.leads set enrollment_year = $2 where id = $1", [leadId, claim.year]))
+  await asSystem((sql) => sql.query("update public.leads set enrollment_year = $2 where id = $1", [leadId, feeYearNow]))
   return leadId
 }
 
@@ -153,135 +162,147 @@ async function pay(leadId: string, amount: number) {
   return recorded.data.paymentId
 }
 
-async function overdueFollowUp(leadId: string, note: string) {
+// Moves a payment's recording back to `at`.
+async function recordedAt(paymentId: string, at: Date) {
+  await asSystem(async (sql) => {
+    await sql.query("set local session_replication_role = replica")
+    await sql.query("update public.school_fee_payments set recorded_at = $2 where id = $1", [paymentId, at])
+  })
+}
+
+async function followUpDue(leadId: string, dueOn: string, note: string | null = null) {
   return asSystem(async (sql) => {
+    const { rows } = await sql.query<{ id: string }>("insert into public.follow_ups (lead_id, due_on, note) values ($1, $2, $3) returning id", [
+      leadId,
+      dueOn,
+      note,
+    ])
+    return rows[0].id
+  })
+}
+
+async function discount(leadId: string, kind: "staff_child" | "qualified_orphan", note = "Asked at the desk.") {
+  const request = await requestDiscount(await signedIn(ADMISSIONS), leadId, kind, note, randomUUID())
+  if (!request.ok) throw new Error(`request failed: ${JSON.stringify(request.error)}`)
+  return request.data
+}
+
+// A pending Sibling request, written straight in: the request form's own
+// checks (a Family, the fathers' names) are other files' tests.
+async function siblingRequest(leadId: string, siblingOf: string | null = null, note = "Brother in STD 5.") {
+  return asSystem(async (sql) => {
+    await sql.query("set local session_replication_role = replica")
     const { rows } = await sql.query<{ id: string }>(
-      "insert into public.follow_ups (lead_id, due_on, note) values ($1, $2, $3) returning id",
-      [leadId, tanzaniaToday(new Date(Date.now() - 9 * DAY)), note],
+      `with g as (insert into public.sibling_groups (cause) values ('lead_created') returning id)
+       insert into public.discount_requests (lead_id, kind, note, requested_by, request_id, group_id, sibling_of_lead_id)
+       select $1, 'sibling', $2, $3, gen_random_uuid(), g.id, $4 from g returning id`,
+      [leadId, note, ADMISSIONS.id, siblingOf],
     )
     return rows[0].id
   })
 }
 
-async function claimOnAgent() {
-  const number = `07${String(randomInt(10_000_000, 100_000_000))}`
-  const created = await createAgent(await signedIn(MANAGER), { fullName: `Zawadi Activity ${word()}`, phone: number, whatsapp: "", email: "", code: "" })
-  if (!created.ok || created.data.kind !== "created") throw new Error(`could not create: ${JSON.stringify(created)}`)
-  const agent = created.data.agent
-  const claimed = await signUpAgent(secretClient(), {
-    fullName: `Zawadi Mwenyewe ${word()}`,
-    phone: number,
-    whatsapp: null,
-    email: `activity-${randomUUID().slice(0, 8)}@example.test`,
-    hasCode: true,
-    code: agent.code,
+async function refuseSibling(requestId: string) {
+  await asSystem(async (sql) => {
+    await sql.query("set local session_replication_role = replica")
+    await sql.query(
+      "update public.discount_requests set state = 'refused', decided_by = $2, decided_at = now(), refusal_reason = 'No proof.' where id = $1",
+      [requestId, MANAGER.id],
+    )
   })
-  if (!claimed.ok || claimed.data.kind !== "claimed") throw new Error(`claim failed: ${JSON.stringify(claimed)}`)
-  return agent.id
+}
+
+// Announcing began two days ago, so a payment from yesterday can wait.
+async function announcingSinceTwoDaysAgo() {
+  await asSystem((sql) => sql.query("update public.fee_announcements_start set since = least(since, $1)", [new Date(dayStart.getTime() - 2 * DAY)]))
 }
 
 describe("what each role sees", () => {
-  test("the Manager sees every kind, with names and amounts", async () => {
+  test("the Manager sees each kind with names and amounts, and no phone number", async () => {
     const form = await formSent([{ name: `${word()} Form Child` }])
     const discountLead = await walkIn()
-    const request = await requestDiscount(await signedIn(ADMISSIONS), discountLead, "staff_child", "Staff ID seen at the desk.", randomUUID())
-    if (!request.ok) throw new Error(`request failed: ${JSON.stringify(request.error)}`)
+    const requestId = await discount(discountLead, "staff_child", "Staff ID seen at the desk.")
     const feeLead = await payableLead()
     const paymentId = await pay(feeLead, 600_000)
     const callLead = await walkIn()
-    const followUpId = await overdueFollowUp(callLead, "Book the interview.")
-    const agentId = await claimOnAgent()
+    const followUpId = await followUpDue(callLead, tanzaniaToday(new Date(Date.now() - 9 * DAY)), "Book the interview.")
     // The same child sent again from the same phone is a re-application.
     const returning = await formSent([{ name: `${word()} Returning Child` }])
-    await formSent([{ name: (await childName(returning.leadIds[0])), className: "STD 4" }], returning.parentPhone)
-    const reApplication = await asSystem(async (sql) =>
+    await formSent([{ name: await childName(returning.leadIds[0]), className: "STD 4" }], returning.parentPhone)
+    const [reApplication] = await asSystem(async (sql) =>
       (await sql.query<{ id: string }>("select id from public.re_applications where lead_id = $1", [returning.leadIds[0]])).rows,
     )
 
     const seen = await activityAs(MANAGER.id)
     expect(mine(seen, [form.leadIds[0]])).toMatchObject([
-      { kind: "new_application", all_day: false, student_name: expect.stringContaining("Form Child"), class_name: "KG 1", referral_code: null },
+      { kind: "new_application", waiting: false, student_name: expect.stringContaining("Form Child"), class_name: "KG 1", referral_code: null, called_at: null },
     ])
-    expect(mine(seen, [request.data])).toMatchObject([
-      { kind: "discount_request", discount: "staff_child", note: "Staff ID seen at the desk.", requested_by: ADMISSIONS.name, lead_id: discountLead },
+    expect(mine(seen, [requestId])).toMatchObject([
+      {
+        kind: "discount_request",
+        waiting: false,
+        discount: "staff_child",
+        state: "pending",
+        note: "Staff ID seen at the desk.",
+        requested_by: ADMISSIONS.name,
+        reminded_at: null,
+        asked_at: null,
+      },
     ])
     expect(mine(seen, [paymentId])).toMatchObject([
-      { kind: "fee_paid", payment_type: "initial_deposit", amount: 600_000, recorded_by: ACCOUNTANT.name, lead_id: feeLead },
+      { kind: "fee_paid", payment_type: "initial_deposit", amount: 600_000, recorded_by: ACCOUNTANT.name, first: true, open: true, announced_at: null },
     ])
-    expect(mine(seen, [followUpId])).toMatchObject([{ kind: "call_back", note: "Book the interview.", lead_id: callLead, relationship: "Father" }])
-    expect(mine(seen, [agentId])).toMatchObject([{ kind: "agent_claim", claims: 1 }])
-    expect(mine(seen, [reApplication[0].id])).toMatchObject([
-      { kind: "re_application", lead_id: returning.leadIds[0], class_name: "KG 1", asked_class: "STD 4", differing_fields: expect.arrayContaining(["class_name"]) },
+    expect(mine(seen, [followUpId])).toMatchObject([{ kind: "call_back", waiting: true, dated: true, note: "Book the interview.", relationship: "Father" }])
+    expect(mine(seen, [reApplication.id])).toMatchObject([
+      { kind: "re_application", class_name: "KG 1", asked_class: "STD 4", differing_fields: expect.arrayContaining(["class_name"]), reviewed_at: null },
     ])
-    // Nothing that would let a row be used to reach the family is returned.
-    expect(JSON.stringify(seen.rows.filter((row) => row.lead_id === callLead))).not.toMatch(/phone/)
+    // A walk-in registered at the desk is checked in.
+    expect(kindsFor(seen, callLead)).toContain("checked_in")
+    // Nothing about Marketing Agents, staff or settings.
+    expect(seen.rows.some((row) => ["agent_claim", "sign_in_removed"].includes(row.kind))).toBe(false)
+    expect(JSON.stringify(seen.rows.filter((row) => [callLead, discountLead, feeLead].includes(row.lead_id as string)))).not.toMatch(/phone/)
   })
 
-  test("an Admissions Officer sees the same, except claimed Discount codes", async () => {
-    const agentId = await claimOnAgent()
-    const callLead = await walkIn()
-    const followUpId = await overdueFollowUp(callLead, "Call after Friday prayers.")
-    const seen = await activityAs(ADMISSIONS.id)
-    expect(mine(seen, [followUpId])).toHaveLength(1)
-    expect(mine(seen, [agentId])).toEqual([])
-    expect(seen.rows.some((row) => row.kind === "agent_claim")).toBe(false)
-  })
-
-  test("the Accountant sees payments and leads but no claims", async () => {
-    const feeLead = await payableLead()
-    const paymentId = await pay(feeLead, 400_000)
-    const callLead = await walkIn()
-    const followUpId = await overdueFollowUp(callLead, "Ask about the uniform.")
-    const seen = await activityAs(ACCOUNTANT.id)
-    expect(mine(seen, [paymentId])).toHaveLength(1)
-    expect(mine(seen, [followUpId])).toMatchObject([{ kind: "call_back" }])
-    expect(seen.rows.some((row) => row.kind === "agent_claim")).toBe(false)
-  })
-
-  test("without payments.view, no payment shows; without leads.view, no lead shows", async () => {
+  test("leads.view alone sees no payment; payments.view alone, no permission, a deactivated member, an agent and anon are refused", async () => {
     const feeLead = await payableLead()
     const paymentId = await pay(feeLead, 350_000)
-    const agentId = await claimOnAgent()
-
     const leadsOnly = await createThrowawayStaff(["leads.view"])
     const asLeadsOnly = await activityAs(leadsOnly.id)
     expect(mine(asLeadsOnly, [paymentId])).toEqual([])
-    expect(asLeadsOnly.rows.some((row) => row.kind === "fee_paid" || row.kind === "agent_claim")).toBe(false)
+    expect(asLeadsOnly.rows.some((row) => ["fee_paid", "refund", "instalment_due"].includes(row.kind))).toBe(false)
 
-    // Agents are read under leads.view, so agents.approve alone sees nothing.
-    const claimsOnly = await createThrowawayStaff(["agents.approve"])
-    await expect(activityAs(claimsOnly.id)).rejects.toThrow("not_permitted")
-    const leadsAndClaims = await createThrowawayStaff(["leads.view", "agents.approve"])
-    expect(mine(await activityAs(leadsAndClaims.id), [agentId])).toHaveLength(1)
-  })
-
-  test("payments.view alone, no permission, a deactivated member, an agent and anon are refused", async () => {
     for (const permissions of [["payments.view"], []]) {
       const member = await createThrowawayStaff(permissions)
-      const answer = await (await signedIn(member)).rpc("home_activity", { row_offset: 0, row_limit: 10 })
+      const answer = await (await signedIn(member)).rpc("home_activity", { day: today, row_offset: 0, row_limit: 10 })
       expect(answer.error?.message).toBe("not_permitted")
-      expect(await getHomeActivity(await signedIn(member), 1)).toEqual({ ok: false, error: "forbidden" })
+      expect(await getHomeActivity(await signedIn(member), today, 1)).toEqual({ ok: false, error: "forbidden" })
     }
-
     await expect(activityAs(DEACTIVATED.id)).rejects.toThrow("not_permitted")
-
     const agent = await agentWithLogin()
-    const asAgent = await (await signedIn(agent)).rpc("home_activity", { row_offset: 0, row_limit: 10 })
+    const asAgent = await (await signedIn(agent)).rpc("home_activity", { day: today, row_offset: 0, row_limit: 10 })
     expect(asAgent.error?.message).toBe("not_permitted")
-
-    const asAnon = await anonClient().rpc("home_activity", { row_offset: 0, row_limit: 10 })
+    const asAnon = await anonClient().rpc("home_activity", { day: today, row_offset: 0, row_limit: 10 })
     expect(asAnon.error?.code).toBe("42501")
   })
 
-  test("the Super Admin sees every kind", async () => {
-    const agentId = await claimOnAgent()
-    const seen = await activityAs(SUPER_ADMIN.id)
-    expect(mine(seen, [agentId])).toHaveLength(1)
+  test("the Super Admin reads the log", async () => {
+    const lead = await walkIn()
+    expect(kindsFor(await activityAs(SUPER_ADMIN.id), lead)).toContain("checked_in")
   })
 })
 
-describe("today, and what leaves the log", () => {
-  test("a form sent before today's first moment in Tanzania is expected; from it, it is a new application", async () => {
+describe("days", () => {
+  test("a day after today, or no day, is refused", async () => {
+    const manager = await signedIn(MANAGER)
+    for (const day of [tomorrow, null]) {
+      const { error } = await manager.rpc("home_activity", { day, row_offset: 0, row_limit: 10 })
+      expect(error?.message).toBe("invalid")
+      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field: "day" })
+    }
+    expect(await getHomeActivity(manager, tomorrow, 1)).toEqual({ ok: false, error: "invalid_day" })
+  })
+
+  test("a form sent yesterday is that day's new application and today's expected family; a week back is the edge", async () => {
     const before = await formSent([{ name: `${word()} Before Edge` }])
     const after = await formSent([{ name: `${word()} After Edge` }])
     const tooOld = await formSent([{ name: `${word()} Too Old` }])
@@ -299,34 +320,113 @@ describe("today, and what leaves the log", () => {
     expect(mine(seen, [after.leadIds[0]])).toMatchObject([{ kind: "new_application" }])
     expect(mine(seen, [tooOld.submissionKey])).toEqual([])
     expect(mine(seen, [weekEdge.submissionKey])).toMatchObject([{ kind: "expected" }])
+
+    const onYesterday = await activityAs(ADMISSIONS.id, yesterday)
+    expect(mine(onYesterday, [before.leadIds[0]])).toMatchObject([{ kind: "new_application", waiting: false }])
+    expect(mine(onYesterday, [before.submissionKey, after.leadIds[0]])).toEqual([])
   })
 
-  test("today's application stays after the family is checked in, with its new status", async () => {
-    const form = await formSent([{ name: `${word()} Same Day Visit` }])
-    expect((await recordVisit(await signedIn(ADMISSIONS), form.leadIds[0], today)).ok).toBe(true)
-    expect(mine(await activityAs(ADMISSIONS.id), [form.leadIds[0]])).toMatchObject([{ kind: "new_application", status: "Visited", closure: null }])
-  })
-
-  test("call backs due up to today show; one due tomorrow does not", async () => {
+  test("a call back due yesterday is yesterday's, and still waits on today; one due tomorrow shows on neither", async () => {
     const lead = await walkIn()
-    const ids = await asSystem(async (sql) => {
-      const due = async (on: string) =>
-        (await sql.query<{ id: string }>("insert into public.follow_ups (lead_id, due_on) values ($1, $2) returning id", [lead, on])).rows[0].id
-      return { today: await due(today), tomorrow: await due(tanzaniaToday(new Date(Date.now() + DAY))) }
-    })
+    const due = { yesterday: await followUpDue(lead, yesterday), today: await followUpDue(lead, today), tomorrow: await followUpDue(lead, tomorrow) }
     const seen = await activityAs(ADMISSIONS.id)
-    expect(mine(seen, [ids.today])).toMatchObject([{ kind: "call_back", due_on: today, note: null }])
-    expect(mine(seen, [ids.tomorrow])).toEqual([])
+    expect(mine(seen, [due.today])).toMatchObject([{ kind: "call_back", waiting: false, dated: true, due_on: today }])
+    expect(mine(seen, [due.yesterday])).toMatchObject([{ kind: "call_back", waiting: true }])
+    expect(mine(seen, [due.tomorrow])).toEqual([])
+    expect(mine(await activityAs(ADMISSIONS.id, yesterday), [due.yesterday])).toMatchObject([{ kind: "call_back", waiting: false }])
   })
 
-  test("only school-fee payments recorded today show, and never Fee waived or the Pre-Form One fee", async () => {
-    const lead = await payableLead()
-    const yesterdays = await pay(lead, 310_000)
-    const todays = await pay(lead, 320_000)
-    const others = await asSystem(async (sql) => {
+  test("a check-in, a call and a seat call are the day's, named by who did them", async () => {
+    const form = await formSent([{ name: `${word()} Desk Visit` }])
+    expect((await recordVisit(await signedIn(ADMISSIONS), form.leadIds[0], today)).ok).toBe(true)
+    const called = await recordFollowUp(await signedIn(ADMISSIONS), form.leadIds[0], {
+      followUpId: null,
+      comment: "Asked about the interview day.",
+      method: "Phone call",
+      contactedBy: ADMISSIONS.id,
+      contactedAt: new Date().toISOString(),
+      outcome: { kind: "next_date", dueOn: tomorrow },
+    })
+    if (!called.ok) throw new Error(`call failed: ${JSON.stringify(called.error)}`)
+    const seatCall = await asSystem(async (sql) => {
+      const { rows } = await sql.query<{ id: string }>(
+        `insert into public.seat_calls (lead_id, enrollment_year, kind, outcome, called_by, request_id)
+         values ($1, $2, 'orange', 'no_date', $3, gen_random_uuid()) returning id`,
+        [form.leadIds[0], thisYear + 1, ADMISSIONS.id],
+      )
+      return rows[0].id
+    })
+
+    const seen = await activityAs(MANAGER.id)
+    expect(mine(seen, [form.leadIds[0]])).toMatchObject([{ kind: "new_application", status: "Visited", called_by: ADMISSIONS.name }])
+    expect(seen.rows.filter((row) => row.lead_id === form.leadIds[0] && row.kind === "checked_in")).toMatchObject([
+      { registered: false, checked_in_by: ADMISSIONS.name },
+    ])
+    expect(mine(seen, [called.data.recordId])).toMatchObject([
+      { kind: "follow_up_logged", method: "Phone call", comment: "Asked about the interview day.", contacted_by: ADMISSIONS.name },
+    ])
+    expect(mine(seen, [seatCall])).toMatchObject([{ kind: "seat_call", call: "orange", outcome: "no_date", called_by: ADMISSIONS.name }])
+    expect(mine(await activityAs(MANAGER.id, yesterday), [called.data.recordId, seatCall])).toEqual([])
+  })
+
+  test("a ready result waits until it is sent, then the day shows it sent", async () => {
+    const lead = await walkIn()
+    const interviewId = await passed(lead)
+    expect(mine(await activityAs(ADMISSIONS.id), [interviewId])).toEqual([])
+    expect((await setInterviewFeeStatus(await signedIn(ACCOUNTANT), interviewId, "paid")).ok).toBe(true)
+    expect(mine(await activityAs(ADMISSIONS.id), [interviewId])).toMatchObject([
+      { kind: "result_ready", dated: true, result: "Passed", score: 78, changed_since_sent: false, interview_date: today },
+    ])
+    const admissions = await signedIn(ADMISSIONS)
+    expect((await releaseResult(admissions, interviewId, "sms", { officePhone: "+255 673 526 644" })).ok).toBe(true)
+    const seen = await activityAs(ADMISSIONS.id)
+    expect(mine(seen, [interviewId])).toEqual([])
+    expect(seen.rows.filter((row) => row.lead_id === lead && row.kind === "result_sent")).toMatchObject([
+      { result: "Passed", channel: "sms", sent_by: ADMISSIONS.name },
+    ])
+    expect((await recordInterviewResult(admissions, interviewId, { interviewDate: today, result: "Passed", score: 81 })).ok).toBe(true)
+    expect(mine(await activityAs(ADMISSIONS.id), [interviewId])).toMatchObject([{ kind: "result_ready", score: 81, changed_since_sent: true }])
+  })
+
+  test("a decided request stays on its day saying who decided, with a row for the decision", async () => {
+    const lead = await walkIn()
+    const requestId = await discount(lead, "qualified_orphan", "Letter from the ward office.")
+    expect((await decideDiscount(await signedIn(MANAGER), requestId, { decision: "refuse", reason: "No letter came." })).ok).toBe(true)
+    const rows = mine(await activityAs(ADMISSIONS.id), [requestId])
+    expect(rows).toHaveLength(2)
+    expect(rows.find((row) => row.kind === "discount_request")).toMatchObject({ state: "refused", decided_by: MANAGER.name, waiting: false })
+    expect(rows.find((row) => row.kind === "discount_decided")).toMatchObject({ state: "refused", refusal_reason: "No letter came." })
+  })
+
+  test("a request pending from yesterday waits on today; once decided it leaves today", async () => {
+    const lead = await walkIn()
+    const requestId = await discount(lead, "staff_child")
+    await asSystem(async (sql) => {
       await sql.query("set local session_replication_role = replica")
-      await sql.query("update public.school_fee_payments set recorded_at = $2 where id = $1", [yesterdays, new Date(dayStart.getTime() - 1000)])
-      await sql.query("update public.school_fee_payments set recorded_at = $2 where id = $1", [todays, dayStart])
+      await sql.query("update public.discount_requests set requested_at = $2 where id = $1", [requestId, new Date(dayStart.getTime() - 1000)])
+    })
+    expect(mine(await activityAs(ADMISSIONS.id), [requestId])).toMatchObject([{ kind: "discount_request", waiting: true }])
+    expect(mine(await activityAs(ADMISSIONS.id, yesterday), [requestId])).toMatchObject([{ kind: "discount_request", waiting: false }])
+    expect((await decideDiscount(await signedIn(MANAGER), requestId, { decision: "grant" })).ok).toBe(true)
+    expect(mine(await activityAs(ADMISSIONS.id), [requestId])).toMatchObject([{ kind: "discount_decided", state: "granted" }])
+  })
+
+  test("a reviewed re-application says who reviewed it", async () => {
+    const returning = await formSent([{ name: `${word()} Reviewed Return` }])
+    await formSent([{ name: await childName(returning.leadIds[0]) }], returning.parentPhone)
+    const [reApplication] = await asSystem(async (sql) =>
+      (await sql.query<{ id: string }>("select id from public.re_applications where lead_id = $1", [returning.leadIds[0]])).rows,
+    )
+    expect((await markReApplicationReviewed(await signedIn(ADMISSIONS), reApplication.id)).ok).toBe(true)
+    expect(mine(await activityAs(MANAGER.id), [reApplication.id])).toMatchObject([{ kind: "re_application", reviewed_by: ADMISSIONS.name }])
+  })
+
+  test("only school-fee payments recorded that day show, as adjusted, and never voided, Fee waived or the Pre-Form One fee", async () => {
+    const lead = await payableLead()
+    const first = await pay(lead, 310_000)
+    const second = await pay(lead, 320_000)
+    await recordedAt(first, new Date(dayStart.getTime() - 1000))
+    const others = await asSystem(async (sql) => {
       const insert = async (type: string, amount: number | null) =>
         (
           await sql.query<{ id: string }>(
@@ -337,83 +437,219 @@ describe("today, and what leaves the log", () => {
       return [await insert("fee_waived", null), await insert("pre_form_one_fee", 450_000)]
     })
     const seen = await activityAs(MANAGER.id)
-    expect(mine(seen, [todays])).toHaveLength(1)
-    expect(mine(seen, [yesterdays, ...others])).toEqual([])
-  })
+    expect(mine(seen, [second])).toMatchObject([{ kind: "fee_paid", first: false, seat: null }])
+    expect(mine(seen, others)).toEqual([])
+    expect(mine(await activityAs(MANAGER.id, yesterday), [first])).toMatchObject([{ kind: "fee_paid", first: true }])
 
-  test("an expected form names only the children still waiting", async () => {
-    const form = await formSent([{ name: `${word()} First Twin` }, { name: `${word()} Second Twin`, className: "STD 4" }])
-    await sentAt(form.submissionKey, form.leadIds, new Date(dayStart.getTime() - 2 * DAY))
-    const visited = await recordVisit(await signedIn(ADMISSIONS), form.leadIds[0], today)
-    expect(visited.ok).toBe(true)
-
-    const [row] = mine(await activityAs(ADMISSIONS.id), [form.submissionKey])
-    expect((row.children as { lead_id: string }[]).map((c) => c.lead_id)).toEqual([form.leadIds[1]])
-  })
-
-  test("a result is ready once Paid, and a payment shows as adjusted until it is voided", async () => {
-    const resultLead = await walkIn()
-    const interviewId = await passed(resultLead)
-    expect(mine(await activityAs(ADMISSIONS.id), [interviewId])).toEqual([])
-    expect((await setInterviewFeeStatus(await signedIn(ACCOUNTANT), interviewId, "paid")).ok).toBe(true)
-    expect(mine(await activityAs(ADMISSIONS.id), [interviewId])).toMatchObject([
-      { kind: "result_ready", result: "Passed", score: 78, changed_since_sent: false, interview_date: today },
-    ])
-    const admissions = await signedIn(ADMISSIONS)
-    expect((await releaseResult(admissions, interviewId, "sms", { officePhone: "+255 673 526 644" })).ok).toBe(true)
-    expect(mine(await activityAs(ADMISSIONS.id), [interviewId])).toEqual([])
-    expect((await recordInterviewResult(admissions, interviewId, { interviewDate: today, result: "Passed", score: 81 })).ok).toBe(true)
-    expect(mine(await activityAs(ADMISSIONS.id), [interviewId])).toMatchObject([{ kind: "result_ready", score: 81, changed_since_sent: true }])
-
-    const feeLead = await payableLead()
-    const paymentId = await pay(feeLead, 300_000)
     const accountant = await signedIn(ACCOUNTANT)
     const corrected = await adjustPayment(
       accountant,
-      paymentId,
+      second,
       { reason: "Wrong amount", void: false, type: "first_instalment", amount: 800_000, paidOn: today, note: null },
       randomUUID(),
     )
     expect(corrected.ok).toBe(true)
-    expect(mine(await activityAs(MANAGER.id), [paymentId])).toMatchObject([{ payment_type: "first_instalment", amount: 800_000 }])
-    const voided = await adjustPayment(accountant, paymentId, { reason: "Duplicate entry", void: true, note: null }, randomUUID())
-    expect(voided.ok).toBe(true)
-    expect(mine(await activityAs(MANAGER.id), [paymentId])).toEqual([])
+    expect(mine(await activityAs(MANAGER.id), [second])).toMatchObject([{ payment_type: "first_instalment", amount: 800_000 }])
+    expect((await adjustPayment(accountant, second, { reason: "Duplicate entry", void: true, note: null }, randomUUID())).ok).toBe(true)
+    expect(mine(await activityAs(MANAGER.id), [second])).toEqual([])
   })
 
-  test("a decided request and a decided claim leave the log", async () => {
+  test("an instalment due that day counts the year's students who still owe it", async () => {
+    const year = await feeYear(today)
+    const owes = await payableLead(year)
+    await pay(owes, 300_000)
+    const paidUp = await payableLead(year)
+    await pay(paidUp, 900_000)
+    const rows = mine(await activityAs(MANAGER.id), [`${year}:first`])
+    expect(rows).toMatchObject([{ kind: "instalment_due", all_day: true, enrollment_year: year, instalment: "first", students: 2, owing: 1 }])
+    expect(mine(await activityAs(ADMISSIONS.id, yesterday), [`${year}:first`])).toEqual([])
+    const leadsOnly = await createThrowawayStaff(["leads.view"])
+    expect(mine(await activityAs(leadsOnly.id), [`${year}:first`])).toEqual([])
+  })
+})
+
+describe("#431 Remind the manager", () => {
+  test("an Officer reminds once a day about a pending Staff child or Qualified orphan request, and the Manager reads who", async () => {
+    const requestId = await discount(await walkIn(), "qualified_orphan")
+    const admissions = await signedIn(ADMISSIONS)
+    const first = await admissions.rpc("remind_discount_manager", { request_id: requestId })
+    expect(first.error).toBeNull()
+    expect(first.data).toMatchObject({ reminded_by: ADMISSIONS.name })
+    const again = await (await signedIn(MANAGER)).rpc("remind_discount_manager", { request_id: requestId })
+    expect(again.error?.message).toBe("already_reminded")
+    expect(mine(await activityAs(MANAGER.id), [requestId])).toMatchObject([{ reminded_by: ADMISSIONS.name, reminded_at: expect.any(String) }])
+  })
+
+  test("refuses a Sibling request, a decided one, an unknown one, staff without leads.edit, and anon", async () => {
+    const admissions = await signedIn(ADMISSIONS)
+    const sibling = await siblingRequest(await walkIn())
+    expect((await admissions.rpc("remind_discount_manager", { request_id: sibling })).error?.message).toBe("wrong_kind")
+    const decided = await discount(await walkIn(), "staff_child")
+    expect((await decideDiscount(await signedIn(MANAGER), decided, { decision: "grant" })).ok).toBe(true)
+    expect((await admissions.rpc("remind_discount_manager", { request_id: decided })).error?.message).toBe("decided")
+    expect((await admissions.rpc("remind_discount_manager", { request_id: randomUUID() })).error?.message).toBe("not_found")
+
+    const pending = await discount(await walkIn(), "staff_child")
+    expect((await (await signedIn(ACCOUNTANT)).rpc("remind_discount_manager", { request_id: pending })).error?.message).toBe("forbidden")
+    const editOnly = await createThrowawayStaff(["leads.edit"])
+    expect((await (await signedIn(editOnly)).rpc("remind_discount_manager", { request_id: pending })).error?.message).toBe("forbidden")
+    expect((await anonClient().rpc("remind_discount_manager", { request_id: pending })).error?.code).toBe("42501")
+    expect(mine(await activityAs(MANAGER.id), [pending])).toMatchObject([{ reminded_at: null }])
+  })
+})
+
+describe("#432 Ask the parents for proof", () => {
+  test("the draft names the family and the number on file; each ask is recorded and the latest shows", async () => {
     const lead = await walkIn()
-    const request = await requestDiscount(await signedIn(ADMISSIONS), lead, "qualified_orphan", "Letter from the ward office.", randomUUID())
-    if (!request.ok) throw new Error(`request failed: ${JSON.stringify(request.error)}`)
-    const agentId = await claimOnAgent()
-    expect(mine(await activityAs(MANAGER.id), [request.data, agentId])).toHaveLength(2)
+    const sibling = await walkIn()
+    const requestId = await siblingRequest(lead, sibling)
 
+    const admissions = await signedIn(ADMISSIONS)
+    const draft = await admissions.rpc("sibling_proof_draft", { request_id: requestId })
+    expect(draft.error).toBeNull()
+    expect(draft.data).toMatchObject({
+      lead_id: lead,
+      student_name: await childName(lead),
+      sibling_name: await childName(sibling),
+      parent_name: expect.stringContaining("Walk Parent"),
+      relationship: "Father",
+      channel: expect.stringMatching(/^(whatsapp|sms)$/),
+    })
+
+    const asked = await admissions.rpc("record_sibling_proof_ask", { request_id: requestId, channel: "sms", template_id: "sms_sibling_proof_v1" })
+    expect(asked.error).toBeNull()
+    expect(asked.data).toMatchObject({ asked_by: ADMISSIONS.name })
+    // The Manager may ask too, and ask again.
+    const byManager = await (await signedIn(MANAGER)).rpc("record_sibling_proof_ask", {
+      request_id: requestId,
+      channel: "whatsapp",
+      template_id: "whatsapp_sibling_proof_v1",
+    })
+    expect(byManager.error).toBeNull()
+    expect(mine(await activityAs(ADMISSIONS.id), [requestId])).toMatchObject([{ asked_by: MANAGER.name, sibling_name: await childName(sibling) }])
+    const count = await asSystem(async (sql) => (await sql.query("select 1 from public.sibling_proof_asks where request_id = $1", [requestId])).rowCount)
+    expect(count).toBe(2)
+  })
+
+  test("refuses a template that is not the channel's, another kind, a decided request, staff who may not ask, and anon", async () => {
+    const requestId = await siblingRequest(await walkIn())
+    const admissions = await signedIn(ADMISSIONS)
+    for (const [channel, template_id, field] of [
+      ["sms", "whatsapp_sibling_proof_v1", "template_id"],
+      ["email", "email_sibling_proof_v1", "channel"],
+    ] as const) {
+      const { error } = await admissions.rpc("record_sibling_proof_ask", { request_id: requestId, channel, template_id })
+      expect(error?.message).toBe("invalid")
+      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field })
+    }
+    const staffChild = await discount(await walkIn(), "staff_child")
+    expect((await admissions.rpc("sibling_proof_draft", { request_id: staffChild })).error?.message).toBe("wrong_kind")
+    expect(
+      (await admissions.rpc("record_sibling_proof_ask", { request_id: staffChild, channel: "sms", template_id: "sms_sibling_proof_v1" })).error?.message,
+    ).toBe("wrong_kind")
+
+    const accountant = await signedIn(ACCOUNTANT)
+    expect((await accountant.rpc("sibling_proof_draft", { request_id: requestId })).error?.message).toBe("forbidden")
+    expect(
+      (await accountant.rpc("record_sibling_proof_ask", { request_id: requestId, channel: "sms", template_id: "sms_sibling_proof_v1" })).error?.message,
+    ).toBe("forbidden")
+    expect((await anonClient().rpc("sibling_proof_draft", { request_id: requestId })).error?.code).toBe("42501")
+
+    await refuseSibling(requestId)
+    expect((await admissions.rpc("sibling_proof_draft", { request_id: requestId })).error?.message).toBe("decided")
+  })
+})
+
+describe("#433 Announce in group", () => {
+  test("a first payment recorded since announcing began waits for an Officer until announced, never for the Accountant", async () => {
+    await announcingSinceTwoDaysAgo()
+    const lead = await payableLead()
+    const first = await pay(lead, 400_000)
+    const later = await pay(lead, 200_000)
+    await recordedAt(first, new Date(dayStart.getTime() - 1000))
+
+    const before = await activityAs(ADMISSIONS.id)
+    expect(mine(before, [first])).toMatchObject([{ kind: "fee_paid", waiting: true, first: true, announced_at: null }])
+    expect(mine(before, [later])).toMatchObject([{ kind: "fee_paid", waiting: false, first: false }])
+    expect(mine(await activityAs(ACCOUNTANT.id), [first])).toEqual([])
+
+    const admissions = await signedIn(ADMISSIONS)
+    expect((await admissions.rpc("record_fee_announcement", { payment_id: later, channel: "copy", template_id: "fee_announcement_v1" })).error?.message).toBe(
+      "not_first",
+    )
+    const announced = await admissions.rpc("record_fee_announcement", { payment_id: first, channel: "whatsapp", template_id: "fee_announcement_v1" })
+    expect(announced.error).toBeNull()
+    expect(announced.data).toMatchObject({ announced_by: ADMISSIONS.name })
+    expect(
+      (await (await signedIn(MANAGER)).rpc("record_fee_announcement", { payment_id: first, channel: "copy", template_id: "fee_announcement_v1" })).error
+        ?.message,
+    ).toBe("already_announced")
+
+    expect(mine(await activityAs(ADMISSIONS.id), [first])).toEqual([])
+    expect(mine(await activityAs(ADMISSIONS.id, yesterday), [first])).toMatchObject([{ announced_by: ADMISSIONS.name }])
+  })
+
+  test("a payment from before announcing began never waits", async () => {
+    await announcingSinceTwoDaysAgo()
+    const lead = await payableLead()
+    const old = await pay(lead, 400_000)
+    const since = await asSystem(async (sql) => (await sql.query<{ since: Date }>("select since from public.fee_announcements_start")).rows[0].since)
+    await recordedAt(old, new Date(since.getTime() - 1000))
+    expect(mine(await activityAs(ADMISSIONS.id), [old])).toEqual([])
+  })
+
+  test("refuses staff without leads.edit and payments.view, a bad channel or template, an unknown payment, and anon", async () => {
+    const lead = await payableLead()
+    const paymentId = await pay(lead, 400_000)
+    const ask = { payment_id: paymentId, channel: "copy", template_id: "fee_announcement_v1" }
+    expect((await (await signedIn(ACCOUNTANT)).rpc("record_fee_announcement", ask)).error?.message).toBe("forbidden")
+    const editOnly = await createThrowawayStaff(["leads.view", "leads.edit"])
+    expect((await (await signedIn(editOnly)).rpc("record_fee_announcement", ask)).error?.message).toBe("forbidden")
+    expect((await anonClient().rpc("record_fee_announcement", ask)).error?.code).toBe("42501")
+
+    const admissions = await signedIn(ADMISSIONS)
+    for (const [channel, template_id, field] of [
+      ["sms", "fee_announcement_v1", "channel"],
+      ["copy", "fee_announcement_v2", "template_id"],
+    ] as const) {
+      const { error } = await admissions.rpc("record_fee_announcement", { payment_id: paymentId, channel, template_id })
+      expect(error?.message).toBe("invalid")
+      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field })
+    }
+    expect((await admissions.rpc("record_fee_announcement", { ...ask, payment_id: randomUUID() })).error?.message).toBe("not_found")
+  })
+})
+
+describe("the records", () => {
+  test("staff cannot write the three records, or when announcing began, directly", async () => {
     const manager = await signedIn(MANAGER)
-    expect((await decideDiscount(manager, request.data, { decision: "refuse", reason: "No letter came." })).ok).toBe(true)
-    const claims = await asSystem(async (sql) =>
-      (await sql.query<{ id: string }>("select id from public.agent_email_claims where agent_id = $1 and claim_id is null", [agentId])).rows,
-    )
-    expect((await rejectEmailClaim(manager, claims[0].id)).ok).toBe(true)
-    expect(mine(await activityAs(MANAGER.id), [request.data, agentId])).toEqual([])
+    const requestId = await discount(await walkIn(), "staff_child")
+    const writes = [
+      manager.from("discount_reminders").insert({ request_id: requestId, reminded_by: MANAGER.id, reminded_on: today }),
+      manager.from("sibling_proof_asks").insert({ request_id: requestId, channel: "sms", template_id: "sms_sibling_proof_v1", asked_by: MANAGER.id }),
+      manager.from("fee_announcements_start").update({ since: new Date().toISOString() }).eq("only_row", true),
+      manager.from("fee_announcements").delete().eq("announced_by", MANAGER.id),
+    ]
+    for (const write of writes) expect((await write).error?.code).toBe("42501")
+  })
 
-    const returning = await formSent([{ name: `${word()} Reviewed Return` }])
-    await formSent([{ name: await childName(returning.leadIds[0]) }], returning.parentPhone)
-    const [reApplication] = await asSystem(async (sql) =>
-      (await sql.query<{ id: string }>("select id from public.re_applications where lead_id = $1", [returning.leadIds[0]])).rows,
-    )
-    expect(mine(await activityAs(MANAGER.id), [reApplication.id])).toHaveLength(1)
-    expect((await markReApplicationReviewed(await signedIn(ADMISSIONS), reApplication.id)).ok).toBe(true)
-    expect(mine(await activityAs(MANAGER.id), [reApplication.id])).toEqual([])
+  test("the internal helpers cannot be called", async () => {
+    const manager = await signedIn(MANAGER)
+    expect((await manager.rpc("first_school_fee_payment", { lead_id: randomUUID() })).error).not.toBeNull()
+    expect((await manager.rpc("instalment_due_counts", { schedule_year: thisYear, instalment: "first" })).error).not.toBeNull()
   })
 })
 
 describe("pages", () => {
-  test("pages never overlap, add up to the total and keep all-day rows first", async () => {
+  test("pages never overlap, add up to the total, and put the day's rows before the waiting ones", async () => {
     const seen = await activityAs(MANAGER.id)
     expect(seen.rows).toHaveLength(seen.total)
     expect(new Set(seen.rows.map((row) => `${row.kind}:${row.id}`)).size).toBe(seen.total)
-    const firstTimed = seen.rows.findIndex((row) => !row.all_day)
-    expect(seen.rows.slice(firstTimed === -1 ? seen.rows.length : firstTimed).every((row) => !row.all_day)).toBe(true)
+    const firstWaiting = seen.rows.findIndex((row) => row.waiting)
+    expect(seen.rows.slice(firstWaiting === -1 ? seen.rows.length : firstWaiting).every((row) => row.waiting)).toBe(true)
+    const day = seen.rows.slice(0, firstWaiting === -1 ? seen.rows.length : firstWaiting)
+    const firstTimed = day.findIndex((row) => !row.all_day)
+    expect(day.slice(firstTimed === -1 ? day.length : firstTimed).every((row) => !row.all_day)).toBe(true)
   })
 
   test("refuses an unreadable offset or limit", async () => {
@@ -423,23 +659,25 @@ describe("pages", () => {
       [0, 0, "row_limit"],
       [0, 101, "row_limit"],
     ] as const) {
-      const { error } = await manager.rpc("home_activity", { row_offset, row_limit })
+      const { error } = await manager.rpc("home_activity", { day: today, row_offset, row_limit })
       expect(error?.message).toBe("invalid")
       expect(JSON.parse(error?.details ?? "{}")).toEqual({ field })
     }
   })
 
   test("an offset at the top of the integer range gives an empty page with the total", async () => {
-    const { data, error } = await (await signedIn(MANAGER)).rpc("home_activity", { row_offset: 2_147_483_647, row_limit: 100 })
+    const { data, error } = await (await signedIn(MANAGER)).rpc("home_activity", { day: today, row_offset: 2_147_483_647, row_limit: 100 })
     expect(error).toBeNull()
     expect(data).toMatchObject({ rows: [] })
     expect((data as { total: number }).total).toBeGreaterThanOrEqual(0)
   })
 
-  test("the service reads one page of ten with the total", async () => {
-    const page = await getHomeActivity(await signedIn(MANAGER), 1)
-    if (!page.ok) throw new Error(page.error)
-    expect(page.data.rows.length).toBeLessThanOrEqual(10)
-    expect(page.data.pageCount).toBe(Math.max(1, Math.ceil(page.data.total / 10)))
+  test("the service reads one page of ten with the total, for today and an earlier day", async () => {
+    for (const day of [today, yesterday]) {
+      const page = await getHomeActivity(await signedIn(MANAGER), day, 1)
+      if (!page.ok) throw new Error(page.error)
+      expect(page.data.rows.length).toBeLessThanOrEqual(10)
+      expect(page.data.pageCount).toBe(Math.max(1, Math.ceil(page.data.total / 10)))
+    }
   })
 })

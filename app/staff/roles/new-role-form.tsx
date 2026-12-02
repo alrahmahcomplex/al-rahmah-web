@@ -49,7 +49,6 @@ export function NewRoleForm() {
       <Select
         id={templateId}
         aria-label="Start from"
-        prefix="Start from"
         placeholder="Start from"
         value={template}
         aria-describedby={chosen ? summaryId : undefined}

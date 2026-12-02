@@ -124,6 +124,18 @@ export function compareFields(
   })
 }
 
+// Whether a field folds away under "N more fields match" (prototype
+// XscvDpZzbCKhQWiPZ8W8oD v2): it matched when the form arrived and the two
+// sides still read the same. A field the lead changed since stays in view.
+// Some fields never count as matching though both sides read alike (no
+// Discount code sent, a WhatsApp with no parent on file, a father's name the
+// form never asked for); they fold too.
+export function foldsAway(row: ComparedField): boolean {
+  if (row.differed) return false
+  if (row.matchesNow || row.storedMissing || row.sentNote !== null) return true
+  return row.stored === row.sent
+}
+
 // Request reopening from a re-application. The link names the lead and the
 // re-application, never what the family sent.
 export function reopeningHref(leadId: string, reApplicationId: string): string {

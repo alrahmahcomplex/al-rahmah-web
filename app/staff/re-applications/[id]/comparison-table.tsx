@@ -5,7 +5,7 @@ import { KeyValueList, Table, Tag } from "@/components/kit"
 import "../re-applications.css"
 import { ApplyFatherName } from "./apply-father"
 import { ApplyField } from "./apply-field"
-import type { ComparedField } from "./compare"
+import { foldsAway, type ComparedField } from "./compare"
 
 // One compared field as its row shows it, with what the server worked out:
 // whether Apply is offered, and why a Discount code is not.
@@ -57,11 +57,9 @@ export function ComparisonTable({
   canApply: boolean
   father: FatherApply
 }) {
-  // Folded: the fields that match now and matched on arrival. One changed on
-  // the lead since the form arrived stays in view, so the fold never says a
-  // field matches when it doesn't.
-  const shown = rows.filter((row) => row.differed || !row.matchesNow)
-  const matched = rows.filter((row) => !row.differed && row.matchesNow)
+  // The fold never says a field matches when it doesn't (`foldsAway`).
+  const shown = rows.filter((row) => !foldsAway(row))
+  const matched = rows.filter(foldsAway)
   const older = <Tag tone="line">Older</Tag>
   return (
     <>
@@ -70,10 +68,10 @@ export function ComparisonTable({
         <KeyValueList
           items={[
             {
-              key: "Application last changed",
+              key: "On the application",
               value: (
                 <>
-                  {dates.lastChanged ?? "Not known"} {dates.older === "application" && older}
+                  {dates.lastChanged ? `Last changed ${dates.lastChanged}` : "Last change not known"} {dates.older === "application" && older}
                 </>
               ),
             },
@@ -81,7 +79,7 @@ export function ComparisonTable({
               key: "Sent by the family",
               value: (
                 <>
-                  {dates.arrived} {dates.older === "form" && older}
+                  Arrived {dates.arrived} {dates.older === "form" && older}
                 </>
               ),
             },

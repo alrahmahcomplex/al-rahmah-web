@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { compareFields, reopeningHref } from "@/app/staff/re-applications/[id]/compare"
+import { compareFields, foldsAway, reopeningHref } from "@/app/staff/re-applications/[id]/compare"
 import type { Lead } from "@/lib/services/leads"
 import { submittedChange } from "@/lib/services/re-application-apply"
 import type { SubmittedDetails } from "@/lib/services/re-applications"
@@ -49,6 +49,22 @@ const sent: SubmittedDetails = {
   discountCode: null,
   fatherFullName: null,
 }
+
+describe("which fields fold under the matching fields", () => {
+  it("folds what matched on arrival, the fields with nothing to compare included", () => {
+    const rows = compareFields(lead, sent, ["class_name", "whatsapp"], null, null)
+    expect(rows.filter((row) => !foldsAway(row)).map((row) => row.field)).toEqual(["class_name", "whatsapp"])
+    // No Discount code sent and no father's name asked for: both fold, though neither "matches".
+    const code = rows.find((row) => row.field === "discount_code")!
+    expect([code.matchesNow, foldsAway(code)]).toEqual([false, true])
+    expect(foldsAway(rows.find((row) => row.field === "father_full_name")!)).toBe(true)
+  })
+
+  it("keeps in view a field the lead changed after the form arrived", () => {
+    const rows = compareFields({ ...lead, dayOrBoarding: "Boarding" }, sent, ["class_name"], null, null)
+    expect(foldsAway(rows.find((row) => row.field === "day_or_boarding")!)).toBe(false)
+  })
+})
 
 describe("comparing a re-application with its lead", () => {
   it("shows every field stored and sent, side by side, in the form's order", () => {

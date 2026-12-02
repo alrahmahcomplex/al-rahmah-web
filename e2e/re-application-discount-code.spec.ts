@@ -68,7 +68,7 @@ test.describe("a Discount code on a re-application", () => {
     await signIn(page, ADMISSIONS)
     await page.goto(`/staff/re-applications/${mine.id}`)
 
-    await expect(page.getByRole("main")).toContainText("1 field differs from the application.")
+    await expect(page.getByRole("main")).toContainText("1 field differs")
     await expect(codeRow(page)).toContainText(PENDING_CODE)
     await expect(codeRow(page)).toContainText(APPROVED_CODE)
     await expect(codeRow(page)).toContainText("Differs")

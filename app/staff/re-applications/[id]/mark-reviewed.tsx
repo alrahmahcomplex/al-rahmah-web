@@ -13,8 +13,8 @@ const LOST_REQUEST: MarkReviewedOutcome = {
   message: "The review could not be confirmed. Check your connection, reload the page and see whether it was saved.",
 }
 
-// Mark reviewed, on a re-application nobody has reviewed yet. Once it lands
-// the page refreshes and says who reviewed it.
+// Mark reviewed, in the page header on a re-application nobody has reviewed
+// yet. Once it lands the page refreshes and says who reviewed it.
 export function MarkReviewed({ reApplicationId }: { reApplicationId: string }) {
   const [refusal, setRefusal] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -35,8 +35,8 @@ export function MarkReviewed({ reApplicationId }: { reApplicationId: string }) {
   }
 
   return (
-    <div className="ra-act">
-      <Button onClick={mark} pending={pending} aria-describedby={refusal ? errorId : undefined}>
+    <div className="ra-mark">
+      <Button size="small" onClick={mark} pending={pending} aria-describedby={refusal ? errorId : undefined}>
         {pending ? "Marking reviewed…" : "Mark reviewed"}
       </Button>
       {refusal && <FieldError id={errorId} message={refusal} alignStart />}

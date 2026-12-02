@@ -605,10 +605,24 @@ function PageHeaderCard() {
       <PageHeader level={2} title="Amina Juma Mrisho" trail={[{ label: "Interviews", href: "#page-header" }]} />
       <PageHeader level={2} title="Applicants" count={57} countLabel="57 applicants for 2027" school="secondary" />
       <PageHeader level={2} title="The Saidi family" back={{ href: "#page-header" }} />
+      <PageHeader
+        level={2}
+        title="HALIMA OMARI SALIM"
+        trail={[{ label: "Re-applications", href: "#page-header" }]}
+        tags={<StatusChip status="Applied" />}
+        subtitle="ADMSN-50142 · Arrived 1 Dec 2026, 23:47 · 2 fields differ"
+        actions={
+          <Button size="small" variant="ghost">
+            Mark reviewed
+          </Button>
+        }
+      />
       <p className="kp-spec">
         The title can take a count, in a pill of its height (<code>count</code>), and the pages before it, each a link
         (<code>trail</code>), as on a record opened from a list. For someone who sees one school, the School tag follows the count at its size
-        (<code>school</code>). <code>back</code> puts the Round Back left of the title; no word, no line under the title.
+        (<code>school</code>). A record&apos;s status tags follow the title (<code>tags</code>). <code>back</code> puts the Round Back left of the
+        title; no word, no line under the title. The actions sit on the title&apos;s row, even with a line of facts under it; on a phone they come
+        after that line.
       </p>
     </Card>
   )
@@ -719,9 +733,35 @@ function TableCard() {
           { header: "Minimum deposit", cell: (r) => r[3], align: "end" },
         ]}
       />
+      <Table
+        label="Compared with the application"
+        rows={COMPARED.filter((r) => r.differs)}
+        rowKey={(r) => r.field}
+        stack
+        more={{
+          rows: COMPARED.filter((r) => !r.differs),
+          label: (open) => (open ? "Hide the matching fields" : "2 more fields match"),
+        }}
+        columns={[
+          { header: "Field", rowHeader: true, cell: (r) => r.field },
+          { header: "On the application", stackLabel: "Application", cell: (r) => r.stored },
+          { header: "Sent by the family", stackLabel: "Sent", cell: (r) => (r.differs ? <b>{r.sent}</b> : r.sent) },
+        ]}
+      />
+      <p className="kp-spec">
+        Rows can wait under a fold row at the end (<code>more</code>), which opens and closes them as a Disclosure does. A table of a few columns
+        compared side by side can stack on a phone (<code>stack</code>): one block a row, its name on top, each other cell under its column&apos;s
+        words (<code>stackLabel</code>).
+      </p>
     </Card>
   )
 }
+
+const COMPARED = [
+  { field: "Father’s full name", stored: "OMARI JUMA SALIM", sent: "OMARI JUMANNE SALIM", differs: true },
+  { field: "Class", stored: "FORM 2", sent: "FORM 2", differs: false },
+  { field: "Day or boarding", stored: "Boarding", sent: "Boarding", differs: false },
+]
 
 function ListRowCard() {
   return (

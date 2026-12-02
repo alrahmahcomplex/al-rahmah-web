@@ -74,13 +74,17 @@ test.describe("comparing a re-application with its lead", () => {
     await page.goto(`/staff/re-applications/${mine.id}`)
 
     // Side by side, the differing fields highlighted: as many as the queue counts.
-    await expect(page.getByRole("main")).toContainText("2 fields differ from the application.")
+    await expect(page.getByRole("main")).toContainText("2 fields differ")
     await expect(comparison(page).getByText("Differs")).toHaveCount(2)
     await expect(row(page, "Class")).toContainText("STD 3")
     await expect(row(page, "Class")).toContainText("STD 4")
     await expect(row(page, "Class")).toContainText("Differs")
     await expect(row(page, "Phone")).toContainText(mine.phone)
     await expect(row(page, "Phone")).toContainText(mine.newPhone)
+    // The fields that match wait under the fold.
+    await expect(row(page, "Student name")).toHaveCount(0)
+    await comparison(page).getByRole("button", { name: /more fields match/ }).click()
+    await expect(row(page, "Student name")).toBeVisible()
     await expect(row(page, "Student name")).not.toContainText("Differs")
     await expect(comparison(page).getByRole("button", { name: /^Apply/ })).toHaveCount(2)
     // An open lead offers no reopening.
@@ -132,7 +136,7 @@ test.describe("comparing a re-application with its lead", () => {
     await page.goto(`/staff/re-applications/${mine.id}`)
 
     await expect(row(page, "Class")).toContainText("Differs")
-    await expect(comparison(page).getByRole("button")).toHaveCount(0)
+    await expect(comparison(page).getByRole("button", { name: /^Apply/ })).toHaveCount(0)
   })
 
   test("the seeded Archived lead offers Request reopening, with only the lead and re-application ids", async ({ page }) => {
@@ -145,7 +149,7 @@ test.describe("comparing a re-application with its lead", () => {
 
     await expect(page.getByRole("region", { name: "This application is Archived" })).toBeVisible()
     await expect(comparison(page)).toBeVisible()
-    await expect(comparison(page).getByRole("button")).toHaveCount(0)
+    await expect(comparison(page).getByRole("button", { name: /^Apply/ })).toHaveCount(0)
 
     const link = page.getByRole("link", { name: "Request reopening" })
     await expect(link).toHaveAttribute(

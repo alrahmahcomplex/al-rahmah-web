@@ -167,6 +167,19 @@ export async function getLeadStatusSince(supabase: SupabaseClient, leadId: strin
   return { ok: true, data: tanzaniaToday(new Date(data)) }
 }
 
+// When the details a Re-application compares last changed on the lead or the
+// contact it holds, as the database wrote it; when the lead was made if they
+// never changed. Needs leads.view. The date decorates the Re-application
+// screen, so a failure is logged and the screen leaves it out.
+export async function getLeadDetailsLastChanged(supabase: SupabaseClient, leadId: string): Promise<Result<string, "unavailable">> {
+  const { data, error } = await supabase.rpc("lead_details_last_changed", { lead_id: leadId })
+  if (error || typeof data !== "string") {
+    console.error("Could not read when a lead's details last changed", error)
+    return { ok: false, error: "unavailable" }
+  }
+  return { ok: true, data }
+}
+
 export type AuditActor = { id: string; name: string; roleId?: string }
 
 // Every staff member the Super Admin may pick as an actor, deactivated ones

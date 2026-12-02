@@ -122,7 +122,7 @@ test.describe("the father's full name on a re-application", () => {
     await signIn(page)
     await page.goto(`/staff/re-applications/${id}`)
 
-    await expect(page.getByRole("main")).toContainText("1 field differs from the application.")
+    await expect(page.getByRole("main")).toContainText("1 field differs")
     await expect(fatherRow(page)).toContainText("Differs")
     await expect(fatherRow(page)).toContainText(stored)
     await expect(fatherRow(page)).toContainText(sent)

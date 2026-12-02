@@ -623,18 +623,23 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.remind_discount_manager(request_id uuid)": {
     roles: ["authenticated"],
     args: { request_id: "'d15c0000-0000-4000-8000-000000000907'" },
+    // The canary's Staff child request, not yet reminded today.
+    canarySetup: "delete from public.discount_reminders where id = 'ca9a0000-0000-4000-8000-000000000c05'",
+    canary: { request_id: "'ca9a0000-0000-4000-8000-000000000401'" },
     agent: { refused: "forbidden" },
   },
   "public.sibling_proof_draft(request_id uuid)": {
     roles: ["authenticated"],
     setup: SIBLING_PROOF_SETUP,
     args: { request_id: "'d15c0000-0000-4000-8000-000000000433'" },
+    canary: { request_id: "'ca9a0000-0000-4000-8000-000000000c03'" },
     agent: { refused: "forbidden" },
   },
   "public.record_sibling_proof_ask(request_id uuid, channel text, template_id text)": {
     roles: ["authenticated"],
     setup: SIBLING_PROOF_SETUP,
     args: { request_id: "'d15c0000-0000-4000-8000-000000000433'", channel: "'sms'", template_id: "'sms_sibling_proof_v1'" },
+    canary: { request_id: "'ca9a0000-0000-4000-8000-000000000c03'" },
     agent: { refused: "forbidden" },
   },
   "public.record_fee_announcement(payment_id uuid, channel text, template_id text)": {
@@ -1161,6 +1166,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       students: `jsonb_build_array(jsonb_build_object(
         'lead_id', 'ca9a0000-0000-4000-8000-000000000d01',
         'first_name', 'Zuri', 'father_first', 'Zzcanary', 'father_middle', 'Juma', 'father_last', 'Hamisi',
+        'previous_school', jsonb_build_object('not_known', true),
         'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')))`,
     },
     agent: { refused: "not_permitted" },
@@ -1505,6 +1511,15 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.check_current_student_import(schedule_year integer, rows jsonb)": {
     roles: ["authenticated"],
     args: { schedule_year: String(currentAdmissionYear()), rows: CURRENT_STUDENT_ROW() },
+    // The canary's secondary current student, by last year's class and name.
+    canarySetup: `insert into public.import_batches (id, kind, file_name, imported_by, row_count, created_count, updated_count, skipped_count) values ('ca9a0000-0000-4000-8000-000000000e01', 'current_students', 'canary.xlsx', 'a1a1a1a1-0000-4000-8000-000000000001', 1, 1, 0, 0); select set_config('app.current_student_path', 'import', true); insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key, import_batch_id) select 'ca9a0000-0000-4000-8000-000000000e02', free.number, 'ZAHRA ZZCANARY HAMISI', 'FORM 3', ${currentAdmissionYear()}, 'Day', 'Interviewed', true, 'FORM 2', 'zahra zzcanary hamisi', 'ca9a0000-0000-4000-8000-000000000e01' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; select set_config('app.current_student_path', '', true)`,
+    canary: {
+      schedule_year: String(currentAdmissionYear()),
+      rows: `jsonb_build_array(jsonb_build_object(
+        'sheet_row', 2, 'class', 'FORM 2', 'stream', null, 'first_name', 'Zahra', 'middle_name', 'Zzcanary', 'last_name', 'Hamisi',
+        'gender', 'Girl', 'day_or_boarding', null, 'parent_name', null, 'parent_phone', null))`,
+    },
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   "public.confirm_current_student_import(schedule_year integer, file_name text, row_count integer, rows jsonb)": {
@@ -1805,6 +1820,15 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.check_student_import(rows jsonb)": {
     roles: ["authenticated"],
     args: { rows: "'[]'::jsonb" },
+    // A row naming the canary and the family's number: a guessable match.
+    canary: {
+      rows: `jsonb_build_array(jsonb_build_object(
+        'sheet_row', 2, 'student_name', 'QUILLA ZZCANARY HAMISI', 'class_name', 'FORM 2', 'pre_form_one', false,
+        'enrollment_year', 2027, 'day_or_boarding', 'Day',
+        'guardian_name', 'MWANAHAWA KANARI', 'relationship', 'Mother', 'relationship_description', null,
+        'phone', '+255799616001', 'whatsapp', null, 'visit_date', null, 'referral_code', null, 'status', 'Applied'))`,
+    },
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   "public.confirm_student_import(file_name text, row_count integer, rows jsonb)": {
@@ -2370,6 +2394,9 @@ const FREE_NUMBER =
   "(select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free"
 const ADMISSIONS_STAFF = "a1a1a1a1-0000-4000-8000-000000000003"
 const ACCOUNTANT_STAFF = "a1a1a1a1-0000-4000-8000-000000000004"
+// The Super Admin's staff row: the canary's reopening request is theirs, so
+// Withdraw (requester only) can reach it.
+const SUPER_ADMIN_STAFF = "5a000000-0000-4000-8000-000000000002"
 const CANARY_NAME = `QUILLA ${CANARY.nameToken} HAMISI`
 
 export const CANARY_SETUP = [
@@ -2422,7 +2449,7 @@ export const CANARY_SETUP = [
   `insert into public.whatsapp_group_invitations (id, lead_id, enrollment_year, url, template_version, channel, sibling_lead_ids, sent_by)
    values ('${CANARY_ID("801")}', '${CANARY.leadId}', 2027, 'https://chat.whatsapp.com/Canary616', 'group_invitation_v1', 'whatsapp', '{${CANARY.siblingId}}', '${ADMISSIONS_STAFF}')`,
   `insert into public.reopening_requests (id, lead_id, source, reason, requested_by)
-   values ('${CANARY_ID("901")}', '${CANARY.leadId}', 'lead', 'Family came back', '${ADMISSIONS_STAFF}')`,
+   values ('${CANARY_ID("901")}', '${CANARY.leadId}', 'lead', 'Family came back', '${SUPER_ADMIN_STAFF}')`,
   `insert into public.lead_fee_profiles (id, lead_id) select '${CANARY_ID("b01")}', '${CANARY.leadId}'
    where not exists (select 1 from public.lead_fee_profiles where lead_id = '${CANARY.leadId}')`,
   `insert into public.lead_sibling_results (id, lead_id, cause) select '${CANARY_ID("b02")}', '${CANARY.leadId}', 'family'
@@ -2433,6 +2460,10 @@ export const CANARY_SETUP = [
    values ('${CANARY_ID("c07")}', '${CANARY.leadId}', '${CANARY_ID("201")}', 'copy', 'fee_announcement_v1', '${ADMISSIONS_STAFF}')`,
   `insert into public.sibling_fee_edits (id, request_id, lead_id, staff_id, value, reason, old_result, old_source, new_result, new_source, changes)
    values ('${CANARY_ID("a01")}', '${CANARY_ID("a02")}', '${CANARY.leadId}', '${ACCOUNTANT_STAFF}', 'automatic', 'data_entry_correction', 'none', 'auto', 'none', 'auto', '[]')`,
+  // An edit on the brother whose changes reach the canary's fee.
+  `insert into public.sibling_fee_edits (id, request_id, lead_id, staff_id, value, reason, old_result, old_source, new_result, new_source, changes)
+   values ('b5b50000-0000-4000-8000-000000000a03', 'b5b50000-0000-4000-8000-000000000a04', '${CANARY.siblingId}', '${ACCOUNTANT_STAFF}', 'automatic', 'data_entry_correction', 'none', 'auto', 'none', 'auto',
+           jsonb_build_array(jsonb_build_object('lead_id', '${CANARY.leadId}', 'school_fee', 1500000)))`,
 ].join(";\n")
 
 // A column that names a second child beside the one the row is about. A row
@@ -2461,9 +2492,21 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
+  "public.check_current_student_import(schedule_year integer, rows jsonb)": {
+    category: "part 2c",
+    reason: "a lookup: a sheet row matched to a current student by class and name gives that student's Admission Number; 2c matches only students the caller may see",
+  },
   "public.check_in_waiting()": {
     category: "part 2c",
     reason: "a list or count; filtered by school",
+  },
+  "public.check_student_import(rows jsonb)": {
+    category: "part 2c",
+    reason: "a lookup: a sheet row matched to an existing student by name and phone; 2c matches only students the caller may see",
+  },
+  "public.complete_admission_visit(visited_on date, people jsonb, students jsonb)": {
+    category: "part 2b",
+    reason: "registers one family's children; require_lead_access on each child",
   },
   "public.current_student_import_numbers(batch_id uuid)": {
     category: "part 2c",
@@ -2584,6 +2627,10 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
   "public.sibling_list_tags(lead_ids uuid[])": {
     category: "part 2c",
     reason: "a list or count; filtered by school",
+  },
+  "public.sibling_proof_draft(request_id uuid)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
   },
   "public.sibling_request_counts(year integer)": {
     category: "part 2c",
@@ -2826,6 +2873,10 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
+  "public.record_sibling_proof_ask(request_id uuid, channel text, template_id text)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
   "public.record_visit(lead_id uuid, visited_on date)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
@@ -2843,6 +2894,10 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     reason: "acts on one lead; require_lead_access",
   },
   "public.release_result(interview_id uuid, channel text)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
+  "public.remind_discount_manager(request_id uuid)": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
@@ -2906,6 +2961,10 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
   },
+  "public.sibling_proof_draft(request_id uuid)": {
+    category: "part 2b",
+    reason: "acts on one lead; require_lead_access",
+  },
   "public.update_guardian_contact_for_lead(lead_id uuid, contact_id uuid, changes jsonb, expected_lead_ids uuid[])": {
     category: "part 2b",
     reason: "acts on one lead; require_lead_access",
@@ -2933,13 +2992,17 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
 // answer means the function is scoped and not that it missed the canary.
 // Every function on CANARY_SHOWN is checked the same way.
 export const CANARY_MUST_REACH = [
+  "public.check_current_student_import(schedule_year integer, rows jsonb)",
   "public.check_in_waiting()",
+  "public.check_student_import(rows jsonb)",
+  "public.complete_admission_visit(visited_on date, people jsonb, students jsonb)",
   "public.current_student_import_numbers(batch_id uuid)",
   "public.home_activity(day date, row_offset integer, row_limit integer)",
   "public.lead_seat_priorities(lead_ids uuid[])",
   "public.pending_sibling_requests()",
   "public.preview_sibling_grant(request_id uuid)",
   "public.re_application_reviewers(re_application_ids uuid[])",
+  "public.sibling_proof_draft(request_id uuid)",
   "public.stream_seats(stream_id uuid)",
   "public.year_stream_children(schedule_year integer)",
 ]
@@ -2950,5 +3013,9 @@ export const CANARY_TABLES_SHOWN: Record<string, { category: CanaryCategory; rea
   "public.discount_amount_changes": {
     category: "part 2c",
     reason: "a change to a discount lists every student it touched (lead_ids, student_count); 2c reads it through a function that counts only students the caller may see",
+  },
+  "public.sibling_fee_edits": {
+    category: "part 3",
+    reason: "an edit's changes name every brother or sister whose fee moved, the other school's too; part 3 decides what a family read shows of them",
   },
 }

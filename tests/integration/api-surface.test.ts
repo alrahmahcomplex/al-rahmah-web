@@ -83,6 +83,13 @@ function aboutOneLead(entry: FunctionEntry): boolean {
   return Boolean(entry.canary) || ONE_LEAD_ARGS.some((name) => name in entry.args)
 }
 
+// Whether a call pointed at the canary reaches it through a row the entry
+// names or builds, rather than by the canary lead's own id.
+function throughAnotherRow(entry: FunctionEntry): boolean {
+  if (entry.canarySetup) return true
+  return Boolean(entry.canary) && !ONE_LEAD_ARGS.some((name) => entry.canary && name in entry.canary)
+}
+
 // Calls `fn` with its entry's sample arguments as `role`, in a transaction
 // that is rolled back. `authenticated` signs in as the seeded agent, or with
 // `asStaff` as the Super Admin, who holds every permission (#237), or as the
@@ -497,6 +504,7 @@ describe("the school split's canary", () => {
         canary: await ask(staff, CANARY.leadId),
         brother: await ask(staff, CANARY.siblingId),
         missing: await ask(staff, "ca9a0000-0000-4000-8000-ffffffffffff"),
+        serverKeyMissing: await ask({ role: "service_role" }, "ca9a0000-0000-4000-8000-ffffffffffff"),
         superAdmin: await ask({ sub: SUPER_ADMIN.userId, role: "authenticated" }, CANARY.leadId),
         serverKey: await ask({ role: "service_role" }, CANARY.leadId),
         visitor: await ask({ role: "anon" }, CANARY.leadId),
@@ -508,11 +516,12 @@ describe("the school split's canary", () => {
       brother: "ok",
       missing: "not_found",
       superAdmin: "ok",
-      // The server's secret key, the public forms and the database's own jobs
-      // act on any student; each function that calls the guard refuses them
-      // itself where it must.
+      // The server's secret key (the public forms use it) and the database's
+      // own jobs act on any student, but a missing one is still missing.
       serverKey: "ok",
-      visitor: "ok",
+      serverKeyMissing: "not_found",
+      // A visitor sees no school.
+      visitor: `no_access (${NO_ACCESS_DETAIL})`,
       noSession: "ok",
     })
   })
@@ -584,12 +593,14 @@ describe("the school split's canary", () => {
 
   // An empty answer pointed at the canary proves something only if it is a
   // call the Super Admin can make: one refused for a bad argument is refused
-  // whoever asks. A function about one lead is exempt: no_access with the
-  // canary's school can only come from require_lead_access, which runs before
-  // the function's own checks.
-  test("every call pointed at the canary that is not about one lead is one the Super Admin can make", { timeout: 600_000 }, async () => {
+  // whoever asks. A function named straight at the canary lead is exempt:
+  // no_access with the canary's school can only come from
+  // require_lead_access, which runs before the function's own checks. One
+  // reaching the canary through another row (a request, a batch, a form) is
+  // not, since a wrong row would miss the canary unseen.
+  test("every call pointed at the canary, other than straight at its lead, is one the Super Admin can make", { timeout: 600_000 }, async () => {
     const refused = (await sweepFunctions())
-      .filter((got) => !got.aboutOneLead && got.adminRefused)
+      .filter((got) => (!got.aboutOneLead || throughAnotherRow(FUNCTIONS[got.signature])) && got.adminRefused)
       .map((got) => `${got.signature}: ${got.adminRefused}`)
     expect(refused, "fix these canary arguments in tests/integration/api-surface.ts").toEqual([])
   })

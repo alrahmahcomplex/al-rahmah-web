@@ -60,6 +60,21 @@ const REFUSALS: ReadonlySet<string> = new Set<ResultSmsRefusal>([
   "no_sms_number",
 ])
 
+export type ResultSmsBudget = { dailyBudget: number; leftToday: number }
+
+// The day's SMS budget and what is left of it today, for the confirmation
+// before sending many results. Needs results.send.
+export async function getResultSmsBudget(staff: SupabaseClient): Promise<Result<ResultSmsBudget, "forbidden" | "unavailable">> {
+  const { data, error } = await staff.rpc("result_sms_budget")
+  if (error) {
+    if (error.message === "forbidden" || error.code === "42501") return { ok: false, error: "forbidden" }
+    console.error("Could not read the SMS budget", error)
+    return { ok: false, error: "unavailable" }
+  }
+  const row = data as { daily_budget: number; left_today: number }
+  return { ok: true, data: { dailyBudget: row.daily_budget, leftToday: row.left_today } }
+}
+
 type Reservation =
   | { outcome: "reserved"; send_id: string; phone: string; daily_budget: number; left_today: number }
   | { outcome: "budget_reached"; daily_budget: number }

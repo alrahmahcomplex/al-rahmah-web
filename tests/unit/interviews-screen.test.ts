@@ -43,6 +43,7 @@ function row(overrides: Partial<BoardRow>): BoardRow {
     score: null,
     feeStatus: "Paid",
     sentOn: null,
+    readyToSend: false,
     closed: null,
     ...overrides,
   }

@@ -58,6 +58,7 @@ import { InterviewSheet } from "./interview-sheet"
 import { recordFromInterviews } from "./record-link"
 import "./interviews.css"
 import { ResultTag } from "./result-tag"
+import { useSendMany } from "./send-many"
 
 const RESULT_CHOICES: { value: InterviewResultFilter; label: string }[] = [
   { value: "none", label: "No result yet" },
@@ -106,6 +107,7 @@ export function InterviewsBoard({
   today,
   canRecord,
   canMarkFee,
+  canSend,
   savedRows,
 }: {
   year: number
@@ -116,6 +118,8 @@ export function InterviewsBoard({
   today: string
   canRecord: boolean
   canMarkFee: boolean
+  // Whether the viewer may send results, so ready rows can be ticked to send by SMS.
+  canSend: boolean
   // Rows per page this computer last picked (its cookie), for an address that doesn't say.
   savedRows: RowsPerPage
 }) {
@@ -126,6 +130,7 @@ export function InterviewsBoard({
   const rowsHere = useSyncExternalStore(onRowsSaved, () => parseRows(readCookie(document.cookie, LIST_ROWS_COOKIE)) ?? savedRows, () => savedRows)
   const state = parseBoard(params, rowsHere)
   const terms = useMemo(() => searchTerms(state.q), [state.q])
+  const many = useSendMany(rows)
 
   const set = (changes: Partial<BoardState>) => {
     // A new search or filter starts at the first page.
@@ -195,7 +200,7 @@ export function InterviewsBoard({
 
   // Fixed widths, so the headings never move; Student takes the rest (prototype XmeNSdGyrZk4HWkgc7nJnW v9).
   const columns: TableColumn<BoardRow>[] = [
-    { header: header("S/N", "sn"), name: "S/N", width: 64, ariaSort: ariaSort("sn"), cell: (row) => <span className="iv-sn">{row.serialNumber}</span> },
+    { header: header("S/N", "sn"), name: "S/N", width: 64, ariaSort: ariaSort("sn"), cell: (row) => <span data-column="sn" className="iv-sn">{row.serialNumber}</span> },
     {
       name: "Registered",
       width: 120,
@@ -247,7 +252,7 @@ export function InterviewsBoard({
         ),
       }),
       ariaSort: ariaSort("class"),
-      cell: (row) => <span className="iv-nowrap">{row.className}</span>,
+      cell: (row) => <span data-column="class" className="iv-nowrap">{row.className}</span>,
     },
     {
       name: "Result",
@@ -311,7 +316,7 @@ export function InterviewsBoard({
       ariaSort: ariaSort("sent"),
       cell: (row) => (
         <span data-column="sent" className="iv-nowrap">
-          {row.sentOn && formatDate(row.sentOn)}
+          {many.sentCell(row) ?? (row.sentOn && formatDate(row.sentOn))}
         </span>
       ),
     },
@@ -374,6 +379,8 @@ export function InterviewsBoard({
           </p>
         </StickyTools>
 
+        {canSend && many.bar}
+
         {/* The headings stay with rows or without, and stay in view as the rows scroll (v5, v9). */}
         <Card role={shown.length === 0 ? "status" : undefined}>
           <Table
@@ -384,7 +391,8 @@ export function InterviewsBoard({
             onOpen={(row) => set({ open: row.id })}
             rowLabel={(row) => `${row.studentName}, ${row.admissionNumber}, S/N ${row.serialNumber}: open the interview`}
             sticky
-            minWidth={900}
+            minWidth={canSend ? 948 : 900}
+            pick={canSend ? many.pick : undefined}
             empty={
               <EmptyState
                 illustration="search"
@@ -430,6 +438,8 @@ export function InterviewsBoard({
           />
         )}
       </div>
+
+      {canSend && many.sheet}
 
       <InterviewSheet
         row={open}

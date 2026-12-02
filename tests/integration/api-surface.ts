@@ -1282,6 +1282,12 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { interview_id: "'1e7e0000-0000-4000-8000-000000000501'" },
     agent: { refused: "forbidden" },
   },
+  // How many of today's SMS are left, for sending many results (screen 5).
+  "public.result_sms_budget()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { refused: "forbidden" },
+  },
   "public.retire_role(role_id uuid)": {
     roles: ["authenticated"],
     setup: "insert into public.roles (id, name) values ('b0b0b0b0-0000-4000-8000-000000000188', 'Sample role')",

@@ -79,9 +79,14 @@ test.describe("the Interviews screen", () => {
     await page.goto(`/staff/interviews?year=${year}`)
 
     // Newest registration first: the higher S/N heads the list.
-    const sns = async () => (await listRows(page, year).locator("td:first-child").allTextContents()).map(Number)
-    const first = await sns()
-    expect(first).toEqual([...first].sort((a, b) => b - a))
+    const sns = async () => (await listRows(page, year).locator('[data-column="sn"]').allTextContents()).map(Number)
+    // Both leads are listed, each with a real S/N, in the order asked for, so
+    // the order checks mean something. Polled, as the rows draw after the page.
+    const inOrder = (order: (a: number, b: number) => number) => async () => {
+      const shown = await sns()
+      return shown.length >= 2 && shown.every((sn) => Number.isInteger(sn) && sn > 0) && shown.join() === [...shown].sort(order).join()
+    }
+    await expect.poll(inOrder((a, b) => b - a)).toBe(true)
 
     // The list narrows on every letter, with no Search button; the URL keeps the search.
     await search(page).pressSequentially(newer.studentName.split(" ")[1].slice(0, 4))
@@ -98,8 +103,7 @@ test.describe("the Interviews screen", () => {
 
     // S/N lowest first, then highest first, then back to newest first.
     await page.getByRole("button", { name: "Sort by S/N, lowest first" }).click()
-    const ascending = await sns()
-    expect(ascending).toEqual([...ascending].sort((a, b) => a - b))
+    await expect.poll(inOrder((a, b) => a - b)).toBe(true)
     await expect(yearList(page, year).getByRole("columnheader", { name: /S\/N/ })).toHaveAttribute("aria-sort", "ascending")
 
     // The Class heading filters with the class chips, several at once; the Class box in the toolbar agrees.
@@ -108,7 +112,13 @@ test.describe("the Interviews screen", () => {
     await page.keyboard.press("Escape")
     await expect(page.getByText("Filtered by KG 1")).toBeVisible()
     await expect(page.getByRole("button", { name: "Class: KG 1" })).toBeVisible()
-    for (const cell of await listRows(page, year).locator("td:nth-child(4)").allTextContents()) expect(cell).toBe("KG 1")
+    // Every row left is KG 1, and at least one is.
+    await expect
+      .poll(async () => {
+        const classes = await listRows(page, year).locator('[data-column="class"]').allTextContents()
+        return classes.length > 0 && classes.every((cell) => cell === "KG 1")
+      })
+      .toBe(true)
 
     // The Filter menu: Interview fee takes one choice.
     await page.getByRole("button", { name: "Filter", exact: true }).click()
@@ -201,6 +211,33 @@ test.describe("the Interviews screen", () => {
     await expect(page.getByRole("button", { name: "Filter by Result sent, on" })).toBeVisible()
     await page.goto(`/staff/interviews?year=${year}&q=${lead.admissionNumber}&sent=sent`)
     await expect(listRows(page, year).locator(SENT_CELL)).toHaveText(formatDate(tanzaniaToday()))
+  })
+
+  test("ticked results go by SMS together, and the list says how it went", async ({ page }) => {
+    const year = claim.year
+    const first = await ownLead(year, { passed: true })
+    const second = await ownLead(year, { passed: true })
+    const waiting = await ownLead(year)
+    await signIn(page, ADMISSIONS)
+    await page.goto(`/staff/interviews?year=${year}`)
+    const rowOf = (lead: { admissionNumber: string }) => listRows(page, year).filter({ hasText: lead.admissionNumber })
+
+    // Only a result ready to send can be ticked.
+    await expect(rowOf(waiting).getByRole("checkbox")).toHaveCount(0)
+    await rowOf(first).getByRole("checkbox").check()
+    await rowOf(second).getByRole("checkbox").check()
+    await expect(page.getByText(/2 selected/)).toBeVisible()
+    await page.getByRole("button", { name: "Send 2 results by SMS" }).click()
+    await expect(sheet(page)).toContainText("Each goes to the parent's phone on the record")
+    await sheet(page).getByRole("button", { name: "Send 2 results" }).click()
+
+    await expect(page.getByRole("status").filter({ hasText: "sent by SMS." })).toHaveText("2 sent by SMS.", { timeout: 30_000 })
+    for (const lead of [first, second]) {
+      await expect(rowOf(lead).locator(SENT_CELL)).toHaveText("Sent now")
+      await expect(rowOf(lead).getByRole("checkbox")).toHaveCount(0)
+    }
+    await page.reload()
+    await expect(rowOf(first).locator(SENT_CELL)).toHaveText(formatDate(tanzaniaToday()))
   })
 
   test("says plainly when a year has no registrations", async ({ page }) => {

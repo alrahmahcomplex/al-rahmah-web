@@ -406,6 +406,21 @@ a.kit-row { border-radius: 14px; }
 .kit-tbl .kit-tr-open { cursor: pointer; }
 .kit-tbl .kit-tr-open:hover { background: var(--gf-chrome); }
 .kit-tbl tbody th { text-align: left; font-weight: 600; }
+/* Ticking rows (family SMS prototype KA76QVeYBjdbNQn6RD63t9, screen 5): the box column, and a ticked row on Lavender Whisper. */
+.kit-tbl .kit-pick { padding-inline-end: 0; }
+.kit-tbl .kit-pick > span { display: inline-flex; vertical-align: middle; }
+.kit-tbl tbody tr[data-picked] { background: var(--gf-whisper); --kit-quiet: var(--gf-quiet-on-tint); }
+/* The bar over ticked rows (screen 5), and its progress bar while it works. */
+.kit-selbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px 10px 18px; border-radius: 20px;
+  background: var(--gf-whisper); border: var(--gf-stroke) solid rgb(9 0 187 / 0.28); color: var(--gf-ink); font-size: 14px;
+  --kit-quiet: var(--gf-quiet-on-tint);
+}
+.kit-selbar-t { flex: 1 1 160px; }
+.kit-selbar-t b { font-weight: 700; color: var(--gf-indigo-night); }
+.kit-selbar-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.kit-progress { flex: 1 1 100%; height: 8px; border-radius: 999px; background: var(--gf-mist); overflow: hidden; }
+.kit-progress > i { display: block; height: 100%; border-radius: inherit; background: var(--gf-indigo); transition: width 400ms var(--gf-ease-out); }
 .kit-tbl :is(td, tbody th) b { font-weight: 600; display: block; }
 .kit-tbl :is(td, tbody th) small { color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; font-weight: 400; }
 .kit-tbl [data-align="end"] { text-align: right; white-space: nowrap; }
@@ -896,6 +911,8 @@ html.rm .kit-cf { display: none; }
 .kit-tick:hover .kit-ck, .kit-ck:hover { border-color: var(--gf-indigo); }
 .kit-ck[data-checked] { background: var(--gf-indigo); border-color: var(--gf-indigo); }
 .kit-ck[data-checked] .gf-ic { opacity: 1; transform: scale(1); }
+.kit-ck[data-indeterminate] { background: var(--gf-indigo); border-color: var(--gf-indigo); }
+.kit-ck-dash { width: 10px; height: 2px; border-radius: 1px; background: var(--gf-paper); }
 .kit-ck[data-disabled] { cursor: not-allowed; opacity: 0.6; }
 :is(.kit-ck, .kit-sw):focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
 .kit-sw {
@@ -972,10 +989,10 @@ html.rm .kit-cf { display: none; }
 /* Reduced motion: the popups appear at once; the tick and the chevrons do not move. */
 @media (prefers-reduced-motion: reduce) {
   .kit-up { transition: none; }
-  .kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob { transition: none; }
+  .kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-progress > i { transition: none; }
 }
 html.rm .kit-up { transition: none; }
-html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob) { transition: none; }
+html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-progress > i) { transition: none; }
 
 /* ---------- class picker ---------- */
 /* The class sheet: three levels on the track, then the level’s classes. */

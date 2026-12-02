@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
+import { Checkbox } from "./tick"
 import "./kit.css"
 
 export type TableColumn<Row> = {
@@ -28,6 +29,30 @@ export type TableColumn<Row> = {
    * without one takes the rest.
    */
   width?: number
+  /** The box column of `pick`, which the table adds itself. */
+  pick?: boolean
+}
+
+/**
+ * Ticking rows, to act on several at once (family SMS prototype
+ * KA76QVeYBjdbNQn6RD63t9, screen 5): a box before each row that can be
+ * ticked, and one in the headings that ticks every such row on show or
+ * clears them. A ticked row is on Lavender Whisper. Pair it with a SelectionBar.
+ */
+export type TablePick<Row> = {
+  /** The rows ticked now, by rowKey. */
+  picked: ReadonlySet<string>
+  onChange: (picked: Set<string>) => void
+  /** Whether a row can be ticked; the others have no box. */
+  can: (row: Row) => boolean
+  /** A row's box's name: "Select ZUHURA SALIM MRISHO". */
+  label: (row: Row) => string
+  /** The heading box's name: "Select every result ready to send on this page". */
+  allLabel: string
+  /** The most that can be ticked at once; the other boxes are off once it is reached. */
+  most?: number
+  /** Every box is off, as while the ticked rows are being acted on. */
+  disabled?: boolean
 }
 
 export type TableProps<Row> = {
@@ -71,7 +96,57 @@ export type TableProps<Row> = {
    * compared side by side (prototype XscvDpZzbCKhQWiPZ8W8oD v2).
    */
   stack?: boolean
+  /** Ticking rows: a box column before the others. */
+  pick?: TablePick<Row>
   className?: string
+}
+
+/** The box column, 48px, before the others. Its box stops the click, so ticking never opens the row. */
+function pickColumn<Row>(pick: TablePick<Row>, rows: Row[], rowKey: (row: Row) => string): TableColumn<Row> {
+  const open = rows.filter(pick.can).map(rowKey)
+  const ticked = open.filter((key) => pick.picked.has(key))
+  const full = pick.most !== undefined && pick.picked.size >= pick.most
+  const all = open.length > 0 && ticked.length === open.length
+  const tickAll = (on: boolean) => {
+    const next = new Set(pick.picked)
+    if (on) for (const key of open) if (pick.most === undefined || next.size < pick.most) next.add(key)
+    // Clearing, or a dash that can tick no more (the most are ticked): clear the rows shown.
+    if (!on || next.size === pick.picked.size) open.forEach((key) => next.delete(key))
+    pick.onChange(next)
+  }
+  const tick = (key: string) => (on: boolean) => {
+    const next = new Set(pick.picked)
+    if (on) next.add(key)
+    else next.delete(key)
+    pick.onChange(next)
+  }
+  const stop = { onClick: (event: { stopPropagation: () => void }) => event.stopPropagation() }
+  return {
+    name: pick.allLabel,
+    width: 48,
+    pick: true,
+    header: (
+      <span {...stop}>
+        <Checkbox
+          aria-label={pick.allLabel}
+          checked={all}
+          indeterminate={!all && ticked.length > 0}
+          onCheckedChange={tickAll}
+          disabled={pick.disabled || open.length === 0 || (full && ticked.length === 0)}
+        />
+      </span>
+    ),
+    cell: (row) => {
+      if (!pick.can(row)) return null
+      const key = rowKey(row)
+      const on = pick.picked.has(key)
+      return (
+        <span {...stop}>
+          <Checkbox aria-label={pick.label(row)} checked={on} onCheckedChange={tick(key)} disabled={pick.disabled || (full && !on)} />
+        </span>
+      )
+    },
+  }
 }
 
 const plainName = <Row,>(column: TableColumn<Row>) => column.name ?? (typeof column.header === "string" ? column.header : "")
@@ -85,7 +160,7 @@ const plainName = <Row,>(column: TableColumn<Row>) => column.name ?? (typeof col
  */
 export function Table<Row>({
   label,
-  columns,
+  columns: given,
   rows,
   rowKey,
   onOpen,
@@ -97,10 +172,12 @@ export function Table<Row>({
   compact = false,
   more,
   stack = false,
+  pick,
   className,
 }: TableProps<Row>) {
   const [moreOpen, setMoreOpen] = useState(false)
   const shown = more && moreOpen ? [...rows, ...more.rows] : rows
+  const columns = pick ? [pickColumn(pick, rows, rowKey), ...given] : given
   const body = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
   const headScroll = useRef<HTMLDivElement>(null)
@@ -161,7 +238,13 @@ export function Table<Row>({
   const headings = (
     <tr>
       {columns.map((column, i) => (
-        <th key={i} scope={sticky ? undefined : "col"} aria-sort={sticky ? undefined : column.ariaSort} data-align={column.align === "end" ? "end" : undefined}>
+        <th
+          key={i}
+          scope={sticky ? undefined : "col"}
+          aria-sort={sticky ? undefined : column.ariaSort}
+          data-align={column.align === "end" ? "end" : undefined}
+          className={column.pick ? "kit-pick" : undefined}
+        >
           {column.header}
         </th>
       ))}
@@ -196,6 +279,7 @@ export function Table<Row>({
           <tr
             key={rowKey(row)}
             className={onOpen ? "kit-tr-open" : undefined}
+            data-picked={pick?.picked.has(rowKey(row)) ? "" : undefined}
             tabIndex={onOpen ? 0 : undefined}
             aria-label={onOpen ? rowLabel?.(row) : undefined}
             onClick={onOpen ? () => onOpen(row) : undefined}
@@ -208,7 +292,8 @@ export function Table<Row>({
                   key={i}
                   scope={column.rowHeader ? "row" : undefined}
                   data-align={column.align === "end" ? "end" : undefined}
-                  data-label={stack && !column.rowHeader ? (column.stackLabel ?? plainName(column)) || undefined : undefined}
+                  data-label={stack && !column.rowHeader && !column.pick ? (column.stackLabel ?? plainName(column)) || undefined : undefined}
+                  className={column.pick ? "kit-pick" : undefined}
                 >
                   {column.cell(row)}
                 </Cell>
@@ -239,7 +324,7 @@ export function Table<Row>({
       {total && (
         <tfoot>
           <tr>
-            {total.map((cell, i) => (
+            {(pick ? [null, ...total] : total).map((cell, i) => (
               <td key={i} data-align={columns[i]?.align === "end" ? "end" : undefined}>
                 {cell}
               </td>

@@ -58,6 +58,7 @@ export default async function InterviewsPage({
     score: interview.score,
     feeStatus: interview.feeStatus,
     sentOn: interview.sentOn,
+    readyToSend: interview.readyToSend,
     closed: interview.lead.closed ? { text: closedState(interview.lead), declined: interview.lead.status === "Declined" } : null,
   }))
 
@@ -74,6 +75,7 @@ export default async function InterviewsPage({
       today={tanzaniaToday()}
       canRecord={staff.permissions.includes("interviews.record")}
       canMarkFee={staff.permissions.includes("interview_payments.record")}
+      canSend={staff.permissions.includes("results.send")}
       savedRows={parseRows((await cookies()).get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
     />
   )

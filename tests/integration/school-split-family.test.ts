@@ -433,3 +433,82 @@ describe("family writes about the brother count only the children the caller may
     expect(seen).toEqual({ staff: "updated", staffFather: false, admin: "father_name_question", adminFather: true })
   })
 })
+
+// School split, part 3c: the Activity log and a lead's history.
+describe("the Activity log and the brother's history leave out his sister in the other school", () => {
+  const FREE_NUMBER =
+    "(select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free"
+  const SEEN_CHILD = "b5b50000-0000-4000-8000-000000000e01"
+  const HIDDEN_CHILD = `${CANARY.idPrefix}000000000e02`
+  const BOTH_FORM = "b5b50000-0000-4000-8000-000000000e03"
+  const HIDDEN_FORM = "b5b50000-0000-4000-8000-000000000e04"
+
+  // Two Applied children of the canary's family sent on an Admission form two
+  // days ago, one in STD 1 and one in FORM 1, and a second form with only the
+  // FORM 1 child.
+  const FORMS = [
+    ...[
+      [SEEN_CHILD, "NEEMA KANARI HAMISI", "STD 1"],
+      [HIDDEN_CHILD, `ZAWADI ${CANARY.nameToken} HAMISI`, "FORM 1"],
+    ].map(
+      ([id, name, className]) =>
+        `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, created_at)
+         select '${id}', free.number, '${name}', '${className}', 2027, 'Day', 'Applied', '${CANARY.contactId}', 'Mother', now() - interval '2 days' from ${FREE_NUMBER}`,
+    ),
+    ...[
+      [BOTH_FORM, [SEEN_CHILD, HIDDEN_CHILD]],
+      [HIDDEN_FORM, [HIDDEN_CHILD]],
+    ].map(
+      ([key, children]) =>
+        `insert into public.admission_submissions (submission_key, payload_hash, child_count, contact_id, outcomes, created_at)
+         select '${key}', repeat('c', 64), ${children.length}, '${CANARY.contactId}',
+                jsonb_object_agg(x.position - 1, jsonb_build_object('result', 'created', 'lead_id', l.id, 'admission_number', l.admission_number)),
+                now() - interval '2 days'
+         from unnest(array['${(children as string[]).join("','")}']::uuid[]) with ordinality as x (id, position)
+         join public.leads l on l.id = x.id`,
+    ),
+  ]
+
+  test("an expected Admission form lists only the children the caller sees, and goes when none is left", async () => {
+    const seen = await withFamily(FORMS, async (number, call) => {
+      const expected = async (userId: string) => {
+        const answer = await call(userId, "select public.home_activity(public.tanzania_today(), 0, 100)")
+        if (!("ok" in answer)) return answer
+        const rows = (answer.ok as { rows: { kind: string; id: string; children?: { lead_id: string }[] }[] }).rows
+        return {
+          forms: Object.fromEntries(
+            rows
+              .filter((row) => row.kind === "expected" && [BOTH_FORM, HIDDEN_FORM].includes(row.id))
+              .map((row) => [row.id, (row.children ?? []).map((child) => child.lead_id)]),
+          ),
+          mentions: mentions({ ok: rows }, number) || JSON.stringify(rows).includes(HIDDEN_CHILD),
+        }
+      }
+      return { staff: await expected(primaryOnly), admin: await expected(SUPER_ADMIN.userId) }
+    })
+    expect(seen).toEqual({
+      staff: { forms: { [BOTH_FORM]: [SEEN_CHILD] }, mentions: false },
+      admin: { forms: { [BOTH_FORM]: [SEEN_CHILD, HIDDEN_CHILD], [HIDDEN_FORM]: [HIDDEN_CHILD] }, mentions: true },
+    })
+  })
+
+  test("a Sibling fee edit in the brother's history lists only the fees of children the caller sees", async () => {
+    const { rows } = await sql.query<{ name: string }>(
+      "select name from public.permissions where name <> 'school.secondary' order by position",
+    )
+    const auditor = await createThrowawayStaff(rows.map((row) => row.name))
+    const member = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [auditor.id])
+    const seen = await withFamily([], async (_number, call) => {
+      const changes = async (userId: string) => {
+        const answer = await call(
+          userId,
+          `select jsonb_agg(h.new_values -> 'changes') from public.lead_history('${CANARY.siblingId}') h where h.table_name = 'sibling_fee_edits'`,
+        )
+        return "ok" in answer ? JSON.stringify(answer.ok) : answer
+      }
+      return { staff: await changes(member.rows[0].user_id), admin: await changes(SUPER_ADMIN.userId) }
+    })
+    expect(seen.staff).toBe("[[]]")
+    expect(seen.admin).toContain(CANARY.leadId)
+  })
+})

@@ -248,3 +248,92 @@ describe("exporting the list as filtered now", () => {
     expect(empty.error?.message).toBe("invalid")
   })
 })
+
+// School split (ADR 0011, 4): Assign offers only people who see the
+// applicant's school, and a class change into a school its assignee doesn't
+// see removes the assignee.
+describe("the school split", () => {
+  async function classesOf(school: string): Promise<string[]> {
+    return asSystem(async (sql) => {
+      const { rows } = await sql.query<{ classes: string[] }>(
+        "select array_agg(c::text order by c) as classes from unnest(enum_range(null::public.lead_class)) c where public.school_of_class(c) = $1",
+        [school],
+      )
+      return rows[0].classes
+    })
+  }
+
+  // A head on both schools managing a primary, a secondary and a two-school role.
+  async function schools(headPermissions = ["leads.view", "leads.assign"]) {
+    const head = await createThrowawayStaff(headPermissions)
+    const primary = await createThrowawayStaff(["leads.view", "school.primary"])
+    const secondary = await createThrowawayStaff(["leads.view", "school.secondary"])
+    const both = await createThrowawayStaff(["leads.view"])
+    await asSystem((sql) =>
+      sql.query(
+        "insert into public.role_managed_roles (role_id, managed_role_id) select $1, unnest($2::uuid[])",
+        [head.roleId, [primary.roleId, secondary.roleId, both.roleId]],
+      ),
+    )
+    return { head, primary, secondary, both }
+  }
+
+  test("lists each person with the classes, of the assigner's, their role sees, and no one who sees none", async () => {
+    const primaryClasses = await classesOf("primary")
+    const secondaryClasses = await classesOf("secondary")
+    const { head, primary, secondary, both } = await schools()
+    const listed = await listAssignableStaff(await signedIn(head))
+    const classes = new Map(listed.ok ? listed.data.map((each) => [each.id, each.classes]) : [])
+    expect(classes.get(primary.id)).toEqual(primaryClasses)
+    expect(classes.get(secondary.id)).toEqual(secondaryClasses)
+    expect(classes.get(both.id)).toEqual([...primaryClasses, ...secondaryClasses].sort())
+
+    // A primary-only head: the two-school person sees only primary classes
+    // with them, and the secondary-only one isn't offered.
+    const primaryHead = await schools(["leads.view", "leads.assign", "school.primary"])
+    const narrowed = await listAssignableStaff(await signedIn(primaryHead.head))
+    const narrowedClasses = new Map(narrowed.ok ? narrowed.data.map((each) => [each.id, each.classes]) : [])
+    expect(narrowedClasses.get(primaryHead.both.id)).toEqual(primaryClasses)
+    expect(narrowedClasses.get(primaryHead.primary.id)).toEqual(primaryClasses)
+    expect(narrowedClasses.has(primaryHead.secondary.id)).toBe(false)
+  })
+
+  test("refuses someone whose role doesn't see the applicant's class", async () => {
+    const { head, primary, secondary, both } = await schools()
+    const leadId = await applicant()
+    const as = await signedIn(head)
+    expect(await assignApplicant(as, leadId, secondary.id)).toEqual({ ok: false, error: "not-assignable" })
+    expect(await assignApplicant(as, leadId, primary.id)).toEqual({ ok: true, data: { changed: true } })
+    expect(await assignApplicant(as, leadId, both.id)).toEqual({ ok: true, data: { changed: true } })
+  })
+
+  test("a class change into a school the assignee doesn't see removes the assignee, logged as a removal", async () => {
+    const { head, primary, both } = await schools()
+    const leaving = await applicant()
+    const staying = await applicant()
+    const within = await applicant()
+    const as = await signedIn(head)
+    expect(await assignApplicant(as, leaving, primary.id)).toEqual({ ok: true, data: { changed: true } })
+    expect(await assignApplicant(as, staying, both.id)).toEqual({ ok: true, data: { changed: true } })
+    expect(await assignApplicant(as, within, primary.id)).toEqual({ ok: true, data: { changed: true } })
+
+    await asSystem(async (sql) => {
+      await sql.query("update public.leads set class_name = 'FORM 1' where id = any ($1::uuid[])", [[leaving, staying]])
+      await sql.query("update public.leads set class_name = 'STD 4' where id = $1", [within])
+    })
+
+    const admin = await signedIn(SUPER_ADMIN)
+    expect(await getApplicantAssignee(admin, leaving)).toEqual({ ok: true, data: null })
+    expect(await getApplicantAssignee(admin, staying)).toMatchObject({ ok: true, data: { id: both.id } })
+    expect(await getApplicantAssignee(admin, within)).toMatchObject({ ok: true, data: { id: primary.id } })
+
+    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), leaving)
+    const assigned = history.ok ? history.data.entries.filter((entry) => entry.action === "applicant_assigned") : []
+    expect(assigned.map((entry) => Object.fromEntries(entry.changes.map((c) => [c.field, c.to])))).toEqual([
+      { assignee: null, previous: primary.name },
+      { assignee: primary.name, previous: null },
+    ])
+    const untouched = await getLeadHistory(await signedIn(SUPER_ADMIN), staying)
+    expect(untouched.ok && untouched.data.entries.filter((entry) => entry.action === "applicant_assigned")).toHaveLength(1)
+  })
+})

@@ -1027,13 +1027,20 @@ describe("who may edit", () => {
     const { dear } = await together(year);
     await edit(dear, "ten", "data_entry_correction");
 
+    // The table itself is read by no one through the API: its changes list
+    // the other school's fees too (school split, part 3c). Staff read the
+    // last edit, note included, through explain_sibling_group.
+    const direct = await (await signedIn(ACCOUNTANT))
+      .from("sibling_fee_edits")
+      .select("id")
+      .eq("lead_id", dear);
+    expect(direct.error?.code).toBe("42501");
     const read = async (client: Awaited<ReturnType<typeof signedIn>>) => {
-      const { data, error } = await client
-        .from("sibling_fee_edits")
-        .select("id, changes")
-        .eq("lead_id", dear);
-      if (error) throw new Error(JSON.stringify(error));
-      return data.length;
+      const { data, error } = await client.rpc("explain_sibling_group", { lead_id: dear });
+      if (error) return 0;
+      const members = (data as { members: { lead_id: string; fee_edit: { edit_id: string; note: string | null } | null }[] }).members;
+      const own = members.find((m) => m.lead_id === dear);
+      return own?.fee_edit && "note" in own.fee_edit ? 1 : 0;
     };
     // Leads but not payments, or signed out: nothing. visits.record would
     // bring payments.view with it (#460), so it is left out too.
@@ -1052,9 +1059,9 @@ describe("who may edit", () => {
       ),
     ).toBe(0);
     expect(await read(anonClient())).toBe(0);
-    // payments.view alone reads it; Admissions Staff hold payments.view, as for lead_school_fee.
+    // payments.view beside leads.view reads it; Admissions Staff hold payments.view, as for lead_school_fee.
     expect(
-      await read(await signedIn(await createThrowawayStaff(["payments.view"]))),
+      await read(await signedIn(await createThrowawayStaff(["leads.view", "payments.view"]))),
     ).toBe(1);
     expect(await read(await signedIn(ACCOUNTANT))).toBe(1);
     expect(await read(await signedIn(ADMISSIONS))).toBe(1);

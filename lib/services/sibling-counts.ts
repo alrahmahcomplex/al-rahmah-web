@@ -292,6 +292,7 @@ export type SiblingMemberExplanation = {
     createdAt: string
     staffId: string
     staffName: string
+    note: string | null
   } | null
 }
 
@@ -351,6 +352,7 @@ type MemberRow = {
     created_at: string
     staff_id: string
     staff_name: string
+    note: string | null
   } | null
 }
 
@@ -406,6 +408,7 @@ function member(row: MemberRow): SiblingMemberExplanation {
       createdAt: row.fee_edit.created_at,
       staffId: row.fee_edit.staff_id,
       staffName: row.fee_edit.staff_name,
+      note: row.fee_edit.note,
     },
   }
 }

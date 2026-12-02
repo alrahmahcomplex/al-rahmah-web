@@ -2150,9 +2150,11 @@ export const RELATIONS: Record<string, RelationEntry> = {
     anon: ["select", "references", "trigger", "maintain"],
   },
   // The manual Sibling fee edits (#303).
+  // Read through explain_sibling_group and lead_history only (school split
+  // part 3c): its changes list the other school's fees too.
   "public.sibling_fee_edits": {
-    authenticated: ["select", "references", "trigger", "maintain"],
-    anon: ["select", "references", "trigger", "maintain"],
+    authenticated: ["references", "trigger", "maintain"],
+    anon: ["references", "trigger", "maintain"],
   },
 }
 
@@ -2434,12 +2436,6 @@ export const POLICIES: Record<string, PolicyEntry> = {
     using: "(( SELECT has_permission('leads.view'::text) AS has_permission) AND (( SELECT staff_sees_all() AS staff_sees_all) OR (EXISTS ( SELECT 1\n   FROM leads l\n  WHERE (l.id = sibling_group_members.lead_id)))))",
     check: null,
   },
-  "public.sibling_fee_edits: Staff who may view payments read Sibling fee edits": {
-    command: "SELECT",
-    roles: ["authenticated"],
-    using: "(( SELECT has_permission('payments.view'::text) AS has_permission) AND (( SELECT staff_sees_all() AS staff_sees_all) OR (EXISTS ( SELECT 1\n   FROM leads l\n  WHERE (l.id = sibling_fee_edits.lead_id)))))",
-    check: null,
-  },
 }
 
 // The school split's canary (#616, ADR 0011). A FORM 2 student with a
@@ -2606,10 +2602,6 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
   "public.family_hidden_children(family_contact_id uuid)": {
     category: "name_class_id",
     reason: "the family's children in another school, for lead_family: name, class and id by design (part 3a); only to a caller who sees a child of the family",
-  },
-  "public.home_activity(day date, row_offset integer, row_limit integer)": {
-    category: "part 3",
-    reason: "Activity log entries about a student the caller may not see",
   },
 }
 
@@ -3095,12 +3087,7 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
 
 // Tables a staff member may read whose rows name the canary in a column
 // that is not a key: a list of students in one row. Each must still show it.
-export const CANARY_TABLES_SHOWN: Record<string, { category: CanaryCategory; reason: string }> = {
-  "public.sibling_fee_edits": {
-    category: "part 3",
-    reason: "an edit's changes name every brother or sister whose fee moved, the other school's too; part 3 decides what a family read shows of them",
-  },
-}
+export const CANARY_TABLES_SHOWN: Record<string, { category: CanaryCategory; reason: string }> = {}
 
 // Functions not about one lead that refuse the canary with no_access. A list
 // or count leaves out what the caller may not see; it never refuses the whole

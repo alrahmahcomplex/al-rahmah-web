@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import type { LeadClass } from "./leads"
 import type { Result } from "./result"
 import { noAccess, type NoAccess } from "./no-access"
 
@@ -10,6 +11,11 @@ import { noAccess, type NoAccess } from "./no-access"
 // a Result.
 
 export type StaffName = { id: string; name: string }
+
+// Someone who may be assigned, with the classes, of those the signed-in
+// person sees, that their role sees too (school split, ADR 0011): only they
+// may be assigned an applicant in one of those classes.
+export type AssignableStaff = StaffName & { classes: LeadClass[] }
 
 export type AssignError = "forbidden" | "not-found" | "closed" | "not-assignable" | "unavailable"
 
@@ -44,15 +50,22 @@ export async function assignApplicant(
   return { ok: true, data: { changed: (data as { changed: boolean }).changed } }
 }
 
-/** The staff the signed-in person may assign, by name. Empty without leads.assign. */
-export async function listAssignableStaff(supabase: SupabaseClient): Promise<Result<StaffName[], "unavailable">> {
+/** The staff the signed-in person may assign, by name, with the classes they see. Empty without leads.assign. */
+export async function listAssignableStaff(supabase: SupabaseClient): Promise<Result<AssignableStaff[], "unavailable">> {
   const { data, error } = await supabase.rpc("assignable_staff")
   if (error?.code === "42501") return { ok: true, data: [] }
   if (error) {
     console.error("Could not list the staff who may be assigned", error)
     return { ok: false, error: "unavailable" }
   }
-  return { ok: true, data: ((data ?? []) as { id: string; full_name: string }[]).map((row) => ({ id: row.id, name: row.full_name })) }
+  return {
+    ok: true,
+    data: ((data ?? []) as { id: string; full_name: string; classes: LeadClass[] }[]).map((row) => ({
+      id: row.id,
+      name: row.full_name,
+      classes: row.classes,
+    })),
+  }
 }
 
 type AssigneeRow = { lead_id: string; staff_id: string; full_name: string | null }

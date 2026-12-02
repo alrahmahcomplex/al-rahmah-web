@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { signOutAndReturn } from "@/app/actions/session"
+import { Button } from "@/components/kit"
 import type { Language } from "@/lib/language"
 
 import { ACCOUNT_COPY, type AccountMessage } from "./account-copy"
@@ -33,12 +34,10 @@ export function SignOutNotice({ language, message, back }: { language: Language;
     <form action={signOutAndReturn} className="flex flex-col items-stretch gap-4">
       <input type="hidden" name="back" value={back} />
       <AccountMessageView language={language} message={message} />
-      <button
-        type="submit"
-        className="h-11 rounded-full bg-blue-600 font-exo text-base font-bold italic text-white shadow-md hover:bg-blue-700"
-      >
+      {/* The notice's one next step, so the kit's Go: no button is filled indigo. */}
+      <Button type="submit" size="wide">
         {ACCOUNT_COPY[language].signOut}
-      </button>
+      </Button>
     </form>
   )
 }

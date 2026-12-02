@@ -51,14 +51,14 @@ export function HomeMessagePicker({
       <p className="ag-msg" aria-live="polite">
         {text}
       </p>
-      <a href={whatsAppHref(text)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-ghost kit-wide">
+      <a href={whatsAppHref(text)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-ghost kit-slim">
         <Icon name="chat" />
         <span>{share.share}</span>
       </a>
-      <Button variant="ghost" size="wide" icon="copy" onClick={() => copyValue(text, copy.messageCopied)}>
+      <Button variant="ghost" size="slim" icon="copy" onClick={() => copyValue(text, copy.messageCopied)}>
         {copy.copyMessage}
       </Button>
-      <Button variant="ghost" size="wide" icon="copy" onClick={() => copyValue(link, share.copied)}>
+      <Button variant="ghost" size="slim" icon="copy" onClick={() => copyValue(link, share.copied)}>
         {share.copy}
       </Button>
     </div>

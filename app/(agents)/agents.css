@@ -60,8 +60,6 @@
   margin: 0; padding: 14px 16px; border-radius: 18px; background: var(--gf-whisper);
   color: var(--gf-ink); font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere;
 }
-.ag-picker .kit-btn.kit-wide,
-.ag-acts .kit-btn.kit-wide { min-height: 52px; border-radius: 999px; font-size: 16px; }
 .ag-acts { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 
 /* ---------- /students list ---------- */
@@ -143,6 +141,4 @@
 .ag-menu-out:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: -2px; }
 .ag-profile-link-label { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; color: var(--gf-ink-soft); }
 .ag-signout-form { display: flex; flex-direction: column; }
-.kit-btn.ag-bad-fill { background: var(--gf-red); color: var(--gf-paper); box-shadow: none; }
-.kit-btn.ag-bad-fill:hover { background: var(--gf-note-bad-ink); }
 .ag-signout-sheet-empty:empty { display: none; }

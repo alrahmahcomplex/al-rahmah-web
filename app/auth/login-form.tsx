@@ -112,7 +112,7 @@ export function LoginForm({
               </Note>
               <a
                 href={wrongHost === "portal" ? `${PORTAL_ORIGIN}/auth` : `${AGENTS_ORIGIN}/auth?from=moved`}
-                className="kit-btn kit-ghost kit-wide !min-h-[52px] !rounded-full !px-5 !text-[15px] !whitespace-normal text-center"
+                className="kit-btn kit-ghost kit-slim !whitespace-normal text-center"
               >
                 <span>{wrongHost === "portal" ? copy.openPortal : copy.openAgents}</span>
                 <Icon name="right" size={18} />
@@ -147,7 +147,7 @@ export function LoginForm({
           <p className="text-[13.5px] text-slate-600">{copy.noCode}</p>
           <Link
             href="/discount-code"
-            className="kit-btn kit-ghost kit-wide !min-h-[48px] !rounded-full !text-[15px]"
+            className="kit-btn kit-ghost kit-slim"
           >
             <Icon name="plus" size={18} />
             <span>{copy.signUp}</span>

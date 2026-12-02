@@ -45,7 +45,7 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
 
       <a
         href={`${AGENTS_ORIGIN}/auth?from=moved`}
-        className="kit-btn kit-go kit-wide !min-h-[52px] !text-[16px]"
+        className="kit-btn kit-go kit-slim"
       >
         <span>{copy.movedGo}</span>
         <Icon name="right" size={18} />

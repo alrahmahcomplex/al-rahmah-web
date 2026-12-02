@@ -273,6 +273,21 @@ test("a sheet's body is in the tab order only while it scrolls", async ({ page }
   await expect(record.locator(".kit-sheet-body")).toBeFocused()
 })
 
+// The sheet's rule on a filling card: a body of plain text that scrolls can be reached and scrolled with the keyboard.
+test("a filling card's body is in the tab order only while it scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const card = await openPart(page, "scroll-bar")
+  const body = card.locator(".kit-card-body")
+  await expect(body).toHaveAttribute("tabindex", "0")
+  await body.focus()
+  await page.keyboard.press("End")
+  await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+
+  // Given room for the whole list, the body no longer scrolls and Tab skips it.
+  await page.addStyleTag({ content: ".kp-scroll-demo { height: 1200px !important; }" })
+  await expect(body).not.toHaveAttribute("tabindex")
+})
+
 test("a side sheet's inline editors: the fee with its reason, and the father's name", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 640 })
   const records = await openPart(page, "side-sheet")

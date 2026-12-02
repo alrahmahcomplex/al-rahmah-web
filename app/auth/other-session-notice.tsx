@@ -1,4 +1,5 @@
 import { signOutAndReturn } from "@/app/actions/session"
+import { Button } from "@/components/kit"
 
 export const AGENT_SESSION = "This browser is signed in to the Discount code pages. Sign out first, then sign in here."
 
@@ -19,12 +20,10 @@ export function OtherSessionNotice({
       <p role="alert" className="text-center text-[13px] font-exo text-red-600">
         {message}
       </p>
-      <button
-        type="submit"
-        className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-exo font-bold italic text-base shadow-md"
-      >
+      {/* The notice's one next step, so the kit's Go: no button is filled indigo. */}
+      <Button type="submit" size="wide">
         {signOutLabel}
-      </button>
+      </Button>
     </form>
   )
 }

@@ -3,9 +3,10 @@
 - **Ghost:** white pill, thin Line Strong outline, indigo label. Hover: Lavender Whisper. The other way forward ("Review", "Yes, add a student").
 - **Bad:** white pill, thin Alert Red outline, red label. Hover: Red Tint. A step that removes, declines or clears ("Decline application", "Yes, clear the form").
 - **Warn:** white pill, thin Sunrise Deep (`#b35500`) outline and label. Hover: Orange Tint. A step back that can be undone ("Withdraw request").
-- **Only Go is filled.** No button is ever filled red. The `destructive` variant of `components/ui/button.tsx` is outlined too.
+- **Only Go is filled.** No button is ever filled red or indigo. A sheet that asks whether to sign out confirms with a Bad button. A notice whose only step is to sign out uses the Go button. The `destructive` variant of `components/ui/button.tsx` is outlined too.
 - **Small:** 36px tall, 16px padding, 14px label. For actions inside a card or a page header.
-- **Wide:** full width, at least 52px, 18px label. At the foot of a task card or sheet. A wide ghost that adds something is 64px with 24px corners.
+- **Wide:** full width, at least 52px, 18px label. At the foot of a task card or sheet. A wide ghost is 64px with 24px corners.
+- **Slim** (`size="slim"`, owner 30 Nov 2026): full width, at least 52px, 16px label, a full pill in every variant. For plain actions stacked in a card, such as Share and Copy in the Discount code app, and the second step under a sign-in form. A screen never squeezes a wide button to get this size.
 - **Round:** a 44px outlined circle in a guided form (Back, Start over, the brand menu). A 40px outlined circle in the staff top bar (the bell, the Menu button). A 36px borderless circle to close a sheet. Hover: Lavender Whisper. Press: scale 0.92.
 - **Text link:** indigo, 600, 14px, underlined 3px below ("Edit", "Add", "Clear").
 - **Page actions:** a page header's buttons are Small, each with its icon first: Import (`upload`), Export (`download`), Register students (`plus`, Go).

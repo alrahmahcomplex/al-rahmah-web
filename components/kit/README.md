@@ -74,6 +74,7 @@ The shell (#322) draws every staff route; ESLint refuses the old parts in every 
 <Button variant="ghost" size="wide" icon="plus">Yes, add a student</Button>
 <Button size="small" pending={saving}>{saving ? "Saving…" : "Save"}</Button>
 <Button variant="bad" size="wide" onClick={clear}>Yes, clear the form</Button>
+<Button variant="ghost" size="slim" icon="copy" onClick={copy}>Copy message</Button>  {/* 52px pill, 16px: plain actions stacked in a card */}
 <Button variant="warn" size="small" onClick={withdraw}>Withdraw request</Button>
 <ButtonLink href="/staff/applicants" size="wide" chevron>Open Applicants</ButtonLink>
 <RoundButton icon="back" label="Back" />            {/* 44px; 40 for the top bar, 36 to close a sheet */}

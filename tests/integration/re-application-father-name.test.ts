@@ -125,6 +125,13 @@ describe("Apply saving the father's full name a Re-application sent", () => {
     expect(father).toBe(fatherFullName(changed))
   })
 
+  test("refuses a name that did not differ on arrival", async () => {
+    const kid = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
+    const [sent] = await sendTwice(kid, kid)
+    expect(sent.differing_fields).toEqual([])
+    expect(await applyReApplicationFatherName(await signedIn(ADMISSIONS), sent.id, {})).toEqual({ ok: false, error: { kind: "not-found" } })
+  })
+
   test("refuses a form marked Not this child, and staff without leads.edit", async () => {
     const kid = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
     const [sent] = await sendTwice(kid, { ...kid, fatherMiddle: word() })

@@ -161,7 +161,9 @@ export async function applyReApplicationFatherName(
     father_name_spelling: change.spelling ?? null,
   })
   if (!error) return { ok: true, data: null }
-  if (error.message === "not_this_child") return { ok: false, error: { kind: "not-found" } }
+  // Not this child since, or a name that did not differ: the page offers no
+  // Apply for either, so both read as a re-application to reload.
+  if (error.message === "not_this_child" || error.message === "not_differing") return { ok: false, error: { kind: "not-found" } }
   return { ok: false, error: fatherNameCorrectionError(error, "apply a re-application's father's full name") }
 }
 

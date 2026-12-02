@@ -32,8 +32,9 @@
 -- 5. apply_re_application_father(re_application_id, father_name_answer,
 --    father_name_spelling), under leads.edit: Apply on the Father's full name
 --    row. It holds the re-application as Not this child holds it, so the two
---    can't cross, refuses one marked Not this child (not_this_child) or with
---    no father's name sent (not_found), and saves the name the form sent
+--    can't cross, refuses one marked Not this child (not_this_child), with
+--    no father's name sent (not_found) or whose name did not differ on
+--    arrival (not_differing), and saves the name the form sent
 --    through update_lead_details with the "One name, or two?" answer, so
 --    every rule and refusal of that save applies.
 --
@@ -402,6 +403,10 @@ AS $function$
         end if;
         if entry.not_this_child_at is not null then
             raise exception 'not_this_child';
+        end if;
+        -- Only a name that differed on arrival is applied, as on every row.
+        if not ('father_full_name' = any (entry.differing_fields)) then
+            raise exception 'not_differing';
         end if;
 
         perform public.update_lead_details(

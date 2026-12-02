@@ -1412,7 +1412,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   // Apply on the Father's full name row (#421): leads.edit.
   "public.apply_re_application_father(re_application_id uuid, father_name_answer text, father_name_spelling text)": {
     roles: ["authenticated"],
-    setup: `${CURRENT_STUDENT_SETUP}; ${NAME_MATCH_SETUP}; update public.re_applications set father_full_name = 'SAMPLE FATHER NAME' where id = '2e000000-0000-4000-8000-000000000590'`,
+    setup: `${CURRENT_STUDENT_SETUP}; ${NAME_MATCH_SETUP}; update public.re_applications set father_full_name = 'SAMPLE FATHER NAME', differing_fields = array['father_full_name'] where id = '2e000000-0000-4000-8000-000000000590'`,
     args: { re_application_id: "'2e000000-0000-4000-8000-000000000590'", father_name_answer: "null", father_name_spelling: "null" },
     agent: { refused: "not_permitted" },
   },

@@ -370,9 +370,10 @@ describe("family writes about the brother count only the children the caller may
     const seen = await withFamily([], async (_number, call) => {
       const edit = `select public.update_guardian_contact('${CANARY.contactId}', '{"phone": "${OTHER_PHONE}"}'::jsonb, array['${CANARY.siblingId}']::uuid[], '${CANARY.siblingId}')`
       const out: Record<string, string> = {}
-      // The canary's name on another family at the new number: she is hidden, so no duplicate.
+      // The canary's name on another family's STD 4 child at the new number: she is hidden,
+      // so she isn't checked and the other child, not a duplicate of the brother, is no match.
       await sql.query("savepoint family")
-      for (const statement of otherFamily(`QUILLA ${CANARY.nameToken} HAMISI`, "FORM 3")) await sql.query(statement)
+      for (const statement of otherFamily(`QUILLA ${CANARY.nameToken} HAMISI`, "STD 4")) await sql.query(statement)
       out.hiddenChild = result(await call(primaryOnly, edit))
       await sql.query("rollback to savepoint family")
       // The brother's name on a FORM 3 student at the new number: that student is hidden too.

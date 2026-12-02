@@ -10,9 +10,10 @@
 --     still has an open child, and copies a relationship, over the children
 --     the caller may see. Its duplicate check runs for those children only.
 --   * confirm_family_match and reject_family_match (check_pending_match)
---     compare the children and check for a closed child the same way.
---     Confirming still moves every child of the contact, the hidden ones
---     too: the parent is one record.
+--     compare the children they were given over the children the caller
+--     may see. A closed child still refuses the match, hidden or not:
+--     confirming moves every child of the contact, the hidden ones too,
+--     since the parent is one record.
 --   * The father's-name question when a student's details are edited
 --     (update_lead_details) never names a child the caller may not see or
 --     that child's father (seen_sibling_name_check, part 3a). When only such
@@ -57,15 +58,15 @@ begin
     if contact.pending_family_match_id is null then
         raise exception 'no_pending_match';
     end if;
-    -- School split (ADR 0011): the children checked and compared are those
-    -- the caller may see.
     if exists (
         select 1 from public.leads l
         where l.guardian_contact_id = contact.id and (l.status = 'Declined' or l.closure is not null)
-          and (auth.role() is distinct from 'authenticated' or l.class_name = any ((select public.staff_classes())::public.lead_class[]))
     ) then
         raise exception 'closed';
     end if;
+    -- School split (ADR 0011): the children compared are those the caller
+    -- may see. A closed child, above, refuses whoever's it is: confirming
+    -- moves every child.
     if expected_lead_ids is not null and exists (
         (select l.id from public.leads l where l.guardian_contact_id = contact.id and (auth.role() is distinct from 'authenticated' or l.class_name = any ((select public.staff_classes())::public.lead_class[]))
          except select unnest(expected_lead_ids))

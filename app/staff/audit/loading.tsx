@@ -14,7 +14,6 @@ export default function Loading() {
       <div className="au-filters">
         {FIELDS.map((cls, index) => (
           <div key={index} className={cls}>
-            <SkeletonBlock width={48} height={14} />
             <SkeletonBlock height={44} shape="pill" />
           </div>
         ))}

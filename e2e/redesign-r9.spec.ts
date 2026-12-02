@@ -56,7 +56,7 @@ test("Audit Who sends the chosen actor, and Anyone sends no one", async ({ page 
   await chooseOption(page.getByRole("combobox", { name: "Who" }), "Anyone")
   await page.getByRole("button", { name: "Apply" }).click()
   await expect(page).toHaveURL(/[?&]actor=(&|$)/)
-  await expect(page.getByRole("combobox", { name: "Who" })).toHaveText(/^Whos*Anyone$/)
+  await expect(page.getByRole("combobox", { name: "Who" })).toHaveText(/^Who\s*Anyone$/)
 })
 
 for (const width of [1280, 390]) {

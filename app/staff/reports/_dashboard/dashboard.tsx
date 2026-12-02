@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadsByClass, getMetricCount, getSeatFiguresByClass, listEnrollmentYears, type DashboardMetric } from "@/lib/services/dashboard"
+import { getLeadsByClass, getMetricCounts, getSeatFiguresByClass, listEnrollmentYears, type DashboardMetric } from "@/lib/services/dashboard"
 
 import "../reports.css"
 
@@ -43,17 +43,15 @@ export async function Dashboard({
   const defaultYear = currentAdmissionYear(today)
   const query = toURLSearchParams(searchParams)
   const classFilters = parsePanelFilters(searchParams, CLASSES_KEY, defaultYear)
-  const [years, tiles, byClass, seats] = await Promise.all([
+  const asked = METRIC_TILES.map((tile) => ({ ...tile, filters: parsePanelFilters(searchParams, tile.key, defaultYear) }))
+  // Every tile's count in one call, each with its own filters and its own answer.
+  const [years, counts, byClass, seats] = await Promise.all([
     listEnrollmentYears(supabase),
-    Promise.all(
-      METRIC_TILES.map(async (tile) => {
-        const filters = parsePanelFilters(searchParams, tile.key, defaultYear)
-        return { ...tile, filters, count: await getMetricCount(supabase, tile.metric, filters) }
-      }),
-    ),
+    getMetricCounts(supabase, asked),
     getLeadsByClass(supabase, classFilters),
     getSeatFiguresByClass(supabase, parseSeatsYear(searchParams), today),
   ])
+  const tiles = asked.map((tile, i) => ({ ...tile, count: counts[i] }))
   const enrollmentYears = years.ok ? years.data : []
 
   return (

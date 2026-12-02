@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { LeadClass, Relationship } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The steps the Activity log takes on a row (prototype HVYEGfBB17CBXUgsa3Byps
 // v2): remind the Admissions Manager about a discount request (#431), ask the
@@ -45,8 +46,10 @@ function refusal(error: { message: string; code?: string }, what: string): StepR
 export type StepDone = { by: string; at: string }
 
 /** #431: remind the Manager about a pending Staff child or Qualified orphan request, once a day. */
-export async function remindDiscountManager(supabase: SupabaseClient, requestId: string): Promise<Result<StepDone, StepRefusal>> {
+export async function remindDiscountManager(supabase: SupabaseClient, requestId: string): Promise<Result<StepDone, StepRefusal> | NoAccess> {
   const { data, error } = await supabase.rpc("remind_discount_manager", { request_id: requestId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: refusal(error, "remind the manager") }
   const saved = data as { reminded_by: string; reminded_at: string }
   return { ok: true, data: { by: saved.reminded_by, at: saved.reminded_at } }
@@ -69,8 +72,10 @@ export type SiblingProofDraft = {
 }
 
 /** #432: what the proof message needs for a pending Sibling request. Records nothing. */
-export async function readSiblingProofDraft(supabase: SupabaseClient, requestId: string): Promise<Result<SiblingProofDraft, StepRefusal>> {
+export async function readSiblingProofDraft(supabase: SupabaseClient, requestId: string): Promise<Result<SiblingProofDraft, StepRefusal> | NoAccess> {
   const { data, error } = await supabase.rpc("sibling_proof_draft", { request_id: requestId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: refusal(error, "read the proof message") }
   const row = data as Record<string, unknown>
   return {
@@ -96,8 +101,10 @@ export async function recordSiblingProofAsk(
   requestId: string,
   channel: "whatsapp" | "sms",
   templateId: string,
-): Promise<Result<StepDone, StepRefusal>> {
+): Promise<Result<StepDone, StepRefusal> | NoAccess> {
   const { data, error } = await supabase.rpc("record_sibling_proof_ask", { request_id: requestId, channel, template_id: templateId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: refusal(error, "record the proof request") }
   const saved = data as { asked_by: string; asked_at: string }
   return { ok: true, data: { by: saved.asked_by, at: saved.asked_at } }
@@ -109,8 +116,10 @@ export async function recordFeeAnnouncement(
   paymentId: string,
   channel: "whatsapp" | "copy",
   templateId: string,
-): Promise<Result<StepDone, StepRefusal>> {
+): Promise<Result<StepDone, StepRefusal> | NoAccess> {
   const { data, error } = await supabase.rpc("record_fee_announcement", { payment_id: paymentId, channel, template_id: templateId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: refusal(error, "record the announcement") }
   const saved = data as { announced_by: string; announced_at: string }
   return { ok: true, data: { by: saved.announced_by, at: saved.announced_at } }

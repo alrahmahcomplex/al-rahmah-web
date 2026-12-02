@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { declineLead, isDeclinedReason } from "@/lib/services/lead-closure"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -20,7 +21,7 @@ export async function declineLeadAction(leadId: string, reason: string, explanat
   if (!allowed.ok) return declineOutcome("forbidden")
 
   const result = await declineLead(supabase, leadId, { reason, explanation })
-  if (!result.ok) return declineOutcome(result.error)
+  if (!result.ok) return declineOutcome(asNotFound(result.error, "not-found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "declined" }
 }

@@ -64,7 +64,8 @@ describe("the closure guard", () => {
   })
 
   test("a write function still refuses a closed lead for a writer who may not view leads", async () => {
-    const writer = await signedIn(await createThrowawayStaff(["leads.edit"]))
+    // Both schools: with no school a role reaches no student (ADR 0011).
+    const writer = await signedIn(await createThrowawayStaff(["leads.edit", "school.primary", "school.secondary"]))
     const { error } = await writer.rpc("update_lead_details", { lead_id: ARCHIVED, changes: { class_name: "STD 1" } })
     expect(error?.message).toBe("lead_closed")
   })

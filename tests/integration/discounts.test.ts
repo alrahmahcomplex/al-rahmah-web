@@ -150,7 +150,7 @@ describe("requesting a discount", () => {
     ])
 
     expect(outcomes.filter((outcome) => outcome.ok)).toHaveLength(1)
-    expect(outcomes.filter((outcome) => !outcome.ok).map((outcome) => !outcome.ok && outcome.error.kind)).toEqual(["already-pending"])
+    expect(outcomes.filter((outcome) => !outcome.ok).map((outcome) => !outcome.ok && outcome.error !== "no_access" && outcome.error.kind)).toEqual(["already-pending"])
     const discounts = await getLeadDiscounts(admissions, id)
     expect(discounts.ok && discounts.data.pending).not.toBeNull()
     expect(discounts.ok && discounts.data.decided).toEqual([])

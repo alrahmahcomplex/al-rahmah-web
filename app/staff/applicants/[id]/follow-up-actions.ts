@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 
 import { changeFollowUpDate, recordFollowUp, scheduleFollowUp, type RecordOutcome } from "@/lib/services/follow-ups"
 import { isDeclinedReason } from "@/lib/services/lead-closure"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -37,7 +38,7 @@ export async function scheduleLeadFollowUp(leadId: string, dueOn: string, note?:
   if (!allowed.ok) return followUpOutcome({ kind: "forbidden" }, "schedule")
 
   const result = await scheduleFollowUp(supabase, leadId, { dueOn, note: plannedNote })
-  if (!result.ok) return followUpOutcome(result.error, "schedule")
+  if (!result.ok) return followUpOutcome(asNotFound(result.error, { kind: "not-found" }), "schedule")
   revalidatePath(`/staff/applicants/${leadId}`)
   return scheduledOutcome(dueOn)
 }
@@ -60,7 +61,7 @@ export async function changeLeadFollowUpDate(
   if (!allowed.ok) return followUpOutcome({ kind: "forbidden" }, "change")
 
   const result = await changeFollowUpDate(supabase, followUpId, { dueOn, reason, note: newNote })
-  if (!result.ok) return followUpOutcome(result.error, "change")
+  if (!result.ok) return followUpOutcome(asNotFound(result.error, { kind: "not-found" }), "change")
   revalidatePath(`/staff/applicants/${leadId}`)
   return changedOutcome(dueOn)
 }
@@ -123,7 +124,7 @@ export async function recordLeadFollowUp(leadId: string, form: ContactForm): Pro
     contactedAt,
     outcome,
   })
-  if (!result.ok) return followUpOutcome(result.error, action)
+  if (!result.ok) return followUpOutcome(asNotFound(result.error, { kind: "not-found" }), action)
   revalidatePath(`/staff/applicants/${leadId}`)
   return declineReason ? declinedOutcome() : recordedOutcome(nextDueOn)
 }

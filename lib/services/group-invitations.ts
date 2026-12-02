@@ -4,6 +4,7 @@ import { GROUP_INVITATION_TEMPLATE_VERSION, renderGroupInvitation } from "@/lib/
 import { buildWhatsAppLink } from "@/lib/whatsapp"
 
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The admissions WhatsApp group invitation (slice 11, #186): what a lead's
 // screen shows, and recording a send. The gate and the record are one
@@ -86,8 +87,10 @@ function commonError(error: { message: string; code?: string }): CommonError | n
 export async function getGroupInvitation(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<GroupInvitationView, CommonError>> {
+): Promise<Result<GroupInvitationView, CommonError> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_group_invitation", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const known = commonError(error)
     if (known) return { ok: false, error: known }
@@ -160,7 +163,7 @@ export async function sendGroupInvitation(
   method: "link" | "copy",
   linkSeen: string,
   year: number,
-): Promise<Result<SentInvitation, SendInvitationError>> {
+): Promise<Result<SentInvitation, SendInvitationError> | NoAccess> {
   // Rendered before anything is recorded, so a link too long for WhatsApp
   // never leaves a record. The database refuses the send unless its link is
   // this one, so the text is what the record says.
@@ -174,6 +177,8 @@ export async function sendGroupInvitation(
     link_seen: linkSeen,
     template_version: GROUP_INVITATION_TEMPLATE_VERSION,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const known = commonError(error)
     if (known) return { ok: false, error: known }

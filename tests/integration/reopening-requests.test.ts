@@ -177,7 +177,7 @@ describe("raising a reopening request", () => {
       ok: false,
       error: { kind: "already-pending", requestedBy: ADMISSIONS.name, requestedAt: expect.any(String) },
     })
-    if (second.ok || second.error.kind !== "already-pending") throw new Error("unreachable")
+    if (second.ok || second.error === "no_access" || second.error.kind !== "already-pending") throw new Error("unreachable")
     expect(Date.now() - new Date(second.error.requestedAt!).getTime()).toBeLessThan(60_000)
     expect(await requestsOn(lead)).toHaveLength(1)
   })

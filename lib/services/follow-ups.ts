@@ -3,6 +3,7 @@ import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
 import type { DeclinedReason } from "./lead-closure"
 import type { LeadClass, LeadStatus } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The follow-up module (slice 7, #28). A follow-up is a planned contact with
 // a lead: a date in Tanzania time and an optional note. Follow-ups are never
@@ -187,7 +188,7 @@ function newestFirst(a: FollowUpRecord, b: FollowUpRecord) {
 export async function getLeadFollowUps(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<LeadFollowUps, LeadFollowUpsError>> {
+): Promise<Result<LeadFollowUps, LeadFollowUpsError> | NoAccess> {
   const [plans, contacts, needed] = await Promise.all([
     supabase
       .from("follow_ups")
@@ -219,6 +220,8 @@ export async function getLeadFollowUps(
     // Staff rows are for administrators only, so the names come through a
     // function that returns just the names of the staff on these records.
     const staff = await supabase.rpc("follow_up_record_staff", { lead_id: leadId })
+    const denied = noAccess(staff.error)
+    if (denied) return denied
     if (staff.error) {
       console.error("Could not read the names on a lead's follow-up records", staff.error)
       return { ok: false, error: { kind: "unavailable" } }
@@ -261,12 +264,14 @@ export async function scheduleFollowUp(
   supabase: SupabaseClient,
   leadId: string,
   plan: { dueOn: string; note?: string | null },
-): Promise<Result<{ followUpId: string }, FollowUpWriteError>> {
+): Promise<Result<{ followUpId: string }, FollowUpWriteError> | NoAccess> {
   const { data, error } = await supabase.rpc("schedule_follow_up", {
     lead_id: leadId,
     due_on: plan.dueOn,
     note: plan.note ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: writeError(error, "schedule a follow-up") }
   return { ok: true, data: { followUpId: data as string } }
 }
@@ -278,13 +283,15 @@ export async function changeFollowUpDate(
   supabase: SupabaseClient,
   followUpId: string,
   change: { dueOn: string; reason: string; note?: string | null },
-): Promise<Result<{ followUpId: string }, FollowUpWriteError>> {
+): Promise<Result<{ followUpId: string }, FollowUpWriteError> | NoAccess> {
   const { data, error } = await supabase.rpc("change_follow_up_date", {
     follow_up_id: followUpId,
     due_on: change.dueOn,
     reason: change.reason,
     note: change.note ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: writeError(error, "change a follow-up's date") }
   return { ok: true, data: { followUpId: data as string } }
 }
@@ -322,7 +329,7 @@ export async function recordFollowUp(
   supabase: SupabaseClient,
   leadId: string,
   contact: ContactRecord,
-): Promise<Result<{ recordId: string }, FollowUpWriteError>> {
+): Promise<Result<{ recordId: string }, FollowUpWriteError> | NoAccess> {
   const next = contact.outcome.kind === "next_date" ? contact.outcome : null
   const decline = contact.outcome.kind === "lead_declined" ? contact.outcome : null
   const { data, error } = await supabase.rpc("record_follow_up", {
@@ -338,6 +345,8 @@ export async function recordFollowUp(
     decline_reason: decline?.reason ?? null,
     decline_note: decline?.note ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // decline_lead names its own fields; on this form they are the decline's.
     const field = decline && error.message === "invalid" ? declineField(error.details) : null

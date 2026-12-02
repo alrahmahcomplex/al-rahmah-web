@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { decideDiscount, isDiscountKind, requestDiscount } from "@/lib/services/discounts"
+import { asNotFound } from "@/lib/services/no-access"
 import { getStaffUser } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -33,7 +34,7 @@ export async function requestDiscountAction(
   if (!staff.ok || !canRequestDiscount(staff.data.permissions)) return requestOutcome({ kind: "forbidden" })
 
   const result = await requestDiscount(supabase, leadId, kind, note, requestId)
-  if (!result.ok) return requestOutcome(result.error)
+  if (!result.ok) return requestOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath(`/staff/applicants/${leadId}`)
   revalidatePath("/staff/discounts")
   return { status: "done" }
@@ -61,7 +62,7 @@ export async function decideDiscountAction(
     requestId,
     decision === "grant" ? { decision: "grant" } : { decision: "refuse", reason: reason ?? "" },
   )
-  if (!result.ok) return decideOutcome(result.error, doing)
+  if (!result.ok) return decideOutcome(asNotFound(result.error, "not-found"), doing)
   revalidatePath(`/staff/applicants/${leadId}`)
   revalidatePath("/staff/discounts")
   return { status: "done" }

@@ -3,6 +3,7 @@ import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
 import type { LeadClass } from "./leads"
 import type { Result } from "./result"
 import type { StreamTakes } from "./streams"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Calls about seats (#590): Follow-ups' Orange seats and Lost seats, and what
 // a parent said when called. The database decides who is on each list and
@@ -212,7 +213,7 @@ function callError(error: PostgrestError): RecordSeatCallError {
 export async function recordSeatCall(
   supabase: SupabaseClient,
   input: RecordSeatCallInput,
-): Promise<Result<{ id: string }, RecordSeatCallError>> {
+): Promise<Result<{ id: string }, RecordSeatCallError> | NoAccess> {
   const { data, error } = await supabase.rpc("record_seat_call", {
     lead_id: input.leadId,
     kind: input.kind,
@@ -221,6 +222,8 @@ export async function recordSeatCall(
     note: input.note,
     request_id: input.requestId,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: callError(error) }
   return { ok: true, data: { id: (data as { id: string }).id } }
 }

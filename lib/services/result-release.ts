@@ -11,6 +11,7 @@ import { buildWhatsAppLink } from "@/lib/whatsapp"
 import type { InterviewResult as InterviewOutcome } from "./interviews"
 import type { LeadClass } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The result-release module (slice 6, #31): what the lead screen's Result
 // release section shows, and releasing a result. The gate and the record are
@@ -150,8 +151,10 @@ export type LatestRelease = { latest: ResultReleaseRecord | null; count: number 
 export async function getLatestResultRelease(
   supabase: SupabaseClient,
   interviewId: string,
-): Promise<Result<LatestRelease, CommonError>> {
+): Promise<Result<LatestRelease, CommonError> | NoAccess> {
   const { data, error } = await supabase.rpc("latest_result_release", { interview_id: interviewId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const known = commonError(error)
     if (known) return { ok: false, error: known }
@@ -170,8 +173,10 @@ export async function getLatestResultRelease(
 export async function getResultReleases(
   supabase: SupabaseClient,
   interviewId: string,
-): Promise<Result<ResultReleaseRecord[], CommonError>> {
+): Promise<Result<ResultReleaseRecord[], CommonError> | NoAccess> {
   const { data, error } = await supabase.rpc("result_releases", { interview_id: interviewId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const known = commonError(error)
     if (known) return { ok: false, error: known }
@@ -184,8 +189,10 @@ export async function getResultReleases(
   }
 }
 
-async function readReleaseState(supabase: SupabaseClient, leadId: string): Promise<Result<StateRow, CommonError>> {
+async function readReleaseState(supabase: SupabaseClient, leadId: string): Promise<Result<StateRow, CommonError> | NoAccess> {
   const { data, error } = await supabase.rpc("result_release_state", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const known = commonError(error)
     if (known) return { ok: false, error: known }
@@ -203,7 +210,7 @@ export async function getResultRelease(
   supabase: SupabaseClient,
   leadId: string,
   { officePhone }: { officePhone: string },
-): Promise<Result<ResultReleaseView, CommonError>> {
+): Promise<Result<ResultReleaseView, CommonError> | NoAccess> {
   const first = await readReleaseState(supabase, leadId)
   if (!first.ok) return first
   let row = first.data
@@ -403,7 +410,7 @@ export async function releaseResult(
   interviewId: string,
   channel: ResultChannel,
   { officePhone, seenReleases }: { officePhone: string; seenReleases?: number },
-): Promise<Result<ReleasedResult, ReleaseError>> {
+): Promise<Result<ReleasedResult, ReleaseError> | NoAccess> {
   if (seenReleases !== undefined) {
     const releases = await getLatestResultRelease(supabase, interviewId)
     if (!releases.ok) return releases
@@ -411,6 +418,8 @@ export async function releaseResult(
   }
 
   const { data, error } = await supabase.rpc("release_result", { interview_id: interviewId, channel })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const known = commonError(error)
     if (known) return { ok: false, error: known }

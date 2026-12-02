@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { asNotFound } from "@/lib/services/no-access"
 import { findDiscountCode, setLeadReferralCode } from "@/lib/services/referral"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -27,7 +28,7 @@ export async function saveLeadReferralCode(leadId: string, code: string | null):
 
   const result = await setLeadReferralCode(supabase, leadId, code)
   if (result.ok) revalidatePath(`/staff/applicants/${leadId}`)
-  return referralOutcome(result, action)
+  return referralOutcome(result.ok ? result : { ok: false, error: asNotFound(result.error, "not-found") }, action)
 }
 
 // The agent record or Promo code a typed code belongs to, for staff who may

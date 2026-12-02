@@ -21,6 +21,7 @@ import {
 } from "./re-applications"
 import { setLeadReferralCode } from "./referral"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Apply on a Re-application (#78): writes one value the family sent to the
 // lead or its parent/guardian contact, through the lead module's ordinary
@@ -84,7 +85,7 @@ export async function applyReApplicationField(
   reApplicationId: string,
   field: AppliedField,
   expectedChildren?: string[],
-): Promise<Result<null, ApplyError>> {
+): Promise<Result<null, ApplyError> | NoAccess> {
   const found = await applicable(supabase, reApplicationId, field)
   if (!found.ok) return found
   const { lead, sent } = found.data
@@ -154,12 +155,14 @@ export async function applyReApplicationFatherName(
   supabase: SupabaseClient,
   reApplicationId: string,
   change: { answer?: "typo" | "different"; spelling?: string },
-): Promise<Result<null, FatherNameCorrectionError>> {
+): Promise<Result<null, FatherNameCorrectionError> | NoAccess> {
   const { error } = await supabase.rpc("apply_re_application_father", {
     re_application_id: reApplicationId,
     father_name_answer: change.answer ?? null,
     father_name_spelling: change.spelling ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
   // Not this child since, or a name that did not differ: the page offers no
   // Apply for either, so both read as a re-application to reload.
@@ -168,7 +171,7 @@ export async function applyReApplicationFatherName(
 }
 
 // The parent the form sent, onto a student with none (#590).
-async function applyParent(supabase: SupabaseClient, reApplicationId: string): Promise<Result<null, ApplyError>> {
+async function applyParent(supabase: SupabaseClient, reApplicationId: string): Promise<Result<null, ApplyError> | NoAccess> {
   const added = await applyReApplicationParent(supabase, reApplicationId)
   if (added.ok) return { ok: true, data: null }
   switch (added.error) {
@@ -183,6 +186,8 @@ async function applyParent(supabase: SupabaseClient, reApplicationId: string): P
     // Not this child was used since the page opened.
     case "not-this-child":
       return { ok: false, error: { kind: "not-found" } }
+    case "no_access":
+      return added
   }
 }
 
@@ -194,7 +199,7 @@ async function applyDiscountCode(
   supabase: SupabaseClient,
   leadId: string,
   code: string | null,
-): Promise<Result<null, ApplyError>> {
+): Promise<Result<null, ApplyError> | NoAccess> {
   if (code === null) return { ok: false, error: { kind: "not-differing" } }
   const set = await setLeadReferralCode(supabase, leadId, code)
   if (set.ok) return { ok: true, data: null }
@@ -209,5 +214,7 @@ async function applyDiscountCode(
     case "retired-code":
     case "unavailable":
       return { ok: false, error: { kind: set.error } }
+    case "no_access":
+      return set
   }
 }

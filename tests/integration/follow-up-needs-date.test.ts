@@ -112,7 +112,7 @@ const itemsFor = (items: FollowUpQueueItem[], lead: string) => items.filter((ite
 
 async function needsDate(lead: string): Promise<boolean> {
   const read = await getLeadFollowUps(await signedIn(ADMISSIONS), lead)
-  if (!read.ok) throw new Error(`read failed: ${read.error.kind}`)
+  if (!read.ok) throw new Error(`read failed: ${read.error === "no_access" ? read.error : read.error.kind}`)
   return read.data.needsDate
 }
 

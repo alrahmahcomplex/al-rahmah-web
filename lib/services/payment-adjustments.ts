@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Result } from "./result"
 import type { RecordedPaymentType, SeatPriority } from "./school-fee-payments"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Payment adjustments (#110): how the Accountant corrects a recorded
 // school-fee payment without changing it. An adjustment states what the
@@ -118,7 +119,7 @@ export async function adjustPayment(
   paymentId: string,
   adjustment: AdjustmentInput,
   requestId: string,
-): Promise<Result<AdjustedPayment, AdjustmentError>> {
+): Promise<Result<AdjustedPayment, AdjustmentError> | NoAccess> {
   const { data, error } = await supabase.rpc("adjust_school_fee_payment", {
     payment_id: paymentId,
     reason: adjustment.reason,
@@ -129,6 +130,8 @@ export async function adjustPayment(
     note: adjustment.note,
     request_id: requestId,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     // 22P02: the payment id isn't a uuid, so no payment has it.

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { asNotFound } from "@/lib/services/no-access"
 import { approveReopeningRequest, rejectReopeningRequest } from "@/lib/services/reopening-requests"
 import { getStaffUser } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -27,7 +28,7 @@ export async function approveReopeningAction(
   if (!staff.ok || !canDecideReopening(staff.data.permissions)) return approveOutcome("forbidden")
 
   const result = await approveReopeningRequest(supabase, requestId, { enrolWithoutRetake: enrolWithoutRetake ?? undefined })
-  if (!result.ok) return approveOutcome(result.error)
+  if (!result.ok) return approveOutcome(asNotFound(result.error, "not-found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "decided" }
 }
@@ -41,7 +42,7 @@ export async function rejectReopeningAction(leadId: string, requestId: string, r
   if (!staff.ok || !canDecideReopening(staff.data.permissions)) return rejectOutcome("forbidden")
 
   const result = await rejectReopeningRequest(supabase, requestId, { reason })
-  if (!result.ok) return rejectOutcome(result.error)
+  if (!result.ok) return rejectOutcome(asNotFound(result.error, "not-found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "decided" }
 }

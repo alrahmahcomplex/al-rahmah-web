@@ -9,6 +9,7 @@ import {
   CANARY_OTHER_CHILD_COLUMNS,
   CANARY_SETUP,
   CANARY_MUST_REACH,
+  CANARY_LIST_REFUSED,
   CANARY_NOT_REFUSED,
   CANARY_SHOWN,
   CANARY_TABLES_SHOWN,
@@ -481,6 +482,110 @@ describe("the school split's canary", () => {
     expect(seen).toEqual({ all: false, secondary: false, brother: 1 })
   })
 
+  // A call naming a second student checks it too, and the school comes
+  // before anything else about the student: a closed student, a request of
+  // another kind or a walk-in still answers no_access (#626 review).
+  test("a second student a call names is checked, and the school comes first", async () => {
+    const answers = await withCanary(async () => {
+      const call = async (query: string, values: unknown[]) => {
+        await sql.query("savepoint call")
+        try {
+          await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: primaryOnly.userId, role: "authenticated" })])
+          await sql.query("set local role authenticated")
+          await sql.query(query, values)
+          return "ok"
+        } catch (error) {
+          const { message, detail } = error as Error & { detail?: string }
+          return message === "no_access" ? `${message} (${detail})` : message
+        } finally {
+          await sql.query("rollback to savepoint call")
+        }
+      }
+      const visit = `jsonb_build_array(jsonb_build_object(
+        'lead_id', '${CANARY.leadId}', 'first_name', 'Quilla', 'father_first', 'Hamisi', 'father_middle', 'Juma', 'father_last', 'Kanari',
+        'previous_school', jsonb_build_object('not_known', true),
+        'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')))`
+      const result = {
+        linkToHidden: await call("select public.link_sibling($1, $2, 'HAMISI JUMA KANARI', null, null, null)", [CANARY.siblingId, CANARY.leadId]),
+        requestNamingHidden: await call("select public.request_sibling_discount($1, 'A note', gen_random_uuid(), $2)", [CANARY.siblingId, CANARY.leadId]),
+        grantOnOtherKind: await call("select public.preview_sibling_grant($1)", [`${CANARY.idPrefix}000000000401`]),
+        visitOfWalkIn: await call(
+          `select public.complete_admission_visit(current_date, '[{"contact_id": "${CANARY.contactId}"}]'::jsonb, ${visit})`,
+          [],
+        ),
+        mixedFamilyContact: await call("select public.update_guardian_contact($1, '{}'::jsonb, null, null)", [CANARY.contactId]),
+        registerSiblingOfHidden: await call(
+          `select public.register_students(current_date,
+            '[{"first_name": "Sample", "middle_name": "Api", "last_name": "Parent", "phone": "0689999001"}]'::jsonb,
+            jsonb_build_array(jsonb_build_object(
+              'first_name', 'Neema', 'father_first', 'Hamisi', 'father_middle', 'Juma', 'father_last', 'Kanari',
+              'class_name', 'KG 1', 'enrollment_year', extract(year from public.tanzania_today())::int + 1,
+              'day_or_boarding', 'Day', 'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother'),
+              'sibling_of', jsonb_build_object('lead_id', $1::uuid))))`,
+          [CANARY.leadId],
+        ),
+      }
+      // The brother joins the canary's group by his father's name, the canary
+      // pays the full fee, and the brother asks for the Sibling 10%. Previews
+      // about the brother read the canary's fee and tie without refusing.
+      await sql.query(
+        `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+         values ($1, $2, false, 'matched', 'sibling_link', now())
+         on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, cause = excluded.cause, joined_at = excluded.joined_at`,
+        [CANARY.siblingId, `${CANARY.idPrefix}000000000c02`],
+      )
+      await sql.query("update public.sibling_group_members set basis = 'matched' where lead_id = $1", [CANARY.leadId])
+      await sql.query("update public.sibling_groups set full_payer_lead_id = $1, full_payer_chosen_at = now() where id = $2", [CANARY.leadId, `${CANARY.idPrefix}000000000c02`])
+      await sql.query(
+        `insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, group_id)
+         values ($1, $2, 'sibling', 'Sister in FORM 2', 'a1a1a1a1-0000-4000-8000-000000000003', 'pending', $3)`,
+        [`${CANARY.idPrefix}000000000c08`, CANARY.siblingId, `${CANARY.idPrefix}000000000c02`],
+      )
+      const fatherNameBesideHidden = await call("select public.preview_father_name_change($1, 'OMARI ALLY KANARI')", [CANARY.siblingId])
+      // The brother's request waits on him: he counts once it is granted.
+      await sql.query("update public.sibling_group_members set basis = 'request_needed' where lead_id = $1", [CANARY.siblingId])
+      const grantWithHiddenPayer = await call("select public.preview_sibling_grant($1)", [`${CANARY.idPrefix}000000000c08`])
+      // The canary archived: the payment check still answers no_access first.
+      await sql.query("update public.leads set closure = 'Archived', closure_reason = 'Enrolled elsewhere' where id = $1", [CANARY.leadId])
+      const closedPayment = await call("select public.preview_school_fee_payment($1, 'full_payment', 1000, current_date)", [CANARY.leadId])
+      // The brother moved to the secondary school: the family's contact is
+      // the other school's alone.
+      await sql.query("update public.leads set class_name = 'FORM 1' where id = $1", [CANARY.siblingId])
+      const secondaryContact = await call("select public.update_guardian_contact($1, '{}'::jsonb, null, null)", [CANARY.contactId])
+      return { ...result, fatherNameBesideHidden, grantWithHiddenPayer, closedPayment, secondaryContact }
+    })
+    const refused = `no_access (${NO_ACCESS_DETAIL})`
+    expect(answers).toEqual({
+      linkToHidden: refused,
+      requestNamingHidden: refused,
+      grantOnOtherKind: refused,
+      visitOfWalkIn: refused,
+      // The brother, a primary child, is on the contact: the edit goes ahead.
+      mixedFamilyContact: "ok",
+      registerSiblingOfHidden: refused,
+      // About the brother, with the canary in his group: what the canary's fee
+      // and tie show is part 3's; the brother's preview isn't refused.
+      fatherNameBesideHidden: "ok",
+      grantWithHiddenPayer: "ok",
+      closedPayment: refused,
+      secondaryContact: refused,
+    })
+  })
+
+  // The split's off switch (ADR 0011): staff_classes() answering every class
+  // lets the guard through too, though it checks a permission first.
+  test("staff_classes() answering every class turns require_lead_access off", async () => {
+    const answer = await withCanary(async () => {
+      await sql.query(
+        "create or replace function public.staff_classes() returns public.lead_class[] language sql stable security definer set search_path = '' as $$ select enum_range(null::public.lead_class) $$",
+      )
+      await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: primaryOnly.userId, role: "authenticated" })])
+      await sql.query("select public.require_lead_access($1)", [CANARY.leadId])
+      return "ok"
+    })
+    expect(answer).toBe("ok")
+  })
+
   // What require_lead_access answers each caller. It is granted to no
   // signed-in role, so it is called as its owner with the session's claims,
   // as the functions that call it do.
@@ -563,6 +668,8 @@ describe("the school split's canary", () => {
     signature: string
     shown: boolean
     refusedNoAccess: boolean
+    // Refused with no_access, whatever the detail.
+    refusedAnyNoAccess: boolean
     aboutOneLead: boolean
     adminRefused: string | null
     adminShown: boolean
@@ -581,6 +688,7 @@ describe("the school split's canary", () => {
           signature: fn.signature,
           shown: shows(JSON.stringify(got), canary.number ?? ""),
           refusedNoAccess: "refused" in got && got.refused === `no_access (${NO_ACCESS_DETAIL})`,
+          refusedAnyNoAccess: "refused" in got && got.refused.startsWith("no_access"),
           aboutOneLead: aboutOneLead(FUNCTIONS[fn.signature]),
           adminRefused: "refused" in adminGot ? adminGot.refused : null,
           adminShown: shows(JSON.stringify(adminGot), admin.number ?? ""),
@@ -628,6 +736,18 @@ describe("the school split's canary", () => {
     expect(unlisted, "call require_lead_access in these, or list them in CANARY_NOT_REFUSED with a reason").toEqual([])
     const stale = Object.keys(CANARY_NOT_REFUSED).filter((signature) => !acting.includes(signature))
     expect(stale, "these now refuse the canary: remove them from CANARY_NOT_REFUSED").toEqual([])
+  })
+
+  // A list or count leaves out a student the caller may not see. Refusing the
+  // whole answer would break the page for everyone with one school.
+  test("no list or count refuses with no_access, except those listed", { timeout: 600_000 }, async () => {
+    const refusing = (await sweepFunctions())
+      .filter((got) => !got.aboutOneLead && got.refusedAnyNoAccess)
+      .map((got) => got.signature)
+    const unlisted = refusing.filter((signature) => !CANARY_LIST_REFUSED[signature])
+    expect(unlisted, "filter these by school, or list them in CANARY_LIST_REFUSED with a reason").toEqual([])
+    const stale = Object.keys(CANARY_LIST_REFUSED).filter((signature) => !refusing.includes(signature))
+    expect(stale, "these no longer refuse the canary: remove them from CANARY_LIST_REFUSED").toEqual([])
   })
 
   // The tables that hold a student's rows: a foreign key to leads, direct or

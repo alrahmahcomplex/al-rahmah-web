@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { getLeadFee } from "@/lib/services/lead-fees"
+import { asNotFound } from "@/lib/services/no-access"
 import { explainSiblingGroup } from "@/lib/services/sibling-counts"
 import {
   editSiblingFee,
@@ -71,9 +72,9 @@ export async function previewFeeEdit(leadId: string, value: SiblingFeeEditValue)
   if (!allowed) return feeEditRefusal({ kind: "forbidden" }, "preview")
 
   const [explained, preview] = await Promise.all([explainSiblingGroup(supabase, leadId), previewSiblingFeeEdit(supabase, leadId, value)])
-  if (!explained.ok) return explained.error === "not-found" ? feeEditRefusal({ kind: "not-found" }, "preview") : NOT_READ
-  const unchanged = !preview.ok && preview.error.kind === "unchanged"
-  if (!preview.ok && !unchanged) return feeEditRefusal(preview.error, "preview")
+  if (!explained.ok) return asNotFound(explained.error, "not-found") === "not-found" ? feeEditRefusal({ kind: "not-found" }, "preview") : NOT_READ
+  const unchanged = !preview.ok && preview.error !== "no_access" && preview.error.kind === "unchanged"
+  if (!preview.ok && !unchanged) return feeEditRefusal(asNotFound(preview.error, { kind: "not-found" }), "preview")
   const changes = new Map((preview.ok ? preview.data.changes : []).map((c) => [c.leadId, c]))
 
   const members = [...explained.data.members].sort((a, b) => Number(b.leadId === leadId) - Number(a.leadId === leadId))
@@ -128,7 +129,7 @@ export async function saveFeeEdit(
   const { supabase, allowed } = await recorder()
   if (!allowed) return feeEditRefusal({ kind: "forbidden" }, "save")
   const saved = await editSiblingFee(supabase, { leadId, value, reason, note: text || undefined }, requestId)
-  if (!saved.ok) return feeEditRefusal(saved.error, "save")
+  if (!saved.ok) return feeEditRefusal(asNotFound(saved.error, { kind: "not-found" }), "save")
   const leadIds = [leadId, ...saved.data.changes.map((c) => c.leadId)]
   revalidate(leadIds)
   return { status: "saved", leadIds }
@@ -145,7 +146,7 @@ export async function leaveFeeAsItIs(leadId: string, reason: string): Promise<{ 
   const { supabase, allowed } = await recorder()
   if (!allowed) return keepFeeRefusal("forbidden")
   const kept = await dismissSiblingFeeEdit(supabase, leadId, text)
-  if (!kept.ok) return keepFeeRefusal(kept.error)
+  if (!kept.ok) return keepFeeRefusal(asNotFound(kept.error, "not-found"))
   revalidate([leadId])
   return { status: "saved" }
 }

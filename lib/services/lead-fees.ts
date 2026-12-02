@@ -5,6 +5,7 @@ import type { FeeBand } from "./fees"
 import type { DayOrBoarding } from "./leads"
 import type { Result } from "./result"
 import type { RecordedPaymentType, SeatPriority } from "./school-fee-payments"
+import { noAccess, type NoAccess } from "./no-access"
 
 // A lead's School fee: what the family owes, has paid, and when each
 // instalment is due. The database calculates it from the Fee schedule of the
@@ -119,8 +120,10 @@ function enrolmentOf(row: LeadSchoolFeeRow): Enrolment | null {
 export async function getLeadFee(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<LeadFee, "not-found" | "forbidden" | "unavailable">> {
+): Promise<Result<LeadFee, "not-found" | "forbidden" | "unavailable"> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_school_fee", { lead_id: leadId }).single<LeadSchoolFeeRow>()
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // 22P02: the id isn't a uuid, so no lead has it.
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }

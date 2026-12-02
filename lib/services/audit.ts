@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { LeadClass } from "./leads"
 import type { Result } from "./result"
 import { streamName, type StreamTakes } from "./streams"
+import { noAccess, type NoAccess } from "./no-access"
 
 export type ActionKind = "invite_sent"
 export type RecordActionError = "not-permitted" | "lead-required" | "unavailable"
@@ -15,8 +16,10 @@ export async function recordAction(
   kind: ActionKind,
   leadId: string | null,
   details: Record<string, unknown>,
-): Promise<Result<null, RecordActionError>> {
+): Promise<Result<null, RecordActionError> | NoAccess> {
   const { error } = await supabase.rpc("record_action", { kind, lead_id: leadId, details })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
   if (error.message === "not_permitted") return { ok: false, error: "not-permitted" }
   if (error.message === "lead_required") return { ok: false, error: "lead-required" }
@@ -121,8 +124,10 @@ function toEntry(row: LeadHistoryRow): LeadHistoryEntry {
 export async function getLeadHistory(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<LeadHistory, LeadHistoryError>> {
+): Promise<Result<LeadHistory, LeadHistoryError> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_history", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // Refused by the function, or by the grant for visitors not signed in.
     if (error.message === "forbidden" || error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }

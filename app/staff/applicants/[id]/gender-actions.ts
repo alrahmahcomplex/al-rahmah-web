@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { STUDENT_GENDERS, updateLeadDetails, type StudentGender } from "@/lib/services/leads"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { getGenderOutlook, type GenderOutlook } from "@/lib/services/streams"
 import { createClient } from "@/utils/supabase/server"
@@ -23,7 +24,7 @@ export async function correctGender(leadId: string, gender: StudentGender): Prom
   const allowed = await requirePermission(supabase, "leads.edit")
   if (!allowed.ok) return correctionOutcome({ kind: "forbidden" })
   const result = await updateLeadDetails(supabase, leadId, { gender })
-  if (!result.ok) return correctionOutcome(result.error)
+  if (!result.ok) return correctionOutcome(asNotFound(result.error, { kind: "not-found" }))
   // A correction can move the child's seat, so Seats changes too.
   revalidatePath(`/staff/applicants/${leadId}`)
   revalidatePath("/staff/seats")

@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { LeadClass } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Sibling groups (#300, #301): "Sibling of" linking and the father's-name
 // check. The database decides everything: whether the names are the same,
@@ -64,7 +65,7 @@ function detailField(details: string | null | undefined): string | null {
 export async function linkSibling(
   supabase: SupabaseClient,
   input: LinkSiblingInput,
-): Promise<Result<LinkSiblingOutcome, LinkSiblingError>> {
+): Promise<Result<LinkSiblingOutcome, LinkSiblingError> | NoAccess> {
   const { data, error } = await supabase.rpc("link_sibling", {
     lead_id: input.leadId,
     sibling_of_lead_id: input.siblingOfLeadId,
@@ -73,6 +74,8 @@ export async function linkSibling(
     answer: input.answer ?? null,
     spelling: input.spelling ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // 42501: the function isn't granted to the caller at all.
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: { kind: "forbidden" } }
@@ -222,8 +225,10 @@ export async function previewSiblingFeeEdit(
   supabase: SupabaseClient,
   leadId: string,
   value: SiblingFeeEditValue,
-): Promise<Result<SiblingFeeEditOutcome, SiblingFeeEditError>> {
+): Promise<Result<SiblingFeeEditOutcome, SiblingFeeEditError> | NoAccess> {
   const { data, error } = await supabase.rpc("preview_sibling_fee_edit", { lead_id: leadId, value })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: feeEditError(error, "Could not preview a Sibling fee edit") }
   return { ok: true, data: outcome(data as EditRow) }
 }
@@ -234,7 +239,7 @@ export async function editSiblingFee(
   supabase: SupabaseClient,
   input: { leadId: string; value: SiblingFeeEditValue; reason: SiblingFeeEditReason; note?: string },
   requestId: string,
-): Promise<Result<SiblingFeeEditOutcome & { editId: string }, SiblingFeeEditError>> {
+): Promise<Result<SiblingFeeEditOutcome & { editId: string }, SiblingFeeEditError> | NoAccess> {
   const { data, error } = await supabase.rpc("edit_sibling_fee", {
     lead_id: input.leadId,
     value: input.value,
@@ -242,6 +247,8 @@ export async function editSiblingFee(
     note: input.note ?? null,
     request_id: requestId,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: feeEditError(error, "Could not save a Sibling fee edit") }
   const row = data as EditRow
   return { ok: true, data: { ...outcome(row), editId: row.edit_id as string } }
@@ -292,12 +299,14 @@ export async function setPriorSibling(
   supabase: SupabaseClient,
   leadId: string,
   sibling: PriorSibling | null,
-): Promise<Result<null, SetPriorSiblingError>> {
+): Promise<Result<null, SetPriorSiblingError> | NoAccess> {
   const { error } = await supabase.rpc("set_prior_sibling", {
     lead_id: leadId,
     sibling_name: sibling?.name ?? null,
     sibling_class: sibling?.className ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
 
   // 42501: the function isn't granted to the caller at all, as for someone

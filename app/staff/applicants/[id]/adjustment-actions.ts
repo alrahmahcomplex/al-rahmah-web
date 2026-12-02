@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { asNotFound } from "@/lib/services/no-access"
 import { adjustPayment, isAdjustmentReason, type AdjustmentInput } from "@/lib/services/payment-adjustments"
 import { PAYMENT_TYPE_NAMES, type RecordedPaymentType } from "@/lib/services/school-fee-payments"
 import { requirePermission } from "@/lib/services/staff-auth"
@@ -55,7 +56,7 @@ export async function adjustSchoolFeePayment(
     ? { reason: input.reason, void: true, note }
     : { reason: input.reason, void: false, type: input.type, amount: input.amount, paidOn: input.paidOn, note }
   const adjusted = await adjustPayment(supabase, paymentId, adjustment, requestId)
-  if (!adjusted.ok) return adjustmentRefusal(adjusted.error)
+  if (!adjusted.ok) return adjustmentRefusal(asNotFound(adjusted.error, "not_found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   return adjustedPaymentOutcome(adjusted.data, input.void)
 }

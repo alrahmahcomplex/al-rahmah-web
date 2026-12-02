@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { LeadClass } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Current students (#581): students already at the school, on file as leads
 // marked `current_student` so they hold a seat in the next year with no
@@ -40,8 +41,10 @@ function currentStudentError(error: RpcError, doing: string): CurrentStudentErro
  * seat goes to the first child waiting. Refused with `has_payments` once a
  * school-fee payment counts for them. Needs current_students.manage.
  */
-export async function removeCurrentStudent(supabase: SupabaseClient, leadId: string): Promise<Result<null, CurrentStudentError>> {
+export async function removeCurrentStudent(supabase: SupabaseClient, leadId: string): Promise<Result<null, CurrentStudentError> | NoAccess> {
   const { error } = await supabase.rpc("remove_current_student", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: currentStudentError(error, "remove a current student") }
   return { ok: true, data: null }
 }
@@ -55,8 +58,10 @@ export async function moveCurrentStudent(
   supabase: SupabaseClient,
   leadId: string,
   className: LeadClass,
-): Promise<Result<null, CurrentStudentError>> {
+): Promise<Result<null, CurrentStudentError> | NoAccess> {
   const { error } = await supabase.rpc("move_current_student", { lead_id: leadId, class_name: className })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) return { ok: false, error: currentStudentError(error, "move a current student") }
   return { ok: true, data: null }
 }
@@ -97,12 +102,14 @@ export async function addCurrentStudentParent(
   supabase: SupabaseClient,
   leadId: string,
   parent: { fullName: string; phone: string },
-): Promise<Result<{ familyMatch: boolean }, AddParentError>> {
+): Promise<Result<{ familyMatch: boolean }, AddParentError> | NoAccess> {
   const { data, error } = await supabase.rpc("add_current_student_parent", {
     lead_id: leadId,
     full_name: parent.fullName,
     phone: parent.phone,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: { kind: "forbidden" } }
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: { kind: "not_found" } }

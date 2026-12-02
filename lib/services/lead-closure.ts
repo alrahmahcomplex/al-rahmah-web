@@ -4,6 +4,7 @@ import type { Permission } from "@/lib/permissions"
 
 import type { LeadClosure as ClosureMark, LeadStatus } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The lead closure module (slice 8, #27): declining a lead, marking it
 // Inactive or Archived, and reading why a lead is closed. Every write is a
@@ -74,12 +75,14 @@ export async function declineLead(
   supabase: SupabaseClient,
   leadId: string,
   { reason, explanation }: DeclineInput,
-): Promise<Result<null, DeclineError>> {
+): Promise<Result<null, DeclineError> | NoAccess> {
   const { error } = await supabase.rpc("decline_lead", {
     lead_id: leadId,
     reason,
     explanation: explanation ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
 
   // 42501: the function isn't granted to the caller at all, as for someone
@@ -99,8 +102,10 @@ export async function declineLead(
 export async function isLeadClosed(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<boolean, "forbidden" | "unavailable">> {
+): Promise<Result<boolean, "forbidden" | "unavailable"> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_is_closed", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: data === true }
   if (error.message === "forbidden" || error.code === "42501") return { ok: false, error: "forbidden" }
   console.error("Could not read whether a lead is closed", error)
@@ -167,7 +172,7 @@ export async function markLead(
   supabase: SupabaseClient,
   leadId: string,
   { mark, reason, note }: MarkInput,
-): Promise<Result<null, MarkError>> {
+): Promise<Result<null, MarkError> | NoAccess> {
   // A mark that isn't one of the two moves is sent as it came, and refused.
   const { error } = await supabase.rpc("mark_lead", {
     lead_id: leadId,
@@ -175,6 +180,8 @@ export async function markLead(
     reason,
     note: note ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
 
   if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
@@ -260,8 +267,10 @@ type ClosureRow = {
 export async function getLeadClosure(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<LeadClosure, LeadClosureError>> {
+): Promise<Result<LeadClosure, LeadClosureError> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_closure", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }

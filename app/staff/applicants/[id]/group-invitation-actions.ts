@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { sendGroupInvitation } from "@/lib/services/group-invitations"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -34,7 +35,7 @@ export async function sendInvitation(
   if (!allowed.ok) return invitationRefusal("forbidden", how)
 
   const sent = await sendGroupInvitation(supabase, leadId, method, linkSeen, year)
-  if (!sent.ok) return invitationRefusal(sent.error, how)
+  if (!sent.ok) return invitationRefusal(asNotFound(sent.error, "not-found"), how)
   revalidatePath(`/staff/applicants/${leadId}`)
   for (const sibling of sent.data.siblingLeadIds) revalidatePath(`/staff/applicants/${sibling}`)
   return { status: "sent", link: sent.data.link }

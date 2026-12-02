@@ -10,6 +10,7 @@ import {
   type StepDone,
   type StepRefusal,
 } from "@/lib/services/activity-follow-through"
+import { asNotFound } from "@/lib/services/no-access"
 import { getStaffUser } from "@/lib/services/staff-auth"
 import { buildWhatsAppLink, pickWhatsAppNumber } from "@/lib/whatsapp"
 import { createClient } from "@/utils/supabase/server"
@@ -65,7 +66,7 @@ export async function remindManager(requestId: string): Promise<StepOutcome> {
   const supabase = await signedIn()
   if (!supabase) return { status: "refused", message: SIGNED_OUT }
   const saved = await remindDiscountManager(supabase, requestId)
-  return saved.ok ? { status: "done", done: saved.data } : { status: "refused", message: STEP_WORDS[saved.error] }
+  return saved.ok ? { status: "done", done: saved.data } : { status: "refused", message: STEP_WORDS[asNotFound(saved.error, "not_found")] }
 }
 
 export type ProofDraft = {
@@ -94,7 +95,7 @@ export async function siblingProofDraft(requestId: string): Promise<ProofDraftOu
   const supabase = await signedIn()
   if (!supabase) return { status: "refused", message: SIGNED_OUT }
   const read = await readSiblingProofDraft(supabase, requestId)
-  if (!read.ok) return { status: "refused", message: STEP_WORDS[read.error] }
+  if (!read.ok) return { status: "refused", message: STEP_WORDS[asNotFound(read.error, "not_found")] }
   const draft = read.data
   const messages = renderSiblingProof(draft)
   const relation = draft.relationship ? RELATION[draft.relationship] : "the family"
@@ -130,7 +131,7 @@ export async function askForSiblingProof(requestId: string, channel: "whatsapp" 
   const supabase = await signedIn()
   if (!supabase) return { status: "refused", message: SIGNED_OUT }
   const read = await readSiblingProofDraft(supabase, requestId)
-  if (!read.ok) return { status: "refused", message: STEP_WORDS[read.error] }
+  if (!read.ok) return { status: "refused", message: STEP_WORDS[asNotFound(read.error, "not_found")] }
   const messages = renderSiblingProof(read.data)
   let link: string | null = null
   if (channel === "whatsapp") {
@@ -141,7 +142,7 @@ export async function askForSiblingProof(requestId: string, channel: "whatsapp" 
   }
   const templateId = channel === "whatsapp" ? messages.whatsapp.templateId : messages.sms.templateId
   const saved = await recordSiblingProofAsk(supabase, requestId, channel, templateId)
-  if (!saved.ok) return { status: "refused", message: STEP_WORDS[saved.error] }
+  if (!saved.ok) return { status: "refused", message: STEP_WORDS[asNotFound(saved.error, "not_found")] }
   const direct = read.data.smsPhone
   const phone = /^\+255\d{9}$/.test(direct) ? `0${direct.slice(4)}` : direct
   return { status: "done", done: saved.data, link, sms: channel === "sms" ? { text: messages.sms.text, phone } : null }
@@ -155,5 +156,5 @@ export async function announceFee(paymentId: string, channel: "whatsapp" | "copy
   const supabase = await signedIn()
   if (!supabase) return { status: "refused", message: SIGNED_OUT }
   const saved = await recordFeeAnnouncement(supabase, paymentId, channel, templateId)
-  return saved.ok ? { status: "done", done: saved.data } : { status: "refused", message: STEP_WORDS[saved.error] }
+  return saved.ok ? { status: "done", done: saved.data } : { status: "refused", message: STEP_WORDS[asNotFound(saved.error, "not_found")] }
 }

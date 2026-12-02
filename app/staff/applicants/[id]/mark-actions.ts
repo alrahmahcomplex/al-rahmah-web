@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { isClosureReason, isMarkMove, markLead } from "@/lib/services/lead-closure"
+import { asNotFound } from "@/lib/services/no-access"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -20,7 +21,7 @@ export async function markLeadAction(leadId: string, mark: string, reason: strin
   if (!allowed.ok) return markOutcome("forbidden")
 
   const result = await markLead(supabase, leadId, { mark, reason, note })
-  if (!result.ok) return markOutcome(result.error)
+  if (!result.ok) return markOutcome(asNotFound(result.error, "not-found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "marked" }
 }

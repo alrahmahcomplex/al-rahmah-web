@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { DayOrBoarding, LeadClass, LeadStatus } from "./leads"
 import type { Result } from "./result"
 import { toExplanation, type ExplanationRow, type SiblingGroupExplanation } from "./sibling-counts"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Sibling discount requests (#302). When the fathers' names don't match,
 // staff with leads.edit ask the Admissions Manager to let a linked lead count
@@ -171,13 +172,15 @@ const REQUEST_REASONS: readonly string[] = ["not_linked", "same_group", "not_cou
 export async function requestSiblingDiscount(
   supabase: SupabaseClient,
   input: { leadId: string; note: string; requestId: string; siblingOfLeadId?: string },
-): Promise<Result<string, RequestSiblingDiscountError>> {
+): Promise<Result<string, RequestSiblingDiscountError> | NoAccess> {
   const { data, error } = await supabase.rpc("request_sibling_discount", {
     lead_id: input.leadId,
     note: input.note,
     request_id: input.requestId,
     sibling_of_lead_id: input.siblingOfLeadId ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: data as string }
 
   const common = commonError(error)
@@ -230,12 +233,14 @@ export async function decideSiblingRequest(
   supabase: SupabaseClient,
   requestId: string,
   decision: { decision: "grant" } | { decision: "refuse"; reason: string },
-): Promise<Result<null, DecideSiblingRequestError>> {
+): Promise<Result<null, DecideSiblingRequestError> | NoAccess> {
   const { error } = await supabase.rpc("decide_discount", {
     request_id: requestId,
     decision: decision.decision,
     reason: decision.decision === "refuse" ? decision.reason : null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
 
   const common = commonError(error)
@@ -275,8 +280,10 @@ type PreviewRow = {
 export async function previewSiblingGrant(
   supabase: SupabaseClient,
   requestId: string,
-): Promise<Result<SiblingGrantPreview, DecideSiblingRequestError>> {
+): Promise<Result<SiblingGrantPreview, DecideSiblingRequestError> | NoAccess> {
   const { data, error } = await supabase.rpc("preview_sibling_grant", { request_id: requestId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const common = commonError(error)
     if (common) return { ok: false, error: common }
@@ -314,8 +321,10 @@ export async function dismissSiblingFeeEdit(
   supabase: SupabaseClient,
   leadId: string,
   reason: string,
-): Promise<Result<null, DismissSiblingFeeEditError>> {
+): Promise<Result<null, DismissSiblingFeeEditError> | NoAccess> {
   const { error } = await supabase.rpc("dismiss_sibling_fee_edit", { lead_id: leadId, reason })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
 
   const common = commonError(error)
@@ -334,8 +343,10 @@ export async function dismissSiblingFeeEdit(
 export async function getLeadSiblingRequests(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<SiblingRequest[], CommonError>> {
+): Promise<Result<SiblingRequest[], CommonError> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_sibling_requests", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     const common = commonError(error)
     if (common) return { ok: false, error: common }

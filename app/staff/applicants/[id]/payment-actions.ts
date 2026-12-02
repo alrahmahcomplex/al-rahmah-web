@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { asNotFound } from "@/lib/services/no-access"
 import {
   isRecordablePaymentType,
   previewPayment,
@@ -54,7 +55,7 @@ export async function previewSchoolFeePayment(leadId: string, input: PaymentInpu
 
   const preview = await previewPayment(supabase, leadId, { type: input.type, amount: input.amount ?? null, paidOn: input.paidOn })
   if (!preview.ok) {
-    return preview.error === "needs_new_stream" ? seatRefusal(supabase, leadId, allowed.data, "checked") : paymentRefusal(preview.error, "checked")
+    return preview.error === "needs_new_stream" ? seatRefusal(supabase, leadId, allowed.data, "checked") : paymentRefusal(asNotFound(preview.error, "not_found"), "checked")
   }
   // A payment that moves a seat is never shown without what it does to the
   // seats: if that can't be read, the review fails and nothing can be confirmed.
@@ -104,7 +105,7 @@ export async function recordSchoolFeePayment(
     seat,
   )
   if (!recorded.ok) {
-    return recorded.error === "needs_new_stream" ? seatRefusal(supabase, leadId, allowed.data, "recorded") : paymentRefusal(recorded.error, "recorded")
+    return recorded.error === "needs_new_stream" ? seatRefusal(supabase, leadId, allowed.data, "recorded") : paymentRefusal(asNotFound(recorded.error, "not_found"), "recorded")
   }
   revalidatePath(`/staff/applicants/${leadId}`)
   const outcome = recordedPaymentOutcome(recorded.data, input.type)

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // The interview module (slice 5, #26): registering a lead for interview,
 // recording and correcting its result, marking its fee Paid or Not Paid, and
@@ -47,8 +48,10 @@ type RegistrationRow = { interview_id: string; serial_number: number; serial_yea
 export async function registerForInterview(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<Registration, RegisterError>> {
+): Promise<Result<Registration, RegisterError> | NoAccess> {
   const { data, error } = await supabase.rpc("register_for_interview", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // 42501: the function isn't granted to the caller at all, as for someone
     // signed out.
@@ -82,8 +85,10 @@ export type RegistrationKind = "first" | "retake"
 export async function getInterviewRegistration(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<RegistrationKind | null, "forbidden" | "not_found" | "unavailable">> {
+): Promise<Result<RegistrationKind | null, "forbidden" | "not_found" | "unavailable"> | NoAccess> {
   const { data, error } = await supabase.rpc("interview_registration_open", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not_found" }
@@ -146,13 +151,15 @@ export async function recordInterviewResult(
   supabase: SupabaseClient,
   interviewId: string,
   { interviewDate, result, score }: InterviewResultInput,
-): Promise<Result<RecordedResult, RecordResultError>> {
+): Promise<Result<RecordedResult, RecordResultError> | NoAccess> {
   const { data, error } = await supabase.rpc("record_interview_result", {
     interview_id: interviewId,
     interviewed_on: interviewDate,
     outcome: result,
     score,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not_found" }
@@ -189,8 +196,10 @@ const MARK_REFUSALS: ReadonlySet<string> = new Set<MarkAgreementError>(["not_con
 export async function markAgreementSigned(
   supabase: SupabaseClient,
   interviewId: string,
-): Promise<Result<{ alreadySigned: boolean }, MarkAgreementError>> {
+): Promise<Result<{ alreadySigned: boolean }, MarkAgreementError> | NoAccess> {
   const { data, error } = await supabase.rpc("mark_agreement_signed", { interview_id: interviewId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not_found" }
@@ -212,8 +221,10 @@ export type InterviewAgreement = {
 export async function getInterviewAgreement(
   supabase: SupabaseClient,
   interviewId: string,
-): Promise<Result<InterviewAgreement | null, "forbidden" | "unavailable">> {
+): Promise<Result<InterviewAgreement | null, "forbidden" | "unavailable"> | NoAccess> {
   const { data, error } = await supabase.rpc("interview_agreement", { interview_id: interviewId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "forbidden" || error.code === "42501") return { ok: false, error: "forbidden" }
     console.error("Could not read an interview's agreement", error)
@@ -256,13 +267,15 @@ export async function setInterviewFeeStatus(
   supabase: SupabaseClient,
   interviewId: string,
   status: FeeStatusInput,
-): Promise<Result<FeeStatusChange, FeeStatusError>> {
+): Promise<Result<FeeStatusChange, FeeStatusError> | NoAccess> {
   const { data, error } = await supabase.rpc("set_interview_fee_status", {
     interview_id: interviewId,
     // Anything but the two statuses reaches the database as null, which it
     // refuses without changing anything.
     fee_status: Object.hasOwn(FEE_STATUSES, status) ? FEE_STATUSES[status] : null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     // `forbidden`: the amount is read with leads.view, which a role allowed
     // to mark the fee might lack.
@@ -337,7 +350,7 @@ export function nextActionOf(result: InterviewResult | null): NextAction | null 
 export async function getLeadInterviews(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<LeadInterview[], LeadInterviewsError>> {
+): Promise<Result<LeadInterview[], LeadInterviewsError> | NoAccess> {
   const { data, error } = await supabase
     .from("interviews")
     .select("id, serial_number, serial_year, registered_at, interview_date, result, score, fee_status, locked_amount, locked_discount_applied, agreement_signed_at")
@@ -357,6 +370,8 @@ export async function getLeadInterviews(
   const rows = data ?? []
   if (rows.some((row) => row.fee_status !== "Paid")) {
     const answer = await supabase.rpc("expected_interview_amount", { lead_id: leadId }).single<{ amount: number; discount_applied: boolean }>()
+    const denied = noAccess(answer.error)
+    if (denied) return denied
     if (answer.error) {
       if (answer.error.message === "forbidden") return { ok: false, error: "forbidden" }
       if (answer.error.message === "not_found") return { ok: false, error: "not_found" }

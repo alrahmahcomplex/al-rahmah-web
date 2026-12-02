@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { LeadClosure, LeadStatus } from "./leads"
 import type { Result } from "./result"
+import { noAccess, type NoAccess } from "./no-access"
 
 // Reopening requests (slice 8, #27): part of the lead closure module, kept in
 // its own file. Staff raise a request on a Declined, Inactive or Archived
@@ -66,8 +67,10 @@ export async function raiseReopeningRequest(
   supabase: SupabaseClient,
   leadId: string,
   { reason, source }: RaiseInput,
-): Promise<Result<string, RaiseError>> {
+): Promise<Result<string, RaiseError> | NoAccess> {
   const { data, error } = await supabase.rpc("raise_reopening_request", { lead_id: leadId, reason, source })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: data as string }
 
   // 42501: the function isn't granted to the caller at all, as for someone
@@ -98,8 +101,10 @@ export type WithdrawError =
 export async function withdrawReopeningRequest(
   supabase: SupabaseClient,
   requestId: string,
-): Promise<Result<null, WithdrawError>> {
+): Promise<Result<null, WithdrawError> | NoAccess> {
   const { error } = await supabase.rpc("withdraw_reopening_request", { request_id: requestId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
 
   if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
@@ -157,11 +162,13 @@ export async function approveReopeningRequest(
   supabase: SupabaseClient,
   requestId: string,
   { enrolWithoutRetake }: ApproveInput = {},
-): Promise<Result<null, DecisionError>> {
+): Promise<Result<null, DecisionError> | NoAccess> {
   const { error } = await supabase.rpc("approve_reopening_request", {
     request_id: requestId,
     enrol_without_retake: enrolWithoutRetake ?? null,
   })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
   return { ok: false, error: decisionError(error, "approve") }
 }
@@ -179,8 +186,10 @@ export async function rejectReopeningRequest(
   supabase: SupabaseClient,
   requestId: string,
   { reason }: RejectInput,
-): Promise<Result<null, DecisionError>> {
+): Promise<Result<null, DecisionError> | NoAccess> {
   const { error } = await supabase.rpc("reject_reopening_request", { request_id: requestId, reason })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (!error) return { ok: true, data: null }
   return { ok: false, error: decisionError(error, "reject") }
 }
@@ -242,8 +251,10 @@ type RequestRow = {
 export async function getLeadReopenings(
   supabase: SupabaseClient,
   leadId: string,
-): Promise<Result<LeadReopenings, LeadReopeningsError>> {
+): Promise<Result<LeadReopenings, LeadReopeningsError> | NoAccess> {
   const { data, error } = await supabase.rpc("lead_reopening_requests", { lead_id: leadId })
+  const denied = noAccess(error)
+  if (denied) return denied
   if (error) {
     if (error.message === "not_permitted" || error.code === "42501") return { ok: false, error: "forbidden" }
     if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }

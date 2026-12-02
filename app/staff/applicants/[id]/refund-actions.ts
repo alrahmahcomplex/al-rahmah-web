@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { asNotFound } from "@/lib/services/no-access"
 import { previewRefund, recordRefund, type RefundInput } from "@/lib/services/school-fee-refunds"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -33,7 +34,7 @@ export async function previewRefundAction(leadId: string, input: Pick<RefundInpu
   if (!allowed.ok) return refundRefusal("forbidden", "checked")
 
   const preview = await previewRefund(supabase, leadId, { amount: input.amount, refundedOn: input.refundedOn })
-  if (!preview.ok) return refundRefusal(preview.error, "checked")
+  if (!preview.ok) return refundRefusal(asNotFound(preview.error, "not_found"), "checked")
   return { status: "preview", preview: preview.data }
 }
 
@@ -49,7 +50,7 @@ export async function recordRefundAction(leadId: string, input: RefundInput, req
 
   const note = input.note?.trim() || null
   const recorded = await recordRefund(supabase, leadId, { amount: input.amount, refundedOn: input.refundedOn, note }, requestId)
-  if (!recorded.ok) return refundRefusal(recorded.error, "recorded")
+  if (!recorded.ok) return refundRefusal(asNotFound(recorded.error, "not_found"), "recorded")
   revalidatePath(`/staff/applicants/${leadId}`)
   revalidatePath("/staff/follow-ups")
   revalidatePath("/staff/seats", "layout")

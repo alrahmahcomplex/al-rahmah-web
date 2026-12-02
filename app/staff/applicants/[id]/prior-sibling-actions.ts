@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
+import { asNotFound } from "@/lib/services/no-access"
 import { setPriorSibling } from "@/lib/services/sibling-groups"
 import { getStaffUser } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -31,7 +32,7 @@ export async function setPriorSiblingAction(
     leadId,
     sibling === null ? null : { name: sibling.name, className: sibling.className as LeadClass },
   )
-  if (!result.ok) return priorSiblingOutcome(result.error)
+  if (!result.ok) return priorSiblingOutcome(asNotFound(result.error, "not-found"))
   revalidatePath(`/staff/applicants/${leadId}`)
   return { status: "done" }
 }

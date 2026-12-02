@@ -420,12 +420,12 @@ a.kit-row { border-radius: 14px; }
 .kit-kv-row dt { color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
 .kit-kv-row dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .kit-kv-row dd small { display: block; font-weight: 400; font-size: 12.5px; line-height: 1.35; color: var(--kit-quiet, var(--gf-quiet)); }
-.kit-kv-act { display: flex; justify-content: flex-end; }
+.kit-kv-row > .kit-kv-act { display: flex; justify-content: flex-end; }
 .kit-kv-act .kit-link { font-size: 13px; }
 @media (max-width: 520px) {
   .kit-kv-ruled { grid-template-columns: minmax(0, 1fr) auto; }
   .kit-kv-row dd { grid-column: 1; grid-row: 2; }
-  .kit-kv-act { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .kit-kv-row > .kit-kv-act { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 }
 .kit-sec { padding: 14px 0; border-top: 1px solid var(--gf-mist); }
 .kit-sec:first-child { border-top: 0; }

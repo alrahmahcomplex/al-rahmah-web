@@ -508,6 +508,9 @@ export function ChipPicker({
 }) {
   const [open, setOpen] = useState(false)
   const said = panel.value.length ? summary(panel.value) : (panel.allLabel ?? "All")
+  const picks = panel.value.join(", ")
+  // The name holds the words on the pill, in their order (WCAG 2.5.3), then lists the picks when the pill only counts them.
+  const named = !panel.value.length ? said.toLowerCase() : said === picks ? said : `${said}: ${picks}`
   return (
     <BasePopover.Root open={open} onOpenChange={setOpen} modal="trap-focus">
       <BasePopover.Trigger
@@ -516,9 +519,10 @@ export function ChipPicker({
             type="button"
             className={cn("kit-field kit-sel kit-chippick", className)}
             data-on={panel.value.length ? "" : undefined}
-            aria-label={`${panel.label}: ${panel.value.length ? panel.value.join(", ") : said.toLowerCase()}`}
+            aria-label={`${panel.label}: ${named}`}
           >
-            <span className="kit-sel-pre">{panel.label}</span>
+            {/* The space draws nothing in the pill's flex row; it keeps the two words apart for a tool that reads the text. */}
+            <span className="kit-sel-pre">{panel.label}</span>{" "}
             <span className="kit-sel-v">{said}</span>
             <Icon name="down" size={16} className="kit-sel-chev" />
           </button>

@@ -150,6 +150,8 @@ function ScheduleForm({
   const [refusal, setRefusal] = useState<Refused | null>(null)
   const [pending, startTransition] = useTransition()
   const depositId = useId()
+  // The share boxes' "%" is not read out; the hint under them says it.
+  const shareHintId = useId()
   const invalid = (...fields: FeeField[]) => (refusal?.field && fields.includes(refusal.field)) || undefined
   const shares = INSTALMENTS.map(([, key]) => wholeNumber(draft.split[key]))
   const shareTotal = shares.every(Number.isFinite) ? shares.reduce((a, b) => a + b, 0) : null
@@ -211,6 +213,7 @@ function ScheduleForm({
             return column === 0 ? (
               <AmountField
                 labelledBy={labelledBy}
+                describedBy={shareHintId}
                 unit="%"
                 value={draft.split[key]}
                 invalid={invalid(`${key}_share`, "split")}
@@ -226,7 +229,7 @@ function ScheduleForm({
             )
           }}
         />
-        <p className="fs-hint" aria-live="polite">
+        <p id={shareHintId} className="fs-hint" aria-live="polite">
           The three shares must add up to 100%.{shareTotal !== null && ` Now: ${shareTotal}%.`}
         </p>
       </fieldset>
@@ -291,12 +294,14 @@ const SHARE_AND_DUE = [{ heading: "Share", narrow: true }, { heading: "Due date"
 // figures, as the tables show them. A share keeps its "%" at the box's end.
 function AmountField({
   labelledBy,
+  describedBy,
   unit,
   value,
   invalid,
   onChange,
 }: {
   labelledBy: string
+  describedBy?: string
   unit?: "%"
   value: string
   invalid: true | undefined
@@ -311,6 +316,7 @@ function AmountField({
       inputMode="numeric"
       autoComplete="off"
       aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       invalid={invalid}

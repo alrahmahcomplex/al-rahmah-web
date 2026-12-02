@@ -34,6 +34,7 @@ import {
   PageHeader,
   PasswordField,
   RoundButton,
+  RoundButtonLink,
   Section,
   SkeletonBlock,
   StatCard,
@@ -287,6 +288,7 @@ function ButtonStatesCard() {
       <div className="kp-rowx">
         <RoundButton icon="bell" label="New requests" size={40} />
         <RoundButton icon="x" label="Close" size={36} />
+        <RoundButtonLink href="#button-states" icon="back" label="Back" size={40} />
         <TextLink>Edit</TextLink>
         <TextLink>Add</TextLink>
         <TextLink>Clear</TextLink>

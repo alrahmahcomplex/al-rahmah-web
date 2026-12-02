@@ -56,7 +56,7 @@ export function AccessRequestCard({
           From {from} · {when}
         </small>
         {permissions.length === 0 && (
-          <small className="kit-ask-ok">
+          <small className="kit-ask-ok" data-icon-tone="inherit">
             <Icon name="check" size={16} />
             Selected below. Press Save changes.
           </small>

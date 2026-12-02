@@ -3,7 +3,7 @@
 import { Popover as BasePopover } from "@base-ui/react/popover"
 import { useEffect, useId, useRef, useState, type FocusEvent, type Ref, type RefObject } from "react"
 
-import { Icon } from "@/components/icons"
+import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
 import { DATE_WORDS, MonthGrid, type DateWords } from "./calendar"
@@ -134,6 +134,18 @@ export type DateFieldProps = {
   "aria-invalid"?: boolean | "true" | "false"
   "aria-describedby"?: string
   "aria-label"?: string
+  /** Names the input by other elements' ids, such as a `FieldTable`'s row and column. */
+  "aria-labelledby"?: string
+  /**
+   * The named look (owner 2 Dec 2026), for a date that opens already filled:
+   * the icon and this one short name inside the box on the left, the date
+   * centred in the room left. It is the input's `<label>`. On a phone (520px
+   * and under) the icon and name are hidden from view and the box looks like
+   * the plain date box; the name still names the input.
+   */
+  label?: string
+  /** The named look's icon, with `label`. `today` unless given. */
+  icon?: IconName
   words?: Partial<DateWords>
   className?: string
   ref?: Ref<HTMLInputElement>
@@ -148,9 +160,14 @@ type DateBoxProps = Omit<DateFieldProps, "name" | "defaultValue" | "value" | "on
   words: DateWords
 }
 
+/** The id of a named date's `<label>`, from its input's id. */
+const nameId = (inputId: string | undefined) => (inputId ? `${inputId}-name` : undefined)
+
 /** The typed pill and its calendar button and popup, without the hidden input or the message. */
-function DateBox({ id, text, onText, min, max, required, disabled, invalid, words, inputRef, ref, ...aria }: DateBoxProps) {
+function DateBox({ id, label, icon = "today", text, onText, min, max, required, disabled, invalid, words, inputRef, ref, ...aria }: DateBoxProps) {
   const [open, setOpen] = useState(false)
+  const autoId = useId()
+  const inputId = id ?? (label ? autoId : undefined)
   const anchor = useRef<HTMLDivElement>(null)
   const popup = useRef<HTMLDivElement>(null)
   const typed = parseDayFirst(text) ?? ""
@@ -163,10 +180,16 @@ function DateBox({ id, text, onText, min, max, required, disabled, invalid, word
 
   return (
     <BasePopover.Root open={open} onOpenChange={(next) => setOpen(next)} modal={false}>
-      <div ref={anchor} className="kit-date">
+      <div ref={anchor} className="kit-date" data-named={label ? "" : undefined}>
+        {label && <Icon name={icon} />}
+        {label && (
+          <label id={nameId(inputId)} htmlFor={inputId}>
+            {label}
+          </label>
+        )}
         <input
           ref={(el) => setRefs(el, inputRef, ref)}
-          id={id}
+          id={inputId}
           type="text"
           inputMode="numeric"
           autoComplete="off"
@@ -175,6 +198,7 @@ function DateBox({ id, text, onText, min, max, required, disabled, invalid, word
           disabled={disabled}
           required={required}
           aria-label={aria["aria-label"]}
+          aria-labelledby={aria["aria-labelledby"]}
           aria-describedby={aria["aria-describedby"]}
           aria-invalid={invalid || aria["aria-invalid"] === true || aria["aria-invalid"] === "true" || undefined}
           className="kit-field kit-date-in"
@@ -300,7 +324,7 @@ export function DateField({ value, onChange, name, defaultValue = "", words: wor
   )
 }
 
-export type DateTimeFieldProps = Omit<DateFieldProps, "aria-label"> & {
+export type DateTimeFieldProps = Omit<DateFieldProps, "aria-label" | "aria-labelledby"> & {
   /** Names the date and time together, as a group. Pass the label's id. */
   "aria-labelledby"?: string
 }
@@ -314,8 +338,25 @@ export type DateTimeFieldProps = Omit<DateFieldProps, "aria-label"> & {
  * date, so a `<label htmlFor>` names the first input; `max` and `min` may be
  * datetime-local values or days.
  */
-export function DateTimeField({ id, value, onChange, name, defaultValue = "", min, max, words: wordsProp, invalid, className, ...props }: DateTimeFieldProps) {
+export function DateTimeField({
+  id,
+  value,
+  onChange,
+  name,
+  defaultValue = "",
+  min,
+  max,
+  words: wordsProp,
+  invalid,
+  className,
+  "aria-labelledby": labelledBy,
+  ...props
+}: DateTimeFieldProps) {
   const words = { ...DATE_WORDS, ...wordsProp }
+  const autoId = useId()
+  // A named date needs an id for its label; the label then names the group too, unless the caller names it.
+  const dateId = id ?? (props.label ? autoId : undefined)
+  const groupName = labelledBy ?? (props.label ? nameId(dateId) : undefined)
   const controlled = value !== undefined
   const first = splitDateTime(controlled ? value : defaultValue)
   const [time, setTime] = useState(first.time)
@@ -365,7 +406,7 @@ export function DateTimeField({ id, value, onChange, name, defaultValue = "", mi
     if (!el) return
     if (el.labels?.length) el.removeAttribute("aria-label")
     else el.setAttribute("aria-label", dateName)
-  }, [dateName, id])
+  }, [dateName, dateId])
   useFormReset(dateRef, () => {
     const to = splitDateTime(controlled ? value : defaultValue)
     date.replace(to.date)
@@ -376,11 +417,11 @@ export function DateTimeField({ id, value, onChange, name, defaultValue = "", mi
 
   return (
     <div className={cn("kit-datef", className)}>
-      <div role="group" aria-labelledby={props["aria-labelledby"]} className="kit-dt">
+      <div role="group" aria-labelledby={groupName} className="kit-dt">
         <div onBlur={(event) => showsOnLeave(event) && setDateShown(true)}>
           <DateBox
             {...props}
-            id={id}
+            id={dateId}
             min={min?.slice(0, 10)}
             max={max?.slice(0, 10)}
             text={date.text}

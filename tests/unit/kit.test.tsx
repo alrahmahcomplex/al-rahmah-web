@@ -10,6 +10,7 @@ import {
   EmptyState,
   Field,
   FieldError,
+  FieldTable,
   FilterMenu,
   FilterPills,
   FinishedState,
@@ -17,6 +18,7 @@ import {
   ListRow,
   LoadingState,
   MenuProfileRow,
+  NamedField,
   Note,
   PAGE_ACTIONS_ID,
   PageActions,
@@ -201,6 +203,87 @@ describe("Field", () => {
     expect(field).toHaveAttribute("aria-invalid", "true")
     expect(field).toHaveAccessibleDescription("Type the full name, at least two names.")
     expect(screen.getByRole("alert").closest(".kit-err")).toHaveAttribute("data-open")
+  })
+})
+
+describe("no label above a box (owner 2 Dec 2026)", () => {
+  it("puts a quiet unit inside the box, at the start by default and at the end when asked, without reading it out", () => {
+    render(
+      <>
+        <Field aria-label="Amount in TZS" size="compact" alignStart unit="TZS" placeholder="Amount" />
+        <Field aria-label="Share" size="compact" unit="%" unitAt="end" />
+        <Field aria-label="Plain" />
+      </>,
+    )
+    const amount = screen.getByRole("textbox", { name: "Amount in TZS" })
+    expect(amount).toHaveAttribute("placeholder", "Amount")
+    expect(amount).toHaveAttribute("data-align", "start")
+    const tzs = amount.parentElement?.querySelector(".kit-unit")
+    expect(tzs).toHaveTextContent("TZS")
+    expect(tzs).toHaveAttribute("data-at", "start")
+    expect(tzs).toHaveAttribute("aria-hidden", "true")
+    const share = screen.getByRole("textbox", { name: "Share" })
+    expect(share.parentElement?.querySelector(".kit-unit")).toHaveAttribute("data-at", "end")
+    // A plain field gains no wrapper.
+    expect(screen.getByRole("textbox", { name: "Plain" }).parentElement?.classList.contains("kit-fieldwrap")).toBe(false)
+  })
+
+  it("right-aligns figures with alignEnd", () => {
+    render(<Field aria-label="Day" alignEnd />)
+    expect(screen.getByRole("textbox", { name: "Day" })).toHaveAttribute("data-align", "end")
+  })
+
+  it("keeps the Seats sheets' named field as it was, and draws the compact one with a unit at its end", () => {
+    render(
+      <>
+        <NamedField id="seats" name="Seats" icon="seats" defaultValue="40" />
+        <NamedField id="score" name="Score" icon="reports" size="compact" unit="%" defaultValue="78" />
+      </>,
+    )
+    const seats = screen.getByRole("textbox", { name: "Seats" })
+    expect(seats).not.toHaveAttribute("data-size")
+    expect(seats.parentElement?.querySelector(".kit-unit")).toBeNull()
+    expect(seats.parentElement?.children).toHaveLength(3)
+    const score = screen.getByRole("textbox", { name: "Score" })
+    expect(score).toHaveAttribute("data-size", "compact")
+    expect(score.parentElement?.querySelector(".kit-unit")).toHaveTextContent("%")
+  })
+})
+
+describe("FieldTable", () => {
+  const table = (shortNames?: boolean) =>
+    render(
+      <FieldTable
+        label="Annual school fees, in TZS"
+        shortNames={shortNames}
+        columns={[{ heading: "Day" }, { heading: "Boarding", narrow: true }]}
+        rows={["Nursery", "Secondary"]}
+        cell={({ row, column, labelledBy }) => <Field size="compact" alignEnd defaultValue={`${row}-${column}`} aria-labelledby={labelledBy} />}
+      />,
+    )
+
+  it("is a table whose boxes are named by their row and their column", () => {
+    table()
+    const grid = screen.getByRole("table", { name: "Annual school fees, in TZS" })
+    expect(within(grid).getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Day", "Boarding"])
+    expect(within(grid).getAllByRole("rowheader").map((name) => name.textContent)).toEqual(["Nursery", "Secondary"])
+    expect(within(grid).getAllByRole("row")).toHaveLength(3)
+    expect(within(grid).getByRole("textbox", { name: "Nursery Day" })).toHaveValue("0-0")
+    expect(within(grid).getByRole("textbox", { name: "Secondary Boarding" })).toHaveValue("1-1")
+  })
+
+  it("sizes the columns: a long name shares the room, a short one and a narrow column are fixed", () => {
+    const { unmount } = table()
+    let grid = screen.getByRole("table")
+    expect(grid.style.getPropertyValue("--kit-ft-cols")).toBe("minmax(0, 1.3fr) minmax(0, 1fr) 7rem")
+    expect(grid.style.getPropertyValue("--kit-ft-cols-phone")).toBe("minmax(0, 1fr) 4.8rem")
+    expect(grid).not.toHaveAttribute("data-short")
+    unmount()
+    table(true)
+    grid = screen.getByRole("table")
+    expect(grid.style.getPropertyValue("--kit-ft-cols")).toBe("5rem minmax(0, 1fr) 7rem")
+    expect(grid.style.getPropertyValue("--kit-ft-cols-phone")).toBe("3.2rem minmax(0, 1fr) 4.8rem")
+    expect(grid).toHaveAttribute("data-short")
   })
 })
 

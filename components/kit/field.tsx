@@ -14,6 +14,12 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   icon?: IconName
   /** Left-aligned text, for long free text and the search field. Centred otherwise. */
   alignStart?: boolean
+  /** Right-aligned figures, for amounts in a column (`FieldTable`). */
+  alignEnd?: boolean
+  /** A quiet unit inside the box ("TZS", "%"). Not read out: say it in the field's name too ("Amount in TZS"). */
+  unit?: string
+  /** Where the unit sits: `start` (the default, as "TZS") or `end` (as "%"). A unit at the start takes the icon's place: give one or the other. */
+  unitAt?: "start" | "end"
   /** Draws the red outline and sets aria-invalid. Pair it with a FieldError linked by aria-describedby. */
   invalid?: boolean
   ref?: Ref<HTMLInputElement>
@@ -21,24 +27,29 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
 
 /**
  * The pill field (DESIGN.md, Inputs), from the Admission form's FieldInput.
- * It needs a name: a <label>, the open question's title, or aria-label where
- * the icon and placeholder carry the meaning.
+ * No label above it: its words are the placeholder, and it is named by
+ * aria-label with the same words, or by the open question's title.
  */
-export function Field({ size = "full", icon, alignStart, invalid, className, ref, ...props }: FieldProps) {
+export function Field({ size = "full", icon, alignStart, alignEnd, unit, unitAt = "start", invalid, className, ref, ...props }: FieldProps) {
   const input = (
     <input
       ref={ref}
       {...props}
       aria-invalid={invalid || props["aria-invalid"] || undefined}
       data-size={size === "full" ? undefined : size}
-      data-align={alignStart || size === "search" ? "start" : undefined}
+      data-align={alignStart || size === "search" ? "start" : alignEnd ? "end" : undefined}
       className={cn("kit-field", className)}
     />
   )
-  if (!icon) return input
+  if (!icon && !unit) return input
   return (
     <div className="kit-fieldwrap">
-      <Icon name={icon} />
+      {icon && <Icon name={icon} />}
+      {unit && (
+        <span className="kit-unit" data-at={unitAt} aria-hidden>
+          {unit}
+        </span>
+      )}
       {input}
     </div>
   )
@@ -66,25 +77,42 @@ export function FieldError({ id, message, alignStart }: { id: string; message?: 
   )
 }
 
-export type NamedFieldProps = Omit<FieldProps, "icon" | "alignStart" | "size" | "id"> & {
+export type NamedFieldProps = Omit<FieldProps, "icon" | "alignStart" | "alignEnd" | "size" | "unit" | "unitAt" | "id"> & {
   id: string
   /** One short word, shown inside the box on the left and used as the field's label. */
   name: string
   icon: IconName
+  /** `full` 52px, as on the Seats sheets; `compact` 44px, to sit beside 44px boxes. */
+  size?: "full" | "compact"
+  /** A quiet unit inside the box at its end ("%"). Not read out: say it in the name or the hint if it matters. */
+  unit?: string
 }
 
 /**
  * The named field (DESIGN.md, Inputs; owner 26 Nov 2026): the pill field
  * with its icon and name inside the box, on the left, so the name stays when
- * the box holds a value. What is typed stays centred. Pair it with a hint or
- * FieldError under the box, linked by aria-describedby.
+ * the box holds a value. What is typed stays centred. Only for a number or a
+ * date that opens already filled. Pair it with a hint or FieldError under the
+ * box, linked by aria-describedby.
  */
-export function NamedField({ id, name, icon, invalid, className, ref, ...props }: NamedFieldProps) {
+export function NamedField({ id, name, icon, size = "full", unit, invalid, className, ref, ...props }: NamedFieldProps) {
   return (
     <div className="kit-named">
       <Icon name={icon} />
       <label htmlFor={id}>{name}</label>
-      <input ref={ref} {...props} id={id} aria-invalid={invalid || props["aria-invalid"] || undefined} className={cn("kit-field", className)} />
+      <input
+        ref={ref}
+        {...props}
+        id={id}
+        aria-invalid={invalid || props["aria-invalid"] || undefined}
+        data-size={size === "compact" ? "compact" : undefined}
+        className={cn("kit-field", className)}
+      />
+      {unit && (
+        <span className="kit-unit" data-at="end" aria-hidden>
+          {unit}
+        </span>
+      )}
     </div>
   )
 }

@@ -59,8 +59,9 @@ export const PARTS: readonly Part[] = [
   { id: "chip-buttons", title: "Chip buttons", group: "Actions", summary: "40px pills for many short options; pressed indigo.", files: [KIT("choices.tsx")], rules: ["Choices"] },
 
   // Inputs
-  { id: "fields", title: "Fields", group: "Inputs", summary: "The 52px pill field, with an icon, an error line, and the named field.", files: [KIT("field.tsx"), KIT("kit.css")], rules: ["Inputs"] },
+  { id: "fields", title: "Fields", group: "Inputs", summary: "The 52px pill field with its words inside, no label above: with an icon, a unit, an error line; the named field and the named date.", files: [KIT("field.tsx"), KIT("date-field.tsx"), KIT("kit.css")], rules: ["Inputs"] },
   { id: "compact-fields", title: "Compact and search fields", group: "Inputs", summary: "The 44px compact field and the 40px top-bar search.", files: [KIT("field.tsx")], rules: ["Inputs"] },
+  { id: "field-table", title: "Boxes in columns", group: "Inputs", summary: "Boxes in a grid: one heading for each column and a name at the start of each row, so no box needs a label of its own.", files: [KIT("field-table.tsx"), KIT("kit.css")], rules: ["Inputs"] },
   { id: "password-field", title: "Password field", group: "Inputs", summary: "The pill field with the lock icon and a round eye button that shows and hides the password.", files: [KIT("password-field.tsx"), KIT("kit.css")], rules: ["Inputs"] },
   { id: "selectors", title: "Selectors", group: "Inputs", summary: "The default tile, segmented choices and choice rows.", files: [KIT("choices.tsx")], rules: ["Choices"] },
   { id: "class-picker", title: "Class picker", group: "Inputs", summary: "The class sheet's body: the levels on the sliding track, then the level's classes.", files: [KIT("class-picker.tsx")], rules: ["Choices"] },

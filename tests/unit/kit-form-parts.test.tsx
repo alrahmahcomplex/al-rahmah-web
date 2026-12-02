@@ -403,6 +403,79 @@ describe("DateTimeField", () => {
   })
 })
 
+describe("the named date (owner 2 Dec 2026)", () => {
+  it("draws the icon and the name inside the box, and the name is the input's label", () => {
+    const form = inForm(<DateField name="paid_on" label="Paid on" defaultValue="2026-12-02" />)
+    const input = screen.getByLabelText("Paid on")
+    expect(input).toHaveValue("02/12/2026")
+    expect(posted(form)).toEqual({ paid_on: "2026-12-02" })
+    const box = input.closest(".kit-date")
+    expect(box).toHaveAttribute("data-named")
+    expect(box?.querySelector("svg.gf-ic")).not.toBeNull()
+  })
+
+  it("changes nothing without a label", () => {
+    inForm(<DateField name="paid_on" aria-label="Payment date" />)
+    const box = screen.getByLabelText("Payment date").closest(".kit-date")
+    expect(box).not.toHaveAttribute("data-named")
+    expect(box?.querySelector("label")).toBeNull()
+  })
+
+  it("is named by other elements' ids, as in a FieldTable", () => {
+    render(
+      <>
+        <span id="row">First</span>
+        <span id="col">Due date</span>
+        <DateField aria-labelledby="row col" />
+      </>,
+    )
+    expect(screen.getByRole("textbox", { name: "First Due date" })).toBeInTheDocument()
+  })
+
+  it("with a time, names the pair and the date by its label, and the time as before", () => {
+    const form = inForm(<DateTimeField name="at" label="When" icon="clock" defaultValue="2026-12-02T09:30" />)
+    const group = screen.getByRole("group", { name: "When" })
+    expect(group).toContainElement(screen.getByRole("textbox", { name: "When" }))
+    expect(screen.getByRole("textbox", { name: "Time, 24-hour clock" })).toHaveValue("09:30")
+    expect(posted(form)).toEqual({ at: "2026-12-02T09:30" })
+  })
+
+  it("keeps a caller's own group name over the label", () => {
+    render(
+      <>
+        <span id="g">Contacted at</span>
+        <DateTimeField label="When" aria-labelledby="g" />
+      </>,
+    )
+    expect(screen.getByRole("group", { name: "Contacted at" })).toBeInTheDocument()
+    expect(screen.getByRole("textbox", { name: "When" })).toBeInTheDocument()
+  })
+
+  it("on a phone hides the name from view without display: none, so it still names the input", () => {
+    const css = readFileSync(join(process.cwd(), "components/kit/kit.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+    const phone = [...css.matchAll(/@media \(max-width: 520px\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n")
+    const label = [...phone.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, selectors]) => selectors.includes(".kit-date[data-named] > label"))
+    expect(label.length).toBeGreaterThan(0)
+    for (const [, , body] of label) {
+      expect(body).not.toMatch(/display:\s*none|visibility:\s*hidden/)
+      expect(body).toMatch(/clip-path:\s*inset\(50%\)/)
+    }
+  })
+
+  it("keeps a FieldTable's corner cell in the table on a phone, so each heading names its own column", () => {
+    const css = readFileSync(join(process.cwd(), "components/kit/kit.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+    const corner = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, selectors]) => selectors.includes(".kit-ft-corner"))
+    expect(corner.length).toBeGreaterThan(0)
+    for (const [, , body] of corner) expect(body).not.toMatch(/display:\s*none|visibility:\s*hidden/)
+  })
+
+  it("keeps the icon's padding rule as weak as a plain .kit-fieldwrap > .kit-field, so a screen's own padding (Home's check-in bar) still wins", () => {
+    const css = readFileSync(join(process.cwd(), "components/kit/kit.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+    const icon = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, , body]) => /padding-inline:\s*48px/.test(body)).map(([, selector]) => selector.trim())
+    expect(icon).toEqual([".kit-fieldwrap > :where(.gf-ic) ~ .kit-field"])
+  })
+})
+
 describe("TextArea", () => {
   it("posts its text, keeps maxLength and marks itself invalid", () => {
     const form = inForm(<TextArea aria-label="Note" name="note" defaultValue="Hello" maxLength={500} invalid />)

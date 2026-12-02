@@ -135,13 +135,12 @@ const BROTHER_PAYS = (brotherBasis: string) => [
 ]
 
 describe("family reads about the brother show his sister in the other school as name, class and id", () => {
-  test("the group explanation, the family, the Admission form family and the father's-name preview", async () => {
+  test("the group explanation, the family and the Admission form family", async () => {
     const seen = await withFamily(IN_GROUP, async (number, call) => {
       const reads = {
         explain_sibling_group: `select public.explain_sibling_group('${CANARY.siblingId}')`,
         lead_family: `select public.lead_family('${CANARY.siblingId}')`,
         admission_form_family: `select public.admission_form_family('${CANARY.siblingId}')`,
-        preview_father_name_change: `select public.preview_father_name_change('${CANARY.siblingId}', 'ALLY JUMA KANARI')`,
       }
       const out: Record<string, { leaks: string[]; hidden: boolean; adminSees: boolean }> = {}
       for (const [name, query] of Object.entries(reads)) {
@@ -159,8 +158,23 @@ describe("family reads about the brother show his sister in the other school as 
       explain_sibling_group: { leaks: [], hidden: true, adminSees: false },
       lead_family: { leaks: [], hidden: true, adminSees: true },
       admission_form_family: { leaks: [], hidden: true, adminSees: true },
-      preview_father_name_change: { leaks: [], hidden: false, adminSees: false },
     })
+  })
+
+  // A new father's name takes the brother, the full payer, out of the
+  // group's count: she becomes the full payer and loses her 10%.
+  test("the father's-name preview leaves her fee change out", async () => {
+    const seen = await withFamily(BROTHER_PAYS("matched"), async (number, call) => {
+      const query = `select public.preview_father_name_change('${CANARY.siblingId}', 'ALLY JUMA KANARI')`
+      const staff = await call(primaryOnly, query)
+      const admin = await call(SUPER_ADMIN.userId, query)
+      return {
+        leaks: leaks(staff, number),
+        staffNamesHer: JSON.stringify(staff).includes(CANARY.leadId),
+        adminReachesHer: "ok" in admin && JSON.stringify(admin.ok).includes(CANARY.leadId),
+      }
+    })
+    expect(seen).toEqual({ leaks: [], staffNamesHer: false, adminReachesHer: true })
   })
 
   // Q2: the hidden member is left out of the preview's rows, with no
@@ -250,8 +264,59 @@ describe("family reads about the brother show his sister in the other school as 
     const seen = await withFamily(setup, async (number, call) => {
       const staff = await call(primaryOnly, visit)
       const admin = await call(SUPER_ADMIN.userId, visit)
-      return { staffMentions: mentions(staff, number), adminMentions: mentions(admin, number) }
+      return { staffSaved: "ok" in staff, staffMentions: mentions(staff, number), adminMentions: mentions(admin, number) }
     })
-    expect(seen).toEqual({ staffMentions: false, adminMentions: true })
+    expect(seen).toEqual({ staffSaved: true, staffMentions: false, adminMentions: true })
+  })
+
+  // Linking a sibling, as registration and check-in do through
+  // save_sibling_choice: the father's-name question never names her.
+  test("linking a new child to the brother asks nothing about her, and the link needs a request", async () => {
+    const OTHER_CONTACT = "c0c00616-0000-4000-8000-000000000b01"
+    const OTHER_LEAD = "b5b50000-0000-4000-8000-000000000b02"
+    // Both count in the group by their names; her father's name is one
+    // letter from the new child's.
+    const setup = [
+      `update public.sibling_group_members set basis = 'matched' where lead_id = '${CANARY.leadId}'`,
+      `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+       values ('${CANARY.siblingId}', '${GROUP}', false, 'matched', 'sibling_link', now())
+       on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, joined_at = excluded.joined_at`,
+      `insert into public.guardian_contacts (id, full_name, phone, origin) values ('${OTHER_CONTACT}', 'ZAINABU KANARI', '+255799616077', 'front_desk')`,
+      `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, father_full_name, father_full_name_source)
+       select '${OTHER_LEAD}', free.number, 'NURU ZZBABO', 'KG 1', 2027, 'Day', 'Applied', '${OTHER_CONTACT}', 'Mother', 'HAMISI JUMA ZZBABO', 'entered'
+       from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
+             where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`,
+    ]
+    const seen = await withFamily(setup, async (number, call) => {
+      const link = `select public.link_sibling('${OTHER_LEAD}', '${CANARY.siblingId}')`
+      const staff = await call(primaryOnly, link)
+      const admin = await call(SUPER_ADMIN.userId, link)
+      return {
+        staff: "ok" in staff ? staff.ok : staff,
+        staffFather: JSON.stringify(staff).includes("ZZBABA"),
+        staffMentions: mentions(staff, number),
+        admin: "ok" in admin ? (admin.ok as { result: string }).result : admin.refused,
+        adminFather: JSON.stringify(admin).includes("ZZBABA"),
+      }
+    })
+    expect(seen).toMatchObject({
+      staff: { result: "linked", basis: "request_needed" },
+      staffFather: false,
+      staffMentions: false,
+      admin: "name_question",
+      adminFather: true,
+    })
+  })
+
+  // family_hidden_children answers only a caller who sees a child of the family.
+  test("the family's hidden children are nothing to a caller who sees none of its children", async () => {
+    const seen = await withFamily([], async (_number, call) => {
+      const query = `select public.family_hidden_children('${CANARY.contactId}')`
+      const withBrother = await call(primaryOnly, query)
+      await sql.query("update public.leads set class_name = 'FORM 1' where id = $1", [CANARY.siblingId])
+      const without = await call(primaryOnly, query)
+      return { withBrother: "ok" in withBrother ? (withBrother.ok as unknown[]).length : withBrother.refused, without: "ok" in without ? without.ok : without.refused }
+    })
+    expect(seen).toEqual({ withBrother: 1, without: [] })
   })
 })

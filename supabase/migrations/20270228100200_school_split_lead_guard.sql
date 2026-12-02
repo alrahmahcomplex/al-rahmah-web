@@ -4529,6 +4529,58 @@ AS $function$
     $function$
 ;
 
+-- public.record_sibling_proof_ask(request_id uuid, channel text, template_id text)
+CREATE OR REPLACE FUNCTION public.record_sibling_proof_ask(request_id uuid, channel text, template_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    request public.discount_requests;
+    staff uuid;
+    saved public.sibling_proof_asks;
+begin
+    if auth.role() is distinct from 'authenticated'
+       or not public.has_permission('leads.view')
+       or not (public.has_permission('leads.edit') or public.has_permission('discounts.approve')) then
+        raise exception 'forbidden';
+    end if;
+    staff := public.current_staff_id();
+    if staff is null then
+        raise exception 'forbidden';
+    end if;
+    if record_sibling_proof_ask.channel is null or record_sibling_proof_ask.channel not in ('whatsapp', 'sms') then
+        raise exception 'invalid' using detail = jsonb_build_object('field', 'channel')::text;
+    end if;
+    if record_sibling_proof_ask.template_id is distinct from record_sibling_proof_ask.channel || '_sibling_proof_v1' then
+        raise exception 'invalid' using detail = jsonb_build_object('field', 'template_id')::text;
+    end if;
+
+    select * into request from public.discount_requests r where r.id = record_sibling_proof_ask.request_id for key share;
+    if not found then
+        raise exception 'not_found';
+    end if;
+    -- School split (ADR 0011): a lead in a class the caller may not see.
+    perform public.require_lead_access(request.lead_id);
+    if request.state <> 'pending' then
+        raise exception 'decided';
+    end if;
+    if request.kind <> 'sibling' then
+        raise exception 'wrong_kind';
+    end if;
+
+    insert into public.sibling_proof_asks (request_id, channel, template_id, asked_by)
+    values (request.id, record_sibling_proof_ask.channel, record_sibling_proof_ask.template_id, staff)
+    returning * into saved;
+
+    return jsonb_build_object(
+        'asked_at', saved.asked_at,
+        'asked_by', (select s.full_name from public.staff_members s where s.id = staff)
+    );
+end;
+$function$;
+
 -- public.record_visit(lead_id uuid, visited_on date)
 CREATE OR REPLACE FUNCTION public.record_visit(lead_id uuid, visited_on date)
  RETURNS void
@@ -4769,6 +4821,56 @@ begin
 end;
 $function$
 ;
+
+-- public.remind_discount_manager(request_id uuid)
+CREATE OR REPLACE FUNCTION public.remind_discount_manager(request_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    request public.discount_requests;
+    staff uuid;
+    saved public.discount_reminders;
+begin
+    if auth.role() is distinct from 'authenticated'
+       or not public.has_permission('leads.view')
+       or not public.has_permission('leads.edit') then
+        raise exception 'forbidden';
+    end if;
+    staff := public.current_staff_id();
+    if staff is null then
+        raise exception 'forbidden';
+    end if;
+
+    select * into request from public.discount_requests r where r.id = remind_discount_manager.request_id for key share;
+    if not found then
+        raise exception 'not_found';
+    end if;
+    -- School split (ADR 0011): a lead in a class the caller may not see.
+    perform public.require_lead_access(request.lead_id);
+    if request.state <> 'pending' then
+        raise exception 'decided';
+    end if;
+    if request.kind not in ('staff_child', 'qualified_orphan') then
+        raise exception 'wrong_kind';
+    end if;
+
+    insert into public.discount_reminders (request_id, reminded_by, reminded_on)
+    values (request.id, staff, public.tanzania_today())
+    on conflict on constraint discount_reminders_once_a_day do nothing
+    returning * into saved;
+    if saved.id is null then
+        raise exception 'already_reminded';
+    end if;
+
+    return jsonb_build_object(
+        'reminded_at', saved.reminded_at,
+        'reminded_by', (select s.full_name from public.staff_members s where s.id = staff)
+    );
+end;
+$function$;
 
 -- public.remove_current_student(lead_id uuid)
 CREATE OR REPLACE FUNCTION public.remove_current_student(lead_id uuid)
@@ -5752,6 +5854,55 @@ begin
     end loop;
 
     return answer;
+end;
+$function$;
+
+-- public.sibling_proof_draft(request_id uuid)
+CREATE OR REPLACE FUNCTION public.sibling_proof_draft(request_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    request public.discount_requests;
+    lead_row public.leads;
+    route record;
+begin
+    if auth.role() is distinct from 'authenticated'
+       or not public.has_permission('leads.view')
+       or not (public.has_permission('leads.edit') or public.has_permission('discounts.approve')) then
+        raise exception 'forbidden';
+    end if;
+
+    select * into request from public.discount_requests r where r.id = sibling_proof_draft.request_id;
+    if not found then
+        raise exception 'not_found';
+    end if;
+    -- School split (ADR 0011): a lead in a class the caller may not see.
+    perform public.require_lead_access(request.lead_id);
+    if request.state <> 'pending' then
+        raise exception 'decided';
+    end if;
+    if request.kind <> 'sibling' then
+        raise exception 'wrong_kind';
+    end if;
+
+    select * into lead_row from public.leads l where l.id = request.lead_id;
+    select * into route from public.result_release_channel(lead_row.id);
+
+    return jsonb_build_object(
+        'lead_id', lead_row.id,
+        'student_name', lead_row.student_name,
+        'class_name', lead_row.class_name,
+        'admission_number', lead_row.admission_number,
+        'sibling_name', (select s.student_name from public.leads s where s.id = request.sibling_of_lead_id),
+        'parent_name', (select g.full_name from public.guardian_contacts g where g.id = lead_row.guardian_contact_id),
+        'relationship', lead_row.custodian_relationship,
+        'channel', route.channel,
+        'phone', route.phone,
+        'sms_phone', (select c.phone from public.guardian_contacts c where c.id = lead_row.guardian_contact_id)
+    );
 end;
 $function$;
 

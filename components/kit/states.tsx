@@ -10,7 +10,8 @@ import "./kit.css"
  * saying why, a line saying how to get something back, and at most one
  * action. It stands where the list would be, inside the same card. `search`
  * when nothing matches, `done` when nothing is due, `inbox` when no request
- * waits, `oops` for a failure shown with Try again.
+ * waits, `oops` for a failure shown with Try again, `locked` for no access
+ * (use NoAccess, which brings its words and button).
  */
 export function EmptyState({
   title,
@@ -22,7 +23,7 @@ export function EmptyState({
   title: ReactNode
   hint?: ReactNode
   action?: ReactNode
-  illustration?: "search" | "done" | "inbox" | "oops"
+  illustration?: "search" | "done" | "inbox" | "oops" | "locked"
   className?: string
 }) {
   return (

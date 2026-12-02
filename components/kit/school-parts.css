@@ -1,0 +1,66 @@
+/* School split parts (#614, prototype v6): No access, Back and the School tag in the page header,
+   the other-school card, the Sibling group rows and the access request. */
+
+/* ---------- page header: Back left of the title, the School tag at the count's size ---------- */
+.kit-ph-back .gf-ic { width: 20px; height: 20px; }
+.kit-chip.kit-ph-school {
+  height: 32px; padding: 0 14px; gap: 6px; font-size: 14px; box-shadow: inset 0 0 0 var(--gf-stroke) var(--gf-line-strong);
+}
+@media (max-width: 860px) {
+  .kit-chip.kit-ph-school { height: 28px; padding: 0 12px; font-size: 13px; }
+}
+
+/* ---------- No access: the EmptyState with the locked picture ---------- */
+.kit-noacc p { max-width: 380px; margin: 4px auto 0; }
+.kit-noacc .kit-empty-act { display: flex; justify-content: center; }
+/* Request sent: a ghost that reads as done, not faded. */
+.kit-noacc .kit-btn:disabled { opacity: 1; color: var(--gf-ink-soft); }
+
+/* ---------- a student in the other school ---------- */
+.kit-dot { color: var(--gf-quiet); font-weight: 700; }
+.kit-oth-line { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--gf-ink-soft); font-size: 13.5px; line-height: 1.45; }
+.kit-oth-line .gf-ic { margin-top: 2px; flex: none; }
+.kit-card.kit-oth { display: flex; flex-direction: column; gap: 12px; background: var(--gf-chrome); box-shadow: none; border-style: dashed; border-color: var(--gf-line-strong); }
+.kit-oth-head { display: flex; align-items: center; gap: 10px 12px; }
+.kit-oth .kit-av { background: var(--gf-mist); color: var(--gf-indigo); }
+.kit-oth-who { flex: 1 1 160px; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.kit-oth-name { margin: 0; font: italic 800 18px/1.25 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); overflow-wrap: anywhere; }
+.kit-oth-cls { font-size: 15px; font-weight: 600; color: var(--gf-ink); }
+
+/* ---------- Sibling group rows ---------- */
+.kit-sib-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border: var(--gf-stroke) solid var(--gf-line); border-radius: 18px; overflow: hidden; background: var(--gf-paper); }
+.kit-sib-m { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 11px 14px 12px; }
+.kit-sib-m + .kit-sib-m { border-top: 1px solid var(--gf-mist); }
+.kit-sib-m:is([data-here], [data-other]) { background: var(--gf-chrome); }
+.kit-sib-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 10px; }
+.kit-sib-top > .kit-chip { flex: none; margin-left: auto; }
+.kit-sib-who { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; min-width: 0; }
+.kit-sib-who > b, .kit-sib-name { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.kit-sib-m[data-here] .kit-sib-who > b { color: var(--gf-indigo); }
+.kit-sib-name {
+  padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font-family: inherit;
+  color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 3px; border-radius: 4px;
+}
+.kit-sib-name:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+.kit-sib-cls { font-size: 14px; font-weight: 500; color: var(--gf-ink); }
+.kit-sib-who .kit-chip { margin-left: 3px; }
+.kit-sib-m[data-other] .kit-oth-line { margin-top: 3px; font-size: 13px; }
+.kit-sib-foot { margin: 8px 2px 0; font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
+
+/* ---------- access request ---------- */
+.kit-ask {
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 18px;
+  background: var(--gf-orange-tint); border: var(--gf-stroke) solid rgb(238 115 0 / 0.35);
+}
+.kit-ask .kit-av { flex: none; }
+.kit-ask-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kit-ask-t b { font-size: 14.5px; color: var(--gf-ink); }
+.kit-ask-t small { color: var(--gf-ink-soft); font-size: 12.5px; }
+.kit-ask-t small.kit-ask-ok { display: flex; align-items: center; gap: 6px; color: var(--gf-note-good-ink); font-weight: 600; }
+.kit-ask-ok .gf-ic { width: 14px; height: 14px; }
+.kit-ask-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+@media (max-width: 560px) {
+  .kit-ask { padding: 14px; }
+  .kit-ask .kit-av { display: none; }
+  .kit-ask-act > * { flex: 1 1 100%; }
+}

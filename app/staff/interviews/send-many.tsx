@@ -26,13 +26,15 @@ type Outcome = "sent" | "failed" | "waiting"
 // What this page did with a row, for the result and score it sent.
 type Mark = { outcome: Outcome; result: BoardRow["result"]; score: BoardRow["score"] }
 type Run = { done: number; total: number; sent: number; notSent: number; cannot: number; refused: number; over: number }
+// The result and score a row showed when it was ticked.
+type Seen = Pick<BoardRow, "result" | "score">
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const mark = (row: BoardRow, outcome: Outcome) => [row.id, { outcome, result: row.result, score: row.score }] as const
 
 export function useSendMany(rows: readonly BoardRow[]) {
   const router = useRouter()
-  const [picked, setPicked] = useState<Set<string>>(() => new Set())
+  const [picked, setPicked] = useState<ReadonlyMap<string, Seen>>(() => new Map())
   const [marks, setMarks] = useState<ReadonlyMap<string, Mark>>(() => new Map())
   const [step, setStep] = useState<Step>("pick")
   const [budget, setBudget] = useState<ResultSmsBudget | null>(null)
@@ -45,8 +47,13 @@ export function useSendMany(rows: readonly BoardRow[]) {
     return made && made.result === row.result && made.score === row.score ? made.outcome : undefined
   }
   const canTick = (row: BoardRow) => row.readyToSend && outcomeOf(row) !== "sent"
-  // Only rows still on the list and still ready count, whatever was ticked before.
-  const ticked = rows.filter((row) => picked.has(row.id) && canTick(row))
+  // Only rows still on the list, still ready, and showing the result and score
+  // they were ticked with count: one corrected since (the list read again)
+  // unticks, so nothing goes that staff didn't see when they ticked it.
+  const ticked = rows.filter((row) => {
+    const seen = picked.get(row.id)
+    return seen !== undefined && seen.result === row.result && seen.score === row.score && canTick(row)
+  })
   const fits = budget ? Math.min(ticked.length, Math.floor(budget.leftToday / SMS_EACH)) : ticked.length
   const busy = step === "sending"
 
@@ -69,7 +76,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
     setStep("sending")
     setRun({ ...tally })
     setMarks((now) => new Map([...now, ...queue.slice(0, fits).map((row) => mark(row, "waiting"))]))
-    const left = new Set(picked)
+    const left = new Map(picked)
     for (const row of queue) {
       if (tally.done >= tally.total) break
       let answer: ListSendOutcome
@@ -111,7 +118,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
         if (next) updated.set(...mark(next, "waiting"))
         return updated
       })
-      setPicked(new Set(left))
+      setPicked(new Map(left))
       setRun({ ...tally })
     }
     // What wasn't tried stays ticked for tomorrow, and waits no longer.
@@ -125,15 +132,24 @@ export function useSendMany(rows: readonly BoardRow[]) {
   }
 
   const clear = () => {
-    setPicked(new Set())
+    setPicked(new Map())
     if (step === "done") setStep("pick")
   }
 
+  const tickedIds = new Set(ticked.map((row) => row.id))
   const pick: TablePick<BoardRow> = {
     // Only what still counts, so a row no longer ready never holds one of the 50 places.
-    picked: new Set(ticked.map((row) => row.id)),
+    picked: tickedIds,
     onChange: (next) => {
-      setPicked(next)
+      // A row ticked now takes the result and score it shows now; one already
+      // ticked keeps what it was ticked with.
+      const kept = new Map<string, Seen>()
+      for (const id of next) {
+        const row = rows.find((each) => each.id === id)
+        const seen = tickedIds.has(id) ? picked.get(id) : row && { result: row.result, score: row.score }
+        if (seen) kept.set(id, seen)
+      }
+      setPicked(kept)
       if (step === "done" && next.size === 0) setStep("pick")
     },
     can: canTick,

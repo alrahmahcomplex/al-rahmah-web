@@ -182,6 +182,27 @@ describe("sending many results", () => {
     expect(screen.getByRole("checkbox", { name: "Select STUDENT 1" })).not.toBeChecked()
   })
 
+  it("unticks a result corrected after it was ticked, and sends the new one only once ticked again", async () => {
+    stubs.send.mockResolvedValue({ status: "sent" })
+    const { rerender } = render(<Board rows={[row(1), row(2)]} />)
+    await tick("STUDENT 1")
+    await tick("STUDENT 2")
+
+    // The list read again (a fee saved elsewhere) after STUDENT 1's score was corrected.
+    rerender(<Board rows={[row(1, { score: 85 }), row(2)]} />)
+    expect(screen.getByRole("checkbox", { name: "Select STUDENT 1" })).not.toBeChecked()
+    expect(screen.getByRole("button", { name: "Send 1 result by SMS" })).toBeInTheDocument()
+
+    await tick("STUDENT 1")
+    await userEvent.click(screen.getByRole("button", { name: "Send 2 results by SMS" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Send 2 results" }))
+    await screen.findByRole("status")
+    expect(stubs.send.mock.calls).toEqual([
+      ["lead-1", "interview-1", { result: "Passed", score: 85 }],
+      ["lead-2", "interview-2", { result: "Passed", score: 80 }],
+    ])
+  })
+
   it("offers no Send when today's SMS are used up", async () => {
     stubs.budget.mockResolvedValue({ dailyBudget: 500, leftToday: 0 })
     render(<Board rows={[row(1)]} />)

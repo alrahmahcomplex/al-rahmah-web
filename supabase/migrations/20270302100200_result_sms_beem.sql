@@ -54,6 +54,9 @@ alter table public.sms_sends
 create unique index sms_sends_one_result_under_way on public.sms_sends (interview_id)
     where kind = 'result' and result = 'reserved';
 
+-- Covers the staff foreign key, as the advisors ask of every one.
+create index sms_sends_staff_id on public.sms_sends (staff_id);
+
 -- ---------------------------------------------------------------------------
 -- 2. reserve_result_sms.
 -- ---------------------------------------------------------------------------

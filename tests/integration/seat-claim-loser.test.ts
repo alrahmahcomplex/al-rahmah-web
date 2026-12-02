@@ -27,7 +27,8 @@ let RECORD_ONLY: FixtureStaff
 // Records and reads payments, sees no names.
 let PAYMENTS_ONLY: FixtureStaff
 beforeAll(async () => {
-  RECORD_ONLY = await createThrowawayStaff(["payments.record"])
+  // Both schools: with no school a role reaches no student (ADR 0011).
+  RECORD_ONLY = await createThrowawayStaff(["payments.record", "school.primary", "school.secondary"])
   PAYMENTS_ONLY = await createThrowawayStaff(["payments.record", "payments.view"])
 })
 

@@ -952,8 +952,9 @@ describe("who may edit", () => {
       ).toEqual({ ok: false, error: { kind: "forbidden" } });
     }
 
-    // The Accountant holds it; a throwaway role with only payments.record too.
-    const onlyPayments = await createThrowawayStaff(["payments.record"]);
+    // The Accountant holds it; a throwaway role with only payments.record
+    // (and both schools: with no school a role reaches no student) too.
+    const onlyPayments = await createThrowawayStaff(["payments.record", "school.primary", "school.secondary"]);
     expect(
       (await previewSiblingFeeEdit(await signedIn(onlyPayments), dear, "ten"))
         .ok,

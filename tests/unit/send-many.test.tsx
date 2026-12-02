@@ -153,6 +153,35 @@ describe("sending many results", () => {
     expect(stubs.send).toHaveBeenCalledTimes(1)
   })
 
+  it("gives a refused one's place in today's SMS to the next ticked", async () => {
+    stubs.budget.mockResolvedValue({ dailyBudget: 500, leftToday: 2 })
+    stubs.send.mockResolvedValueOnce({ status: "refused", reason: "cannot" }).mockResolvedValueOnce({ status: "sent" })
+    render(<Board rows={[row(1), row(2)]} />)
+    await tick("STUDENT 1")
+    await tick("STUDENT 2")
+    await userEvent.click(screen.getByRole("button", { name: "Send 2 results by SMS" }))
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Send 1 result" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 sent by SMS. 1 can't go by SMS")
+    expect(screen.getByRole("alert")).not.toHaveTextContent("didn't fit")
+    expect(stubs.send).toHaveBeenCalledTimes(2)
+  })
+
+  it("lets a result corrected after it was sent be ticked again", async () => {
+    stubs.send.mockResolvedValueOnce({ status: "sent" })
+    const { rerender } = render(<Board rows={[row(1)]} />)
+    await tick("STUDENT 1")
+    await userEvent.click(screen.getByRole("button", { name: "Send 1 result by SMS" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Send 1 result" }))
+    expect(await screen.findByText("Sent now")).toBeInTheDocument()
+    expect(screen.queryByRole("checkbox", { name: "Select STUDENT 1" })).toBeNull()
+
+    // The list read again after the score was corrected.
+    rerender(<Board rows={[row(1, { score: 85 })]} />)
+    expect(screen.queryByText("Sent now")).toBeNull()
+    expect(screen.getByRole("checkbox", { name: "Select STUDENT 1" })).not.toBeChecked()
+  })
+
   it("offers no Send when today's SMS are used up", async () => {
     stubs.budget.mockResolvedValue({ dailyBudget: 500, leftToday: 0 })
     render(<Board rows={[row(1)]} />)

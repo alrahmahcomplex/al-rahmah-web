@@ -79,8 +79,11 @@ test.describe("the Interviews screen", () => {
     await page.goto(`/staff/interviews?year=${year}`)
 
     // Newest registration first: the higher S/N heads the list.
-    const sns = async () => (await listRows(page, year).locator("td:first-child").allTextContents()).map(Number)
+    const sns = async () => (await listRows(page, year).locator('[data-column="sn"]').allTextContents()).map(Number)
     const first = await sns()
+    // Both leads are listed, each with a real S/N, so the order checks mean something.
+    expect(first.length).toBeGreaterThanOrEqual(2)
+    expect(first.every((sn) => Number.isInteger(sn) && sn > 0)).toBe(true)
     expect(first).toEqual([...first].sort((a, b) => b - a))
 
     // The list narrows on every letter, with no Search button; the URL keeps the search.
@@ -108,7 +111,9 @@ test.describe("the Interviews screen", () => {
     await page.keyboard.press("Escape")
     await expect(page.getByText("Filtered by KG 1")).toBeVisible()
     await expect(page.getByRole("button", { name: "Class: KG 1" })).toBeVisible()
-    for (const cell of await listRows(page, year).locator("td:nth-child(4)").allTextContents()) expect(cell).toBe("KG 1")
+    const classes = await listRows(page, year).locator('[data-column="class"]').allTextContents()
+    expect(classes.length).toBeGreaterThan(0)
+    for (const cell of classes) expect(cell).toBe("KG 1")
 
     // The Filter menu: Interview fee takes one choice.
     await page.getByRole("button", { name: "Filter", exact: true }).click()

@@ -200,7 +200,7 @@ export function InterviewsBoard({
 
   // Fixed widths, so the headings never move; Student takes the rest (prototype XmeNSdGyrZk4HWkgc7nJnW v9).
   const columns: TableColumn<BoardRow>[] = [
-    { header: header("S/N", "sn"), name: "S/N", width: 64, ariaSort: ariaSort("sn"), cell: (row) => <span className="iv-sn">{row.serialNumber}</span> },
+    { header: header("S/N", "sn"), name: "S/N", width: 64, ariaSort: ariaSort("sn"), cell: (row) => <span data-column="sn" className="iv-sn">{row.serialNumber}</span> },
     {
       name: "Registered",
       width: 120,
@@ -252,7 +252,7 @@ export function InterviewsBoard({
         ),
       }),
       ariaSort: ariaSort("class"),
-      cell: (row) => <span className="iv-nowrap">{row.className}</span>,
+      cell: (row) => <span data-column="class" className="iv-nowrap">{row.className}</span>,
     },
     {
       name: "Result",

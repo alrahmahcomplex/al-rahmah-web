@@ -23,20 +23,28 @@ const SMS_EACH = 2
 
 type Step = "pick" | "confirm" | "sending" | "done"
 type Outcome = "sent" | "failed" | "waiting"
+// What this page did with a row, for the result and score it sent.
+type Mark = { outcome: Outcome; result: BoardRow["result"]; score: BoardRow["score"] }
 type Run = { done: number; total: number; sent: number; notSent: number; cannot: number; refused: number; over: number }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+const mark = (row: BoardRow, outcome: Outcome) => [row.id, { outcome, result: row.result, score: row.score }] as const
 
 export function useSendMany(rows: readonly BoardRow[]) {
   const router = useRouter()
   const [picked, setPicked] = useState<Set<string>>(() => new Set())
-  const [outcomes, setOutcomes] = useState<ReadonlyMap<string, Outcome>>(() => new Map())
+  const [marks, setMarks] = useState<ReadonlyMap<string, Mark>>(() => new Map())
   const [step, setStep] = useState<Step>("pick")
   const [budget, setBudget] = useState<ResultSmsBudget | null>(null)
   const [run, setRun] = useState<Run | null>(null)
 
-  const sentNow = (id: string) => outcomes.get(id) === "sent"
-  const canTick = (row: BoardRow) => row.readyToSend && !sentNow(row.id)
+  // A mark holds only while the row shows the result and score it was made
+  // for: a result corrected since is a new one to send.
+  const outcomeOf = (row: BoardRow): Outcome | undefined => {
+    const made = marks.get(row.id)
+    return made && made.result === row.result && made.score === row.score ? made.outcome : undefined
+  }
+  const canTick = (row: BoardRow) => row.readyToSend && outcomeOf(row) !== "sent"
   // Only rows still on the list and still ready count, whatever was ticked before.
   const ticked = rows.filter((row) => picked.has(row.id) && canTick(row))
   const fits = budget ? Math.min(ticked.length, Math.floor(budget.leftToday / SMS_EACH)) : ticked.length
@@ -54,13 +62,16 @@ export function useSendMany(rows: readonly BoardRow[]) {
   }
 
   async function send() {
-    const queue = ticked.slice(0, fits)
-    const tally: Run = { done: 0, total: queue.length, sent: 0, notSent: 0, cannot: 0, refused: 0, over: ticked.length - queue.length }
+    const queue = ticked
+    // The first `fits` go; one refused before Beem uses no SMS, so the next
+    // ticked one takes its place. The database still stops at the budget.
+    const tally: Run = { done: 0, total: fits, sent: 0, notSent: 0, cannot: 0, refused: 0, over: 0 }
     setStep("sending")
     setRun({ ...tally })
-    setOutcomes((now) => new Map([...now, ...queue.map((row) => [row.id, "waiting"] as const)]))
+    setMarks((now) => new Map([...now, ...queue.slice(0, fits).map((row) => mark(row, "waiting"))]))
     const left = new Set(picked)
     for (const row of queue) {
+      if (tally.done >= tally.total) break
       let answer: ListSendOutcome
       try {
         answer =
@@ -70,12 +81,8 @@ export function useSendMany(rows: readonly BoardRow[]) {
       } catch {
         answer = { status: "not_sent" }
       }
-      if (answer.status === "limit") {
-        // Today's SMS ran out: this one and the rest stay ticked for tomorrow.
-        tally.over += tally.total - tally.done
-        setOutcomes((now) => new Map([...now].filter(([id, was]) => !(was === "waiting" && queue.some((q) => q.id === id)))))
-        break
-      }
+      // Today's SMS ran out: this one and the rest stay ticked for tomorrow.
+      if (answer.status === "limit") break
       tally.done += 1
       if (answer.status === "sent") {
         tally.sent += 1
@@ -92,17 +99,25 @@ export function useSendMany(rows: readonly BoardRow[]) {
         tally.refused += 1
         left.delete(row.id)
       }
+      const refused = answer.status === "refused"
       const moved = answer.status === "refused" && answer.reason === "moved"
       const sent = answer.status === "sent"
-      setOutcomes((now) => {
-        const next = new Map(now)
-        if (moved) next.delete(row.id)
-        else next.set(row.id, sent ? "sent" : "failed")
-        return next
+      const next = refused ? queue[tally.total] : undefined
+      if (next) tally.total += 1
+      setMarks((now) => {
+        const updated = new Map(now)
+        if (moved) updated.delete(row.id)
+        else updated.set(...mark(row, sent ? "sent" : "failed"))
+        if (next) updated.set(...mark(next, "waiting"))
+        return updated
       })
       setPicked(new Set(left))
       setRun({ ...tally })
     }
+    // What wasn't tried stays ticked for tomorrow, and waits no longer.
+    tally.over = queue.length - tally.done
+    const untried = new Set(queue.slice(tally.done).map((row) => row.id))
+    setMarks((now) => new Map([...now].filter(([id, made]) => !(made.outcome === "waiting" && untried.has(id)))))
     setRun({ ...tally })
     setStep("done")
     // The Result sent column and the ready rows, read again.
@@ -230,7 +245,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
 
   // What the Result sent column shows for a row this page sent, or is sending.
   const sentCell = (row: BoardRow): ReactNode => {
-    const outcome = outcomes.get(row.id)
+    const outcome = outcomeOf(row)
     if (outcome === "sent")
       return (
         <Tag tone="ok">

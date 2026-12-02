@@ -209,6 +209,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.agent_recreate_preview(agent_id uuid)": {
     roles: ["authenticated"],
     args: { agent_id: "'a4a4a4a4-0000-4000-8000-000000000002'" },
+    // The canary used the code of an agent switched off, who may be recreated.
+    canarySetup: "update public.leads set referral_code = 'BJN-402' where id = 'ca9a0000-0000-4000-8000-000000000001'; select set_config('app.agent_status_change', 'a4a4a4a4-0000-4000-8000-000000000002', true); update public.marketing_agents set switched_off_at = now() where id = 'a4a4a4a4-0000-4000-8000-000000000002'; select set_config('app.agent_status_change', '', true)",
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   // Typed codes a sign-up didn't adopt (#193).
@@ -223,6 +226,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       agent_id: "'a4a4a4a4-0000-4000-8000-000000000002'",
       kind: "'switched_off'",
     },
+    // The canary, still owing its interview fee, used the agent's code.
+    canarySetup: "update public.leads set referral_code = 'BJN-402' where id = 'ca9a0000-0000-4000-8000-000000000001'",
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   // One student on the signed-in agent's own code (#539): null for staff,
@@ -391,6 +397,13 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
         visited_on: "current_date",
         also_check_phones: "array[]::text[]",
       },
+      // The canary again, on its own family: the duplicate answer names it.
+      canary: {
+        existing_contact_id: "'c0c00616-0000-4000-8000-000000000001'",
+        student_details:
+          '\'{"full_name": "QUILLA ZZCANARY HAMISI", "class_name": "FORM 2", "enrollment_year": 2027, "day_or_boarding": "Day"}\'::jsonb',
+      },
+      canaryLookup: true,
       agent: { refused: "not_permitted" },
     },
   "public.create_marketing_agent(full_name text, phone text, whatsapp text, email text, code text)": {
@@ -1388,6 +1401,11 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
         raise_stream: "null",
         raise_seats: "null",
       },
+      // The canary, a girl, seated in a Mixed FORM 2 stream that now takes boys:
+      // the answer names the students it moves.
+      canarySetup: "update public.leads set gender = 'Girl' where id = 'ca9a0000-0000-4000-8000-000000000001'; insert into public.streams (id, enrollment_year, class_name, label, takes, seats, position) values ('5a5a0616-0000-4000-8000-000000000001', 2027, 'FORM 2', 'Z', 'Mixed', 1, 50); update public.seat_placements set stream_id = '5a5a0616-0000-4000-8000-000000000001', waiting_since = null, waiting_xid = null, waiting_year = null, waiting_class = null where lead_id = 'ca9a0000-0000-4000-8000-000000000001'",
+      canary: { stream_id: "'5a5a0616-0000-4000-8000-000000000001'", seats: "1" },
+      canaryLookup: true,
       agent: { refused: "not_permitted" },
     },
   "public.year_stream_children(schedule_year integer)": {
@@ -1565,6 +1583,16 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
         ", 'expected', jsonb_build_object('verdict', 'create', 'class_name', 'STD 4', 'label', null, 'family_row', null, 'family', null)",
       ),
     },
+    // The canary's secondary current student, expected new: the answer says it
+    // changed and names the match.
+    canarySetup: `insert into public.import_batches (id, kind, file_name, imported_by, row_count, created_count, updated_count, skipped_count) values ('ca9a0000-0000-4000-8000-000000000e01', 'current_students', 'canary.xlsx', 'a1a1a1a1-0000-4000-8000-000000000001', 1, 1, 0, 0); select set_config('app.current_student_path', 'import', true); insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, current_student, moved_up_from_class, imported_name_key, import_batch_id) select 'ca9a0000-0000-4000-8000-000000000e02', free.number, 'ZAHRA ZZCANARY HAMISI', 'FORM 3', ${currentAdmissionYear()}, 'Day', 'Interviewed', true, 'FORM 2', 'zahra zzcanary hamisi', 'ca9a0000-0000-4000-8000-000000000e01' from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free; select set_config('app.current_student_path', '', true)`,
+    canary: {
+      rows: `jsonb_build_array(jsonb_build_object(
+        'sheet_row', 2, 'class', 'FORM 2', 'stream', null, 'first_name', 'Zahra', 'middle_name', 'Zzcanary', 'last_name', 'Hamisi',
+        'gender', 'Girl', 'day_or_boarding', null, 'parent_name', null, 'parent_phone', null,
+        'expected', jsonb_build_object('verdict', 'create', 'class_name', 'FORM 3', 'label', null, 'family_row', null, 'family', null)))`,
+    },
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   "public.withdraw_current_student_import(batch_id uuid)": {
@@ -1791,6 +1819,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.standard_discount_fee_impact(amount integer)": {
     roles: ["authenticated"],
     args: { amount: "12000" },
+    // The canary, still owing its interview fee, used the agent's code.
+    canarySetup: "update public.leads set referral_code = 'BJN-402' where id = 'ca9a0000-0000-4000-8000-000000000001'",
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   "public.set_standard_interview_discount(amount integer, reason text)": {
@@ -1801,6 +1832,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.agent_discount_fee_impact(agent_id uuid, amount integer)": {
     roles: ["authenticated"],
     args: { agent_id: "'a4a4a4a4-0000-4000-8000-000000000002'", amount: "12000" },
+    // The canary, still owing its interview fee, used the agent's code.
+    canarySetup: "update public.leads set referral_code = 'BJN-402' where id = 'ca9a0000-0000-4000-8000-000000000001'",
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   "public.set_agent_interview_discount(agent_id uuid, amount integer, reason text)": {
@@ -1836,6 +1870,10 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     roles: ["authenticated"],
     setup: "insert into public.promo_codes (id, code, name, amount) values ('9c000000-0000-4000-8000-000000000001', 'SAMPLE01', 'Sample promo', 5000)",
     args: { id: "'9c000000-0000-4000-8000-000000000001'", amount: "6000", state: "null", ends_on: "null", ends_on_given: "false" },
+    // The canary used a promo code made an hour before.
+    canarySetup: "insert into public.promo_codes (id, code, name, amount, created_at) values ('ca9a0000-0000-4000-8000-000000000e11', 'ZZCANARY1', 'Canary promo', 5000, now() - interval '1 hour'); update public.leads set referral_code = 'ZZCANARY1' where id = 'ca9a0000-0000-4000-8000-000000000001'",
+    canary: { id: "'ca9a0000-0000-4000-8000-000000000e11'" },
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   "public.list_promo_codes()": {
@@ -1876,6 +1914,17 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
         'phone', '+255811111189', 'whatsapp', null, 'visit_date', null, 'referral_code', null, 'status', 'Applied',
         'expected', jsonb_build_object('verdict', 'create', 'family_row', null, 'family', null, 'unknown_code', false)))`,
     },
+    // A row naming the canary and the family's number, expected new: the
+    // answer says it changed and names the match.
+    canary: {
+      rows: `jsonb_build_array(jsonb_build_object(
+        'sheet_row', 2, 'student_name', 'QUILLA ZZCANARY HAMISI', 'class_name', 'FORM 2', 'pre_form_one', false,
+        'enrollment_year', 2027, 'day_or_boarding', 'Day',
+        'guardian_name', 'MWANAHAWA KANARI', 'relationship', 'Mother', 'relationship_description', null,
+        'phone', '+255799616001', 'whatsapp', null, 'visit_date', null, 'referral_code', null, 'status', 'Applied',
+        'expected', jsonb_build_object('verdict', 'create', 'family_row', null, 'family', null, 'unknown_code', false)))`,
+    },
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   "public.export_leads(filters jsonb, columns text[])": {
@@ -2532,6 +2581,22 @@ export type CanaryCategory =
   | "part 3"
 
 export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: string }> = {
+  "public.agent_discount_fee_impact(agent_id uuid, amount integer)": {
+    category: "part 2c",
+    reason: "a fee-change preview lists every family whose fee moves, with each child's name and Admission Number; 2c lists only students the caller may see",
+  },
+  "public.agent_recreate_preview(agent_id uuid)": {
+    category: "part 2c",
+    reason: "a fee-change preview lists every family whose fee moves, with each child's name and Admission Number; 2c lists only students the caller may see",
+  },
+  "public.agent_status_fee_impact(agent_id uuid, kind text)": {
+    category: "part 2c",
+    reason: "a fee-change preview lists every family whose fee moves, with each child's name and Admission Number; 2c lists only students the caller may see",
+  },
+  "public.change_stream(stream_id uuid, label text, seats integer, takes stream_takes, open_takes stream_takes, open_label text, open_seats integer, open_request uuid, raise_stream uuid, raise_seats integer)": {
+    category: "part 2c",
+    reason: "a stream change names the students it moves; 2c scopes streams by their class's school",
+  },
   "public.check_current_student_import(schedule_year integer, rows jsonb)": {
     category: "part 2c",
     reason: "a lookup: a sheet row matched to a current student by class and name gives that student's Admission Number; 2c matches only students the caller may see",
@@ -2543,6 +2608,18 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
   "public.check_student_import(rows jsonb)": {
     category: "part 2c",
     reason: "a lookup: a sheet row matched to an existing student by name and phone; 2c matches only students the caller may see",
+  },
+  "public.confirm_current_student_import(schedule_year integer, file_name text, row_count integer, rows jsonb)": {
+    category: "part 2c",
+    reason: "a lookup: a row whose match changed since the check names the student it now matches; 2c matches only students the caller may see",
+  },
+  "public.confirm_student_import(file_name text, row_count integer, rows jsonb)": {
+    category: "part 2c",
+    reason: "a lookup: a row whose match changed since the check names the student it now matches; 2c matches only students the caller may see",
+  },
+  "public.create_lead(start_kind text, existing_contact_id uuid, new_contact jsonb, student_details jsonb, visited_on date, also_check_phones text[])": {
+    category: "part 2c",
+    reason: "a lookup: a new child matching one on file by name and family answers with that child's id and Admission Number; 2c matches only students the caller may see",
   },
   "public.current_student_import_numbers(batch_id uuid)": {
     category: "part 2c",
@@ -2576,6 +2653,10 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     category: "part 2c",
     reason: "a list or count; filtered by school",
   },
+  "public.promo_code_fee_impact(id uuid, amount integer, state text, ends_on date, ends_on_given boolean)": {
+    category: "part 2c",
+    reason: "a fee-change preview lists every family whose fee moves, with each child's name and Admission Number; 2c lists only students the caller may see",
+  },
   "public.re_application_reviewers(re_application_ids uuid[])": {
     category: "part 2c",
     reason: "a list or count; filtered by school",
@@ -2599,6 +2680,10 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
   "public.sibling_request_counts(year integer)": {
     category: "part 2c",
     reason: "a list or count; filtered by school",
+  },
+  "public.standard_discount_fee_impact(amount integer)": {
+    category: "part 2c",
+    reason: "a fee-change preview lists every family whose fee moves, with each child's name and Admission Number; 2c lists only students the caller may see",
   },
   "public.stream_seats(stream_id uuid)": {
     category: "part 2c",
@@ -2640,26 +2725,467 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
 }
 
 
-// Functions the canary once failed to reach (#616 review): the Super Admin's
-// answer, pointed at the canary, must show it, so the staff member's empty
-// answer means the function is scoped and not that it missed the canary.
-// Every function on CANARY_SHOWN is checked the same way.
-export const CANARY_MUST_REACH = [
-  "public.register_students(visited_on date, people jsonb, students jsonb)",
-  "public.check_current_student_import(schedule_year integer, rows jsonb)",
-  "public.check_in_waiting()",
-  "public.check_student_import(rows jsonb)",
-  "public.complete_admission_visit(visited_on date, people jsonb, students jsonb)",
-  "public.current_student_import_numbers(batch_id uuid)",
-  "public.home_activity(day date, row_offset integer, row_limit integer)",
-  "public.lead_seat_priorities(lead_ids uuid[])",
-  "public.pending_sibling_requests()",
-  "public.preview_sibling_grant(request_id uuid)",
-  "public.re_application_reviewers(re_application_ids uuid[])",
-  "public.sibling_proof_draft(request_id uuid)",
-  "public.stream_seats(stream_id uuid)",
-  "public.year_stream_children(schedule_year integer)",
-]
+// Functions the canary does not reach, with why: the sweep's call can't
+// meet a student, or meets one only through something the fixture can't
+// build. Every other function signed-in staff may call must reach it (#616).
+export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reason: string }> = {
+  "graphql_public.graphql(\"operationName\" text, query text, variables jsonb, extensions jsonb)": {
+    category: "row_level_security",
+    reason: "pg_graphql's entry point: it reads tables as the caller, under their policies",
+  },
+  "public.account_state(agent marketing_agents)": {
+    category: "no_student_data",
+    reason: "an agent's sign-in state",
+  },
+  "public.agent_access_status()": {
+    category: "agent_portal",
+    reason: "the signed-in agent's own access",
+  },
+  "public.agent_account_counts()": {
+    category: "no_student_data",
+    reason: "counts of agents by sign-in state",
+  },
+  "public.agent_discount_amount(agent marketing_agents)": {
+    category: "no_student_data",
+    reason: "an agent's interview discount",
+  },
+  "public.agent_email_claim_queue()": {
+    category: "no_student_data",
+    reason: "agents' email claims",
+  },
+  "public.agent_invite_batch_agents(batch_id uuid, outcome text)": {
+    category: "no_student_data",
+    reason: "agents in an invite batch",
+  },
+  "public.agent_invite_batch_report(batch_id uuid, import_batch_id uuid)": {
+    category: "no_student_data",
+    reason: "an agent invite batch's outcome",
+  },
+  "public.agent_invite_budget_used()": {
+    category: "no_student_data",
+    reason: "invite emails sent today",
+  },
+  "public.agent_invites(agent_ids uuid[])": {
+    category: "no_student_data",
+    reason: "agents' invites",
+  },
+  "public.agent_sign_in(agent_id uuid)": {
+    category: "no_student_data",
+    reason: "an agent's sign-in",
+  },
+  "public.agent_sign_in_removals(agent_ids uuid[])": {
+    category: "no_student_data",
+    reason: "agents' removed sign-ins",
+  },
+  "public.agent_sign_up_notes(agent_ids uuid[])": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.agent_student(lead_id uuid)": {
+    category: "agent_portal",
+    reason: "an agent's own student; staff get nothing",
+  },
+  "public.agent_students(search text, page_limit integer, page_offset integer, step text, year integer)": {
+    category: "agent_portal",
+    reason: "an agent's own students; staff get nothing",
+  },
+  "public.approve_marketing_agent(agent_id uuid)": {
+    category: "no_student_data",
+    reason: "approves an agent",
+  },
+  "public.assign_staff_role(staff_id uuid, role_id uuid)": {
+    category: "no_student_data",
+    reason: "a staff member's role",
+  },
+  "public.assignable_staff()": {
+    category: "no_student_data",
+    reason: "staff who may be assigned applicants",
+  },
+  "public.assignee_name(staff_id uuid)": {
+    category: "no_student_data",
+    reason: "a staff member's name",
+  },
+  "public.audit_entries(from_day date, to_day date, actor text, area text, record text, page_limit integer, page_offset integer)": {
+    category: "super_admin_only",
+    reason: "the system audit needs audit.view, which only the Super Admin holds",
+  },
+  "public.bring_up_streams(schedule_year integer, sources uuid[])": {
+    category: "part 2c",
+    reason: "a stream's seat counts, no student; 2c scopes streams by their class's school",
+  },
+  "public.change_marketing_agent_status(agent_id uuid, kind text, reason text)": {
+    category: "part 2c",
+    reason: "switching an agent off or back on answers with how many students' fees changed, across both schools; 2c counts only students the caller may see",
+  },
+  "public.check_agent_import(rows jsonb)": {
+    category: "no_student_data",
+    reason: "agent rows in a sheet",
+  },
+  "public.check_marketing_agent(full_name text, phone text, whatsapp text, email text, code text)": {
+    category: "no_student_data",
+    reason: "a new agent's details",
+  },
+  "public.confirm_agent_import(file_name text, row_count integer, rows jsonb)": {
+    category: "no_student_data",
+    reason: "agent rows in a sheet",
+  },
+  "public.correct_staff_name(staff_id uuid, full_name text)": {
+    category: "no_student_data",
+    reason: "a staff member's name",
+  },
+  "public.create_marketing_agent(full_name text, phone text, whatsapp text, email text, code text)": {
+    category: "no_student_data",
+    reason: "a new agent",
+  },
+  "public.create_promo_code(name text, code text, amount integer, ends_on date, note text)": {
+    category: "no_student_data",
+    reason: "a new promo code, used by no student yet",
+  },
+  "public.create_role(name text, permissions text[], manages uuid[], managed_by uuid[])": {
+    category: "no_student_data",
+    reason: "a new role",
+  },
+  "public.current_agent_account()": {
+    category: "agent_portal",
+    reason: "the signed-in agent's own account",
+  },
+  "public.current_staff_member()": {
+    category: "no_student_data",
+    reason: "the signed-in staff member",
+  },
+  "public.dashboard_count(metric text, period_kind text, anchor date, enrollment_year integer)": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out of the count",
+  },
+  "public.dashboard_counts(requests jsonb)": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out of the count",
+  },
+  "public.dashboard_enrollment_years()": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out",
+  },
+  "public.dashboard_leads_by_class(period_kind text, anchor date, enrollment_year integer)": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out of the count",
+  },
+  "public.dashboard_period_bounds(period_kind text, anchor date, OUT starts date, OUT ends date)": {
+    category: "internal",
+    reason: "date arithmetic",
+  },
+  "public.deactivate_staff_member(staff_id uuid)": {
+    category: "no_student_data",
+    reason: "a staff member's access",
+  },
+  "public.decide_agent_email_claim(claim_id uuid, decision text, email text)": {
+    category: "no_student_data",
+    reason: "an agent's email claim",
+  },
+  "public.delete_stream(stream_id uuid)": {
+    category: "part 2c",
+    reason: "a stream's seat counts, no student; 2c scopes streams by their class's school",
+  },
+  "public.deleted_stream_names(ids uuid[])": {
+    category: "no_student_data",
+    reason: "names of deleted streams",
+  },
+  "public.dismiss_notices(through bigint)": {
+    category: "no_student_data",
+    reason: "the signed-in staff member's notices",
+  },
+  "public.edit_stream(stream_id uuid, label text, seats integer)": {
+    category: "part 2c",
+    reason: "a stream's seat counts, no student; 2c scopes streams by their class's school",
+  },
+  "public.fee_band_of(class_name lead_class)": {
+    category: "internal",
+    reason: "a class's fee band",
+  },
+  "public.find_discount_code(typed_code text)": {
+    category: "no_student_data",
+    reason: "a Discount code's details",
+  },
+  "public.find_marketing_agent(typed_code text)": {
+    category: "no_student_data",
+    reason: "the agent holding a code",
+  },
+  "public.finish_agent_invite_batch(batch_id uuid, stop_reason text)": {
+    category: "no_student_data",
+    reason: "an agent invite batch",
+  },
+  "public.follow_up_date_needed()": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out",
+  },
+  "public.follow_up_overdue_count()": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out of the count",
+  },
+  "public.follow_up_queue(section text, page integer)": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out",
+  },
+  "public.follow_up_queue_items(section text)": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out",
+  },
+  "public.group_invitation_family_count(link_year integer)": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.group_links()": {
+    category: "no_student_data",
+    reason: "the parents' group links",
+  },
+  "public.has_permission(permission text)": {
+    category: "internal",
+    reason: "the caller's permissions",
+  },
+  "public.home_admission_years()": {
+    category: "part 2c",
+    reason: "the years that hold applicants: a year held only by the other school's students shows; 2c lists only years with a student the caller may see",
+  },
+  "public.home_applications_by_day(from_day date, to_day date)": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out of the count",
+  },
+  "public.home_chart_counts(year integer)": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.home_interviews_by_day(from_day date, to_day date)": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out of the count",
+  },
+  "public.import_batch_importers(batch_ids uuid[])": {
+    category: "no_student_data",
+    reason: "who made each import",
+  },
+  "public.interview_discount()": {
+    category: "no_student_data",
+    reason: "the standard interview discount",
+  },
+  "public.interview_year_counts()": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out of the count",
+  },
+  "public.interview_years()": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out",
+  },
+  "public.invite_staff_member(full_name text, email text, role_id uuid)": {
+    category: "no_student_data",
+    reason: "a new staff member",
+  },
+  "public.invited_staff_members()": {
+    category: "no_student_data",
+    reason: "invited staff members",
+  },
+  "public.is_active_staff()": {
+    category: "internal",
+    reason: "whether the caller is active staff",
+  },
+  "public.lead_count(agent marketing_agents)": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.leads_for_sibling_follow_up(kind text)": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out",
+  },
+  "public.leads_with_earlier_group_link(link_year integer)": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out",
+  },
+  "public.list_contact_staff()": {
+    category: "no_student_data",
+    reason: "staff who appear as contacts",
+  },
+  "public.list_promo_codes()": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.manages_role(role_id uuid)": {
+    category: "internal",
+    reason: "whether the caller manages a role",
+  },
+  "public.marketing_agent_approvers(agent_ids uuid[])": {
+    category: "no_student_data",
+    reason: "who approved each agent",
+  },
+  "public.marketing_agent_status_notes(agent_ids uuid[])": {
+    category: "no_student_data",
+    reason: "agents' status notes",
+  },
+  "public.my_agent_self_confirmed()": {
+    category: "agent_portal",
+    reason: "the signed-in agent's own sign-up",
+  },
+  "public.my_notices()": {
+    category: "no_student_data",
+    reason: "the signed-in staff member's notices about their own account",
+  },
+  "public.my_pending_agent()": {
+    category: "agent_portal",
+    reason: "the signed-in agent's own sign-up",
+  },
+  "public.normalize_phone(phone text)": {
+    category: "internal",
+    reason: "text formatting",
+  },
+  "public.normalize_referral_code(code text)": {
+    category: "internal",
+    reason: "text formatting",
+  },
+  "public.normalize_student_name(name text)": {
+    category: "internal",
+    reason: "text formatting",
+  },
+  "public.open_follow_ups()": {
+    category: "row_level_security",
+    reason: "runs as the caller, so the tables' policies leave the student out",
+  },
+  "public.open_stream(schedule_year integer, class lead_class, label text, takes stream_takes, seats integer, request_id uuid)": {
+    category: "part 2c",
+    reason: "a stream's seat counts, no student; 2c scopes streams by their class's school",
+  },
+  "public.pending_reopening_request_count()": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.prepare_agent_invite(agent_id uuid, expected_email text, batch_id uuid)": {
+    category: "no_student_data",
+    reason: "an agent's invite",
+  },
+  "public.prepare_staff_reset(staff_id uuid, hourly_budget integer)": {
+    category: "no_student_data",
+    reason: "a staff member's password reset",
+  },
+  "public.reactivate_role(role_id uuid)": {
+    category: "no_student_data",
+    reason: "a role",
+  },
+  "public.reactivate_staff_member(staff_id uuid)": {
+    category: "no_student_data",
+    reason: "a staff member's access",
+  },
+  "public.record_agent_invite(attempt_id uuid, result text, error_code text)": {
+    category: "no_student_data",
+    reason: "an agent's invite",
+  },
+  "public.recreate_marketing_agent(agent_id uuid, full_name text, phone text, whatsapp text, email text, reason text)": {
+    category: "part 2c",
+    reason: "recreating an agent answers with how many students' fees changed, across both schools; 2c counts only students the caller may see",
+  },
+  "public.remove_agent_sign_in(agent_id uuid, close_email boolean, login uuid)": {
+    category: "no_student_data",
+    reason: "an agent's sign-in",
+  },
+  "public.rename_role(role_id uuid, name text)": {
+    category: "no_student_data",
+    reason: "a role's name",
+  },
+  "public.resendable_invite(staff_id uuid)": {
+    category: "no_student_data",
+    reason: "a staff member's invite",
+  },
+  "public.result_ready_to_send(interviews)": {
+    category: "part 2c",
+    reason: "takes an interview row the caller already read; 2c checks the row's student",
+  },
+  "public.result_releases(interview_id uuid)": {
+    category: "super_admin_only",
+    reason: "needs audit.view, which only the Super Admin holds",
+  },
+  "public.retire_role(role_id uuid)": {
+    category: "no_student_data",
+    reason: "a role",
+  },
+  "public.save_fee_schedule(schedule_year integer, amounts jsonb)": {
+    category: "no_student_data",
+    reason: "a year's fees; answers nothing",
+  },
+  "public.save_role_changes(role_id uuid, add_permissions text[], remove_permissions text[], add_managed_role_ids uuid[], remove_managed_role_ids uuid[])": {
+    category: "no_student_data",
+    reason: "a role",
+  },
+  "public.school_of_class(class_name lead_class)": {
+    category: "internal",
+    reason: "a class's school",
+  },
+  "public.seat_mode()": {
+    category: "internal",
+    reason: "how seats are counted",
+  },
+  "public.set_academic_year(schedule_year integer, settings jsonb)": {
+    category: "no_student_data",
+    reason: "a year's settings; answers nothing",
+  },
+  "public.set_agent_interview_discount(agent_id uuid, amount integer, reason text)": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.set_group_link(link_year integer, link text, link_was text)": {
+    category: "no_student_data",
+    reason: "a year's parents' group link",
+  },
+  "public.set_marketing_agent_email(agent_id uuid, email text)": {
+    category: "no_student_data",
+    reason: "an agent's email",
+  },
+  "public.set_promo_code_state(id uuid, state text, reason text)": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.set_role_manages(role_id uuid, managed_role_id uuid, manages boolean)": {
+    category: "no_student_data",
+    reason: "a role",
+  },
+  "public.set_role_permission(role_id uuid, permission text, granted boolean)": {
+    category: "no_student_data",
+    reason: "a role",
+  },
+  "public.set_standard_interview_discount(amount integer, reason text)": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.staff_bell_counts()": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.staff_classes()": {
+    category: "internal",
+    reason: "the caller's classes",
+  },
+  "public.staff_sees_all()": {
+    category: "internal",
+    reason: "whether the caller sees both schools",
+  },
+  "public.standard_interview_discount()": {
+    category: "no_student_data",
+    reason: "the standard interview discount",
+  },
+  "public.start_agent_invite_batch(import_batch_id uuid, daily_cap integer, staff_reserve integer, batch_limit integer)": {
+    category: "no_student_data",
+    reason: "an agent invite batch",
+  },
+  "public.tanzania_today()": {
+    category: "internal",
+    reason: "today's date",
+  },
+  "public.update_promo_code(id uuid, name text, amount integer, ends_on date, note text, reason text)": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+  "public.usable_discount_codes()": {
+    category: "no_student_data",
+    reason: "codes staff may give",
+  },
+  "public.year_seat_figures(schedule_year integer)": {
+    category: "part 2c",
+    reason: "a count across both schools: the canary can't show in a number; 2c counts only students the caller may see and checks the staff member's count against the Super Admin's",
+  },
+}
 
 // Tables a staff member may read whose rows name the canary in a column
 // that is not a key: a list of students in one row. Each must still show it.

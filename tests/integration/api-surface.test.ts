@@ -8,7 +8,7 @@ import {
   CANARY_ARGS,
   CANARY_OTHER_CHILD_COLUMNS,
   CANARY_SETUP,
-  CANARY_MUST_REACH,
+  CANARY_NOT_REACHED,
   CANARY_LIST_REFUSED,
   CANARY_NOT_REFUSED,
   CANARY_SHOWN,
@@ -713,10 +713,16 @@ describe("the school split's canary", () => {
     expect(refused, "fix these canary arguments in tests/integration/api-surface.ts").toEqual([])
   })
 
-  test("the canary reaches every function that must show it to the Super Admin", { timeout: 600_000 }, async () => {
-    const must = new Set([...CANARY_MUST_REACH, ...Object.keys(CANARY_SHOWN)])
-    const missed = (await sweepFunctions()).filter((got) => must.has(got.signature) && !got.adminShown).map((got) => got.signature)
-    expect(missed, "give the canary what these read (CANARY_SETUP or the entry's canarySetup)").toEqual([])
+  // Every function signed-in staff may call reaches the canary: the Super
+  // Admin's answer shows it, or the staff member's call is refused with the
+  // canary's no_access. A function that can't is listed with a reason, so a
+  // new function is on neither list until someone decides which it is.
+  test("the canary reaches every function signed-in staff may call, except those listed", { timeout: 600_000 }, async () => {
+    const missed = (await sweepFunctions()).filter((got) => !got.adminShown && !got.refusedNoAccess).map((got) => got.signature)
+    const unlisted = missed.filter((signature) => !CANARY_NOT_REACHED[signature])
+    expect(unlisted, "give the canary what these read (CANARY_SETUP, or the entry's canary and canarySetup), or list them in CANARY_NOT_REACHED with a reason").toEqual([])
+    const stale = Object.keys(CANARY_NOT_REACHED).filter((signature) => !missed.includes(signature))
+    expect(stale, "these now reach the canary: remove them from CANARY_NOT_REACHED").toEqual([])
   })
 
   test("no function shows the canary, except those listed with a reason", { timeout: 300_000 }, async () => {

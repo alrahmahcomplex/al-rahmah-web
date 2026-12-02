@@ -1,42 +1,28 @@
 import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
 
-import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
+import { asSystem } from "../tests/support/db"
+import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../tests/support/fixtures"
 import { axeProblems } from "./axe"
-import { chooseOption } from "./kit-parts"
 import { signInOnce } from "./log-in"
 
-// The Applicants screen, as staff use it, against the seeded leads. No other
-// test makes a lead named "... Fixture", so a search for it finds exactly the
-// six seeded ones. The search comes in the address (?q=), as the top bar's
-// Open in Applicants and older links bring it; a row opens the side sheet.
+// The Applicants screen (prototype D7FoCbSoow7QWMMDAf1MVf v5, the standard
+// list page), as staff use it, against the seeded leads. The six "... Fixture"
+// leads are all in 2027 and no other test makes one, so a search for
+// "Fixture" in 2027 finds exactly them. A search from elsewhere comes in the
+// address (?q=) and opens the year its matches are in.
 
-async function signIn(page: Page, person: FixtureStaff) {
+const YEAR = 2027
+const BARAKA = "1ead0000-0000-4000-8000-000000000002"
+
+async function signIn(page: Page, person: FixtureStaff | typeof SUPER_ADMIN) {
   await signInOnce(page, person.email, person.password)
   await expect(page).toHaveURL(/\/staff$/)
 }
 
-async function searchFor(page: Page, typed: string) {
-  await page.goto(`/staff/applicants?q=${encodeURIComponent(typed)}`)
-}
-
-// The "Search: … Clear" line over the list.
-function searchLine(page: Page) {
-  return page.getByRole("main").getByText(/^Search: /)
-}
-
-// The rows of the results table, without its header.
-function resultRows(page: Page) {
-  return page.getByRole("table", { name: "Applicants" }).locator("tbody tr")
-}
-
-function closure(page: Page) {
-  return page.getByRole("main").getByRole("combobox", { name: "Closure" })
-}
-
-function statusPill(page: Page, status: string) {
-  return page.getByRole("group", { name: "Filter by status" }).getByRole("button", { name: status, exact: true })
-}
+const search = (page: Page) => page.getByRole("searchbox", { name: /Search the \d{4} applicants/ })
+const list = (page: Page) => page.getByRole("table", { name: `Applicants for ${YEAR}` })
+const rows = (page: Page) => list(page).getByRole("row").filter({ has: page.getByRole("cell") })
 
 test.describe("the Applicants screen", () => {
   test("opens from the staff navigation, for Admissions Staff and Accountants alike", async ({ page }) => {
@@ -46,35 +32,70 @@ test.describe("the Applicants screen", () => {
       await page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: "Applicants" }).click()
       await expect(page).toHaveURL(/\/staff\/applicants$/)
       await expect(page.getByRole("heading", { name: "Applicants", level: 1 })).toBeVisible()
+      await expect(page.getByRole("combobox", { name: "Enrollment year" })).toBeVisible()
     }
   })
 
-  test("finds a lead by its Admission Number, closed or not, and opens it in the sheet, then the full record", async ({ page }) => {
+  test("a search from elsewhere opens its year, closed applicants marked, and a row opens the sheet then the full record", async ({ page }) => {
     await signIn(page, ADMISSIONS)
-    await page.goto("/staff/applicants")
-
-    await searchFor(page, " admsn-90005 ")
-    await expect(page).toHaveURL(/q=(%20)?admsn-90005/)
-    await expect(page.getByRole("main").getByText("Search: admsn-90005", { exact: true })).toBeVisible()
-    const rows = resultRows(page)
-    await expect(rows).toHaveCount(1)
-    const hamisi = rows.first()
-    for (const text of ["ADMSN-90005", "Hamisi Fixture", "STD 5", "Omari Fixture", "Visited", "Archived"]) {
-      await expect(hamisi.getByText(text, { exact: true })).toBeVisible()
-    }
+    await page.goto("/staff/applicants?q=admsn-90005")
+    await expect(search(page)).toHaveValue("admsn-90005")
+    await expect(rows(page)).toHaveCount(1)
+    const hamisi = rows(page).first()
+    for (const text of ["ADMSN-90005", "STD 5", "Visited", "Archived"]) await expect(hamisi).toContainText(text)
 
     await hamisi.click()
     const sheet = page.getByRole("dialog", { name: "Hamisi Fixture" })
     await expect(sheet.getByRole("heading", { name: "Student" })).toBeVisible()
-    for (const text of ["ADMSN-90005", "2027", "Day", "Omari Fixture", "Guardian"]) {
-      await expect(sheet.getByText(text, { exact: true })).toBeVisible()
-    }
-    // A closed lead has no next step.
+    // A closed applicant has no next step, and Admissions Staff don't assign.
     await expect(sheet.getByText(/^Next step:/)).toHaveCount(0)
+    await expect(sheet.getByRole("button", { name: "Assign" })).toHaveCount(0)
+    await expect(page).toHaveURL(/open=1ead0000-0000-4000-8000-000000000005/)
 
+    // The full record leads back to the same list.
     await sheet.getByRole("link", { name: "Open full record" }).click()
-    await expect(page).toHaveURL(/\/staff\/applicants\/1ead0000-0000-4000-8000-000000000005$/)
     await expect(page.getByRole("heading", { name: "Hamisi Fixture", level: 1 })).toBeVisible()
+    await page.getByRole("main").getByRole("link", { name: "Applicants", exact: true }).click()
+    await expect(page).toHaveURL(/\/staff\/applicants\?year=2027&q=admsn-90005/)
+    await expect(rows(page)).toHaveCount(1)
+  })
+
+  test("searches as staff type, filters by status and by column, and sorts by name", async ({ page }) => {
+    await signIn(page, ADMISSIONS)
+    await page.goto(`/staff/applicants?year=${YEAR}`)
+    await search(page).pressSequentially("fixtu")
+    await expect(rows(page)).toHaveCount(6)
+    await expect(page.getByText("Showing 1–6 of 6 matching applicants")).toBeVisible()
+    await expect(page).toHaveURL(/q=fixtu/)
+
+    // Student sorts A to Z.
+    await page.getByRole("button", { name: "Sort by Student, A to Z" }).click()
+    const names = await rows(page).locator("th .iv-name").allTextContents()
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
+
+    // The Filter menu: Status takes several.
+    await page.getByRole("button", { name: "Filter", exact: true }).click()
+    const statuses = page.getByRole("group", { name: "Status", exact: true })
+    await statuses.getByRole("button", { name: "Visited" }).click()
+    await statuses.getByRole("button", { name: "Declined" }).click()
+    await page.getByRole("button", { name: "Done" }).click()
+    await expect(page.getByText("Filtered by Visited, Declined")).toBeVisible()
+    for (const status of await rows(page).locator("td:nth-child(4)").allTextContents()) expect(["Visited", "Declined"]).toContain(status)
+    await page.getByRole("button", { name: "Clear filters" }).first().click()
+    await expect(page.getByText(/Filtered by/)).toHaveCount(0)
+
+    // The Class heading filters with the class chips; the Class box agrees.
+    await page.getByRole("button", { name: "Filter by Class" }).click()
+    await page.getByRole("group", { name: "Class" }).getByRole("button", { name: "STD 3" }).click()
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("button", { name: "Class: STD 3" })).toBeVisible()
+    await expect(rows(page)).toHaveCount(1)
+    await expect(rows(page).first()).toContainText("Baraka Fixture")
+
+    // Nothing matching keeps the headings, with the empty state under them.
+    await search(page).fill("Nobody Fixture Here")
+    await expect(page.getByText(`No one matching “Nobody Fixture Here” is on the ${YEAR} list with these filters.`)).toBeVisible()
+    await expect(list(page).getByRole("columnheader", { name: /Assignee/ })).toBeAttached()
   })
 
   test("a row opens with Enter, the sheet shows the next step, and closing it puts focus back on the row", async ({ page }) => {
@@ -87,12 +108,10 @@ test.describe("the Applicants screen", () => {
     const sheet = page.getByRole("dialog", { name: "Baraka Fixture" })
     await expect(sheet.getByText(/^Next step: .+\.$/)).toBeVisible()
     const said = (await sheet.getByText(/^Next step: .+\.$/).textContent())!.replace(/^Next step: (.+)\.$/, "$1")
-    // Staff who may view payments see the School fee; those who may record one get a link to the record's School fee tab.
     await expect(sheet.getByRole("heading", { name: "School fee" })).toBeVisible()
-    await expect(sheet.getByRole("heading", { name: "Custodian" })).toBeVisible()
     await expect(sheet.getByRole("link", { name: "Record payment" })).toHaveAttribute(
       "href",
-      "/staff/applicants/1ead0000-0000-4000-8000-000000000002?tab=school-fee#lead-school-fee",
+      `/staff/applicants/${BARAKA}?tab=school-fee#lead-school-fee`,
     )
 
     await page.keyboard.press("Escape")
@@ -103,7 +122,6 @@ test.describe("the Applicants screen", () => {
   })
 
   test("Record payment shows only to staff who may record one, and only on an open application", async ({ page }) => {
-    // Admissions Staff see the fee but don't record payments.
     await signIn(page, ADMISSIONS)
     await page.goto("/staff/applicants?q=ADMSN-90002")
     await page.getByRole("row", { name: /Baraka Fixture/ }).click()
@@ -111,7 +129,6 @@ test.describe("the Applicants screen", () => {
     await expect(baraka.getByRole("heading", { name: "School fee" })).toBeVisible()
     await expect(baraka.getByRole("link", { name: "Record payment" })).toHaveCount(0)
 
-    // The Accountant records payments, but not on a closed application.
     await page.context().clearCookies()
     await signIn(page, ACCOUNTANT)
     await page.goto("/staff/applicants?q=ADMSN-90005")
@@ -121,114 +138,46 @@ test.describe("the Applicants screen", () => {
     await expect(hamisi.getByRole("link", { name: "Record payment" })).toHaveCount(0)
   })
 
-  test("finds leads by part of a name, with closed leads badged and last", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await page.goto("/staff/applicants")
+  test("someone who may assign picks one of the staff they manage, and the Assignee column shows them", async ({ page }) => {
+    // The Super Admin manages everyone and holds every permission.
+    await asSystem((sql) => sql.query("delete from public.applicant_assignees where lead_id = $1", [BARAKA]))
+    await signIn(page, SUPER_ADMIN)
+    await page.goto("/staff/applicants?q=ADMSN-90002")
+    const row = page.getByRole("row", { name: /Baraka Fixture/ })
+    await expect(row.getByText("Not assigned")).toBeVisible()
+    await row.click()
+    const sheet = page.getByRole("dialog", { name: "Baraka Fixture" })
+    await sheet.getByRole("button", { name: "Assign" }).click()
+    await sheet.getByRole("group", { name: "Assign to" }).getByRole("button", { name: ADMISSIONS.name }).click()
+    await expect(sheet.getByText(ADMISSIONS.name, { exact: true })).toBeVisible()
+    await expect(sheet.getByRole("button", { name: "Change" })).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(row.getByText(ADMISSIONS.name, { exact: true })).toBeVisible()
 
-    await searchFor(page, "  FIXTURE ")
-    const rows = resultRows(page)
-    await expect(rows).toHaveCount(6)
-    await expect(rows.locator("th b")).toHaveText([
-      "Baraka Fixture",
-      "Neema Fixture",
-      "Rehema Fixture",
-      "Salma Fixture",
-      "Zawadi Fixture",
-      "Hamisi Fixture",
-    ])
-    await expect(rows.nth(2).getByText("Declined", { exact: true })).toBeVisible()
-    await expect(rows.nth(5).getByText("Archived", { exact: true })).toBeVisible()
-    await expect(rows.nth(1).getByText("Returning family", { exact: true })).toBeVisible()
-    await expect(rows.nth(0).getByText("Returning family", { exact: true })).toHaveCount(0)
+    // The Assignee heading shows one person's applicants, or the ones not assigned yet.
+    await page.getByRole("button", { name: "Filter by Assignee" }).click()
+    await page.getByRole("group", { name: "Assignee" }).getByRole("button", { name: /Not assigned/ }).click()
+    await page.keyboard.press("Escape")
+    await expect(page.getByText("Filtered by Assignee: Not assigned")).toBeVisible()
+    await expect(page.getByText(`No one matching “ADMSN-90002” is on the ${YEAR} list with these filters.`)).toBeVisible()
 
-    // A name that matches nothing says so.
-    await searchFor(page, "Nobody Fixture Here")
-    await expect(resultRows(page)).toHaveCount(0)
-    await expect(page.getByText("No applicant matches this name.")).toBeVisible()
-
-    // Clear returns to the everyday list.
-    await page.getByRole("main").getByRole("link", { name: "Clear" }).click()
-    await expect(page).toHaveURL(/\/staff\/applicants$/)
-    await expect(searchLine(page)).toHaveCount(0)
+    // And back to nobody.
+    await page.getByRole("button", { name: "Clear filters" }).first().click()
+    await row.click()
+    await sheet.getByRole("button", { name: "Change" }).click()
+    await sheet.getByRole("group", { name: "Assign to" }).getByRole("button", { name: "Not assigned" }).click()
+    await expect(sheet.getByRole("button", { name: "Assign" })).toBeVisible()
   })
 
-  test("the list leaves out closed leads until a filter asks for them", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await page.goto("/staff/applicants")
-
-    const rows = resultRows(page)
-    await expect(rows.first()).toBeVisible()
-    await expect(rows.getByText("Archived", { exact: true })).toHaveCount(0)
-    await expect(rows.getByText("Inactive", { exact: true })).toHaveCount(0)
-    await expect(closure(page)).toHaveText("Without a closure mark")
-    await expect(statusPill(page, "All")).toHaveAttribute("aria-pressed", "true")
-
-    await chooseOption(closure(page), "Archived")
-    await expect(page).toHaveURL(/closure=Archived/)
-    await expect(rows.first()).toBeVisible()
-    const count = await rows.count()
-    await expect(rows.getByText("Archived", { exact: true })).toHaveCount(count)
-
-    await statusPill(page, "Visited").click()
-    await expect(page).toHaveURL(/status=Visited/)
-    await expect(page).toHaveURL(/closure=Archived/)
-    await expect(statusPill(page, "Visited")).toHaveAttribute("aria-pressed", "true")
-    await expect(closure(page)).toHaveText("Archived")
-    await expect(rows.getByText("Archived", { exact: true })).toHaveCount(await rows.count())
-
-    await chooseOption(closure(page), "Without a closure mark")
-    await statusPill(page, "Declined").click()
-    await expect(page).toHaveURL(/\/staff\/applicants\?status=Declined$/)
-    await expect(rows.first()).toBeVisible()
-    await expect(rows.getByText("Declined", { exact: true })).toHaveCount(await rows.count())
-  })
-
-  test("the last filter chosen wins, even before the first one's page arrives", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await page.goto("/staff/applicants")
-
-    // Applied's page is held back while All is chosen again.
-    let release = () => {}
-    const held = new Promise<void>((resolve) => (release = resolve))
-    let holding = false
-    const appliedPage = /\/staff\/applicants\?status=Applied(&_rsc=|$)/
-    await page.route(appliedPage, async (route) => {
-      holding = true
-      await held
-      await route.continue().catch(() => {})
-    })
-    await statusPill(page, "Applied").click()
-    await expect.poll(() => holding).toBe(true)
-    await statusPill(page, "All").click()
-    await expect(statusPill(page, "All")).toHaveAttribute("aria-pressed", "true")
-    release()
-    await page.unroute(appliedPage)
-    // The list stays on All once Applied's page is let through.
-    await expect(page).toHaveURL(/\/staff\/applicants$/)
-    await expect(statusPill(page, "All")).toHaveAttribute("aria-pressed", "true")
-  })
-
-  test("opening Applicants again forgets a filter whose page never came", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await page.goto("/staff/applicants")
-
-    // Inactive's page is held back; the sidebar's Applicants comes instead.
-    let release = () => {}
-    const held = new Promise<void>((resolve) => (release = resolve))
-    let holding = false
-    const filterPage = /\/staff\/applicants\?closure=Inactive(&_rsc=|$)/
-    await page.route(filterPage, async (route) => {
-      holding = true
-      await held
-      await route.continue().catch(() => {})
-    })
-    await chooseOption(closure(page), "Inactive")
-    await expect.poll(() => holding).toBe(true)
-    await page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: "Applicants" }).click()
-    await expect(closure(page)).toHaveText("Without a closure mark")
-    release()
-    await page.unroute(filterPage)
-    await expect(page).toHaveURL(/\/staff\/applicants$/)
+  test("a Reports count opens its own list, and Clear filters brings back the whole year", async ({ page }) => {
+    await signIn(page, MANAGER)
+    await page.goto(`/staff/applicants?year=${YEAR}&sibling=not_known`)
+    await expect(page.getByText("Filtered by Previous school not known yet")).toBeVisible()
+    await page.getByRole("button", { name: "Clear filters" }).first().click()
+    await expect(page).toHaveURL(new RegExp(`/staff/applicants\\?year=${YEAR}&rows=\\d+$`))
+    await expect(page.getByText(/Filtered by/)).toHaveCount(0)
+    await search(page).fill("fixture")
+    await expect(rows(page)).toHaveCount(6)
   })
 
   test("old /staff/leads addresses go to the same place under /staff/applicants", async ({ page, request }) => {
@@ -237,9 +186,9 @@ test.describe("the Applicants screen", () => {
     expect(moved.headers().location).toBe("/staff/applicants/1ead0000-0000-4000-8000-000000000005?tab=interview")
 
     await signIn(page, ADMISSIONS)
-    await page.goto("/staff/leads?closure=Inactive")
-    await expect(page).toHaveURL(/\/staff\/applicants\?closure=Inactive$/)
-    await expect(closure(page)).toHaveText("Inactive")
+    await page.goto("/staff/leads")
+    await expect(page).toHaveURL(/\/staff\/applicants$/)
+    await expect(page.getByRole("heading", { name: "Applicants", level: 1 })).toBeVisible()
   })
 
   test("someone signed out is sent to sign in", async ({ page }) => {
@@ -263,18 +212,18 @@ for (const width of [1280, 390]) {
 
     test("the list, a filtered list and the empty state", { tag: "@nightly" }, async ({ page }) => {
       await signIn(page, MANAGER)
-      await page.goto("/staff/applicants")
-      await expect(resultRows(page).first()).toBeVisible()
+      await page.goto(`/staff/applicants?year=${YEAR}`)
+      await expect(rows(page).first()).toBeVisible()
       expect(await axeProblems(page)).toEqual([])
       await shot(page, `${width}-list`)
 
-      await statusPill(page, "Visited").click()
-      await expect(page).toHaveURL(/status=Visited/)
+      await page.goto(`/staff/applicants?year=${YEAR}&status=visited`)
+      await expect(page.getByText("Filtered by Visited")).toBeVisible()
       expect(await axeProblems(page)).toEqual([])
       await shot(page, `${width}-filtered`)
 
-      await searchFor(page, "Nobody Fixture Here")
-      await expect(page.getByText("No applicant matches this name.")).toBeVisible()
+      await page.goto(`/staff/applicants?year=${YEAR}&q=Nobody+Fixture+Here`)
+      await expect(page.getByText(/No one matching/)).toBeVisible()
       expect(await axeProblems(page)).toEqual([])
       await shot(page, `${width}-empty`)
     })

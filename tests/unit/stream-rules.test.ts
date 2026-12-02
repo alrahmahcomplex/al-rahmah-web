@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest"
 
 import {
   afterQueue,
+  firstFit,
   bringUpPlan,
   clashingStream,
   labelAt,
@@ -34,6 +35,7 @@ function stream(label: string, takes: StreamTakes, seats = 10, placed = 0, extra
     placed,
     boys: 0,
     girls: 0,
+    over: 0,
     broughtUpFrom: null,
     ...extra,
   }
@@ -75,6 +77,9 @@ function child(leadId: string, gender: WaitingChild["gender"], rank = 1): Waitin
     priority: "Deposit",
     reachedOn: "2027-01-10",
     rank,
+    currentStudent: false,
+    oldLabel: null,
+    lost: false,
   }
 }
 
@@ -318,5 +323,64 @@ describe("previewTakes", () => {
     const preview = previewTakes({ ...plan, change: { ...plan.change, takes: "Mixed" } })
     expect(preview.leaving).toEqual([])
     expect(preview.staying).toBe(4)
+  })
+})
+
+// A current student tries the stream with their old stream's label first
+// (#581), as reconcile_class_seats does. tests/integration/current-students.test.ts
+// holds the database's side of the same cases.
+describe("the old label comes first", () => {
+  const from = (leadId: string, oldLabel: string | null, rank: number, gender: WaitingChild["gender"] = null) => ({ ...child(leadId, gender, rank), oldLabel })
+
+  test("afterQueue seats a child in the stream with their old label, not the first with a seat", () => {
+    const noLabel = stream("", "Mixed", 3, 0)
+    const b = stream("B", "Mixed", 2, 0)
+    const after = afterQueue([noLabel, b], [from("same", "B", 1), from("lower", "b", 2), from("full", "B", 3), from("none", null, 4), from("unknown", "Z", 5)])
+    expect(after.unseated).toEqual([])
+    // Two took B; the third found it full and took the first stream, with the two that had no match.
+    expect(after.freeAfter(b)).toBe(0)
+    expect(after.freeAfter(noLabel)).toBe(0)
+  })
+
+  test("no label never matches a stream with no label, and a label's stream that does not take the child is passed", () => {
+    const first = stream("A", "Boys", 1, 0)
+    const noLabel = stream("", "Mixed", 1, 0)
+    const b = stream("B", "Girls", 1, 0)
+    // No old label: the first stream that takes a boy, not the stream with no label.
+    expect(firstFit([first, noLabel, b], { gender: "Boy", oldLabel: null }, () => 1)).toBe(first)
+    expect(firstFit([first, noLabel, b], { gender: "Boy", oldLabel: "" }, () => 1)).toBe(first)
+    // From B, a boy: B takes girls only.
+    expect(firstFit([first, noLabel, b], { gender: "Boy", oldLabel: "B" }, () => 1)).toBe(first)
+    expect(firstFit([first, noLabel, b], { gender: "Girl", oldLabel: "B" }, () => 1)).toBe(b)
+    expect(firstFit([first, noLabel, b], { gender: "Girl", oldLabel: "B" }, (s) => (s === b ? 0 : 1))).toBe(noLabel)
+  })
+
+  test("previewTakes sends a child who must move to the stream with their old label", () => {
+    const a = stream("A", "Mixed", 5, 1)
+    const b = stream("B", "Girls", 5, 0)
+    const c = stream("C", "Girls", 5, 0)
+    const girl = { leadId: "g", studentName: "Girl", gender: "Girl" as const, rank: 1, oldLabel: "C", streamId: a.id }
+    const preview = previewTakes({ streams: [a, b, c], placed: [girl], waiting: [], change: { streamId: a.id, takes: "Boys", seats: 5 } })
+    expect(preview.leaving).toEqual([{ child: girl, to: c.id }])
+  })
+})
+
+// A desk that opens as a current student loses theirs goes to them, not
+// to a new student who was already waiting (#581; Greptile on PR #584).
+describe("current students take their seats first", () => {
+  test("previewTakes seats a current student who must move before a new student already waiting", () => {
+    const a = stream("A", "Mixed", 1, 1)
+    const b = stream("B", "Boys", 1, 0)
+    const current = { leadId: "current", studentName: "Current", gender: "Boy" as const, rank: 1, currentStudent: true, streamId: a.id }
+    const applicant = { leadId: "applicant", studentName: "Applicant", gender: "Boy" as const, rank: 2, currentStudent: false }
+    const preview = previewTakes({ streams: [a, b], placed: [current], waiting: [applicant], change: { streamId: a.id, takes: "Girls", seats: 1 } })
+    expect(preview.leaving).toEqual([{ child: current, to: b.id }])
+    expect(preview.fromWaiting).toEqual([])
+    expect(preview.stranded).toBe(0)
+    // Two new students keep the old order: the one already waiting first.
+    const moved = { ...current, currentStudent: false }
+    const before = previewTakes({ streams: [a, b], placed: [moved], waiting: [applicant], change: { streamId: a.id, takes: "Girls", seats: 1 } })
+    expect(before.fromWaiting).toEqual([{ child: applicant, to: b.id }])
+    expect(before.stranded).toBe(1)
   })
 })

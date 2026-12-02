@@ -200,7 +200,7 @@ describe("the results as the box draws them", () => {
       "/staff/roles?role=r1",
     ])
     expect(groups[0].rows[0].title.text).toBe("Secondary · FORM 1 to FORM 4")
-    expect(groups[1].rows[0].caption.map((part) => part.text)).toEqual(["2027", "Mixed", "40 of 40 seats taken", "2 waiting for a stream"])
+    expect(groups[1].rows[0].caption.map((part) => part.text)).toEqual(["2027", "Mixed", "40 of 40 seats filled", "2 waiting for a stream"])
     expect(groups[1].rows[0].tags).toEqual([{ label: "Full", tone: "line" }])
   })
 

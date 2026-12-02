@@ -631,6 +631,19 @@ export async function completeAdmissionVisit(
   }
 }
 
+// A lead's parent or guardian, with this child's relationship to them.
+export type LeadContact = {
+  id: string
+  fullName: string
+  // This child's relationship to the contact, held on the lead (#312). Null
+  // only on a current student, whose file gives the parent no relationship
+  // (#581).
+  relationship: Relationship | null
+  relationshipDescription: string | null
+  phone: string
+  whatsapp: string | null
+}
+
 export type Lead = {
   id: string
   admissionNumber: string
@@ -646,15 +659,11 @@ export type Lead = {
   returningFamily: boolean
   // Kept for good once a reopening brings the lead back from Declined.
   initiallyDeclined: boolean
-  contact: {
-    id: string
-    fullName: string
-    // This child's relationship to the contact, held on the lead (#312).
-    relationship: Relationship
-    relationshipDescription: string | null
-    phone: string
-    whatsapp: string | null
-  }
+  // A student already at the school, imported to hold a seat (#581): never
+  // an applicant, so no Visit date and no interview.
+  currentStudent: boolean
+  // Null only on a current student whose file named no parent (#581).
+  contact: LeadContact | null
 }
 
 type LeadRow = {
@@ -671,15 +680,17 @@ type LeadRow = {
   returning_family_joined: boolean
   returning_family_reapplied: boolean
   initially_declined: boolean
-  // The custodian's relationship to this child (#312).
-  custodian_relationship: Relationship
+  current_student: boolean
+  // The custodian's relationship to this child (#312); a current student may
+  // have none, and no custodian either (#581).
+  custodian_relationship: Relationship | null
   custodian_relationship_description: string | null
   guardian_contacts: {
     id: string
     full_name: string
     phone: string
     whatsapp: string | null
-  }
+  } | null
 }
 
 // Whether the lead has been closed by a decline or a closure mark, which
@@ -726,7 +737,7 @@ export async function getLead(supabase: SupabaseClient, id: string): Promise<Res
   const { data, error } = await supabase
     .from("leads")
     .select(
-      "id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, gender, status, closure, visit_date, returning_family_joined, returning_family_reapplied, initially_declined, custodian_relationship, custodian_relationship_description, guardian_contacts!guardian_contact_id (id, full_name, phone, whatsapp)",
+      "id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, gender, status, closure, visit_date, returning_family_joined, returning_family_reapplied, initially_declined, current_student, custodian_relationship, custodian_relationship_description, guardian_contacts!guardian_contact_id (id, full_name, phone, whatsapp)",
     )
     .eq("id", id)
     .maybeSingle<LeadRow>()
@@ -754,7 +765,8 @@ export async function getLead(supabase: SupabaseClient, id: string): Promise<Res
       visitDate: data.visit_date,
       returningFamily: data.returning_family_joined || data.returning_family_reapplied,
       initiallyDeclined: data.initially_declined,
-      contact: {
+      currentStudent: data.current_student,
+      contact: data.guardian_contacts && {
         id: data.guardian_contacts.id,
         fullName: data.guardian_contacts.full_name,
         relationship: data.custodian_relationship,
@@ -807,8 +819,11 @@ export type LeadListItem = {
   closure: LeadClosure | null
   returningFamily: boolean
   initiallyDeclined: boolean
-  // Created by a student import.
+  // Created by the workbook import of applicants (never a current student's import).
   imported: boolean
+  // A student already at the school (#581). The list leaves them out; a
+  // name or Admission Number search finds them.
+  currentStudent: boolean
   createdAt: string
   // The parent or guardian's full name; null if it can't be read.
   custodianName: string | null
@@ -837,12 +852,13 @@ type LeadListRow = {
   returning_family_reapplied: boolean
   initially_declined: boolean
   import_batch_id: string | null
+  current_student: boolean
   created_at: string
   guardian_contacts: { full_name: string } | null
 }
 
 const LEAD_LIST_COLUMNS =
-  "id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, closure, returning_family_joined, returning_family_reapplied, initially_declined, import_batch_id, created_at, guardian_contacts!guardian_contact_id (full_name)"
+  "id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, closure, returning_family_joined, returning_family_reapplied, initially_declined, import_batch_id, current_student, created_at, guardian_contacts!guardian_contact_id (full_name)"
 
 // A page number past any real list. Larger ones would overflow the offset.
 export const LAST_PAGE = 10_000
@@ -899,7 +915,8 @@ export async function searchLeads(
         .order("student_name_key")
         .order("id")
     }
-    let list = select
+    // The list is applicants: current students are found by name or number only (#581).
+    let list = select.eq("current_student", false)
     const closure = search.closure ?? "open"
     if (closure === "open") list = list.is("closure", null)
     else if (closure !== "all") list = list.eq("closure", closure)
@@ -943,7 +960,8 @@ export async function searchLeads(
         closure: row.closure,
         returningFamily: row.returning_family_joined || row.returning_family_reapplied,
         initiallyDeclined: row.initially_declined,
-        imported: row.import_batch_id !== null,
+        imported: row.import_batch_id !== null && !row.current_student,
+        currentStudent: row.current_student,
         createdAt: row.created_at,
         custodianName: row.guardian_contacts?.full_name ?? null,
       })),
@@ -952,14 +970,15 @@ export async function searchLeads(
 }
 
 // How many leads the export's "Which applicants" choices would take: every
-// lead, closed ones included, and each Enrollment year's. Row-level security
-// counts nothing for anyone without leads.view.
+// applicant, closed ones included, and each Enrollment year's. Current
+// students are not applicants and export_leads leaves them out (#581).
+// Row-level security counts nothing for anyone without leads.view.
 export async function countLeadsByYear(
   supabase: SupabaseClient,
   years: readonly number[],
 ): Promise<Result<{ all: number; byYear: Record<number, number> }, "unavailable">> {
   const count = (year?: number) => {
-    const query = supabase.from("leads").select("id", { count: "exact", head: true })
+    const query = supabase.from("leads").select("id", { count: "exact", head: true }).eq("current_student", false)
     return year === undefined ? query : query.eq("enrollment_year", year)
   }
   const [all, ...perYear] = await Promise.all([count(), ...years.map((year) => count(year))])

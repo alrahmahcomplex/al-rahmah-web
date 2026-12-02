@@ -12,6 +12,7 @@ import {
   type DayOrBoarding,
   type InvalidField,
   type Lead,
+  type LeadContact,
   type LeadClass,
   type Relationship,
 } from "@/lib/services/leads"
@@ -348,9 +349,10 @@ export function ContactEditor({
           )
         }
       />
-      {editing ? (
+      {editing && lead.contact?.relationship ? (
         <ContactForm
-          lead={lead}
+          leadId={lead.id}
+          contact={lead.contact}
           siblings={siblings}
           onDone={(message) => {
             setEditing(false)
@@ -367,18 +369,21 @@ export function ContactEditor({
   )
 }
 
-function ContactForm({
-  lead,
+export function ContactForm({
+  leadId,
+  contact,
   siblings,
   onDone,
 }: {
-  lead: Lead
+  leadId: string
+  // A current student's parent may have no relationship yet (#581): the
+  // form then opens with none chosen, and saving without one keeps it so.
+  contact: LeadContact
   siblings: ContactChild[]
   onDone: (saved: string | null) => void
 }) {
-  const { contact } = lead
   const [fullName, setFullName] = useState(contact.fullName)
-  const [relationship, setRelationship] = useState<Relationship>(contact.relationship)
+  const [relationship, setRelationship] = useState<Relationship | "">(contact.relationship ?? "")
   const [relationshipDescription, setRelationshipDescription] = useState(contact.relationshipDescription ?? "")
   const [phone, setPhone] = useState(contact.phone)
   const [whatsapp, setWhatsapp] = useState(contact.whatsapp ?? "")
@@ -399,13 +404,14 @@ function ContactForm({
             contact.id,
             {
               fullName,
-              relationship,
+              // Left out while none is chosen: the database keeps the relationship as it is.
+              relationship: relationship === "" ? undefined : relationship,
               relationshipDescription: relationship === "Other" ? relationshipDescription : null,
               phone,
               whatsapp: whatsapp.trim() === "" ? null : whatsapp,
             },
-            [lead.id, ...siblings.map((child) => child.id)],
-            lead.id,
+            [leadId, ...siblings.map((child) => child.id)],
+            leadId,
           ),
         )
       }}
@@ -428,6 +434,7 @@ function ContactForm({
           <Select
             id={id}
             value={relationship}
+            placeholder="Choose a relationship"
             onValueChange={(value) => setRelationship(value as Relationship)}
             options={RELATIONSHIPS.map((choice) => ({ value: choice, label: choice }))}
           />

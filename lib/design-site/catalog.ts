@@ -55,6 +55,7 @@ export const PARTS: readonly Part[] = [
   // Actions
   { id: "buttons", title: "Buttons", group: "Actions", summary: "Go (the one orange next step), Ghost, Bad, Warn, Round and Text link, in small and wide sizes.", files: [KIT("button.tsx"), KIT("kit.css")], rules: ["Buttons"] },
   { id: "button-states", title: "Button states", group: "Actions", summary: "Pending, disabled and link buttons, round buttons at each size, and text links.", files: [KIT("button.tsx")], rules: ["Buttons"] },
+  { id: "folding-button", title: "Folding button", group: "Actions", summary: "A page's main Go link that folds into a round orange button in the stage's corner once it scrolls away, and unfolds on the way back.", files: [KIT("folding-button.tsx"), KIT("folding-button.css")], rules: ["Buttons"] },
   { id: "chip-buttons", title: "Chip buttons", group: "Actions", summary: "40px pills for many short options; pressed indigo.", files: [KIT("choices.tsx")], rules: ["Choices"] },
 
   // Inputs
@@ -87,7 +88,7 @@ export const PARTS: readonly Part[] = [
   // Layout and lists
   { id: "page-header", title: "Page header", group: "Layout and lists", summary: "The page title, its subtitle and its actions; a count pill after the title, and the pages before it as links.", files: [KIT("page-header.tsx"), KIT("page-title.ts")], rules: ["Cards"] },
   { id: "filter-table", title: "Filter pills and table", group: "Layout and lists", summary: "Status filter pills over a table whose rows open a record.", files: [KIT("filter-pills.tsx"), KIT("table.tsx")], rules: ["Lists"] },
-  { id: "table", title: "Table", group: "Layout and lists", summary: "14px rows, quiet headings, money right-aligned; fixed column widths, the empty state under the headings, and headings that stick as the card's clean rounded top.", files: [KIT("table.tsx"), KIT("kit.css")], rules: ["Lists"] },
+  { id: "table", title: "Table", group: "Layout and lists", summary: "14px rows, quiet headings, money right-aligned; fixed column widths, compact cells for eight columns or more, the empty state under the headings, and headings that stick as the card's clean rounded top.", files: [KIT("table.tsx"), KIT("kit.css")], rules: ["Lists"] },
   { id: "list-row", title: "List row", group: "Layout and lists", summary: "A row with an optional disc icon, a title over a caption, and a trailing chip or button.", files: [KIT("list-row.tsx")], rules: ["Lists"] },
   { id: "stat-card", title: "Stat card", group: "Layout and lists", summary: "A number card: icon and title, the big number, its trend and the card's graph.", files: [KIT("stat-card.tsx")], rules: ["Cards"] },
   { id: "tabs", title: "Tabs: sliding track", group: "Layout and lists", summary: "Sections of one record, one indigo pill sliding to the chosen tab.", files: [KIT("tabs.tsx"), KIT("picked.css")], rules: ["Choices"] },
@@ -106,6 +107,11 @@ export const PARTS: readonly Part[] = [
   { id: "sections-kv", title: "Sections and key-value list", group: "Layout and lists", summary: "Sections inside a card or sheet, and the key-value grid.", files: [KIT("details.tsx")], rules: ["Lists"] },
   { id: "accordion", title: "Accordion: separate cards", group: "Layout and lists", summary: "Questions that fold open, each in its own card.", files: [KIT("accordion.tsx"), KIT("picked.css")], rules: ["Lists"] },
   { id: "timeline", title: "Timeline", group: "Layout and lists", summary: "What happened, newest first.", files: [KIT("timeline.tsx"), KIT("timeline.css")], rules: ["Lists"] },
+  { id: "seat-tiles", title: "Seat tiles", group: "Layout and lists", summary: "The kinds of seat with their counts, for one stream or a whole class.", files: [KIT("seat-tiles.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
+  { id: "stream-table", title: "Stream table", group: "Layout and lists", summary: "A class's streams: the name as a link over the whole row, a bar in the seat colours, the seats and how many of each kind.", files: [KIT("stream-table.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
+  { id: "stream-row", title: "Stream row", group: "Layout and lists", summary: "A class's streams on Seats: the name as a link over the whole row, tags, the stream meter with its seats mark, and the count; full and over rows Red Tint.", files: [KIT("stream-rows.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
+  { id: "seat-capsules", title: "Seats capsules", group: "Layout and lists", summary: "One capsule per class, the seats filled stacked from the foot; children over the seats on top in Red, with their key.", files: [KIT("seat-capsules.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
+  { id: "table-figure", title: "Table figure", group: "Layout and lists", summary: "A figure in a table cell that needs attention, Red and bold.", files: [KIT("table.tsx"), KIT("kit.css")], rules: ["Lists"] },
   { id: "code-block", title: "Code block", group: "Layout and lists", summary: "A command or a few lines of settings, with a copy button.", files: [KIT("code-block.tsx"), KIT("kit.css")], rules: ["Cards"] },
   { id: "message-box", title: "Message box", group: "Inputs", summary: "A ready message to send, which the person can change, with a copy button.", files: [KIT("message-box.tsx"), KIT("message-box.css")], rules: ["Inputs"] },
 
@@ -133,6 +139,9 @@ export const PARTS: readonly Part[] = [
   { id: "avatars", title: "Avatars: soft tints", group: "App parts", summary: "Initials in soft tints, alone or stacked with a count.", files: [KIT("avatar.tsx"), KIT("picked.css")], rules: ["Top bar parts"] },
   { id: "code-chip", title: "Code chip with copy", group: "App parts", summary: "A Discount code in an outlined pill with a copy button.", files: [KIT("code-chip.tsx"), KIT("agents-parts.css")], rules: ["Chips"] },
   { id: "key-hint", title: "Key hint", group: "App parts", summary: "A shortcut as small keycaps, [⇧ Shift] + [S], in the top bar search at rest.", files: [KIT("key-hint.tsx"), KIT("key-hint.css")], rules: ["Top bar parts"] },
+  { id: "seat", title: "Seat", group: "App parts", summary: "A desk with the Admission Number and a chair: Empty, Occupied, Booked, Taken, and Taken with the padlock when the whole fee is paid.", files: [KIT("seat.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
+  { id: "classroom-map", title: "Classroom map", group: "App parts", summary: "A room with thin walls, the door, two windows a side and the whiteboard; five rows of desks in groups, and children over the seats in an extra back row; the same on a phone, smaller.", files: [KIT("classroom-map.tsx"), KIT("classroom-door.tsx"), KIT("seat-layout.ts"), KIT("seat-map.css")], rules: ["Seat map"] },
+  { id: "class-picture", title: "Class picture", group: "App parts", summary: "The image parents get, 1080 wide: logo, school pill, ISO mark, the class, the key, the classroom and the closing lines. Admission Numbers only.", files: [KIT("class-picture.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
   { id: "top-bar-swap", title: "Top bar logo and back swap", group: "App parts", summary: "The round logo on Home, a Back button everywhere else.", files: [KIT("top-bar-home-or-back.tsx")], rules: ["Top bar parts"] },
 ]
 

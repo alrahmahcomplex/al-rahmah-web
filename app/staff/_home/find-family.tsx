@@ -203,14 +203,23 @@ export function FindFamily() {
             </ButtonLink>
           ),
         }
-      : answer && !answer.ok
-        ? answer.error === "refused"
-          ? { title: "Your role can't look up applicants." }
-          : { title: "The search could not be run.", hint: "Try again in a moment." }
-        : {
-            title: `Nothing matches “${query}”.`,
-            hint: "Only families still waiting for their visit show here. Check the spelling, or try part of a name or a number.",
+      : view?.kind === "current-student"
+        ? {
+            title: `${view.name} is a current student.`,
+            action: (
+              <ButtonLink href={view.href} variant="ghost" size="small">
+                Open the student
+              </ButtonLink>
+            ),
           }
+        : answer && !answer.ok
+          ? answer.error === "refused"
+            ? { title: "Your role can't look up applicants." }
+            : { title: "The search could not be run.", hint: "Try again in a moment." }
+          : {
+              title: `Nothing matches “${query}”.`,
+              hint: "Only families still waiting for their visit show here. Check the spelling, or try part of a name or a number.",
+            }
 
   return (
     <form className="hm-find" role="search" aria-label="Check in a family" onSubmit={submit} noValidate>

@@ -146,7 +146,7 @@ describe("correcting the student's details", () => {
 
   test("renaming a child to a brother or sister's name on the same contact is refused", async () => {
     const first = await walkInLead()
-    const second = await walkInLead({ contactId: first.contact.id })
+    const second = await walkInLead({ contactId: first.contact!.id })
 
     const result = await updateLeadDetails(await signedIn(ADMISSIONS), second.id, { fullName: first.studentName })
     expect(result).toEqual({
@@ -216,7 +216,7 @@ describe("correcting the parent/guardian contact", () => {
     const digits = nineDigits()
     const whatsappDigits = nineDigits()
 
-    const result = await updateGuardianContact(await signedIn(ADMISSIONS), lead.contact.id, {
+    const result = await updateGuardianContact(await signedIn(ADMISSIONS), lead.contact!.id, {
       fullName: " Corrected Parent ",
       relationship: "Other",
       relationshipDescription: " Grandmother ",
@@ -226,7 +226,7 @@ describe("correcting the parent/guardian contact", () => {
     expect(result).toEqual({ ok: true, data: null })
 
     expect((await reread(lead.id)).contact).toEqual({
-      id: lead.contact.id,
+      id: lead.contact!.id,
       fullName: "Corrected Parent",
       relationship: "Other",
       relationshipDescription: "Grandmother",
@@ -239,17 +239,17 @@ describe("correcting the parent/guardian contact", () => {
     const lead = await walkInLead({ contact: contact({ whatsapp: `0${nineDigits()}` }) })
     const staff = await signedIn(ADMISSIONS)
 
-    expect((await updateGuardianContact(staff, lead.contact.id, { whatsapp: "" })).ok).toBe(true)
-    expect((await reread(lead.id)).contact.whatsapp).toBeNull()
+    expect((await updateGuardianContact(staff, lead.contact!.id, { whatsapp: "" })).ok).toBe(true)
+    expect((await reread(lead.id)).contact!.whatsapp).toBeNull()
 
-    expect((await updateGuardianContact(staff, lead.contact.id, { whatsapp: lead.contact.phone })).ok).toBe(true)
-    expect((await reread(lead.id)).contact.whatsapp).toBeNull()
+    expect((await updateGuardianContact(staff, lead.contact!.id, { whatsapp: lead.contact!.phone })).ok).toBe(true)
+    expect((await reread(lead.id)).contact!.whatsapp).toBeNull()
   })
 
   test("leaving Other clears its description", async () => {
     const lead = await walkInLead({ contact: contact({ relationship: "Other", relationshipDescription: "Uncle" }) })
     const staff = await signedIn(ADMISSIONS)
-    expect((await updateGuardianContact(staff, lead.contact.id, { relationship: "Father" }, undefined, undefined, lead.id)).ok).toBe(
+    expect((await updateGuardianContact(staff, lead.contact!.id, { relationship: "Father" }, undefined, undefined, lead.id)).ok).toBe(
       true,
     )
     expect((await reread(lead.id)).contact).toMatchObject({ relationship: "Father", relationshipDescription: null })
@@ -269,7 +269,7 @@ describe("correcting the parent/guardian contact", () => {
       [{ whatsapp: "nope" }, "whatsapp"],
     ]
     for (const [changes, field] of cases) {
-      expect(await updateGuardianContact(staff, lead.contact.id, changes), field).toEqual({
+      expect(await updateGuardianContact(staff, lead.contact!.id, changes), field).toEqual({
         ok: false,
         error: { kind: "invalid", field },
       })
@@ -279,11 +279,11 @@ describe("correcting the parent/guardian contact", () => {
 
   test("a contact shared by siblings changes for every one of them, and each sees it", async () => {
     const first = await walkInLead()
-    const second = await walkInLead({ contactId: first.contact.id })
-    const third = await walkInLead({ contactId: first.contact.id })
+    const second = await walkInLead({ contactId: first.contact!.id })
+    const third = await walkInLead({ contactId: first.contact!.id })
     const digits = nineDigits()
 
-    const children = await listContactChildren(await signedIn(ADMISSIONS), first.contact.id)
+    const children = await listContactChildren(await signedIn(ADMISSIONS), first.contact!.id)
     expect(children).toEqual({
       ok: true,
       data: [first, second, third].map((lead) => ({
@@ -295,11 +295,11 @@ describe("correcting the parent/guardian contact", () => {
       })),
     })
 
-    expect((await updateGuardianContact(await signedIn(ADMISSIONS), second.contact.id, { phone: `0${digits}` })).ok).toBe(
+    expect((await updateGuardianContact(await signedIn(ADMISSIONS), second.contact!.id, { phone: `0${digits}` })).ok).toBe(
       true,
     )
     for (const lead of [first, second, third]) {
-      expect((await reread(lead.id)).contact.phone).toBe(`+255${digits}`)
+      expect((await reread(lead.id)).contact!.phone).toBe(`+255${digits}`)
     }
   })
 
@@ -309,11 +309,11 @@ describe("correcting the parent/guardian contact", () => {
 
     // A Family whose second child has the same name as the existing lead.
     const first = await walkInLead()
-    const second = await walkInLead({ contactId: first.contact.id, student: student({ fullName: existing.studentName }) })
+    const second = await walkInLead({ contactId: first.contact!.id, student: student({ fullName: existing.studentName }) })
     const staff = await signedIn(ADMISSIONS)
 
     for (const changes of [{ phone: takenPhone }, { whatsapp: takenPhone }]) {
-      expect(await updateGuardianContact(staff, first.contact.id, changes)).toEqual({
+      expect(await updateGuardianContact(staff, first.contact!.id, changes)).toEqual({
         ok: false,
         error: {
           kind: "duplicate",
@@ -334,7 +334,7 @@ describe("correcting the parent/guardian contact", () => {
     await asSystem((sql) => sql.query("update public.leads set closure = 'Archived', closure_reason = 'Duplicate record' where id = $1", [existing.id]))
 
     const lead = await walkInLead({ student: student({ fullName: existing.studentName.toLowerCase() }) })
-    const result = await updateGuardianContact(await signedIn(ADMISSIONS), lead.contact.id, { phone: whatsapp })
+    const result = await updateGuardianContact(await signedIn(ADMISSIONS), lead.contact!.id, { phone: whatsapp })
     expect(result).toEqual({
       ok: false,
       error: {
@@ -348,20 +348,20 @@ describe("correcting the parent/guardian contact", () => {
     const first = await walkInLead()
     const staff = await signedIn(ADMISSIONS)
     // The form opened with one child; a brother was registered before saving.
-    const second = await walkInLead({ contactId: first.contact.id })
+    const second = await walkInLead({ contactId: first.contact!.id })
 
-    expect(await updateGuardianContact(staff, first.contact.id, { fullName: "Stale" }, [first.id])).toEqual({
+    expect(await updateGuardianContact(staff, first.contact!.id, { fullName: "Stale" }, [first.id])).toEqual({
       ok: false,
       error: { kind: "children-changed" },
     })
     // A child the form listed who is no longer on the contact counts too.
     expect(
-      await updateGuardianContact(staff, first.contact.id, { fullName: "Stale" }, [first.id, second.id, randomUUID()]),
+      await updateGuardianContact(staff, first.contact!.id, { fullName: "Stale" }, [first.id, second.id, randomUUID()]),
     ).toEqual({ ok: false, error: { kind: "children-changed" } })
-    expect((await reread(first.id)).contact.fullName).toBe("Test Parent")
+    expect((await reread(first.id)).contact!.fullName).toBe("Test Parent")
 
-    expect((await updateGuardianContact(staff, first.contact.id, { fullName: "Fresh" }, [second.id, first.id])).ok).toBe(true)
-    expect((await reread(second.id)).contact.fullName).toBe("Fresh")
+    expect((await updateGuardianContact(staff, first.contact!.id, { fullName: "Fresh" }, [second.id, first.id])).ok).toBe(true)
+    expect((await reread(second.id)).contact!.fullName).toBe("Fresh")
   })
 
   test("a sibling registered while the contact's number changes is checked against the new number", async () => {
@@ -384,12 +384,12 @@ describe("correcting the parent/guardian contact", () => {
       ])
       await sql.query("set local role authenticated")
       await sql.query("select public.update_guardian_contact($1, $2)", [
-        family.contact.id,
+        family.contact!.id,
         JSON.stringify({ phone: takenPhone }),
       ])
 
       const sibling = createLead(await signedIn(ADMISSIONS), {
-        guardian: { contactId: family.contact.id },
+        guardian: { contactId: family.contact!.id },
         student: student({ fullName: existing.studentName }),
         start: { kind: "walk-in", visitDate: today },
       })
@@ -465,7 +465,7 @@ describe("what no correction can change", () => {
     })
     expect(details.error).toBeNull()
     const contactCall = await staff.rpc("update_guardian_contact", {
-      contact_id: lead.contact.id,
+      contact_id: lead.contact!.id,
       changes: { id: randomUUID(), origin: "admission_form", pending_family_match_id: randomUUID() },
     })
     expect(contactCall.error).toBeNull()
@@ -473,7 +473,7 @@ describe("what no correction can change", () => {
     expect(await reread(lead.id)).toEqual(lead)
     const [stored] = await rows<{ origin: string; pending_family_match_id: string | null }>(
       "select origin::text, pending_family_match_id from public.guardian_contacts where id = $1",
-      [lead.contact.id],
+      [lead.contact!.id],
     )
     expect(stored).toEqual({ origin: "front_desk", pending_family_match_id: null })
   })
@@ -488,7 +488,7 @@ describe("who may correct", () => {
       ok: false,
       error: { kind: "forbidden" },
     })
-    expect(await updateGuardianContact(accountant, lead.contact.id, { fullName: "Changed" })).toEqual({
+    expect(await updateGuardianContact(accountant, lead.contact!.id, { fullName: "Changed" })).toEqual({
       ok: false,
       error: { kind: "forbidden" },
     })
@@ -502,11 +502,11 @@ describe("who may correct", () => {
     const visits = await signedIn(await createThrowawayStaff(["leads.view", "visits.record"]))
 
     expect((await updateLeadDetails(editor, lead.id, { className: "KG 1" })).ok).toBe(true)
-    expect((await updateGuardianContact(editor, lead.contact.id, { fullName: "Edited Parent" })).ok).toBe(true)
+    expect((await updateGuardianContact(editor, lead.contact!.id, { fullName: "Edited Parent" })).ok).toBe(true)
     expect(await correctVisitDate(editor, lead.id, today)).toEqual({ ok: false, error: { kind: "forbidden" } })
 
     expect(await updateLeadDetails(visits, lead.id, { className: "KG 2" })).toEqual({ ok: false, error: { kind: "forbidden" } })
-    expect(await updateGuardianContact(visits, lead.contact.id, { fullName: "Other" })).toEqual({
+    expect(await updateGuardianContact(visits, lead.contact!.id, { fullName: "Other" })).toEqual({
       ok: false,
       error: { kind: "forbidden" },
     })
@@ -519,7 +519,7 @@ describe("who may correct", () => {
     const lead = await walkInLead()
     for (const client of [anonClient(), secretClient()]) {
       expect((await updateLeadDetails(client, lead.id, { className: "KG 1" })).ok).toBe(false)
-      expect((await updateGuardianContact(client, lead.contact.id, { fullName: "X" })).ok).toBe(false)
+      expect((await updateGuardianContact(client, lead.contact!.id, { fullName: "X" })).ok).toBe(false)
       expect((await correctVisitDate(client, lead.id, today)).ok).toBe(false)
     }
     expect(await reread(lead.id)).toEqual(lead)
@@ -532,7 +532,7 @@ describe("history", () => {
     const staff = await signedIn(ADMISSIONS)
     await updateLeadDetails(staff, lead.id, { className: "FORM 2" })
     await correctVisitDate(staff, lead.id, dayBefore(today, 2))
-    await updateGuardianContact(staff, lead.contact.id, { fullName: "History Parent" })
+    await updateGuardianContact(staff, lead.contact!.id, { fullName: "History Parent" })
 
     const entries = await rows<{ table_name: string; old_values: unknown; new_values: unknown; name: string }>(
       `select a.table_name, a.old_values, a.new_values, s.full_name as name
@@ -540,7 +540,7 @@ describe("history", () => {
        join public.staff_members s on s.id = a.actor_staff_id
        where a.action = 'update' and (a.lead_id = $1 or a.row_id = $2)
        order by a.id`,
-      [lead.id, lead.contact.id],
+      [lead.id, lead.contact!.id],
     )
     expect(entries).toEqual([
       { table_name: "leads", old_values: { class_name: "STD 2" }, new_values: { class_name: "FORM 2" }, name: ADMISSIONS.name },

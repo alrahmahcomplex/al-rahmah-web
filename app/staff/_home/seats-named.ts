@@ -3,6 +3,7 @@ import type { FullClass } from "@/lib/services/home-activity"
 import { LEAD_CLASSES } from "@/lib/services/leads"
 import { streamName, type YearStreams } from "@/lib/services/streams"
 
+import { classHref } from "../seats/seat-map-routes"
 import { afterQueue, seatNeeds } from "../seats/stream-rules"
 import { seatsTabOf, type SeatsTab } from "./charts"
 
@@ -13,11 +14,12 @@ const sum = <T>(items: readonly T[], value: (item: T) => number) => items.reduce
 
 /**
  * One capsule per class with streams, adding its streams up: the children
- * placed in them who paid in full, and those who paid part (a Deposit or a
- * First instalment). A class reads Full only when none of its streams has a
- * free seat, so FORM 1 still shows seats while its Girls stream has some.
+ * placed in them who paid in full, those who paid part (a Deposit or a
+ * First instalment), and the current students who have not paid (#581). A
+ * class reads Full only when none of its streams has a free seat, so FORM 1
+ * still shows seats while its Girls stream has some.
  */
-export function namedSeatsTab(classes: readonly ClassStreamFigures[]): SeatsTab | null {
+export function namedSeatsTab(classes: readonly ClassStreamFigures[], year?: number | null): SeatsTab | null {
   return seatsTabOf(
     classes
       .filter((entry) => entry.streams.length > 0)
@@ -29,8 +31,13 @@ export function namedSeatsTab(classes: readonly ClassStreamFigures[]): SeatsTab 
           seats: sum(streams, (stream) => stream.seats),
           paid: sum(streams, (stream) => stream.full),
           partial: sum(streams, (stream) => stream.firstInstalment + stream.deposit),
+          occupied: sum(streams, (stream) => stream.occupied),
+          // Children over the seats (#590): the capsule's red shade.
+          over: sum(streams, (stream) => stream.over),
           free,
           full: free === 0,
+          // The class page (#581), once the year is known.
+          href: year ? classHref(year, className) : undefined,
         }
       }),
   )

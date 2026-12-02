@@ -26,17 +26,14 @@ export const viewport: Viewport = { themeColor: PORTAL_THEME_COLOR }
 // The cookies are read here and nowhere above (ADR 0006).
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff()
-  const [counts, cookieStore] = await Promise.all([requestCounts(staff), cookies()])
-  const sidebar = parseSidebarCookies(cookieStore.get(SIDEBAR_RAIL_COOKIE)?.value, cookieStore.get(SIDEBAR_WIDTH_COOKIE)?.value)
-
   const entries = [STAFF_HOME, ...navFor(staff.permissions, undefined, { managesStaff: managesStaff(staff) })]
   const items: ShellItem[] = entries.map(({ href, label, group, iconName }) => ({ href, label, group, iconName }))
 
   // The bell is for whoever may open a request screen, and counts what waits there.
-  const bellScreens = entries.filter((entry) => BELL_SCREENS.includes(entry.href))
-  const bell: ShellBell = bellScreens.length
-    ? { pending: await bellPending(staff, bellScreens.map((entry) => entry.href), counts) }
-    : null
+  const bellScreens = entries.filter((entry) => BELL_SCREENS.includes(entry.href)).map((entry) => entry.href)
+  const [counts, cookieStore] = await Promise.all([bellScreens.length ? requestCounts(staff) : {}, cookies()])
+  const sidebar = parseSidebarCookies(cookieStore.get(SIDEBAR_RAIL_COOKIE)?.value, cookieStore.get(SIDEBAR_WIDTH_COOKIE)?.value)
+  const bell: ShellBell = bellScreens.length ? { pending: bellPending(bellScreens, counts) } : null
 
   return (
     <MotionProvider>

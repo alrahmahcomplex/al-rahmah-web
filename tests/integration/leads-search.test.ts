@@ -96,6 +96,8 @@ describe("searching by Admission Number", () => {
           initiallyDeclined: false,
           // Seeded, not brought in by the student import.
           imported: false,
+          // An applicant, not a student already at the school (#581).
+          currentStudent: false,
           createdAt: expect.any(String),
           // The parent or guardian, for the list's Custodian column (#324).
           custodianName: "Omari Fixture",

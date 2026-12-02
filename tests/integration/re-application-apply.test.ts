@@ -95,7 +95,7 @@ describe("Apply on a re-application", () => {
 
     const now = await stored(lead.id)
     expect(now.className).toBe("STD 4")
-    expect(now.contact.phone).toBe(international(lead.phone))
+    expect(now.contact!.phone).toBe(international(lead.phone))
     const history = await getLeadHistory(await signedIn(SUPER_ADMIN), lead.id)
     if (!history.ok) throw new Error(history.error)
     const [edit] = history.data.entries
@@ -129,8 +129,8 @@ describe("Apply on a re-application", () => {
       ok: true,
       data: null,
     })
-    expect((await stored(lead.id)).contact.relationship).toBe("Guardian")
-    expect((await stored(sibling)).contact.relationship).toBe("Guardian")
+    expect((await stored(lead.id)).contact!.relationship).toBe("Guardian")
+    expect((await stored(sibling)).contact!.relationship).toBe("Guardian")
     expect((await stored(aunt)).contact).toMatchObject({ relationship: "Other", relationshipDescription: "Aunt" })
   })
 
@@ -142,7 +142,7 @@ describe("Apply on a re-application", () => {
     expect(await applyReApplicationField(await signedIn(MANAGER), id, "phone", [lead.id])).toEqual({ ok: true, data: null })
 
     const now = await stored(lead.id)
-    expect(now.contact.phone).toBe(international(sentPhone))
+    expect(now.contact!.phone).toBe(international(sentPhone))
     expect(now.className).toBe("STD 3")
     const history = await getLeadHistory(await signedIn(SUPER_ADMIN), lead.id)
     if (!history.ok) throw new Error(history.error)
@@ -181,7 +181,7 @@ describe("Apply on a re-application", () => {
     }
     const now = await stored(lead.id)
     expect(now.className).toBe("STD 3")
-    expect(now.contact.phone).toBe(international(lead.phone))
+    expect(now.contact!.phone).toBe(international(lead.phone))
   })
 
   test("is refused on a closed lead whose contact an open sibling still holds", async () => {
@@ -202,7 +202,7 @@ describe("Apply on a re-application", () => {
       ok: false,
       error: { kind: "closed" },
     })
-    expect((await stored(lead.id)).contact.phone).toBe(international(lead.phone))
+    expect((await stored(lead.id)).contact!.phone).toBe(international(lead.phone))
   })
 
   test("refuses Apply when a concurrent closure commits after the service read, even with an open sibling", async () => {
@@ -237,7 +237,7 @@ describe("Apply on a re-application", () => {
       }, { timeout: 5000, interval: 25 })
       await closing.query("commit")
       expect(await applying).toEqual({ ok: false, error: { kind: "closed" } })
-      expect((await stored(lead.id)).contact.phone).toBe(international(lead.phone))
+      expect((await stored(lead.id)).contact!.phone).toBe(international(lead.phone))
     } finally {
       await closing.query("rollback")
       await applying
@@ -301,8 +301,8 @@ describe("Apply on a re-application", () => {
       })
       expect(refused.error?.code).toBe("42501")
     }
-    expect((await stored(lead.id)).contact.fullName).toBe("Mama Linganisha")
-    expect((await stored(other.id)).contact.fullName).toBe("Mama Linganisha")
+    expect((await stored(lead.id)).contact!.fullName).toBe("Mama Linganisha")
+    expect((await stored(other.id)).contact!.fullName).toBe("Mama Linganisha")
   })
 
   test("needs leads.edit: the Accountant and staff with leads.view alone are refused", async () => {
@@ -317,7 +317,7 @@ describe("Apply on a re-application", () => {
     }
     const now = await stored(lead.id)
     expect(now.className).toBe("STD 3")
-    expect(now.contact.phone).toBe(international(lead.phone))
+    expect(now.contact!.phone).toBe(international(lead.phone))
   })
 
   test("applies only a field that differed on arrival", async () => {

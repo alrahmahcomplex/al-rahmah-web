@@ -82,6 +82,23 @@ const takesChild = (takes: StreamTakes, gender: WaitingChild["gender"]) =>
   takes === "Mixed" || (takes === "Boys" && gender === "Boy") || (takes === "Girls" && gender === "Girl")
 
 /**
+ * The stream a child takes, as the database's seat sync picks it
+ * (reconcile_class_seats): among the streams, in position order, that take
+ * the child and have a free seat, the one labelled as the child's old stream
+ * (a current student, #581), else the first. Capitals aside; no label never
+ * matches.
+ */
+export function firstFit<S extends Pick<Stream, "label" | "takes">>(
+  ordered: readonly S[],
+  child: { gender: WaitingChild["gender"]; oldLabel?: string | null },
+  freeIn: (stream: S) => number,
+): S | undefined {
+  const open = ordered.filter((s) => takesChild(s.takes, child.gender) && freeIn(s) > 0)
+  const old = child.oldLabel?.toLowerCase()
+  return (old ? open.find((s) => s.label !== "" && s.label.toLowerCase() === old) : undefined) ?? open[0]
+}
+
+/**
  * What the children waiting leave behind once each takes their seat, in rank
  * order: the first stream by position that takes them and still has a free
  * seat. `unseated` are the children no stream has a seat for; `mixedSeatLeft`
@@ -92,7 +109,7 @@ const takesChild = (takes: StreamTakes, gender: WaitingChild["gender"]) =>
  * whose retry is pending before the others. The screen can't see retries, so
  * it may disagree with the database until the retry runs.
  */
-export function afterQueue<T extends Pick<WaitingChild, "gender" | "rank">>(
+export function afterQueue<T extends Pick<WaitingChild, "gender" | "rank"> & { oldLabel?: string | null }>(
   streams: readonly Stream[],
   waiting: readonly T[],
 ): { unseated: T[]; mixedSeatLeft: boolean; freeAfter: (stream: Stream) => number } {
@@ -101,7 +118,7 @@ export function afterQueue<T extends Pick<WaitingChild, "gender" | "rank">>(
   const freeIn = (s: Stream) => free.get(s.id) ?? 0
   const unseated: T[] = []
   for (const child of waiting.toSorted((a, b) => a.rank - b.rank)) {
-    const seat = ordered.find((s) => takesChild(s.takes, child.gender) && freeIn(s) > 0)
+    const seat = firstFit(ordered, child, freeIn)
     if (seat) free.set(seat.id, freeIn(seat) - 1)
     else unseated.push(child)
   }
@@ -240,7 +257,22 @@ export function tanzaniaTime(iso: string): string {
 // ---------------------------------------------------------------------------
 
 /** A child in the class with a seat or waiting for one. `rank` is their place in the class's order (null: last). */
-export type SeatChild = { leadId: string; studentName: string; gender: StudentGender | null; rank: number | null }
+export type SeatChild = {
+  leadId: string
+  // Null for staff without leads.view (#581); childName shows the Admission Number then.
+  studentName: string | null
+  admissionNumber?: string | null
+  gender: StudentGender | null
+  rank: number | null
+  // A current student's stream label in the file: tried first (#581).
+  oldLabel?: string | null
+  // Current students take their seats before every new student (#581).
+  currentStudent?: boolean
+}
+
+/** What a list calls a child: their name, or their Admission Number when the reader may not see names. */
+export const childName = (child: { studentName: string | null; admissionNumber?: string | null }) =>
+  child.studentName ?? child.admissionNumber ?? ""
 
 /** The id the preview gives the stream the sheet would open. */
 export const NEW_STREAM = "new"
@@ -286,7 +318,7 @@ export function previewTakes(plan: TakesPlan): TakesPreview {
   })
   if (extra?.kind === "open") {
     const last = Math.max(0, ...streams.map((s) => s.position))
-    streams.push({ id: NEW_STREAM, label: extra.label, takes: extra.takes, seats: extra.seats, position: last + 1, placed: 0, boys: 0, girls: 0, broughtUpFrom: null })
+    streams.push({ id: NEW_STREAM, label: extra.label, takes: extra.takes, seats: extra.seats, position: last + 1, placed: 0, boys: 0, girls: 0, over: 0, broughtUpFrom: null })
   }
   const ordered = streams.toSorted((a, b) => a.position - b.position)
   const free = new Map(ordered.map((s) => [s.id, s.seats]))
@@ -301,17 +333,23 @@ export function previewTakes(plan: TakesPlan): TakesPreview {
     } else if (child.streamId === change.streamId) leavers.push(child)
   }
   const seat = (child: SeatChild): string | null => {
-    const found = ordered.find((s) => takesChild(s.takes, child.gender) && (free.get(s.id) ?? 0) > 0)
+    const found = firstFit(ordered, child, (s) => free.get(s.id) ?? 0)
     if (!found) return null
     free.set(found.id, (free.get(found.id) ?? 0) - 1)
     return found.id
   }
-  const fromWaiting: TakesPreview["fromWaiting"] = []
-  for (const child of plan.waiting.toSorted(byRank)) {
-    const to = seat(child)
-    if (to) fromWaiting.push({ child, to })
-  }
-  const leaving = leavers.toSorted(byRank).map((child) => ({ child, to: seat(child) }))
+  // The sync's order (reconcile_class_seats, step 3): current students
+  // first (#581), then the children already waiting, then those moving;
+  // each in rank order.
+  const turns = [...plan.waiting.map((child) => ({ child, waits: true })), ...leavers.map((child) => ({ child, waits: false }))].toSorted(
+    (a, b) => Number(b.child.currentStudent ?? false) - Number(a.child.currentStudent ?? false) || Number(b.waits) - Number(a.waits) || byRank(a.child, b.child),
+  )
+  const seatOf = new Map(turns.map(({ child }) => [child.leadId, seat(child)]))
+  const fromWaiting = plan.waiting.toSorted(byRank).flatMap((child) => {
+    const to = seatOf.get(child.leadId)
+    return to ? [{ child, to }] : []
+  })
+  const leaving = leavers.toSorted(byRank).map((child) => ({ child, to: seatOf.get(child.leadId) ?? null }))
   return { staying, leaving, fromWaiting, stranded: leaving.filter((m) => m.to === null).length }
 }
 

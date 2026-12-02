@@ -1,0 +1,118 @@
+"use client"
+
+import { useState } from "react"
+
+import { Button, KeyValueList } from "@/components/kit"
+import type { ContactChild, Lead } from "@/lib/services/leads"
+
+import { displayPhone } from "../../re-applications/format"
+import { addParent } from "./current-student-actions"
+import { CardHeading } from "./lead-card"
+import { ContactForm, Field, FormButtons, Input, Refusal, Saved, useCorrection } from "./lead-editors"
+
+// The Parent or guardian card of a current student (#581, prototype Class
+// Seat Map v24): the parent the file named, with Change, or "No parent on
+// file." with Add a parent. Both for staff who may edit leads, on a student
+// not removed.
+export function CurrentStudentParent({
+  lead,
+  siblings,
+  canEdit,
+}: {
+  lead: Lead
+  // The other children on this parent, whom a change reaches too.
+  siblings: ContactChild[]
+  canEdit: boolean
+}) {
+  const [editing, setEditing] = useState(false)
+  const [saved, setSaved] = useState<string | null>(null)
+  const { contact } = lead
+  const done = (message: string | null) => {
+    setEditing(false)
+    setSaved(message)
+  }
+
+  let body: React.ReactNode
+  if (editing && contact) body = <ContactForm leadId={lead.id} contact={contact} siblings={siblings} onDone={done} />
+  else if (editing) body = <AddParentForm leadId={lead.id} onDone={done} />
+  else
+    body = (
+      <>
+        {contact ? (
+          <KeyValueList
+            items={[
+              { key: "Name", value: contact.fullName.toUpperCase() },
+              ...(contact.relationship
+                ? [{ key: "Relationship", value: contact.relationship === "Other" && contact.relationshipDescription ? `Other: ${contact.relationshipDescription}` : contact.relationship }]
+                : []),
+              { key: "Phone", value: displayPhone(contact.phone), numeric: true },
+              ...(contact.whatsapp ? [{ key: "WhatsApp", value: displayPhone(contact.whatsapp), numeric: true }] : []),
+            ]}
+          />
+        ) : (
+          <p className="lr-quiet">No parent on file.</p>
+        )}
+        {canEdit && (
+          <div className="lr-acts">
+            <Button
+              variant="ghost"
+              size="small"
+              onClick={() => {
+                setSaved(null)
+                setEditing(true)
+              }}
+            >
+              {contact ? "Change" : "Add a parent"}
+            </Button>
+          </div>
+        )}
+        <Saved message={saved} />
+      </>
+    )
+
+  return (
+    <section aria-labelledby="lead-parent" className="lr-card">
+      <CardHeading id="lead-parent" title="Parent or guardian" />
+      {body}
+    </section>
+  )
+}
+
+function AddParentForm({ leadId, onDone }: { leadId: string; onDone: (saved: string | null) => void }) {
+  const [fullName, setFullName] = useState("")
+  const [phone, setPhone] = useState("")
+  const { refusal, pending, save } = useCorrection(() => onDone("Parent or guardian saved."))
+  const invalid = (field: "contact_name" | "phone") => refusal?.status === "refused" && refusal.field === field
+  return (
+    <form
+      aria-label="Add a parent"
+      className="lr-form"
+      onSubmit={(event) => {
+        event.preventDefault()
+        save(() => addParent(leadId, fullName, phone))
+      }}
+    >
+      <Refusal refusal={refusal} />
+      <Field label="Full name" invalid={invalid("contact_name")}>
+        {({ id, invalid }) => (
+          <Input id={id} required autoComplete="off" value={fullName} onChange={(event) => setFullName(event.target.value)} aria-invalid={invalid || undefined} />
+        )}
+      </Field>
+      <Field label="Phone" hint="For example 0712 345 678." invalid={invalid("phone")}>
+        {({ id, describedBy, invalid }) => (
+          <Input
+            id={id}
+            type="tel"
+            required
+            autoComplete="off"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            aria-describedby={describedBy}
+            aria-invalid={invalid || undefined}
+          />
+        )}
+      </Field>
+      <FormButtons pending={pending} onCancel={() => onDone(null)} />
+    </form>
+  )
+}

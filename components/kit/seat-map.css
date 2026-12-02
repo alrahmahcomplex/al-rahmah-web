@@ -1,0 +1,229 @@
+/* The seat map's kit parts (#581, prototype "Class Seat Map" v23): Seat,
+   Classroom map, Seat tiles and Stream table. Tokens only
+   (scripts/design-lint.mjs). The Class picture draws itself with inline
+   tokens, so it keeps its look when it becomes an image. */
+
+/* ---------- Seat ---------- */
+.kit-seat {
+  width: var(--kit-seat-w, 72px); flex: none; border: 0; background: none; padding: 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; border-radius: 12px;
+}
+.kit-seat-svg { display: block; width: 100%; height: auto; overflow: visible; }
+button.kit-seat > .kit-seat-svg { transition: transform var(--gf-t-fast) var(--gf-ease-out); }
+button.kit-seat:hover > .kit-seat-svg, button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: translateY(-2px); }
+button.kit-seat:is([data-on], [data-popup-open]), button.kit-seat:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 3px; }
+.kit-seat[data-gap] { visibility: hidden; }
+
+/* ---------- Classroom map ---------- */
+.kit-room { container: kit-room / inline-size; width: 100%; display: flex; justify-content: center; padding: 6px 0 12px; }
+.kit-room-walls {
+  --kit-room-inner: 8px; --kit-room-aisle: 38px; --kit-room-wall: 6px; --kit-room-face: 10px; --kit-room-pad: 22px;
+  --kit-room-rowgap: 14px; --kit-room-gap: 16px; --kit-room-foot: 22px;
+  --kit-seat-w: min(72px, calc((100cqw - 2 * (var(--kit-room-wall) + var(--kit-room-face) + var(--kit-room-pad)) - var(--kit-room-aisles) * var(--kit-room-aisle) - (var(--kit-room-cols) - 1 - var(--kit-room-aisles)) * var(--kit-room-inner)) / var(--kit-room-cols)));
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--kit-room-gap);
+  border: var(--kit-room-wall) solid var(--gf-room-wall); border-radius: 4px; background: var(--gf-chrome);
+  padding: 0 calc(var(--kit-room-pad) + var(--kit-room-face)) calc(var(--kit-room-foot) + var(--kit-room-face));
+  box-shadow: var(--gf-room-drop);
+}
+/* The walls' inner faces: light toward the room, meeting on slanted lines in the corners. */
+.kit-room-walls::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  border: var(--kit-room-face) solid; border-color: var(--gf-room-face-top) var(--gf-room-face-right) var(--gf-room-face-bottom) var(--gf-room-face-left);
+  box-shadow: var(--gf-room-inner);
+}
+.kit-room-board {
+  position: relative; z-index: 1; margin-top: 2px; width: min(320px, 46%); height: calc(var(--kit-room-face) + 5px);
+  background: var(--gf-paper); border: 1.5px solid var(--gf-board-line); border-radius: 2px; box-shadow: var(--gf-board-shadow);
+}
+.kit-room-front { margin: 0; font: 600 12.5px var(--font-sans), "Geist", system-ui, sans-serif; color: var(--gf-indigo); }
+/* Windows, even thinner than the walls, two on each side. */
+.kit-room-window {
+  position: absolute; box-sizing: border-box; width: calc(var(--kit-room-wall) - 2px); height: 20%;
+  border: 1px solid var(--gf-window-frame); border-radius: 1.5px;
+  background: linear-gradient(90deg, var(--gf-window-glass-1), var(--gf-window-glass-2) 55%, var(--gf-window-glass-3));
+}
+.kit-room-window::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 0.5px); height: 1px; background: var(--gf-window-frame); }
+.kit-room-window::before { content: ""; position: absolute; top: 3px; bottom: 3px; width: var(--kit-room-face); background: color-mix(in srgb, var(--gf-window-light) 38%, transparent); }
+.kit-room-window[data-side="left"] { left: calc(-1 * var(--kit-room-wall) + 1px); }
+.kit-room-window[data-side="right"] { right: calc(-1 * var(--kit-room-wall) + 1px); }
+.kit-room-window[data-side="left"]::before { left: calc(100% + 2px); }
+.kit-room-window[data-side="right"]::before { right: calc(100% + 2px); }
+.kit-room-window[data-side="left"][data-at="a"] { top: 37%; }
+.kit-room-window[data-side="left"][data-at="b"] { top: 68.5%; }
+.kit-room-window[data-side="right"][data-at="a"] { top: 20%; }
+.kit-room-window[data-side="right"][data-at="b"] { top: 60%; }
+/* The door: the wall from the front corner stops where the top of the door touches it; the doorway below is clear. */
+.kit-room-door {
+  --kit-door-u: calc(var(--kit-room-face) / 15);
+  position: absolute; left: calc(-1 * var(--kit-room-wall)); top: calc(var(--kit-room-face) * 1.6);
+  width: calc(var(--kit-room-wall) + var(--kit-room-face)); height: calc(109 * var(--kit-door-u)); background: var(--gf-chrome);
+}
+.kit-room-door > svg {
+  position: absolute; left: calc(100% - 18 * var(--kit-door-u)); top: calc(-7 * var(--kit-door-u));
+  width: calc(112 * var(--kit-door-u)); height: calc(76 * var(--kit-door-u)); overflow: visible; pointer-events: none;
+}
+.kit-room-desks { display: flex; flex-direction: column; align-items: center; gap: var(--kit-room-rowgap); }
+.kit-room-row { display: flex; gap: var(--kit-room-aisle); }
+.kit-room-group { display: flex; gap: var(--kit-room-inner); }
+/* Children over the seats (#590): an extra row at the back under a red caption, aligned with the room's columns. */
+.kit-room-over { align-self: flex-start; margin: 6px 0 calc(-1 * var(--kit-room-rowgap) + 4px); font: 600 12.5px var(--font-sans), "Geist", system-ui, sans-serif; color: var(--gf-red); }
+@container kit-room (max-width: 520px) { .kit-room-over { font-size: 11px; } }
+/* On a phone: thinner walls, narrow walkways, the desks as wide as they can be. */
+@container kit-room (max-width: 620px) {
+  .kit-room-walls {
+    --kit-room-inner: 3px; --kit-room-aisle: 9px; --kit-room-wall: 4px; --kit-room-face: 5px; --kit-room-pad: 6px;
+    --kit-room-rowgap: 9px; --kit-room-gap: 8px; --kit-room-foot: 10px;
+    --kit-seat-n: 16.5px; --kit-seat-n-track: -0.6px;
+  }
+  .kit-room-front { font-size: 11px; }
+}
+
+/* ---------- Seat tiles ---------- */
+.kit-tiles-wrap { container: kit-tiles / inline-size; }
+.kit-tiles { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.kit-tile {
+  background: var(--gf-paper); border-radius: 20px; box-shadow: 0 0 0 var(--gf-stroke) var(--gf-line); padding: 12px 14px 13px;
+  display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 0 12px; align-items: center; align-content: start; color: var(--gf-ink);
+}
+.kit-tile > .kit-seat-svg { width: 46px; grid-row: span 2; }
+.kit-tile-n { font: 700 23px/1.15 var(--font-sans), "Geist", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.kit-tile-name { font-weight: 600; font-size: 13.5px; }
+.kit-tile-cap { grid-column: 1 / -1; margin-top: 6px; color: var(--gf-quiet); font-size: 12px; line-height: 1.35; }
+@container kit-tiles (max-width: 760px) {
+  .kit-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kit-tiles > :last-child:nth-child(odd) { grid-column: span 2; }
+}
+
+/* ---------- Stream table ---------- */
+.kit-streams { container: kit-streams / inline-size; }
+.kit-streams-head, .kit-streams-row {
+  display: grid; grid-template-columns: 26px minmax(160px, 1fr) minmax(120px, 1.6fr) repeat(6, 64px) 20px; align-items: center; gap: 0 12px;
+}
+.kit-streams-head { padding: 0 10px 8px; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12px; font-weight: 600; }
+.kit-streams-h { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.kit-streams-list { margin: 0; padding: 0; list-style: none; }
+.kit-streams-row { position: relative; padding: 13px 10px; border-radius: 14px; transition: background var(--gf-t-med) var(--gf-ease-out); --kit-quiet: var(--gf-quiet); }
+.kit-streams-row::before { content: ""; position: absolute; left: 10px; right: 10px; top: 0; border-top: 1px solid var(--gf-mist); }
+.kit-streams-row:hover { background: var(--gf-chrome); --kit-quiet: var(--gf-quiet-on-tint); }
+.kit-streams-pos {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--gf-whisper);
+  color: var(--gf-indigo); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.kit-streams-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+/* The stream's name is the link; it covers the whole row. */
+.kit-streams-link { font-weight: 600; font-size: 14.5px; color: var(--gf-ink); text-decoration: none; text-underline-offset: 3px; outline: none; overflow-wrap: anywhere; }
+.kit-streams-link::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.kit-streams-link:focus-visible::after { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+.kit-streams-row:hover .kit-streams-link { color: var(--gf-indigo); text-decoration: underline; }
+.kit-streams-nums { display: contents; }
+.kit-streams-n { text-align: right; font: 600 15px var(--font-sans), "Geist", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--gf-ink); }
+.kit-streams-n[data-zero] { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }
+.kit-streams-n > small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kit-streams-row > .gf-ic { width: 18px; height: 18px; opacity: 0.5; color: var(--gf-indigo); }
+@container kit-streams (max-width: 880px) {
+  .kit-streams-head { display: none; }
+  .kit-streams-row { grid-template-columns: 26px minmax(0, 1fr) 20px; gap: 10px; padding: 14px 4px; }
+  .kit-streams-row::before { left: 4px; right: 4px; }
+  .kit-streams-row > .gf-ic { grid-column: 3; grid-row: 1; }
+  .kit-streams-row > .kit-seat-bar { grid-column: 1 / -1; grid-row: 2; }
+  .kit-streams-nums { display: grid; grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; }
+  .kit-streams-n { text-align: left; display: flex; align-items: baseline; gap: 5px; }
+  .kit-streams-n > small { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font: 400 12px var(--font-sans), "Geist", system-ui, sans-serif; color: var(--kit-quiet, var(--gf-quiet)); }
+}
+
+/* The bar in the seat colours, and the swatches of the table's headings. */
+.kit-seat-bar { display: flex; gap: 2px; height: 14px; }
+.kit-seat-bar > i { display: block; min-width: 4px; border-radius: 4px; }
+.kit-seat-bar > i:first-child { border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
+.kit-seat-bar > i:last-child { border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
+.kit-seat-sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+:is(.kit-seat-bar > i, .kit-seat-sw)[data-kind="taken"] { background: var(--gf-green); }
+:is(.kit-seat-bar > i, .kit-seat-sw)[data-kind="booked"] { background: var(--gf-green-tint); box-shadow: inset 0 0 0 1.5px var(--gf-green); }
+:is(.kit-seat-bar > i, .kit-seat-sw)[data-kind="occupied"] { background: var(--gf-orange-tint); box-shadow: inset 0 0 0 1.5px var(--gf-orange); }
+:is(.kit-seat-bar > i, .kit-seat-sw)[data-kind="empty"] { background: var(--gf-paper); box-shadow: inset 0 0 0 1.5px var(--gf-line-strong); }
+
+/* ---------- Class picture ---------- */
+.kit-picture { display: block; width: 100%; height: auto; border-radius: 16px; background: var(--gf-paper); box-shadow: 0 0 0 var(--gf-stroke) var(--gf-line), var(--gf-card-shadow); }
+
+@media (prefers-reduced-motion: reduce) {
+  button.kit-seat > .kit-seat-svg, .kit-streams-row { transition: none; }
+  button.kit-seat:hover > .kit-seat-svg, button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: none; }
+}
+html.rm button.kit-seat > .kit-seat-svg, html.rm .kit-streams-row, html.rm .kit-srow, html.rm .kit-caps-stack, html.rm .kit-cap-go { transition: none; }
+html.rm button.kit-seat:hover > .kit-seat-svg, html.rm button.kit-seat:is([data-on], [data-popup-open]) > .kit-seat-svg { transform: none; }
+
+/* ---------- Stream rows (#449, prototype v42; full and over from "Class Over Places" v3) ---------- */
+.kit-srows { margin: 10px 0 0; padding: 0; list-style: none; }
+.kit-srow {
+  position: relative; display: grid; grid-template-columns: 26px minmax(0, 1.4fr) minmax(60px, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: 10px 2px; border-top: 0.75px solid var(--gf-mist); border-radius: 14px; transition: background var(--gf-t-med) var(--gf-ease-out);
+}
+.kit-srow:first-child { border-top: 0; }
+.kit-srow:hover { background: var(--gf-chrome); --kit-quiet: var(--gf-quiet-on-tint); }
+/* Full or over its seats: the row turns Red Tint, its bad tag white with a red line. */
+.kit-srow[data-state] { background: var(--gf-red-tint); border-top-color: transparent; --kit-quiet: var(--gf-quiet-on-tint); }
+.kit-srow[data-state] + .kit-srow { border-top-color: transparent; }
+.kit-srow[data-state] .kit-chip[data-tone="bad"] { background: var(--gf-paper); box-shadow: inset 0 0 0 var(--gf-stroke) rgb(200 30 30 / 0.38); }
+.kit-srow-pos { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--gf-whisper); color: var(--gf-indigo); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kit-srow-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.kit-srow-link { font-weight: 600; font-size: 14.5px; color: var(--gf-ink); text-decoration: none; text-underline-offset: 3px; outline: none; overflow-wrap: anywhere; }
+.kit-srow-link::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.kit-srow-link:focus-visible::after { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+.kit-srow:hover .kit-srow-link { color: var(--gf-indigo); text-decoration: underline; }
+.kit-srow-cap { flex-basis: 100%; font-size: 12px; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-srow-count { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; font-weight: 600; color: var(--gf-ink-soft); white-space: nowrap; }
+.kit-srow-count > .kit-chip { height: 22px; }
+.kit-srow-count > small { font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12px; }
+.kit-srow-act { position: relative; z-index: 1; display: flex; }
+@media (max-width: 560px) {
+  .kit-srow { grid-template-columns: 26px minmax(0, 1fr) auto auto; }
+  .kit-srow > .kit-srow-meter { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .kit-srow { transition: none; } }
+
+/* The stream meter: indigo within the seats, red once full; over them, red to the end with a white mark where the seats end. */
+.kit-meter { position: relative; display: block; height: 8px; border-radius: 999px; background: var(--gf-mist); overflow: hidden; }
+.kit-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--gf-indigo); }
+.kit-meter:is([data-full], [data-over]) > i { background: var(--gf-red); }
+.kit-meter-mark { position: absolute; top: -1px; bottom: -1px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--gf-paper); }
+
+/* ---------- Seats capsules (#405, #581; the over shade from "Class Over Places" v3) ---------- */
+.kit-caps-wrap { flex: 1 0 auto; display: flex; flex-direction: column; container: kit-caps / inline-size; }
+.kit-caps { flex: 1 0 auto; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; height: 230px; padding-top: 6px; }
+.kit-caps[data-go] { height: 272px; }
+.kit-cap { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.kit-cap em { display: flex; flex-direction: column; align-items: center; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.25; color: var(--gf-ink); white-space: nowrap; }
+.kit-cap em[data-full], .kit-cap em b { color: var(--gf-red); font-weight: 700; }
+/* The capsule's own round ends clip the stack's foot, and its top once the class is full. */
+.kit-caps-track { position: relative; flex: 1; width: min(34px, 100%); border-radius: 999px; background: var(--gf-whisper); overflow: hidden; outline-offset: 3px; }
+.kit-caps-track[data-over] { background: var(--gf-red-tint); }
+.kit-caps-stack { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; gap: 2px; transition: opacity var(--gf-t-fast); }
+.kit-caps-stack i { display: block; flex-basis: 0; min-height: 0; }
+.kit-caps-stack i[data-k="over"] { min-height: 6px; }
+.kit-caps-track[data-on] .kit-caps-stack, .kit-cap-go[data-on] .kit-caps-stack { opacity: 0.8; }
+:is(.kit-caps-stack, .kit-caps-key) i[data-k="paid"] { background: var(--gf-indigo); }
+:is(.kit-caps-stack, .kit-caps-key) i[data-k="partial"] { background: var(--gf-chart-3); }
+/* Current students who have not paid (#581): the palest step. */
+:is(.kit-caps-stack, .kit-caps-key) i[data-k="current"] { background: var(--gf-chart-4); }
+/* Children over the seats (#590): Red, on top. */
+:is(.kit-caps-stack, .kit-caps-key) i[data-k="over"] { background: var(--gf-red); }
+.kit-caps-key i[data-k="free"] { background: var(--gf-whisper); box-shadow: inset 0 0 0 1px var(--gf-mist); }
+.kit-caps-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--gf-ink-soft); }
+.kit-caps-key li { display: flex; align-items: center; gap: 6px; }
+.kit-caps-key i { width: 10px; height: 10px; border-radius: 3px; }
+/* Each class opens its class page (#581): the whole capsule is the link, its name under it. */
+.kit-cap-go { padding: 6px 2px 8px; border-radius: 14px; color: inherit; text-decoration: none; transition: background var(--gf-t-med) var(--gf-ease-out); }
+.kit-cap-go:hover { background: var(--gf-chrome); }
+.kit-cap-name { flex: none; font-size: 11.5px; line-height: 1.25; color: var(--gf-ink-soft); text-align: center; overflow-wrap: normal; }
+.kit-cap-go:hover .kit-cap-name { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 3px; }
+:is(.kit-caps-track, .kit-cap-go):focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 3px; }
+/* A narrow space (phones): the words over the capsules and the names under them stand up. */
+@container kit-caps (max-width: 480px) {
+  .kit-caps { gap: 4px; }
+  .kit-caps[data-go] { height: 334px; }
+  /* A fixed height keeps every capsule's top level, the words sitting on it: room for "7 empty 3 over". */
+  .kit-cap em { flex: none; height: 68px; flex-direction: row; justify-content: flex-end; gap: 4px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; font-size: 10px; line-height: 1; }
+  .kit-cap-go { padding: 4px 0 6px; }
+  .kit-cap-name { height: 56px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; font-size: 10px; line-height: 1; white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .kit-caps-stack, .kit-cap-go { transition: none; } }

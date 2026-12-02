@@ -1,8 +1,13 @@
 import { describe, expect, test } from "vitest"
 
 import {
+  atFiftyNote,
   belowBookingNote,
+  belowDepositNote,
   blockedNote,
+  overLine,
+  seatMovedText,
+  seatMoveNote,
   bookedSentence,
   genderHint,
   genderMoveWarning,
@@ -110,5 +115,67 @@ describe("a child with no Boy or girl answer", () => {
     expect(noAnswerNote(REHEMA, [s("A", "Boys", 1)])).toBe("Without an answer Rehema fits Mixed streams only.")
     expect(genderHint(REHEMA)).toBe("Saved on the record. A Boy or girl answer can be changed but not cleared.")
     expect(genderHint(AMINA)).toBe("Saved on her record. A Boy or girl answer can be changed but not cleared.")
+  })
+})
+
+// Who keeps a seat (#590, prototype "Seat Map Build 2" v3, Record a payment,
+// and the lead's word answers of 2026-12-01).
+describe("a payment that moves a seat", () => {
+  const HASSANI: SeatChild = { studentName: "Hassani Juma Kiwelu", gender: "Boy", className: "FORM 1" }
+  const stream = { id: "s", className: "FORM 1" as const, label: "C", takes: "Boys" as const, seats: 40 }
+  const loser = {
+    leadId: "l",
+    admissionNumber: "ADMSN-62215",
+    studentName: "Rajabu Saidi Kombo",
+    totalPaid: 200_000,
+    schoolFee: 2_200_000,
+    call: null,
+    callOn: null,
+  }
+
+  test("an orange seat names what the parent said", () => {
+    expect(seatMoveNote(HASSANI, { case: "orange", stream, overBy: 0, loser: { ...loser, call: "no_date", callOn: "2026-12-02" } })).toBe(
+      "No empty seat for boys in FORM 1. This payment takes the orange seat of RAJABU SAIDI KOMBO. Their parent gave no date on 2 Dec.",
+    )
+    expect(seatMoveNote(HASSANI, { case: "orange", stream, overBy: 0, loser: { ...loser, studentName: null, call: "missed", callOn: "2026-12-02" } })).toBe(
+      "No empty seat for boys in FORM 1. This payment takes the orange seat of ADMSN-62215. Their parent missed the date, 2 Dec.",
+    )
+  })
+
+  test("over the seats names the stream with the fewest students", () => {
+    expect(seatMoveNote(HASSANI, { case: "over", stream, overBy: 1, loser: null })).toBe(
+      "No empty seat for boys in FORM 1, and no orange seat can go. HASSANI goes over the seats of FORM 1 C (Boys), the stream with the fewest students.",
+    )
+    expect(overLine(stream, 1)).toBe("41 of 40 seats · a stream holds up to 50")
+    const noAnswer: SeatChild = { ...HASSANI, gender: null }
+    expect(seatMoveNote(noAnswer, { case: "over", stream: { ...stream, takes: "Mixed" }, overBy: 1, loser: null })).toMatch(/^No empty seat in FORM 1, /)
+  })
+
+  test("the whole fee shows what the child who paid least paid of their fee, when the money may be shown", () => {
+    expect(seatMoveNote(HASSANI, { case: "whole_fee", stream, overBy: 0, loser })).toBe(
+      "Every FORM 1 stream for boys has 50 students. This payment of the whole fee takes the seat of RAJABU SAIDI KOMBO, who paid least: TZS 200,000 of TZS 2,200,000.",
+    )
+    expect(seatMoveNote(HASSANI, { case: "whole_fee", stream, overBy: 0, loser: { ...loser, totalPaid: null, schoolFee: null } })).toMatch(
+      /takes the seat of RAJABU SAIDI KOMBO, who paid least\.$/,
+    )
+  })
+
+  test("nothing for a payment that moves no seat", () => {
+    for (const kind of ["none", "empty", "waits"] as const) expect(seatMoveNote(HASSANI, { case: kind, stream, overBy: 0, loser: null })).toBeNull()
+  })
+
+  test("after the payment", () => {
+    expect(seatMovedText(HASSANI, { case: "over", stream, loser: null })).toBe("HASSANI has a seat in FORM 1 C (Boys), over its seats.")
+    expect(seatMovedText(HASSANI, { case: "whole_fee", stream, loser })).toBe(
+      "HASSANI has a seat in FORM 1 C (Boys). RAJABU SAIDI KOMBO goes to Lost seats on Follow-ups.",
+    )
+    expect(seatMovedText(HASSANI, { case: "empty", stream, loser: null })).toBeNull()
+  })
+
+  test("refusals: at 50 only the whole fee, below the deposit only the deposit", () => {
+    expect(atFiftyNote(HASSANI, 2_200_000)).toBe("Every FORM 1 stream for boys has 50 students. Only the whole fee, TZS 2,200,000, can take a seat now.")
+    expect(belowDepositNote(HASSANI, { booksAt: 300_000, booksKind: "deposit" })).toBe(
+      "No empty seat for boys in FORM 1. Only the deposit, TZS 300,000, or more can take a seat now.",
+    )
   })
 })

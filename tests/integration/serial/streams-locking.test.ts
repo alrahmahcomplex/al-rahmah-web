@@ -313,8 +313,12 @@ describe("the seat lock never waits for a lead row", () => {
     await actAsStaff(decline, MANAGER.id)
     await actAsStaff(pay, ACCOUNTANT.id)
     await decline.query("select public.decline_lead($1, 'No seat available', null)", [leaving])
-    // The seat isn't free until the decline commits.
-    expect(await outcome(pay.query("select public.record_school_fee_payment($1, 'initial_deposit', 300000, $2, $3)", [payer, today, randomUUID()]))).toBe("no_class")
+    // The seat isn't free until the decline commits: the payment would go
+    // over the seats, which a review showing no seat move never confirms
+    // (#590).
+    expect(await outcome(pay.query("select public.record_school_fee_payment($1, 'initial_deposit', 300000, $2, $3)", [payer, today, randomUUID()]))).toBe(
+      "seat_outcome_changed",
+    )
     await pay.query("rollback")
     await decline.query("commit")
 
@@ -371,11 +375,14 @@ describe("the seat lock never waits for a lead row", () => {
       await actAsStaff(s, ACCOUNTANT.id)
     }
     await a.query("select public.record_school_fee_payment($1, 'initial_deposit', 300000, $2, $3)", [first, today, randomUUID()])
-    // Both saw the seat free; the second waits for the first's seat lock and
-    // is then refused under it.
-    const paying = outcome(b.query("select public.record_school_fee_payment($1, 'initial_deposit', 300000, $2, $3)", [second, today, randomUUID()]))
+    // Both reviews showed the empty seat; the second waits for the first's
+    // seat lock and is then refused under it: it would now go over the seats
+    // (#590).
+    const paying = outcome(
+      b.query("select public.record_school_fee_payment($1, 'initial_deposit', 300000, $2, $3, 'empty')", [second, today, randomUUID()]),
+    )
     await a.query("commit")
-    expect(await paying).toBe("no_class")
+    expect(await paying).toBe("seat_outcome_changed")
     await b.query("rollback")
 
     expect([await streamOf(first), await streamOf(second)]).toEqual(["A", null])

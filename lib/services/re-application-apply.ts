@@ -11,7 +11,12 @@ import {
   type CorrectionError,
   type LeadDetailsChanges,
 } from "./leads"
-import { getReApplication, type ReApplicationField, type SubmittedDetails } from "./re-applications"
+import {
+  applyReApplicationParent,
+  getReApplication,
+  type ReApplicationField,
+  type SubmittedDetails,
+} from "./re-applications"
 import { setLeadReferralCode } from "./referral"
 import type { Result } from "./result"
 
@@ -76,25 +81,54 @@ export async function applyReApplicationField(
   const reApplication = await getReApplication(supabase, reApplicationId)
   if (!reApplication.ok) return { ok: false, error: { kind: reApplication.error } }
   if (!reApplication.data.differingFields.includes(field)) return { ok: false, error: { kind: "not-differing" } }
+  // Staff said the form was another child's (#590): nothing of it is applied.
+  if (reApplication.data.notThisChild) return { ok: false, error: { kind: "not-found" } }
 
   const lead = await getLead(supabase, reApplication.data.leadId)
   if (!lead.ok) return { ok: false, error: { kind: lead.error } }
   // Refuse early for a closed lead. Both correction paths check again in
   // the database while holding the re-application's lead through the write.
   if (isClosed(lead.data)) return { ok: false, error: { kind: "closed" } }
-
   const sent = reApplication.data.submitted
   if (field === "discount_code") return applyDiscountCode(supabase, lead.data.id, sent.discountCode)
 
+  // A current student with no parent on file, matched by name (#590): the
+  // parent's fields add the parent the form sent; the student's fields are
+  // ordinary corrections.
+  const contact = lead.data.contact
+  const change = submittedChange(field, sent)
+  if (!contact) {
+    if (change.to === "lead") return updateLeadDetails(supabase, lead.data.id, change.changes)
+    return applyParent(supabase, reApplicationId)
+  }
+
   // A separate WhatsApp number equal to the current phone is normalized to
   // null by the contact correction. Apply Phone first so this value can stay.
-  if (field === "whatsapp" && sent.whatsapp === lead.data.contact.phone && sent.phone !== lead.data.contact.phone) {
+  if (field === "whatsapp" && sent.whatsapp === contact.phone && sent.phone !== contact.phone) {
     return { ok: false, error: { kind: "phone-first" } }
   }
 
-  const change = submittedChange(field, reApplication.data.submitted)
   if (change.to === "lead") return updateLeadDetails(supabase, lead.data.id, change.changes)
-  return updateGuardianContact(supabase, lead.data.contact.id, change.changes, expectedChildren, lead.data.id)
+  return updateGuardianContact(supabase, contact.id, change.changes, expectedChildren, lead.data.id)
+}
+
+// The parent the form sent, onto a student with none (#590).
+async function applyParent(supabase: SupabaseClient, reApplicationId: string): Promise<Result<null, ApplyError>> {
+  const added = await applyReApplicationParent(supabase, reApplicationId)
+  if (added.ok) return { ok: true, data: null }
+  switch (added.error) {
+    case "forbidden":
+    case "not-found":
+    case "closed":
+    case "unavailable":
+      return { ok: false, error: { kind: added.error } }
+    // A parent was added since the page opened.
+    case "has-parent":
+      return { ok: false, error: { kind: "children-changed" } }
+    // Not this child was used since the page opened.
+    case "not-this-child":
+      return { ok: false, error: { kind: "not-found" } }
+  }
 }
 
 // The family's Discount code, as the lead's Referral code, through

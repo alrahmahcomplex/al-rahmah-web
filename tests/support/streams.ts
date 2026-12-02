@@ -21,9 +21,10 @@ export { removeStreams } from "./stream-rows"
 // from committed payments in a claimed fee year, in classes with no stream
 // yet, so nothing places them. Streams are opened inside each test's own
 // rolled-back transaction, so nothing reaches the rest of the suite; a test
-// that commits streams removes them again (removeStreams). Local databases
-// keep every committed lead and fee test years are reused, so a test that
-// counts seats takes classes where nobody in its year holds one yet.
+// that commits streams removes them again (removeStreams). A claim starts
+// with no seat taken in its year (clearSeats), but the tests of one file
+// share it and commit seat holders, so a test that counts seats takes
+// classes where nobody in its year holds one yet.
 
 const DAY = 24 * 60 * 60 * 1000
 export const today = tanzaniaToday()

@@ -17,7 +17,7 @@ import { leadUrl } from "./lead-page"
 import { signInOnce } from "./log-in"
 
 // Recording school-fee payments on the lead screen, and the Seat priority on
-// the lead and the lead list. A test that records claims a year of its own
+// the lead. A test that records claims a year of its own
 // with a schedule of its own (tests/support/fee-years.ts); the seeded #107
 // leads are only read.
 
@@ -95,7 +95,7 @@ function feeDetail(page: Page, term: string) {
 }
 
 test.describe("recording a school-fee payment", () => {
-  test("the Accountant records a payment through the preview, and the lead and the lead list show its Seat priority", async ({ page }) => {
+  test("the Accountant records a payment through the preview, and the lead shows its Seat priority", async ({ page }) => {
     const lead = await interviewedLead(await yearWithSchedule(), "Passed")
 
     await signIn(page, ACCOUNTANT)
@@ -134,11 +134,7 @@ test.describe("recording a school-fee payment", () => {
     await expect(payments.first()).toContainText("TZS 850,000")
     await expect(payments.first()).toContainText(`Recorded by ${ACCOUNTANT.name}`)
 
-    // The lead list shows the badge on the lead's row.
-    await page.goto(`/staff/applicants?q=${lead.admissionNumber}`)
-    const row = page.getByRole("table", { name: "Applicants" }).locator("tbody tr")
-    await expect(row).toHaveCount(1)
-    await expect(row.locator("td").last()).toHaveText("First instalment")
+    // Seat priority stays on the record and Seats; the Applicants list no longer shows it (prototype D7FoCbSoow7QWMMDAf1MVf v5).
 
     // The payment is in the lead's history.
     await openLeadHistoryAsSuperAdmin(page, lead.id)

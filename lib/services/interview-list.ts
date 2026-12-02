@@ -106,25 +106,24 @@ export async function listYearInterviews(
   }
 }
 
-// The enrollment years that have interview registrations, oldest first.
-// Empty for anyone without leads.view.
-export async function listInterviewYears(supabase: SupabaseClient): Promise<Result<number[], "unavailable">> {
-  const { data, error } = await supabase.rpc("interview_years")
+// The enrollment years that have interview registrations, oldest first, each
+// with its number of registrations, for the year list. One call
+// (interview_year_counts). Empty for anyone without leads.view.
+export async function listInterviewYearCounts(
+  supabase: SupabaseClient,
+): Promise<Result<{ year: number; count: number }[], "unavailable">> {
+  const { data, error } = await supabase.rpc("interview_year_counts")
   // 42501: not granted, as for someone signed out. They see no years.
   if (error?.code === "42501") return { ok: true, data: [] }
   if (error) {
-    console.error("Could not list the interview years", error)
+    console.error("Could not count the interview years", error)
     return { ok: false, error: "unavailable" }
   }
-  return { ok: true, data: (data as number[]).map(Number) }
-}
-
-// How many registrations an enrollment year has, for the year list.
-export async function countYearInterviews(supabase: SupabaseClient, enrollmentYear: number): Promise<Result<number, "unavailable">> {
-  const { count, error } = await supabase.from("interviews").select("id", { count: "exact", head: true }).eq("serial_year", enrollmentYear)
-  if (error) {
-    console.error("Could not count interviews", error)
-    return { ok: false, error: "unavailable" }
+  return {
+    ok: true,
+    data: ((data ?? []) as { enrollment_year: number; interview_count: number | string }[]).map((row) => ({
+      year: Number(row.enrollment_year),
+      count: Number(row.interview_count),
+    })),
   }
-  return { ok: true, data: count ?? 0 }
 }

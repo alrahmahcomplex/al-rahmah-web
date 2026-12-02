@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { Card, EmptyState, Table, Tag } from "@/components/kit"
+import { Card, EmptyState, Table, TableFigure, Tag } from "@/components/kit"
 import type { ClassStreamFigures, SeatFiguresByClass, StreamSeatFigures } from "@/lib/services/dashboard"
 import type { Result } from "@/lib/services/result"
 import { cn } from "@/lib/utils"
@@ -45,7 +45,7 @@ export function SeatsByClassPanel({
         <>
           <StreamSeatsTable classes={seats.data.classes} />
           <p className="rp-cap">
-            An applicant takes a seat once they have a Seat priority. Declined applicants take none; Inactive and Archived applicants keep theirs.
+            A seat is filled by a current student, or by an applicant with a Seat priority. Over counts the children over a stream’s seats.
           </p>
           {canOpenSeats && (
             <Link href={`/staff/seats?year=${year}`} className="rp-link">
@@ -88,6 +88,15 @@ function figure(row: StreamRow, pick: (s: StreamSeatFigures) => number, holders?
   return holders ? <b>{count(holders(entry))}</b> : null
 }
 
+/** A stream's figure, or its class's total, in red when `when` holds; "–" for none with `dash`. */
+function Flagged({ row, pick, when, dash = false }: { row: StreamRow; pick: (s: StreamSeatFigures) => number; when: (n: number) => boolean; dash?: boolean }) {
+  if (row.kind === "class") return null
+  const n = row.kind === "stream" ? pick(row.stream) : sum(row.entry.streams, pick)
+  const shown = dash && n === 0 ? "–" : count(n)
+  const figure = when(n) ? <TableFigure tone="bad">{shown}</TableFigure> : shown
+  return row.kind === "total" ? <b>{figure}</b> : figure
+}
+
 function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
   return (
     <Table<StreamRow>
@@ -120,8 +129,11 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
         { header: "Full", align: "end", cell: (row) => figure(row, (s) => s.full, (e) => e.full) },
         { header: "First instalment", align: "end", cell: (row) => figure(row, (s) => s.firstInstalment, (e) => e.firstInstalment) },
         { header: "Deposit", align: "end", cell: (row) => figure(row, (s) => s.deposit, (e) => e.deposit) },
+        // Current students who have not paid (#581): their seats are filled, so
+        // a stream's figures add up to its seats.
+        { header: "Current students", align: "end", cell: (row) => figure(row, (s) => s.occupied, (e) => e.occupied) },
         {
-          header: "Free",
+          header: "Empty",
           align: "end",
           cell: (row) =>
             row.kind === "total" && row.entry.streams.length === 0 ? (
@@ -132,8 +144,14 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
                 <span className="sr-only">Seats not set</span>
               </>
             ) : (
-              figure(row, (s) => s.free)
+              <Flagged row={row} pick={(s) => s.free} when={(n) => n === 0} />
             ),
+        },
+        // Children over the seats (#590, "Class Over Places" v3): red when any, "–" when none.
+        {
+          header: "Over",
+          align: "end",
+          cell: (row) => (row.kind === "class" || (row.kind === "total" && row.entry.streams.length === 0) ? null : <Flagged row={row} pick={(s) => s.over} when={(n) => n > 0} dash />),
         },
       ]}
     />

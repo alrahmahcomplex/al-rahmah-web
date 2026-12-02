@@ -131,7 +131,7 @@ async function Decide({ lead, requestId }: { lead: Lead; requestId: string }) {
       studentName={lead.studentName}
       admissionNumber={lead.admissionNumber}
       consequence={approvalConsequence({ status: lead.status, closure: lead.closure, statusBefore, visitDate: lead.visitDate })}
-      askRetake={lead.status === "Declined" && needsRetakeChoice(statusBefore)}
+      askRetake={lead.status === "Declined" && needsRetakeChoice(statusBefore, lead.currentStudent)}
     />
   )
 }

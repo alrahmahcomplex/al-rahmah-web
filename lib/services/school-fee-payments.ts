@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import type { LeadClass } from "./leads"
 import { toAdjustment, type AdjustmentRow, type PaymentAdjustment } from "./payment-adjustments"
 import type { Result } from "./result"
 
@@ -80,8 +81,15 @@ export type PaymentError =
   | "amount_too_large"
   | "date_missing"
   | "date_in_future"
-  // Streams are on and no stream has a free seat that takes the child (#449).
-  | "no_class"
+  // No step of the seat order can seat the child, who held no seat before
+  // (#590): the Manager must open a new stream.
+  | "needs_new_stream"
+  // Another transaction holds the row of a child this payment would move
+  // (often that family paying now): try again in a moment.
+  | "seat_busy"
+  // The seats changed after the review: what the payment does to them now
+  // differs from what staff saw. Review again.
+  | "seat_outcome_changed"
   | "forbidden"
   | "not_found"
   | "unavailable"
@@ -100,7 +108,9 @@ const REFUSALS: ReadonlySet<string> = new Set<PaymentError>([
   "amount_too_large",
   "date_missing",
   "date_in_future",
-  "no_class",
+  "needs_new_stream",
+  "seat_busy",
+  "seat_outcome_changed",
 ])
 
 type RpcError = { message: string; code?: string }
@@ -121,6 +131,85 @@ function rpcArgs(leadId: string, { type, amount, paidOn }: PaymentInput) {
 }
 
 // ---------------------------------------------------------------------------
+// What a payment does to the child's seat (#590).
+// ---------------------------------------------------------------------------
+
+// The seat order: none (no seat changes), empty (an empty seat), orange (an
+// orange seat that can go), over (over the seats, up to 50), whole_fee (at
+// 50, the seat of the child who paid the smallest share), waits (the child
+// held a seat and goes on waiting).
+export const SEAT_CASES = ["none", "empty", "orange", "over", "whole_fee", "waits"] as const
+export type SeatCase = (typeof SEAT_CASES)[number]
+
+export type SeatClaim = {
+  case: SeatCase
+  stream: { id: string; className: LeadClass; label: string; takes: "Boys" | "Girls" | "Mixed"; seats: number } | null
+  // Children over the stream's seats once the payment is recorded.
+  overBy: number
+  // Waiting children seated over the seats before this child.
+  seatedFirst: number
+  // The child held a seat before the payment, waiting for one.
+  heldSeat: boolean
+  // The child who loses a seat; the name only for staff with leads.view.
+  loser: SeatLoser | null
+}
+
+// The child who loses a seat (#590). Their Total paid and School fee only
+// for staff with payments.view. For an orange seat, why it can go: the
+// parent gave no date (`callOn`: the day of that call) or missed the date
+// they gave (`callOn`: that date).
+export type SeatLoser = {
+  leadId: string
+  admissionNumber: string
+  studentName: string | null
+  totalPaid: number | null
+  schoolFee: number | null
+  call: "no_date" | "missed" | null
+  callOn: string | null
+}
+
+type SeatClaimRow = {
+  case: SeatCase
+  stream: { id: string; class_name: LeadClass; label: string | null; takes: "Boys" | "Girls" | "Mixed"; seats: number } | null
+  over_by: number
+  seated_first: number
+  held_seat: boolean
+  loser: {
+    lead_id: string
+    admission_number: string
+    student_name: string | null
+    // Absent before #590 C2's seat_claim_json.
+    total_paid?: number | string | null
+    school_fee?: number | null
+    call?: "no_date" | "missed" | null
+    call_on?: string | null
+  } | null
+}
+
+function toSeatClaim(row: SeatClaimRow): SeatClaim {
+  return {
+    case: row.case,
+    stream: row.stream
+      ? { id: row.stream.id, className: row.stream.class_name, label: row.stream.label ?? "", takes: row.stream.takes, seats: row.stream.seats }
+      : null,
+    overBy: row.over_by,
+    seatedFirst: row.seated_first,
+    heldSeat: row.held_seat,
+    loser: row.loser
+      ? {
+          leadId: row.loser.lead_id,
+          admissionNumber: row.loser.admission_number,
+          studentName: row.loser.student_name,
+          totalPaid: row.loser.total_paid == null ? null : Number(row.loser.total_paid),
+          schoolFee: row.loser.school_fee ?? null,
+          call: row.loser.call === "no_date" || row.loser.call === "missed" ? row.loser.call : null,
+          callOn: row.loser.call_on ?? null,
+        }
+      : null,
+  }
+}
+
+// ---------------------------------------------------------------------------
 // The preview before recording.
 // ---------------------------------------------------------------------------
 
@@ -135,6 +224,8 @@ export type PaymentPreview = {
   // now and after this payment, and the balance after. A Pre-Form One fee
   // payment moves only these; any other payment leaves them as they are.
   preFormOne: { fee: number | null; paid: number; paidAfter: number; balanceAfter: number | null }
+  // What the payment does to the child's seat.
+  seat: SeatClaim
 }
 
 type PreviewRow = {
@@ -148,6 +239,7 @@ type PreviewRow = {
   pre_form_one_paid: number
   pre_form_one_paid_after: number
   pre_form_one_balance_after: number | null
+  seat: SeatClaimRow
 }
 
 // What recording the payment would do: the new Total paid, balance and Seat
@@ -176,6 +268,7 @@ export async function previewPayment(
         paidAfter: row.pre_form_one_paid_after,
         balanceAfter: row.pre_form_one_balance_after,
       },
+      seat: toSeatClaim(row.seat),
     },
   }
 }
@@ -184,9 +277,17 @@ export async function previewPayment(
 // Recording.
 // ---------------------------------------------------------------------------
 
-export type RecordedPayment = { paymentId: string; totalPaid: number; priority: SeatPriority | null }
+// What the payment did to the child's seat; null for a retry already
+// recorded, a Pre-Form One fee, or before streams.
+export type RecordedPayment = { paymentId: string; totalPaid: number; priority: SeatPriority | null; seat: SeatClaim | null }
 
-type RecordedRow = { payment_id: string; total_paid: number; priority: SeatPriority | null }
+type RecordedRow = { payment_id: string; total_paid: number; priority: SeatPriority | null; seat?: SeatClaimRow | null }
+
+// What the review showed the payment would do to the seats. Without it the
+// database accepts no seat move: a child waiting goes on waiting, and a
+// payment that would seat anyone over the seats or cost anyone a seat is
+// refused seat_outcome_changed.
+export type ExpectedSeat = { case: SeatCase; loserLeadId: string | null }
 
 // Records the payment under the signed-in staff member, on a lead whose
 // current interview is Passed (or whose latest approved reopening chose Enrol
@@ -199,20 +300,28 @@ type RecordedRow = { payment_id: string; total_paid: number; priority: SeatPrior
 //
 // `requestId` names this one payment: the caller makes it once and sends it
 // again on a retry, which then returns the payment already recorded instead
-// of recording a second one.
+// of recording a second one. `expected` is what the review showed it doing to
+// the seats (#590); the database refuses seat_outcome_changed when the seats
+// changed since.
 export async function recordPayment(
   supabase: SupabaseClient,
   leadId: string,
   payment: PaymentInput,
   requestId: string,
+  expected: ExpectedSeat | null = null,
 ): Promise<Result<RecordedPayment, PaymentError>> {
   const { data, error } = await supabase.rpc("record_school_fee_payment", {
     ...rpcArgs(leadId, payment),
     request_id: requestId,
+    expected_case: expected?.case ?? null,
+    expected_loser_lead_id: expected?.loserLeadId ?? null,
   })
   if (error) return { ok: false, error: paymentError(error, "record a school-fee payment") }
   const row = data as RecordedRow
-  return { ok: true, data: { paymentId: row.payment_id, totalPaid: row.total_paid, priority: row.priority } }
+  return {
+    ok: true,
+    data: { paymentId: row.payment_id, totalPaid: row.total_paid, priority: row.priority, seat: row.seat ? toSeatClaim(row.seat) : null },
+  }
 }
 
 // ---------------------------------------------------------------------------

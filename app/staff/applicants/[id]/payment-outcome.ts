@@ -1,4 +1,6 @@
+import type { LeadClass } from "@/lib/services/leads"
 import type { PaymentError, PaymentPreview, RecordablePaymentType, RecordedPayment } from "@/lib/services/school-fee-payments"
+import type { Stream, StreamTakes } from "@/lib/services/streams"
 
 import { formatShillings } from "../../fees/format"
 
@@ -8,9 +10,25 @@ import { formatShillings } from "../../fees/format"
 
 export type PaymentField = "type" | "amount" | "paid_on"
 
-export type PaymentRefusal = { status: "refused"; field: PaymentField | null; message: string }
+// A refusal at 50 (#590) offers the Manager's new stream: other staff send
+// the request, the Admissions Manager opens one there and then.
+export type StreamAsk =
+  | { kind: "request"; leadId: string; className: LeadClass; need: "Boys" | "Girls" | null; alreadySent: boolean }
+  | { kind: "open"; leadId: string; studentName: string; year: number; className: LeadClass; streams: Stream[]; need: StreamTakes }
 
-export type PreviewOutcome = { status: "preview"; preview: PaymentPreview } | PaymentRefusal
+export type PaymentRefusal = { status: "refused"; field: PaymentField | null; message: string; ask?: StreamAsk }
+
+// What the review says about the child's seat when the payment moves one
+// (#590): the orange note, the stream a child goes over the seats of, or
+// the seat taken, and, going over, the request for a new stream instead.
+export type SeatReview = {
+  note: string
+  over: { stream: string; overBy: number; line: string } | null
+  seat: string | null
+  ask: Extract<StreamAsk, { kind: "request" }> | null
+}
+
+export type PreviewOutcome = { status: "preview"; preview: PaymentPreview; seat: SeatReview | null } | PaymentRefusal
 
 // Once streams are on, a payment that places the child, or one below what
 // books the seat, says so in a note instead of the plain message (v42).
@@ -20,7 +38,10 @@ export type RecordPaymentOutcome = { status: "recorded"; message: string; seat?:
 
 // A Pre-Form One fee leaves Total paid and the Seat priority alone, so its
 // confirmation says so instead of repeating them.
-export function recordedPaymentOutcome({ totalPaid, priority }: RecordedPayment, type?: RecordablePaymentType): RecordPaymentOutcome {
+export function recordedPaymentOutcome(
+  { totalPaid, priority }: Omit<RecordedPayment, "seat">,
+  type?: RecordablePaymentType,
+): RecordPaymentOutcome {
   if (type === "pre_form_one_fee") {
     return { status: "recorded", message: "Pre-Form One fee recorded. It doesn't count toward the School fee or Seat priority." }
   }
@@ -79,13 +100,21 @@ export function paymentRefusal(error: PaymentError, doing: "checked" | "recorded
       return { status: "refused", field: "paid_on", message: "Enter the payment date." }
     case "date_in_future":
       return { status: "refused", field: "paid_on", message: "The payment date can't be later than today." }
+    case "seat_busy":
+      return {
+        status: "refused",
+        field: null,
+        message: "Another payment for one of these children is being saved. Try again in a moment.",
+      }
+    case "seat_outcome_changed":
+      return { status: "refused", field: null, message: "The seats in this class changed after the review. Review the payment again." }
     case "forbidden":
       return { status: "refused", field: null, message: "Your role can't record school-fee payments." }
     case "not_found":
       return { status: "refused", field: null, message: "This application could not be found. Reload the page." }
     // The action reads the seat afresh and names why (v42’s red note); this
     // is only for when that read fails too.
-    case "no_class":
+    case "needs_new_stream":
     case "unavailable":
       return {
         status: "refused",

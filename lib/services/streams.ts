@@ -5,9 +5,11 @@ import type { Result } from "./result"
 import type { SeatPriority } from "./school-fee-payments"
 
 // Streams (#449): groups inside a class and Enrollment year, such as FORM 1 A
-// (Boys), each with its own seats for new students. A child holding a Seat
-// priority is placed automatically in the first stream of their class, in
-// order, that takes them and has a free seat. Every rule lives in the
+// (Boys), each with its own seats: the desks in its room (#581). A child
+// holding a seat (a Seat priority, or a current student) is placed
+// automatically in the first stream of their class, in order, that takes
+// them and has a free seat; a current student tries the stream with their
+// old label first. Every rule lives in the
 // database (supabase/migrations/20270104100100_streams.sql and
 // 20270107100100_streams_block.sql, ADR 0008); this file turns its answers
 // into Results.
@@ -20,7 +22,7 @@ export type Stream = {
   // "": no label; the stream is shown as its class alone (owner 2026-11-26).
   label: string
   takes: StreamTakes
-  // Places for new students that year, not the stream's size.
+  // The desks in the room (#581).
   seats: number
   // The order the class's streams fill in, from 1.
   position: number
@@ -30,18 +32,29 @@ export type Stream = {
   // database without the count yet.
   boys: number | null
   girls: number | null
+  // The children placed over its seats (#590), 0 when none. Only
+  // year_streams counts them; null from any other read.
+  over: number | null
   broughtUpFrom: string | null
 }
 
 export type WaitingChild = {
   leadId: string
   admissionNumber: string
-  studentName: string
+  // Null for staff without leads.view (#581): the Admission Number stands in.
+  studentName: string | null
   gender: StudentGender | null
-  priority: SeatPriority
-  // YYYY-MM-DD.
-  reachedOn: string
+  // Null for a current student who has not paid yet (#581).
+  priority: SeatPriority | null
+  // YYYY-MM-DD; null with no priority.
+  reachedOn: string | null
   rank: number
+  currentStudent: boolean
+  // A current student's stream label in the file: the sync tries a stream
+  // with this label first.
+  oldLabel: string | null
+  // The child lost a seat to another family and waits for one again (#590).
+  lost: boolean
 }
 
 export type ClassStreams = {
@@ -84,6 +97,8 @@ export type StreamError =
   | "no_schedule"
   | "label_taken"
   | "below_placed"
+  // More than 50 seats: a stream holds at most 50 (#590).
+  | "too_many_seats"
   | "not_full"
   | "not_empty"
   | "invalid"
@@ -96,6 +111,7 @@ const KNOWN: ReadonlySet<string> = new Set<StreamError>([
   "no_schedule",
   "label_taken",
   "below_placed",
+  "too_many_seats",
   "not_full",
   "not_empty",
   "invalid",
@@ -120,6 +136,7 @@ type StreamRow = {
   placed: number
   boys?: number
   girls?: number
+  over?: number
   brought_up_from: string | null
 }
 
@@ -132,6 +149,7 @@ const toStream = (row: StreamRow): Stream => ({
   placed: Number(row.placed),
   boys: row.boys == null ? null : Number(row.boys),
   girls: row.girls == null ? null : Number(row.girls),
+  over: row.over == null ? null : Number(row.over),
   broughtUpFrom: row.brought_up_from,
 })
 
@@ -146,11 +164,16 @@ type YearStreamsRow = {
     waiting: {
       lead_id: string
       admission_number: string
-      student_name: string
+      student_name: string | null
       gender: StudentGender | null
-      priority: SeatPriority
-      reached_on: string
+      priority: SeatPriority | null
+      reached_on: string | null
       rank: number
+      // Absent from a database without #581 yet.
+      current_student?: boolean
+      old_label?: string | null
+      // Absent from a database without #590 C1d yet.
+      lost?: boolean
     }[]
   }[]
   requests: {
@@ -192,6 +215,9 @@ export async function getYearStreams(supabase: SupabaseClient, year: number): Pr
           priority: child.priority,
           reachedOn: child.reached_on,
           rank: Number(child.rank),
+          currentStudent: child.current_student ?? false,
+          oldLabel: child.old_label ?? null,
+          lost: child.lost ?? false,
         })),
       })),
       requests: row.requests.map((request) => ({
@@ -248,8 +274,8 @@ function detailOf(error: unknown): Record<string, unknown> {
 }
 
 /** The database's count when it refuses seats below the children placed, read from the refusal's detail; null when absent. */
-function placedFromDetail(detail: Record<string, unknown>): number | null {
-  const placed = detail.placed
+function placedFromDetail(detail: Record<string, unknown>, key = "placed"): number | null {
+  const placed = detail[key]
   return typeof placed === "number" && Number.isInteger(placed) && placed >= 0 ? placed : null
 }
 
@@ -277,7 +303,9 @@ export type StreamChangeRefusal =
   | { ok: false; error: Exclude<StreamError, "below_placed" | "label_taken"> }
   // `placed`: the database's count at that moment, which may be higher than
   // the screen showed. `raised`: the refusal is about the stream being raised.
-  | { ok: false; error: "below_placed"; placed: number | null; raised: boolean }
+  // `least`: the fewest seats the stream may keep: its children, or its seats
+  // now when it holds more children than seats (#590); null when absent.
+  | { ok: false; error: "below_placed"; placed: number | null; least: number | null; raised: boolean }
   // `opening`: the clash is the new stream's label.
   | { ok: false; error: "label_taken"; opening: boolean }
 
@@ -304,7 +332,9 @@ export async function changeStream(supabase: SupabaseClient, change: StreamChang
   if (error) {
     const code = streamError(error, "change a stream")
     const detail = detailOf(error)
-    if (code === "below_placed") return { ok: false, error: code, placed: placedFromDetail(detail), raised: detail.stream === "raise" }
+    if (code === "below_placed") {
+      return { ok: false, error: code, placed: placedFromDetail(detail), least: placedFromDetail(detail, "least"), raised: detail.stream === "raise" }
+    }
     if (code === "label_taken") return { ok: false, error: code, opening: detail.field === "open_label" }
     return { ok: false, error: code }
   }
@@ -327,7 +357,13 @@ export async function changeStream(supabase: SupabaseClient, change: StreamChang
 
 export type PlacedChild = {
   leadId: string
-  studentName: string
+  // Null for staff without leads.view (#581): the Admission Number stands in.
+  studentName: string | null
+  // Null from a database without #581 yet.
+  admissionNumber: string | null
+  // A current student's stream label in the file.
+  oldLabel: string | null
+  currentStudent: boolean
   gender: StudentGender | null
   className: LeadClass
   streamId: string
@@ -341,10 +377,25 @@ export async function getYearStreamChildren(supabase: SupabaseClient, year: numb
   if (error) return { ok: false, error: streamError(error, "read the children in the streams") }
   return {
     ok: true,
-    data: (data as { lead_id: string; student_name: string; gender: StudentGender | null; class_name: LeadClass; stream_id: string; rank: number | null }[]).map(
+    data: (
+      data as {
+        lead_id: string
+        student_name: string | null
+        admission_number?: string
+        old_label?: string | null
+        current_student?: boolean
+        gender: StudentGender | null
+        class_name: LeadClass
+        stream_id: string
+        rank: number | null
+      }[]
+    ).map(
       (row) => ({
         leadId: row.lead_id,
         studentName: row.student_name,
+        admissionNumber: row.admission_number ?? null,
+        oldLabel: row.old_label ?? null,
+        currentStudent: row.current_student ?? false,
         gender: row.gender,
         className: row.class_name,
         streamId: row.stream_id,
@@ -434,8 +485,18 @@ export type SeatOutlook = {
     label: string
     takes: StreamTakes
   } | null
-  // A school-fee payment is refused (no_class) until a stream can take them.
+  // No school-fee payment can seat the child, not even the whole fee: no
+  // empty seat, no orange seat that can go, every stream that takes them at
+  // 50 with no seat the whole fee may take (#590). Record payment then
+  // takes only a Pre-Form One fee.
   blocked: boolean
+  // Only the whole fee can seat the child: no empty seat, no orange seat that
+  // can go, every stream that takes them at 50 (#590, C2). Record payment's
+  // refusal at 50 reads it.
+  wholeFeeOnly: boolean
+  // The child holds no seat and no stream has an empty one for them: what
+  // `blocked` meant before Build 2 (#590).
+  noEmptySeat: boolean
   // What the child's payments must reach to book the seat (Q33 A), and why:
   // the deposit normally, the first share on a discounted fee, nothing on a
   // waived one. Null without a Fee schedule.
@@ -475,6 +536,9 @@ export async function getSeatOutlook(supabase: SupabaseClient, leadId: string): 
     waiting: boolean
     would_take: StreamRef | null
     blocked: boolean
+    // Absent before #590 C2's lead_seat_outlook.
+    whole_fee_only?: boolean
+    no_empty_seat: boolean
     books_at: number | null
     books_kind: SeatOutlook["booksKind"]
     request: {
@@ -496,6 +560,8 @@ export async function getSeatOutlook(supabase: SupabaseClient, leadId: string): 
       waiting: row.waiting,
       wouldTake: toRef(row.would_take),
       blocked: row.blocked,
+      wholeFeeOnly: row.whole_fee_only ?? false,
+      noEmptySeat: row.no_empty_seat,
       booksAt: row.books_at === null ? null : Number(row.books_at),
       booksKind: row.books_kind,
       request: row.request

@@ -193,7 +193,7 @@ test.describe("the top bar search", () => {
     await box(page).fill("Fixture")
     await group(page, "Applicants").getByRole("option", { name: "Open in Applicants" }).click(ANSWER)
     await expect(page).toHaveURL(/\/staff\/applicants\?q=Fixture$/)
-    await expect(page.getByRole("main").getByText("Search: Fixture", { exact: true })).toBeVisible()
+    await expect(page.getByRole("searchbox", { name: /Search the \d{4} applicants/ })).toHaveValue("Fixture")
     await expect(box(page)).toHaveValue("")
   })
 

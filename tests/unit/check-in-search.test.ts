@@ -38,7 +38,7 @@ const child = (over: Partial<WaitingChild>): WaitingChild => ({
   familyWaiting: 1,
   ...over,
 })
-const answer = (rows: WaitingChild[], checkedIn: CheckInSearch["checkedIn"] = null): CheckInSearch => ({ count: rows.length, rows, checkedIn })
+const answer = (rows: WaitingChild[], checkedIn: CheckInSearch["checkedIn"] = null): CheckInSearch => ({ count: rows.length, rows, checkedIn, currentStudent: null })
 const TODAY = "2026-11-29"
 const mayCheckIn = (leadId: string) => `/staff/check-in/${leadId}`
 const mayNot = () => null
@@ -94,6 +94,11 @@ describe("checkInView", () => {
       href: "/staff/applicants/d",
     })
     expect(checkInView("zzq", answer([]), TODAY, mayCheckIn)).toEqual({ kind: "none" })
+  })
+
+  test("a current student's exact Admission Number opens their page, with no check-in", () => {
+    const found: CheckInSearch = { ...answer([]), currentStudent: { leadId: "c", studentName: "Yusuf Omar Khamis" } }
+    expect(checkInView("ADMSN-48213", found, TODAY, mayCheckIn)).toEqual({ kind: "current-student", name: "YUSUF OMAR KHAMIS", href: "/staff/applicants/c" })
   })
 
   test("a day in another year carries its year", () => {

@@ -4,8 +4,8 @@ import { cookies } from "next/headers"
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { DEFAULT_ROWS, parseRows } from "@/components/kit/rows"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
-import { countYearInterviews, listInterviewYears, listYearInterviews } from "@/lib/services/interview-list"
-import { listReleaseStatus, type ReleaseStatus } from "@/lib/services/result-release"
+import { listInterviewYearCounts, listYearInterviews } from "@/lib/services/interview-list"
+import { listYearReleaseStatus } from "@/lib/services/result-release"
 import { createClient } from "@/utils/supabase/server"
 
 import { closedState } from "../applicants/[id]/closed-state"
@@ -21,10 +21,6 @@ export const metadata: Metadata = {
   title: pageTitle("Interviews"),
 }
 
-// The release status is read for this many interviews at a time: the API
-// returns at most 1,000 rows a request.
-const STATUS_CHUNK = 500
-
 // Every interview registration of an enrollment year, newest first, searched,
 // filtered and sorted in the browser (prototype 1MpUKuX27V6pc1CS1z1URz v5).
 // The server reads the year; the rest of the address is the list's.
@@ -38,23 +34,18 @@ export default async function InterviewsPage({
 
   const supabase = await createClient()
   const asked = parseYear((await searchParams).year)
-  const years = await listInterviewYears(supabase)
-  if (!years.ok) return <Unavailable />
+  // The year's list and its release statuses (the Result sent column) are
+  // read together, beside the year list when the address names the year.
+  const readYear = (year: number) => Promise.all([listYearInterviews(supabase, year), listYearReleaseStatus(supabase, year)])
+  const [counted, askedYear] = await Promise.all([listInterviewYearCounts(supabase), asked === undefined ? null : readYear(asked)])
+  if (!counted.ok) return <Unavailable />
 
-  const year = asked ?? defaultInterviewYear(years.data, currentAdmissionYear())
-  const list = await listYearInterviews(supabase, year)
-  if (!list.ok) return <Unavailable />
+  const years = counted.data.map((each) => each.year)
+  const year = asked ?? defaultInterviewYear(years, currentAdmissionYear())
+  const [list, statuses] = askedYear ?? (await readYear(year))
+  if (!list.ok || !statuses.ok) return <Unavailable />
 
-  // The Result sent column: the release status of every interview on the list.
-  const ids = list.data.map((interview) => interview.id)
-  const statuses = new Map<string, ReleaseStatus>()
-  for (let at = 0; at < ids.length; at += STATUS_CHUNK) {
-    const read = await listReleaseStatus(supabase, ids.slice(at, at + STATUS_CHUNK))
-    if (!read.ok) return <Unavailable />
-    for (const [id, status] of read.data) statuses.set(id, status)
-  }
-
-  const rows: BoardRow[] = interviewRows(list.data, statuses).map((interview) => ({
+  const rows: BoardRow[] = interviewRows(list.data, statuses.data).map((interview) => ({
     id: interview.id,
     leadId: interview.lead.id,
     serialNumber: interview.serialNumber,
@@ -72,13 +63,13 @@ export default async function InterviewsPage({
 
   // The year on show is offered even when it has no registrations, so the
   // year list always says which one is open.
-  const offered = [...new Set([...years.data, year])].sort((a, b) => a - b)
-  const counts = await Promise.all(offered.map((each) => (each === year ? null : countYearInterviews(supabase, each))))
+  const offered = [...new Set([...years, year])].sort((a, b) => a - b)
+  const counts = new Map(counted.data.map((each) => [each.year, each.count]))
 
   return (
     <InterviewsBoard
       year={year}
-      years={offered.map((each, i) => ({ year: each, count: each === year ? rows.length : counts[i]?.ok ? counts[i].data : 0 }))}
+      years={offered.map((each) => ({ year: each, count: each === year ? rows.length : (counts.get(each) ?? 0) }))}
       rows={rows}
       today={tanzaniaToday()}
       canRecord={staff.permissions.includes("interviews.record")}

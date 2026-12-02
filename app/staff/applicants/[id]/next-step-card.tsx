@@ -6,7 +6,7 @@ import type { Lead } from "@/lib/services/leads"
 import type { StaffMember } from "@/lib/services/staff-auth"
 
 import { LEAD_CARD } from "./lead-card"
-import { readFee, readInterviews } from "./lead-reads"
+import { readInterviews } from "./lead-reads"
 import { MarkAgreement } from "./mark-agreement"
 import { readNextStep } from "./next-step-read"
 import { RecordVisit } from "./record-visit"
@@ -26,10 +26,11 @@ export async function NextStepCard({
   // The tab open below the card.
   tab: LeadTab
 }) {
-  const step = await readNextStep(lead, staff.permissions.includes("payments.view") ? readFee(lead.id) : null)
+  const canMarkAgreement = staff.permissions.includes("agreements.mark")
+  // The current interview, for a head of school's Mark agreement signed (below), read beside the step.
+  const [step, interviews] = await Promise.all([readNextStep(lead), canMarkAgreement ? readInterviews(lead.id) : null])
   if (step?.kind === "closed") return null
 
-  const canMarkAgreement = staff.permissions.includes("agreements.mark")
   const text = step && nextStepText(step, formatDate, { canMarkAgreement, schoolLevel: schoolLevelOf(lead.className) })
   const action = text?.action ?? null
   const mayAct = action !== null && staff.permissions.includes(action.permission)
@@ -40,7 +41,7 @@ export async function NextStepCard({
   // while that is the step, and a secondary one when something else comes
   // first, such as a due follow-up or an enrolment by a payment taken before
   // the mark: the mark never stops a payment, so it can come after one.
-  const current = canMarkAgreement ? await readInterviews(lead.id).then((read) => (read.ok ? (read.data[0] ?? null) : null)) : null
+  const current = interviews?.ok ? (interviews.data[0] ?? null) : null
   const agreementInterview = current?.result === "Conditional" && current.agreementSignedAt === null ? current.id : null
 
   return (

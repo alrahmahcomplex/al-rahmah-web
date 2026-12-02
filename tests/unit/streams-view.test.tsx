@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -23,8 +23,8 @@ import type { ClassStreams, PlacedChild, Stream, YearStreams } from "@/lib/servi
 // Seats once streams are on (#449, v42), with the actions stubbed: who sees
 // which notice and button, and what the open sheet sends.
 
-const MANAGER: Who = { manages: true, mayDecline: true }
-const STAFF: Who = { manages: false, mayDecline: false }
+const MANAGER: Who = { manages: true, mayDecline: true, imports: false }
+const STAFF: Who = { manages: false, mayDecline: false, imports: false }
 
 const stream = (id: string, label: string, takes: Stream["takes"], seats: number, placed: number, position: number): Stream => ({
   id,
@@ -35,6 +35,7 @@ const stream = (id: string, label: string, takes: Stream["takes"], seats: number
   placed,
   boys: 0,
   girls: 0,
+  over: 0,
   broughtUpFrom: null,
 })
 
@@ -53,6 +54,9 @@ const FORM1: ClassStreams = {
       priority: "Deposit",
       reachedOn: "2027-01-08",
       rank: 1,
+      currentStudent: false,
+      oldLabel: null,
+      lost: false,
     },
   ],
 }
@@ -67,6 +71,9 @@ const YEAR: YearStreams = {
 const PLACED: PlacedChild[] = Array.from({ length: 12 }, (_, i) => ({
   leadId: `girl-${i + 1}`,
   studentName: `Girl ${i + 1}`,
+  admissionNumber: `ADMSN-5${String(i).padStart(4, "0")}`,
+  oldLabel: null,
+  currentStudent: false,
   gender: "Girl",
   className: "FORM 1",
   streamId: "g",
@@ -80,10 +87,11 @@ function view(who: Who, data: YearStreams = YEAR) {
 beforeEach(() => vi.clearAllMocks())
 
 describe("StreamsView", () => {
-  it("shows the Manager the notice to open a stream for boys, the waiting child with Decline, and the pencils", () => {
+  it("shows the Manager the notice that the boys' streams are full, the waiting child with Decline, and the pencils", () => {
     view(MANAGER)
-    expect(screen.getByText("Open a new FORM 1 stream for boys.")).toBeInTheDocument()
-    expect(screen.getByText(/FORM 1 B \(Boys\) is full\./)).toBeInTheDocument()
+    // Since #590 a boy who pays the deposit goes over the seats ("Class Over Places" v3).
+    expect(screen.getByText("The FORM 1 streams for boys are full.")).toBeInTheDocument()
+    expect(screen.getByText(/A boy who pays the deposit now goes over the seats of the stream with the fewest students, up to 50\./)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Open a new FORM 1 stream" })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Waiting for a stream" })).toBeInTheDocument()
     expect(
@@ -92,7 +100,7 @@ describe("StreamsView", () => {
       }),
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Change FORM 1 B (Boys)" })).toBeInTheDocument()
-    expect(screen.getByText("32 of 40 seats taken · 2 streams")).toBeInTheDocument()
+    expect(screen.getByText("32 of 40 seats filled · 2 streams")).toBeInTheDocument()
   })
 
   it("gives other staff the request button, no Decline and no pencils", async () => {
@@ -117,6 +125,14 @@ describe("StreamsView", () => {
       need: "Boys",
     })
     expect(await screen.findByRole("button", { name: "Request sent" })).toBeDisabled()
+  })
+
+  it("offers Import current students only to staff who may import them", () => {
+    view(MANAGER)
+    expect(screen.queryByRole("link", { name: "Import current students" })).not.toBeInTheDocument()
+    cleanup()
+    view({ ...STAFF, imports: true })
+    expect(screen.getByRole("link", { name: "Import current students" })).toHaveAttribute("href", "/staff/seats/import")
   })
 
   it("tells other staff a request is already open", () => {
@@ -201,12 +217,21 @@ describe("StreamsView", () => {
     return sheet
   }
 
+  it("names the one seat when only one girl leaves", async () => {
+    const one: YearStreams = { ...YEAR, classes: [{ ...FORM1, streams: [stream("g", "A", "Girls", 20, 1, 1), FORM1.streams[1]] }] }
+    render(<StreamsView data={one} previous={null} who={MANAGER} tabs={null} placed={PLACED.slice(0, 1)} />)
+    await userEvent.click(screen.getByRole("button", { name: "Change FORM 1 A (Girls)" }))
+    const sheet = await screen.findByRole("dialog", { name: "Change FORM 1 A (Girls)" })
+    await userEvent.click(within(sheet).getByRole("radio", { name: "Boys" }))
+    expect(sheet).toHaveTextContent("1 boy waiting for a FORM 1 seat takes a seat in FORM 1 A in the seat the girl leaves.")
+  })
+
   it("says the girls must move, that no stream takes them, and asks where they go before saving", async () => {
     const sheet = await changeToBoys()
     expect(within(sheet).getByRole("heading", { name: "12 girls have to move" })).toBeInTheDocument()
     expect(sheet).toHaveTextContent("No other FORM 1 stream takes girls. Choose where they go before saving.")
-    // The waiting boy takes one of the places the girls leave.
-    expect(sheet).toHaveTextContent("1 boy waiting for a FORM 1 seat takes a place in FORM 1 A in the places the girls leave.")
+    // The waiting boy takes one of the seats the girls leave.
+    expect(sheet).toHaveTextContent("1 boy waiting for a FORM 1 seat takes a seat in FORM 1 A in the seats the girls leave.")
     await userEvent.click(screen.getByRole("button", { name: "Save: 12 girls will wait" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Choose where the 12 girls go.")
     expect(actions.change).not.toHaveBeenCalled()
@@ -315,11 +340,30 @@ describe("StreamsView, a Mixed-only class", () => {
     resolvedByStreamId: null,
   }
 
-  it("names the child a request came from, for the Manager", () => {
+  it("says who asked for the Manager, with no role, and names the child as unable to pay only at 50", () => {
     view(MANAGER, { ...YEAR, classes: [STD6], requests: [fromChild] })
+    const notice = screen.getByText("The STD 6 streams are full.").closest(".st-notice") as HTMLElement
+    expect(notice).toHaveTextContent("A child who pays the deposit now goes over the seats of the stream with the fewest students, up to 50. Asha asked at 09:40.")
+    expect(notice).not.toHaveTextContent("Admissions Staff")
+
+    const atFifty = { ...STD6, streams: [stream("m", "A", "Mixed", 40, 50, 1)] }
+    view(MANAGER, { ...YEAR, classes: [atFifty], requests: [fromChild] })
     expect(
-      screen.getByText(/Asha \(Admissions Staff\) asked at 09:40: Rehema Saidi Bakari can’t pay her school fee until a stream takes her\./),
-    ).toBeInTheDocument()
+      screen.getByText(/STD 6 A is at 50, the most a stream can hold\./).closest(".st-notice"),
+    ).toHaveTextContent(
+      "STD 6 A is at 50, the most a stream can hold. Only the whole fee can take a seat until a new stream opens. Asha asked at 09:40: Rehema Saidi Bakari can’t pay her school fee until a stream takes her.",
+    )
+  })
+
+  it("says which streams are over their seats, and by how many", () => {
+    const over = { ...STD6, streams: [stream("m", "A", "Mixed", 40, 43, 1), stream("n", "B", "Mixed", 40, 40, 2)] }
+    view(MANAGER, { ...YEAR, classes: [over] })
+    expect(screen.getByText("STD 6 A is over its seats.").closest(".st-notice")).toHaveTextContent(
+      "STD 6 A is over its seats. It has 43 students for 40 seats. Open a new stream, or raise the seats.",
+    )
+    const row = screen.getByRole("list", { name: "STD 6 streams" }).querySelectorAll("li")[0]
+    expect(row).toHaveTextContent("Over by 3")
+    expect(row).toHaveTextContent("43 of 40")
   })
 
   it("shows other staff the request as sent", () => {
@@ -363,5 +407,39 @@ describe("children with no Boy or girl answer in a class without a Mixed stream"
     await userEvent.click(screen.getByRole("button", { name: "Send a request to open a new stream" }))
     expect(actions.request).toHaveBeenCalledTimes(1)
     expect(actions.request).toHaveBeenCalledWith({ leadId: "lead-3" })
+  })
+})
+
+describe("StreamsView, children over the seats (#590)", () => {
+  const cls = (streams: ReturnType<typeof stream>[]): ClassStreams => ({
+    className: "STD 6",
+    streams,
+    freeForBoy: false,
+    freeForGirl: false,
+    freeForAny: false,
+    waiting: [],
+  })
+  const row = (i: number) => screen.getByRole("list", { name: "STD 6 streams" }).querySelectorAll("li")[i]
+
+  it("a stream whose seats aren't typed yet but holds children is over them", () => {
+    view(MANAGER, { ...YEAR, classes: [cls([stream("m", "A", "Mixed", 0, 2, 1)])] })
+    expect(row(0)).toHaveTextContent("Over by 2")
+    expect(row(0)).not.toHaveTextContent("Type the seats")
+    expect(row(0)).toHaveTextContent("2 of 0")
+  })
+
+  it("says at 50 under a stream over its seats with 50 children, not under one with 50 seats", () => {
+    view(MANAGER, { ...YEAR, classes: [cls([stream("m", "A", "Mixed", 40, 50, 1), stream("n", "B", "Mixed", 50, 50, 2)])] })
+    expect(row(0)).toHaveTextContent("50 of 40 · at 50")
+    expect(row(1)).toHaveTextContent("50 of 50")
+    expect(row(1)).not.toHaveTextContent("at 50")
+    expect(screen.getByText("STD 6 A and STD 6 B are at 50, the most a stream can hold.")).toBeInTheDocument()
+  })
+
+  it("names each stream over its seats when two are", () => {
+    view(MANAGER, { ...YEAR, classes: [cls([stream("m", "A", "Mixed", 40, 43, 1), stream("n", "B", "Mixed", 40, 41, 2)])] })
+    expect(screen.getByText("STD 6 A and STD 6 B are over their seats.").closest(".st-notice")).toHaveTextContent(
+      "STD 6 A has 43 students for 40 seats. STD 6 B has 41 students for 40 seats. Open a new stream, or raise the seats.",
+    )
   })
 })

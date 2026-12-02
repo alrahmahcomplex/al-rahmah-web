@@ -24,8 +24,18 @@ export type ImportFileError =
   | { kind: "missing-columns"; columns: readonly string[] }
   // A quote left open.
   | { kind: "unreadable" }
+  // An Excel workbook with more than one sheet: which one is meant is not ours to guess.
+  | { kind: "several-sheets"; sheets: number }
+  // Not an Excel workbook, or one that opens to far more than its size.
+  | { kind: "not-excel" }
 
-const headerKey = (header: string) => header.trim().toLowerCase().replace(/[\s_]+/g, " ")
+// Curly apostrophes, as Excel types them, read as straight ones.
+const headerKey = (header: string) =>
+  header
+    .trim()
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[\s_]+/g, " ")
 
 export function readImportFile<K extends string>(
   bytes: Uint8Array,
@@ -44,6 +54,17 @@ export function readImportFile<K extends string>(
 
   const records = parseCsv(text)
   if (records === null) return { ok: false, error: { kind: "unreadable" } }
+  return importRecords(records.map((record) => record.map(unescapeCell)), columns, limits)
+}
+
+// The header and rows of a file already split into cells, from a CSV or an
+// Excel sheet: the columns found by their headers, empty rows left out, the
+// row numbers as the sheet shows them.
+export function importRecords<K extends string>(
+  records: readonly (readonly string[])[],
+  columns: readonly ImportColumn<K>[],
+  limits: { maxRows: number } = IMPORT_LIMITS,
+): Result<{ rows: ImportRecord<K>[] }, ImportFileError> {
   const [header, ...body] = records
   if (!header || header.every((cell) => cell.trim() === "")) return { ok: false, error: { kind: "empty" } }
 
@@ -64,7 +85,7 @@ export function readImportFile<K extends string>(
     const cells = {} as Record<K, string>
     for (const column of columns) {
       const position = positions.get(column.key)
-      cells[column.key] = position === undefined ? "" : unescapeCell(record[position] ?? "")
+      cells[column.key] = position === undefined ? "" : (record[position] ?? "")
     }
     rows.push({ sheetRow: index + 2, cells })
   })

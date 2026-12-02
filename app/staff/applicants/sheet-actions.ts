@@ -3,6 +3,7 @@
 import { nextStepText } from "@/lib/lead-next-step"
 import { schoolLevelOf } from "@/lib/result-messages"
 import { formatDate } from "@/lib/school-calendar"
+import { assignApplicant, getApplicantAssignee, type AssignError } from "@/lib/services/applicant-assignees"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed } from "@/lib/services/leads"
 import { createClient } from "@/utils/supabase/server"
@@ -36,14 +37,13 @@ export async function loadApplicantSheet(leadId: string): Promise<ApplicantSheet
 
   const open = !isClosed(lead.data)
   const canSeeFee = staff.permissions.includes("payments.view")
-  // One read of the fee, for the School fee section and the next step.
-  const feeRead = canSeeFee ? readFee(leadId) : null
-  const [fee, step, details, sibling, checkIn] = await Promise.all([
-    feeRead,
-    open ? readNextStep(lead.data, feeRead) : null,
+  const [fee, step, details, sibling, checkIn, assignee] = await Promise.all([
+    canSeeFee ? readFee(leadId) : null,
+    open ? readNextStep(lead.data) : null,
     getLeadFatherAndSchool(supabase, leadId),
     readSiblingGroup(supabase, leadId, staff.permissions),
     open && lead.data.status === "Applied" ? checkInRouteFor(supabase, leadId, staff.permissions) : null,
+    getApplicantAssignee(supabase, leadId),
   ])
 
   const text =
@@ -58,6 +58,7 @@ export async function loadApplicantSheet(leadId: string): Promise<ApplicantSheet
     status: "ready",
     view: {
       id: lead.data.id,
+      assignee: assignee.ok ? assignee.data : null,
       studentName: lead.data.studentName,
       status: lead.data.status,
       closure: lead.data.closure,
@@ -100,4 +101,29 @@ export async function loadApplicantSheet(leadId: string): Promise<ApplicantSheet
       checkInHref: checkIn,
     },
   }
+}
+
+const ASSIGN_WORDS: Record<AssignError, string> = {
+  forbidden: "You can't assign applicants. Ask the Super Admin if you need to.",
+  "not-found": "This application can't be found. It may have been removed.",
+  closed: "This application is closed, so it can't be assigned.",
+  "not-assignable": "You can assign only the staff your role manages.",
+  unavailable: "The assignee could not be saved. Try again in a moment.",
+}
+
+/**
+ * Assigns an applicant to one of the staff the signed-in person manages, or
+ * removes its assignee (prototype D7FoCbSoow7QWMMDAf1MVf v5). The database
+ * checks leads.assign and who may be picked.
+ */
+export async function assignApplicantAction(
+  leadId: string,
+  staffId: string | null,
+): Promise<{ ok: true; changed: boolean } | { ok: false; message: string }> {
+  if (typeof leadId !== "string" || (staffId !== null && typeof staffId !== "string")) return { ok: false, message: ASSIGN_WORDS["not-found"] }
+  const staff = await requireStaff()
+  if (!staff.permissions.includes("leads.assign")) return { ok: false, message: ASSIGN_WORDS.forbidden }
+  const saved = await assignApplicant(await createClient(), leadId, staffId)
+  if (!saved.ok) return { ok: false, message: ASSIGN_WORDS[saved.error] }
+  return { ok: true, changed: saved.data.changed }
 }

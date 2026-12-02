@@ -6,12 +6,12 @@ import { getSeatFiguresByClass, getSeatsByClass } from "@/lib/services/dashboard
 // The permission check comes first: a staff member without payments.view is
 // refused without the streams or the Fee schedules being read at all.
 
-function client(hasPaymentsView: boolean, scheduleYears: number[] = []) {
+function client(hasPaymentsView: boolean, scheduleYears: number[] = [], classes: unknown[] = []) {
   const rpc = vi.fn(async (name: string, args?: { schedule_year?: number }) =>
     name === "has_permission"
       ? { data: hasPaymentsView, error: null }
       : name === "year_seat_figures"
-        ? { data: { classes: [] }, error: null }
+        ? { data: { classes }, error: null }
         : name === "year_streams"
           ? { data: { enrollment_year: args?.schedule_year ?? 2027, classes: [], requests: [] }, error: null }
           : { data: [], error: null },
@@ -71,6 +71,40 @@ describe("getSeatsByClass and getSeatFiguresByClass", () => {
       const reports = client(true, schedules)
       const reportsRes = await getSeatFiguresByClass(reports.supabase, null, today)
       expect(reportsRes.ok && reportsRes.data.year).toBe(expected)
+    }
+  })
+
+  test("they carry each stream's and each class's current students who have not paid (#581)", async () => {
+    const counts = { full: 1, first_instalment: 2, deposit: 3, occupied: 30 }
+    const stream = { id: "s1", label: "A", takes: "Mixed", seats: 40, ...counts, free: 4 }
+    for (const read of [getSeatsByClass, getSeatFiguresByClass]) {
+      const { supabase } = client(true, [2027], [{ class_name: "STD 1", streams: [stream], ...counts, waiting: 0 }])
+      const result = await read(supabase, 2027)
+      if (!result.ok) throw new Error(result.error)
+      const [entry] = "classes" in result.data ? result.data.classes : (result.data.figures ?? [])
+      expect(entry).toEqual({
+        className: "STD 1",
+        streams: [{ id: "s1", label: "A", takes: "Mixed", seats: 40, full: 1, firstInstalment: 2, deposit: 3, occupied: 30, free: 4, over: 0 }],
+        full: 1,
+        firstInstalment: 2,
+        deposit: 3,
+        occupied: 30,
+        over: 0,
+        waiting: 0,
+      })
+    }
+  })
+
+  test("they carry the children over each stream's seats and the class's (#590)", async () => {
+    const counts = { full: 0, first_instalment: 0, deposit: 3, occupied: 1 }
+    const stream = { id: "s1", label: "A", takes: "Mixed", seats: 2, ...counts, free: 0, over: 2 }
+    for (const read of [getSeatsByClass, getSeatFiguresByClass]) {
+      const { supabase } = client(true, [2027], [{ class_name: "STD 1", streams: [stream], ...counts, over: 2, waiting: 0 }])
+      const result = await read(supabase, 2027)
+      if (!result.ok) throw new Error(result.error)
+      const [entry] = "classes" in result.data ? result.data.classes : (result.data.figures ?? [])
+      expect(entry.streams.map((s) => [s.seats, s.free, s.over])).toEqual([[2, 0, 2]])
+      expect(entry.over).toBe(2)
     }
   })
 })

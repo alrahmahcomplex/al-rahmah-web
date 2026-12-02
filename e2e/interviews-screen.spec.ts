@@ -80,11 +80,13 @@ test.describe("the Interviews screen", () => {
 
     // Newest registration first: the higher S/N heads the list.
     const sns = async () => (await listRows(page, year).locator('[data-column="sn"]').allTextContents()).map(Number)
-    const first = await sns()
-    // Both leads are listed, each with a real S/N, so the order checks mean something.
-    expect(first.length).toBeGreaterThanOrEqual(2)
-    expect(first.every((sn) => Number.isInteger(sn) && sn > 0)).toBe(true)
-    expect(first).toEqual([...first].sort((a, b) => b - a))
+    // Both leads are listed, each with a real S/N, in the order asked for, so
+    // the order checks mean something. Polled, as the rows draw after the page.
+    const inOrder = (order: (a: number, b: number) => number) => async () => {
+      const shown = await sns()
+      return shown.length >= 2 && shown.every((sn) => Number.isInteger(sn) && sn > 0) && shown.join() === [...shown].sort(order).join()
+    }
+    await expect.poll(inOrder((a, b) => b - a)).toBe(true)
 
     // The list narrows on every letter, with no Search button; the URL keeps the search.
     await search(page).pressSequentially(newer.studentName.split(" ")[1].slice(0, 4))
@@ -101,8 +103,7 @@ test.describe("the Interviews screen", () => {
 
     // S/N lowest first, then highest first, then back to newest first.
     await page.getByRole("button", { name: "Sort by S/N, lowest first" }).click()
-    const ascending = await sns()
-    expect(ascending).toEqual([...ascending].sort((a, b) => a - b))
+    await expect.poll(inOrder((a, b) => a - b)).toBe(true)
     await expect(yearList(page, year).getByRole("columnheader", { name: /S\/N/ })).toHaveAttribute("aria-sort", "ascending")
 
     // The Class heading filters with the class chips, several at once; the Class box in the toolbar agrees.
@@ -111,9 +112,13 @@ test.describe("the Interviews screen", () => {
     await page.keyboard.press("Escape")
     await expect(page.getByText("Filtered by KG 1")).toBeVisible()
     await expect(page.getByRole("button", { name: "Class: KG 1" })).toBeVisible()
-    const classes = await listRows(page, year).locator('[data-column="class"]').allTextContents()
-    expect(classes.length).toBeGreaterThan(0)
-    for (const cell of classes) expect(cell).toBe("KG 1")
+    // Every row left is KG 1, and at least one is.
+    await expect
+      .poll(async () => {
+        const classes = await listRows(page, year).locator('[data-column="class"]').allTextContents()
+        return classes.length > 0 && classes.every((cell) => cell === "KG 1")
+      })
+      .toBe(true)
 
     // The Filter menu: Interview fee takes one choice.
     await page.getByRole("button", { name: "Filter", exact: true }).click()

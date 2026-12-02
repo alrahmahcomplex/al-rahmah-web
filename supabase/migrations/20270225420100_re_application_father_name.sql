@@ -309,7 +309,7 @@ AS $function$
             end if;
             counted := true;
 
-            member_ids := public.sibling_fee_edit_reach(preview_father_name_change.lead_id);
+            member_ids := array(select x from unnest(public.sibling_fee_edit_reach(preview_father_name_change.lead_id)) x order by x);
             -- The lead's own School fee is read for everyone: whether it
             -- rises is the warning's subject, not an amount.
             own_before := (select f.school_fee from public.lead_fee_amounts(preview_father_name_change.lead_id) f);

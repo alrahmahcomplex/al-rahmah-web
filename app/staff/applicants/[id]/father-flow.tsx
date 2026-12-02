@@ -250,7 +250,7 @@ export function useFatherNameFlow({
         <Sheet
           open={flowOpen}
           onOpenChange={(next) => {
-            if (pending) return
+            if (pending || saving.current) return
             setFlowOpen(next)
             if (!next) toast("Nothing saved. The father’s name is as it was.")
           }}
@@ -268,7 +268,7 @@ export function useFatherNameFlow({
                 size="wide"
                 aria-disabled={pending || undefined}
                 onClick={() => {
-                  if (pending) return
+                  if (pending || saving.current) return
                   setFlowOpen(false)
                   toast("Nothing saved. The father’s name is as it was.")
                 }}

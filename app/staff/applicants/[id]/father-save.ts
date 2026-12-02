@@ -52,7 +52,7 @@ export type FatherOutcome =
     }
   // Nothing saved: the name would take the student out of the sibling count.
   // Apply on a Re-application asks before saving it (#421). `discounted`: the
-  // student has the Sibling 10% now.
+  // student’s own School fee would rise.
   | {
       status: "ask-different"
       father: string

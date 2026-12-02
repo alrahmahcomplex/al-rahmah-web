@@ -1143,6 +1143,18 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
         'class_name', 'KG 1', 'enrollment_year', extract(year from public.tanzania_today())::int + 1,
         'day_or_boarding', 'Day', 'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')))`,
     },
+    // A new primary child on the canary's family, with its father's name: the
+    // same-father question names the child it matched (part 3). The brother
+    // takes another father's name, so the match is the canary.
+    canarySetup: "update public.leads set father_full_name = 'OMARI ALLY KANARI' where id = 'b5b50000-0000-4000-8000-000000000616'",
+    canary: {
+      people: `'[{"contact_id": "c0c00616-0000-4000-8000-000000000001"}]'::jsonb`,
+      students: `jsonb_build_array(jsonb_build_object(
+        'first_name', 'Neema', 'father_first', 'Hamisi', 'father_middle', 'Juma', 'father_last', 'Kanari',
+        'class_name', 'KG 1', 'enrollment_year', extract(year from public.tanzania_today())::int + 1,
+        'day_or_boarding', 'Day', 'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')))`,
+    },
+    canaryLookup: true,
     agent: { refused: "not_permitted" },
   },
   // Check-in of an Admission form family (#305).
@@ -2553,6 +2565,10 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     category: "part 2c",
     reason: "a list or count; filtered by school",
   },
+  "public.register_students(visited_on date, people jsonb, students jsonb)": {
+    category: "part 3",
+    reason: "a new child on a family's contact is asked whether it shares a father with a child already on file; the question names that child (other_lead_id, other_admission_number) even in the other school; part 3 (#617) redacts it",
+  },
   "public.seat_call_queue()": {
     category: "part 2c",
     reason: "a list or count; filtered by school",
@@ -2614,6 +2630,7 @@ export const CANARY_NOT_REFUSED: Record<string, { category: CanaryCategory; reas
 // answer means the function is scoped and not that it missed the canary.
 // Every function on CANARY_SHOWN is checked the same way.
 export const CANARY_MUST_REACH = [
+  "public.register_students(visited_on date, people jsonb, students jsonb)",
   "public.check_current_student_import(schedule_year integer, rows jsonb)",
   "public.check_in_waiting()",
   "public.check_student_import(rows jsonb)",

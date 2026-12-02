@@ -468,6 +468,12 @@ describe("the named date (owner 2 Dec 2026)", () => {
     expect(corner.length).toBeGreaterThan(0)
     for (const [, , body] of corner) expect(body).not.toMatch(/display:\s*none|visibility:\s*hidden/)
   })
+
+  it("keeps the icon's padding rule as weak as a plain .kit-fieldwrap > .kit-field, so a screen's own padding (Home's check-in bar) still wins", () => {
+    const css = readFileSync(join(process.cwd(), "components/kit/kit.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+    const icon = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, , body]) => /padding-inline:\s*48px/.test(body)).map(([, selector]) => selector.trim())
+    expect(icon).toEqual([".kit-fieldwrap > :where(.gf-ic) ~ .kit-field"])
+  })
 })
 
 describe("TextArea", () => {

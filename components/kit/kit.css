@@ -110,7 +110,7 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 }
 .kit-fieldwrap { position: relative; }
 .kit-fieldwrap > .gf-ic { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); pointer-events: none; }
-.kit-fieldwrap > .gf-ic ~ .kit-field { padding-inline: 48px; }
+.kit-fieldwrap > :where(.gf-ic) ~ .kit-field { padding-inline: 48px; }
 .kit-fieldwrap > .kit-field[data-size="search"] { padding: 0 20px 0 40px; }
 .kit-fieldwrap:has(> .kit-field[data-size="search"]) > .gf-ic { left: 14px; width: 17px; height: 17px; }
 /* A unit inside the box (owner 2 Dec 2026): "TZS" quiet at the start, as the agents' money box; "%" at the end. */

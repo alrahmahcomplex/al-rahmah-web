@@ -366,13 +366,19 @@ test("a required list with nothing chosen holds the form, takes the invalid look
   }
 })
 
-/** The words an empty date box shows a person: its name drawn in the placeholder's place on a phone, else its placeholder. */
+/**
+ * The grey words an empty date box shows a person: the name drawn in the placeholder's place, which
+ * stands in for the placeholder, else the placeholder while it shows; "" once the box holds text.
+ * A drawn name must be silent (an empty alternative text), so a screen reader hears it only from the label.
+ */
 const greyWords = (input: Locator) =>
   input.evaluate((el: HTMLInputElement) => {
     const drawn = getComputedStyle(el.parentElement as Element, "::before").content
-    const name = /^"([^"]*)"/.exec(drawn)?.[1]
-    const placeholderShows = getComputedStyle(el, "::placeholder").color !== "rgba(0, 0, 0, 0)"
-    return [name, placeholderShows && el.value === "" ? el.placeholder : undefined].filter(Boolean).join(" | ")
+    if (drawn !== "none" && drawn !== "normal") {
+      const silent = /^"([^"]*)" \/ ""$/.exec(drawn)
+      return silent ? silent[1] : `spoken: ${drawn}`
+    }
+    return el.matches(":placeholder-shown") ? el.placeholder : ""
   })
 
 test("on a phone, an empty named date shows its name as its grey words until a date is typed", async ({ page }) => {

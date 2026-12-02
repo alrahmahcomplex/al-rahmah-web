@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useId, useState, useTransition } from "react"
 
 import { Button, FieldError, toast } from "@/components/kit"
-import type { ReApplicationField } from "@/lib/services/re-applications"
+import type { AppliedField } from "@/lib/services/re-application-apply"
 
 import type { CorrectionOutcome } from "../../applicants/[id]/correction-outcome"
 import "../re-applications.css"
@@ -25,7 +25,7 @@ export function ApplyField({
   contactChildren,
 }: {
   reApplicationId: string
-  field: ReApplicationField
+  field: AppliedField
   label: string
   contactChildren: string[]
 }) {

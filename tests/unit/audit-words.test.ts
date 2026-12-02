@@ -89,7 +89,7 @@ describe("describeAuditEntry", () => {
     expect(described.changes).toEqual([
       { label: "Class", from: "STD 3", to: "STD 4" },
       { label: "Day or boarding", from: "Day", to: "Boarding" },
-      { label: "Father’s name from", from: "From the student’s name", to: "Typed in by staff" },
+      { label: "Father’s name from", from: "From the student’s name", to: "Typed in the three name boxes" },
     ])
     expect(described.unknownCount).toBe(0)
     expect(described.details.table).toBe("leads")

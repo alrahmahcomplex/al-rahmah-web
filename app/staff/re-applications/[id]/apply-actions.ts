@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { applyReApplicationField } from "@/lib/services/re-application-apply"
-import type { ReApplicationField } from "@/lib/services/re-applications"
+import { applyReApplicationField, type AppliedField } from "@/lib/services/re-application-apply"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
@@ -18,16 +17,18 @@ const isString = (value: unknown) => typeof value === "string"
 
 // Applies one value the family sent, read from the re-application itself.
 // `children` are the ids of every lead on the contact when the page opened:
-// the ones the staff member was told a contact change reaches.
+// the ones the staff member was told a contact change reaches. The father's
+// full name has its own Apply (apply-father-actions.ts).
 export async function applyAction(
   reApplicationId: string,
-  field: ReApplicationField,
+  field: AppliedField,
   children: string[],
 ): Promise<CorrectionOutcome> {
   if (
     !isString(reApplicationId) ||
     !isString(field) ||
     !Object.hasOwn(FIELD_LABELS, field) ||
+    (field as string) === "father_full_name" ||
     !Array.isArray(children) ||
     !children.every(isString)
   ) {

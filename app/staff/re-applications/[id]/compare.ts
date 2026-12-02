@@ -1,3 +1,4 @@
+import { sameFatherName } from "@/lib/names"
 import type { Lead } from "@/lib/services/leads"
 import type { ReApplicationField, SubmittedDetails } from "@/lib/services/re-applications"
 
@@ -16,10 +17,16 @@ export type ComparedField = {
   differed: boolean
   // The lead holds what the family sent, now: applied, or corrected since.
   matchesNow: boolean
+  // The lead holds no value at all, shown as Not recorded yet (the father's
+  // full name of an old lead with a two-word name).
+  storedMissing: boolean
+  // Said under the sent value: why the family sent none.
+  sentNote: string | null
 }
 
 const FIELDS: ReApplicationField[] = [
   "student_name",
+  "father_full_name",
   "class_name",
   "enrollment_year",
   "day_or_boarding",
@@ -35,14 +42,24 @@ const whatsappText = (whatsapp: string | null) => (whatsapp ? displayPhone(whats
 
 // The lead's value and the family's, raw and as shown, for one field.
 // `referralCode` is the lead's Referral code, which the Discount code is
-// compared with.
-function values(field: ReApplicationField, lead: Lead, sent: SubmittedDetails, referralCode: string | null) {
+// compared with; `leadFather` is the lead's father's full name.
+function values(field: ReApplicationField, lead: Lead, sent: SubmittedDetails, referralCode: string | null, leadFather: string | null) {
   // A Re-application is matched by the parent's number, so its lead has a
   // parent; only a current student's parent may lack a relationship (#581).
   const contact = lead.contact
   switch (field) {
     case "student_name":
       return { stored: lead.studentName, sent: sent.studentName }
+    case "father_full_name":
+      // A form sent before it asked for the father's three names sent none,
+      // which never differs and offers nothing to apply.
+      return {
+        stored: leadFather ?? "",
+        sent: sent.fatherFullName ?? "Not sent",
+        same: sameFatherName(sent.fatherFullName, leadFather),
+        storedMissing: leadFather === null,
+        sentNote: sent.fatherFullName === null ? "Sent before the form asked for the father’s three names." : null,
+      }
     case "class_name":
       return { stored: lead.className, sent: sent.className }
     case "enrollment_year":
@@ -79,17 +96,19 @@ function values(field: ReApplicationField, lead: Lead, sent: SubmittedDetails, r
 }
 
 // Every field the Admission form sends, the lead's value beside the family's,
-// and the Discount code beside the lead's Referral code (`referralCode`). The
-// highlight follows what differed on arrival, as the queue counts it.
+// the Discount code beside the lead's Referral code (`referralCode`), and the
+// father's full name beside the lead's (`leadFather`). The highlight follows
+// what differed on arrival, as the queue counts it.
 export function compareFields(
   lead: Lead,
   sent: SubmittedDetails,
   differing: ReApplicationField[],
   referralCode: string | null,
+  leadFather: string | null,
 ): ComparedField[] {
   const differed = new Set(differing)
   return FIELDS.map((field) => {
-    const shown = values(field, lead, sent, referralCode)
+    const shown = values(field, lead, sent, referralCode, leadFather)
     const phoneTyped = field === "phone" && sent.phoneAsSent !== shown.sent ? sent.phoneAsSent : null
     return {
       field,
@@ -99,6 +118,8 @@ export function compareFields(
       typedAs: "typedAs" in shown ? (shown.typedAs ?? null) : phoneTyped,
       differed: differed.has(field),
       matchesNow: "same" in shown ? Boolean(shown.same) : shown.stored === shown.sent,
+      storedMissing: "storedMissing" in shown ? Boolean(shown.storedMissing) : false,
+      sentNote: "sentNote" in shown ? (shown.sentNote ?? null) : null,
     }
   })
 }

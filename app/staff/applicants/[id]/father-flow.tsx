@@ -13,7 +13,9 @@ import type { SiblingPerson } from "./sibling-read"
 // sibling's asks "One name, or two?" before anything is saved; one that no
 // longer matches says what changed and offers the Sibling request. The lead
 // record's Father row and the Family page's name sheet (#512) both save
-// through this, so both ask the same questions.
+// through this, so both ask the same questions. Apply on a Re-application
+// (#421) saves through it too, with its own `saver`, and asks before a name
+// that would take the child out of the sibling count.
 
 const LOST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 const PICK_MS = 240
@@ -22,11 +24,15 @@ const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? name
 
 type Flow =
   | { kind: "question"; name: string; sibling: SiblingPerson; holders: string[] }
+  | { kind: "ask"; father: string; sibling: SiblingPerson | null; moves: string[]; discounted: boolean }
   | { kind: "different"; father: string; sibling: SiblingPerson | null; sentence: string; moves: string[] }
   | { kind: "same-now"; father: string; sibling: SiblingPerson; pending: boolean }
   | { kind: "request"; sibling: SiblingPerson | null; father: string | null }
 
 type Answer = "typo-mine" | "typo-theirs" | "different"
+
+// Saves the name, with the desk's answer; `confirmed` after Apply this name.
+export type FatherSaver = (name: string, answer: Answer | null, siblingFather: string | null, confirmed: boolean) => Promise<FatherOutcome>
 
 export type FatherSaved = {
   // The father's full name now on the record: the one sent, or the sibling's
@@ -49,6 +55,10 @@ export function useFatherNameFlow({
   onSaved,
   onRefused,
   onAsk,
+  saver,
+  asSent = false,
+  pronoun = null,
+  onRequestSent,
 }: {
   leadId: string
   studentName: string
@@ -65,6 +75,14 @@ export function useFatherNameFlow({
   onRefused: (message: string) => void
   // "One name, or two?" opens: nothing is saved until it is answered.
   onAsk?: () => void
+  // Saves instead of the lead's own save (a Re-application's Apply, #421).
+  saver?: FatherSaver
+  // The name is the one a family sent: the sheets say so.
+  asSent?: boolean
+  // "She" or "He", when the student's Boy / Girl answer is known.
+  pronoun?: string | null
+  // A Sibling request was sent from the flow.
+  onRequestSent?: () => void
 }): {
   send: (name: string) => void
   pending: boolean
@@ -96,7 +114,26 @@ export function useFatherNameFlow({
     setFlowOpen(true)
   }
 
-  function handle(outcome: FatherOutcome, saved: string, siblingStudentName?: string, siblingLastNameFrom?: LastNameFrom | null) {
+  function handle(
+    outcome: FatherOutcome,
+    saved: string,
+    siblingStudentName?: string,
+    siblingLastNameFrom?: LastNameFrom | null,
+    asked?: Extract<Flow, { kind: "ask" }>,
+  ) {
+    // Apply this name answered the question: its sheet closes, without the
+    // Nothing saved toast. Saved and out of the count, the Sibling request
+    // comes next.
+    if (asked) setFlowOpen(false)
+    if (asked && outcome.status === "different") {
+      onSaved({
+        father: outcome.father,
+        message: `Father’s full name applied.${asked.discounted ? ` ${first} pays the full fee for now.` : ""}`,
+      })
+      refreshed()
+      openFlow({ kind: "request", sibling: outcome.sibling ?? asked.sibling, father: outcome.father })
+      return
+    }
     switch (outcome.status) {
       case "refused":
         onRefused(outcome.message)
@@ -119,6 +156,10 @@ export function useFatherNameFlow({
         refreshed()
         openFlow({ kind: "same-now", father: outcome.father, sibling: outcome.sibling, pending: outcome.pending })
         return
+      case "ask-different":
+        onAsk?.()
+        openFlow({ kind: "ask", father: outcome.father, sibling: outcome.sibling, moves: outcome.moves, discounted: outcome.discounted })
+        return
       case "ask-request":
         onSaved({ father: saved, message: null })
         refreshed()
@@ -127,19 +168,22 @@ export function useFatherNameFlow({
     }
   }
 
-  function save(name: string, answer: Answer | null, siblingFather: string | null) {
+  function save(name: string, answer: Answer | null, siblingFather: string | null, confirmed = false) {
+    const asked = confirmed && flow?.kind === "ask" ? flow : undefined
     startTransition(async () => {
       let outcome: FatherOutcome
       try {
-        outcome = await saveFatherName(leadId, name, answer, siblingFather)
+        outcome = saver ? await saver(name, answer, siblingFather, confirmed) : await saveFatherName(leadId, name, answer, siblingFather)
       } catch {
         outcome = { status: "refused", message: LOST }
       }
       const theirs = answer === "typo-theirs" && siblingFather
       const sibling = theirs && flow?.kind === "question" ? flow.sibling : null
-      handle(outcome, theirs ? siblingFather : name, sibling?.studentName, sibling?.lastNameFrom)
+      handle(outcome, theirs ? siblingFather : name, sibling?.studentName, sibling?.lastNameFrom, asked)
     })
   }
+
+  const fatherLabel = `${first}’s father${asSent ? ", as sent" : ""}`
 
   const sheets = (
     <>
@@ -159,7 +203,7 @@ export function useFatherNameFlow({
         >
           <div className="sg-col">
             <Compare
-              a={{ label: `${first}’s father`, name: flow.name }}
+              a={{ label: fatherLabel, name: flow.name }}
               b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
             />
             <p className="sg-lead">Is it one name with a typing mistake, or two different names?</p>
@@ -191,6 +235,64 @@ export function useFatherNameFlow({
                 }, PICK_MS)
               }}
             />
+          </div>
+        </Sheet>
+      )}
+
+      {flow?.kind === "ask" && (
+        <Sheet
+          open={flowOpen}
+          onOpenChange={(next) => {
+            if (pending) return
+            setFlowOpen(next)
+            if (!next) toast("Nothing saved. The father’s name is as it was.")
+          }}
+          placement="side"
+          title="The fathers’ names don’t match"
+          hint={`${studentName} · nothing saved yet`}
+          closeLabel="Close"
+          foot={
+            <>
+              <Button size="wide" pending={pending} onClick={() => !pending && save(flow.father, null, null, true)}>
+                {pending ? "Applying…" : "Apply this name"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="wide"
+                aria-disabled={pending || undefined}
+                onClick={() => {
+                  if (pending) return
+                  setFlowOpen(false)
+                  toast("Nothing saved. The father’s name is as it was.")
+                }}
+              >
+                Keep the name on file
+              </Button>
+            </>
+          }
+        >
+          <div className="sg-col">
+            {flow.sibling && (
+              <Compare
+                a={{ label: fatherLabel, name: flow.father }}
+                b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
+              />
+            )}
+            <Note tone="wait">
+              {flow.discounted
+                ? `Applying this name takes ${first} off the Sibling 10%. ${pronoun ?? first} pays the full fee until the Admissions Manager grants a Sibling request. Changing it back later also needs the Manager.`
+                : `Applying this name takes ${first} out of the sibling group until the Admissions Manager grants a Sibling request. Changing it back later also needs the Manager.`}
+            </Note>
+            {flow.moves.length > 0 && (
+              <Note>
+                <b>Fees that change</b>
+                {flow.moves.map((line) => (
+                  <span key={line} className="block">
+                    {line}
+                  </span>
+                ))}
+              </Note>
+            )}
           </div>
         </Sheet>
       )}
@@ -284,7 +386,10 @@ export function useFatherNameFlow({
           father={flow.father}
           sibling={flow.sibling}
           enrolled={enrolled}
-          onSent={refreshed}
+          onSent={() => {
+            onRequestSent?.()
+            refreshed()
+          }}
         />
       )}
     </>

@@ -39,7 +39,7 @@ describe("a re-application in the lead's history", () => {
             change("phone", null, "+255700000301"),
             change("whatsapp", null, "+255700000311"),
             change("student_name", null, "Zuberi Marudio"),
-            // Kept since #400, not shown until #421.
+            // Kept since #400, shown since #421.
             change("father_full_name", null, "ALI HASSAN MARUDIO"),
             change("class_name", null, "STD 4"),
             change("differing_fields", null, ["class_name", "whatsapp"]),
@@ -55,6 +55,7 @@ describe("a re-application in the lead's history", () => {
     expect(described.changes).toEqual([
       { label: "Student name", from: null, to: "Zuberi Marudio" },
       { label: "Class", from: null, to: "STD 4" },
+      { label: "Father’s full name", from: null, to: "ALI HASSAN MARUDIO" },
       { label: "Parent or guardian name", from: null, to: "Saida Marudio" },
       { label: "Relationship", from: null, to: "Mother" },
       { label: "Phone", from: null, to: "+255700000301" },

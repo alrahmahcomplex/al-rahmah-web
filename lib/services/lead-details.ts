@@ -13,8 +13,9 @@ import type { Result } from "./result"
 
 // Where the father's full name came from: the student's name (`derived`),
 // the same when sibling groups began (`backfilled`), typed by staff
-// (`edited`), or settled as one name with a typing mistake (`typo_confirmed`).
-export type FatherNameSource = "derived" | "backfilled" | "edited" | "typo_confirmed"
+// (`edited`), settled as one name with a typing mistake (`typo_confirmed`),
+// or typed in the three name boxes of a form (`entered`, #400).
+export type FatherNameSource = "derived" | "backfilled" | "edited" | "typo_confirmed" | "entered"
 
 export type PreviousSchoolType = "private" | "public"
 
@@ -178,25 +179,60 @@ export async function correctFatherFullName(
     },
   })
   if (!error) return { ok: true, data: null }
-  if (error.message === "father_name_question") {
-    const detail = detailOf(error.details)
-    if (
-      typeof detail.father_full_name === "string" &&
-      typeof detail.sibling_lead_id === "string" &&
-      typeof detail.sibling_father_full_name === "string"
-    ) {
-      return {
-        ok: false,
-        error: {
-          kind: "father-name-question",
-          fatherFullName: detail.father_full_name,
-          siblingLeadId: detail.sibling_lead_id,
-          siblingFatherFullName: detail.sibling_father_full_name,
-        },
-      }
-    }
-  }
+  const question = fatherNameQuestion(error)
+  if (question) return { ok: false, error: question }
   return { ok: false, error: correctionError(error, "correct a father's full name") }
+}
+
+// The typing-mistake question the database raised, or null for any other error.
+function fatherNameQuestion(error: RpcError): FatherNameCorrectionError | null {
+  if (error.message !== "father_name_question") return null
+  const detail = detailOf(error.details)
+  if (
+    typeof detail.father_full_name !== "string" ||
+    typeof detail.sibling_lead_id !== "string" ||
+    typeof detail.sibling_father_full_name !== "string"
+  ) {
+    return null
+  }
+  return {
+    kind: "father-name-question",
+    fatherFullName: detail.father_full_name,
+    siblingLeadId: detail.sibling_lead_id,
+    siblingFatherFullName: detail.sibling_father_full_name,
+  }
+}
+
+// What saving a father's full name would do, with nothing saved (#421):
+// whether it takes the lead out of its sibling group's count, and each School
+// fee that would change. `fees` is null for staff who may not view payments.
+export type FatherNamePreview = {
+  stopsCounting: boolean
+  fees: { leadId: string; before: number | null; after: number | null }[] | null
+}
+
+// Needs leads.edit. The database runs the save and rolls it back, so it
+// refuses as the save would: a name close to the group's comes back as
+// `father-name-question`, like correctFatherFullName without an answer.
+export async function previewFatherNameChange(
+  supabase: SupabaseClient,
+  leadId: string,
+  fatherFullName: string,
+): Promise<Result<FatherNamePreview, FatherNameCorrectionError>> {
+  const { data, error } = await supabase.rpc("preview_father_name_change", { lead_id: leadId, father_full_name: fatherFullName })
+  if (error) {
+    const question = fatherNameQuestion(error)
+    if (question) return { ok: false, error: question }
+    return { ok: false, error: correctionError(error, "preview a father's full name") }
+  }
+  const row = data as { stops_counting: boolean; fees: { lead_id: string; before: number | null; after: number | null }[] | null }
+  return {
+    ok: true,
+    data: {
+      stopsCounting: row.stops_counting === true,
+      fees: row.fees ? row.fees.map((f) => ({ leadId: f.lead_id, before: f.before, after: f.after })) : null,
+    },
+  }
 }
 
 // Gives or corrects the previous school on an open lead, or marks it Not

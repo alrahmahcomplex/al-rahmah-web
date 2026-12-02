@@ -43,3 +43,16 @@ export function fatherFullName(parts: StudentNameParts): string {
 export function personFullName(parts: PersonNameParts): string {
   return [parts.firstName, parts.middleName, parts.lastName].map(namePart).join(" ")
 }
+
+// Whether two fathers' names are the same as the Father's name check compares
+// them (normalize_father_name): case, spaces and . , ' ’ - ignored. An empty
+// name is never the same as another.
+export function sameFatherName(a: string | null, b: string | null): boolean {
+  const norm = (name: string | null) =>
+    (name ?? "")
+      .toLowerCase()
+      .replace(/[.,'’-]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+  return norm(a) !== "" && norm(a) === norm(b)
+}

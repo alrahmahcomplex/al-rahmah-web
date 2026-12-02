@@ -4,6 +4,7 @@ import type { ReApplicationField } from "@/lib/services/re-applications"
 
 export const FIELD_LABELS: Record<ReApplicationField, string> = {
   student_name: "Student name",
+  father_full_name: "Father’s full name",
   class_name: "Class",
   enrollment_year: "Enrollment year",
   day_or_boarding: "Day or boarding",

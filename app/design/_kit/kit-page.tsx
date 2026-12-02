@@ -16,10 +16,13 @@ import {
   ChoiceTiles,
   ClassPicker,
   CodeBlock,
+  DateField,
+  DateTimeField,
   DefaultTile,
   EmptyState,
   Field,
   FieldError,
+  FieldTable,
   FilterPills,
   FinishedState,
   KeyValueList,
@@ -304,13 +307,68 @@ function ChipButtonsCard() {
 function FieldsCard() {
   return (
     <Card id="fields" title="Fields">
-      <Field placeholder="Student’s full name" aria-label="Example field" />
-      <Field icon="phone" placeholder="0712 345 678" aria-label="Example phone field" />
+      <p className="kp-spec">No label above a box. The label’s words are the grey words inside, and go when you type; the same words name the box for screen readers.</p>
+      <Field placeholder="Full name" aria-label="Full name" />
+      <Field icon="phone" inputMode="tel" placeholder="Mobile" aria-label="Mobile" />
+      <Field icon="mail" type="email" placeholder="Email (optional)" aria-label="Email (optional)" />
       <Field defaultValue="Not a name" invalid aria-label="Example field with an error" aria-describedby="kp-field-error" />
       <FieldError id="kp-field-error" alignStart message="Type the full name, at least two names." />
+      <Field size="compact" alignStart unit="TZS" inputMode="numeric" placeholder="Amount" aria-label="Amount in TZS" />
+      <p className="kp-spec">An amount keeps its unit inside the box, quiet, at the start.</p>
       <NamedField id="kp-named-empty" name="Label" icon="tag" placeholder="C" />
       <NamedField id="kp-named-filled" name="Seats" icon="seats" inputMode="numeric" defaultValue="40" />
-      <p className="kp-spec">The named field keeps its name inside the box when it holds a value, for Change sheets whose boxes start filled.</p>
+      <NamedField id="kp-named-score" name="Score" icon="reports" size="compact" unit="%" inputMode="numeric" defaultValue="78" />
+      <DateField id="kp-named-date" label="Paid on" defaultValue="2026-12-02" />
+      <DateTimeField id="kp-named-when" label="When" icon="clock" defaultValue="2026-12-02T09:30" />
+      <p className="kp-spec">
+        The named field keeps its name inside the box when it holds a value, only where a number or a date opens already filled. On a phone a named date shows the date
+        alone.
+      </p>
+    </Card>
+  )
+}
+
+const FEE_BANDS = [
+  ["Nursery", "900,000", "1,900,000"],
+  ["Primary STD 1 to STD 4", "1,200,000", "2,300,000"],
+  ["Primary STD 5 to STD 7", "1,400,000", "2,500,000"],
+  ["Secondary", "1,800,000", "3,000,000"],
+] as const
+
+const INSTALMENTS = [
+  ["First", "40", "2027-01-15"],
+  ["Second", "40", "2027-04-15"],
+  ["Third", "20", "2027-08-15"],
+] as const
+
+function FieldTableCard() {
+  return (
+    <Card id="field-table" title="Boxes in columns">
+      <FieldTable
+        label="Annual school fees, in TZS"
+        columns={[{ heading: "Day" }, { heading: "Boarding" }]}
+        rows={FEE_BANDS.map(([band]) => band)}
+        cell={({ row, column, labelledBy }) => (
+          <Field size="compact" alignEnd inputMode="numeric" defaultValue={FEE_BANDS[row][column + 1]} aria-labelledby={labelledBy} />
+        )}
+      />
+      <FieldTable
+        label="Instalments"
+        shortNames
+        columns={[{ heading: "Share", narrow: true }, { heading: "Due date" }]}
+        rows={INSTALMENTS.map(([name]) => name)}
+        cell={({ row, column, labelledBy }) =>
+          column === 0 ? (
+            <Field size="compact" unit="%" unitAt="end" inputMode="numeric" defaultValue={INSTALMENTS[row][1]} aria-labelledby={labelledBy} />
+          ) : (
+            <DateField defaultValue={INSTALMENTS[row][2]} aria-labelledby={labelledBy} />
+          )
+        }
+      />
+      <p className="kp-spec">
+        One heading for each column and the row’s name at its start, so no box has a label of its own; each box is named by its row and its column. On a phone the
+        row’s name sits above its boxes. Short names stay on the line.
+      </p>
     </Card>
   )
 }
@@ -984,6 +1042,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "chip-buttons": ChipButtonsCard,
   fields: FieldsCard,
   "compact-fields": CompactFieldsCard,
+  "field-table": FieldTableCard,
   "password-field": PasswordFieldCard,
   selectors: SelectorsCard,
   "class-picker": ClassPickerCard,

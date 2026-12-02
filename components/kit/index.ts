@@ -12,6 +12,7 @@ export { ChipButtons, ChoiceTiles, DefaultTile, type ChipOption, type ChoiceOpti
 export { StatusChip, Tag, type TagTone } from "./chips"
 export { KeyValueList, Note, Section, type KeyValueItem, type NoteTone } from "./details"
 export { Field, FieldError, NamedField, type FieldProps, type FieldSize, type NamedFieldProps } from "./field"
+export { FieldTable, type FieldTableColumn, type FieldTableProps } from "./field-table"
 export { GuidedReveal, GuidedTask, type GuidedTaskFinished, type GuidedTaskProps } from "./guided-task"
 export { FilterPills, type FilterLink, type FilterOption } from "./filter-pills"
 export { ListRow, type ListRowProps } from "./list-row"

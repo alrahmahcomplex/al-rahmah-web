@@ -100,6 +100,7 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-field:focus { border-color: var(--gf-indigo); box-shadow: 0 0 0 4px rgb(9 0 187 / 0.12); }
 .kit-field[aria-invalid="true"] { border-color: var(--gf-red); box-shadow: 0 0 0 4px rgb(200 30 30 / 0.1); }
 .kit-field[data-align="start"] { text-align: left; }
+.kit-field[data-align="end"] { text-align: right; font-variant-numeric: tabular-nums; }
 /* The Readable Field Rule: what people type is at least 16px on a phone. */
 .kit-field[data-size="compact"] { height: 44px; font-size: 16px; }
 .kit-field[data-size="search"] { height: 40px; font-size: 16px; padding-left: 40px; background: var(--gf-chrome); }
@@ -109,9 +110,16 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 }
 .kit-fieldwrap { position: relative; }
 .kit-fieldwrap > .gf-ic { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); pointer-events: none; }
-.kit-fieldwrap > .kit-field { padding-inline: 48px; }
+.kit-fieldwrap > .gf-ic ~ .kit-field { padding-inline: 48px; }
 .kit-fieldwrap > .kit-field[data-size="search"] { padding: 0 20px 0 40px; }
 .kit-fieldwrap:has(> .kit-field[data-size="search"]) > .gf-ic { left: 14px; width: 17px; height: 17px; }
+/* A unit inside the box (owner 2 Dec 2026): "TZS" quiet at the start, as the agents' money box; "%" at the end. */
+.kit-unit { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--kit-quiet, var(--gf-quiet)); white-space: nowrap; }
+.kit-unit[data-at="start"] { left: 18px; font-size: 12px; font-weight: 600; }
+.kit-unit[data-at="end"] { right: 14px; font-size: 14px; }
+.kit-fieldwrap > .kit-unit[data-at="start"] ~ .kit-field { padding-left: 56px; font-variant-numeric: tabular-nums; }
+.kit-fieldwrap > .kit-unit[data-at="end"] ~ .kit-field { padding-right: 30px; font-variant-numeric: tabular-nums; }
+.kit-fieldwrap > .kit-unit[data-at="end"] ~ .kit-field:not([data-align]) { padding-left: 14px; }
 /* The password field (design site round, 27 Nov 2026): the lock at the start, a 36px round eye button inside the right end. */
 .kit-pass-eye {
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
@@ -136,6 +144,22 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-named > .gf-ic { position: absolute; left: 20px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); pointer-events: none; }
 .kit-named > label { position: absolute; left: 46px; top: 50%; transform: translateY(-50%); font: 600 13.5px var(--font-sans), system-ui, sans-serif; color: var(--kit-quiet, var(--gf-quiet)); white-space: nowrap; pointer-events: none; }
 .kit-named > .kit-field { padding-inline: 100px; }
+.kit-named > .kit-unit[data-at="end"] { right: 20px; }
+.kit-named:has(> .kit-unit) > .kit-field { font-variant-numeric: tabular-nums; }
+/* Boxes in columns (owner 2 Dec 2026, the fee schedule): a heading for each column, the row's name at its start. */
+.kit-ftable { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.kit-ft-row { display: grid; grid-template-columns: var(--kit-ft-cols); gap: 8px 12px; align-items: center; min-width: 0; }
+.kit-ft-head { font-size: 12.5px; font-weight: 600; color: var(--kit-quiet, var(--gf-quiet)); text-align: center; }
+.kit-ft-name { min-width: 0; font-size: 14px; font-weight: 600; color: var(--gf-ink); overflow-wrap: anywhere; }
+.kit-ft-cell { min-width: 0; }
+.kit-ftable .kit-field[data-align="end"] { padding-inline: 16px; }
+@media (max-width: 520px) {
+  .kit-ft-row { grid-template-columns: var(--kit-ft-cols-phone); }
+  .kit-ftable:not([data-short]) .kit-ft-corner { display: none; }
+  .kit-ftable:not([data-short]) .kit-ft-name { grid-column: 1 / -1; margin-top: 6px; }
+  .kit-ftable[data-short] .kit-ft-row { gap: 8px; }
+  .kit-ftable .kit-field.kit-date-in { padding-left: 14px; }
+}
 
 .kit-err { display: grid; grid-template-rows: 0fr; margin-top: -8px; transition: grid-template-rows var(--gf-t-med) var(--gf-ease-out), margin var(--gf-t-med) var(--gf-ease-out); }
 .kit-err > div { overflow: hidden; min-height: 0; }
@@ -748,6 +772,19 @@ html.rm .kit-cf { display: none; }
 .kit-datef { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .kit-date { position: relative; min-width: 0; }
 .kit-field.kit-date-in { padding-right: 52px; font-variant-numeric: tabular-nums; }
+/* A named date (owner 2 Dec 2026): the named field's icon and name on the left, the date centred in the room left. */
+.kit-date[data-named] > .gf-ic { position: absolute; left: 20px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); pointer-events: none; }
+.kit-date[data-named] > label {
+  position: absolute; left: 46px; top: 50%; transform: translateY(-50%); pointer-events: none; white-space: nowrap;
+  font: 600 13.5px var(--font-sans), system-ui, sans-serif; color: var(--kit-quiet, var(--gf-quiet));
+}
+.kit-date[data-named] > .kit-field.kit-date-in { padding-left: 100px; text-align: center; }
+/* On a phone the date shows alone: the icon goes, the name is hidden from view but still names the input. */
+@media (max-width: 520px) {
+  .kit-date[data-named] > .gf-ic { display: none; }
+  .kit-date[data-named] > label { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .kit-date[data-named] > .kit-field.kit-date-in { padding-left: 20px; text-align: left; }
+}
 .kit-date-btn {
   position: absolute; right: 5px; top: 50%; width: 34px; height: 34px; margin-top: -17px; padding: 0; border: 0; border-radius: 50%;
   display: grid; place-items: center; background: transparent; color: var(--gf-indigo); cursor: pointer;

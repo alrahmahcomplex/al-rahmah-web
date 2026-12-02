@@ -23,7 +23,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Button` (`variant`, `size`, `pending`), `ButtonLink` | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive` |
 | `RoundButton` | `ui/button` with `size="icon"` |
 | `TextLink` | an underlined `ui/button` `variant="link"` |
-| `Field`, `NamedField` (name inside the box, for filled Change sheets), `FieldError` | `ui/input`, `auth-fields`, a label above the box |
+| `Field` (its words inside, as the placeholder), `NamedField` (name inside the box, for a number that opens filled), `FieldError` | `ui/input`, `auth-fields`, a label above the box |
+| `FieldTable` | a label on every box of a grid of boxes |
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
@@ -85,12 +86,36 @@ One `go` button per screen (The One Invitation Rule), and it is the only filled 
 
 ## Fields
 
+No label above a box (design/components/inputs.md). The label's words are the box's `placeholder`, and the same words are its name: `aria-label`, or a visually hidden `<label>`. The help line and `FieldError` stay under the box.
+
 ```tsx
-<Field aria-label="Admission Number" icon="search" invalid={!!error} aria-describedby="no-error" />
+<Field placeholder="Admission Number" aria-label="Admission Number" icon="search" invalid={!!error} aria-describedby="no-error" />
 <FieldError id="no-error" message={error} />
+<Field size="compact" alignStart unit="TZS" inputMode="numeric" placeholder="Amount" aria-label="Amount in TZS" />
+<Field icon="mail" type="email" placeholder="Email (optional)" aria-label="Email (optional)" />
 ```
 
-`size`: `full` (52px, 17px), `compact` (44px) or `search` (40px on Lavender Chrome, left-aligned). Compact and search text is 16px under 861px, so iOS does not zoom. `alignStart` for long free text. `FieldError` folds open when it has a message and is a `role="alert"`.
+`size`: `full` (52px, 17px), `compact` (44px) or `search` (40px on Lavender Chrome, left-aligned). Compact and search text is 16px under 861px, so iOS does not zoom. `alignStart` for long free text; `alignEnd` for amounts in a column. `unit` puts a quiet unit inside the box: at the start (`TZS`, the default) or with `unitAt="end"` (`%`). It is not read out, so the name says it ("Amount in TZS"). A unit at the start takes the icon's place: give one or the other. Phone, WhatsApp and email boxes carry their icon: `phone`, `chat`, `mail`. `FieldError` folds open when it has a message and is a `role="alert"`.
+
+```tsx
+<NamedField id="seats" name="Seats" icon="seats" inputMode="numeric" defaultValue="40" />
+<NamedField id="score" name="Score" icon="reports" size="compact" unit="%" inputMode="numeric" defaultValue="78" />
+<DateField id="paid" name="paid_on" label="Paid on" defaultValue={today} />            {/* icon "today" unless given */}
+<DateTimeField id="at" name="contacted_at" label="When" icon="clock" defaultValue={now} />
+```
+
+The named look is only for a number or a date that opens already filled, where grey words could not show. `NamedField`'s `size` is `full` (52px, the Seats sheets) or `compact` (44px); its `unit` sits at the end. A date's `label` (its `name` is the posted field) draws the icon and name inside the box; at 520px and under they are hidden from view and the box looks like the plain date box, while the label still names the input.
+
+```tsx
+<FieldTable
+  label="Annual school fees, in TZS"
+  columns={[{ heading: "Day" }, { heading: "Boarding" }]}
+  rows={["Nursery", "Secondary"]}
+  cell={({ row, column, labelledBy }) => <Field size="compact" alignEnd name={`fee-${row}-${column}`} aria-labelledby={labelledBy} />}
+/>
+```
+
+`FieldTable` lays boxes out in columns: one heading per column, the row's name at its start. It is a table to screen readers, and `labelledBy` names each box by its row and column ("Nursery Day"). A `narrow` column is 7rem, for a share in %. On a phone a row's name sits above its boxes; `shortNames` keeps short names ("First") on the line.
 
 ```tsx
 <PasswordField aria-label="Password" name="password" showLabel="Show password" hideLabel="Hide password" invalid={!!error} aria-describedby="pw-error" />
@@ -114,14 +139,13 @@ One `go` button per screen (The One Invitation Rule), and it is the only filled 
 
 ## Form parts
 
-The parts from prototype version 18 (the card "Form parts on the student’s record"). Each works controlled (`value` and its change handler) and uncontrolled inside a plain form (`name` and `defaultValue`), and posts what the native control posts, so no server action changes. Each takes its name from a `<label htmlFor={id}>` the caller places.
+The parts from prototype version 18 (the card "Form parts on the student’s record"). Each works controlled (`value` and its change handler) and uncontrolled inside a plain form (`name` and `defaultValue`), and posts what the native control posts, so no server action changes. None has a label above it: a `Select` and a `TextArea` take the label's words as `placeholder` and `aria-label`, and a date takes `aria-label`, a `label` (the named look) or a `<label htmlFor={id}>` that is visually hidden.
 
 ```tsx
-<label htmlFor="type">Payment type</label>
-<Select id="type" name="type" placeholder="Choose a type" options={[{ value: "full", label: "Full payment" }]} />
-<DateField id="paid" name="paid_on" max={today} aria-describedby="paid-hint" />   {/* posts "YYYY-MM-DD" */}
+<Select id="type" name="type" placeholder="Payment type" aria-label="Payment type" options={[{ value: "full", label: "Full payment" }]} />
+<DateField id="paid" name="paid_on" max={today} aria-label="Payment date" aria-describedby="paid-hint" />   {/* posts "YYYY-MM-DD" */}
 <DateTimeField id="at" name="contacted_at" max={now} aria-labelledby="at-label" />  {/* posts "YYYY-MM-DDTHH:MM" */}
-<TextArea id="why" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+<TextArea id="why" placeholder="Why is it refused?" aria-label="Why is it refused?" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
 <Checkbox label="Pre-Form One programme" hint="Its fee is charged on its own." checked={on} onCheckedChange={setOn} />
 <Disclosure variant="boxed" label="More options" open={hasError}>…</Disclosure>
 <FilePicker id="csv" name="file" accept=".csv,text/csv" required title="Drop the CSV here or choose a file" chooseLabel="Choose file" />
@@ -134,7 +158,7 @@ The parts from prototype version 18 (the card "Form parts on the student’s rec
 - **DateTimeField:** the date, then a 104px 24-hour time; "930" becomes "09:30". It posts the datetime-local value, and "" when both halves are empty; a half that is wrong, or missing while the other is filled, shows its own sentence and blocks the submit. `id` goes on the date input, so a `<label htmlFor>` names only that input; name the date and time together by passing the label's id as `aria-labelledby`:
 
   ```tsx
-  <span id="at-label">Contacted at</span>
+  <span id="at-label" className="sr-only">Contacted at</span>
   <DateTimeField id="at" name="contacted_at" aria-labelledby="at-label" />
   {/* the group is "Contacted at"; its inputs are "Date" and "Time, 24-hour clock" */}
   ```

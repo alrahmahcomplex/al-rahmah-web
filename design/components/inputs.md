@@ -3,7 +3,25 @@
 - **Left-aligned fields** (`alignStart`): for long free text and the search field.
 - **Compact field:** 44px, 15px.
 - **Top-bar search:** 40px. It rests on Lavender Chrome and turns Paper on focus. A 17px search icon 14px in, 40px left padding. It searches the whole staff app (Top bar parts).
-- **Labels:** every field has a label: the open question's title, a named field's name inside the box, or an `sr-only` label where the icon and placeholder carry the meaning.
+
+**No label above a box** (owner 30 Nov and 2 Dec 2026, prototype 8Povri4VxwVSqr4uLFoiRb v3)
+- No visible label sits above or beside a box, anywhere. Text boxes, long text, choice lists, dates, amounts and search are all boxes.
+- **Plain box, the default.** The label's words become the box's grey words (`placeholder`). They go when you type.
+- The box keeps its size, alignment and look.
+- It keeps a real name: `aria-label` with the label's full words, or a visually hidden `<label>`.
+- The help line and the red error line stay under the box, with their `aria-describedby`.
+- **Words.** Use the label's words. Shorten them where the box is too narrow: "Discount code (optional)", then "Discount code", then "Code".
+- "(optional)" stays in the words, unless the help line already starts with "Optional.".
+- A label that is a question ("Why is it refused?") becomes the grey words as it is.
+- **A unit stays inside the box.** An amount shows a quiet "TZS" at its start and the grey word "Amount" (`Field unit`). A score shows "%" at its end.
+- **Phone, WhatsApp and email boxes carry their icon** at the start (`Field icon`): `phone`, `chat`, `mail`. Every such box, so they match.
+- **Named box, only where a number or a date opens already filled** (`NamedField`, or a date's `label`). Icon and one short name at the left, the value in the middle.
+- **A date on a phone shows alone.** At 520px and under, a named date hides its icon and name and looks like the plain date box. Wider, it is the named box. The name still names the box at every width.
+- **A choice list or filter that opens filled on a person or a year** uses the Select's `prefix`: the quiet name, then the value.
+- A choice list that opens empty, or holds a value that says what it is, is a plain box. Its `placeholder` is the label's words.
+- **Boxes in columns** (`FieldTable`, the fee schedule): one heading for each column, the row's name at the start of the row.
+- On a phone the row's name sits above its boxes. Short names, such as the instalments, stay on the line.
+- **Not a box, no change:** a question above choice tiles, radios, tick boxes or a switch; the question title at the top of a guided form's step (`QuestionTitle`); the "Father's name" heading above the name boxes.
 
 **Named field** (`NamedField`, owner 26 Nov 2026)
 - The pill field, with its icon and a short name inside the box on the left.
@@ -12,6 +30,21 @@
 - What is typed stays centred, with 100px either side for the name.
 - The name is one short word (Label, Seats) and is the field’s real `<label>`.
 - Hints and errors stay under the box.
+- `size="compact"` makes it 44px, to sit beside 44px boxes. The Seats sheets keep the 52px box.
+- A `unit` ("%") sits quiet at the box's end, 20px in.
+
+**Named date** (`DateField` and `DateTimeField` with `label`, owner 2 Dec 2026)
+- The named field's icon and name at the left of the date box. The date is centred in the room left. The calendar button stays at the end.
+- At 520px and under, the icon and name are hidden from view. The box looks like the plain date box.
+- The name is the date's real `<label>` at every width. With a time, it names the pair too.
+
+**Boxes in columns** (`FieldTable`, the fee schedule, owner 2 Dec 2026)
+- A heading over each column: 12.5px Geist 600, Slate Quiet, centred.
+- The row's name at its start: 14px Geist 600, Slate Ink.
+- Rows are 8px apart; boxes 12px apart.
+- It is a table to screen readers. Each box is named by its row and its column ("Nursery Day").
+- Amounts in it are right-aligned (`alignEnd`). A share keeps its "%" at the box's end.
+- On a phone the row's name sits above its boxes. `shortNames` keeps short names on the line.
 
 **Password field** (`PasswordField`, design site round, 27 Nov 2026)
 - The pill field, with the lock icon at the start.

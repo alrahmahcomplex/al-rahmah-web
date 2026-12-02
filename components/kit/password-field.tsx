@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 import type { FieldProps } from "./field"
 import "./kit.css"
 
-export type PasswordFieldProps = Omit<FieldProps, "type" | "icon" | "alignStart" | "size"> & {
+export type PasswordFieldProps = Omit<FieldProps, "type" | "icon" | "alignStart" | "alignEnd" | "unit" | "unitAt" | "size"> & {
   /** The eye button's name while the password is hidden ("Show password"). */
   showLabel: string
   /** Its name while the password shows ("Hide password"). */

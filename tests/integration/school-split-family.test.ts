@@ -294,7 +294,8 @@ describe("family reads about the brother show his sister in the other school as 
       return {
         staff: "ok" in staff ? staff.ok : staff,
         staffFather: JSON.stringify(staff).includes("ZZBABA"),
-        staffMentions: mentions(staff, number),
+        // Her id, name or number; the group's id (the fixture's prefix) is the brother's group too.
+        staffMentions: [CANARY.leadId, CANARY.nameToken, number].some((text) => JSON.stringify(staff).toUpperCase().includes(text.toUpperCase())),
         admin: "ok" in admin ? (admin.ok as { result: string }).result : admin.refused,
         adminFather: JSON.stringify(admin).includes("ZZBABA"),
       }

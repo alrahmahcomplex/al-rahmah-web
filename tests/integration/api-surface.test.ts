@@ -798,7 +798,7 @@ describe("the school split's canary", () => {
         if (rows.length < 5) break
       }
       return { paged, seen: seen[0].n, otherSchoolOnFirstPage: mixed[0].n }
-    })
+    }, { snapshot: true })
     expect(read.otherSchoolOnFirstPage, "the seed's first page of 2027 interviews must hold another school's").toBeGreaterThan(0)
     expect(read.paged).toBe(read.seen)
   })

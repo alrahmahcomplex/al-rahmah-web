@@ -7,8 +7,9 @@
 -- that wrote one of the compared fields, on the lead itself or on the
 -- parent/guardian contact it holds now. The lead's own fields are its
 -- student name, father's full name, class, year, day or boarding, Referral
--- code and which contact it holds; the contact's are the name,
--- relationship, its description, phone and WhatsApp. A status change, a
+-- code, which contact it holds and the custodian's relationship and its
+-- description (on the lead since 20270118100100); the contact's are the
+-- name, phone and WhatsApp. A status change, a
 -- seat or a payment is not a change to these details. With no such row it
 -- answers when the lead was made. Read as lead_status_since reads the
 -- status, which the Super Admin's history is not needed for.
@@ -46,7 +47,8 @@ begin
       and a.action in ('insert', 'update')
       and a.new_values ?| array[
           'student_name', 'father_full_name', 'class_name', 'enrollment_year',
-          'day_or_boarding', 'referral_code', 'guardian_contact_id'
+          'day_or_boarding', 'referral_code', 'guardian_contact_id',
+          'custodian_relationship', 'custodian_relationship_description'
       ];
 
     if contact is not null then
@@ -55,7 +57,7 @@ begin
         where a.table_name = 'guardian_contacts'
           and a.row_id = contact
           and a.action in ('insert', 'update')
-          and a.new_values ?| array['full_name', 'relationship', 'relationship_description', 'phone', 'whatsapp'];
+          and a.new_values ?| array['full_name', 'phone', 'whatsapp'];
     end if;
 
     -- greatest skips a null, so either half may have no row.

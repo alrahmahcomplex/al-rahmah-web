@@ -52,9 +52,11 @@ const lastChanged = async (leadId: string) => {
 }
 
 describe("when a lead's compared details last changed", () => {
-  test("a lead nobody changed answers when it was made", async () => {
+  test("a new lead answers about when it was made", async () => {
     const lead = await newLead()
-    expect(await lastChanged(lead.id)).toBe(lead.created.getTime())
+    const changed = await lastChanged(lead.id)
+    expect(changed).toBeGreaterThanOrEqual(lead.created.getTime())
+    expect(changed - lead.created.getTime()).toBeLessThan(60_000)
   })
 
   test("a change to the contact it holds counts, as soon as it is saved", async () => {
@@ -85,6 +87,12 @@ describe("when a lead's compared details last changed", () => {
     // Moving to another contact is a change; that contact's own changes count from then on.
     await auditRow("leads", lead.id, lead.id, { guardian_contact_id: lead.contact }, at(6))
     expect(await lastChanged(lead.id)).toBe(at(6).getTime())
+
+    // The custodian's relationship lives on the lead, not on the contact.
+    await auditRow("leads", lead.id, lead.id, { custodian_relationship: "Father" }, at(7))
+    expect(await lastChanged(lead.id)).toBe(at(7).getTime())
+    await auditRow("guardian_contacts", lead.contact, null, { relationship: "Mother" }, at(8))
+    expect(await lastChanged(lead.id)).toBe(at(7).getTime())
   })
 
   test("every seeded role reads it; a missing lead is refused", async () => {

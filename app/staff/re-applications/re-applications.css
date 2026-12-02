@@ -26,6 +26,9 @@
 .ra-col-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .ra-col-head > :first-child { flex-basis: 100%; }
 .ra-when { color: var(--gf-ink); font-weight: 500; font-size: 12.5px; white-space: nowrap; }
+/* The two dates above the fields on a phone, where the table's headings are hidden (Table `stack`). */
+.ra-dates-phone { display: none; }
+@media (max-width: 719px) { .ra-dates-phone { display: block; } }
 
 .ra-text { margin: 8px 0 0; color: var(--gf-ink); font-size: 14.5px; }
 .ra-quiet { color: var(--gf-ink-soft); max-width: 62ch; }

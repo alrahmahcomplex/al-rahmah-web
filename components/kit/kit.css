@@ -219,7 +219,7 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 /* The subtitle takes a whole row after the title's, 4px under it (the row gap less 6px); its
    text still stops at 62ch. */
 .kit-ph-sub { order: 3; flex: 0 0 100%; margin: -6px 0 0; padding-right: max(0px, calc(100% - 62ch)); color: var(--gf-ink-soft); font-size: 14.5px; }
-.kit-ph-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kit-ph-act { order: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .kit-ph-act:empty { display: none; }
 @media (max-width: 860px) { .kit-ph-title { font-size: 24px; } }
 /* On a phone the actions come after the subtitle, so the title and what it is stay together. */

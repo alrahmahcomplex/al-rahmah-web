@@ -57,8 +57,9 @@ export function PageHeader({
   className?: string
 }) {
   const Heading = level === 1 ? "h1" : "h2"
-  // The subtitle is the header's own row after the actions, so the actions
+  // The subtitle is the header's own row under the title's, so the actions
   // line up with the title rather than with the title and subtitle together.
+  // It comes before the actions in the page's order, as on a phone's screen.
   return (
     <header className={cn("kit-ph", className)}>
       <div>
@@ -71,10 +72,10 @@ export function PageHeader({
           {tags}
         </div>
       </div>
+      {subtitle && <p className="kit-ph-sub">{subtitle}</p>}
       <div id={level === 1 ? PAGE_ACTIONS_ID : undefined} className="kit-ph-act">
         {actions}
       </div>
-      {subtitle && <p className="kit-ph-sub">{subtitle}</p>}
     </header>
   )
 }

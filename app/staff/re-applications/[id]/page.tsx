@@ -274,7 +274,11 @@ function ComparisonBody({
       )}
       <ComparisonTable
         reApplicationId={entry.id}
-        dates={{ lastChanged, arrived: entry.receivedAt }}
+        dates={{
+          lastChanged: lastChanged && when(lastChanged),
+          arrived: when(entry.receivedAt),
+          older: lastChanged === null ? null : Date.parse(lastChanged) < Date.parse(entry.receivedAt) ? "application" : "form",
+        }}
         rows={rows}
         canApply={canApply}
         father={{

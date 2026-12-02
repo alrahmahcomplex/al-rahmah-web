@@ -12,6 +12,7 @@
   .ag-ph { gap: 8px; }
   .ag-ph > div:first-child { flex: 1 1 0; min-width: 0; }
   .ag-ph .kit-ph-act { flex: none; }
+  .ag-ph .kit-ph-sub { margin-top: -4px; }
 }
 
 .ag-wa { width: 100%; min-height: 56px; font-size: 17px; margin: 0 0 18px; }

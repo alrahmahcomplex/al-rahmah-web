@@ -13,6 +13,7 @@ import {
   type RegistrationQuestion,
   type RegistrationStudent,
 } from "@/lib/services/leads"
+import { asNotFound } from "@/lib/services/no-access"
 import { setLeadReferralCode } from "@/lib/services/referral"
 import { explainSiblingGroup } from "@/lib/services/sibling-counts"
 import { requirePermission } from "@/lib/services/staff-auth"
@@ -72,7 +73,9 @@ export async function registerFamily(form: RegisterFamilyForm): Promise<Register
 
   const result = await registerStudents(supabase, { visitDate, people, students })
   if (!result.ok) {
-    const e = result.error
+    // A sibling in a school the caller may not see reads, until part 6, as
+    // one not found.
+    const e = asNotFound(result.error, { kind: "invalid", field: "sibling_of" })
     switch (e.kind) {
       case "duplicate":
         return { status: "duplicate", duplicates: e.duplicates.map((d) => ({ student: d.student, admissionNumber: d.admissionNumber, leadId: d.id })) }

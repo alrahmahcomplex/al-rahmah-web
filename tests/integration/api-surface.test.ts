@@ -514,7 +514,37 @@ describe("the school split's canary", () => {
           [],
         ),
         mixedFamilyContact: await call("select public.update_guardian_contact($1, '{}'::jsonb, null, null)", [CANARY.contactId]),
+        registerSiblingOfHidden: await call(
+          `select public.register_students(current_date,
+            '[{"first_name": "Sample", "middle_name": "Api", "last_name": "Parent", "phone": "0689999001"}]'::jsonb,
+            jsonb_build_array(jsonb_build_object(
+              'first_name', 'Neema', 'father_first', 'Hamisi', 'father_middle', 'Juma', 'father_last', 'Kanari',
+              'class_name', 'KG 1', 'enrollment_year', extract(year from public.tanzania_today())::int + 1,
+              'day_or_boarding', 'Day', 'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother'),
+              'sibling_of', jsonb_build_object('lead_id', $1::uuid))))`,
+          [CANARY.leadId],
+        ),
       }
+      // The brother joins the canary's group by his father's name, the canary
+      // pays the full fee, and the brother asks for the Sibling 10%. Previews
+      // about the brother read the canary's fee and tie without refusing.
+      await sql.query(
+        `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+         values ($1, $2, false, 'matched', 'sibling_link', now())
+         on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, cause = excluded.cause, joined_at = excluded.joined_at`,
+        [CANARY.siblingId, `${CANARY.idPrefix}000000000c02`],
+      )
+      await sql.query("update public.sibling_group_members set basis = 'matched' where lead_id = $1", [CANARY.leadId])
+      await sql.query("update public.sibling_groups set full_payer_lead_id = $1, full_payer_chosen_at = now() where id = $2", [CANARY.leadId, `${CANARY.idPrefix}000000000c02`])
+      await sql.query(
+        `insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, group_id)
+         values ($1, $2, 'sibling', 'Sister in FORM 2', 'a1a1a1a1-0000-4000-8000-000000000003', 'pending', $3)`,
+        [`${CANARY.idPrefix}000000000c08`, CANARY.siblingId, `${CANARY.idPrefix}000000000c02`],
+      )
+      const fatherNameBesideHidden = await call("select public.preview_father_name_change($1, 'OMARI ALLY KANARI')", [CANARY.siblingId])
+      // The brother's request waits on him: he counts once it is granted.
+      await sql.query("update public.sibling_group_members set basis = 'request_needed' where lead_id = $1", [CANARY.siblingId])
+      const grantWithHiddenPayer = await call("select public.preview_sibling_grant($1)", [`${CANARY.idPrefix}000000000c08`])
       // The canary archived: the payment check still answers no_access first.
       await sql.query("update public.leads set closure = 'Archived', closure_reason = 'Enrolled elsewhere' where id = $1", [CANARY.leadId])
       const closedPayment = await call("select public.preview_school_fee_payment($1, 'full_payment', 1000, current_date)", [CANARY.leadId])
@@ -522,7 +552,7 @@ describe("the school split's canary", () => {
       // the other school's alone.
       await sql.query("update public.leads set class_name = 'FORM 1' where id = $1", [CANARY.siblingId])
       const secondaryContact = await call("select public.update_guardian_contact($1, '{}'::jsonb, null, null)", [CANARY.contactId])
-      return { ...result, closedPayment, secondaryContact }
+      return { ...result, fatherNameBesideHidden, grantWithHiddenPayer, closedPayment, secondaryContact }
     })
     const refused = `no_access (${NO_ACCESS_DETAIL})`
     expect(answers).toEqual({
@@ -532,6 +562,11 @@ describe("the school split's canary", () => {
       visitOfWalkIn: refused,
       // The brother, a primary child, is on the contact: the edit goes ahead.
       mixedFamilyContact: "ok",
+      registerSiblingOfHidden: refused,
+      // About the brother, with the canary in his group: what the canary's fee
+      // and tie show is part 3's; the brother's preview isn't refused.
+      fatherNameBesideHidden: "ok",
+      grantWithHiddenPayer: "ok",
       closedPayment: refused,
       secondaryContact: refused,
     })

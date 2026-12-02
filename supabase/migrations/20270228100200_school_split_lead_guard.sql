@@ -18,6 +18,11 @@
 --     checks the school before anything about the student.
 --   * update_guardian_contact refuses when every child of the contact is in
 --     the other school, and checks the student it names too.
+--   * preview_father_name_change and preview_sibling_grant read the other
+--     members of a family without the guard (lead_fee_amounts, the new
+--     sibling_full_payer_tie_of), so a sibling in another school doesn't
+--     refuse the student asked about. What they show of that sibling is
+--     part 3's.
 --   * record_action and request_stream check a student only when one is named.
 --   * The family-match writes (confirm_family_match, reject_family_match,
 --     separate_from_family) are guarded in lock_lead_contact, which each of
@@ -40,7 +45,8 @@
 -- applies the same staff row, active, retired and Super Admin rules as
 -- staff_classes), and staff_classes, about 0.8 ms a call, is read only when
 -- that fails. staff_classes keeps the last word, so a migration making it
--- every class still turns the split off.
+-- every class still turns the split off. A change that makes staff_classes
+-- narrower than the school permissions must change this check too.
 create or replace function public.require_lead_access(lead_id uuid)
 returns void
 language plpgsql
@@ -3535,7 +3541,9 @@ AS $function$
         end if;
         -- School split (ADR 0011): a lead in a class the caller may not see.
         perform public.require_lead_access(preview_father_name_change.lead_id);
-        -- lead_school_fee's own rule: leads.view and payments.view.
+        -- lead_school_fee's own rule: leads.view and payments.view. The other
+        -- members' fees are read through lead_fee_amounts, its unguarded
+        -- source, so a sibling in another school doesn't refuse the preview.
         sees_fees := public.has_permission('leads.view') and public.has_permission('payments.view');
 
         -- Everything below runs and is rolled back. Only this block raises
@@ -3559,7 +3567,7 @@ AS $function$
             own_before := (select f.school_fee from public.lead_fee_amounts(preview_father_name_change.lead_id) f);
             if sees_fees then
                 foreach other in array member_ids loop
-                    fees_before := fees_before || jsonb_build_object(other::text, (select f.school_fee from public.lead_school_fee(other) f));
+                    fees_before := fees_before || jsonb_build_object(other::text, (select f.school_fee from public.lead_fee_amounts(other) f));
                 end loop;
             end if;
 
@@ -3574,7 +3582,7 @@ AS $function$
             own_after := (select f.school_fee from public.lead_fee_amounts(preview_father_name_change.lead_id) f);
             if sees_fees then
                 foreach other in array member_ids loop
-                    fees_after := fees_after || jsonb_build_object(other::text, (select f.school_fee from public.lead_school_fee(other) f));
+                    fees_after := fees_after || jsonb_build_object(other::text, (select f.school_fee from public.lead_fee_amounts(other) f));
                 end loop;
             end if;
             raise exception 'preview_only' using errcode = 'U0421';
@@ -3786,7 +3794,9 @@ begin
             explanation := explanation || jsonb_build_object(
                 'full_payer_tie',
                 case when explanation ->> 'full_payer_lead_id' is null then null
-                     else public.sibling_full_payer_tie((explanation ->> 'full_payer_lead_id')::uuid) end
+                     -- The full payer may be in another school: read
+                     -- without its guard, as before the split.
+                     else public.sibling_full_payer_tie_of((explanation ->> 'full_payer_lead_id')::uuid) end
             );
         end if;
 
@@ -6587,38 +6597,54 @@ CREATE OR REPLACE FUNCTION public.sibling_full_payer_tie(lead_id uuid)
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare
-    own_group uuid;
-    payer uuid;
-    mine integer;
-    best integer;
 begin
     if auth.role() is distinct from 'authenticated' or not public.has_permission('leads.view') then
         raise exception 'not_permitted';
     end if;
     -- School split (ADR 0011): a lead in a class the caller may not see.
     perform public.require_lead_access(sibling_full_payer_tie.lead_id);
+    return public.sibling_full_payer_tie_of(sibling_full_payer_tie.lead_id);
+end;
+$function$
+;
+
+-- public.sibling_full_payer_tie_of(lead_id uuid)
+-- sibling_full_payer_tie's answer without its permission and school checks,
+-- for preview_sibling_grant, whose full payer may be in another school.
+-- Not callable by staff.
+CREATE OR REPLACE FUNCTION public.sibling_full_payer_tie_of(lead_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    own_group uuid;
+    payer uuid;
+    mine integer;
+    best integer;
+begin
     if not public.has_permission('payments.view') then
         return null;
     end if;
 
-    own_group := public.lead_sibling_group(sibling_full_payer_tie.lead_id);
+    own_group := public.lead_sibling_group(sibling_full_payer_tie_of.lead_id);
     if own_group is null then
         return null;
     end if;
     select g.full_payer_lead_id into payer from public.sibling_groups g where g.id = own_group;
-    if payer is distinct from sibling_full_payer_tie.lead_id then
+    if payer is distinct from sibling_full_payer_tie_of.lead_id then
         return null;
     end if;
 
-    select f.band_fee into mine from public.lead_fee_amounts(sibling_full_payer_tie.lead_id) f;
+    select f.band_fee into mine from public.lead_fee_amounts(sibling_full_payer_tie_of.lead_id) f;
     -- The members explain_sibling_group's highest_fee compares against.
     select max(fee.band_fee) into best
     from public.sibling_group_members o
     join public.leads s on s.id = o.lead_id
     left join public.lead_sibling_results rs on rs.lead_id = s.id
     cross join lateral public.lead_fee_amounts(s.id) fee
-    where o.group_id = own_group and o.lead_id <> sibling_full_payer_tie.lead_id
+    where o.group_id = own_group and o.lead_id <> sibling_full_payer_tie_of.lead_id
       and (o.legacy or public.sibling_basis_counts(o.basis))
       and s.status not in ('Enrolled', 'Declined') and s.closure is null
       and coalesce(rs.source::text, 'auto') <> 'manual'
@@ -6632,6 +6658,8 @@ begin
 end;
 $function$
 ;
+
+revoke execute on function public.sibling_full_payer_tie_of(uuid) from public, anon, authenticated;
 
 -- public.sibling_list_tags(lead_ids uuid[])
 CREATE OR REPLACE FUNCTION public.sibling_list_tags(lead_ids uuid[])

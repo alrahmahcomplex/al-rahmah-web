@@ -421,7 +421,7 @@ function studentPayload(student: RegistrationStudent) {
 export async function registerStudents(
   supabase: SupabaseClient,
   input: RegisterStudentsInput,
-): Promise<Result<RegisterStudentsOutcome, RegisterStudentsError>> {
+): Promise<Result<RegisterStudentsOutcome, RegisterStudentsError> | NoAccess> {
   const args = {
     visited_on: input.visitDate,
     people: input.people.map(personPayload),
@@ -434,6 +434,9 @@ export async function registerStudents(
   for (;;) {
     attempt += 1
     const { data, error } = await supabase.rpc("register_students", args)
+    // A sibling on file in a school the caller may not see.
+    const denied = noAccess(error)
+    if (denied) return denied
     if (error) {
       if (error.code === "40001" && attempt < 3) continue
       const detail = detailOf(error.details)

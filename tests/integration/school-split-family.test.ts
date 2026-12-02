@@ -499,9 +499,9 @@ describe("the Activity log leaves out the brother's sister in the other school",
     const seen = await withFamily(
       [
         ...IN_GROUP,
-        `insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, withdrawn_reason, group_id, sibling_of_lead_id)
+        `insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, decided_at, withdrawn_reason, group_id, sibling_of_lead_id)
          values ('${REQUEST}', '${CANARY.siblingId}', 'sibling', 'Same mother', (select id from public.staff_members order by id limit 1),
-                 'withdrawn', 'left_group', '${GROUP}', '${CANARY.leadId}')`,
+                 'withdrawn', now(), 'left_group', '${GROUP}', '${CANARY.leadId}')`,
       ],
       async (number, call) => {
         const named = async (userId: string) => {

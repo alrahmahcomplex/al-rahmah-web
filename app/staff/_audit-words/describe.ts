@@ -229,6 +229,7 @@ const TABLE_NAMES: Readonly<Record<string, string>> = {
   staff_members: "Staff member",
   roles: "Role",
   role_managed_roles: "Roles a role manages",
+  access_requests: "Access request",
 }
 
 function isEmptyInsertValue(value: unknown): boolean {

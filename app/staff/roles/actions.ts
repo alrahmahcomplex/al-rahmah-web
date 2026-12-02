@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { staffLinkOrigin } from "@/app/staff/agents/invite-link"
+import { declineAccessRequest } from "@/lib/services/access-requests"
 import type { Result } from "@/lib/services/result"
 import {
   assignRole,
@@ -20,6 +21,7 @@ import {
   type Refusal,
   type RoleChanges,
   type RoleNames,
+  type SavedRole,
 } from "@/lib/services/staff-admin"
 import { RESET_PATH } from "@/lib/password-reset"
 import { readLinkLimits } from "@/lib/services/password-link-requests"
@@ -81,14 +83,23 @@ export async function renameRoleTo(roleId: string, name: string) {
 
 // Save changes: every box changed on the role, in one call. The pane lists
 // what changed under this first line.
-export async function saveRole(roleId: string, changes: RoleChanges) {
+// The outcome also names those whose access requests the save answered.
+export async function saveRole(roleId: string, changes: RoleChanges): Promise<ChangeOutcome & { answered?: string[] }> {
   const supabase = await createClient()
   const count =
     changes.addPermissions.length + changes.removePermissions.length + changes.addManaged.length + changes.removeManaged.length
-  return settle<RoleNames>(
-    await saveRoleChanges(supabase, roleId, changes),
-    ({ role }) => `Saved ${count} change${count === 1 ? "" : "s"} to ${role}.`,
-  )
+  const result = await saveRoleChanges(supabase, roleId, changes)
+  const outcome = await settle<SavedRole>(result, ({ role }) => `Saved ${count} change${count === 1 ? "" : "s"} to ${role}.`)
+  return result.ok ? { ...outcome, answered: result.data.answered ?? [] } : outcome
+}
+
+// Decline an access request (#619). The asker sees who declined it, and when.
+export async function declineAccess(requestId: string): Promise<ChangeOutcome> {
+  const supabase = await createClient()
+  const result = await declineAccessRequest(supabase, requestId)
+  revalidatePath("/staff/roles")
+  if (!result.ok) return { ok: false, message: result.error.message }
+  return { ok: true, message: `${result.data.name} is told you declined.` }
 }
 
 export async function retireRoleNow(roleId: string) {

@@ -55,6 +55,10 @@ export type FunctionEntry = {
   // a list: it leaves out a student the caller may not see, and never
   // answers no_access.
   canaryLookup?: true
+  // The staff member whose call proves the sample valid, when it is not the
+  // Super Admin: a function for staff who lack something, which the Super
+  // Admin never does (#619).
+  staffCaller?: string
 }
 
 export type RelationEntry = { authenticated: string[]; anon: string[] }
@@ -129,6 +133,11 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     // Local and CI databases run without pg_graphql. Row security would still
     // hide every row from an agent if it were enabled.
+  },
+  "public.access_request_receivers(needs text[])": {
+    roles: ["authenticated"],
+    args: { needs: "array['reports.view']" },
+    agent: { returns: [null] },
   },
   // An agent row's account state (#191): null for anyone without leads.view.
   "public.account_state(agent marketing_agents)": {
@@ -269,6 +278,11 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       ],
     },
   },
+  "public.answers_access_request(routed_to_role_id uuid, role_id uuid)": {
+    roles: ["authenticated"],
+    args: { routed_to_role_id: "null", role_id: "(select id from public.roles where name = 'Admissions Staff')" },
+    agent: { returns: [false] },
+  },
   "public.approve_marketing_agent(agent_id uuid)": {
     roles: ["authenticated"],
     args: { agent_id: "'a4a4a4a4-0000-4000-8000-000000000001'" },
@@ -314,6 +328,29 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       note: "'A note'",
     },
     agent: { refused: "not_permitted" },
+  },
+  "public.decline_access_request(request_id uuid)": {
+    roles: ["authenticated"],
+    // A request from Admissions Staff that no role manages: it waits for the
+    // Super Admin.
+    setup:
+      "insert into public.access_requests (id, staff_id, role_id, page, needs) select 'acce0000-0000-4000-8000-000000000001', s.id, s.role_id, 'applicants', array['agents.approve'] from public.staff_members s where s.id = 'a1a1a1a1-0000-4000-8000-000000000003'",
+    args: { request_id: "'acce0000-0000-4000-8000-000000000001'" },
+    agent: { refused: "not_found" },
+  },
+  "public.my_access_request()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [] },
+  },
+  "public.reads_access_request(staff_id uuid, routed_to_role_id uuid, role_id uuid)": {
+    roles: ["authenticated"],
+    args: {
+      staff_id: "'a1a1a1a1-0000-4000-8000-000000000003'",
+      routed_to_role_id: "null",
+      role_id: "(select id from public.roles where name = 'Admissions Staff')",
+    },
+    agent: { returns: [false] },
   },
   "public.remove_agent_sign_in(agent_id uuid, close_email boolean, login uuid)": {
     roles: ["authenticated"],
@@ -646,6 +683,13 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     canarySetup: "delete from public.discount_reminders where id = 'ca9a0000-0000-4000-8000-000000000c05'",
     canary: { request_id: "'ca9a0000-0000-4000-8000-000000000401'" },
     agent: { refused: "forbidden" },
+  },
+  "public.request_access(page text, needs text[])": {
+    roles: ["authenticated"],
+    // Admissions Staff ask for something their role lacks.
+    args: { page: "'applicants'", needs: "array['agents.approve']" },
+    agent: { refused: "forbidden" },
+    staffCaller: "a1a1a1a1-0000-4000-8000-000000000003",
   },
   "public.sibling_proof_draft(request_id uuid)": {
     roles: ["authenticated"],
@@ -1415,6 +1459,11 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       canaryLookup: true,
       agent: { refused: "not_permitted" },
     },
+  "public.waiting_access_requests()": {
+    roles: ["authenticated"],
+    args: {},
+    agent: { returns: [] },
+  },
   "public.year_stream_children(schedule_year integer)": {
     roles: ["authenticated"],
     args: { schedule_year: "2027" },
@@ -1800,7 +1849,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.staff_bell_counts()": {
     roles: ["authenticated"],
     args: {},
-    agent: { returns: [{ pending_discounts: null, pending_reopenings: null }] },
+    agent: { returns: [{ pending_discounts: null, pending_reopenings: null, pending_access_requests: 0 }] },
   },
   "public.standard_interview_discount()": {
     roles: ["authenticated"],
@@ -1948,6 +1997,7 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
 }
 
 export const RELATIONS: Record<string, RelationEntry> = {
+  "public.access_requests": { authenticated: ["select", "maintain"], anon: [] },
   "public.admission_submissions": { authenticated: [], anon: [] },
   "public.agent_access_settings": { authenticated: [], anon: [] },
   "public.agent_detached_logins": { authenticated: [], anon: [] },
@@ -2159,6 +2209,12 @@ export const RELATIONS: Record<string, RelationEntry> = {
 }
 
 export const POLICIES: Record<string, PolicyEntry> = {
+  "public.access_requests: Staff read their own access requests and those sent to them": {
+    command: "SELECT",
+    roles: ["authenticated"],
+    using: "(( SELECT is_active_staff() AS is_active_staff) AND reads_access_request(staff_id, routed_to_role_id, role_id))",
+    check: null,
+  },
   // The full history is the Super Admin's (#237).
   "public.agent_status_changes: Only the Super Admin reads agent status changes": {
     command: "SELECT",
@@ -2639,6 +2695,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
     category: "row_level_security",
     reason: "pg_graphql's entry point: it reads tables as the caller, under their policies",
   },
+  "public.access_request_receivers(needs text[])": {
+    category: "no_student_data",
+    reason: "staff names a request would go to",
+  },
   "public.account_state(agent marketing_agents)": {
     category: "no_student_data",
     reason: "an agent's sign-in state",
@@ -2694,6 +2754,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.agent_students(search text, page_limit integer, page_offset integer, step text, year integer)": {
     category: "agent_portal",
     reason: "an agent's own students; staff get nothing",
+  },
+  "public.answers_access_request(routed_to_role_id uuid, role_id uuid)": {
+    category: "internal",
+    reason: "whether the caller answers an access request",
   },
   "public.approve_marketing_agent(agent_id uuid)": {
     category: "no_student_data",
@@ -2782,6 +2846,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.decide_agent_email_claim(claim_id uuid, decision text, email text)": {
     category: "no_student_data",
     reason: "an agent's email claim",
+  },
+  "public.decline_access_request(request_id uuid)": {
+    category: "no_student_data",
+    reason: "an access request",
   },
   "public.deleted_stream_names(ids uuid[])": {
     category: "no_student_data",
@@ -2915,6 +2983,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
     category: "no_student_data",
     reason: "agents' status notes",
   },
+  "public.my_access_request()": {
+    category: "no_student_data",
+    reason: "the caller's own access request",
+  },
   "public.my_agent_self_confirmed()": {
     category: "agent_portal",
     reason: "the signed-in agent's own sign-up",
@@ -2963,6 +3035,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
     category: "no_student_data",
     reason: "a staff member's access",
   },
+  "public.reads_access_request(staff_id uuid, routed_to_role_id uuid, role_id uuid)": {
+    category: "internal",
+    reason: "whether the caller reads an access request",
+  },
   "public.record_agent_invite(attempt_id uuid, result text, error_code text)": {
     category: "no_student_data",
     reason: "an agent's invite",
@@ -2978,6 +3054,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.rename_role(role_id uuid, name text)": {
     category: "no_student_data",
     reason: "a role's name",
+  },
+  "public.request_access(page text, needs text[])": {
+    category: "no_student_data",
+    reason: "an access request",
   },
   "public.resendable_invite(staff_id uuid)": {
     category: "no_student_data",
@@ -3078,6 +3158,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.usable_discount_codes()": {
     category: "no_student_data",
     reason: "codes staff may give",
+  },
+  "public.waiting_access_requests()": {
+    category: "no_student_data",
+    reason: "access requests from staff",
   },
   "public.year_seat_figures(schedule_year integer)": {
     category: "count",

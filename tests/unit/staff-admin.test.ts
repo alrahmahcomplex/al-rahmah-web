@@ -511,6 +511,8 @@ describe("getStaffAdminHistory", () => {
         select: () => chain,
         eq: (column: string, value: unknown) => ((query[column] = value), chain),
         in: (column: string, values: unknown) => ((query[column] = values), chain),
+        // Leaves access requests out of the History (#619).
+        or: (filter: string) => ((query.or = filter), chain),
         order: () => chain,
         limit: (n: number) => ((query.limit = n), Promise.resolve({ data: pages[calls.length - 1], error: null })),
         // The second read answers only the transactions it asked for.
@@ -556,6 +558,8 @@ describe("getStaffAdminHistory", () => {
 
     const history = await getStaffAdminHistory(client, overview, 2)
     expect(calls[1]).toMatchObject({ scope: "staff_admin", transaction_id: [8, 7] })
+    // Access requests (#619) show on the Audit screen, not in this History.
+    for (const call of calls) expect(call.or).toBe("table_name.is.null,table_name.neq.access_requests")
     expect(history.ok && history.data.map((entry) => entry.summary)).toEqual([
       "changed Salma Abdallah",
       "changed the role Primary Secretary",

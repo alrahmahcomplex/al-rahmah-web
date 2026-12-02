@@ -188,6 +188,8 @@ describe("the Super Admin creates each template", () => {
   })
 })
 
+// Someone who manages a role may also change its permissions, with what
+// their own role holds (#619); every other role write stays the Super Admin's.
 describe("only the Super Admin changes roles", () => {
   const writes = (role: string): [string, Record<string, unknown>][] => [
     ["create_role", { name: unique("Refused") }],
@@ -206,11 +208,12 @@ describe("only the Super Admin changes roles", () => {
       for (const [fn, args] of writes(target)) {
         expect(code(await client.rpc(fn, args)), `${person.roleName}: ${fn}`).toBe("forbidden")
       }
-      // The Admissions Manager role is no different.
+      // The Admissions Manager role is no different. The Administrator manages
+      // it, so may give it only what their own role holds (#619).
       expect(
         code(await client.rpc("set_role_permission", { role_id: ROLE.admissionsManager, permission: "payments.record", granted: true })),
         person.roleName,
-      ).toBe("forbidden")
+      ).toBe(person === administrator ? "permission_not_held" : "forbidden")
     }
   })
 

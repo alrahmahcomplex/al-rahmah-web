@@ -2,4 +2,5 @@
 // member who may open one of them sees the bell, and its pip counts the
 // requests Pending there. Owner, 2026-11-11: the bell is the only place a
 // count shows, "so that the Manager can Know there's a new request".
-export const BELL_SCREENS: readonly string[] = ["/staff/discounts", "/staff/reopenings"]
+// Staff and roles is where access requests are answered (#619).
+export const BELL_SCREENS: readonly string[] = ["/staff/discounts", "/staff/reopenings", "/staff/roles"]

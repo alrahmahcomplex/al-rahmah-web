@@ -17,7 +17,8 @@ type Loaded = { state: "loading" } | { state: "failed" } | { state: "ready"; req
 
 /**
  * The bell (DESIGN.md, Top bar parts): the orange pip counts the Pending
- * Discount and Reopening requests this person may decide. Opening the
+ * Discount and Reopening requests this person may decide, and the access
+ * requests waiting for them (#619). Opening the
  * popover loads the list and hides the pip until the next page load, or
  * until more requests arrive.
  */

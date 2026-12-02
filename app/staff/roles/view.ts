@@ -6,8 +6,8 @@ import { refusal, type RoleSummary, type StaffAndRoles } from "@/lib/services/st
 //
 // Three kinds of viewer reach the screen (#241): the Super Admin, who
 // changes every role and manages everyone; a holder of a role with a
-// managed set, who manages the staff in those roles and reads the roles;
-// and nobody else, whom the page refuses.
+// managed set, who manages the staff in those roles and gives those roles
+// what their own role can do (#619); and nobody else, whom the page refuses.
 
 export type Viewer = {
   id: string
@@ -49,11 +49,16 @@ export type ManagedOption = {
 
 export type RoleView = RoleSummary & {
   isYours: boolean
-  // The viewer changes roles: shows rename, retire or reactivate, the
-  // permission checkboxes and the managed set. Only the Super Admin does.
+  // The viewer changes roles: shows rename, retire or reactivate and the
+  // managed set. Only the Super Admin does.
   canEditRoles: boolean
-  // Open to renaming, retiring and ticking permissions right now.
+  // Open to renaming and retiring right now.
   editable: boolean
+  // Shows the permission checkboxes: the Super Admin, or someone who manages
+  // the role's staff (#619), who sees only the boxes they can give.
+  canEditPermissions: boolean
+  // Open to ticking permissions right now: a current role.
+  permissionsEditable: boolean
   // The viewer manages this role's staff: shows the people and the invite.
   managed: boolean
   // This role's holders manage other staff.
@@ -78,7 +83,8 @@ function subtitleFor(role: RoleSummary, viewer: Viewer, isYours: boolean, manage
     if (role.retired) return "Retired. Kept for history. Reactivate it to give it to anyone again."
     return "Select what this role can do, then press Save changes. Everyone in the role gets the change on their next click."
   }
-  if (managed) return "You manage the staff in this role. Only the Super Admin changes what it can do."
+  // Someone who manages the role gives it what their own role can do (#619).
+  if (managed) return ""
   if (isYours) return "This is your role. Only the Super Admin changes it."
   return "Your role doesn't manage the staff in this role. Only the Super Admin changes roles."
 }
@@ -145,6 +151,8 @@ export function roleView(data: StaffAndRoles, roleId: string, viewer: Viewer): R
     isYours,
     canEditRoles: viewer.superAdmin,
     editable,
+    canEditPermissions: managed,
+    permissionsEditable: managed && !role.retired,
     managed,
     managesStaff: managesOthers(role),
     managesNames: role.manages.map((id) => names.get(id) ?? "A removed role"),

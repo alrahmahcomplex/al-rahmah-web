@@ -3,14 +3,30 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, Card, Field, FieldError, Note, Popover, PopoverClose, SaveBar, Section, Sheet, Tag } from "@/components/kit"
+import {
+  AccessRequestCard,
+  Button,
+  Card,
+  Field,
+  FieldError,
+  Note,
+  Popover,
+  PopoverClose,
+  SaveBar,
+  Section,
+  Sheet,
+  Tag,
+} from "@/components/kit"
 import { PERMISSION_NEEDS } from "@/lib/permissions"
+import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
 import { refusal, type PermissionOption } from "@/lib/services/staff-admin"
 
 import { TickBox } from "../_form-parts/tick-box"
 import { staffAnchor } from "../_new-shell/search-anchors"
+import { askedWhen, requestAdds } from "./access-requests"
 import {
   correctStaffMemberName,
+  declineAccess,
   deactivateStaffMember,
   inviteStaffMember,
   moveStaffMember,
@@ -60,10 +76,15 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 export function RolePane({
   role,
   permissions,
+  requests,
   children,
 }: {
   role: RoleView
+  // The boxes this viewer may see: every permission for the Super Admin,
+  // those they can give for someone who manages the role (#619).
   permissions: PermissionOption[]
+  // The access requests from this role's staff waiting for the viewer.
+  requests: readonly WaitingAccessRequest[]
   children: React.ReactNode
 }) {
   const router = useRouter()
@@ -74,6 +95,8 @@ export function RolePane({
   if (confirmation && confirmation !== asked) setAsked(confirmation)
   const [renaming, setRenaming] = useState(false)
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+  // The access request whose decline is on its way.
+  const [declining, setDeclining] = useState<string | null>(null)
   // Where the person was going when they had unsaved changes.
   const [leaving, setLeaving] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
@@ -130,7 +153,7 @@ export function RolePane({
     const sent = changes
     const sentCount = count
     startSaving(async () => {
-      let answer: ChangeOutcome
+      let answer: ChangeOutcome & { answered?: string[] }
       try {
         answer = await saveRole(role.id, sent)
       } catch {
@@ -149,6 +172,8 @@ export function RolePane({
               sent.removePermissions.length > 0 && `Can no longer: ${list(sent.removePermissions, labelOf)}.`,
               sent.addManaged.length > 0 && `Now manages the staff in: ${list(sent.addManaged, nameOf)}.`,
               sent.removeManaged.length > 0 && `No longer manages the staff in: ${list(sent.removeManaged, nameOf)}.`,
+              // Access requests the save answered (#619).
+              ...(answer.answered ?? []).map((name) => `${name} can see it now.`),
             ].filter((line): line is string => typeof line === "string"),
           })
           then?.()
@@ -230,6 +255,19 @@ export function RolePane({
 
   const keepEditing = () => setLeaving(null)
 
+  const decline = (requestId: string) => {
+    setDeclining(requestId)
+    run(async () => {
+      try {
+        return await declineAccess(requestId)
+      } catch {
+        return { ok: false, message: refusal("unavailable").message }
+      }
+    })
+  }
+
+  const permissionNames = permissions.map((permission) => permission.name)
+
   return (
     <Card
       aria-labelledby="role-heading"
@@ -273,14 +311,41 @@ export function RolePane({
         </div>
       )}
 
+      {requests.map((request) => {
+        const { adds, selected } = requestAdds(
+          request.needs,
+          shown,
+          role.permissionsEditable ? permissionNames : [],
+        )
+        return (
+          <AccessRequestCard
+            key={request.id}
+            name={request.name}
+            from={ACCESS_REQUEST_PAGE_NAMES[request.page]}
+            when={askedWhen(request.askedAt)}
+            permissions={adds.map((permission) => ({ id: permission, label: labelOf(permission) }))}
+            selected={selected}
+            disabled={busy}
+            declining={pending && declining === request.id}
+            onAdd={(permission) => {
+              setOutcome(null)
+              setDraft((d) => selectPermission(role.permissions, d, permission as (typeof shown)[number], true))
+            }}
+            onDecline={() => decline(request.id)}
+          />
+        )
+      })}
+
       <header className="ro-head">
         <div>
           <h2 id="role-heading" className="kit-card-title" data-retired={role.retired || undefined}>
             {role.name}
           </h2>
-          <p id={subtitleId} className="ro-sub">
-            {role.subtitle}
-          </p>
+          {role.subtitle && (
+            <p id={subtitleId} className="ro-sub">
+              {role.subtitle}
+            </p>
+          )}
         </div>
         {role.canEditRoles && (
           <div className="ro-acts">
@@ -324,8 +389,11 @@ export function RolePane({
         )}
       </header>
 
-      {role.canEditRoles ? (
-        <fieldset className="kit-sec" aria-describedby={role.editable ? undefined : subtitleId}>
+      {role.canEditPermissions ? (
+        <fieldset
+          className="kit-sec"
+          aria-describedby={role.permissionsEditable || !role.subtitle ? undefined : subtitleId}
+        >
           <legend className="kit-sec-title">What this role can do</legend>
           <ul className="ro-ticks">
             {permissions.map((permission) => {
@@ -339,7 +407,7 @@ export function RolePane({
                   <TickBox
                     id={checkboxId}
                     checked={held}
-                    disabled={busy || !role.editable}
+                    disabled={busy || !role.permissionsEditable}
                     aria-describedby={needed ? noteId : undefined}
                     onCheckedChange={(on) => setDraft((d) => selectPermission(role.permissions, d, permission.name, on))}
                   />
@@ -381,8 +449,7 @@ export function RolePane({
         <fieldset className="kit-sec" aria-describedby={`${managedIdPrefix}-note`}>
           <legend className="kit-sec-title">Manages the staff in</legend>
           <p id={`${managedIdPrefix}-note`} className="ro-note">
-            People in {role.name} can invite, deactivate, reactivate and move the staff in the roles selected here, between
-            those roles only. They never change roles themselves.
+            Their access requests come to this role.
           </p>
           {role.managedOptions.length === 0 ? (
             <p className="ro-plain ro-quiet">There is no other role yet.</p>

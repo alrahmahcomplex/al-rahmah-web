@@ -34,6 +34,7 @@ export type RefusalCode =
   | "duplicate_role_name"
   | "role_name_required"
   | "unknown_permission"
+  | "permission_not_held"
   | "already_staff"
   | "email_in_use"
   | "email_invalid"
@@ -88,6 +89,8 @@ const MESSAGES: Record<RefusalCode, (names: RefusalNames) => string> = {
   duplicate_role_name: ({ role }) => `A role called "${role}" already exists.`,
   role_name_required: () => "Enter a name for the role.",
   unknown_permission: () => "That permission no longer exists. Reload the page and try again.",
+  // Someone who manages a role gives it only what their own role holds (ADR 3, 2026-12-03).
+  permission_not_held: () => "You can only give what your own role can do.",
   already_staff: ({ email, name, active }) =>
     active
       ? `${email} already belongs to ${name}.`
@@ -142,6 +145,10 @@ export type StaffNames = { name: string; role: string }
 
 // The role's id and name as they stand after a change.
 export type RoleNames = { id: string; role: string }
+
+// A role save: the role, and the names of those whose access requests it
+// answered (it added something they asked for).
+export type SavedRole = RoleNames & { answered: string[] }
 
 async function write<T = StaffNames>(
   supabase: SupabaseClient,
@@ -240,7 +247,7 @@ export type RoleChanges = {
 }
 
 export function saveRoleChanges(supabase: SupabaseClient, roleId: string, changes: RoleChanges) {
-  return write<RoleNames>(supabase, "save_role_changes", {
+  return write<SavedRole>(supabase, "save_role_changes", {
     role_id: roleId,
     add_permissions: changes.addPermissions,
     remove_permissions: changes.removePermissions,
@@ -674,6 +681,10 @@ export function describeHistory(rows: readonly AuditRow[], lookup: HistoryLookup
   })
 }
 
+// Access requests (#619) are staff administration too, but the History
+// lists changes to staff and roles; the Audit screen shows the requests.
+const NOT_ACCESS_REQUESTS = "table_name.is.null,table_name.neq.access_requests"
+
 export async function getStaffAdminHistory(
   supabase: SupabaseClient,
   staffAndRoles: StaffAndRoles,
@@ -692,6 +703,7 @@ export async function getStaffAdminHistory(
     .from("audit_log")
     .select(columns)
     .eq("scope", "staff_admin")
+    .or(NOT_ACCESS_REQUESTS)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit)
@@ -710,6 +722,7 @@ export async function getStaffAdminHistory(
       .from("audit_log")
       .select(columns)
       .eq("scope", "staff_admin")
+      .or(NOT_ACCESS_REQUESTS)
       .in("transaction_id", transactions)
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })

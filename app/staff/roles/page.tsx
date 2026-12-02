@@ -3,6 +3,7 @@ import { Suspense } from "react"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { NOT_YET_SHOWN_PERMISSIONS } from "@/lib/permissions"
+import { getWaitingAccessRequests } from "@/lib/services/access-requests"
 import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-admin"
 import { managesStaff } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
@@ -10,6 +11,7 @@ import { createClient } from "@/utils/supabase/server"
 import { ScrollToAnchor } from "../_new-shell/scroll-to-anchor"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
+import { givablePermissions } from "./access-requests"
 import { History } from "./history"
 import { RolePane } from "./role-pane"
 import { RoleRail } from "./role-rail"
@@ -27,7 +29,7 @@ export default async function StaffAndRolesPage({ searchParams }: { searchParams
   const viewer: Viewer = { id: staff.id, superAdmin: staff.superAdmin, managedRoleIds: staff.managedRoleIds }
 
   const supabase = await createClient()
-  const overview = await getStaffAndRoles(supabase)
+  const [overview, waiting] = await Promise.all([getStaffAndRoles(supabase), getWaitingAccessRequests(supabase)])
   const heading = <PageHeader title="Staff and roles" />
   if (!overview.ok) {
     return (
@@ -42,14 +44,24 @@ export default async function StaffAndRolesPage({ searchParams }: { searchParams
 
   const { role: requested } = await searchParams
   const yourRoleId = overview.data.staff.find((s) => s.id === staff.id)?.roleId
-  // Someone who manages staff opens on the first role they manage; the Super
-  // Admin, whose own role is never listed, on the first role.
-  const firstManaged = overview.data.roles.find((r) => !r.retired && managesRole(viewer, r.id))?.id
+  // The Super Admin sees every role; someone who manages staff, only the
+  // roles they manage (#619).
+  const listed = overview.data.roles.filter((r) => managesRole(viewer, r.id))
+  // Someone who manages staff opens on the first current role they manage;
+  // the Super Admin, whose own role is never listed, on the first role.
+  const firstManaged = listed.find((r) => !r.retired)?.id
   const selectedId =
-    [requested, firstManaged, yourRoleId, overview.data.roles[0]?.id].find(
-      (id) => id && overview.data.roles.some((r) => r.id === id),
-    ) ?? ""
+    [requested, firstManaged, listed[0]?.id].find((id) => id && listed.some((r) => r.id === id)) ?? ""
   const role = roleView(overview.data, selectedId, viewer)
+  const shown = overview.data.permissions.filter((p) => !NOT_YET_SHOWN_PERMISSIONS.includes(p.name))
+  // Someone who manages the role sees only the boxes they can give (#619).
+  const givable = givablePermissions(
+    shown.map((p) => p.name),
+    staff,
+  )
+  // The access requests waiting at the top of this role. A list that can't
+  // be read leaves the cards out; the bell says so when it opens.
+  const requests = waiting.ok ? waiting.data.filter((request) => request.roleId === selectedId) : []
   // The history is the Super Admin's alone (#237).
   const history = staff.permissions.includes("audit.view") ? await getStaffAdminHistory(supabase, overview.data) : null
 
@@ -61,12 +73,13 @@ export default async function StaffAndRolesPage({ searchParams }: { searchParams
         <ScrollToAnchor block="center" />
       </Suspense>
       <div className="ro-grid" data-stage-fill="">
-        <RoleRail roles={overview.data.roles} selectedId={selectedId} yourRoleId={yourRoleId ?? null} viewer={viewer} />
+        <RoleRail roles={listed} selectedId={selectedId} yourRoleId={yourRoleId ?? null} viewer={viewer} />
         {role && (
           <RolePane
             key={role.id}
             role={role}
-            permissions={overview.data.permissions.filter((p) => !NOT_YET_SHOWN_PERMISSIONS.includes(p.name))}
+            permissions={role.canEditRoles ? shown : shown.filter((p) => givable.includes(p.name))}
+            requests={requests}
           >
             {history && <History result={history} />}
           </RolePane>

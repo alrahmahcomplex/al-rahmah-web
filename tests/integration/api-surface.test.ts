@@ -482,6 +482,75 @@ describe("the school split's canary", () => {
     expect(seen).toEqual({ all: false, secondary: false, brother: 1 })
   })
 
+  // A call naming a second student checks it too, and the school comes
+  // before anything else about the student: a closed student, a request of
+  // another kind or a walk-in still answers no_access (#626 review).
+  test("a second student a call names is checked, and the school comes first", async () => {
+    const answers = await withCanary(async () => {
+      const call = async (query: string, values: unknown[]) => {
+        await sql.query("savepoint call")
+        try {
+          await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: primaryOnly.userId, role: "authenticated" })])
+          await sql.query("set local role authenticated")
+          await sql.query(query, values)
+          return "ok"
+        } catch (error) {
+          const { message, detail } = error as Error & { detail?: string }
+          return message === "no_access" ? `${message} (${detail})` : message
+        } finally {
+          await sql.query("rollback to savepoint call")
+        }
+      }
+      const visit = `jsonb_build_array(jsonb_build_object(
+        'lead_id', '${CANARY.leadId}', 'first_name', 'Quilla', 'father_first', 'Hamisi', 'father_middle', 'Juma', 'father_last', 'Kanari',
+        'previous_school', jsonb_build_object('not_known', true),
+        'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')))`
+      const result = {
+        linkToHidden: await call("select public.link_sibling($1, $2, 'HAMISI JUMA KANARI', null, null, null)", [CANARY.siblingId, CANARY.leadId]),
+        requestNamingHidden: await call("select public.request_sibling_discount($1, 'A note', gen_random_uuid(), $2)", [CANARY.siblingId, CANARY.leadId]),
+        grantOnOtherKind: await call("select public.preview_sibling_grant($1)", [`${CANARY.idPrefix}000000000401`]),
+        visitOfWalkIn: await call(
+          `select public.complete_admission_visit(current_date, '[{"contact_id": "${CANARY.contactId}"}]'::jsonb, ${visit})`,
+          [],
+        ),
+        mixedFamilyContact: await call("select public.update_guardian_contact($1, '{}'::jsonb, null, null)", [CANARY.contactId]),
+      }
+      // The canary archived: the payment check still answers no_access first.
+      await sql.query("update public.leads set closure = 'Archived', closure_reason = 'Enrolled elsewhere' where id = $1", [CANARY.leadId])
+      const closedPayment = await call("select public.preview_school_fee_payment($1, 'full_payment', 1000, current_date)", [CANARY.leadId])
+      // The brother moved to the secondary school: the family's contact is
+      // the other school's alone.
+      await sql.query("update public.leads set class_name = 'FORM 1' where id = $1", [CANARY.siblingId])
+      const secondaryContact = await call("select public.update_guardian_contact($1, '{}'::jsonb, null, null)", [CANARY.contactId])
+      return { ...result, closedPayment, secondaryContact }
+    })
+    const refused = `no_access (${NO_ACCESS_DETAIL})`
+    expect(answers).toEqual({
+      linkToHidden: refused,
+      requestNamingHidden: refused,
+      grantOnOtherKind: refused,
+      visitOfWalkIn: refused,
+      // The brother, a primary child, is on the contact: the edit goes ahead.
+      mixedFamilyContact: "ok",
+      closedPayment: refused,
+      secondaryContact: refused,
+    })
+  })
+
+  // The split's off switch (ADR 0011): staff_classes() answering every class
+  // lets the guard through too, though it checks a permission first.
+  test("staff_classes() answering every class turns require_lead_access off", async () => {
+    const answer = await withCanary(async () => {
+      await sql.query(
+        "create or replace function public.staff_classes() returns public.lead_class[] language sql stable security definer set search_path = '' as $$ select enum_range(null::public.lead_class) $$",
+      )
+      await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: primaryOnly.userId, role: "authenticated" })])
+      await sql.query("select public.require_lead_access($1)", [CANARY.leadId])
+      return "ok"
+    })
+    expect(answer).toBe("ok")
+  })
+
   // What require_lead_access answers each caller. It is granted to no
   // signed-in role, so it is called as its owner with the session's claims,
   // as the functions that call it do.

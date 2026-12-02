@@ -28,7 +28,39 @@
 --     list never refuses as a whole.
 --
 -- Each definition is the latest one with the guard added and nothing else
--- changed.
+-- changed. require_lead_access itself comes first, made cheaper (see there).
+
+-- public.require_lead_access(lead_id uuid)
+-- Part 2a's guard, with the school checked by one permission look-up instead
+-- of building the caller's class list (staff_classes, about 0.8 ms a call).
+-- The answer is the same: has_permission applies the same staff row, active
+-- and retired checks and Super Admin rule as staff_classes.
+create or replace function public.require_lead_access(lead_id uuid)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+    lead_class public.lead_class;
+begin
+    select l.class_name into lead_class from public.leads l where l.id = require_lead_access.lead_id;
+    if not found then
+        raise exception 'not_found';
+    end if;
+    -- The server's secret key (the public forms among its users) and the
+    -- database's own jobs act on any student. Every other caller, a visitor
+    -- included, sees only the classes of its schools.
+    if auth.role() = 'service_role' or auth.role() is null then
+        return;
+    end if;
+    if lead_class is not null and not public.has_permission('school.' || public.school_of_class(lead_class)) then
+        raise exception 'no_access'
+            using detail = jsonb_build_object('school', public.school_of_class(lead_class))::text;
+    end if;
+end;
+$$;
 
 -- public.add_current_student_parent(lead_id uuid, full_name text, phone text)
 CREATE OR REPLACE FUNCTION public.add_current_student_parent(lead_id uuid, full_name text, phone text)
@@ -2707,7 +2739,7 @@ begin
     ) open_plan on true
     where l.id = any (lead_next_step_inputs.lead_ids)
       -- School split (ADR 0011): students the caller may not see are left out.
-      and l.class_name = any (public.staff_classes());
+      and l.class_name = any ((select public.staff_classes())::public.lead_class[]);
 end;
 $function$;
 
@@ -5833,7 +5865,7 @@ begin
     -- School split (ADR 0011): students the caller may not see are left out.
     visible := array(
         select l.id from public.leads l
-        where l.id = any (sibling_list_tags.lead_ids) and l.class_name = any (public.staff_classes())
+        where l.id = any (sibling_list_tags.lead_ids) and l.class_name = any ((select public.staff_classes())::public.lead_class[])
         order by array_position(sibling_list_tags.lead_ids, l.id)
     );
 
@@ -5992,7 +6024,7 @@ AS $function$
             perform public.require_lead_access(l.id)
             from public.leads l
             where l.guardian_contact_id = update_guardian_contact.contact_id
-            order by coalesce(l.class_name = any (public.staff_classes()), true) desc, l.id
+            order by coalesce(l.class_name = any ((select public.staff_classes())::public.lead_class[]), true) desc, l.id
             limit 1;
         end if;
 

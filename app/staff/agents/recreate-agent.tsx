@@ -144,11 +144,10 @@ export function useRecreateForm({
             <FeeImpact impact={{ status: "ready", families: ready.families }} />
             <Checkbox id={sameId} checked={same} disabled={pending} onCheckedChange={setSame} label={samePersonLabel(code, studentCount)} />
             <div className="ag-field">
-              <label htmlFor={reasonId} className="ag-label">
-                Reason
-              </label>
               <TextArea
                 id={reasonId}
+                placeholder="Reason"
+                aria-label="Reason"
                 value={reason}
                 maxLength={STATUS_REASON_MAX}
                 disabled={pending}

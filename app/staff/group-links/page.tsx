@@ -28,8 +28,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
   return <div className="ag-page">
     <PageHeader title="WhatsApp groups" subtitle="Save the admissions WhatsApp group link for each Enrollment year, even before its Fee schedule is ready." />
     <form action="/staff/group-links" className="ag-field ag-year" aria-label="Choose year">
-      <label htmlFor="group-year" className="ag-label">Enrollment year</label>
-      <div className="ag-row"><Field id="group-year" name="year" size="compact" defaultValue={requested ?? String(year)} required pattern="2\d{3}" inputMode="numeric" /><Button variant="ghost" type="submit">Open year</Button></div>
+      <div className="ag-row"><Field id="group-year" name="year" size="compact" placeholder="Year" aria-label="Enrollment year" defaultValue={requested ?? String(year)} required pattern="2\d{3}" inputMode="numeric" /><Button variant="ghost" type="submit">Open year</Button></div>
     </form>
     {year === null ? <p role="alert" className="ag-error">Enter an Enrollment year from 2000 to 2999.</p> : !links.ok ?
       <p role="alert" className="ag-error">The group links could not be loaded. Reload the page to try again.</p> :

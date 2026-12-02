@@ -25,7 +25,6 @@
 .ro-role > span:first-child { overflow-wrap: anywhere; }
 .ro-cap { color: var(--gf-quiet); font-size: 12.5px; font-weight: 400; }
 .ro-new { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 12px 8px 4px; border-top: 1px solid var(--gf-mist); }
-.ro-new label, .ro-form label { display: block; font-size: 12.5px; font-weight: 600; color: var(--gf-ink-soft); }
 .ro-new-row { display: flex; gap: 6px; align-items: center; }
 .ro-new-row .kit-field { min-width: 0; }
 
@@ -72,7 +71,6 @@ fieldset.kit-sec > legend + * { clear: both; }
 .ro-form fieldset { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .ro-form-fields { display: grid; gap: 12px; }
 @media (min-width: 640px) { .ro-form-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ro-form-fields label { margin-bottom: 6px; }
 .ro-form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .ro-form-foot p { margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
 .ro-form fieldset:disabled { opacity: 0.7; }
@@ -89,7 +87,6 @@ fieldset.kit-sec > legend + * { clear: both; }
 
 /* A name sheet's field. */
 .ro-sheet-form { display: flex; flex-direction: column; gap: 6px; text-align: left; }
-.ro-sheet-form label { font-size: 12.5px; font-weight: 600; color: var(--gf-ink-soft); }
 .ro-changes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--gf-quiet); font-size: 12.5px; }
 .ro-changes li { overflow-wrap: anywhere; }
 .ro-to { color: var(--gf-ink); }

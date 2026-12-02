@@ -700,14 +700,8 @@ function InviteForm({ role, pending, run }: { role: RoleView; pending: boolean; 
       </h3>
       <fieldset disabled={pending || blocked} aria-describedby={blocked ? blockedId : undefined}>
         <div className="ro-form-fields">
-          <div>
-            <label htmlFor={nameId}>Full name</label>
-            <Field id={nameId} name="fullName" size="compact" alignStart required autoComplete="off" />
-          </div>
-          <div>
-            <label htmlFor={emailId}>Email</label>
-            <Field id={emailId} name="email" type="email" size="compact" alignStart required autoComplete="off" />
-          </div>
+          <Field id={nameId} name="fullName" size="compact" alignStart required autoComplete="off" placeholder="Full name" aria-label="Full name" />
+          <Field id={emailId} name="email" type="email" size="compact" alignStart icon="mail" required autoComplete="off" placeholder="Email" aria-label="Email" />
         </div>
         <div className="ro-form-foot">
           <Button type="submit" size="small">
@@ -806,12 +800,13 @@ function NameSheet({
           })
         }}
       >
-        <label htmlFor={inputId}>{label}</label>
         <Field
           id={inputId}
           name="name"
           size="compact"
           alignStart
+          placeholder={label}
+          aria-label={label}
           defaultValue={defaultValue}
           required
           autoComplete="off"

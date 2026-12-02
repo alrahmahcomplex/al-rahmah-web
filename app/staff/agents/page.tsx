@@ -201,9 +201,6 @@ export default async function MarketingAgentsPage({
             <input type="hidden" name="outcome" value={outcomeParam(search.batchOutcome)} />
           )}
           {search.importBatchId && <input type="hidden" name="import" value={search.importBatchId} />}
-          <label htmlFor="agent-search" className="ag-label">
-            Search agents
-          </label>
           <div>
             <Field
               id="agent-search"
@@ -211,6 +208,9 @@ export default async function MarketingAgentsPage({
               type="search"
               size="compact"
               alignStart
+              icon="search"
+              placeholder="Search agents"
+              aria-label="Search agents"
               defaultValue={search.query ?? ""}
               autoComplete="off"
               spellCheck={false}

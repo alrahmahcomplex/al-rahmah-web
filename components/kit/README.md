@@ -109,7 +109,7 @@ No label above a box (design/components/inputs.md). The label's words are the bo
 <DateTimeField id="at" name="contacted_at" label="When" icon="clock" defaultValue={now} />
 ```
 
-The named look is only for a number or a date that opens already filled, where grey words could not show. `NamedField`'s `size` is `full` (52px, the Seats sheets) or `compact` (44px); its `unit` sits at the end. A date's `label` (its `name` is the posted field) draws the icon and name inside the box; at 520px and under they are hidden from view and the box looks like the plain date box, while the label still names the input.
+The named look is only for a number or a date that opens already filled, where grey words could not show. `NamedField`'s `size` is `full` (52px, the Seats sheets) or `compact` (44px); its `unit` sits at the end. A date's `label` (its `name` is the posted field) draws the icon and name inside the box; at 520px and under they are hidden from view and the box looks like the plain date box, while the label still names the input. There, while the box is empty, the name shows as its grey words in place of "DD/MM/YYYY" (drawn from `data-name`, silent to a screen reader), and goes when a character is typed or a day is picked.
 
 ```tsx
 <FieldTable

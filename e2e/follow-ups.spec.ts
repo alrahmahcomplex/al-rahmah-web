@@ -134,7 +134,7 @@ test.describe("the Follow-ups panel", () => {
     await expect(record).toContainText("What was discussed. Keep it to what admissions needs.")
     // Who made the contact starts at the signed-in staff member, the next
     // date at a week ahead.
-    await expect(record.getByLabel("Made the contact")).toHaveText(ADMISSIONS.name)
+    await expect(record.getByLabel("Made the contact")).toHaveText(`By${ADMISSIONS.name}`)
     await expect(record.getByLabel("Next follow-up date")).toHaveValue(dayFirst(addDays(today, 7)))
     await record.getByLabel("Comment").fill("The mother will bring the report card on Monday.")
     await chooseOption(record.getByLabel("Contact method"), "WhatsApp")

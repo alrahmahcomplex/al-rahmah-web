@@ -50,6 +50,9 @@ for (const lang of ["sw", "en"] as const satisfies Lang[]) {
     await expect(page.getByText(lang === "sw" ? "Namba ya Udahili" : "Admission Number", { exact: true })).toBeVisible()
     await expect(page.getByText(/^ADMSN-\d{5}$/)).toBeVisible()
     await expect(page.getByText(who.child, { exact: true })).toBeVisible()
+    // The number also goes by SMS to the phone on the form.
+    const shownPhone = `${who.phone.slice(0, 4)} ${who.phone.slice(4, 7)} ${who.phone.slice(7)}`
+    await expect(page.getByText(lang === "sw" ? "Tunakutumia namba hii kwa SMS kwenda" : "We're also sending it by SMS to")).toContainText(shownPhone)
     await expect(page.getByRole("link", { name: "+255 673 526 644" })).toHaveAttribute("href", "tel:+255673526644")
 
     await page.getByRole("button", { name: t.again }).click()

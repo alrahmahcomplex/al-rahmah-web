@@ -155,6 +155,8 @@ type Copy = {
   admissionNumber: string
   keepNumber: string
   keepNumbers: string
+  // The line naming the phone the numbers are texted to; n students.
+  smsSending: (n: number) => { before: string; after: string }
   copy: string
   copied: string
   whatsappSelf: string
@@ -337,6 +339,7 @@ export const COPY: Record<Language, Copy> = {
     admissionNumber: "Namba ya Udahili",
     keepNumber: "Hifadhi namba hii na uje nayo shuleni. Utaulizwa ukifika.",
     keepNumbers: "Hifadhi namba hizi na uje nazo shuleni. Utaulizwa ukifika.",
+    smsSending: (n) => ({ before: n > 1 ? "Tunakutumia namba hizi kwa SMS kwenda " : "Tunakutumia namba hii kwa SMS kwenda ", after: "." }),
     copy: "Nakili",
     copied: "Imenakiliwa",
     whatsappSelf: "Jitumie kwenye WhatsApp",
@@ -522,6 +525,7 @@ export const COPY: Record<Language, Copy> = {
     admissionNumber: "Admission Number",
     keepNumber: "Keep this number and bring it when you come to the school. You'll be asked for it.",
     keepNumbers: "Keep these numbers and bring them when you come to the school. You'll be asked for them.",
+    smsSending: (n) => ({ before: n > 1 ? "We're also sending them by SMS to " : "We're also sending it by SMS to ", after: "." }),
     copy: "Copy",
     copied: "Copied",
     whatsappSelf: "Send to my WhatsApp",

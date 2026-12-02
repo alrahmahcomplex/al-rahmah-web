@@ -1,12 +1,16 @@
 "use server"
 
 import { headers } from "next/headers"
+import { after } from "next/server"
 
-import { admissionContact, admissionYears, parseAdmissionForm } from "@/lib/admission-form"
+import { admissionContact, admissionYears, parseAdmissionForm, type AdmissionForm } from "@/lib/admission-form"
+import { getLanguage } from "@/lib/language"
 import { checkPublicFormLimit } from "@/lib/rate-limit"
 import { normalizeDiscountCode } from "@/lib/referral-link"
-import { submitAdmissionForm as saveAdmissionForm } from "@/lib/services/admission-form"
+import { submitAdmissionForm as saveAdmissionForm, type ChildOutcome } from "@/lib/services/admission-form"
+import { admissionSmsPhone, sendAdmissionSms } from "@/lib/services/admission-sms"
 import { estimateFormDiscountCode } from "@/lib/services/referral"
+import { smsSender } from "@/lib/services/sms"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { verifyTurnstile } from "@/lib/turnstile"
 import { publicFormClient } from "@/utils/supabase/public-form"
@@ -64,7 +68,10 @@ export async function submitAdmissionForm(
     console.error("Admission form: saving failed", error)
     return { status: "unavailable" }
   }
-  if (saved.ok) return { status: "confirmed", children: saved.data }
+  if (saved.ok) {
+    const smsTo = await textAdmissionNumbers(supabase, parsed.data, saved.data)
+    return { status: "confirmed", children: saved.data, ...(smsTo ? { smsTo } : {}) }
+  }
   switch (saved.error.kind) {
     case "invalid":
       return {
@@ -79,6 +86,32 @@ export async function submitAdmissionForm(
     case "unavailable":
       return { status: "unavailable" }
   }
+}
+
+// Texts the Admission Numbers to the phone on the form once the answer has
+// gone, so the page never waits for Beem. Answers the phone as the screen
+// names it, or null when it isn't a Tanzanian mobile, which gets no SMS. A
+// second send of the same form (a double tap) asks again; the database sends
+// one SMS per form.
+async function textAdmissionNumbers(
+  supabase: NonNullable<ReturnType<typeof publicFormClient>>,
+  form: AdmissionForm,
+  children: ChildOutcome[],
+): Promise<string | null> {
+  const shown = admissionSmsPhone(form.parent.phone)
+  if (!shown) return null
+  const language = await getLanguage()
+  after(async () => {
+    const sent = await sendAdmissionSms(supabase, smsSender(), {
+      submissionKey: form.submissionKey,
+      phone: form.parent.phone,
+      language,
+      parentName: form.parent.fullName,
+      children,
+    })
+    if (!sent.ok && sent.error.kind !== "duplicate") console.error("Admission form: the SMS didn't go", sent.error)
+  })
+  return shown
 }
 
 // Checks a Discount code typed on the review step, for the note under the

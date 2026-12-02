@@ -3,7 +3,7 @@
 import { Copy, MessageCircle, Phone } from "lucide-react"
 import { useEffect, useRef, useState, type RefObject } from "react"
 
-import { ChangeLink, Confetti, LiveCountPill, OfferNote } from "@/components/guided-form"
+import { ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
 import { formatCount } from "@/lib/live-apply"
 
 import type { FormCopy } from "./copy"
@@ -11,7 +11,8 @@ import { tzs } from "./questions"
 import "./apply.css"
 
 // The screen after a send: the success tick and confetti, each student's
-// Admission Number with a copy button, the limited-time offer when a code
+// Admission Number with a copy button, the line naming the phone the numbers
+// are texted to, the limited-time offer when a code
 // brought the fee down, the office phone and "Fill in another form".
 
 type Outcome = { fullName: string; admissionNumber: string }
@@ -20,6 +21,7 @@ export function Confirmation({
   copy,
   outcomes,
   alreadySent,
+  smsTo,
   officePhone,
   headingRef,
   savedTotal,
@@ -29,6 +31,8 @@ export function Confirmation({
   copy: FormCopy
   outcomes: Outcome[]
   alreadySent: "all" | "some" | null
+  // The phone the Admission Numbers are being texted to, when they are.
+  smsTo: string | null
   officePhone: string
   headingRef: RefObject<HTMLHeadingElement | null>
   // What the family saves across the form, or 0 with no discount: the offer
@@ -70,6 +74,14 @@ export function Confirmation({
           </li>
         ))}
       </ul>
+
+      {smsTo && (
+        <NoticeBox icon="smscode" className="w-full text-[15px]">
+          {copy.smsSending(outcomes.length).before}
+          <b className="whitespace-nowrap">{smsTo}</b>
+          {copy.smsSending(outcomes.length).after}
+        </NoticeBox>
+      )}
 
       {alreadySent && (
         <p className="m-0 w-full rounded-[20px] bg-orange-50 px-4 py-3 text-left text-[15px] text-orange-950">

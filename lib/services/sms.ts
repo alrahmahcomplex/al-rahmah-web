@@ -6,13 +6,14 @@ import { normalizeTanzanianMobile, withoutPlus } from "@/lib/phone"
 import type { Result } from "@/lib/services/result"
 
 // Every SMS the app sends (#503): confirmation numbers for self-confirm and
-// resets, the courtesy SMS to the mobile on record, and the approval SMS to a
-// new agent who signed up by mobile. The database takes a
+// resets, the courtesy SMS to the mobile on record, the approval SMS to a
+// new agent who signed up by mobile, and the Admission Numbers to the phone on
+// a sent Admission form. The database takes a
 // place in the day's budget and checks the mobile's limits first
 // (reserve_sms), the sender delivers it, then the result is recorded
 // (record_sms), so the log holds every send whatever happened to it.
 
-export type SmsKind = "self_confirm" | "reset" | "courtesy" | "approved"
+export type SmsKind = "self_confirm" | "reset" | "courtesy" | "approved" | "admission_form"
 
 // Delivers one message to a mobile written as 255 and nine digits, answering
 // with the provider's request id or a short error code for the log.
@@ -116,10 +117,10 @@ export function smsSender(env: Record<string, string | undefined> = process.env,
 }
 
 // ---------------------------------------------------------------------------
-// One SMS, one place in the budget: a message must fit one GSM-7 segment,
-// 160 characters, with the extension characters counting two. Anything else
-// would cost more than one SMS (or go as UCS-2 at 70), so it is refused
-// before anything is reserved.
+// Each SMS part, one place in the budget. A message must be GSM-7, with the
+// extension characters counting two: 160 characters for one SMS, 153 a part
+// once joined. Anything needing another encoding (UCS-2, 70 a part) is
+// refused before anything is reserved.
 // ---------------------------------------------------------------------------
 
 const GSM7_BASIC = new Set(
@@ -140,8 +141,20 @@ export function gsm7Length(message: string): number | null {
 }
 
 export function fitsOneSms(message: string): boolean {
+  return smsParts(message) === 1
+}
+
+// A joined SMS carries 153 characters a part. The form SMS (several students)
+// may take up to MAX_PARTS; nothing else takes more than one.
+const PER_PART = 153
+export const MAX_PARTS = 4
+
+// How many SMS parts a GSM-7 message costs as Beem bills it, or null when it
+// is empty or needs another encoding.
+export function smsParts(message: string): number | null {
   const length = gsm7Length(message)
-  return length !== null && length > 0 && length <= ONE_SEGMENT && message.trim() !== ""
+  if (length === null || length === 0 || message.trim() === "") return null
+  return length <= ONE_SEGMENT ? 1 : Math.ceil(length / PER_PART)
 }
 
 // ---------------------------------------------------------------------------
@@ -152,6 +165,8 @@ export type SmsError =
   | { kind: "invalid" }
   | { kind: "budget-reached" }
   | { kind: "mobile-limited" }
+  // A form SMS for a form that already has one.
+  | { kind: "duplicate" }
   | { kind: "provider-error"; code: string }
   | { kind: "unavailable" }
 
@@ -163,18 +178,30 @@ type Reservation = { outcome?: string; send_id?: string }
 export type SendGate = { reserved: boolean; abandoned: boolean }
 
 // Sends one SMS through `send` after reserving its place. `supabase` holds the
-// secret key: reserve_sms and record_sms accept nothing else.
+// secret key: reserve_sms and record_sms accept nothing else. A form SMS
+// names its form (`submissionKey`) and may take up to MAX_PARTS; every other
+// kind must fit one SMS.
 export async function sendSms(
   supabase: SupabaseClient,
   send: SmsSender,
-  sms: { kind: SmsKind; to: string; agentId?: string | null; message: string },
+  sms: { kind: SmsKind; to: string; agentId?: string | null; message: string; submissionKey?: string },
   gate?: SendGate,
 ): Promise<Result<{ sendId: string }, SmsError>> {
   const mobile = normalizeTanzanianMobile(sms.to)
-  if (!mobile || !fitsOneSms(sms.message)) return { ok: false, error: { kind: "invalid" } }
+  const parts = smsParts(sms.message)
+  const form = sms.kind === "admission_form"
+  if (!mobile || parts === null || parts > (form ? MAX_PARTS : 1) || form !== (sms.submissionKey !== undefined)) {
+    return { ok: false, error: { kind: "invalid" } }
+  }
   if (gate?.abandoned) return { ok: false, error: { kind: "unavailable" } }
 
-  const reserved = await supabase.rpc("reserve_sms", { kind: sms.kind, to_phone: mobile, agent_id: sms.agentId ?? null })
+  const reserved = await supabase.rpc("reserve_sms", {
+    kind: sms.kind,
+    to_phone: mobile,
+    agent_id: sms.agentId ?? null,
+    parts,
+    submission_key: sms.submissionKey ?? null,
+  })
   if (reserved.error) {
     console.error("Could not reserve an SMS", reserved.error)
     return { ok: false, error: { kind: "unavailable" } }
@@ -182,6 +209,7 @@ export async function sendSms(
   const row = reserved.data as Reservation | null
   if (row?.outcome === "budget_reached") return { ok: false, error: { kind: "budget-reached" } }
   if (row?.outcome === "mobile_limited") return { ok: false, error: { kind: "mobile-limited" } }
+  if (row?.outcome === "duplicate") return { ok: false, error: { kind: "duplicate" } }
   if (row?.outcome !== "reserved" || !row.send_id) {
     console.error("Unexpected SMS reservation", row)
     return { ok: false, error: { kind: "unavailable" } }

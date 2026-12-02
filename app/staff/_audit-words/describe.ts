@@ -922,7 +922,11 @@ export function describeAuditEntry(entry: AuditEntry, lookups: AuditLookups = EM
   // 1. Lead-scoped tables and lead action kinds (result_released, seat_priority_changed).
   const isLeadTable = entry.table !== null && LEAD_HISTORY_TABLES.has(entry.table)
   const isLeadAction =
-    entry.table === null && (entry.action === "result_released" || entry.action === "seat_priority_changed" || entry.action === "applicant_assigned")
+    entry.table === null &&
+    (entry.action === "result_released" ||
+      entry.action === "admission_sms_sent" ||
+      entry.action === "seat_priority_changed" ||
+      entry.action === "applicant_assigned")
   if (isLeadTable || isLeadAction) {
     const leadEntry: LeadHistoryEntry = {
       id: entry.id,

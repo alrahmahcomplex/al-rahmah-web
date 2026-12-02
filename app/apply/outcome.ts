@@ -4,7 +4,9 @@ import type { FormField, NamePart } from "@/lib/admission-form"
 // error ever reaches the page.
 export type AdmissionFormState =
   | { status: "idle" }
-  | { status: "confirmed"; children: { fullName: string; admissionNumber: string }[] }
+  // smsTo: the phone the Admission Numbers are being texted to, as the
+  // screen names it, when it is a Tanzanian mobile.
+  | { status: "confirmed"; children: { fullName: string; admissionNumber: string }[]; smsTo?: string }
   // The form was sent before, then edited: the earlier send's children, whose
   // leads exist, and whether they were all of that send's children. The edits
   // are not saved.

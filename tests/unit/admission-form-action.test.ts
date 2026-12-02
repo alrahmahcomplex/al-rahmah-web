@@ -7,6 +7,8 @@ const stubs = vi.hoisted(() => ({
   save: vi.fn(),
   estimate: vi.fn(),
   client: vi.fn(),
+  sms: vi.fn(),
+  later: [] as (() => Promise<void>)[],
 }))
 
 vi.mock("server-only", () => ({}))
@@ -24,6 +26,13 @@ vi.mock("@/lib/turnstile", () => ({
     calls.order.push("turnstile")
     return stubs.turnstile(input)
   },
+}))
+vi.mock("next/server", () => ({ after: (task: () => Promise<void>) => stubs.later.push(task) }))
+vi.mock("@/lib/language", () => ({ getLanguage: async () => "en" }))
+vi.mock("@/lib/services/sms", () => ({ smsSender: () => "the sender" }))
+vi.mock("@/lib/services/admission-sms", async (original) => ({
+  ...(await original<typeof import("@/lib/services/admission-sms")>()),
+  sendAdmissionSms: (...args: unknown[]) => stubs.sms(...args),
 }))
 vi.mock("@/utils/supabase/public-form", () => ({ publicFormClient: () => stubs.client() }))
 vi.mock("@/lib/services/admission-form", () => ({
@@ -74,6 +83,8 @@ beforeEach(() => {
   stubs.turnstile.mockReset().mockResolvedValue({ ok: true, data: null })
   stubs.client.mockReset().mockReturnValue({ secret: "client" })
   stubs.save.mockReset().mockResolvedValue({ ok: true, data: [{ fullName: "Zawadi Fixture", admissionNumber: "ADMSN-40719" }] })
+  stubs.sms.mockReset().mockResolvedValue({ ok: true, data: { sendId: "send-1" } })
+  stubs.later.length = 0
 })
 
 describe("sending the Admission form", () => {
@@ -81,7 +92,11 @@ describe("sending the Admission form", () => {
     const state = await send(posted())
 
     expect(calls.order).toEqual(["rate-limit", "turnstile", "service"])
-    expect(state).toEqual({ status: "confirmed", children: [{ fullName: "Zawadi Fixture", admissionNumber: "ADMSN-40719" }] })
+    expect(state).toEqual({
+      status: "confirmed",
+      children: [{ fullName: "Zawadi Fixture", admissionNumber: "ADMSN-40719" }],
+      smsTo: "0700 000 900",
+    })
     // Per family on a shared connection: the parent's normalised phone, which
     // lib/rate-limit.ts hashes into the key.
     expect(stubs.limit).toHaveBeenCalledWith(expect.objectContaining({ key: "admission", subject: "+255700000900" }))
@@ -109,6 +124,33 @@ describe("sending the Admission form", () => {
         ],
       },
     )
+  })
+
+  it("texts the Admission Numbers to a Tanzanian mobile once the answer has gone, in the page's language", async () => {
+    await send(posted())
+    // Nothing goes before the answer.
+    expect(stubs.sms).not.toHaveBeenCalled()
+    expect(stubs.later).toHaveLength(1)
+    await stubs.later[0]()
+    expect(stubs.sms).toHaveBeenCalledWith({ secret: "client" }, "the sender", {
+      submissionKey: KEY,
+      phone: "0700 000 900",
+      language: "en",
+      parentName: "AMINA HASSANI FIXTURE",
+      children: [{ fullName: "Zawadi Fixture", admissionNumber: "ADMSN-40719" }],
+    })
+  })
+
+  it("sends no SMS to a phone that isn't a Tanzanian mobile, and the screen names none", async () => {
+    const state = await send(posted({ parent: { ...PARENT, relationship: "Mother", phone: "+254 712 345 678" } }))
+    expect(state).toEqual({ status: "confirmed", children: [{ fullName: "Zawadi Fixture", admissionNumber: "ADMSN-40719" }] })
+    expect(stubs.later).toHaveLength(0)
+  })
+
+  it("sends no SMS for a form the parent edited after it went through", async () => {
+    stubs.save.mockResolvedValue({ ok: false, error: { kind: "already-sent", children: [], complete: true } })
+    await send(posted())
+    expect(stubs.later).toHaveLength(0)
   })
 
   it("stops at the rate limit, before Turnstile, writing nothing", async () => {
@@ -156,7 +198,7 @@ describe("sending the Admission form", () => {
     const numbers = eight.map((c, i) => ({ fullName: `${c.firstName.toUpperCase()} JUMA FIXTURE`, admissionNumber: `ADMSN-4072${i}` }))
     stubs.save.mockResolvedValue({ ok: true, data: numbers })
 
-    expect(await send(posted({ children: eight }))).toEqual({ status: "confirmed", children: numbers })
+    expect(await send(posted({ children: eight }))).toEqual({ status: "confirmed", children: numbers, smsTo: "0700 000 900" })
     expect(stubs.save.mock.calls[0][1].children.map((c: { fullName: string }) => c.fullName)).toEqual(numbers.map((n) => n.fullName))
   })
 

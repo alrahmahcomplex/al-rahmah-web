@@ -326,12 +326,14 @@ export async function listYearReleaseStatus(
   enrollmentYear: number,
   { chunk = YEAR_STATUS_CHUNK }: { chunk?: number } = {},
 ): Promise<Result<Map<string, ReleaseStatus>, CommonError>> {
+  const pageSize = Math.min(Math.max(1, Math.trunc(chunk)), YEAR_STATUS_CHUNK)
   const rows: StatusRow[] = []
-  for (let from = 0; ; from += chunk) {
-    const { data, error } = await supabase
-      .rpc("interview_release_status_of_year", { enrollment_year: enrollmentYear })
-      .order("interview_id")
-      .range(from, from + chunk - 1)
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase.rpc("interview_release_status_of_year", {
+      enrollment_year: enrollmentYear,
+      page_limit: pageSize,
+      page_offset: from,
+    })
     if (error) {
       const known = commonError(error)
       if (known) return { ok: false, error: known }
@@ -340,7 +342,7 @@ export async function listYearReleaseStatus(
     }
     const page = (data ?? []) as StatusRow[]
     rows.push(...page)
-    if (page.length < chunk) break
+    if (page.length < pageSize) break
   }
   return { ok: true, data: statusMap(rows) }
 }

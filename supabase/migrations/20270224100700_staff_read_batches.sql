@@ -6,19 +6,20 @@
 --     number of registrations. Replaces interview_years() and one count per
 --     year. Security invoker, so row-level security on interviews decides
 --     what it sees: staff with leads.view get every year, anyone else none.
---   - interview_release_status_of_year(enrollment_year): the release status
---     of every registration of an enrollment year, so the Interviews screen
---     reads it beside the list instead of after it. It calls
---     interview_release_status, which keeps the rule and the leads.view
---     check.
+--   - interview_release_status_of_year(enrollment_year, page_limit, page_offset):
+--     one page of the release statuses of an enrollment year's registrations,
+--     ordered by serial number before calling interview_release_status, so the
+--     Interviews screen reads it beside the list without repeating whole-year
+--     work across pages. Keeps the leads.view check even for an empty year.
 --   - staff_bell_counts(): the bell's two numbers, Pending discount requests
 --     (Sibling ones included) for discounts.approve, and Pending reopening
 --     requests for reopenings.approve with leads.view. Each number is null
 --     for a caller without its permissions, as the separate reads refused
 --     them.
---   - dashboard_counts(requests): the Reports tiles' counts in one call, each
---     through dashboard_count with its own filters. A tile whose filters are
---     refused gets its own error and the others still count.
+--   - dashboard_counts(requests): the Reports tiles' counts in one call (up
+--     to 50 requests), each through dashboard_count with its own filters. A
+--     tile whose filters are refused gets its own error and the others still
+--     count.
 --
 -- No new table, no new grant on any table, and no change to an existing
 -- function.
@@ -44,13 +45,19 @@ revoke execute on function public.interview_year_counts() from public, anon;
 grant execute on function public.interview_year_counts() to authenticated;
 
 -- ---------------------------------------------------------------------------
--- interview_release_status_of_year: interview_release_status for the
--- registrations of one enrollment year. Security invoker: the year's
--- interviews are the ones the caller may read, and interview_release_status
--- refuses anyone without leads.view, an empty year included.
+-- interview_release_status_of_year: one page of interview_release_status for
+-- the registrations of one enrollment year, ordered by serial_number before
+-- computing statuses so later pages never repeat earlier work. Security
+-- invoker: the year's interviews are the ones the caller may read, and the
+-- leads.view check runs before parameter checks so unauthorized callers
+-- always get forbidden, even for an empty year.
 -- ---------------------------------------------------------------------------
 
-create function public.interview_release_status_of_year(enrollment_year integer)
+create function public.interview_release_status_of_year(
+    enrollment_year integer,
+    page_limit integer default 1000,
+    page_offset integer default 0
+)
 returns table (
     interview_id uuid,
     is_current boolean,
@@ -60,19 +67,38 @@ returns table (
     changed_since_sent boolean,
     ready_to_send boolean
 )
-language sql
+language plpgsql
 stable
 security invoker
 set search_path = ''
 as $$
+begin
+    if not public.has_permission('leads.view') then
+        raise exception 'forbidden';
+    end if;
+    if interview_release_status_of_year.page_limit is null
+        or interview_release_status_of_year.page_limit not between 1 and 1000
+        or interview_release_status_of_year.page_offset is null
+        or interview_release_status_of_year.page_offset < 0
+    then
+        raise exception 'invalid';
+    end if;
+
+    return query
     select s.interview_id, s.is_current, s.result, s.score, s.last_released_at, s.changed_since_sent, s.ready_to_send
     from public.interview_release_status(array(
-        select i.id from public.interviews i where i.serial_year = interview_release_status_of_year.enrollment_year
+        select i.id
+        from public.interviews i
+        where i.serial_year = interview_release_status_of_year.enrollment_year
+        order by i.serial_number
+        limit interview_release_status_of_year.page_limit
+        offset interview_release_status_of_year.page_offset
     )) s;
+end;
 $$;
 
-revoke execute on function public.interview_release_status_of_year(integer) from public, anon;
-grant execute on function public.interview_release_status_of_year(integer) to authenticated;
+revoke execute on function public.interview_release_status_of_year(integer, integer, integer) from public, anon;
+grant execute on function public.interview_release_status_of_year(integer, integer, integer) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- staff_bell_counts: one row. pending_discounts is null without
@@ -132,7 +158,9 @@ begin
     if not public.has_permission('leads.view') then
         raise exception 'forbidden';
     end if;
-    if jsonb_typeof(requests) is distinct from 'array' then
+    if jsonb_typeof(requests) is distinct from 'array'
+        or jsonb_array_length(requests) > 50
+    then
         raise exception 'invalid';
     end if;
 

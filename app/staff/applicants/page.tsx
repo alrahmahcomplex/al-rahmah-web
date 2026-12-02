@@ -98,7 +98,7 @@ export default async function ApplicantsPage({
     link ? null : listYearAssignees(supabase, thisYear),
     countLeadsByYear(supabase, offered),
   ])
-  if (!list.ok) return <Unavailable />
+  if (!list.ok || (yearAssignees && !yearAssignees.ok)) return <Unavailable />
 
   // The next step and the open follow-up of every open applicant, in calls of the most one takes,
   // beside a link's assignees.

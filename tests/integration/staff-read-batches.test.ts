@@ -7,7 +7,7 @@ import { listInterviewYearCounts } from "@/lib/services/interview-list"
 import { listYearReleaseStatus } from "@/lib/services/result-release"
 
 import { actAsStaff, anonClient, createThrowawayStaff, inOneSnapshot, signedIn, whileUnchanged } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER, type FixtureStaff } from "../support/fixtures"
 
 // The batched reads behind the Interviews screen, the staff bell and the
 // Reports tiles (supabase/migrations/20270224100700_staff_read_batches.sql).
@@ -104,11 +104,33 @@ describe("the Interviews screen's year counts and release status", () => {
     expect([...paged.data.keys()].sort()).toEqual(state)
   })
 
-  test("show nothing to a visitor or to staff who may not view leads", async () => {
-    for (const client of [anonClient(), await signedIn(paymentsOnly)]) {
+  test("show nothing to a visitor, a deactivated staff member, or staff who may not view leads", async () => {
+    for (const client of [anonClient(), await signedIn(paymentsOnly), await signedIn(DEACTIVATED)]) {
       expect(await listInterviewYearCounts(client)).toEqual({ ok: true, data: [] })
       expect(await listYearReleaseStatus(client, 2027)).toEqual({ ok: false, error: "forbidden" })
+      expect(await listYearReleaseStatus(client, 2099)).toEqual({ ok: false, error: "forbidden" })
     }
+  })
+
+  test("reject invalid page bounds on interview_release_status_of_year, and still refuse callers without leads.view first", async () => {
+    for (const args of [
+      [2027, 0, 0],
+      [2027, 1001, 0],
+      [2027, null, 0],
+      [2027, 10, -1],
+      [2027, 10, null],
+    ]) {
+      await expect(
+        asStaffInOneSnapshot(MANAGER.id, (sql) =>
+          sql.query("select * from public.interview_release_status_of_year($1, $2, $3)", args),
+        ),
+      ).rejects.toThrow("invalid")
+    }
+    await expect(
+      asStaffInOneSnapshot(paymentsOnly.id, (sql) =>
+        sql.query("select * from public.interview_release_status_of_year($1, $2, $3)", [2027, 0, -1]),
+      ),
+    ).rejects.toThrow("forbidden")
   })
 })
 
@@ -163,7 +185,7 @@ describe("the bell's counts", () => {
   test("read through the service, with nothing for staff who decide no requests", async () => {
     const manager = await getBellCounts(await signedIn(MANAGER))
     expect(manager).toEqual({ ok: true, data: { discountRequests: expect.any(Number), reopeningRequests: expect.any(Number) } })
-    for (const person of [ADMISSIONS, ACCOUNTANT, reopeningsOnly]) {
+    for (const person of [ADMISSIONS, ACCOUNTANT, reopeningsOnly, DEACTIVATED]) {
       expect(await getBellCounts(await signedIn(person)), person.name).toEqual({ ok: true, data: { discountRequests: null, reopeningRequests: null } })
     }
     expect(await getBellCounts(await signedIn(discountsOnly))).toEqual({ ok: true, data: { discountRequests: expect.any(Number), reopeningRequests: null } })
@@ -254,16 +276,36 @@ describe("the Reports tiles' counts", () => {
   })
 
   // reports.view implies leads.view (20261130990700_reports_imply_leads.sql), so the outsider holds neither.
-  test("refuse every tile to staff who may not view leads and to a visitor", async () => {
+  test("refuse every tile to staff who may not view leads, deactivated staff, and a visitor", async () => {
     const asked = [
       { metric: "visited_leads" as const, filters: { period: { kind: "all" as const }, enrollmentYear: null } },
       { metric: "failed_interviews" as const, filters: { period: { kind: "all" as const }, enrollmentYear: null } },
     ]
-    for (const client of [await signedIn(paymentsOnly), anonClient()]) {
+    for (const client of [await signedIn(paymentsOnly), await signedIn(DEACTIVATED), anonClient()]) {
       expect(await getMetricCounts(client, asked)).toEqual([
         { ok: false, error: "forbidden" },
         { ok: false, error: "forbidden" },
       ])
     }
+  })
+
+  test("reject null, non-array, and over-limit request batches on dashboard_counts", async () => {
+    const tooMany = Array.from({ length: 51 }, () => ({
+      metric: "visited_leads",
+      period_kind: "all",
+      anchor: null,
+      enrollment_year: null,
+    }))
+    for (const payload of [null, "{}", JSON.stringify(tooMany)]) {
+      await expect(
+        asStaffInOneSnapshot(MANAGER.id, (sql) => sql.query("select * from public.dashboard_counts($1::jsonb)", [payload])),
+      ).rejects.toThrow("invalid")
+    }
+    const overLimit = await getMetricCounts(
+      await signedIn(MANAGER),
+      Array.from({ length: 51 }, () => ({ metric: "visited_leads" as const, filters: { period: { kind: "all" as const }, enrollmentYear: null } })),
+    )
+    expect(overLimit).toHaveLength(51)
+    expect(overLimit.every((each) => !each.ok && each.error === "invalid")).toBe(true)
   })
 })

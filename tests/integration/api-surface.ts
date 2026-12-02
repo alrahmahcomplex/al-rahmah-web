@@ -666,9 +666,9 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     agent: { refused: "forbidden" },
   },
-  "public.interview_release_status_of_year(enrollment_year integer)": {
+  "public.interview_release_status_of_year(enrollment_year integer, page_limit integer, page_offset integer)": {
     roles: ["authenticated"],
-    args: { enrollment_year: "2027" },
+    args: { enrollment_year: "2027", page_limit: "1000", page_offset: "0" },
     agent: { refused: "forbidden" },
   },
   "public.interview_year_counts()": {

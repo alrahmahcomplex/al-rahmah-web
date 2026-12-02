@@ -244,9 +244,10 @@ describe("family reads about the brother show his sister in the other school as 
     expect(seen).toEqual({ requestLeaks: [], requestNamesHer: true, grantLeaks: [], adminGrantReachesHer: true })
   })
 
-  // Q5: until the owner's decision on linking across schools, the visit
-  // doesn't ask whether a new child shares a father with a child the
-  // caller may not see, and says nothing of her.
+  // Q5: the visit doesn't ask whether a new child shares a father with a
+  // child the caller may not see, and says nothing of her. The owner's
+  // decision offers her by name and class; that comes with its screen in
+  // part 6 (#621).
   test("check-in doesn't ask whether a new child shares her father", async () => {
     const setup = [
       `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship)
@@ -267,6 +268,167 @@ describe("family reads about the brother show his sister in the other school as 
       return { staffSaved: "ok" in staff, staffMentions: mentions(staff, number), adminMentions: mentions(admin, number) }
     })
     expect(seen).toEqual({ staffSaved: true, staffMentions: false, adminMentions: true })
+  })
+
+  test("a student the caller sees may be linked to her, and ask for the Sibling 10% naming her", async () => {
+    const OTHER_CONTACT = "c0c00616-0000-4000-8000-000000000b01"
+    const OTHER_LEAD = "b5b50000-0000-4000-8000-000000000b02"
+    const OTHER_GROUP = "b5b50000-0000-4000-8000-000000000b03"
+    const other = (father: string) => [
+      `insert into public.guardian_contacts (id, full_name, phone, origin) values ('${OTHER_CONTACT}', 'ZAINABU KANARI', '+255799616077', 'front_desk')`,
+      `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, father_full_name, father_full_name_source)
+       select '${OTHER_LEAD}', free.number, 'NURU KANARI', 'KG 1', 2027, 'Day', 'Applied', '${OTHER_CONTACT}', 'Mother', '${father}', 'entered'
+       from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
+             where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`,
+    ]
+    const link = `select public.link_sibling('${OTHER_LEAD}', '${CANARY.leadId}')`
+
+    // She counts in her group by her father's name, the same as the new
+    // child's: linked, and counting.
+    const counting = `update public.sibling_group_members set basis = 'matched' where lead_id = '${CANARY.leadId}'`
+    const same = await withFamily([...other(CANARY_FATHER), counting], async (number, call) => {
+      const staff = await call(primaryOnly, link)
+      return { staff: "ok" in staff ? staff.ok : staff, leaks: leaks(staff, number) }
+    })
+    expect(same).toMatchObject({ staff: { result: "linked", basis: "matched" }, leaks: [] })
+
+    // With no father's name of hers on file the link would ask for it: refused, as before.
+    const unnamed = await withFamily(
+      [
+        ...other(CANARY_FATHER),
+        `update public.sibling_group_members set group_id = null, joined_at = null, basis = null, sibling_of_lead_id = null where lead_id = '${CANARY.leadId}'`,
+        `update public.leads set father_full_name = null, father_full_name_source = null where id = '${CANARY.leadId}'`,
+      ],
+      async (_number, call) => ({ staff: await call(primaryOnly, link), admin: await call(SUPER_ADMIN.userId, link) }),
+    )
+    expect(unnamed.staff).toEqual({ refused: 'no_access ({"school": "secondary"})' })
+    expect(unnamed.admin).toMatchObject({ ok: { result: "sibling_father_name_needed" } })
+
+    // The brother, counting in a group of his own with the new child, asks
+    // for the Sibling 10% naming her: her group counts by its own names.
+    const ownGroup = (canaryFather: string) => [
+      ...other("HAMISI JUMA KANARI"),
+      `update public.leads set father_full_name = '${canaryFather}' where id = '${CANARY.leadId}'`,
+      `update public.sibling_group_members set basis = 'matched' where lead_id = '${CANARY.leadId}'`,
+      `insert into public.sibling_groups (id, cause) values ('${OTHER_GROUP}', 'sibling_link')`,
+      `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+       values ('${CANARY.siblingId}', '${OTHER_GROUP}', false, 'matched', 'sibling_link', now()), ('${OTHER_LEAD}', '${OTHER_GROUP}', false, 'matched', 'sibling_link', now())
+       on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis`,
+    ]
+    const ask = `select public.request_sibling_discount('${CANARY.siblingId}', 'Their sister is in FORM 2', gen_random_uuid(), '${CANARY.leadId}')`
+    const request = await withFamily(ownGroup(CANARY_FATHER), async (number, call) => {
+      const answer = await call(primaryOnly, ask)
+      // The request again, kept, to read what it names.
+      await sql.query("savepoint kept")
+      try {
+        await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: primaryOnly, role: "authenticated" })])
+        await sql.query("set local role authenticated")
+        const made = await sql.query<{ id: string }>(`${ask} as id`)
+        await sql.query("reset role")
+        const { rows } = await sql.query<{ sibling_of_lead_id: string }>("select sibling_of_lead_id from public.discount_requests where id = $1", [made.rows[0].id])
+        return { saved: "ok" in answer, leaks: leaks(answer, number), names: rows[0]?.sibling_of_lead_id }
+      } finally {
+        await sql.query("rollback to savepoint kept")
+      }
+    })
+    expect(request).toEqual({ saved: true, leaks: [], names: CANARY.leadId })
+
+    // His father's name the same as hers: no request is needed, and staff
+    // hear exactly what the Super Admin hears.
+    const sameNames = await withFamily(ownGroup("HAMISI JUMA KANARI"), async (_number, call) => ({
+      staff: await call(primaryOnly, ask),
+      admin: await call(SUPER_ADMIN.userId, ask),
+    }))
+    expect(sameNames.staff).toEqual({ refused: 'invalid ({"field": "sibling_of", "reason": "names_match"})' })
+    expect(sameNames.admin).toEqual(sameNames.staff)
+  })
+
+  // Fallback review on 3d: a typing-mistake answer writes the spelling to
+  // every member of the group with the replaced name, and a close name is
+  // asked about only against a child the caller sees.
+  test("linking never corrects or asks about her father's name", async () => {
+    const OTHER_CONTACT = "c0c00616-0000-4000-8000-000000000b11"
+    const NEW_CHILD = "b5b50000-0000-4000-8000-000000000b12"
+    const SEEN_SISTER = "b5b50000-0000-4000-8000-000000000b13"
+    const CLOSE = "HAMISI JUMA ZZBABAA"
+    const lead = (id: string, name: string, className: string, father: string) =>
+      `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, father_full_name, father_full_name_source)
+       select '${id}', free.number, '${name}', '${className}', 2027, 'Day', 'Applied', '${OTHER_CONTACT}', 'Mother', '${father}', 'entered'
+       from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
+             where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`
+    const setup = (withSeenSister: boolean) => [
+      `insert into public.guardian_contacts (id, full_name, phone, origin) values ('${OTHER_CONTACT}', 'ZAINABU KANARI', '+255799616078', 'front_desk')`,
+      lead(NEW_CHILD, "NURU KANARI", "KG 1", CLOSE),
+      `update public.sibling_group_members set basis = 'matched' where lead_id = '${CANARY.leadId}'`,
+      ...(withSeenSister
+        ? [
+            lead(SEEN_SISTER, "AMANI KANARI", "KG 2", CANARY_FATHER),
+            `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+             values ('${SEEN_SISTER}', '${GROUP}', false, 'matched', 'sibling_link', now())
+             on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, cause = excluded.cause, joined_at = excluded.joined_at`,
+          ]
+        : []),
+    ]
+    // The new child's father's name and the seen sister's contain her
+    // family's name, ZZBABA, and are theirs to see: only her id with more
+    // than name and class, or her Admission Number, is a leak here.
+    const structural = (answer: Answer, number: string) => leaks(answer, number).filter((found) => found !== "her father's name")
+
+    // Her group holds a sister the caller sees, with the same father's name
+    // as hers. The new child's is close: the question is about the sister,
+    // and "a typing mistake in theirs" would correct her name too: refused.
+    const typo = await withFamily(setup(true), async (number, call) => {
+      const asked = await call(primaryOnly, `select public.link_sibling('${NEW_CHILD}', '${SEEN_SISTER}')`)
+      const answer = `select public.link_sibling('${NEW_CHILD}', '${SEEN_SISTER}', null, null, 'typo', '${CLOSE}')`
+      const staff = await call(primaryOnly, answer)
+      const admin = await call(SUPER_ADMIN.userId, answer)
+      return { asked, askedLeaks: structural(asked, number), staff, admin }
+    })
+    expect(typo.asked).toMatchObject({ ok: { result: "name_question", sibling_lead_id: SEEN_SISTER } })
+    expect(typo.askedLeaks).toEqual([])
+    expect(typo.staff).toEqual({ refused: 'no_access ({"school": "secondary"})' })
+    expect(typo.admin).toMatchObject({ ok: { result: "linked", basis: "typo_confirmed" } })
+
+    // Round 2: she is in the new child's group, with his father's name, and
+    // the sister the caller sees is in a group of her own. Answering that
+    // the mistake is in his name merges his group into the sister's and
+    // corrects every member with his spelling: hers too. Refused.
+    const OWN_GROUP = "b5b50000-0000-4000-8000-000000000b14"
+    const merged = await withFamily(
+      [
+        ...setup(false),
+        `update public.leads set father_full_name = '${CLOSE}' where id = '${CANARY.leadId}'`,
+        `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+         values ('${NEW_CHILD}', '${GROUP}', false, 'matched', 'sibling_link', now())
+         on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, cause = excluded.cause, joined_at = excluded.joined_at`,
+        lead(SEEN_SISTER, "AMANI KANARI", "KG 2", CANARY_FATHER),
+        `insert into public.sibling_groups (id, cause) values ('${OWN_GROUP}', 'sibling_link')`,
+        `insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at)
+         values ('${SEEN_SISTER}', '${OWN_GROUP}', false, 'matched', 'sibling_link', now())
+         on conflict (lead_id) do update set group_id = excluded.group_id, legacy = false, basis = excluded.basis, cause = excluded.cause, joined_at = excluded.joined_at`,
+      ],
+      async (_number, call) => {
+        const answer = `select public.link_sibling('${NEW_CHILD}', '${SEEN_SISTER}', null, null, 'typo', '${CANARY_FATHER}')`
+        return {
+          asked: await call(primaryOnly, `select public.link_sibling('${NEW_CHILD}', '${SEEN_SISTER}')`),
+          staff: await call(primaryOnly, answer),
+          admin: await call(SUPER_ADMIN.userId, answer),
+        }
+      },
+    )
+    expect(merged.asked).toMatchObject({ ok: { result: "name_question", sibling_lead_id: SEEN_SISTER } })
+    expect(merged.staff).toEqual({ refused: 'no_access ({"school": "secondary"})' })
+    expect(merged.admin).toMatchObject({ ok: { result: "linked", basis: "typo_confirmed" } })
+
+    // Her group holds no one else: linking to her asks nothing, and the new
+    // child waits on a Sibling request. Her father's name differs from his
+    // here, so the full check applies.
+    const close = await withFamily(setup(false), async (number, call) => {
+      const staff = await call(primaryOnly, `select public.link_sibling('${NEW_CHILD}', '${CANARY.leadId}')`)
+      return { staff, leaks: leaks(staff, number) }
+    })
+    expect(close.staff).toMatchObject({ ok: { result: "linked", basis: "request_needed" } })
+    expect(close.leaks).toEqual([])
   })
 
   // Linking a sibling, as registration and check-in do through

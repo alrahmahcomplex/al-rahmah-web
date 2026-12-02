@@ -568,8 +568,11 @@ describe("the school split's canary", () => {
     })
     const refused = `no_access (${NO_ACCESS_DETAIL})`
     expect(answers).toEqual({
-      linkToHidden: refused,
-      requestNamingHidden: refused,
+      // Part 3d: a brother or sister in the other school may be linked and
+      // named. The request is refused only because the brother is in no
+      // sibling group yet (not_linked), as for any sibling.
+      linkToHidden: "ok",
+      requestNamingHidden: "invalid",
       grantOnOtherKind: refused,
       visitOfWalkIn: refused,
       // The brother, a primary child, is on the contact: the edit goes ahead.

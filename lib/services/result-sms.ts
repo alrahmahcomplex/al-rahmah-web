@@ -22,6 +22,8 @@ import { deliverReserved, MAX_PARTS, smsParts, type SmsSender } from "./sms"
 export type ResultSmsRefusal =
   | "forbidden"
   | "not-found"
+  // The school split (ADR 0011): a student in a school the caller may not see.
+  | "no_access"
   | "unavailable"
   | Exclude<ReleaseBlocker, "no_interview">
   | "not_current"
@@ -113,6 +115,7 @@ export async function sendResultSms(
     expected_phone: expectedPhone,
   })
   if (error) {
+    if (error.message === "no_access") return { ok: false, error: { code: "no_access" } }
     if (error.message === "forbidden" || error.code === "42501") return { ok: false, error: { code: "forbidden" } }
     if (error.message === "not-found" || error.code === "22P02") return { ok: false, error: { code: "not-found" } }
     if (REFUSALS.has(error.message)) return { ok: false, error: { code: error.message as ResultSmsRefusal } }

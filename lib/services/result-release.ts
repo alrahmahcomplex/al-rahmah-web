@@ -288,7 +288,7 @@ export async function prepareResultSms(
   supabase: SupabaseClient,
   leadId: string,
   { officePhone }: { officePhone: string },
-): Promise<Result<ResultSms, CommonError | ReleaseBlocker>> {
+): Promise<Result<ResultSms, CommonError | ReleaseBlocker> | NoAccess> {
   const read = await readReleaseState(supabase, leadId)
   if (!read.ok) return read
   const row = read.data

@@ -104,6 +104,8 @@ begin
         raise exception 'not-found';
     end if;
 
+    -- School split (ADR 0011): a lead in a class the caller may not see.
+    perform public.require_lead_access(target.lead);
     -- As release_result: held to the end, so the lead and its contact read
     -- here are the ones the SMS goes to.
     select * into lead_row from public.leads l where l.id = target.lead for share;
@@ -130,23 +132,6 @@ begin
     if target.result is distinct from reserve_result_sms.expected_result
        or target.score is distinct from reserve_result_sms.expected_score then
         raise exception 'changed';
-    end if;
-
-    if reserve_result_sms.seen_releases is null then
-        select s.ready_to_send into status from public.interview_release_status(array[target.id]) s;
-        if not coalesce(status.ready_to_send, false) then
-            raise exception 'already_sent';
-        end if;
-    else
-        select count(*) into releases
-        from public.audit_log a
-        where a.lead_id = target.lead
-          and a.action = 'result_released'
-          and a.scope = 'lead'
-          and a.new_values ->> 'interview_id' = target.id::text;
-        if releases > reserve_result_sms.seen_releases then
-            raise exception 'sent_meanwhile';
-        end if;
     end if;
 
     select * into contact from public.guardian_contacts c where c.id = lead_row.guardian_contact_id for share;
@@ -182,6 +167,27 @@ begin
         where s.kind = 'result' and s.interview_id = target.id and s.result = 'reserved'
     ) then
         raise exception 'sending_now';
+    end if;
+
+    -- Read after the check above, under the lock: a send that finished
+    -- meanwhile has its release recorded by now (record_sms writes it with
+    -- the send's answer, at once), so two sends started from the same page
+    -- count can't both go.
+    if reserve_result_sms.seen_releases is null then
+        select s.ready_to_send into status from public.interview_release_status(array[target.id]) s;
+        if not coalesce(status.ready_to_send, false) then
+            raise exception 'already_sent';
+        end if;
+    else
+        select count(*) into releases
+        from public.audit_log a
+        where a.lead_id = target.lead
+          and a.action = 'result_released'
+          and a.scope = 'lead'
+          and a.new_values ->> 'interview_id' = target.id::text;
+        if releases > reserve_result_sms.seen_releases then
+            raise exception 'sent_meanwhile';
+        end if;
     end if;
 
     select coalesce(sum(s.parts), 0) into spent

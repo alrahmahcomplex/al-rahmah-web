@@ -176,6 +176,9 @@ export function resultSmsRefusal(error: ResultSmsRefusal): ReleaseRefusal {
       }
     case "not_sent":
       return { status: "refused", message: BEEM_NOT_SENT }
+    // Until the No access screens (school split part 6), as not-found.
+    case "no_access":
+      return releaseRefusal("not-found")
     default:
       return releaseRefusal(error)
   }

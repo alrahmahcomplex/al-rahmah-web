@@ -156,14 +156,14 @@ function EditEmail({ agent, email }: { agent: Agent; email: string | null }) {
       >
         <form id={`${fieldId}-form`} onSubmit={save} className="ag-stack">
           <div className="ag-field">
-            <label htmlFor={fieldId} className="ag-label">
-              Email
-            </label>
             <Field
               id={fieldId}
               size="compact"
               alignStart
+              icon="mail"
               type="email"
+              placeholder="Email"
+              aria-label="Email"
               value={value}
               onChange={(event) => setValue(event.target.value)}
               autoComplete="off"

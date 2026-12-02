@@ -150,7 +150,7 @@ const schoolLine = (school: Extract<LeadPreviousSchool, { kind: "school" }>) =>
 
 // The country of a school Outside Tanzania, as on the Family page (#511).
 const COUNTRY_LABELS = {
-  field: "Country",
+  field: "Which country is the school in?",
   placeholder: "Type or choose a country",
   showAll: "Show all countries",
   search: "Search countries",
@@ -323,7 +323,6 @@ export function PreviousSchoolRow({
                 if (e.target instanceof HTMLElement && e.target.id === `${nameId}-country`) setCountryTouched(true)
               }}
             >
-              <p className="lr-hint">Which country is the school in?</p>
               <TypeAheadField
                 id={`${nameId}-country`}
                 compact

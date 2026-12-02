@@ -548,11 +548,10 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
           >
             {parent.relationship === "Other" && (
               <div className="mt-1.5 flex flex-col gap-2 text-left">
-                <label htmlFor="relationship-description" className="text-[15px] font-semibold text-slate-800">
-                  {copy.relDescribe}
-                </label>
                 <FieldInput
                   id="relationship-description"
+                  placeholder={copy.relDescribeShort}
+                  aria-label={copy.relDescribe}
                   data-field="relationship_description"
                   value={parent.relationshipDescription}
                   maxLength={200}
@@ -605,9 +604,6 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
             </ChangeLink>
             {p.whatsappOn && (
               <div id="whatsapp-field" className="flex w-full flex-col gap-2 text-left">
-                <label htmlFor="whatsapp" className="text-[15px] font-semibold text-slate-800">
-                  {copy.whatsapp} <span className="font-normal text-slate-500">({copy.optional})</span>
-                </label>
                 <FieldInput
                   id="whatsapp"
                   data-field="whatsapp"
@@ -616,7 +612,8 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
                   value={parent.whatsapp}
                   maxLength={200}
                   autoComplete="off"
-                  placeholder="0712 345 678"
+                  placeholder={`${copy.whatsapp} (${copy.optional})`}
+                  aria-label={`${copy.whatsapp} (${copy.optional})`}
                   icon={<MessageCircle className="size-5" aria-hidden />}
                   invalid={Boolean(whatsappError)}
                   aria-describedby="e-whatsapp"
@@ -770,15 +767,15 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
       />
       <Hint className="-mt-1">{copy.codeHint}</Hint>
       <div className="flex flex-col gap-2 text-left">
-        <label htmlFor="discount-code" className="text-[15px] font-semibold text-slate-800">
-          {copy.codeLabel} <span className="font-normal text-slate-500">({copy.optional})</span>
-        </label>
         <div className="flex gap-2 max-[380px]:flex-wrap">
           {/* Adds the hyphen by itself (AAN132 becomes AAN-132), prototype v38. */}
           <CodeBox
             id="discount-code"
             data-field="discount_code"
             className="min-w-0 flex-1"
+            // Beside its Check button the box is narrow: the shorter words.
+            placeholder={copy.codeLabel}
+            aria-label={`${copy.codeLabel} (${copy.optional})`}
             value={p.discountCode}
             enterKeyHint="done"
             invalid={Boolean(error)}

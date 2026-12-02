@@ -41,7 +41,7 @@ describe("PreviousSchoolRow", () => {
   it("for another school, shows the saved country but saves only once staff pick it again, first in the list", async () => {
     editor(KENYA)
     expect(screen.getByText("EXAMPLE SCHOOL ABROAD · Private · Kenya")).toBeInTheDocument()
-    expect(screen.getByRole("combobox", { name: "Country" })).toHaveValue("Kenya")
+    expect(screen.getByRole("combobox", { name: "Which country is the school in?" })).toHaveValue("Kenya")
     rename("ANOTHER SCHOOL ABROAD")
     await save()
     expect(actions.savePreviousSchool).not.toHaveBeenCalled()
@@ -79,7 +79,7 @@ describe("PreviousSchoolRow", () => {
 
   it("a country typed off the list is refused, not saved as the old one", async () => {
     editor(KENYA)
-    const country = screen.getByRole("combobox", { name: "Country" })
+    const country = screen.getByRole("combobox", { name: "Which country is the school in?" })
     await userEvent.clear(country)
     await userEvent.type(country, "Uganada")
     await save()
@@ -97,7 +97,7 @@ describe("PreviousSchoolRow", () => {
 
   it("saves another country staff pick", async () => {
     editor(KENYA)
-    const country = screen.getByRole("combobox", { name: "Country" })
+    const country = screen.getByRole("combobox", { name: "Which country is the school in?" })
     await userEvent.clear(country)
     await userEvent.type(country, "uga")
     await userEvent.keyboard("{Enter}")

@@ -88,6 +88,8 @@ type Copy = {
   relName: string
   relationships: Record<Relationship, string>
   relDescribe: string
+  /** The same, short enough for the grey words inside the box. */
+  relDescribeShort: string
   phoneQ: (father: string | null) => string
   phone: string
   phoneHint: string
@@ -253,6 +255,7 @@ export const COPY: Record<Language, Copy> = {
     relName: "Uhusiano na mwanafunzi",
     relationships: { Mother: "Mama", Father: "Baba", Guardian: "Mlezi", Other: "Mwingine" },
     relDescribe: "Eleza uhusiano wako na mwanafunzi",
+    relDescribeShort: "Eleza uhusiano wako",
     phoneQ: (father) => (father ? `Namba ya simu ya ${father} ni ipi?` : "Namba ya simu ya msimamizi ni ipi?"),
     phone: "Namba ya simu",
     phoneHint: "Ofisi ya udahili itapiga simu kwa namba hii.",
@@ -437,6 +440,7 @@ export const COPY: Record<Language, Copy> = {
     relName: "Relationship to the student",
     relationships: { Mother: "Mother", Father: "Father", Guardian: "Guardian", Other: "Other" },
     relDescribe: "Describe your relationship to the student",
+    relDescribeShort: "Describe your relationship",
     phoneQ: (father) => (father ? `What is ${father}'s phone number?` : "What is the custodian's phone number?"),
     phone: "Phone number",
     phoneHint: "The admissions office will call this number.",

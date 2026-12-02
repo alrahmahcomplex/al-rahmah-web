@@ -29,7 +29,8 @@ export function LockedNote({ children }: { children: ReactNode }) {
   return <KitNote>{children}</KitNote>
 }
 
-// Whole TZS, with the currency set inside the field.
+// Whole TZS, with the currency set inside the field. `label` is the box's
+// name for a screen reader; the grey words inside it say "Amount off".
 export function MoneyField({
   id,
   label,
@@ -50,13 +51,12 @@ export function MoneyField({
   const described = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined
   return (
     <div className="ag-field">
-      <label htmlFor={id} className="ag-label">
-        {label}
-      </label>
       <div className="ag-money">
         <span aria-hidden>TZS</span>
         <Field
           id={id}
+          placeholder="Amount off"
+          aria-label={label}
           size="compact"
           alignStart
           type="number"
@@ -165,37 +165,42 @@ export function DiscountImpact({ impact }: { impact: ImpactState | null }) {
   )
 }
 
-// The reason a change needs, kept with its history.
+// The reason a change needs, kept with its history. `help` is a line under
+// the box, such as an example.
 export function ReasonField({
   id,
   value,
   onChange,
   error,
-  placeholder,
+  help,
 }: {
   id: string
   value: string
   onChange: (value: string) => void
   error?: string | null
-  placeholder?: string
+  help?: string
 }) {
+  const described = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined
   return (
     <div className="ag-field">
-      <label htmlFor={id} className="ag-label">
-        Reason
-      </label>
       <Field
         id={id}
         size="compact"
         alignStart
         value={value}
         maxLength={DISCOUNT_REASON_MAX}
-        placeholder={placeholder}
+        placeholder="Reason"
+        aria-label="Reason"
         autoComplete="off"
         onChange={(event) => onChange(event.target.value)}
         invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={described}
       />
+      {help && (
+        <p id={`${id}-help`} className="ag-hint">
+          {help}
+        </p>
+      )}
       <FieldError id={`${id}-error`} message={error ?? undefined} alignStart />
     </div>
   )

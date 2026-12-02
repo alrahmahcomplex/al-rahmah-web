@@ -112,12 +112,11 @@ function StatusAction({ agent, action }: { agent: Agent; action: AgentStatusActi
           <FeeImpact impact={impact.status === "ready" ? { status: "ready", families: impact.impact.families } : impact} />
 
           <div className="ag-field">
-            <label htmlFor={reasonId} className="ag-label">
-              Reason
-            </label>
             <TextArea
               ref={reasonRef}
               id={reasonId}
+              placeholder="Reason"
+              aria-label="Reason"
               value={reason}
               maxLength={STATUS_REASON_MAX}
               // Tab can land on the field while it sits below the scrolling body's edge.

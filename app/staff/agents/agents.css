@@ -29,7 +29,7 @@
 /* The search: the field and its button on one line. */
 .ag-search { display: flex; flex-direction: column; gap: 6px; max-width: 36rem; }
 .ag-search > div { display: flex; gap: 8px; }
-.ag-search .kit-field { flex: 1; min-width: 0; }
+.ag-search > div > .kit-fieldwrap { flex: 1; min-width: 0; }
 
 /* The table's cells. */
 .ag-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }

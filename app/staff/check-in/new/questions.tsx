@@ -83,8 +83,9 @@ const STUDENT_KEYS = ["firstName", "fatherFirst", "fatherMiddle", "fatherLast"] 
 const OUTSIDE_LABEL = "Outside Tanzania (Other Country)"
 const REGION_OPTIONS = regionsOutsideFirst(REGIONS).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? OUTSIDE_LABEL : r }))
 const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
+// The school's region and country boxes: the question is the box's name.
 const listLabels = (one: string, many: string) => ({
-  field: one[0].toUpperCase() + one.slice(1),
+  field: `Which ${one} is the school in?`,
   placeholder: `Type or choose a ${one}`,
   showAll: `Show all ${many}`,
   search: `Search ${many}`,
@@ -384,7 +385,6 @@ export function SchoolQuestion({
           />
         </GuidedReveal>
         <GuidedReveal open={!!type}>
-          <Hint>Which region is the school in?</Hint>
           <TypeAheadField
             id={regionId}
             options={REGION_OPTIONS}
@@ -406,7 +406,6 @@ export function SchoolQuestion({
             {needsCountry && !country && (
               <Note>This school is Outside Tanzania, with no country saved yet. Choose the country, or Not known yet keeps the school as it is.</Note>
             )}
-            <Hint>Which country is the school in?</Hint>
             <TypeAheadField
               id={countryId}
               options={countryOptions}

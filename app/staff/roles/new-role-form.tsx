@@ -3,10 +3,9 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, Field, FieldError } from "@/components/kit"
+import { Button, Field, FieldError, Select } from "@/components/kit"
 import { ROLE_TEMPLATES } from "@/lib/role-templates"
 
-import { ChoiceList } from "../_form-parts/choice-list"
 import { addRole } from "./actions"
 import { askBeforeLeaving } from "./leave-guard"
 
@@ -47,9 +46,10 @@ export function NewRoleForm() {
         })
       }}
     >
-      <label htmlFor={templateId}>Start from</label>
-      <ChoiceList
+      <Select
         id={templateId}
+        aria-label="Start from"
+        prefix="Start from"
         value={template}
         aria-describedby={chosen ? summaryId : undefined}
         options={[{ value: "", label: "Blank role" }, ...ROLE_TEMPLATES.map((t) => ({ value: t.name, label: t.name }))]}
@@ -64,7 +64,6 @@ export function NewRoleForm() {
           {chosen.summary}
         </p>
       )}
-      <label htmlFor={inputId}>Role name</label>
       <div className="ro-new-row">
         <Field
           id={inputId}
@@ -74,6 +73,7 @@ export function NewRoleForm() {
           required
           autoComplete="off"
           placeholder="Role name"
+          aria-label="Role name"
           value={name}
           onChange={(event) => setName(event.target.value)}
           invalid={!!error}

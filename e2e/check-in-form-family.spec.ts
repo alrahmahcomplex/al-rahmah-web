@@ -173,8 +173,8 @@ test.describe("checking in an Admission form family", () => {
     await expect(open(page).getByRole("heading", { name: `Which school is ${yusuf.first} coming from?` })).toBeVisible()
     await expect(open(page).getByText(/no country saved yet/i)).toBeVisible()
     await expect(open(page).getByRole("textbox", { name: "School name" })).toHaveValue("OLD SCHOOL ABROAD")
-    await open(page).getByRole("combobox", { name: "Country" }).fill("uga")
-    await open(page).getByRole("combobox", { name: "Country" }).press("Enter")
+    await open(page).getByRole("combobox", { name: "Which country is the school in?" }).fill("uga")
+    await open(page).getByRole("combobox", { name: "Which country is the school in?" }).press("Enter")
     await go(page, "Continue").click()
     // Custodian prefilled from Admission form -> Someone else (Mother).
     await go(page, "Continue").click()

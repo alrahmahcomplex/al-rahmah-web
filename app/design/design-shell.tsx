@@ -97,6 +97,7 @@ export function DesignShell({ children }: { children: ReactNode }) {
           <>
             <form
               role="search"
+              aria-label="Design system"
               className="ns-search"
               onSubmit={(event) => {
                 event.preventDefault()

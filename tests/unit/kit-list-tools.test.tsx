@@ -136,11 +136,12 @@ describe("the chip picker", () => {
     const summary = (v: readonly string[]) => (v.length === 1 ? v[0] : `${v.length} classes`)
     const props = { label: "Class", options: [{ value: "KG 1", label: "KG 1" }], onChange: () => {}, clearLabel: "Show every class", summary }
     const { rerender } = render(<ChipPicker {...props} value={[]} />)
-    expect(screen.getByRole("button", { name: "Class: all" })).toHaveTextContent("ClassAll")
+    // The name holds the pill's words in their order, so a person can say what they see (WCAG 2.5.3).
+    expect(screen.getByRole("button", { name: "Class: all" })).toHaveTextContent("Class All")
     rerender(<ChipPicker {...props} value={["KG 1"]} />)
-    expect(screen.getByRole("button", { name: "Class: KG 1" })).toHaveTextContent("ClassKG 1")
+    expect(screen.getByRole("button", { name: "Class: KG 1" })).toHaveTextContent("Class KG 1")
     rerender(<ChipPicker {...props} value={["KG 1", "STD 3"]} />)
-    expect(screen.getByRole("button", { name: "Class: KG 1, STD 3" })).toHaveTextContent("Class2 classes")
+    expect(screen.getByRole("button", { name: "Class: 2 classes: KG 1, STD 3" })).toHaveTextContent("Class 2 classes")
   })
 })
 

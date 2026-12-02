@@ -28,7 +28,8 @@ export function KeyValueList({ items, className }: { items: KeyValueItem[]; clas
               {item.value}
               {item.reason && <small>{item.reason}</small>}
             </dd>
-            <span className="kit-kv-act">{item.action}</span>
+            {/* A dl row may hold only dt and dd, so the action is a second dd; a row without one draws no cell. */}
+            {item.action ? <dd className="kit-kv-act">{item.action}</dd> : null}
           </div>
         ))}
       </dl>

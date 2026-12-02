@@ -12,13 +12,18 @@ export async function settled(overlay: Locator) {
   await expect.poll(() => overlay.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
 }
 
-/** Waits until every animation that ends has ended (a page's rise, a fade), so colours are read at rest. Endless ones (an illustration's bob) are left running. */
+/**
+ * Waits until every animation that ends has ended (a page's rise, a fade), so colours are read at rest. Endless ones (an illustration's bob) are left running.
+ * The longest that ends is the Offer pill's glow: 0.4 s delay + 3 × 2.4 s = 7.6 s. So the wait allows 10 s.
+ */
 export async function finishedMoving(page: Page) {
   await expect
-    .poll(() =>
-      page.evaluate(
-        () => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity).length,
-      ),
+    .poll(
+      () =>
+        page.evaluate(
+          () => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity).length,
+        ),
+      { timeout: 10_000 },
     )
     .toBe(0)
 }

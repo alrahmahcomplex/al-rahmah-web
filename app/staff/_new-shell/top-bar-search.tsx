@@ -250,7 +250,7 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
   const byId = new Map(items.map((item) => [item.id, item]))
 
   return (
-    <div ref={boxRef} role="search" className="ns-search">
+    <div ref={boxRef} role="search" aria-label="Staff app" className="ns-search">
       <Icon name="search" size={17} className="ns-search-ic" />
       <input
         ref={inputRef}

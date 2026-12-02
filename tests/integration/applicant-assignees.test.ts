@@ -8,7 +8,7 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import { assignApplicant, getApplicantAssignee, listAssignableStaff, listAssigneesOf, listYearAssignees } from "@/lib/services/applicant-assignees"
 import { getLeadHistory } from "@/lib/services/audit"
 import { declineLead, markLead } from "@/lib/services/lead-closure"
-import { createLead } from "@/lib/services/leads"
+import { createLead, updateLeadDetails } from "@/lib/services/leads"
 import { exportStudents } from "@/lib/services/student-export"
 
 import { asSystem, createThrowawayStaff, secretClient, signedIn, unusedAdmissionNumber } from "../support/db"
@@ -336,5 +336,30 @@ describe("the school split", () => {
     ])
     const untouched = await getLeadHistory(await signedIn(SUPER_ADMIN), staying)
     expect(untouched.ok && untouched.data.entries.filter((entry) => entry.action === "applicant_assigned")).toHaveLength(1)
+  })
+
+  test("a staff member without leads.assign moves the student; the removal is theirs", async () => {
+    const { head, primary } = await schools()
+    const editor = await createThrowawayStaff(["leads.view", "leads.edit"])
+    const leadId = await applicant()
+    expect(await assignApplicant(await signedIn(head), leadId, primary.id)).toEqual({ ok: true, data: { changed: true } })
+
+    expect(await updateLeadDetails(await signedIn(editor), leadId, { className: "FORM 1" })).toEqual({ ok: true, data: null })
+
+    const admin = await signedIn(SUPER_ADMIN)
+    expect(await getApplicantAssignee(admin, leadId)).toEqual({ ok: true, data: null })
+    const history = await getLeadHistory(admin, leadId)
+    const removal = history.ok ? history.data.entries.find((entry) => entry.action === "applicant_assigned" && entry.changes.some((c) => c.field === "assignee" && c.to === null)) : undefined
+    expect(removal?.actor).toBe(editor.name)
+  })
+
+  test("an inactive assignee, who sees no class, is removed even on a move within the school", async () => {
+    const { head, primary } = await schools()
+    const leadId = await applicant()
+    expect(await assignApplicant(await signedIn(head), leadId, primary.id)).toEqual({ ok: true, data: { changed: true } })
+    await asSystem((sql) => sql.query("update public.staff_members set active = false where id = $1", [primary.id]))
+
+    expect(await updateLeadDetails(await signedIn(SUPER_ADMIN), leadId, { className: "STD 4" })).toEqual({ ok: true, data: null })
+    expect(await getApplicantAssignee(await signedIn(SUPER_ADMIN), leadId)).toEqual({ ok: true, data: null })
   })
 })

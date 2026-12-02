@@ -136,9 +136,13 @@ begin
         select 1
         from public.staff_members s
         join public.roles r on r.id = s.role_id
+        -- As staff_classes() decides what someone sees: an inactive account or
+        -- a retired role sees nothing, the Super Admin sees every class.
         where s.id = assignee
+          and s.active
           and not r.retired
-          and ('school.' || public.school_of_class(new.class_name)) = any (r.permissions)
+          and (r.id = public.super_admin_role_id()
+               or ('school.' || public.school_of_class(new.class_name)) = any (r.permissions))
     ) then
         return null;
     end if;
@@ -478,7 +482,8 @@ begin
                 'state', r.state,
                 'decided_by', decider.full_name,
                 'decided_at', r.decided_at,
-                'sibling_name', sibling.student_name,
+                -- The sibling named may be in a class the caller doesn't see.
+                'sibling_name', case when sibling.class_name = any (seen) then sibling.student_name end,
                 'reminded_by', reminder.full_name,
                 'reminded_at', reminder.reminded_at,
                 'asked_by', ask.full_name,

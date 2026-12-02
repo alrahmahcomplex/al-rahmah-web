@@ -494,6 +494,34 @@ describe("the Activity log leaves out the brother's sister in the other school",
     expect(seen.admin).toMatchObject({ keys, note: "Fixed after the call", mentions: false })
   })
 
+  test("a Sibling request on the brother names his sister only to those who see her", async () => {
+    const REQUEST = "b5b50000-0000-4000-8000-000000000e05"
+    const seen = await withFamily(
+      [
+        ...IN_GROUP,
+        `insert into public.discount_requests (id, lead_id, kind, note, requested_by, state, withdrawn_reason, group_id, sibling_of_lead_id)
+         values ('${REQUEST}', '${CANARY.siblingId}', 'sibling', 'Same mother', (select id from public.staff_members order by id limit 1),
+                 'withdrawn', 'left_group', '${GROUP}', '${CANARY.leadId}')`,
+      ],
+      async (number, call) => {
+        const named = async (userId: string) => {
+          const answer = await call(userId, "select public.home_activity(public.tanzania_today(), 0, 100)")
+          if (!("ok" in answer)) return answer
+          const rows = (answer.ok as { rows: { kind: string; id: string }[] }).rows
+          const row = rows.find((each) => each.kind === "discount_request" && each.id === REQUEST)
+          return {
+            found: row !== undefined,
+            named: JSON.stringify(row ?? null).includes(CANARY.nameToken),
+            mentions: mentions({ ok: rows }, number),
+          }
+        }
+        return { staff: await named(primaryOnly), admin: await named(SUPER_ADMIN.userId) }
+      },
+    )
+    expect(seen.staff).toEqual({ found: true, named: false, mentions: false })
+    expect(seen.admin).toMatchObject({ found: true, named: true })
+  })
+
   test("an expected Admission form lists only the children the caller sees, and goes when none is left", async () => {
     const seen = await withFamily(FORMS, async (number, call) => {
       const expected = async (userId: string) => {

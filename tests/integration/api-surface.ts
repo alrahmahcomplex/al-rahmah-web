@@ -925,6 +925,12 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { request_id: "'d15c0000-0000-4000-8000-000000000310'" },
     agent: { refused: "not_permitted" },
   },
+  // What saving a father's name would do, unsaved (#421): leads.edit.
+  "public.preview_father_name_change(lead_id uuid, father_full_name text)": {
+    roles: ["authenticated"],
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'", father_full_name: "'SAMPLE FATHER NAME'" },
+    agent: { refused: "not_permitted" },
+  },
   "public.preview_school_fee_payment(lead_id uuid, payment_type text, amount numeric, paid_on date)": {
     roles: ["authenticated"],
     args: {
@@ -1401,6 +1407,13 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     roles: ["authenticated"],
     setup: `${CURRENT_STUDENT_SETUP}; ${NAME_MATCH_SETUP}`,
     args: { re_application_id: "'2e000000-0000-4000-8000-000000000590'" },
+    agent: { refused: "not_permitted" },
+  },
+  // Apply on the Father's full name row (#421): leads.edit.
+  "public.apply_re_application_father(re_application_id uuid, father_name_answer text, father_name_spelling text)": {
+    roles: ["authenticated"],
+    setup: `${CURRENT_STUDENT_SETUP}; ${NAME_MATCH_SETUP}; update public.re_applications set father_full_name = 'SAMPLE FATHER NAME', differing_fields = array['father_full_name'] where id = '2e000000-0000-4000-8000-000000000590'`,
+    args: { re_application_id: "'2e000000-0000-4000-8000-000000000590'", father_name_answer: "null", father_name_spelling: "null" },
     agent: { refused: "not_permitted" },
   },
   "public.re_application_not_this_child(re_application_id uuid)": {

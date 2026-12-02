@@ -207,8 +207,6 @@ export const LEAD_HISTORY_HIDDEN: Record<string, ReadonlySet<string>> = {
     "whatsapp_as_sent",
     "reviewed_at",
     "reviewed_by",
-    // Kept for staff since #400; shown once #421 decides how.
-    "father_full_name",
     // How the form was matched, the form kept for Not this child, and who
     // used it and when (#590): the entry says what happened.
     "matched_by",
@@ -252,7 +250,7 @@ const FATHER_SOURCES: Record<string, string> = {
   backfilled: "From the student’s name, when sibling groups began",
   edited: "Corrected by staff",
   typo_confirmed: "Typing mistake confirmed",
-  entered: "Typed in by staff",
+  entered: "Typed in the three name boxes",
 }
 
 const SCHOOL_TYPES: Record<string, string> = { private: "Private", public: "Public" }

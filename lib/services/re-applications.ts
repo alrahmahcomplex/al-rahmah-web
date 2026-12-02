@@ -18,9 +18,11 @@ export type ReApplicationFilter = "unreviewed" | "reviewed"
 
 // The Admission form's field names, as re_applications.differing_fields holds
 // them. `discount_code` differs when the form sent a code that is not the
-// lead's Referral code (#84).
+// lead's Referral code (#84); `father_full_name` when it sent a father's name
+// that is not the lead's, as the Father's name check compares them (#421).
 export type ReApplicationField =
   | "student_name"
+  | "father_full_name"
   | "class_name"
   | "enrollment_year"
   | "day_or_boarding"
@@ -71,6 +73,10 @@ export type SubmittedDetails = {
   // The Discount code the form sent, normalized, recognised or not. Null when
   // it sent none. It never reaches the lead unless staff Apply it.
   discountCode: string | null
+  // The father's full name the form built from his three names (#400). Null
+  // from a form sent before it asked for them. It never reaches the lead
+  // unless staff Apply it (#421).
+  fatherFullName: string | null
 }
 
 export type ReApplication = ReApplicationSummary & {
@@ -132,6 +138,7 @@ type DetailRow = Row & {
   enrollment_year: number
   day_or_boarding: DayOrBoarding
   discount_code: string | null
+  father_full_name: string | null
 }
 
 // Two keys reach leads, so each embed names its own.
@@ -139,7 +146,7 @@ const COLUMNS =
   "id, lead_id, received_at, differing_fields, reviewed_at, matched_by, not_this_child_lead_id, " +
   "lead:leads!re_applications_lead_id_fkey!inner(admission_number, student_name, status, closure, referral_code), " +
   "new_application:leads!re_applications_not_this_child_lead_id_fkey(admission_number)"
-const DETAIL_COLUMNS = `${COLUMNS}, contact_name, relationship, relationship_description, phone, phone_as_sent, whatsapp, whatsapp_as_sent, student_name, class_name, enrollment_year, day_or_boarding, discount_code`
+const DETAIL_COLUMNS = `${COLUMNS}, contact_name, relationship, relationship_description, phone, phone_as_sent, whatsapp, whatsapp_as_sent, student_name, class_name, enrollment_year, day_or_boarding, discount_code, father_full_name`
 
 // The reviewers' names, by re-application id.
 async function reviewers(supabase: SupabaseClient, rows: Row[]): Promise<Result<Map<string, string>, "unavailable">> {
@@ -285,6 +292,7 @@ export async function getReApplication(
         enrollmentYear: data.enrollment_year,
         dayOrBoarding: data.day_or_boarding,
         discountCode: data.discount_code,
+        fatherFullName: data.father_full_name,
       },
       leadReferralCode: data.lead.referral_code,
     },

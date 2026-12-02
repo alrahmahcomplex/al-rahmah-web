@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { ButtonLink, Card, Note, PageHeader, pageTitle } from "@/components/kit"
+import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
 import { getReApplication, type ReApplication } from "@/lib/services/re-applications"
 import { findReferralAgent } from "@/lib/services/referral"
@@ -169,14 +170,15 @@ const CONTACT_FIELDS = new Set(["contact_name", "relationship", "relationship_de
 async function Comparison({ entry, staff }: { entry: ReApplication; staff: StaffMember }) {
   const supabase = await createClient()
   const sentCode = entry.submitted.discountCode
-  const [lead, agent] = await Promise.all([
+  const [lead, details, agent] = await Promise.all([
     getLead(supabase, entry.leadId),
+    getLeadFatherAndSchool(supabase, entry.leadId),
     sentCode ? findReferralAgent(supabase, sentCode) : null,
   ])
   const codeCheck: SentCode = agent?.ok ? { recognised: agent.data !== null } : null
 
   let body: React.ReactNode
-  if (!lead.ok) {
+  if (!lead.ok || !details.ok) {
     body = (
       <Note tone="bad" role="alert">
         The application could not be loaded to compare. Try again in a moment.
@@ -198,6 +200,7 @@ async function Comparison({ entry, staff }: { entry: ReApplication; staff: Staff
       <ComparisonBody
         entry={entry}
         lead={lead.data}
+        leadFather={details.data.fatherFullName}
         sentCode={codeCheck}
         canApply={canApply}
         contactChildren={children?.ok ? children.data : null}
@@ -220,17 +223,20 @@ async function Comparison({ entry, staff }: { entry: ReApplication; staff: Staff
 function ComparisonBody({
   entry,
   lead,
+  leadFather,
   sentCode,
   canApply,
   contactChildren,
 }: {
   entry: ReApplication
   lead: Lead
+  // The lead's father's full name now; null when none is recorded.
+  leadFather: string | null
   sentCode: SentCode
   canApply: boolean
   contactChildren: { id: string; admissionNumber: string }[] | null
 }) {
-  const compared = compareFields(lead, entry.submitted, entry.differingFields, entry.leadReferralCode)
+  const compared = compareFields(lead, entry.submitted, entry.differingFields, entry.leadReferralCode, leadFather)
   const siblings = contactChildren?.filter((child) => child.id !== lead.id) ?? []
   const childIds = contactChildren?.map((child) => child.id) ?? []
   const contactApplies = canApply && compared.some((row) => CONTACT_FIELDS.has(row.field) && row.differed && !row.matchesNow)
@@ -264,7 +270,17 @@ function ComparisonBody({
           , who {siblings.length === 1 ? "shares" : "share"} this contact.
         </p>
       )}
-      <ComparisonTable reApplicationId={entry.id} rows={rows} canApply={canApply} />
+      <ComparisonTable
+        reApplicationId={entry.id}
+        rows={rows}
+        canApply={canApply}
+        father={{
+          leadId: lead.id,
+          studentName: lead.studentName,
+          enrolled: lead.status === "Enrolled",
+          pronoun: lead.gender === "Girl" ? "She" : lead.gender === "Boy" ? "He" : null,
+        }}
+      />
     </div>
   )
 }

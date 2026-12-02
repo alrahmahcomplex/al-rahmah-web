@@ -940,6 +940,37 @@ describe("a head of one school", () => {
     })
   })
 
+  // Owner's decision (part 3d): an import with students in both schools is
+  // withdrawn only by staff who see both.
+  test("an import with students in both schools is withdrawn only by someone who sees both", async () => {
+    const { year } = await yearAndClasses(1)
+    await inRolledBackTransaction(async (sql) => {
+      await named(sql)
+      // Into STD 7 and FORM 1, imported by a head of both schools.
+      const { confirmed } = await checkAndConfirm(sql, year, [row(2, "STD 6"), row(3, "STD 7")])
+      expect(confirmed).toMatchObject({ outcome: "imported", created: 2 })
+      const batch = confirmed.batch_id as string
+
+      await as(sql, PRIMARY_HEAD)
+      await sql.query("savepoint mixed")
+      const refusal = await sql
+        .query("select public.withdraw_current_student_import($1)", [batch])
+        .then(
+          () => null,
+          (error: { message: string; detail?: string }) => ({ message: error.message, detail: JSON.parse(error.detail ?? "null") }),
+        )
+      await sql.query("rollback to savepoint mixed")
+      await asOwner(sql)
+      expect(refusal).toEqual({ message: "no_access", detail: { school: "secondary" } })
+      expect((await imported(sql, batch)).map((m) => m.current_student_withdrawn)).toEqual([false, false])
+
+      await as(sql, HEAD)
+      const answer = (await sql.query<{ w: unknown }>("select public.withdraw_current_student_import($1) as w", [batch])).rows[0].w
+      await asOwner(sql)
+      expect(answer).toEqual({ withdrawn: 2, kept: 0 })
+    })
+  })
+
   // Fallback review on PR #627: the file's classes are the head's, but the
   // student on file was moved since into a class the head may not see.
   test("a student of the head's file moved since into another school's class is refused as a wrong class, never created again", async () => {

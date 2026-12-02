@@ -453,8 +453,13 @@ describe("the school split's canary", () => {
 
   // Runs `work` with the canary made, as the primary-only staff member from
   // `asStaff` on, in a transaction that is rolled back.
-  async function withCanary<T>(work: (number: string, asStaff: () => Promise<void>) => Promise<T>): Promise<T> {
-    await sql.query("begin")
+  // `snapshot`: one snapshot for the whole transaction, so students other
+  // tests add meanwhile don't move a count between two reads.
+  async function withCanary<T>(
+    work: (number: string, asStaff: () => Promise<void>) => Promise<T>,
+    { snapshot = false }: { snapshot?: boolean } = {},
+  ): Promise<T> {
+    await sql.query(snapshot ? "begin isolation level repeatable read" : "begin")
     try {
       await sql.query("select public.set_audit_actor('system')")
       await sql.query(CANARY_SETUP)
@@ -852,7 +857,7 @@ describe("the school split's canary", () => {
           const after = seen[i]
           return typeof before === "number" && typeof after === "number" ? before - after : `${before}; in STD 3: ${after}`
         })
-      })
+      }, { snapshot: true })
     }
     expect(gaps).toEqual(
       Object.fromEntries(Object.entries(CANARY_COUNTS).map(([signature, check]) => [signature, check.gaps ?? [check.count].flat().map(() => 1)])),

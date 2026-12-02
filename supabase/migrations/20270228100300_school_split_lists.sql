@@ -23,6 +23,8 @@
 --   * A stream belongs to its class's school: opening, changing, deleting or
 --     bringing up a stream, and its seats, refuse a class the caller may not
 --     see with no_access, through the new require_class_access.
+--   * Moving a current student into a class the caller may not see refuses
+--     with no_access the same way.
 --   * discount_amount_changes rows list every student a discount change
 --     touched, in both schools (lead_ids, student_count). Only staff who see
 --     every class read them; no screen does.
@@ -1850,6 +1852,54 @@ begin
     order by public.effective_state(p) <> 'active', p.created_at desc, p.id;
 end;
 $function$
+;
+
+-- public.move_current_student(lead_id uuid, class_name text)
+CREATE OR REPLACE FUNCTION public.move_current_student(lead_id uuid, class_name text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+    declare
+        target public.leads;
+        new_class public.lead_class;
+    begin
+        if auth.role() is distinct from 'authenticated'
+           or not public.has_permission('current_students.manage')
+           or not public.has_permission('leads.view') then
+            raise exception 'not_permitted';
+        end if;
+        -- School split (ADR 0011): a lead in a class the caller may not see.
+        perform public.require_lead_access(move_current_student.lead_id);
+        begin
+            new_class := move_current_student.class_name::public.lead_class;
+        exception when invalid_text_representation then
+            new_class := null;
+        end;
+        if new_class is null then
+            raise exception 'invalid' using detail = jsonb_build_object('field', 'class_name')::text;
+        end if;
+        -- School split (ADR 0011): the class moved into must be the caller's
+        -- too, so a move into the other school needs both schools.
+        perform public.require_class_access(new_class);
+
+        perform public.lock_lead_family(move_current_student.lead_id);
+        select * into target from public.leads l where l.id = move_current_student.lead_id for update;
+        if not found or not target.current_student then
+            raise exception 'not_found';
+        end if;
+        perform public.assert_lead_open(target.id);
+        if new_class = target.class_name then
+            raise exception 'no_change';
+        end if;
+
+        -- The update's trigger recomputes the fee, which queues the seat.
+        perform set_config('app.current_student_path', 'move', true);
+        update public.leads l set class_name = new_class where l.id = target.id;
+        perform set_config('app.current_student_path', '', true);
+    end;
+    $function$
 ;
 
 -- public.open_stream(schedule_year integer, class lead_class, label text, takes stream_takes, seats integer, request_id uuid)

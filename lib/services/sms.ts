@@ -2,17 +2,20 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { gsm7Length } from "@/lib/gsm7"
 import { normalizeTanzanianMobile, withoutPlus } from "@/lib/phone"
 import type { Result } from "@/lib/services/result"
 
 // Every SMS the app sends (#503): confirmation numbers for self-confirm and
 // resets, the courtesy SMS to the mobile on record, the approval SMS to a
-// new agent who signed up by mobile, and the Admission Numbers to the phone on
-// a sent Admission form. The database takes a
+// new agent who signed up by mobile, the Admission Numbers to the phone on a
+// sent Admission form, and interview results. The database takes a
 // place in the day's budget and checks the mobile's limits first
 // (reserve_sms), the sender delivers it, then the result is recorded
 // (record_sms), so the log holds every send whatever happened to it.
 
+// A result SMS (kind "result") is reserved by reserve_result_sms, as the
+// staff member who sends it (lib/services/result-sms.ts), not here.
 export type SmsKind = "self_confirm" | "reset" | "courtesy" | "approved" | "admission_form"
 
 // Delivers one message to a mobile written as 255 and nine digits, answering
@@ -123,22 +126,9 @@ export function smsSender(env: Record<string, string | undefined> = process.env,
 // refused before anything is reserved.
 // ---------------------------------------------------------------------------
 
-const GSM7_BASIC = new Set(
-  "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà",
-)
-const GSM7_EXTENSION = new Set("\f^{}\\[~]|€")
-const ONE_SEGMENT = 160
+export { gsm7Length }
 
-// The message's length in GSM-7 septets, or null if it needs another encoding.
-export function gsm7Length(message: string): number | null {
-  let length = 0
-  for (const char of message) {
-    if (GSM7_BASIC.has(char)) length += 1
-    else if (GSM7_EXTENSION.has(char)) length += 2
-    else return null
-  }
-  return length
-}
+const ONE_SEGMENT = 160
 
 export function fitsOneSms(message: string): boolean {
   return smsParts(message) === 1
@@ -223,10 +213,19 @@ export async function sendSms(
     return { ok: false, error: { kind: "unavailable" } }
   }
   if (gate) gate.reserved = true
+  return deliverReserved(supabase, send, { sendId, to: mobile, message: sms.message })
+}
 
+// Sends an SMS whose place is already reserved, then records how it went.
+// `supabase` holds the secret key; `to` is a mobile as the database stores it.
+export async function deliverReserved(
+  supabase: SupabaseClient,
+  send: SmsSender,
+  { sendId, to, message }: { sendId: string; to: string; message: string },
+): Promise<Result<{ sendId: string }, SmsError>> {
   let delivered: Result<{ requestId: string }, string>
   try {
-    delivered = await send(withoutPlus(mobile), sms.message)
+    delivered = await send(withoutPlus(to), message)
   } catch (error) {
     console.error("The SMS sender threw", error)
     delivered = { ok: false, error: "sender_threw" }

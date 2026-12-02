@@ -1,5 +1,6 @@
 import { formatScore } from "@/lib/result-messages"
 import type { ReleaseBlocker, ReleaseError, ResultReleaseRecord } from "@/lib/services/result-release"
+import type { ResultSmsRefusal } from "@/lib/services/result-sms"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 
 import { tzs } from "./interview-outcome"
@@ -120,5 +121,57 @@ export function releaseRefusal(error: ReleaseError): ReleaseRefusal {
       }
     case "unavailable":
       return { status: "refused", message: "The result could not be sent. Try again in a moment." }
+  }
+}
+
+// What Send result by SMS is told once Beem has answered: sent, with the line
+// the section shows; not sent, so nothing was recorded; or today's SMS used
+// up.
+export type BeemOutcome =
+  | { status: "sent"; line: string }
+  | { status: "not_sent" }
+  | { status: "limit"; dailyBudget: number }
+  | ReleaseRefusal
+
+// "Sent by SMS to +255 712 345 678 today at 14:05, by Asha Mohamed. …"
+export function beemSentText({ phone, sentAt, sentBy }: { phone: string; sentAt: string; sentBy: string }): string {
+  return `Sent by SMS to ${spacedPhone(phone)} today at ${TANZANIA_TIME.format(new Date(sentAt))}, by ${sentBy}. Beem accepted it; the app can't see whether the phone received it.`
+}
+
+export const BEEM_NOT_SENT =
+  "The SMS didn't go: Beem didn't answer. Nothing was recorded. Try again, or copy the text and send it from the office phone."
+
+export function beemLimitText(dailyBudget: number, whatsapp: boolean): string {
+  return `Today's ${dailyBudget} SMS are used up, so the app can't send this one. It sends again from midnight. For now, ${whatsapp ? "send through WhatsApp, or " : ""}copy the text and send it from the office phone.`
+}
+
+export function resultSmsRefusal(error: ResultSmsRefusal): ReleaseRefusal {
+  switch (error) {
+    case "changed":
+      return {
+        status: "refused",
+        message: "The result or score changed after this page loaded, so nothing was sent. Reload the page to see it.",
+      }
+    case "already_sent":
+      return { status: "refused", message: "This result was already sent, so nothing was sent. Reload the page." }
+    case "sending_now":
+      return {
+        status: "refused",
+        message: "This result is being sent by SMS right now. Reload in a moment to see whether it went.",
+      }
+    case "no_sms_number":
+      return {
+        status: "refused",
+        message: "The parent's phone isn't a Tanzanian mobile, so the app can't send the SMS. Nothing was sent. Reload the page.",
+      }
+    case "too_long":
+      return {
+        status: "refused",
+        message: "The names make this SMS too long to send from the app, so nothing was sent. Copy the text instead.",
+      }
+    case "not_sent":
+      return { status: "refused", message: BEEM_NOT_SENT }
+    default:
+      return releaseRefusal(error)
   }
 }

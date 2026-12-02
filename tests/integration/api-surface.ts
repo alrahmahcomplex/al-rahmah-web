@@ -1250,6 +1250,18 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { staff_id: "'a1a1a1a1-0000-4000-8000-000000000007'" },
     agent: { refused: "not_permitted" },
   },
+  // A result SMS's place in the day's budget, for staff with results.send.
+  "public.reserve_result_sms(interview_id uuid, parts integer, expected_result interview_result, expected_score numeric, seen_releases integer)": {
+    roles: ["authenticated"],
+    args: {
+      interview_id: "'1e7e0000-0000-4000-8000-000000000601'",
+      parts: "2",
+      expected_result: "'Passed'",
+      expected_score: "78",
+      seen_releases: "null",
+    },
+    agent: { refused: "forbidden" },
+  },
   "public.result_ready_to_send(interviews)": {
     roles: ["authenticated"],
     args: {

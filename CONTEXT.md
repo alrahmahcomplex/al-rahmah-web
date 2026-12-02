@@ -69,11 +69,13 @@ The prepared Swahili message that releases an interview result, one for each of 
 **School phone**:
 The school's own number for a level, given in the **Conditional** and **Failed** result messages instead of the admissions office number: +255 677 330 099 for primary (Day Care to STD 7) and +255 677 990 033 for secondary (FORM 1 to FORM 4).
 
-**Send SMS** uses a separate, shorter plain-text version of each message with no formatting or emoji, so it fits in two SMS segments.
+The SMS uses a separate, shorter plain-text version of each message with no formatting or emoji, so it fits in two SMS segments. Names in it are spelled in the basic SMS alphabet (accents dropped, curly apostrophes straightened), so a name never makes it cost more.
+
+When the direct phone is a Tanzanian mobile, the section shows the SMS, the phone and how many SMS it takes, with **Send result by SMS**, which sends it from the app through Beem, and **Also send through WhatsApp** beside it when a number can take a WhatsApp link (owner decision 2026-12-02). An SMS Beem didn't take records no release; staff try again or copy the text and send it from the office phone. Once the day's SMS budget is used up, staff send through WhatsApp or copy the text. When the direct phone isn't a Tanzanian mobile, or the names make the SMS longer than 4 SMS, it works as below.
 
 The WhatsApp action targets the parent/guardian's separate WhatsApp contact when available, otherwise it falls back to the direct phone contact. If no WhatsApp-capable number is available, the action is presented as **Send SMS**; it reveals the prepared message and the direct phone, each with a copy function, instead of generating a WhatsApp link. When WhatsApp is offered, staff may still choose **Send SMS instead** for a parent who turns out not to be on WhatsApp; the SMS then goes to the direct phone. Staff can never choose WhatsApp when no number can take it. When the names on a lead make the WhatsApp message too long, staff send it by SMS.
 
-A release is recorded when the message leaves the app: for WhatsApp, the click on **Send through WhatsApp**; for **Send SMS**, the click that reveals the text to copy. The app cannot know whether the parent received it, so the lead's history records that staff sent it, by which channel, and the result and score it carried, never that the family got it.
+A release is recorded when the message leaves the app: for WhatsApp, the click on **Send through WhatsApp**; for **Send result by SMS**, once Beem accepts the SMS, by the staff member who sent it; for **Send SMS**, the click that reveals the text to copy. The app cannot know whether the parent received it, so the lead's history records that staff sent it, by which channel, and the result and score it carried, never that the family got it.
 
 Staff may send a result again, for a parent who lost the message or changed number. Once the current interview has a release, either send button first asks staff to confirm, saying when, how and by whom it was last sent; cancelling sends and records nothing. When the interview's result or score differs from what the last release carried, the section warns staff to send the corrected result. The warning never blocks a send, and a correction that ends where the release was raises none.
 
@@ -202,7 +204,7 @@ The permissions are:
 | `visits.record` | Recording a campus visit. Needs `payments.view`: whoever checks in or registers a student also sees school-fee payments. |
 | `interviews.record` | Registering a lead for interview and recording its result and score, including editing a recorded result or score. |
 | `interview_payments.record` | Marking the interview fee **Paid** or **Not Paid**. |
-| `results.send` | Releasing an interview result through **Send through WhatsApp** or the copied **Send SMS** text. |
+| `results.send` | Releasing an interview result through **Send result by SMS**, **Send through WhatsApp** or the copied **Send SMS** text. |
 | `follow_ups.record` | Adding follow-ups and completing them. |
 | `leads.decline` | Marking a lead **Declined** with a **Declined reason**. The reason **No seat available** also needs `academic_years.manage`. |
 | `leads.close` | Marking a record **Inactive** or **Archived**. |

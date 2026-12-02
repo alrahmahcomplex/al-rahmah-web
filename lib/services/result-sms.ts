@@ -1,0 +1,113 @@
+import "server-only"
+
+import type { SupabaseClient } from "@supabase/supabase-js"
+
+import type { Result } from "./result"
+import { prepareResultSms, type ReleaseBlocker } from "./result-release"
+import { deliverReserved, MAX_PARTS, smsParts, type SmsSender } from "./sms"
+
+// Interview results by SMS through Beem (owner request 2026-11-28, prototype
+// KA76QVeYBjdbNQn6RD63t9, decision 3 A, approved 2026-12-02). "Send result by
+// SMS" sends the result's SMS from the app, where staff used to copy the text
+// and send it from the office phone.
+//
+// The staff member's own session takes the SMS's place in the day's budget
+// (reserve_result_sms checks results.send and the whole release gate again),
+// Beem sends it, then the secret key records how it went (record_sms). Only
+// an SMS Beem accepted is a release; one that didn't go records a note in the
+// student's history and no release.
+
+export type ResultSmsRefusal =
+  | "forbidden"
+  | "not-found"
+  | "unavailable"
+  | Exclude<ReleaseBlocker, "no_interview">
+  | "not_current"
+  | "sent_meanwhile"
+  // The result or score changed since the page built the message.
+  | "changed"
+  // Sending many from the Interviews list: already sent, and not changed since.
+  | "already_sent"
+  // Another send of this result is waiting on Beem.
+  | "sending_now"
+  // The direct phone isn't a Tanzanian mobile, so the text is copied instead.
+  | "no_sms_number"
+  // The names make the SMS longer than MAX_PARTS, or need a costlier encoding.
+  | "too_long"
+  // Beem didn't take it. Nothing was released.
+  | "not_sent"
+
+export type ResultSmsError = { code: ResultSmsRefusal } | { code: "budget_reached"; dailyBudget: number }
+
+export type SentResultSms = { phone: string }
+
+const REFUSALS: ReadonlySet<string> = new Set<ResultSmsRefusal>([
+  "lead_closed",
+  "not_current",
+  "no_result",
+  "not_paid",
+  "sent_meanwhile",
+  "changed",
+  "already_sent",
+  "sending_now",
+  "no_sms_number",
+])
+
+type Reservation =
+  | { outcome: "reserved"; send_id: string; phone: string; daily_budget: number; left_today: number }
+  | { outcome: "budget_reached"; daily_budget: number }
+
+// Sends the lead's current result by SMS through Beem. `staff` is the sending
+// staff member's session; `secret` holds the secret key and records the send.
+// seenReleases is how many releases the sending page showed, as for the other
+// channels; null (sending many from the Interviews list) takes only a result
+// that is ready to send: never sent, or changed since.
+export async function sendResultSms(
+  staff: SupabaseClient,
+  secret: SupabaseClient,
+  send: SmsSender,
+  {
+    leadId,
+    interviewId,
+    seenReleases,
+    officePhone,
+  }: { leadId: string; interviewId: string; seenReleases: number | null; officePhone: string },
+): Promise<Result<SentResultSms, ResultSmsError>> {
+  const prepared = await prepareResultSms(staff, leadId, { officePhone })
+  if (!prepared.ok) {
+    return { ok: false, error: { code: prepared.error === "no_interview" ? "not_current" : prepared.error } }
+  }
+  const sms = prepared.data
+  if (sms.interviewId !== interviewId) return { ok: false, error: { code: "not_current" } }
+
+  const parts = smsParts(sms.text)
+  if (parts === null || parts > MAX_PARTS) return { ok: false, error: { code: "too_long" } }
+
+  const { data, error } = await staff.rpc("reserve_result_sms", {
+    interview_id: interviewId,
+    parts,
+    expected_result: sms.result,
+    expected_score: sms.score,
+    seen_releases: seenReleases,
+  })
+  if (error) {
+    if (error.message === "forbidden" || error.code === "42501") return { ok: false, error: { code: "forbidden" } }
+    if (error.message === "not-found" || error.code === "22P02") return { ok: false, error: { code: "not-found" } }
+    if (REFUSALS.has(error.message)) return { ok: false, error: { code: error.message as ResultSmsRefusal } }
+    console.error("Could not reserve a result SMS", error)
+    return { ok: false, error: { code: "unavailable" } }
+  }
+
+  const reservation = data as Reservation
+  if (reservation.outcome === "budget_reached") {
+    return { ok: false, error: { code: "budget_reached", dailyBudget: reservation.daily_budget } }
+  }
+
+  const delivered = await deliverReserved(secret, send, {
+    sendId: reservation.send_id,
+    to: reservation.phone,
+    message: sms.text,
+  })
+  if (!delivered.ok) return { ok: false, error: { code: "not_sent" } }
+  return { ok: true, data: { phone: reservation.phone } }
+}

@@ -194,7 +194,7 @@ All of these live under Authentication in the Supabase dashboard.
 
 ### SMS (Beem, #503)
 
-Agent self-confirm, mobile sign-in resets, the courtesy and approval SMS, and the Admission form SMS send through Beem Africa's send API from the server (`lib/services/sms.ts`). The sender name is **AL-RAHMAH**, registered on the school's bundle (35,302 SMS on 2026-11-21).
+Agent self-confirm, mobile sign-in resets, the courtesy and approval SMS, the Admission form SMS and interview results send through Beem Africa's send API from the server (`lib/services/sms.ts`). The sender name is **AL-RAHMAH**, registered on the school's bundle (35,302 SMS on 2026-11-21).
 
 | Setting | Where | Value |
 |---|---|---|
@@ -202,10 +202,11 @@ Agent self-confirm, mobile sign-in resets, the courtesy and approval SMS, and th
 | Daily budget | `sms_settings.daily_budget` | 500 SMS a day, all kinds, counted in SMS parts by the day in Tanzania |
 | Confirmation numbers per mobile | `sms_settings.per_mobile_hour`, `per_mobile_day` | 3 an hour, 5 a day; the courtesy and approval SMS count against the budget only |
 | Admission form SMS | `sms_settings.form_daily_cap`, `form_per_mobile_day` | Stop once 400 SMS are used that day; 3 a day to one mobile; one per form |
+| Result SMS | `reserve_result_sms` | Staff with `results.send`; one send per interview under way at a time; the daily budget only |
 
 - **Only Production has the Beem keys.** Without them `smsSender()` refuses every send (`beem_keys_missing` in `sms_sends`), so a missing key shows as failed sends rather than silence. Local runs and CI's test jobs set `SMS_FAKE=1` for a fake that sends nothing and logs the message. The fake also needs `NEXT_PUBLIC_SUPABASE_URL` on 127.0.0.1 or localhost, so no deployment can use it, whatever its environment variables say. Previews have neither, so SMS fails there.
-- **Each SMS part, one place in the budget.** A message must be GSM-7 (`€[]{}^~|\` count two): 160 characters for one SMS, 153 a part once joined. Only the Admission form SMS may take more than one part (up to 4; a form with several students goes as 2). A character outside GSM-7, such as a curly apostrophe, is refused before it is reserved; the Admission form SMS drops such characters from names first.
-- **Every send is in `sms_sends`** with its kind, mobile, result and Beem's request id. "Sent" means Beem accepted it, not that the phone received it; Beem reports delivery only when asked, at least 5 minutes after sending.
+- **Each SMS part, one place in the budget.** A message must be GSM-7 (`€[]{}^~|\` count two): 160 characters for one SMS, 153 a part once joined. Only the Admission form SMS and the result SMS may take more than one part (up to 4; a form with several students goes as 2, a result as 2). A character outside GSM-7, such as a curly apostrophe, is refused before it is reserved; the Admission form and result SMS drop such characters from names first.
+- **Every send is in `sms_sends`** with its kind, mobile, result and Beem's request id. "Sent" means Beem accepted it, not that the phone received it; Beem reports delivery only when asked, at least 5 minutes after sending. A result SMS Beem accepted is the result's release (`result_released` with `sent_through: beem`); one it didn't is `result_sms_failed` in the student's history and no release. A result send whose answer was never recorded stops holding its interview after 5 minutes.
 - **The settings are rows, not code.** Change one with a reviewed migration after `set_audit_actor`, like the other settings rows.
 
 #### Phone sign-in and the Send SMS hook (#503 slice 2b)

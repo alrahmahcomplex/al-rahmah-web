@@ -5,6 +5,8 @@ import type { LeadHistoryEntry } from "@/lib/services/audit"
 // action event: it changed no row, and its details say what was sent.
 
 const ACTION = "result_released"
+// A result SMS Beem didn't take (lib/services/result-sms.ts): no release.
+const FAILED = "result_sms_failed"
 
 const CHANNELS: Readonly<Record<string, string>> = { whatsapp: "WhatsApp", sms: "SMS" }
 
@@ -15,9 +17,16 @@ export const RESULT_RELEASE_LABELS: Readonly<Record<string, string>> = {
   template_id: "Message",
 }
 
-// The summary already says the channel, result and score; the interview id is
-// for the database.
-export const RESULT_RELEASE_HIDDEN: ReadonlySet<string> = new Set(["interview_id", "channel", "result", "score"])
+export const RESULT_SMS_FAILED_SUMMARY = "tried to send the result by SMS, but Beem didn't take it, so no release was recorded"
+
+// Labels for a failed result SMS. The error code is for the SMS log, not the
+// history.
+export const RESULT_SMS_FAILED_LABELS: Readonly<Record<string, string>> = { serial_number: "S/N" }
+export const RESULT_SMS_FAILED_HIDDEN: ReadonlySet<string> = new Set(["interview_id", "error_code"])
+
+// The summary already says the channel, whether it went through Beem, the
+// result and score; the interview id is for the database.
+export const RESULT_RELEASE_HIDDEN: ReadonlySet<string> = new Set(["interview_id", "channel", "result", "score", "sent_through"])
 
 const NUMBERS: Readonly<Record<string, string>> = {
   whatsapp: "The parent's WhatsApp number",
@@ -35,11 +44,16 @@ const TEMPLATES: Readonly<Record<string, string>> = {
   sms_failed_v2: "SMS, Failed (version 2)",
 }
 
+export function isResultSmsFailed(entry: Pick<LeadHistoryEntry, "record" | "action">): boolean {
+  return entry.record === null && entry.action === FAILED
+}
+
 export function isResultRelease(entry: Pick<LeadHistoryEntry, "record" | "action">): boolean {
   return entry.record === null && entry.action === ACTION
 }
 
 export function resultReleaseLabel(action: string, field: string): string | null {
+  if (action === FAILED) return RESULT_SMS_FAILED_LABELS[field] ?? null
   return action === ACTION ? (RESULT_RELEASE_LABELS[field] ?? null) : null
 }
 
@@ -50,11 +64,13 @@ export function resultReleaseValue(action: string, field: string, value: unknown
   return null
 }
 
-// "sent the result by WhatsApp: Passed, 78%".
+// "sent the result by WhatsApp: Passed, 78%", or "sent the result by SMS
+// through Beem: Passed, 78%" once the app sends it.
 export function resultReleaseSummary(entry: LeadHistoryEntry): string {
   const detail = new Map(entry.changes.map((c) => [c.field, c.to]))
   const channel = CHANNELS[String(detail.get("channel"))] ?? String(detail.get("channel"))
   const score = detail.get("score")
   const scoreText = typeof score === "number" ? formatScore(score) : String(score)
-  return `sent the result by ${channel}: ${String(detail.get("result"))}, ${scoreText}`
+  const through = detail.get("sent_through") === "beem" ? " through Beem" : ""
+  return `sent the result by ${channel}${through}: ${String(detail.get("result"))}, ${scoreText}`
 }

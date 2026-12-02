@@ -261,19 +261,28 @@ describe("renderResultMessage", () => {
     }
   })
 
-  it("counts more segments when a name has a character basic phones can't show", () => {
-    for (const parentName of ["Mwanaidi O’Brien", "Rehema Kêllo"]) {
+  it("spells the names in GSM-7, so an accent or a curly apostrophe costs nothing more", () => {
+    for (const [parentName, spelled] of [
+      ["Mwanaidi O’Brien", "Mwanaidi O'Brien"],
+      ["Rehema Kêllo", "Rehema Kello"],
+      ["Renée Mushi", "Renee Mushi"],
+    ]) {
       const message = render({ channel: "sms", result: "failed", parentName })
       if (message.channel !== "sms") throw new Error("expected an SMS")
-      expect(message.gsm7).toBe(false)
-      expect(message.segments).toBeGreaterThan(2)
+      expect(message.text).toContain(`Assalaam Alaykum ${spelled}.`)
+      expect(message).toMatchObject({ gsm7: true, segments: 2 })
     }
+    // WhatsApp shows every character, so its names stay as typed.
+    const whatsapp = render({ channel: "whatsapp", result: "failed", parentName: "Rehema Kêllo" })
+    expect(whatsapp.text).toContain("Rehema Kêllo")
   })
 
-  it("treats é as GSM-7, since the basic GSM alphabet has it", () => {
-    const message = render({ channel: "sms", result: "failed", parentName: "Renée Mushi" })
+  it("keeps a name with no GSM-7 letters as typed, and counts the costlier SMS", () => {
+    const message = render({ channel: "sms", result: "failed", parentName: "مريم" })
     if (message.channel !== "sms") throw new Error("expected an SMS")
-    expect(message).toMatchObject({ gsm7: true, segments: 2 })
+    expect(message.text).toContain("Assalaam Alaykum مريم.")
+    expect(message.gsm7).toBe(false)
+    expect(message.segments).toBeGreaterThan(2)
   })
 
   it("counts a GSM-7 extension character as two", () => {

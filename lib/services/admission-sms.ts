@@ -2,11 +2,12 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { gsm7Name } from "@/lib/gsm7"
 import type { Language } from "@/lib/languages"
 import { normalizeTanzanianMobile } from "@/lib/phone"
 
 import type { Result } from "./result"
-import { gsm7Length, sendSms, type SmsError, type SmsSender } from "./sms"
+import { sendSms, type SmsError, type SmsSender } from "./sms"
 
 // The Admission form SMS (owner request 2026-11-28, prototype
 // KA76QVeYBjdbNQn6RD63t9, approved 2026-12-02): one SMS to the phone on a sent
@@ -24,19 +25,12 @@ export type AdmissionSmsChild = { fullName: string; admissionNumber: string }
 // The longest a name runs in the SMS.
 const SMS_NAME_LENGTH = 60
 
-// A name as the SMS carries it: letters, spaces, apostrophes and hyphens
-// only, accents dropped, at most 60 characters. Anyone can fill in the
-// public form, so a "name" never carries digits, links or a long message
-// into an SMS sent under the school's name, nor a character that makes the
-// SMS cost more.
+// A name as the SMS carries it (gsm7Name: letters, spaces, apostrophes and
+// hyphens only, accents dropped), at most 60 characters. Anyone can fill in
+// the public form, so a "name" never carries digits, links or a long message
+// into an SMS sent under the school's name.
 export function smsName(name: string): string {
-  return [...name.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[‘’`´]/g, "'").replace(/[‐‑‒–—―]/g, "-")]
-    .filter((char) => /[\p{L}\s'-]/u.test(char) && gsm7Length(char) !== null)
-    .join("")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, SMS_NAME_LENGTH)
-    .trim()
+  return gsm7Name(name).slice(0, SMS_NAME_LENGTH).trim()
 }
 
 // "Assalaam Alaykum MARIAM." or, with no name left, "Assalaam Alaykum."

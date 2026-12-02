@@ -5,7 +5,7 @@ import { GROUP_INVITATION_LABELS } from "../applicants/[id]/history/group-invita
 import { LEAD_HISTORY_LABELS } from "../applicants/[id]/history/describe"
 import { REOPENING_LABELS } from "../applicants/[id]/history/reopening-history"
 import { ADMISSION_SMS_LABELS } from "../applicants/[id]/history/admission-sms-history"
-import { RESULT_RELEASE_LABELS } from "../applicants/[id]/history/result-release-history"
+import { RESULT_RELEASE_LABELS, RESULT_SMS_FAILED_LABELS } from "../applicants/[id]/history/result-release-history"
 import { SEAT_LABELS } from "../applicants/[id]/history/seat-history"
 import { SIBLING_LABELS } from "../applicants/[id]/history/sibling-history"
 
@@ -638,6 +638,15 @@ export const AUDIT_ACTION_FIELDS: Readonly<Record<string, Readonly<Record<string
     serial_number: word(RESULT_RELEASE_LABELS.serial_number),
     number_used: word(RESULT_RELEASE_LABELS.number_used),
     template_id: word(RESULT_RELEASE_LABELS.template_id),
+    // The summary says it went through Beem.
+    sent_through: leftOut("link"),
+  },
+  // A result SMS Beem didn't take (result-release-history.ts).
+  result_sms_failed: {
+    interview_id: leftOut("link"),
+    serial_number: word(RESULT_SMS_FAILED_LABELS.serial_number),
+    // The summary says Beem didn't take it; the code is for the SMS log.
+    error_code: leftOut("link"),
   },
   // The Admission form SMS (admission-sms-history.ts).
   admission_sms_sent: {

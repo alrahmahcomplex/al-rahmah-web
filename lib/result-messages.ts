@@ -1,4 +1,5 @@
 import type { Result } from "@/lib/services/result"
+import { gsm7Length, gsm7Name } from "@/lib/gsm7"
 import { WHATSAPP_TEXT_MAX_LENGTH } from "@/lib/whatsapp"
 
 // The result messages families receive. lib/whatsapp.ts builds the link.
@@ -130,9 +131,12 @@ export type ResultMessage =
 export function renderResultMessage(input: ResultMessageInput): Result<ResultMessage, "too_long"> {
   const templateId = `${input.channel}_${input.result}_${CURRENT_VERSION[input.result]}` as ResultTemplateId
   const school = SCHOOL_CONTACTS[schoolLevelOf(input.className)]
+  const name = input.channel === "sms" ? gsm7Name : oneLine
   const values: Record<string, string> = {
-    parent_name: oneLine(input.parentName),
-    student_name: oneLine(input.studentName),
+    // An SMS spells the names in GSM-7, so an accent or a curly apostrophe
+    // doesn't make it cost more or go out as a costlier encoding.
+    parent_name: name(input.parentName),
+    student_name: name(input.studentName),
     score: scoreNumber(input.score),
     admission_number: input.admissionNumber,
     class: input.className,
@@ -168,21 +172,11 @@ function scoreNumber(score: number): string {
   return String(Math.round(score * 10) / 10)
 }
 
-// The GSM 03.38 alphabet a basic phone shows. Extension characters cost two
-// septets (an escape plus the character).
-const GSM7_BASIC =
-  "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
-const GSM7_EXTENSION = "\f^{}\\[~]|€"
-
 // Whether the text is all GSM-7 and how many SMS it takes: 160 septets in one,
 // 153 per part when split; otherwise UCS-2 at 70 in one, 67 per part.
 export function smsSegments(text: string): { gsm7: boolean; segments: number } {
-  let septets = 0
-  for (const char of text) {
-    if (GSM7_BASIC.includes(char)) septets += 1
-    else if (GSM7_EXTENSION.includes(char)) septets += 2
-    else return { gsm7: false, segments: segmentCount(text.length, 70, 67) }
-  }
+  const septets = gsm7Length(text)
+  if (septets === null) return { gsm7: false, segments: segmentCount(text.length, 70, 67) }
   return { gsm7: true, segments: segmentCount(septets, 160, 153) }
 }
 

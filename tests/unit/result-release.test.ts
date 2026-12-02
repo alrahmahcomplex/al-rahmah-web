@@ -95,6 +95,40 @@ describe("a result release in the lead's history", () => {
     ])
   })
 
+  it("says an SMS the app sent went through Beem", () => {
+    const [described] = describeLeadHistory(
+      [
+        release({
+          interview_id: INTERVIEW,
+          serial_number: 6,
+          channel: "sms",
+          number_used: "direct",
+          result: "Passed",
+          score: 81,
+          template_id: "sms_passed_v1",
+          sent_through: "beem",
+        }),
+      ],
+      {},
+    )
+    expect(described.summary).toBe("sent the result by SMS through Beem: Passed, 81%")
+    expect(described.changes.map((c) => c.label)).toEqual(["S/N", "Sent to", "Message"])
+  })
+
+  it("reads a result SMS Beem didn't take as no release, without its error code", () => {
+    const [described] = describeLeadHistory(
+      [
+        {
+          ...release({ interview_id: INTERVIEW, serial_number: 6, error_code: "beem_timeout" }),
+          action: "result_sms_failed",
+        },
+      ],
+      {},
+    )
+    expect(described.summary).toBe("tried to send the result by SMS, but Beem didn't take it, so no release was recorded")
+    expect(described.changes).toEqual([{ label: "S/N", from: null, to: "6" }])
+  })
+
   it("leaves other action events reading as before", () => {
     const [described] = describeLeadHistory([{ ...release({}), action: "invite_sent" }], {})
     expect(described.summary).toBe("recorded invite_sent")

@@ -4,11 +4,22 @@ import { revalidatePath } from "next/cache"
 
 import { OFFICE_PHONE } from "@/lib/office"
 import { asNotFound } from "@/lib/services/no-access"
-import { releaseResult } from "@/lib/services/result-release"
+import { getLatestResultRelease, releaseResult } from "@/lib/services/result-release"
+import { sendResultSms } from "@/lib/services/result-sms"
+import { smsSender } from "@/lib/services/sms"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
+import { smsClient } from "@/utils/supabase/sms"
 
-import { releaseRefusal, smsNote, type ReleaseOutcome, type SmsReleaseOutcome } from "./result-release-outcome"
+import {
+  beemSentText,
+  releaseRefusal,
+  resultSmsRefusal,
+  smsNote,
+  type BeemOutcome,
+  type ReleaseOutcome,
+  type SmsReleaseOutcome,
+} from "./result-release-outcome"
 
 // Releases the lead's current result by WhatsApp: records the release, then
 // hands back the wa.me link for the tab the click opened. A POST, so the
@@ -57,6 +68,51 @@ export async function sendResultBySms(
   if (released.data.channel !== "sms") return releaseRefusal("unavailable")
   const { text, phone } = released.data
   return { status: "released", text, phone, note: smsNote(released.data) }
+}
+
+// Sends the lead's current result by SMS through Beem. The result is
+// released only once Beem takes the SMS, by the staff member who sent it; one
+// that didn't go records no release, so staff can try again or copy the text.
+// Refused like the other channels when the page saw fewer releases than
+// exist, and when the result or score changed since the page built the SMS.
+export async function sendResultByBeem(
+  leadId: string,
+  interviewId: string,
+  seenReleases: number,
+): Promise<BeemOutcome> {
+  if (typeof leadId !== "string" || typeof interviewId !== "string") return releaseRefusal("not-found")
+  if (!isCount(seenReleases)) return releaseRefusal("sent_meanwhile")
+
+  const supabase = await createClient()
+  const allowed = await requirePermission(supabase, "results.send")
+  if (!allowed.ok) return releaseRefusal("forbidden")
+  const secret = smsClient()
+  if (!secret) return releaseRefusal("unavailable")
+
+  const sent = await sendResultSms(supabase, secret, smsSender(), {
+    leadId,
+    interviewId,
+    seenReleases,
+    officePhone: OFFICE_PHONE,
+  })
+  if (!sent.ok) {
+    if (sent.error.code === "budget_reached") return { status: "limit", dailyBudget: sent.error.dailyBudget }
+    if (sent.error.code === "not_sent") return { status: "not_sent" }
+    return resultSmsRefusal(sent.error.code)
+  }
+  revalidatePath(`/staff/applicants/${leadId}`)
+
+  // The release as recorded, for who sent it and when.
+  const release = await getLatestResultRelease(supabase, interviewId)
+  const latest = release.ok ? release.data.latest : null
+  return {
+    status: "sent",
+    line: beemSentText({
+      phone: sent.data.phone,
+      sentAt: latest?.releasedAt ?? new Date().toISOString(),
+      sentBy: latest?.releasedBy ?? "you",
+    }),
+  }
 }
 
 // A release count from the page. Anything else is refused like a page that

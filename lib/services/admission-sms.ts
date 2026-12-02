@@ -21,16 +21,26 @@ import { gsm7Length, sendSms, type SmsError, type SmsSender } from "./sms"
 
 export type AdmissionSmsChild = { fullName: string; admissionNumber: string }
 
-// A name as the SMS can carry it: one line, accents dropped, and anything
-// else outside GSM-7 left out, so a name never turns the message into a
-// costlier encoding.
-function smsName(name: string): string {
-  return [...name.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[‘’`´]/g, "'")]
-    .filter((char) => gsm7Length(char) !== null)
+// The longest a name runs in the SMS.
+const SMS_NAME_LENGTH = 60
+
+// A name as the SMS carries it: letters, spaces, apostrophes and hyphens
+// only, accents dropped, at most 60 characters. Anyone can fill in the
+// public form, so a "name" never carries digits, links or a long message
+// into an SMS sent under the school's name, nor a character that makes the
+// SMS cost more.
+export function smsName(name: string): string {
+  return [...name.normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[‘’`´]/g, "'").replace(/[‐‑‒–—―]/g, "-")]
+    .filter((char) => /[\p{L}\s'-]/u.test(char) && gsm7Length(char) !== null)
     .join("")
     .replace(/\s+/g, " ")
     .trim()
+    .slice(0, SMS_NAME_LENGTH)
+    .trim()
 }
+
+// "Assalaam Alaykum MARIAM." or, with no name left, "Assalaam Alaykum."
+const greeting = (parent: string) => (parent ? `Assalaam Alaykum ${parent}.` : "Assalaam Alaykum.")
 
 function firstName(fullName: string): string {
   return smsName(fullName).split(" ")[0] ?? ""
@@ -42,12 +52,12 @@ export function admissionSmsText(language: Language, parentName: string, childre
   const numbers = children.map((child) => `${firstName(child.fullName)} ${child.admissionNumber}`).join(", ")
   if (language === "en") {
     return children.length === 1
-      ? `Assalaam Alaykum ${parent}. Al-Rahmah Schools received the application for ${smsName(only.fullName)}. Admission Number: ${only.admissionNumber}. Bring it to school.`
-      : `Assalaam Alaykum ${parent}. Al-Rahmah Schools received the applications for ${children.length} students. Admission Numbers: ${numbers}. Bring them to school.`
+      ? `${greeting(parent)} Al-Rahmah Schools received the application for ${smsName(only.fullName)}. Admission Number: ${only.admissionNumber}. Bring it to school.`
+      : `${greeting(parent)} Al-Rahmah Schools received the applications for ${children.length} students. Admission Numbers: ${numbers}. Bring them to school.`
   }
   return children.length === 1
-    ? `Assalaam Alaykum ${parent}. Al-Rahmah Schools imepokea maombi ya ${smsName(only.fullName)}. Namba ya Udahili: ${only.admissionNumber}. Ihifadhi na uje nayo shuleni.`
-    : `Assalaam Alaykum ${parent}. Al-Rahmah Schools imepokea maombi ya wanafunzi ${children.length}. Namba za Udahili: ${numbers}. Zihifadhi na uje nazo shuleni.`
+    ? `${greeting(parent)} Al-Rahmah Schools imepokea maombi ya ${smsName(only.fullName)}. Namba ya Udahili: ${only.admissionNumber}. Ihifadhi na uje nayo shuleni.`
+    : `${greeting(parent)} Al-Rahmah Schools imepokea maombi ya wanafunzi ${children.length}. Namba za Udahili: ${numbers}. Zihifadhi na uje nazo shuleni.`
 }
 
 // The phone the confirmation screen names, written as Tanzanians write it

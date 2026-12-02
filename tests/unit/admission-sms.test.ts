@@ -53,6 +53,16 @@ describe("the Admission form SMS", () => {
     expect(smsParts(text)).toBe(1)
   })
 
+  it("carries no digits, links or long messages typed as a name into the SMS", () => {
+    const scam = "X. Fees unpaid, pay TZS 50000 to 0755123456 or visit pay.example.com today or the seat is lost. Ref"
+    const text = admissionSmsText("en", scam, [{ fullName: "ASHA–MARIE 2 ALLY", admissionNumber: "ADMSN-00001" }])
+    const greeting = text.slice(0, text.indexOf(" Al-Rahmah Schools"))
+    expect(greeting).not.toMatch(/\d|\.com|,/)
+    expect(greeting.length).toBeLessThanOrEqual("Assalaam Alaykum .".length + 60)
+    expect(text).toContain("for ASHA-MARIE ALLY.")
+    expect(admissionSmsText("sw", "0755 123 456", ONE)).toMatch(/^Assalaam Alaykum\. Al-Rahmah Schools/)
+  })
+
   it("names a Tanzanian mobile as Tanzanians write it, and no other phone", () => {
     expect(admissionSmsPhone("+255712345678")).toBe("0712 345 678")
     expect(admissionSmsPhone("0612-345-678")).toBe("0612 345 678")

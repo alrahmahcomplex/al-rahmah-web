@@ -1,12 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { ButtonLink, Card, Note, PageHeader, pageTitle } from "@/components/kit"
+import { Icon } from "@/components/icons"
+import { ButtonLink, Card, Note, PageHeader, pageTitle, type TrailStep } from "@/components/kit"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
 import { getReApplication, type ReApplication } from "@/lib/services/re-applications"
 import { findReferralAgent } from "@/lib/services/referral"
 import type { StaffMember } from "@/lib/services/staff-auth"
+import { getLeadDetailsLastChanged } from "@/lib/services/system-audit"
 import { createClient } from "@/utils/supabase/server"
 
 import { closedState } from "../../applicants/[id]/closed-state"
@@ -26,11 +28,15 @@ export const metadata: Metadata = {
   title: pageTitle("Re-application"),
 }
 
+// The list this page is reached from, before the student's name.
+const TRAIL: readonly TrailStep[] = [{ label: "Re-applications", href: "/staff/re-applications" }]
+
 // One re-application: the lead it names, what the family sent beside what the
 // lead holds, and whether anyone has reviewed it. Staff with leads.edit mark
-// it reviewed here, on a closed lead too, since the review changes the
-// re-application, not the lead. On an open lead they Apply what differs; a
-// closed one offers Request reopening instead. Drawn in the new shell (#328).
+// it reviewed from the header, on a closed lead too, since the review changes
+// the re-application, not the lead. On an open lead they Apply what differs; a
+// closed one offers Request reopening instead. Drawn in the new shell (#328);
+// laid out as prototype XscvDpZzbCKhQWiPZ8W8oD v2.
 export default async function ReApplicationPage({ params }: { params: Promise<{ id: string }> }) {
   const staff = await requireStaff()
   if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
@@ -42,8 +48,7 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
   if (!reApplication.ok) {
     return (
       <>
-        <BackLink />
-        <PageHeader title="Re-application" />
+        <PageHeader title="Re-application" trail={TRAIL} />
         <Note tone="bad" role="alert">
           This re-application could not be loaded. Try again in a moment.
         </Note>
@@ -55,54 +60,46 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
   const canReview = entry.reviewedAt === null && staff.permissions.includes("leads.edit")
   const closed = isClosed(entry)
 
+  const differing = entry.differingFields.length
   return (
     <>
-      <BackLink />
       <PageHeader
-        title="Re-application"
+        title={entry.studentName}
+        trail={TRAIL}
+        tags={<LeadBadges status={entry.status} closure={entry.closure} />}
         subtitle={
-          <>
-            <span className="ra-who">
-              <Link href={`/staff/applicants/${entry.leadId}`} className="ra-number">
-                {entry.admissionNumber}
-              </Link>
-              <span className="ra-name">{entry.studentName}</span>
-              <LeadBadges status={entry.status} closure={entry.closure} />
+          <span className="ra-facts">
+            <Link href={`/staff/applicants/${entry.leadId}`} className="ra-number" aria-label={`Admission Number ${entry.admissionNumber}`}>
+              {entry.admissionNumber}
+            </Link>
+            <span aria-hidden="true">·</span>
+            <span>
+              Arrived <time dateTime={entry.receivedAt}>{when(entry.receivedAt)}</time>
             </span>
-            <span className="ra-arrived">
-              Arrived <time dateTime={entry.receivedAt}>{when(entry.receivedAt)}</time> from the Admission form.{" "}
-              {differingText(entry.differingFields.length)} from the application.
+            <span aria-hidden="true">·</span>
+            <span className={differing > 0 ? "ra-differs" : undefined}>{differingText(differing)}</span>
+          </span>
+        }
+        actions={
+          entry.reviewedAt ? (
+            <span className="ra-reviewed">
+              <Icon name="check" size={16} />
+              <span>
+                Reviewed by {entry.reviewedBy ?? "Unknown"} · <time dateTime={entry.reviewedAt}>{when(entry.reviewedAt)}</time>
+              </span>
             </span>
-          </>
+          ) : (
+            canReview && <MarkReviewed reApplicationId={entry.id} />
+          )
         }
       />
 
       <div className="ra-stack">
         {entry.matchedBy === "name" && <MatchedByName entry={entry} staff={staff} />}
         {closed && <ClosedLead entry={entry} staff={staff} quiet={canReview} />}
-
-        <Card title="Review" titleId="re-application-review">
-          {entry.reviewedAt ? (
-            <p className="ra-text">
-              Reviewed by {entry.reviewedBy ?? "Unknown"} on <time dateTime={entry.reviewedAt}>{when(entry.reviewedAt)}</time>
-            </p>
-          ) : (
-            <p className="ra-text">Not reviewed yet.</p>
-          )}
-          {canReview && <MarkReviewed reApplicationId={entry.id} />}
-        </Card>
-
         <Comparison entry={entry} staff={staff} />
       </div>
     </>
-  )
-}
-
-function BackLink() {
-  return (
-    <Link href="/staff/re-applications" className="kit-link ra-back">
-      Re-applications
-    </Link>
   )
 }
 
@@ -170,10 +167,11 @@ const CONTACT_FIELDS = new Set(["contact_name", "relationship", "relationship_de
 async function Comparison({ entry, staff }: { entry: ReApplication; staff: StaffMember }) {
   const supabase = await createClient()
   const sentCode = entry.submitted.discountCode
-  const [lead, details, agent] = await Promise.all([
+  const [lead, details, agent, lastChanged] = await Promise.all([
     getLead(supabase, entry.leadId),
     getLeadFatherAndSchool(supabase, entry.leadId),
     sentCode ? findReferralAgent(supabase, sentCode) : null,
+    getLeadDetailsLastChanged(supabase, entry.leadId),
   ])
   const codeCheck: SentCode = agent?.ok ? { recognised: agent.data !== null } : null
 
@@ -204,6 +202,7 @@ async function Comparison({ entry, staff }: { entry: ReApplication; staff: Staff
         sentCode={codeCheck}
         canApply={canApply}
         contactChildren={children?.ok ? children.data : null}
+        lastChanged={lastChanged.ok ? lastChanged.data : null}
       />
     )
   }
@@ -227,6 +226,7 @@ function ComparisonBody({
   sentCode,
   canApply,
   contactChildren,
+  lastChanged,
 }: {
   entry: ReApplication
   lead: Lead
@@ -235,6 +235,8 @@ function ComparisonBody({
   sentCode: SentCode
   canApply: boolean
   contactChildren: { id: string; admissionNumber: string }[] | null
+  // When the compared details last changed on the lead; null when unread.
+  lastChanged: string | null
 }) {
   const compared = compareFields(lead, entry.submitted, entry.differingFields, entry.leadReferralCode, leadFather)
   const siblings = contactChildren?.filter((child) => child.id !== lead.id) ?? []
@@ -272,6 +274,7 @@ function ComparisonBody({
       )}
       <ComparisonTable
         reApplicationId={entry.id}
+        dates={{ lastChanged, arrived: entry.receivedAt }}
         rows={rows}
         canApply={canApply}
         father={{

@@ -216,10 +216,14 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-ph-title {
   margin: 0; font: italic 800 28px/1.15 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: -0.01em; color: var(--gf-indigo); text-wrap: balance;
 }
-.kit-ph-sub { margin: 4px 0 0; color: var(--gf-ink-soft); font-size: 14.5px; max-width: 62ch; }
+/* The subtitle takes a whole row after the title's, 4px under it (the row gap less 6px); its
+   text still stops at 62ch. */
+.kit-ph-sub { order: 3; flex: 0 0 100%; margin: -6px 0 0; padding-right: max(0px, calc(100% - 62ch)); color: var(--gf-ink-soft); font-size: 14.5px; }
 .kit-ph-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .kit-ph-act:empty { display: none; }
 @media (max-width: 860px) { .kit-ph-title { font-size: 24px; } }
+/* On a phone the actions come after the subtitle, so the title and what it is stay together. */
+@media (max-width: 719px) { .kit-ph-act { order: 4; } }
 /* The title's line: earlier pages as links, the title, then an optional count pill of the title's height. */
 .kit-ph-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .kit-ph-trail {
@@ -413,6 +417,26 @@ a.kit-row { border-radius: 14px; }
 .kit-tbl[data-fixed][data-compact] :is(thead th, td, tbody th) { padding-inline: 10px; }
 /* Nothing to show: one row under the headings, held to the visible width so it stays centred on a phone. */
 .kit-tbl tbody .kit-tr-empty > td { padding: 0; }
+/* The fold row of a table's `more` rows: a Disclosure's button over the whole row. */
+.kit-tbl tbody .kit-tr-fold > td { padding: 6px 12px; }
+.kit-tbl tbody .kit-tr-fold .kit-dsc-btn { margin-left: -6px; }
+/* A `stack` table on a phone: one block per row, each cell under its column's words. */
+@media (max-width: 719px) {
+  .kit-tbl[data-stack], .kit-tbl[data-stack] tbody { display: block; table-layout: auto; }
+  .kit-tbl[data-stack] colgroup { display: none; }
+  .kit-tbl[data-stack] thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .kit-tbl[data-stack] tbody tr { display: flex; flex-direction: column; gap: 4px; padding: 12px 4px; border-top: 1px solid var(--gf-mist); }
+  .kit-tbl[data-stack] tbody tr:first-child { border-top: 0; }
+  .kit-tbl[data-stack] tbody :is(td, th) { display: block; padding: 0; border: 0; text-align: left; white-space: normal; }
+  .kit-tbl[data-stack] tbody td:empty { display: none; }
+  .kit-tbl[data-stack] tbody td[data-label] { position: relative; min-height: 1.4em; padding-left: 102px; font-size: 13.5px; }
+  .kit-tbl[data-stack] tbody td[data-label]::before {
+    content: attr(data-label); position: absolute; top: 0; left: 0; width: 92px; color: var(--kit-quiet, var(--gf-quiet));
+  }
+  .kit-tbl[data-stack] tbody .kit-tr-fold > td { padding: 0; }
+}
 .kit-tr-empty-in { position: sticky; left: 0; width: var(--kit-tw-w, 100%); max-width: 100%; }
 /* Sticky headings (v9): shown in a bar that sticks under the list's tools; the table keeps a hidden copy for screen readers.
    The bar is the card's top (v13): it covers the card's padding and line and draws them itself, paper, line and corners

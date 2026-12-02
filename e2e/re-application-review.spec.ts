@@ -59,6 +59,9 @@ async function unreviewedInDatabase(): Promise<number> {
 const reApplicationsLink = (page: Page) =>
   page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: /^Re-applications/ })
 
+// The title's trail back to the queue, on one re-application's screen.
+const trailLink = (page: Page) => page.getByRole("main").getByRole("link", { name: "Re-applications", exact: true })
+
 // The queue says in words how many wait (The One Pip Rule: not on the nav).
 async function queueCount(page: Page): Promise<number> {
   await page.goto("/staff/re-applications")
@@ -94,8 +97,7 @@ test.describe("Re-applications", () => {
 
     // Opening an entry from the queue.
     await zuberi.getByRole("link", { name: "ADMSN-90301" }).click()
-    await expect(page.getByRole("heading", { name: "Re-application", exact: true })).toBeVisible()
-    await expect(page.getByText("Not reviewed yet.")).toBeVisible()
+    await expect(trailLink(page)).toBeVisible()
     await expect(page.getByRole("button", { name: "Mark reviewed" })).toBeVisible()
 
     // Its own re-application, from its lead's screen.
@@ -105,9 +107,11 @@ test.describe("Re-applications", () => {
     await expect(section).toContainText("Not reviewed")
     await section.getByRole("link").click()
 
-    await expect(page.getByRole("heading", { name: "Re-application", exact: true })).toBeVisible()
+    // The student's name is the title, after the list it is reached from.
+    await expect(page.getByRole("heading", { level: 1, name: new RegExp(mine.studentName, "i") })).toBeVisible()
+    await expect(trailLink(page)).toBeVisible()
     await expect(page.getByRole("main")).toContainText(mine.admissionNumber)
-    await expect(page.getByRole("main")).toContainText("1 field differs from the application.")
+    await expect(page.getByRole("main")).toContainText("1 field differs")
     await page.getByRole("button", { name: "Mark reviewed" }).click()
 
     await expect(page.getByText(`Reviewed by ${ADMISSIONS.name}`)).toBeVisible()
@@ -144,10 +148,10 @@ test.describe("Re-applications", () => {
 
     const hamisi = page.getByRole("table", { name: "Re-applications" }).getByRole("row", { name: /ADMSN-90005/ })
     await hamisi.getByRole("link", { name: "ADMSN-90005" }).click()
-    await expect(page.getByRole("heading", { name: "Re-application", exact: true })).toBeVisible()
+    await expect(trailLink(page)).toBeVisible()
     await expect(page.getByRole("main")).toContainText("Archived")
-    await expect(page.getByText("Not reviewed yet.")).toBeVisible()
     await expect(page.getByRole("button", { name: "Mark reviewed" })).toHaveCount(0)
+    await expect(page.getByRole("main")).not.toContainText("Reviewed by")
 
     // The Archived lead's screen lists it.
     await page.getByRole("main").getByRole("link", { name: "ADMSN-90005" }).click()

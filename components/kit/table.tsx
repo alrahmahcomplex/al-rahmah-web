@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 
+import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
 import "./kit.css"
@@ -11,6 +12,8 @@ export type TableColumn<Row> = {
   header: ReactNode
   /** The heading as plain words, when `header` is a control (a ColumnHeader): a sticky table names its columns with it. */
   name?: string
+  /** The words over each cell when a `stack` table stacks on a phone; the heading's plain words by default. */
+  stackLabel?: string
   /** What the cell shows. */
   cell: (row: Row) => ReactNode
   /** `end` right-aligns and never wraps: money and counts. */
@@ -55,6 +58,19 @@ export type TableProps<Row> = {
    * table of eight columns or more (Applicants, prototype D7FoCbSoow7QWMMDAf1MVf v5).
    */
   compact?: boolean
+  /**
+   * Rows kept folded after the others, such as the fields that match: a fold
+   * row at the end opens and closes them, its chevron turning as a
+   * Disclosure's does. `label` gives its words, open or closed.
+   */
+  more?: { rows: Row[]; label: (open: boolean) => ReactNode }
+  /**
+   * On a phone (under 720px) each row becomes a block: the row's name on top,
+   * then each other cell under its column's words (`stackLabel`). The
+   * headings stay for a screen reader. For a table of a few columns
+   * compared side by side (prototype XscvDpZzbCKhQWiPZ8W8oD v2).
+   */
+  stack?: boolean
   className?: string
 }
 
@@ -79,8 +95,12 @@ export function Table<Row>({
   sticky = false,
   minWidth,
   compact = false,
+  more,
+  stack = false,
   className,
 }: TableProps<Row>) {
+  const [moreOpen, setMoreOpen] = useState(false)
+  const shown = more && moreOpen ? [...rows, ...more.rows] : rows
   const body = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
   const headScroll = useRef<HTMLDivElement>(null)
@@ -148,7 +168,14 @@ export function Table<Row>({
     </tr>
   )
   const table = (
-    <table className="kit-tbl" aria-label={label} data-fixed={fixed ? "" : undefined} data-compact={fixed && compact ? "" : undefined} style={tableStyle}>
+    <table
+      className="kit-tbl"
+      aria-label={label}
+      data-fixed={fixed ? "" : undefined}
+      data-compact={fixed && compact ? "" : undefined}
+      data-stack={stack ? "" : undefined}
+      style={tableStyle}
+    >
       {colgroup}
       {sticky ? (
         // The headings a screen reader reads; the ones shown sit in the bar above.
@@ -165,7 +192,7 @@ export function Table<Row>({
         <thead>{headings}</thead>
       )}
       <tbody>
-        {rows.map((row) => (
+        {shown.map((row) => (
           <tr
             key={rowKey(row)}
             className={onOpen ? "kit-tr-open" : undefined}
@@ -177,14 +204,31 @@ export function Table<Row>({
             {columns.map((column, i) => {
               const Cell = column.rowHeader ? "th" : "td"
               return (
-                <Cell key={i} scope={column.rowHeader ? "row" : undefined} data-align={column.align === "end" ? "end" : undefined}>
+                <Cell
+                  key={i}
+                  scope={column.rowHeader ? "row" : undefined}
+                  data-align={column.align === "end" ? "end" : undefined}
+                  data-label={stack && !column.rowHeader ? (column.stackLabel ?? plainName(column)) || undefined : undefined}
+                >
                   {column.cell(row)}
                 </Cell>
               )
             })}
           </tr>
         ))}
-        {rows.length === 0 && empty && (
+        {more && more.rows.length > 0 && (
+          <tr className="kit-tr-fold">
+            <td colSpan={columns.length}>
+              <div className="kit-dsc" data-open={moreOpen ? "" : undefined}>
+                <button type="button" className="kit-dsc-btn" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
+                  <Icon name="down" size={16} className="kit-dsc-chev" />
+                  <span>{more.label(moreOpen)}</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        )}
+        {rows.length === 0 && !more?.rows.length && empty && (
           <tr className="kit-tr-empty">
             <td colSpan={columns.length}>
               <div className="kit-tr-empty-in">{empty}</div>

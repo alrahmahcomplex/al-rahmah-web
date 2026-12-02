@@ -17,10 +17,12 @@ export const PAGE_ACTIONS_ID = "kit-page-actions"
 
 /**
  * The top of a staff page (DESIGN.md, Typography): the one h1 in Exo 800
- * italic, a Slate Soft subtitle, and the actions on the right. Before the
- * title an optional Round Back; after it an optional count and School tag. A page passes
- * its actions here; a client part deeper in the page can add one through
- * PageActions instead.
+ * italic, a Slate Soft subtitle, and the actions on the right, on the
+ * title's row even with a subtitle under it (prototype XscvDpZzbCKhQWiPZ8W8oD
+ * v2). Before the title an optional Round Back; after it an optional count,
+ * School tag and status tags. On a phone the actions go under the subtitle. A
+ * page passes its actions here; a client part deeper in the page can add one
+ * through PageActions instead.
  */
 export function PageHeader({
   title,
@@ -31,6 +33,7 @@ export function PageHeader({
   trail,
   back,
   school,
+  tags,
   level = 1,
   className,
 }: {
@@ -47,11 +50,15 @@ export function PageHeader({
   back?: { href: string; label?: string }
   /** The School tag after the count, for someone who sees one school only. */
   school?: School
+  /** Status tags after the title, as on one record: a Status chip, a Tag. */
+  tags?: ReactNode
   /** 1 on a page. 2 only where the header is shown as an example, as on the kit page. */
   level?: 1 | 2
   className?: string
 }) {
   const Heading = level === 1 ? "h1" : "h2"
+  // The subtitle is the header's own row after the actions, so the actions
+  // line up with the title rather than with the title and subtitle together.
   return (
     <header className={cn("kit-ph", className)}>
       <div>
@@ -61,12 +68,13 @@ export function PageHeader({
           <Heading className="kit-ph-title">{title}</Heading>
           {count !== undefined && <TitleCount count={count} label={countLabel} />}
           {school && <TitleSchool school={school} />}
+          {tags}
         </div>
-        {subtitle && <p className="kit-ph-sub">{subtitle}</p>}
       </div>
       <div id={level === 1 ? PAGE_ACTIONS_ID : undefined} className="kit-ph-act">
         {actions}
       </div>
+      {subtitle && <p className="kit-ph-sub">{subtitle}</p>}
     </header>
   )
 }

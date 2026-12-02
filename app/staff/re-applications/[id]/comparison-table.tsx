@@ -2,6 +2,7 @@
 
 import { Table, Tag } from "@/components/kit"
 
+import { when } from "../format"
 import "../re-applications.css"
 import { ApplyFatherName } from "./apply-father"
 import { ApplyField } from "./apply-field"
@@ -20,27 +21,63 @@ export type ComparisonRow = ComparedField & {
 // The student, for Apply on the Father's full name row (#421).
 export type FatherApply = { leadId: string; studentName: string; enrolled: boolean; pronoun: string | null }
 
+// When each side was written: the compared details' last change on the lead
+// (null when it could not be read) and the form's arrival.
+export type ComparisonDates = { lastChanged: string | null; arrived: string }
+
+// A column's heading with when that side was written, the earlier one tagged Older.
+function DatedHeading({ words, date, older }: { words: string; date: string | null; older: boolean }) {
+  return (
+    <span className="ra-col-head">
+      {words}
+      {date && <span className="ra-when">{date}</span>}
+      {older && <Tag tone="line">Older</Tag>}
+    </span>
+  )
+}
+
 /**
  * What the lead holds now beside what the family sent, field by field. A
  * field that differed on arrival is tagged Differs and its sent value is
- * bold; on an open lead staff with leads.edit Apply each one.
+ * bold; on an open lead staff with leads.edit Apply each one. The fields that
+ * matched on arrival fold away under one row (prototype XscvDpZzbCKhQWiPZ8W8oD
+ * v2), and on a phone each field is a block.
  */
 export function ComparisonTable({
   reApplicationId,
+  dates,
   rows,
   canApply,
   father,
 }: {
   reApplicationId: string
+  dates: ComparisonDates
   rows: ComparisonRow[]
   canApply: boolean
   father: FatherApply
 }) {
+  const differed = rows.filter((row) => row.differed)
+  const matched = rows.filter((row) => !row.differed)
+  // The earlier of the two is tagged; nothing is when the last change is unread.
+  const applicationOlder = dates.lastChanged !== null && Date.parse(dates.lastChanged) < Date.parse(dates.arrived)
+  const formOlder = dates.lastChanged !== null && !applicationOlder
   return (
     <Table
       label="Compared with the application"
-      rows={rows}
+      rows={differed}
       rowKey={(row) => row.field}
+      stack
+      more={{
+        rows: matched,
+        label: (open) =>
+          open
+            ? differed.length > 0
+              ? "Hide the matching fields"
+              : "Hide the fields"
+            : differed.length > 0
+              ? `${matched.length} more ${matched.length === 1 ? "field matches" : "fields match"}`
+              : `Show the ${matched.length} fields`,
+      }}
       columns={[
         {
           header: "Field",
@@ -53,12 +90,22 @@ export function ComparisonTable({
           ),
         },
         {
-          header: "On the application",
+          header: (
+            <DatedHeading
+              words="On the application"
+              date={dates.lastChanged && `Last changed ${when(dates.lastChanged)}`}
+              older={applicationOlder}
+            />
+          ),
+          name: "On the application",
+          stackLabel: "Application",
           cell: (row) =>
             row.storedMissing ? <Tag tone="line">Not recorded yet</Tag> : <span className="ra-value">{row.stored}</span>,
         },
         {
-          header: "Sent by the family",
+          header: <DatedHeading words="Sent by the family" date={`Arrived ${when(dates.arrived)}`} older={formOlder} />,
+          name: "Sent by the family",
+          stackLabel: "Sent",
           cell: (row) => (
             <span className="ra-value" data-differed={row.differed ? "" : undefined}>
               {row.sent}

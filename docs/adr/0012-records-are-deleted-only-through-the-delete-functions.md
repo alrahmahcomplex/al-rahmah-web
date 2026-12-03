@@ -39,9 +39,9 @@ A student's record spreads over about fifty tables, so a delete that misses one 
 - **A Promo code** goes with its amount history.
 - For both, each student carrying the code with no Paid interview keeps the discount it gives at that moment (`kept_code_discounts`), and the code is retired.
 - **A Fee schedule** goes only while nothing uses its year (`in_use` otherwise), with its fee bands, class seats, empty streams and the year's WhatsApp group link.
-- **A WhatsApp group link** goes with its history; invitations already sent stay.
+- **A WhatsApp group link** goes with its history; invitations already sent stay. Its audit line keeps the URL.
 
-**One audit line.** The record's own history goes with it. `finish_record_delete` writes a line with action `record_deleted`, the record's id as `row_id`, and `new_values` holding the kind, the name, the reason and a fixed set of other keys (number, class, year, school, status, code, money totals). The Audit screen finds it by the old Admission Number or code.
+**One audit line.** The record's own history goes with it. `finish_record_delete` writes a line with action `record_deleted`, the record's id as `row_id`, and `new_values` holding the kind, the name, the reason and a fixed set of other keys (number, class, year, school, status, code, money totals, and a deleted group link's URL). The Audit screen finds it by the old Admission Number or code.
 
 **Numbers and codes are retired.** `retired_codes` keeps every Admission Number and discount code of a deleted record. A retired Admission Number is refused as taken, so the generators draw another. A retired code is refused for a new agent or Promo code, passed over when an agent's code is made up, and gives no discount when typed. A student who was given a discount by a code before it was deleted keeps it: the delete writes a row in `kept_code_discounts` and the interview fee reads it first.
 

@@ -25,6 +25,79 @@
 -- Only functions: nothing here changes a table, so no do block.
 
 -- ---------------------------------------------------------------------------
+-- finish_record_delete, re-created with its signature unchanged: it also
+-- takes link, the deleted WhatsApp group link's URL, which the Audit line
+-- shows (#644 decision 7). The link's own history lines, which go with it,
+-- held the same URL.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.finish_record_delete(
+    kind text,
+    record_id uuid,
+    details jsonb,
+    previous text
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    allowed constant text[] := array[
+        'name', 'number', 'class', 'year', 'school', 'status', 'referral_code', 'school_fees',
+        'interview_fee_paid', 'custodian_deleted', 'reason', 'students', 'amount', 'rows_deleted', 'link'
+    ];
+    extra text[];
+    area text;
+    actor record;
+    logged bigint;
+begin
+    if current_setting('records.deleting', true) is distinct from finish_record_delete.kind || ':' || finish_record_delete.record_id::text then
+        raise exception 'not_deleting' using detail = finish_record_delete.kind;
+    end if;
+    if jsonb_typeof(finish_record_delete.details) is distinct from 'object'
+       or nullif(btrim(coalesce(finish_record_delete.details ->> 'name', '')), '') is null
+       or nullif(btrim(coalesce(finish_record_delete.details ->> 'reason', '')), '') is null then
+        raise exception 'invalid' using detail = jsonb_build_object('field', 'details')::text;
+    end if;
+    extra := array(
+        select k from jsonb_object_keys(finish_record_delete.details) as k
+        where not (k = any (allowed))
+        order by k
+    );
+    if cardinality(extra) > 0 then
+        raise exception 'invalid' using detail = jsonb_build_object('field', 'details', 'keys', to_jsonb(extra))::text;
+    end if;
+
+    -- A row the delete left pointing at a deleted one fails here, inside the
+    -- delete, not at commit.
+    set constraints all immediate;
+
+    select s.scope into area from public.audit_scopes s where s.table_name = public.record_delete_root(finish_record_delete.kind);
+    select * into actor from public.audit_actor();
+    if actor.kind is null then
+        raise exception 'no_audit_actor' using detail = 'record_deleted';
+    end if;
+
+    insert into public.audit_log (row_id, action, new_values, scope, actor_kind, actor_staff_id)
+    values (
+        finish_record_delete.record_id,
+        'record_deleted',
+        jsonb_build_object('kind', finish_record_delete.kind) || finish_record_delete.details,
+        area,
+        actor.kind,
+        actor.staff_id
+    )
+    returning id into logged;
+
+    perform set_config('records.deleting', coalesce(finish_record_delete.previous, ''), true);
+    return logged;
+end;
+$$;
+
+revoke execute on function public.finish_record_delete(text, uuid, jsonb, text) from public, anon, authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
 -- Shared reads. Internal: granted to no API role.
 -- ---------------------------------------------------------------------------
 
@@ -190,8 +263,12 @@ begin
     limit 1;
     select * into counted from public.code_delete_students(target.code);
     history := cardinality(changes)
-        + (select count(*)::integer from public.agent_events e where e.agent_id = any (chain))
-        + (select count(*)::integer from public.agent_email_claims c where c.agent_id = any (chain))
+        + (select count(*)::integer from public.agent_events e
+           where e.agent_id = any (chain)
+              or e.attempt_id in (select s.id from public.agent_events s where s.agent_id = any (chain)))
+        + (select count(*)::integer from public.agent_email_claims c
+           where c.agent_id = any (chain)
+              or c.claim_id in (select s.id from public.agent_email_claims s where s.agent_id = any (chain)))
         + (select count(*)::integer from public.agent_sign_in_removals r where r.agent_id = any (chain))
         + (select count(*)::integer from public.discount_amount_changes d where d.agent_id = any (chain))
         + (select count(*)::integer from public.agent_confirm_attempts c where c.agent_id = any (chain))
@@ -291,6 +368,10 @@ begin
 
         select * into target from public.marketing_agents a where a.id = delete_marketing_agent.agent_id;
         if not found then
+            -- A second press that waited on the first one's lock.
+            if public.record_was_deleted(delete_marketing_agent.agent_id) then
+                raise exception 'already_deleted';
+            end if;
             raise exception 'not_found';
         end if;
         if upper(regexp_replace(btrim(target.full_name), '\s+', ' ', 'g'))
@@ -461,6 +542,10 @@ begin
     begin
         select * into target from public.promo_codes p where p.id = delete_promo_code.promo_code_id for update;
         if not found then
+            -- A second press that waited on the first one's lock.
+            if public.record_was_deleted(delete_promo_code.promo_code_id) then
+                raise exception 'already_deleted';
+            end if;
             raise exception 'not_found';
         end if;
         perform public.lock_discount_code(target.code);
@@ -641,6 +726,10 @@ begin
         -- it for key share before the seat lock, so none runs alongside.
         select * into target from public.fee_schedules f where f.id = delete_fee_schedule.fee_schedule_id for update;
         if not found then
+            -- A second press that waited on the first one's lock.
+            if public.record_was_deleted(delete_fee_schedule.fee_schedule_id) then
+                raise exception 'already_deleted';
+            end if;
             raise exception 'not_found';
         end if;
         perform 1 from public.staff_members s where s.id = public.current_staff_id() for key share;
@@ -796,6 +885,10 @@ begin
         -- As set_group_link holds it.
         select * into target from public.whatsapp_group_links g where g.id = delete_group_link.group_link_id for update;
         if not found then
+            -- A second press that waited on the first one's lock.
+            if public.record_was_deleted(delete_group_link.group_link_id) then
+                raise exception 'already_deleted';
+            end if;
             raise exception 'not_found';
         end if;
         perform 1 from public.staff_members s where s.id = public.current_staff_id() for key share;
@@ -809,6 +902,7 @@ begin
         perform public.finish_record_delete('group_link', target.id, jsonb_build_object(
             'name', target.enrollment_year::text,
             'year', target.enrollment_year,
+            'link', target.url,
             'rows_deleted', total,
             'reason', btrim(delete_group_link.reason)
         ), previous);

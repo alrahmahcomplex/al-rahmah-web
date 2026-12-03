@@ -226,7 +226,19 @@ async function agentFixture(sql: Client) {
   const other = await pendingAgent(sql, `Other Kinds ${letters()}`)
   await sql.query("update public.marketing_agents set typed_code = $2 where id = $1", [other.id, old.code])
 
-  return { root: recreated, old: old.id, code: old.code, name, unpaid, paid, oldLogin, login }
+  // Every history row of the chain, whose audit lines go with it.
+  const { rows: history } = await sql.query<{ ids: string }>(
+    `select array_agg(id)::text as ids from (
+       select id from public.agent_status_changes where agent_id = any ($1) or new_agent_id = any ($1)
+       union all select id from public.agent_events where agent_id = any ($1)
+       union all select id from public.agent_email_claims where agent_id = any ($1)
+       union all select id from public.agent_sign_in_removals where agent_id = any ($1)
+       union all select id from public.discount_amount_changes where agent_id = any ($1)
+     ) h`,
+    [[recreated, old.id]],
+  )
+
+  return { root: recreated, old: old.id, code: old.code, name, unpaid, paid, oldLogin, login, other: other.id, history: history[0].ids }
 }
 
 const AGENT_HOLDERS: Holders = {
@@ -244,7 +256,8 @@ const AGENT_HOLDERS: Holders = {
   "agent_status_changes.code": (f) => `code = '${f.code}'`,
   "agent_status_changes.new_agent_id": (f) => `new_agent_id = '${f.root}'`,
   "agent_status_changes.old_agent_id": (f) => `old_agent_id = '${f.old}'`,
-  "audit_log.row_id": (f) => `row_id in ('${f.root}', '${f.old}') and action <> 'record_deleted'`,
+  "audit_log.row_id": (f) =>
+    `(row_id in ('${f.root}', '${f.old}') or row_id = any ('${f.history}'::uuid[])) and action <> 'record_deleted'`,
   "discount_amount_changes.agent_id": (f) => `agent_id in ('${f.root}', '${f.old}')`,
   "kept_code_discounts.code": (f) => `code = '${f.code}'`,
   "leads.referral_code": (f) => `referral_code = '${f.code}'`,
@@ -346,6 +359,28 @@ describe("deleting a Marketing Agent", () => {
 
       // A second press finds the line.
       await expect(asSuperAdmin(sql, () => deleteAgent(sql, f.root, f.name))).rejects.toThrow("already_deleted")
+    })
+  })
+
+  test("never deletes a sign-in a staff member or another agent holds", async () => {
+    await inRolledBackTransaction(async (sql) => {
+      const f = await agentFixture(sql)
+      // Shared logins can't be made through the app; set them straight,
+      // past the login guards.
+      const { rows: staff } = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [MANAGER.id])
+      await sql.query("set local session_replication_role = replica")
+      await sql.query("update public.marketing_agents set user_id = $2 where id = $1", [f.root, staff[0].user_id])
+      await sql.query("update public.marketing_agents set user_id = $2 where id = $1", [f.other, f.oldLogin])
+      await sql.query("set local session_replication_role = origin")
+
+      const preview = await asSuperAdmin(sql, async () => (await deleteAgent(sql, f.root, null, { reason: "", dryRun: true })).rows[0].r)
+      expect(preview.deleted).toContainEqual({ item: "sign_in", count: 0 })
+      await asSuperAdmin(sql, () => deleteAgent(sql, f.root, f.name))
+
+      const { rows: logins } = await sql.query<{ id: string }>("select id from auth.users where id = any ($1) order by id", [[staff[0].user_id, f.oldLogin]])
+      expect(logins.map((r) => r.id)).toEqual([staff[0].user_id, f.oldLogin].sort())
+      expect((await sql.query("select 1 from public.staff_members where id = $1 and user_id = $2", [MANAGER.id, staff[0].user_id])).rowCount).toBe(1)
+      expect((await sql.query("select 1 from public.marketing_agents where id = $1 and user_id = $2", [f.other, f.oldLogin])).rowCount).toBe(1)
     })
   })
 
@@ -683,7 +718,7 @@ describe("deleting a Fee schedule", () => {
 // ---------------------------------------------------------------------------
 
 describe("deleting a WhatsApp group link", () => {
-  test("takes the link and its history; invitations already sent stay, and the year sends none", async () => {
+  test("takes the link and its history; invitations already sent stay", async () => {
     await inRolledBackTransaction(async (sql) => {
       await sql.query("select public.set_audit_actor('system')")
       const year = await freeYear(sql)
@@ -725,6 +760,19 @@ describe("deleting a WhatsApp group link", () => {
         () => remove(f.year),
       )
       expect((await sql.query("select 1 from public.whatsapp_group_invitations where id = $1", [invitation[0].id])).rowCount).toBe(1)
+      // The Audit line keeps the link the year last had.
+      const { rows: line } = await sql.query<{ new_values: Record<string, unknown> }>(
+        "select new_values from public.audit_log where row_id = $1 and action = 'record_deleted'",
+        [link],
+      )
+      expect(line[0].new_values).toEqual({
+        kind: "group_link",
+        name: f.year,
+        year,
+        link: "https://chat.whatsapp.com/Second647",
+        rows_deleted: 3,
+        reason: "Wrong group",
+      })
       await expect(asSuperAdmin(sql, () => remove(f.year))).rejects.toThrow("already_deleted")
     })
   })

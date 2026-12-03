@@ -21,6 +21,10 @@ import { LANGUAGE_STATE_PREFIX, languageRewritesFor, type LanguageRewrite } from
 // deployment names no other.
 export const DEFAULT_BASE_DOMAIN = "alrahmahcomplex.or.tz"
 
+// The demo sites' base domain (docs/agents/hosted-services.md, "Demo
+// sites"). Only that deployment skips SMS to the demo's invented numbers.
+export const DEMO_BASE_DOMAIN = "demo.alrahmahcomplex.or.tz"
+
 // A deployment's base domain, from NEXT_PUBLIC_SITE_BASE_DOMAIN at build time.
 // Unset or empty means the school's own domain, so production needs no
 // setting. A second deployment of the same app (the demo sites) sets its own,

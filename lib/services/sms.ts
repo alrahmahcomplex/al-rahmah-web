@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { gsm7Length } from "@/lib/gsm7"
 import { normalizeTanzanianMobile, withoutPlus } from "@/lib/phone"
 import type { Result } from "@/lib/services/result"
+import { BASE_DOMAIN, baseDomainFrom, DEMO_BASE_DOMAIN } from "@/lib/site-hosts"
 
 // Every SMS the app sends (#503): confirmation numbers for self-confirm and
 // resets, the courtesy SMS to the mobile on record, the approval SMS to a
@@ -101,6 +102,24 @@ function localSupabase(url: string | undefined): boolean {
   }
 }
 
+// The demo sites' invented numbers (scripts/demo-site/demo-data.sql): every
+// family the demo script makes has a mobile in +255 700 0xx xxx, a range no
+// Tanzanian network gives out. Written as the sender gets it, without the +.
+export const DEMO_INVENTED_MOBILE = /^2557000\d{5}$/
+
+// On the demo sites only (owner, 2026-12-03): an SMS to an invented number
+// never reaches Beem, so a demo spends none of the school's bundle. It still
+// takes its place in the demo database's own daily budget and is recorded as
+// sent, so every screen shows it exactly as production would. Anything else,
+// a number someone typed in on the demo included, goes to Beem as usual.
+function skippingInvented(send: SmsSender): SmsSender {
+  return async (to, message) => {
+    if (!DEMO_INVENTED_MOBILE.test(to)) return send(to, message)
+    console.info(`[demo SMS] not sent to the invented number ${to}`)
+    return { ok: true, data: { requestId: "demo-not-sent" } }
+  }
+}
+
 // Beem with all three keys. The fake only where it is asked for by name
 // (SMS_FAKE=1: .env.example for local runs, CI's test jobs) and the database
 // is a local one, so no deployment can ever fake, whatever its environment
@@ -109,7 +128,17 @@ function localSupabase(url: string | undefined): boolean {
 // rather than as numbers that silently never left.
 // timeoutMs: the Send SMS hook passes a shorter one, so it answers Supabase
 // within Supabase's own hook timeout (5 s).
+// The demo sites' deployment (its base domain is DEMO_BASE_DOMAIN) wraps the
+// sender so invented numbers are skipped; production's never is.
 export function smsSender(env: Record<string, string | undefined> = process.env, { timeoutMs }: { timeoutMs?: number } = {}): SmsSender {
+  const send = chooseSender(env, timeoutMs)
+  // The deployment's own base domain, read at build, unless a caller (a test)
+  // hands in an environment of its own.
+  const baseDomain = env === process.env ? BASE_DOMAIN : baseDomainFrom(env.NEXT_PUBLIC_SITE_BASE_DOMAIN)
+  return baseDomain === DEMO_BASE_DOMAIN ? skippingInvented(send) : send
+}
+
+function chooseSender(env: Record<string, string | undefined>, timeoutMs: number | undefined): SmsSender {
   const apiKey = env.BEEM_API_KEY
   const secretKey = env.BEEM_SECRET_KEY
   const senderId = env.BEEM_SENDER_ID

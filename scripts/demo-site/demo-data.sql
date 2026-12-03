@@ -30,7 +30,17 @@
 --     so each agent shows 21 reminders;
 --   - a full school in 2026: 877 Enrolled students placed in streams, the
 --     agents' 12 among them. The other 865 come through the same functions,
---     applied between June and December 2025 and paid by May 2026.
+--     applied between June and December 2025 and paid by May 2026;
+--   - 48 more 2027 students on no code, waiting at each step staff practise
+--     in a demo, so each step can be shown again and again before a reset
+--     (demo-reset.sql): 8 Visited with no interview yet; 10 registered for
+--     an interview yesterday with the interview fee not paid; 10 registered
+--     yesterday with the fee Paid and no result; 12 interviewed 1 to 3 days
+--     ago with the result recorded and not sent (10 Passed, 2 Failed), for
+--     Send results; 8 Passed with only the 300,000 deposit of the School fee
+--     paid. Their families' numbers are +255 700 02x xxx;
+--   - the Promo code AS-135, 20,000 off the interview fee, so a parent who
+--     brings it pays 30,000 instead of 50,000. Left as it is when it exists.
 --
 -- The 2026 streams (places: 40 a primary stream, 45 a secondary one), and
 -- the children placed in each:
@@ -72,7 +82,10 @@
 --        comment on database postgres is 'demo-site:<demo project ref>';
 --   2. the marker must name the project ref written below;
 --   3. every staff member other than the Super Admin must have an address on
---      the demo domain: a database with real staff in it is not the demo.
+--      the demo domain, or have been added after the demo Manager: a
+--      database with real staff in it is not the demo, but staff the owner
+--      adds on the demo to train them are (lead, 2026-12-03). A database
+--      without the demo Manager accepts no outside address at all.
 --
 -- It needs the staff logins to exist: the Super Admin's first, then the three
 -- demo staff's. Until they do it makes what it can, says what is missing and
@@ -415,6 +428,8 @@ declare
     made_agents integer := 0;
     made_students integer := 0;
     made_school integer := 0;
+    made_waiting integer := 0;
+    made_promo boolean := false;
     school_size integer;
     school_left integer;
     moved_students integer := 0;
@@ -467,11 +482,17 @@ begin
         raise exception 'not_the_demo_database'
             using detail = format('The marker says %s; this script is for demo-site:%s.', marker, demo_ref);
     end if;
-    -- A database with real staff in it is not the demo, whatever its marker says.
+    -- A database with real staff in it is not the demo, whatever its marker
+    -- says. Staff added on the demo after its Manager are people the owner
+    -- trains there.
     if exists (
         select 1 from public.staff_members m
         where m.role_id <> public.super_admin_role_id()
           and m.email not like '%@' || staff_domain
+          and not exists (
+              select 1 from public.staff_members d
+              where lower(d.email) = manager_email and d.created_at < m.created_at
+          )
     ) then
         raise exception 'not_the_demo_database'
             using detail = 'A staff member here has an address outside the demo domain.';
@@ -699,6 +720,94 @@ begin
     end if;
     select count(*) into school_size from demo_school;
 
+    -- The 2027 students waiting at each step staff practise, on no code.
+    -- plan: visited | registered | fee_paid | result_unsent | deposit. The
+    -- numbers are days before today: applied, visited, registered for the
+    -- interview (and interviewed, once a result is recorded), paid the
+    -- deposit. First names come from the 2026 school, and the fathers' family
+    -- names from a list the 2026 school and the agents' students never use,
+    -- so the form never takes one for a 2026 child. Student n gets the form key
+    -- md5('al-rahmah-demo-student-' || n); n runs from 2001.
+    create temp table demo_waiting on commit drop as
+    with spec (place, plan, how_many) as (values
+        (1, 'visited', 8),
+        (2, 'registered', 10),
+        (3, 'fee_paid', 10),
+        (4, 'result_unsent', 12),
+        (5, 'deposit', 8)
+    ),
+    planned as (
+        select (row_number() over (order by sp.place, k))::integer as i, sp.plan, k
+        from spec sp
+        cross join generate_series(1, sp.how_many) as k
+    ),
+    shaped as (
+        select p.*,
+            case when p.i % 2 = 0 then 'Girl' else 'Boy' end as gender,
+            (array['KG 1', 'KG 2', 'STD 1', 'STD 2', 'STD 3', 'STD 4', 'STD 5', 'STD 6', 'STD 7',
+                   'FORM 1', 'FORM 2', 'DAY CARE', 'FORM 3'])[1 + (p.i * 5) % 13] as class_name
+        from planned p
+    )
+    select
+        2000 + sh.i as n,
+        sh.i,
+        sh.plan,
+        sh.class_name::public.lead_class as class_name,
+        sh.gender,
+        case when sh.i % 4 = 0 and sh.class_name not in ('DAY CARE', 'KG 1', 'KG 2') then 'Boarding' else 'Day' end as boarding,
+        own.first_name,
+        father.father_first,
+        father.father_middle,
+        (array['MTEMVU', 'KAWAWA', 'SOKOINE', 'NYALUSI', 'MWAMBENE', 'KIPOKOLA',
+               'MAKONDA', 'LUHENDE', 'MWAKALINGA', 'SANGA', 'MBILINYI', 'MWASUMBI'])[1 + (sh.i * 5) % 12] as father_last,
+        case when sh.i % 3 = 0 then 'Mother' else 'Father' end as relationship,
+        mother.mother_first,
+        mother.mother_middle,
+        mother.mother_last,
+        case sh.plan
+            when 'visited' then 6 + 2 * sh.k
+            when 'registered' then 4 + 2 * sh.k
+            when 'fee_paid' then 5 + 2 * sh.k
+            when 'result_unsent' then 10 + 2 * sh.k
+            else 25 + 2 * sh.k
+        end as applied_ago,
+        case when sh.plan = 'visited' then 1 + sh.k end as visited_ago,
+        case sh.plan
+            when 'registered' then 1
+            when 'fee_paid' then 1
+            when 'result_unsent' then 1 + sh.k % 3
+            when 'deposit' then 12 + sh.k
+        end as interviewed_ago,
+        case when sh.plan = 'deposit' then 3 + sh.k end as paid_ago,
+        case when sh.plan = 'result_unsent' and sh.k in (4, 9) then 'Failed' else 'Passed' end as result,
+        case when sh.plan = 'result_unsent' and sh.k in (4, 9) then 31.5 + sh.k else 58 + (sh.i * 7) % 38 + 0.5 end as score
+    from shaped sh
+    cross join lateral (
+        select x.first_name from demo_school x where x.gender = sh.gender order by x.n offset (sh.i * 37) % 400 limit 1
+    ) own
+    cross join lateral (
+        select x.father_first, x.father_middle from demo_school x order by x.n offset (sh.i * 53 + 11) % 800 limit 1
+    ) father
+    cross join lateral (
+        select x.mother_first, x.mother_middle, x.mother_last from demo_school x order by x.n offset (sh.i * 71 + 5) % 800 limit 1
+    ) mother;
+
+    -- No waiting student shares a child's and father's names with another
+    -- planned student.
+    if exists (
+        select 1
+        from (select w.first_name, w.father_first, w.father_last, true as waiting from demo_waiting w
+              union all
+              select x.first_name, x.father_first, x.father_last, false from demo_school x
+              union all
+              select a.first_name, a.father_first, a.father_last, false from demo_agent_students a) every_child
+        group by every_child.first_name, every_child.father_first, every_child.father_last
+        having count(*) > 1 and bool_or(every_child.waiting)
+    ) then
+        raise exception 'demo_plan_mismatch'
+            using detail = 'A waiting 2027 student has the same names as another planned student.';
+    end if;
+
     ---------------------------------------------------------------------------
     -- Who acts
     ---------------------------------------------------------------------------
@@ -895,6 +1004,21 @@ begin
     end if;
 
     ---------------------------------------------------------------------------
+    -- The Promo code AS-135, as a Manager makes it on Promo codes: 20,000 off
+    -- the 50,000 interview fee. One that exists is left as it is.
+    ---------------------------------------------------------------------------
+    wrote := false;
+    if not exists (select 1 from public.promo_codes p where p.code = 'AS-135') then
+        perform pg_temp.demo_as(manager_user);
+        perform public.create_promo_code('AS-135 parents', 'AS-135', 20000, null, null);
+        made_promo := true;
+        wrote := true;
+    end if;
+    if wrote then
+        perform pg_temp.demo_stamp(run_start, timestamptz '2026-10-01 10:00+03');
+    end if;
+
+    ---------------------------------------------------------------------------
     -- The agents' students
     ---------------------------------------------------------------------------
     for s in select * from demo_agent_students v order by v.n loop
@@ -1074,6 +1198,82 @@ begin
     end loop;
 
     ---------------------------------------------------------------------------
+    -- The 2027 students waiting at each step, through the same functions
+    ---------------------------------------------------------------------------
+    for s in select * from demo_waiting w order by w.n loop
+        form_key := md5('al-rahmah-demo-student-' || s.n)::uuid;
+        if exists (select 1 from public.admission_submissions a where a.submission_key = form_key) then
+            continue;
+        end if;
+        family_phone := '+25570002' || lpad(s.i::text, 4, '0');
+
+        perform pg_temp.demo_as(null, 'service_role');
+        answer := public.submit_admission_form_child(
+            form_key,
+            encode(sha256(convert_to('demo-student-' || s.n, 'utf8')), 'hex'),
+            1, 0,
+            case s.relationship
+                when 'Father' then jsonb_build_object(
+                    'first_name', s.father_first, 'middle_name', s.father_middle, 'last_name', s.father_last,
+                    'relationship', 'Father', 'relationship_description', null, 'phone', family_phone, 'whatsapp', null)
+                else jsonb_build_object(
+                    'first_name', s.mother_first, 'middle_name', s.mother_middle, 'last_name', s.mother_last,
+                    'relationship', s.relationship, 'relationship_description', null, 'phone', family_phone, 'whatsapp', null)
+            end,
+            jsonb_build_object(
+                'first_name', s.first_name, 'father_first', s.father_first, 'father_middle', s.father_middle,
+                'father_last', s.father_last, 'class_name', s.class_name, 'enrollment_year', 2027,
+                'day_or_boarding', s.boarding, 'gender', s.gender, 'discount_code', null)
+        );
+        if answer ->> 'result' <> 'created' or (answer ->> 'replayed')::boolean then
+            raise exception 'demo_student_not_created' using detail = format('student %s: %s', s.n, answer);
+        end if;
+        new_lead := (answer ->> 'lead_id')::uuid;
+        perform set_config('audit.actor_kind', '', true);
+        perform set_config('audit.actor_staff_id', '', true);
+        perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(today - s.applied_ago, time '09:30', s.i * interval '9 minutes'));
+        made_waiting := made_waiting + 1;
+
+        if s.plan = 'visited' then
+            perform pg_temp.demo_as(admissions_user);
+            perform public.record_visit(new_lead, today - s.visited_ago);
+            perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(today - s.visited_ago, time '10:10', s.i * interval '6 minutes'));
+            continue;
+        end if;
+
+        -- Registered on interview morning; the fee paid at the desk for all
+        -- but the `registered` ones.
+        perform pg_temp.demo_as(admissions_user);
+        answer := public.register_for_interview(new_lead);
+        the_interview := (answer ->> 'interview_id')::uuid;
+        perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(today - s.interviewed_ago, time '08:30', s.i * interval '3 minutes'));
+        if s.plan = 'registered' then
+            continue;
+        end if;
+
+        perform pg_temp.demo_as(accountant_user);
+        perform public.set_interview_fee_status(the_interview, 'Paid');
+        perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(today - s.interviewed_ago, time '09:00', s.i * interval '3 minutes'));
+        if s.plan = 'fee_paid' then
+            continue;
+        end if;
+
+        perform pg_temp.demo_as(admissions_user);
+        perform public.record_interview_result(the_interview, today - s.interviewed_ago, s.result, s.score);
+        perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(today - s.interviewed_ago, time '13:30', s.i * interval '3 minutes'));
+        if s.plan = 'result_unsent' then
+            continue;
+        end if;
+
+        -- deposit: the result sent, then the School fee's deposit paid.
+        perform public.release_result(the_interview, 'sms');
+        perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(today - s.interviewed_ago, time '15:10', s.i * interval '3 minutes'));
+        perform pg_temp.demo_as(accountant_user);
+        perform public.record_school_fee_payment(new_lead, 'initial_deposit', 300000, today - s.paid_ago, gen_random_uuid());
+        perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(today - s.paid_ago, time '10:45', s.i * interval '4 minutes'));
+    end loop;
+
+    ---------------------------------------------------------------------------
     -- 2027: as few streams as the rules allow, for the bring-up demo
     ---------------------------------------------------------------------------
     -- Every empty stream goes. A class's only stream left holds a placed
@@ -1230,6 +1430,11 @@ begin
         case when school_left = 0 then 'DONE' else 'NOT FINISHED, run it again' end,
         made_roles, made_staff, made_agents, made_students, made_school, school_size, school_left,
         moved_students, left_alone));
+    if made_waiting > 0 or made_promo then
+        insert into demo_report (line) values (format(
+            'Made %s of the 48 waiting 2027 students%s.', made_waiting,
+            case when made_promo then ' and the Promo code AS-135' else '' end));
+    end if;
     if removed_sign_in is not null then
         insert into demo_report (line) values (format('Removed the sign-in on ZHM-214 (%s).', removed_sign_in));
     end if;
@@ -1308,5 +1513,32 @@ from (
               )
         ))
     from (values ('ZHM-214'), ('AAC-000')) as g(code)
+    union all
+    -- The 2027 students on no code, by the step each waits at.
+    select 5, row_number() over (order by w.step),
+        format('2027 on no code, %s: %s', w.step, count(*))
+    from (
+        select case
+                when l.status::text = 'Enrolled' then 'Enrolled'
+                when i.id is null then l.status::text || ', no interview'
+                when i.result is null and i.fee_status <> 'Paid' then 'registered, interview fee not paid'
+                when i.result is null then 'registered, fee Paid, no result'
+                when not exists (select 1 from public.audit_log a
+                                 where a.lead_id = l.id and a.action = 'result_released') then i.result::text || ', result not sent'
+                when exists (select 1 from public.school_fee_payments p where p.lead_id = l.id) then i.result::text || ', School fee part-paid'
+                else i.result::text || ', result sent'
+            end as step
+        from public.leads l
+        left join lateral (
+            select x.id, x.result, x.fee_status from public.interviews x
+            where x.lead = l.id order by x.registered_at desc, x.id desc limit 1
+        ) i on true
+        where l.enrollment_year = 2027 and l.referral_code is null
+    ) w
+    group by w.step
+    union all
+    select 6, 1, format('Promo code AS-135: %s off, %s', p.amount, p.state)
+    from public.promo_codes p
+    where p.code = 'AS-135'
 ) r
 order by r.part, r.place;

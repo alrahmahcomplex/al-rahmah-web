@@ -101,8 +101,11 @@ describe("the guards", () => {
     expect(body.match(/raise exception 'not_the_demo_database'/g)).toHaveLength(3)
   })
 
-  it("refuse a database holding staff from outside the demo domain", () => {
+  it("refuse a database holding staff from outside the demo domain, unless added after the demo Manager", () => {
     expect(body).toContain("m.email not like '%@' || staff_domain")
+    // Staff the owner adds on the demo to train them (lead, 2026-12-03); a
+    // database with no demo Manager accepts no outside address.
+    expect(body).toContain("where lower(d.email) = manager_email and d.created_at < m.created_at")
   })
 
   it("come before anything is written or anyone is impersonated", () => {
@@ -351,6 +354,58 @@ describe("2027", () => {
   })
 })
 
+// The 2027 students waiting at each step staff practise before a reset
+// (owner, 2026-12-03: "enough students in every state").
+describe("the 2027 students waiting at each step", () => {
+  const spec = code.slice(code.indexOf("create temp table demo_waiting"), code.indexOf(") mother;"))
+  const loop = code.slice(code.indexOf("for s in select * from demo_waiting"), code.indexOf("2027: as few streams as the rules allow, for the bring-up demo"))
+  const counts = Object.fromEntries([...spec.matchAll(/^\s*\(\d, '([a-z_]+)', (\d+)\),?$/gm)].map((row) => [row[1], Number(row[2])]))
+
+  it("are 8 Visited, 10 with the fee unpaid, 10 with no result, 12 with the result unsent and 8 part-paid", () => {
+    expect(counts).toEqual({ visited: 8, registered: 10, fee_paid: 10, result_unsent: 12, deposit: 8 })
+  })
+
+  it("carry no code, the year 2027, a form key past every other student's and an invented number", () => {
+    expect(spec).toContain("2000 + sh.i as n")
+    expect(loop).toContain("'enrollment_year', 2027")
+    expect(loop).toContain("'discount_code', null")
+    expect(loop).toContain("form_key := md5('al-rahmah-demo-student-' || s.n)::uuid;")
+    // +255 700 02x xxx: the invented range the demo never texts.
+    expect(loop).toContain("family_phone := '+25570002' || lpad(s.i::text, 4, '0');")
+  })
+
+  it("go through the functions the app calls, each step stopping where its plan waits", () => {
+    const order = [
+      "public.submit_admission_form_child(",
+      "if s.plan = 'visited' then",
+      "public.register_for_interview(new_lead)",
+      "if s.plan = 'registered' then",
+      "public.set_interview_fee_status(the_interview, 'Paid')",
+      "if s.plan = 'fee_paid' then",
+      "public.record_interview_result(the_interview, today - s.interviewed_ago, s.result, s.score)",
+      "if s.plan = 'result_unsent' then",
+      "public.release_result(the_interview, 'sms')",
+      "public.record_school_fee_payment(new_lead, 'initial_deposit', 300000, today - s.paid_ago, gen_random_uuid())",
+    ]
+    const at = order.map((part) => loop.indexOf(part))
+    expect(at.every((index) => index > -1), JSON.stringify(at)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+  })
+
+  it("stamp nothing today: the newest step is yesterday's", () => {
+    // A nightly reset moves dates by whole days at 03:00, so a time later
+    // today would be in the future until that hour came round.
+    expect(spec).toMatch(/when 'registered' then 1\n\s+when 'fee_paid' then 1\n\s+when 'result_unsent' then 1 \+ sh\.k % 3/)
+  })
+})
+
+describe("the Promo code AS-135", () => {
+  it("takes 20,000 off, made by the Manager only when it isn't there", () => {
+    expect(code).toContain("if not exists (select 1 from public.promo_codes p where p.code = 'AS-135') then")
+    expect(code).toContain("perform public.create_promo_code('AS-135 parents', 'AS-135', 20000, null, null);")
+  })
+})
+
 describe("the helpers that write dates", () => {
   const helper = (name: string) => {
     const start = code.indexOf(`create or replace function pg_temp.${name}(`)
@@ -388,7 +443,7 @@ describe("the helpers that write dates", () => {
 
   it("stamp a block at a fixed time only when it wrote something", () => {
     const stamps = [...code.matchAll(/^( *)perform pg_temp\.demo_stamp\(run_start, (timestamptz '[^']+'|year_spec\.set_up_at)\);$/gm)]
-    expect(stamps).toHaveLength(6)
+    expect(stamps).toHaveLength(7)
     for (const stamp of stamps) {
       const before = code.slice(0, stamp.index).trimEnd().split("\n").at(-1)?.trim()
       expect(before === "if wrote then" || /^if pg_temp\.demo_shape_2026\(.*\) then$/.test(before ?? ""), before).toBe(true)

@@ -497,6 +497,18 @@ begin
                 order by a.id desc
                 limit 1;
             end if;
+            -- A Promo code may take any shape, an Admission Number's too: a
+            -- number no student held may be a deleted Promo code.
+            if record_lead is null and deleted_id is null then
+                select a.row_id into deleted_id
+                from public.audit_log a
+                where a.action = 'record_deleted'
+                  and a.new_values ->> 'kind' in ('marketing_agent', 'promo_code')
+                  and public.discount_code_key(a.new_values ->> 'number')
+                      = public.discount_code_key(public.normalize_referral_code(record_text))
+                order by a.id desc
+                limit 1;
+            end if;
             -- An Admission Number nobody holds matches nothing.
             record_id := coalesce(record_lead, deleted_id, '00000000-0000-0000-0000-000000000000'::uuid);
         else

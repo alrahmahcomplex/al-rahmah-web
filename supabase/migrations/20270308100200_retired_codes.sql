@@ -410,7 +410,7 @@ as $$
         select k.kind, k.code, k.holder_name, k.amount_off
         from public.kept_code_discounts k
         where k.lead_id = lead_code_discount.lead_id
-          and k.code = public.normalize_referral_code(lead_code_discount.lead_code)
+          and public.discount_code_key(k.code) = public.discount_code_key(public.normalize_referral_code(lead_code_discount.lead_code))
     )
     select k.kind, k.code, null::uuid, null::uuid, k.holder_name, 'deleted', k.amount_off, false
     from kept k

@@ -4,7 +4,7 @@ Date: 2026-12-03
 
 ## Status
 
-Accepted. #645 built the database part: the permission, the allowance, the registry and retired codes. #647 added the delete functions for agents, Promo codes, Fee schedules and WhatsApp group links; #646 adds the student's, and #648 the screens (spec #644).
+Accepted. #645 built the database part: the permission, the allowance, the registry and retired codes. #647 added the delete functions for agents, Promo codes, Fee schedules and WhatsApp group links, and #646 the student's; #648 adds the screens (spec #644).
 
 ## Context
 
@@ -42,6 +42,8 @@ A student's record spreads over about fifty tables, so a delete that misses one 
 - **A WhatsApp group link** goes with its history; invitations already sent stay. Its audit line keeps the URL.
 
 **One audit line.** The record's own history goes with it. `finish_record_delete` writes a line with action `record_deleted`, the record's id as `row_id`, and `new_values` holding the kind, the name, the reason and a fixed set of other keys (number, class, year, school, status, code, money totals, and a deleted group link's URL). The Audit screen finds it by the old Admission Number or code.
+
+**A student's delete reaches the family.** `delete_student` deletes the parent's contact when no other child is on it. Brothers and sisters stay: the delete clears their "Sibling of" and the group's full payer, withdraws a Sibling request still waiting on the student, recomputes their School fee with the cause `student_deleted`, and copies a group invitation the student's message also covered onto the first of them still on file. The groups themselves stay. A seat the student held or waited for goes to the next child. Ids of the student in other students' history (who took a lost seat, a request's sibling, a form moved to another child) stay as ids pointing at nothing, so those columns have no foreign key. A form submission goes once none of its children is on file. A student's dry run locks the Families and rows it reads, so its preview matches what the delete would do, but takes no seat lock; reach and the typed name are checked again once the student's row is locked.
 
 **Numbers and codes are retired.** `retired_codes` keeps every Admission Number and discount code of a deleted record. A retired Admission Number is refused as taken, so the generators draw another. A retired code is refused for a new agent or Promo code, passed over when an agent's code is made up, and gives no discount when typed. A student who was given a discount by a code before it was deleted keeps it: the delete writes a row in `kept_code_discounts` and the interview fee reads it first.
 

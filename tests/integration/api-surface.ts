@@ -1589,6 +1589,18 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000902'" },
     agent: { refused: "forbidden" },
   },
+  // Delete records 2/4 (#646): a student and everything about them, one
+  // audit line; records.delete, which only the Super Admin gives.
+  "public.delete_student(lead_id uuid, reason text, confirm text, dry_run boolean)": {
+    roles: ["authenticated"],
+    args: {
+      lead_id: "'1ead0000-0000-4000-8000-000000000902'",
+      reason: "'Entered twice'",
+      confirm: "(select student_name from public.leads where id = '1ead0000-0000-4000-8000-000000000902')",
+      dry_run: "false",
+    },
+    agent: { refused: "not_permitted" },
+  },
   // Slice 5c: Reports’ seats by stream, counts only; payments.view.
   "public.year_seat_figures(schedule_year integer)": {
     roles: ["authenticated"],
@@ -2667,10 +2679,7 @@ export const CANARY_SETUP = [
 // only point at a brother or sister, or at the child who took a seat in the
 // same class.
 export const CANARY_OTHER_CHILD_COLUMNS: Record<string, string> = {
-  "discount_requests.sibling_of_lead_id": "the brother or sister a Sibling request names; part 3 decides what family reads show of them",
   "sibling_group_members.sibling_of_lead_id": "the brother or sister a member joined through; part 3",
-  "re_applications.not_this_child_lead_id": "the other child of the family a form was moved to; part 3",
-  "lost_seats.taken_by_lead_id": "the child who took the seat, in the same class and so the same school",
   "sibling_groups.full_payer_lead_id": "the member paying the full fee; a group is readable when one of its members is (part 3)",
 }
 

@@ -9,7 +9,8 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest"
 // fails here until the registry says what happens to it.
 //
 // The per-kind full-fixture tests (a row in every registered table, delete,
-// nothing left) come with the delete functions: #646 and #647.
+// nothing left) sit with the delete functions: delete-student.test.ts (#646)
+// and the others' (#647).
 
 type Registered = { kind: string; table: string; column: string; how: "deleted" | "cleared" | "dangling" | "blocks" }
 
@@ -40,7 +41,7 @@ const NOT_A_REFERENCE: Readonly<Record<string, string>> = {
 // Every jsonb column, with the ids it holds and what a delete leaves there.
 const JSONB_REVIEWED: Readonly<Record<string, string>> = {
   "admission_submissions.outcomes":
-    "lead ids and Admission Numbers of the form's children; the submission goes when all its leads go, otherwise the deleted one's id dangles",
+    "lead ids, names and Admission Numbers of the form's children; the submission goes when all its leads go, otherwise the deleted one keeps only its id, result and a deleted flag there",
   "audit_log.new_values":
     "ids of any row (leads, contacts, agents, payments...); a deleted record's own lines go, ids in other lines dangle",
   "audit_log.old_values": "as new_values",

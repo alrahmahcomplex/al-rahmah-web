@@ -116,7 +116,6 @@ type Row = {
   reviewed_at: string | null
   matched_by: "phone" | "name"
   not_this_child_lead_id: string | null
-  new_application: { admission_number: string } | null
   lead: {
     admission_number: string
     student_name: string
@@ -142,11 +141,11 @@ type DetailRow = Row & {
   father_full_name: string | null
 }
 
-// Two keys reach leads, so each embed names its own.
+// not_this_child_lead_id has no foreign key: a deleted student's id stays
+// there pointing at nothing (#646), so its Admission Number is read apart.
 const COLUMNS =
   "id, lead_id, received_at, differing_fields, reviewed_at, matched_by, not_this_child_lead_id, " +
-  "lead:leads!re_applications_lead_id_fkey!inner(admission_number, student_name, status, closure, referral_code), " +
-  "new_application:leads!re_applications_not_this_child_lead_id_fkey(admission_number)"
+  "lead:leads!re_applications_lead_id_fkey!inner(admission_number, student_name, status, closure, referral_code)"
 const DETAIL_COLUMNS = `${COLUMNS}, contact_name, relationship, relationship_description, phone, phone_as_sent, whatsapp, whatsapp_as_sent, student_name, class_name, enrollment_year, day_or_boarding, discount_code, father_full_name`
 
 // The reviewers' names, by re-application id.
@@ -165,7 +164,32 @@ async function reviewers(supabase: SupabaseClient, rows: Row[]): Promise<Result<
   return { ok: true, data: names }
 }
 
-function toSummary(row: Row, names: Map<string, string>): ReApplicationSummary {
+// The Admission Numbers of the applications forms were moved to, by lead id.
+// A lead the reader can't see, or one deleted since, is left out.
+async function newApplications(supabase: SupabaseClient, rows: Row[]): Promise<Result<Map<string, string>, "unavailable">> {
+  const ids = [...new Set(rows.flatMap((row) => (row.not_this_child_lead_id ? [row.not_this_child_lead_id] : [])))]
+  const numbers = new Map<string, string>()
+  if (ids.length === 0) return { ok: true, data: numbers }
+  const { data, error } = await supabase.from("leads").select("id, admission_number").in("id", ids)
+  if (error) {
+    console.error("Could not read the applications forms were moved to", error)
+    return { ok: false, error: "unavailable" }
+  }
+  for (const row of data as { id: string; admission_number: string }[]) numbers.set(row.id, row.admission_number)
+  return { ok: true, data: numbers }
+}
+
+type Lookups = { names: Map<string, string>; numbers: Map<string, string> }
+
+async function lookups(supabase: SupabaseClient, rows: Row[]): Promise<Result<Lookups, "unavailable">> {
+  const [names, numbers] = await Promise.all([reviewers(supabase, rows), newApplications(supabase, rows)])
+  if (!names.ok) return names
+  if (!numbers.ok) return numbers
+  return { ok: true, data: { names: names.data, numbers: numbers.data } }
+}
+
+function toSummary(row: Row, { names, numbers }: Lookups): ReApplicationSummary {
+  const newApplication = row.not_this_child_lead_id ? numbers.get(row.not_this_child_lead_id) : undefined
   return {
     id: row.id,
     leadId: row.lead_id,
@@ -179,9 +203,7 @@ function toSummary(row: Row, names: Map<string, string>): ReApplicationSummary {
     reviewedBy: names.get(row.id) ?? null,
     matchedBy: row.matched_by,
     notThisChild:
-      row.not_this_child_lead_id && row.new_application
-        ? { leadId: row.not_this_child_lead_id, admissionNumber: row.new_application.admission_number }
-        : null,
+      row.not_this_child_lead_id && newApplication ? { leadId: row.not_this_child_lead_id, admissionNumber: newApplication } : null,
   }
 }
 
@@ -218,14 +240,14 @@ export async function listReApplications(
   }
 
   const rows = data ?? []
-  const names = await reviewers(supabase, rows)
-  if (!names.ok) return names
+  const found = await lookups(supabase, rows)
+  if (!found.ok) return found
 
   const total = count ?? 0
   return {
     ok: true,
     data: {
-      reApplications: rows.map((row) => toSummary(row, names.data)),
+      reApplications: rows.map((row) => toSummary(row, found.data)),
       total,
       page,
       pageCount: Math.max(1, Math.ceil(total / RE_APPLICATIONS_PER_PAGE)),
@@ -250,9 +272,9 @@ export async function getLeadReApplications(
     return { ok: false, error: "unavailable" }
   }
   const rows = data ?? []
-  const names = await reviewers(supabase, rows)
-  if (!names.ok) return names
-  return { ok: true, data: rows.map((row) => toSummary(row, names.data)) }
+  const found = await lookups(supabase, rows)
+  if (!found.ok) return found
+  return { ok: true, data: rows.map((row) => toSummary(row, found.data)) }
 }
 
 // One re-application, with what the family sent.
@@ -274,12 +296,12 @@ export async function getReApplication(
   }
   if (!data) return { ok: false, error: "not-found" }
 
-  const names = await reviewers(supabase, [data])
-  if (!names.ok) return names
+  const found = await lookups(supabase, [data])
+  if (!found.ok) return found
   return {
     ok: true,
     data: {
-      ...toSummary(data, names.data),
+      ...toSummary(data, found.data),
       submitted: {
         contactName: data.contact_name,
         relationship: data.relationship,

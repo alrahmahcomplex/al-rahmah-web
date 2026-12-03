@@ -143,3 +143,62 @@ describe("smsSender", () => {
     }
   })
 })
+
+// The demo sites' invented families (+255 700 0xx xxx) never reach Beem on
+// the demo deployment; production sends to every number as before.
+describe("smsSender on the demo sites", () => {
+  const KEYS = { BEEM_API_KEY: "k", BEEM_SECRET_KEY: "s", BEEM_SENDER_ID: "AL-RAHMAH", VERCEL_ENV: "production" }
+  const INVENTED = ["255700000601", "255700010101", "255700020048", "255700099999"]
+  const REAL = ["255712345123", "255700100000", "255700012", "255654321098"]
+
+  async function withBeem(run: (fetchMock: ReturnType<typeof answering>) => Promise<void>) {
+    const fetchMock = answering(200, { successful: true, code: 100, request_id: 7 })
+    vi.stubGlobal("fetch", fetchMock)
+    try {
+      await run(fetchMock)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  }
+
+  for (const [name, env] of [
+    ["the base domain unset", KEYS],
+    ["the base domain empty", { ...KEYS, NEXT_PUBLIC_SITE_BASE_DOMAIN: "" }],
+    ["the school's base domain", { ...KEYS, NEXT_PUBLIC_SITE_BASE_DOMAIN: "alrahmahcomplex.or.tz" }],
+    ["another base domain", { ...KEYS, NEXT_PUBLIC_SITE_BASE_DOMAIN: "copy.alrahmahcomplex.or.tz" }],
+  ] as const) {
+    test(`production (${name}) sends the invented numbers through Beem like any other`, async () => {
+      await withBeem(async (fetchMock) => {
+        const send = smsSender(env)
+        for (const to of INVENTED) await expect(send(to, "x")).resolves.toEqual({ ok: true, data: { requestId: "7" } })
+        expect(fetchMock).toHaveBeenCalledTimes(INVENTED.length)
+      })
+    })
+  }
+
+  test("the demo never calls Beem for an invented number, and answers as if it went", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    await withBeem(async (fetchMock) => {
+      const send = smsSender({ ...KEYS, NEXT_PUBLIC_SITE_BASE_DOMAIN: "demo.alrahmahcomplex.or.tz" })
+      for (const to of INVENTED) await expect(send(to, "x")).resolves.toEqual({ ok: true, data: { requestId: "demo-not-sent" } })
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(info).toHaveBeenCalledTimes(INVENTED.length)
+    })
+  })
+
+  test("the demo sends every other number through Beem", async () => {
+    await withBeem(async (fetchMock) => {
+      const send = smsSender({ ...KEYS, NEXT_PUBLIC_SITE_BASE_DOMAIN: "Demo.AlRahmahComplex.or.tz" })
+      for (const to of REAL) await expect(send(to, "x")).resolves.toEqual({ ok: true, data: { requestId: "7" } })
+      expect(fetchMock).toHaveBeenCalledTimes(REAL.length)
+    })
+  })
+
+  test("the demo's skip doesn't depend on the keys", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const send = smsSender({ NEXT_PUBLIC_SITE_BASE_DOMAIN: "demo.alrahmahcomplex.or.tz" })
+    await expect(send("255700000601", "x")).resolves.toEqual({ ok: true, data: { requestId: "demo-not-sent" } })
+    await expect(send("255712345123", "x")).resolves.toEqual({ ok: false, error: "beem_keys_missing" })
+  })
+})

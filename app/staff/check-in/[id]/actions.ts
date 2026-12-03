@@ -33,6 +33,8 @@ export type CompleteVisitOutcome =
   | { status: "closed"; student?: number }
   // A child's visit was recorded while staff were answering.
   | { status: "not-applied"; student?: number }
+  // A sibling answer about `student` would change the father's name of a brother or sister in the other school.
+  | { status: "other-school-name"; student: number }
   | { status: "forbidden" }
   | { status: "unavailable" }
 
@@ -66,6 +68,8 @@ export async function completeVisit(form: CompleteVisitForm): Promise<CompleteVi
   if (!result.ok) {
     const e = asNotFound(result.error, { kind: "invalid", field: "lead_id", reason: "not_found" })
     switch (e.kind) {
+      case "other-school-name":
+        return { status: "other-school-name", student: e.student }
       case "duplicate":
         return { status: "duplicate", duplicates: e.duplicates.map((d) => ({ student: d.student, admissionNumber: d.admissionNumber, leadId: d.id })) }
       case "invalid":

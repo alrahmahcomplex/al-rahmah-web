@@ -66,6 +66,7 @@ import {
   type StudentNameAnswer,
 } from "./model"
 import { listCodesToPick } from "./code-actions"
+import { OTHER_SCHOOL_FEE } from "./other-school-words"
 
 // The questions of Register students (#308), each one open card of the
 // guided stack. Words from prototype v38. The two sheets start afresh each
@@ -911,6 +912,7 @@ export function OnFileQuestion({
   first,
   onFileName,
   admissionNumber,
+  hiddenClass,
   father,
   saved,
   onPick,
@@ -919,6 +921,8 @@ export function OnFileQuestion({
   first: string
   onFileName: string
   admissionNumber: string
+  // A child in a school staff can't see shows its class, never an Admission Number.
+  hiddenClass?: string
   father: string
   saved?: boolean
   // A Yes may wait on a sheet: `clear` puts the choice back when the sheet is closed without an answer.
@@ -938,7 +942,7 @@ export function OnFileQuestion({
           </>
         }
         options={[
-          { value: "yes", label: `Yes, sibling of ${onFileName}`, description: `${admissionNumber} · already on file` },
+          { value: "yes", label: `Yes, sibling of ${onFileName}`, description: `${hiddenClass ?? admissionNumber} · already on file` },
           { value: "no", label: "Not a sibling", description: "A different father with the same name, or a relative’s child" },
         ]}
         value={value}
@@ -1135,10 +1139,14 @@ export function FeesQuestion({ answers, preview, onOk }: { answers: Answers; pre
           rowKey={(r) => r.key}
           columns={[
             { header: "Student", cell: student, rowHeader: true },
-            { header: "School fee", cell: (r) => amount(r.fee), align: "end" },
-            { header: "Discount", cell: (r) => <Tag tone={r.tone === "good" ? "ok" : r.tone === "wait" ? "wait" : "line"}>{r.why}</Tag> },
+            // A student linked to a brother or sister in the other school: no amount and no discount until the save.
+            { header: "School fee", cell: (r) => (r.later ? "" : amount(r.fee)), align: "end" },
+            {
+              header: "Discount",
+              cell: (r) => (r.later ? <small>{OTHER_SCHOOL_FEE}</small> : <Tag tone={r.tone === "good" ? "ok" : r.tone === "wait" ? "wait" : "line"}>{r.why}</Tag>),
+            },
             // A tied row pays one or the other: the database picks which sibling pays full.
-            { header: "Pays", cell: (r) => <b>{r.tied ? `${amount(r.pays)} or ${amount(r.fee)}` : amount(r.pays)}</b>, align: "end" },
+            { header: "Pays", cell: (r) => (r.later ? "" : <b>{r.tied ? `${amount(r.pays)} or ${amount(r.fee)}` : amount(r.pays)}</b>), align: "end" },
           ]}
           total={["New students this year", "", "", tzs(preview.total)]}
         />

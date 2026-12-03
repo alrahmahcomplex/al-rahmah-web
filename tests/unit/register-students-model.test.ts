@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest"
 import {
   comingIntake,
   feePreview,
+  mentionsSiblings,
   feeSignature,
   households,
   broughtChoices,
@@ -233,6 +234,21 @@ describe("the fee step's preview", () => {
       ["NEEMA JUMA MRISHO", "Pays full · highest fee", 1_500_000],
       ["SALMA JUMA MRISHO", "Sibling 10% · NEEMA pays full", 1_300_000 * 0.9],
     ])
+  })
+
+  test("a brother or sister in the other school: no row for them, and the new students' rows guess no amount and count in no total", () => {
+    const a = form([student(1, "NEEMA", "JUMA SALIM MRISHO"), student(2, "HAMISI", "JUMA SALIM MRISHO", { sibling: { kind: "match", of: 1 } }), student(3, "ZAWADI", "RASHIDI KOMBO SAID")], {
+      onFileAsks: [{ student: 1, leadId: "L1", name: "SALMA JUMA MRISHO", admissionNumber: "", hiddenClass: "FORM 2", father: "JUMA SALIM MRISHO", fromSave: true }],
+      onFile: { 1: { leadId: "L1", yes: true } },
+    })
+    const p = feePreview(a, FEES, 2027, {})!
+    expect(p.rows.map((r) => [r.name, r.later ?? false, r.fee, r.pays])).toEqual([
+      ["ZAWADI RASHIDI SAID", false, 1_400_000, 1_400_000],
+      ["NEEMA JUMA MRISHO", true, null, null],
+      ["HAMISI JUMA MRISHO", true, null, null],
+    ])
+    expect(p.total).toBe(1_400_000)
+    expect(mentionsSiblings(a, p)).toBe(true)
   })
 
   test("a preview that changes after it was accepted is a different signature", () => {

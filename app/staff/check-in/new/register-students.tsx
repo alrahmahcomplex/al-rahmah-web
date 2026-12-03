@@ -13,6 +13,7 @@ import { completeVisit, type CompleteVisitOutcome } from "../[id]/actions"
 import { checkInStudents, custodianAtCheckIn, type CheckIn } from "../[id]/model"
 import { readOnFileSibling, registerFamily, type RegisterFamilyOutcome } from "./actions"
 import { clearDraft, readDraft, saveDraft } from "./draft"
+import { OTHER_SCHOOL_NAME } from "./other-school-words"
 import {
   count,
   fatherName,
@@ -202,7 +203,9 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
   const checkInChildren = mode?.given.children ?? []
   const keptLeads = checkInChildren.map((c) => c.leadId).join(",")
   // Every child on file whose fee and group the fee step needs.
-  const feeLeads = (a: Answers) => [...linkedOnFile(a).map((q) => q.leadId), ...(keptLeads ? keptLeads.split(",") : [])]
+  // A brother or sister in the other school is never read: the save works their group's fees out.
+  const readLinked = (a: Answers) => linkedOnFile(a).filter((q) => !q.hiddenClass).map((q) => q.leadId)
+  const feeLeads = (a: Answers) => [...readLinked(a), ...(keptLeads ? keptLeads.split(",") : [])]
   const readsBy = (read: Record<string, OnFileFee>, linked: boolean): Record<number, OnFileFee> =>
     Object.fromEntries(checkInChildren.filter((c) => c.linked === linked && read[c.leadId]).map((c) => [c.key, read[c.leadId]]))
   const [edit, setEdit] = useState<string | null>(null)
@@ -252,7 +255,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
       .then((read) => setOnFileFees((m) => ({ ...m, [leadId]: read?.status === "read" ? read.fee : "failed" })))
   }
   useEffect(() => {
-    const leads = [...linkedOnFile(answers).map((q) => q.leadId), ...(keptLeads ? keptLeads.split(",") : [])]
+    const leads = [...linkedOnFile(answers).filter((q) => !q.hiddenClass).map((q) => q.leadId), ...(keptLeads ? keptLeads.split(",") : [])]
     for (const leadId of leads) if (!asked.current.has(leadId)) readFee(leadId)
   }, [answers, keptLeads])
   function retryFees() {
@@ -365,9 +368,10 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
     const id = `f${ask.student}`
     if (locked) return
     picks.current.set(ask.student, { leadId: ask.leadId, yes })
-    if (!yes)
+    if (!yes || ask.hiddenClass)
+      // A brother or sister in the other school: a Yes needs no read, the save links them and works the fees out.
       return later(() => {
-        if (picks.current.get(ask.student)?.yes === false) answer(id, (x) => withOnFile(x, ask.student, { leadId: ask.leadId, yes: false }))
+        if (picks.current.get(ask.student)?.yes === yes) answer(id, (x) => withOnFile(x, ask.student, { leadId: ask.leadId, yes }))
       }, PICK_MS)
     if (reading.current.has(ask.leadId)) return
     reading.current.add(ask.leadId)
@@ -772,6 +776,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
           first={firstOf(studentName(s?.name))}
           onFileName={ask.name}
           admissionNumber={ask.admissionNumber}
+          hiddenClass={ask.hiddenClass}
           father={ask.father}
           saved={saved}
           onPick={(yes, clear) => pickOnFile(ask, yes, clear)}
@@ -813,6 +818,12 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
         return (
           <>
             {nothing} The sibling on file chosen for {nameOf(outcome.student) || "a student"} is Declined or closed, so they can’t be linked. Answer Not a sibling, then press the button again. {KEPT}
+          </>
+        )
+      case "other-school-name":
+        return (
+          <>
+            {nothing} {OTHER_SCHOOL_NAME} {KEPT}
           </>
         )
       case "not-applied":
@@ -889,6 +900,12 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
       if (!s) return null
       if (q.kind === "same-father") {
         if (!("otherLeadId" in q)) return null
+        // A brother or sister in the other school, by name and class only.
+        if ("otherHidden" in q) {
+          const { studentName: name, className } = q.otherHidden
+          asks.push({ student: s.key, leadId: q.otherLeadId, name, admissionNumber: "", hiddenClass: className, father: fatherName(s.name), fromSave: true })
+          continue
+        }
         const child = Object.values(answers.custodians)
           .flatMap((c) => (c.kind === "father" || c.kind === "known" ? (c.contact?.children ?? []) : []))
           .find((x) => x.id === q.otherLeadId)

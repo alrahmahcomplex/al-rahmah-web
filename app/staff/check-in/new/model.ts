@@ -104,7 +104,9 @@ export type Custodian =
 export type Brought = { who: "person"; person: number } | { who: "else"; name: string; phone: string; relationship: string }
 
 /** A child on file with the same father's name as a household: the question, and its answer. */
-export type OnFileAsk = { student: number; leadId: string; name: string; admissionNumber: string; father: string; fromSave?: boolean }
+// `hiddenClass`: the child is in a school staff can't see (school split part 6c): known by name and class only,
+// with no Admission Number, and its fee and group are never read.
+export type OnFileAsk = { student: number; leadId: string; name: string; admissionNumber: string; father: string; fromSave?: boolean; hiddenClass?: string }
 
 /**
  * Staff's answer, on a sheet, about one student joining a child on file's
@@ -725,6 +727,8 @@ export type FeeRow = {
   // Shares the group's highest fee with another new student: one of them pays full.
   tied?: boolean
   onFile?: boolean
+  // Linked to a brother or sister in the other school: the save works the fee out, so the row shows none.
+  later?: boolean
 }
 
 export type FeePreview = { rows: FeeRow[]; total: number; together: boolean; enrolledOnFile: string | null }
@@ -792,7 +796,10 @@ export function feePreview(
   }
 
   const { basis } = linking(a.students, onFileLinks(a, onFileFees))
-  const all = households(a.students)
+  // Households linked to a brother or sister in the other school: their group's fees are never read, so the
+  // preview guesses nothing for them and the total leaves them out.
+  const later = (h: Household) => onFileAnswer(a, h.root) === true && !!onFileAsk(a, h.root)?.hiddenClass
+  const all = households(a.students).filter((h) => !later(h))
   const keptLeads = new Set(Object.values(kept).map((k) => k.leadId))
   const linkedTo = (h: Household) => {
     if (kept[h.root]) return kept[h.root]
@@ -948,6 +955,13 @@ export function feePreview(
     }
     for (const [leadId, after] of shownAfter) if (after === h.root && !keptLeads.has(leadId)) rows.push(fileRows.get(leadId)!)
   }
+  for (const h of households(a.students).filter(later)) {
+    for (const k of h.members) {
+      const s = a.students.find((x) => x.key === k)!
+      const detail = `${s.className} · ${s.board} · ${yearOf(a.students, a.students.indexOf(s), defaultYear)}`
+      rows.push({ key: String(k), name: studentName(s.name), detail, fee: null, off: 0, why: "", tone: "plain", pays: null, later: true })
+    }
+  }
   return { rows, total, together, enrolledOnFile }
 }
 
@@ -955,7 +969,7 @@ export function feePreview(
 export const feeSignature = (p: FeePreview) => p.rows.map((r) => `${r.key}:${r.fee}:${r.off}:${r.why}`).join("|")
 
 /** The sibling discount is mentioned only when the family has more than one child, on this form or on file (v38). */
-export const mentionsSiblings = (a: Answers, preview: FeePreview | null) => a.students.length > 1 || !!preview?.rows.some((r) => r.onFile || r.off > 0)
+export const mentionsSiblings = (a: Answers, preview: FeePreview | null) => a.students.length > 1 || !!preview?.rows.some((r) => r.onFile || r.off > 0 || r.later)
 
 // ---------------------------------------------------------------------------
 // The save.

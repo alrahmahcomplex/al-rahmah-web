@@ -8,10 +8,10 @@ import { getLeadImportMark } from "@/lib/services/student-import"
 import { getLeadStatusSince } from "@/lib/services/system-audit"
 import { createClient } from "@/utils/supabase/server"
 
-import StaffForbidden from "../../forbidden"
 import { interviewsBackHref } from "../../interviews/record-link"
 import { applicantsBackHref } from "../record-link"
-import StaffNotFound from "../../not-found"
+import { accessNeeds, opensStudentPage } from "../../no-access/needs"
+import { MissingStudent, StudentNoAccessPage } from "../../no-access/student"
 import { requireStaff } from "../../session"
 import { ClosedLeadBanner } from "./closed-lead-banner"
 import { CurrentStudentPage } from "./current-student-page"
@@ -37,7 +37,7 @@ export default async function LeadPage({
   searchParams: Promise<{ tab?: string | string[]; from?: string | string[]; do?: string | string[] }>
 }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!opensStudentPage(staff)) return <StudentNoAccessPage title="Application" needs={accessNeeds(staff)} />
 
   const [{ id }, { tab: tabParam, from, do: doParam }] = await Promise.all([params, searchParams])
   // Opened from the Interviews list's side sheet: the title leads back to that list.
@@ -56,7 +56,7 @@ export default async function LeadPage({
     getLeadStatusSince(supabase, id),
     getLeadImportMark(supabase, id),
   ])
-  if (!lead.ok && lead.error === "not-found") return <StaffNotFound />
+  if (!lead.ok && lead.error === "not-found") return <MissingStudent supabase={supabase} viewer={staff} leadId={id} title="Application" />
   if (!lead.ok) {
     return (
       <Note tone="bad" role="alert">This application could not be loaded. Try again in a moment.</Note>

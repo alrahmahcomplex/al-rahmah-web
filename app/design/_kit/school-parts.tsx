@@ -13,11 +13,12 @@ export function NoAccessCard() {
   return (
     <Card id="no-access" title="No access">
       <NoAccess thing="applicants" request={request} onRequest={() => setRequest({ state: "sent", to: "IDRISA MOHAMED" })} />
+      <NoAccess thing="applicants" request={{ state: "ask", to: "IDRISA MOHAMED" }} sending />
       <NoAccess thing="applicants" request={{ state: "sent", to: "IDRISA MOHAMED" }} />
       <NoAccess thing="this family" request={{ state: "declined", by: "IDRISA MOHAMED", on: "2 Dec" }} />
       <p className="kp-spec">
-        For a page or data a role can’t see. The Empty state with the <code>locked</code> picture; the line says who gets the request. One orange Request access;
-        once sent, a ghost Request sent that can’t be pressed; after a decline, Request again. The page keeps its title and loses its count, actions, search and
+        For a page or data a role can’t see. The Empty state with the <code>locked</code> picture; the line says who gets the request. One orange Request access,
+        reading Sending… while it is sent; once sent, a ghost Request sent that can’t be pressed; after a decline, Request again. The page keeps its title and loses its count, actions, search and
         filters.
       </p>
     </Card>

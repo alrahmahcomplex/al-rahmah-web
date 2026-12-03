@@ -6,8 +6,8 @@ import { getLeadReopenings, type ReopeningSource } from "@/lib/services/reopenin
 import type { StaffMember } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
-import StaffForbidden from "../../../forbidden"
-import StaffNotFound from "../../../not-found"
+import { accessNeeds, opensStudentPage } from "../../../no-access/needs"
+import { MissingStudent, StudentNoAccessPage } from "../../../no-access/student"
 import { requireStaff } from "../../../session"
 import "../lead.css"
 import { LeadSummary } from "./lead-summary"
@@ -30,12 +30,13 @@ export default async function ReopenLeadPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!opensStudentPage(staff)) return <StudentNoAccessPage title="Request reopening" needs={accessNeeds(staff)} />
 
   const { id } = await params
   const source = reopeningSourceOf((await searchParams).source)
-  const lead = await getLead(await createClient(), id)
-  if (!lead.ok && lead.error === "not-found") return <StaffNotFound />
+  const supabase = await createClient()
+  const lead = await getLead(supabase, id)
+  if (!lead.ok && lead.error === "not-found") return <MissingStudent supabase={supabase} viewer={staff} leadId={id} title="Request reopening" />
   if (!lead.ok) {
     return (
       <Note tone="bad" role="alert">

@@ -18,6 +18,8 @@ export type StaffNavEntry = {
   // The sidebar's icon (#322).
   iconName: IconName
   alsoNeeds?: Permission
+  // Shown only to someone who sees a school (#614): its page lists students.
+  needsSchool?: true
 } & ({ permission: Permission | readonly Permission[]; managesStaff?: never } | { managesStaff: true; permission?: never })
 
 // The staff home, where Check-in and Register students start (#323).
@@ -49,7 +51,7 @@ export const STAFF_NAV: readonly StaffNavEntry[] = [
   },
   // Seats are counted in streams (#449): everyone who may view payments opens
   // the screen; only staff who manage academic years change streams there.
-  { href: "/staff/seats", label: "Seats", group: "Money", iconName: "seats", permission: "payments.view" },
+  { href: "/staff/seats", label: "Seats", group: "Money", iconName: "seats", permission: "payments.view", needsSchool: true },
   { href: "/staff/discounts", label: "Discount requests", group: "Admin", iconName: "discounts", permission: "discounts.approve" },
   {
     href: "/staff/reopenings",
@@ -74,6 +76,7 @@ export function navFor(
     if (entry.managesStaff) return managesStaff
     const accepted: readonly Permission[] = typeof entry.permission === "string" ? [entry.permission] : entry.permission
     if (entry.alsoNeeds && !permissions.includes(entry.alsoNeeds)) return false
+    if (entry.needsSchool && !permissions.some((p) => p === "school.primary" || p === "school.secondary")) return false
     return accepted.some((permission) => permissions.includes(permission))
   })
 }

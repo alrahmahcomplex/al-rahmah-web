@@ -23,6 +23,8 @@ import { seatsOnOpening } from "./_home/seats-on-opening"
 import { StatCard } from "./_home/stat-card"
 import { appliedCard, appliedRange, homeDate, interviewCard, interviewRange, pickedDay, pickedWeek } from "./_home/stats"
 import { mayRegister } from "./check-in/new/permissions"
+import { accessNeeds, opensStudentPage } from "./no-access/needs"
+import { NoAccessCard } from "./no-access/no-access-page"
 import { requireStaff } from "./session"
 import "./_home/home.css"
 
@@ -44,13 +46,37 @@ const one = (value: string | string[] | undefined) => (typeof value === "string"
 // own so the rest of Home never waits for it.
 // Every count is read only for someone who may see it today: the
 // applications for leads.view, the seats for payments.view, as the
-// dashboard shows them.
+// dashboard shows them. Someone who sees no students (no leads.view, or no
+// school) gets the No access card in the chart's place and nothing else
+// (#614 decision 7, prototype v6).
 export default async function HomePage({ searchParams }: { searchParams: SearchParams }) {
   const staff = await requireStaff()
   const supabase = await createClient()
   const permissions = staff.permissions
-  const params = await searchParams
   const today = tanzaniaToday()
+  if (!opensStudentPage(staff)) {
+    const notices = await getMyNotices(supabase)
+    return (
+      <div className="hm" data-rise="group">
+        <HomeNotices notices={notices} />
+        <h1 className="sr-only">Home</h1>
+        <p className="hm-date">{homeDate(today)}</p>
+        <div className="hm-body">
+          <div className="hm-main">
+            <NoAccessCard
+              className="hm-chart"
+              aria-label="Charts"
+              thing="applicants’ numbers"
+              page="home"
+              needs={accessNeeds(staff)}
+              unavailable={<Note tone="bad">The numbers could not be counted. Try again in a moment.</Note>}
+            />
+          </div>
+        </div>
+      </div>
+    )
+  }
+  const params = await searchParams
   const admissionYear = currentAdmissionYear(today)
   // The year asked for in `?year=` from the card's year list (#518), else the current one.
   const asked = Number(one(params.year))
@@ -107,11 +133,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
 
   return (
     <div className="hm" data-rise="group">
-      {notices.ok ? (
-        <Notices notices={notices.data} />
-      ) : (
-        <Note tone="bad">Recent changes to your account could not be loaded. Try again in a moment.</Note>
-      )}
+      <HomeNotices notices={notices} />
       <h1 className="sr-only">Home</h1>
       <p className="hm-date">{homeDate(today)}</p>
       {(canView || canRegister) && (
@@ -141,5 +163,13 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         </Suspense>
       )}
     </div>
+  )
+}
+
+function HomeNotices({ notices }: { notices: Awaited<ReturnType<typeof getMyNotices>> }) {
+  return notices.ok ? (
+    <Notices notices={notices.data} />
+  ) : (
+    <Note tone="bad">Recent changes to your account could not be loaded. Try again in a moment.</Note>
   )
 }

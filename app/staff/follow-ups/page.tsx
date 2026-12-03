@@ -9,7 +9,8 @@ import { createClient } from "@/utils/supabase/server"
 
 import { leadTabHref } from "../applicants/[id]/tabs"
 import { displayPhone } from "../re-applications/format"
-import StaffForbidden from "../forbidden"
+import { NoAccessPage } from "../no-access/no-access-page"
+import { accessNeeds, opensStudentPage } from "../no-access/needs"
 import { requireStaff } from "../session"
 import { followUpCount, lastContactText, rowDue, splitToday } from "./queue-format"
 import { followUpsHref, parseFollowUpSearch, type FollowUpSearch } from "./search-params"
@@ -33,7 +34,21 @@ export default async function FollowUpsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!opensStudentPage(staff)) {
+    return (
+      <NoAccessPage
+        title="Follow-ups"
+        thing="follow-ups"
+        page="follow_ups"
+        needs={accessNeeds(staff)}
+        unavailable={
+          <Note tone="bad" role="alert">
+            Follow-ups could not be loaded. Try again in a moment.
+          </Note>
+        }
+      />
+    )
+  }
 
   const search = parseFollowUpSearch(await searchParams)
   const supabase = await createClient()

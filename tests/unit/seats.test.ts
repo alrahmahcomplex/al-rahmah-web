@@ -17,17 +17,20 @@ describe("defaultSeatsYear", () => {
 })
 
 describe("the Seats nav entry", () => {
-  it("shows Seats to everyone who may view payments, and to no one else (#449)", () => {
+  it("shows Seats to everyone who may view payments and sees a school, and to no one else (#449, #614)", () => {
     const seats = STAFF_NAV.find((entry) => entry.label === "Seats")
-    expect(seats).toMatchObject({ href: "/staff/seats", group: "Money", permission: "payments.view" })
+    expect(seats).toMatchObject({ href: "/staff/seats", group: "Money", permission: "payments.view", needsSchool: true })
     expect(seats?.alsoNeeds).toBeUndefined()
-    expect(navFor(["academic_years.manage", "payments.view"])).toContain(seats)
+    expect(navFor(["academic_years.manage", "payments.view", "school.primary"])).toContain(seats)
     // Seats are counted in streams: staff who can't manage academic years
     // open the screen too, and ask for a stream there.
-    expect(navFor(["payments.view", "payments.record", "leads.view"])).toContain(seats)
-    expect(navFor(["payments.view"])).toContain(seats)
+    expect(navFor(["payments.view", "payments.record", "leads.view", "school.secondary"])).toContain(seats)
+    expect(navFor(["payments.view", "school.primary", "school.secondary"])).toContain(seats)
+    // Without a school the screen has no students to count.
+    expect(navFor(["payments.view"])).not.toContain(seats)
+    expect(navFor(["payments.view", "leads.view", "academic_years.manage"])).not.toContain(seats)
     // The streams sit behind payments.view, so the page would refuse.
-    expect(navFor(["academic_years.manage"])).not.toContain(seats)
-    expect(navFor(["leads.view", "payments.record"])).not.toContain(seats)
+    expect(navFor(["academic_years.manage", "school.primary"])).not.toContain(seats)
+    expect(navFor(["leads.view", "payments.record", "school.primary"])).not.toContain(seats)
   })
 })

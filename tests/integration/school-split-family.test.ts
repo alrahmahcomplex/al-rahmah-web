@@ -482,6 +482,27 @@ describe("family reads about the brother show his sister in the other school as 
     })
     expect(seen).toEqual({ withBrother: 1, without: [] })
   })
+
+  // Part 6a (#621): a page asked for one student shows it, No access with
+  // the student's school, or not found.
+  test("lead_access tells a student the caller sees, one in the other school and a missing one apart", async () => {
+    const seen = await withFamily([], async (_number, call) => ({
+      brother: await call(primaryOnly, `select public.lead_access('${CANARY.siblingId}')`),
+      sister: await call(primaryOnly, `select public.lead_access('${CANARY.leadId}')`),
+      missing: await call(primaryOnly, "select public.lead_access('00000000-0000-4000-8000-000000000000')"),
+      admin: await call(SUPER_ADMIN.userId, `select public.lead_access('${CANARY.leadId}')`),
+      herReApplication: await call(primaryOnly, `select public.re_application_access('${CANARY.idPrefix}000000000501')`),
+      noReApplication: await call(primaryOnly, "select public.re_application_access('00000000-0000-4000-8000-000000000000')"),
+    }))
+    expect(seen).toEqual({
+      brother: { ok: "" },
+      sister: { refused: 'no_access ({"school": "secondary"})' },
+      missing: { refused: "not_found" },
+      admin: { ok: "" },
+      herReApplication: { refused: 'no_access ({"school": "secondary"})' },
+      noReApplication: { refused: "not_found" },
+    })
+  })
 })
 
 // Part 3b (#617): writes about the brother's family compare, check and

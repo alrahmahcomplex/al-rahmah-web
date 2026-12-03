@@ -6,7 +6,9 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest"
 // audit_log append-only, and lets append-only tables refuse UPDATE too. The
 // hosted reset migration disables the delete refusals for the length of its
 // transaction, so this test reads the catalog and fails when any migration
-// has left a refusal trigger missing or disabled.
+// has left a refusal trigger missing or disabled. The delete functions never
+// disable them: the triggers themselves let a delete through (ADR 12,
+// tests/integration/serial/record-delete-allowance.test.ts).
 
 type Trigger = {
   table: string

@@ -30,7 +30,10 @@
 --      removed it or changed its password, phone or ban (ADAM's, after
 --      Remove this sign-in). They are put back in place, so whoever is
 --      signed in on one stays signed in.
---   4. Puts the counters back (agent code numbers, the audit log's ids).
+--   4. Puts the counters back (agent code numbers, the audit log's ids), and
+--      empties the Admission Numbers and codes retired by a delete, with the
+--      discounts it kept: the deleted records come back, so their numbers
+--      and codes must be free for them again.
 --   5. Checks that every link between rows still holds, and keeps nothing
 --      if one does not.
 --   6. Runs the school's own nightly jobs again (enrol at the academic-year
@@ -144,7 +147,18 @@ language sql
 immutable
 as $f$
     select array['staff_members', 'roles', 'role_managed_roles', 'access_requests',
-                 'permissions', 'audit_scopes', 'audit_action_kinds'];
+                 'permissions', 'audit_scopes', 'audit_action_kinds', 'record_delete_tables'];
+$f$;
+
+-- The tables every reset empties and never puts back: the Admission Numbers
+-- and codes a delete retired, and the discounts it kept (#645). Every record
+-- comes back from the starting point, so none of them is deleted any more.
+create or replace function demo_reset.emptied_tables()
+returns text[]
+language sql
+immutable
+as $f$
+    select array['retired_codes', 'kept_code_discounts'];
 $f$;
 
 -- The school calendar: dates a reset does not move.
@@ -312,11 +326,13 @@ begin
     end if;
     days := greatest(public.tanzania_today() - point.saved_on, 0);
 
-    -- The tables put back: those the starting point holds that still exist.
+    -- The tables put back: those the starting point holds that still exist,
+    -- but the ones every reset empties.
     select array_agg(t order by t) into restored
     from unnest(point.tables) as t
     where to_regclass(format('public.%I', t)) is not null
-      and to_regclass(format('demo_reset_copy.%I', t)) is not null;
+      and to_regclass(format('demo_reset_copy.%I', t)) is not null
+      and not (t = any (demo_reset.emptied_tables()));
 
     -- A table made since the starting point that points at one put back is
     -- emptied with it (its rows pointed at rows that are gone). A kept table
@@ -333,6 +349,13 @@ begin
     from reach r
     join pg_class c on c.oid = r.rel
     where not (c.relname = any (restored));
+    select array_agg(t order by t) into emptied
+    from (
+        select unnest(coalesce(emptied, '{}')) as t
+        union
+        select e from unnest(demo_reset.emptied_tables()) as e
+        where to_regclass(format('public.%I', e)) is not null
+    ) both_lists;
     if emptied && demo_reset.kept_tables() then
         raise exception 'reset_would_empty_kept_table'
             using detail = format('These kept tables point at tables a reset puts back: %s', array_to_string(emptied, ', '));
@@ -461,7 +484,7 @@ declare
         'lost_seats', 'payment_adjustments', 're_applications', 'reopening_requests', 'school_fee_payments',
         'school_fee_refunds', 'seat_calls', 'seat_placements', 'seat_sync_queue', 'sibling_fee_edits',
         'sibling_group_members', 'sibling_groups', 'sibling_proof_asks', 'stream_requests', 'streams',
-        'whatsapp_group_invitations'];
+        'whatsapp_group_invitations', 'kept_code_discounts', 'retired_codes'];
     -- Agents' rows: kept for the two demo agents, the rest removed.
     agent_rows constant text[] := array[
         'agent_confirm_attempts', 'agent_confirm_misses', 'agent_confirm_numbers', 'agent_detached_logins',
@@ -472,8 +495,8 @@ declare
         'access_requests', 'agent_access_settings', 'agent_invite_batches', 'agent_link_requests',
         'audit_action_kinds', 'audit_scopes', 'class_seats', 'export_log', 'fee_announcements_start',
         'fee_band_amounts', 'fee_schedules', 'import_batches', 'interview_discount_setting', 'permissions',
-        'promo_codes', 'role_managed_roles', 'roles', 'seat_settings', 'sibling_rule_settings', 'sms_settings',
-        'staff_members', 'whatsapp_group_links'];
+        'promo_codes', 'record_delete_tables', 'role_managed_roles', 'roles', 'seat_settings',
+        'sibling_rule_settings', 'sms_settings', 'staff_members', 'whatsapp_group_links'];
     demo_agents constant text[] := array['ZHM-214', 'AAC-000'];
     unclassified text[];
     gone uuid[];

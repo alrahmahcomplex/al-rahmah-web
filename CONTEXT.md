@@ -158,7 +158,7 @@ A child who was in a confirmed **Family** of two or more children when sibling g
 **Pre-Form One programme**:
 A preparatory programme offered to students admitted to **FORM 1**, before Form 1 begins. It is not a class: staff tick it on a **FORM 1** lead when the family takes it up. It has its own fee in the **Fee schedule** for day and boarding, recorded as a separate **Pre-Form One fee** payment that counts toward neither the **School fee**, **Seat priority** nor **Enrolled**.
 
-School-fee payments cannot be deleted. A correction creates a separate adjustment record while preserving the original payment entry and its audit history.
+A school-fee payment cannot be deleted on its own; it goes only when its whole student is deleted with **Delete records**. A correction creates a separate adjustment record while preserving the original payment entry and its audit history.
 
 Any accountant may create a payment adjustment; the adjustment is not restricted to the accountant who entered the original payment.
 
@@ -228,6 +228,7 @@ The permissions are:
 | `agreements.mark` | Marking a **Conditional agreement** signed. Meant for the heads of school, who hold the agreements; they need `leads.view` too to open the record. |
 | `current_students.manage` | Importing the school's **Current students**, removing one who leaves and moving one to another class. Meant for the heads of school. Needs `leads.view`. |
 | `audit.view` | Reading the audit history: every lead's History page, the Staff and roles history and the system-wide **Audit** screen. Held only by the **Super Admin**; no role may be given it. |
+| `records.delete` | **Delete records**: deleting a student, a Marketing Agent, a Promo code, a Fee schedule or a WhatsApp group link the holder can reach. Only the **Super Admin** gives it to a role or takes it away, even from a role whose manager holds it, and nobody asks for it through an **Access request**. |
 
 No role holds `reports.view`, `discount_codes.manage` or `leads.export` without `leads.view`, `leads.import` without `leads.create`, or `visits.record` without `payments.view`. The database keeps each pair together on every write and records the implied change in the same audit entry as the role change.
 
@@ -269,7 +270,7 @@ Admissions Staff may edit interview results and percentage scores directly. Ever
 **Accountant** records school-fee payments and payment adjustments, maintains the fee amounts, and marks the interview fee **Paid** or **Not Paid**. School-fee payment records are the source of the system-derived **Enrolled** status. The Accountant reads leads to find the student being paid for, and reads Reports, including the Sibling discount follow-up counts. The only lead detail they change is the Sibling discount: by a **Manual Sibling fee edit** with a reason, and by applying or dismissing **Granted: fee edit needed**. The system records fees for information and handles no money, so a recorded fee can be corrected by hand, with an audit entry.
 
 **Admissions WhatsApp group links**:
-Staff with `leads.view` read each Enrollment year's saved link, who set it and when, under WhatsApp groups. Staff with `group_links.manage` save or replace it. Only `https://chat.whatsapp.com/` invite links are accepted. A year need not have a Fee schedule. Replacing a link affects only new invitations; earlier families still hold the earlier link. Links cannot be deleted, and every change is audited in the lead scope. The migration grants the permission to every non-retired role holding `leads.edit`; roles created later must be granted it explicitly.
+Staff with `leads.view` read each Enrollment year's saved link, who set it and when, under WhatsApp groups. Staff with `group_links.manage` save or replace it. Only `https://chat.whatsapp.com/` invite links are accepted. A year need not have a Fee schedule. Replacing a link affects only new invitations; earlier families still hold the earlier link. A link is deleted only with **Delete records**, and every change is audited in the lead scope. The migration grants the permission to every non-retired role holding `leads.edit`; roles created later must be granted it explicitly.
 
 **Admissions WhatsApp group invitation**:
 From **Visited** onward, staff with `leads.edit` send the owner's fixed Swahili invitation for the lead's Enrollment year, carrying that year's group link, from the lead's screen. It goes by WhatsApp to the parent's WhatsApp number, else their direct phone (Tanzanian mobiles only); with neither, staff copy it and send it themselves. Declined, Inactive and Archived leads offer no invitation, and a reopened lead offers it again. Each send is a permanent record holding the year, the exact link, the message version, the channel, the other children of the confirmed **Family** in the same Enrollment year at that moment, and who sent it and when. A send says the message left the school, never that the family received it or joined. Every child the invitation covered shows it, and shows "sent with an earlier link" once the year's link has been replaced, until it is sent again with the current one. The count of families invited counts parent or guardian contacts, not group members.
@@ -282,7 +283,10 @@ The history also records **Action events**: things staff do that change no recor
 **Sign-in notice**:
 A message on the staff home telling a staff member that someone else changed their role, deactivated them or reactivated them, with who did it and on which date. It stays until they dismiss it. Changes they made themselves and corrections to their name produce none.
 
-Admissions records are never deleted. A record may be marked **Inactive** or **Archived** when it is no longer operationally active, while remaining permanently available with its complete audit history.
+Admissions records are not deleted in normal work. A record may be marked **Inactive** or **Archived** when it is no longer operationally active, while remaining permanently available with its complete audit history. A record entered by mistake can be removed only with **Delete records**.
+
+**Delete records**:
+Removing a whole student, Marketing Agent, Promo code, Fee schedule or WhatsApp group link, money included, never part of one. It needs `records.delete` and a reason, and the person types the record's name to confirm. The record and its own history go; the **Audit history** keeps one line with its name, the reason, who deleted it and when. A deleted student's Admission Number and a deleted agent's or Promo code's code are never given out again. A student who had a discount from a deleted code keeps it. How it works is in `docs/adr/0012-records-are-deleted-only-through-the-delete-functions.md`.
 
 **Inactive** means temporarily not active and potentially eligible to return to active work. **Archived** means permanently closed for normal operations while remaining available for historical reference. **Inactive** and **Archived** are closure marks, not lifecycle statuses: a lead keeps its status while it carries one.
 

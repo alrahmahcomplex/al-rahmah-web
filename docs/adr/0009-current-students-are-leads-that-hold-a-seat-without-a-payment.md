@@ -40,3 +40,7 @@ Payments, fees, Seat priority, Enrolled, discounts, Sibling groups, seat placeme
 - A current student's parent may have no relationship on that child, so anything that reads a contact's relationship reads the first child that has one.
 - `father_full_name` is not derived for a current student: the file gives the student's own names. Staff give it when they link a sibling.
 - The stream page's read (`stream_seats`) lists current students first. Their order among themselves is when they were placed, then the Admission Number, never what they have paid, so a payment never moves a desk on the drawing.
+
+## Amendment, 2026-12-03: a deleted current student
+
+A current student can be deleted like any other student (ADR 12). Their Admission Number is retired, so if the same child is imported again they are a new lead with a new number.

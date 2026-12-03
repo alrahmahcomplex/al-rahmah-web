@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { emailInUseMessage } from "@/lib/email-in-use"
-import { RESERVED_PERMISSIONS, type Permission } from "@/lib/permissions"
+import { ROLES_PAGE_HIDDEN_PERMISSIONS, type Permission } from "@/lib/permissions"
 import { roleTemplate, templateLinks } from "@/lib/role-templates"
 
 import { recordAction } from "./audit"
@@ -433,7 +433,7 @@ export async function getStaffAndRoles(supabase: SupabaseClient): Promise<Result
   return {
     ok: true,
     data: {
-      permissions: ((permissions.data ?? []) as PermissionOption[]).filter((p) => !RESERVED_PERMISSIONS.includes(p.name)),
+      permissions: ((permissions.data ?? []) as PermissionOption[]).filter((p) => !ROLES_PAGE_HIDDEN_PERMISSIONS.includes(p.name)),
       roles: roleRows.map((role) => ({
         ...role,
         activeHolders: staffRows.filter((s) => s.role_id === role.id && s.active).length,

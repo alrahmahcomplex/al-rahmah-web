@@ -96,6 +96,14 @@ describe("a reset", () => {
     }
     expect(fn("save_starting_point")).toContain("and not (c.relname = any (demo_reset.kept_tables()))")
     expect(reset).toContain("if emptied && demo_reset.kept_tables() then")
+    expect(kept).toContain("'record_delete_tables'")
+  })
+
+  it("brings a deleted record back: its number and codes come off the retired list, and kept discounts go", () => {
+    const emptied = fn("emptied_tables")
+    for (const table of ["retired_codes", "kept_code_discounts"]) expect(emptied).toContain(`'${table}'`)
+    expect(reset).toContain("and not (t = any (demo_reset.emptied_tables()));")
+    expect(reset).toContain("select e from unnest(demo_reset.emptied_tables()) as e")
   })
 
   it("keeps every staff login, removes logins made since, and puts the starting point's back in place", () => {

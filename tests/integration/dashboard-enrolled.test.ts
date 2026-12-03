@@ -245,9 +245,9 @@ describe("Enrolled students", () => {
 })
 
 describe("who may read Enrolled students", () => {
-  test("a role without leads.view is refused, not shown zero", async () => {
-    const supabase = await signedIn(await createThrowawayStaff(["payments.view"]))
-    expect(await getMetricCount(supabase, "enrolled_students", { period: ALL, enrollmentYear: null })).toEqual({ ok: false, error: "forbidden" })
+  test("a role that sees no school counts no student", async () => {
+    const supabase = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))
+    expect(await getMetricCount(supabase, "enrolled_students", { period: ALL, enrollmentYear: null })).toEqual({ ok: true, data: 0 })
   })
 
   test("a visitor who is not signed in cannot call the function", async () => {

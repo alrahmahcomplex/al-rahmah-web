@@ -13,7 +13,6 @@ import { countLeadsByYear, createLead, getLead, searchLeads } from "@/lib/servic
 import { addCurrentStudent, flushSeats } from "../support/current-students"
 import { actAsStaff, asSystem, createThrowawayStaff, inOneSnapshot, inRolledBackTransaction, signedIn, unusedAdmissionNumber, whileUnchanged } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
-import { withoutSchools } from "../support/schools"
 import { asOwner, child, daysAgo, holder, named, open, placements, refusal, streamYears, thisYear, today } from "../support/streams"
 
 // Current students (#581, slice B1a; ADR 0009): leads marked
@@ -184,16 +183,16 @@ describe("the record", () => {
 })
 
 describe("the permission", () => {
-  test("current_students.manage brings leads.view, and goes when leads.view is taken away", async () => {
+  test("current_students.manage brings leads.view, which no write takes away (#622)", async () => {
     await inRolledBackTransaction(async (sql) => {
       await sql.query("select public.set_audit_actor('system')")
       const made = await sql.query<{ id: string; permissions: string[] }>(
         "insert into public.roles (name, permissions) values ($1, array['current_students.manage']) returning id, permissions",
         [`Head ${randomUUID().slice(0, 8)}`],
       )
-      expect(withoutSchools(made.rows[0].permissions)).toEqual(["current_students.manage", "leads.view"])
+      expect(made.rows[0].permissions).toEqual(["current_students.manage", "leads.view"])
       const after = await sql.query<{ permissions: string[] }>("update public.roles set permissions = array['current_students.manage'] where id = $1 returning permissions", [made.rows[0].id])
-      expect(after.rows[0].permissions).toEqual([])
+      expect(after.rows[0].permissions).toEqual(["current_students.manage", "leads.view"])
       // A write that skips the trigger still can't leave the one without the other.
       await sql.query("set local session_replication_role = replica")
       expect(await refusal(sql, "update public.roles set permissions = array['current_students.manage'] where id = $1", [made.rows[0].id])).toContain(
@@ -413,10 +412,10 @@ describe("the Occupied seat", () => {
     })
   })
 
-  test("the stream page's read lists current students first, as Occupied; a payment changes a desk's kind and not its place; names go only to leads.view", async () => {
+  test("the stream page's read lists current students first, as Occupied; a payment changes a desk's kind and not its place; a role that sees no school reads no desk", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     const newcomer = await holder(year, c, "Boy", 4)
-    const seatsOnly = await createThrowawayStaff(["payments.view"])
+    const seatsOnly = await createThrowawayStaff(["payments.view"], { noSchool: true })
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       const stream = await open(sql, year, c, "A", "Mixed", 4)
@@ -449,7 +448,7 @@ describe("the Occupied seat", () => {
         [2, second, "booked"],
         [3, newcomer, "booked"],
       ])
-      expect((await desks(seatsOnly)).map((d) => d.student_name)).toEqual([null, null, null])
+      expect(await refused(sql, seatsOnly, "select * from public.stream_seats($1)", [stream.id])).toBe("no_access")
       expect((await desks(MANAGER)).every((d) => d.student_name !== null)).toBe(true)
     })
   })
@@ -609,12 +608,10 @@ describe("removing and moving", () => {
 })
 
 describe("who reads a name", () => {
-  test("the Seats reads give names only to leads.view", async () => {
+  test("the Seats reads give a role that sees no school no student", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
-    const seatsOnly = await createThrowawayStaff(["payments.view"])
-    // Both schools: without leads.view or payments.view a role holds none (#616),
-    // and a role with no school sees no student at all.
-    const streamsOnly = await createThrowawayStaff(["academic_years.manage", "school.primary", "school.secondary"])
+    const seatsOnly = await createThrowawayStaff(["payments.view"], { noSchool: true })
+    const streamsOnly = await createThrowawayStaff(["academic_years.manage"])
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       await open(sql, year, c, "A", "Mixed", 1)
@@ -631,9 +628,7 @@ describe("who reads a name", () => {
       expect(await waitingFor(MANAGER)).toEqual([
         expect.objectContaining({ lead_id: waiting, student_name: "WAITING CURRENT PUPIL", priority: null, reached_on: null, current_student: true, old_label: null }),
       ])
-      const hidden = await waitingFor(seatsOnly)
-      expect(hidden).toEqual([expect.objectContaining({ lead_id: waiting, student_name: null })])
-      expect(hidden[0].admission_number).toMatch(/^ADMSN-\d{5}$/)
+      expect(await waitingFor(seatsOnly)).toEqual([])
 
       const childrenFor = async (staff: { id: string }) => {
         await as(sql, staff)
@@ -642,7 +637,7 @@ describe("who reads a name", () => {
         return rows[0].c.filter((x) => x.lead_id === placed)
       }
       expect(await childrenFor(MANAGER)).toEqual([expect.objectContaining({ student_name: "PLACED CURRENT PUPIL", old_label: "A" })])
-      expect(await childrenFor(streamsOnly)).toEqual([expect.objectContaining({ student_name: null, admission_number: expect.stringMatching(/^ADMSN-\d{5}$/) })])
+      expect(await childrenFor(streamsOnly)).toEqual([])
     })
   })
 })
@@ -881,9 +876,9 @@ describe("edges pinned after the review of PR #584", () => {
     })
   })
 
-  test("a stream request's student name goes only to leads.view", async () => {
+  test("a stream request's student goes to no role that sees no school", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
-    const seatsOnly = await createThrowawayStaff(["payments.view"])
+    const seatsOnly = await createThrowawayStaff(["payments.view"], { noSchool: true })
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       await open(sql, year, c, "A", "Mixed", 1)
@@ -898,7 +893,7 @@ describe("edges pinned after the review of PR #584", () => {
         return rows[0].y.requests.filter((r) => r.lead_id === waiting).map((r) => r.student_name)
       }
       expect(await names(MANAGER)).toEqual(["ASKED FOR PUPIL"])
-      expect(await names(seatsOnly)).toEqual([null])
+      expect(await names(seatsOnly)).toEqual([])
     })
   })
 

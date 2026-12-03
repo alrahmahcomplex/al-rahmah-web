@@ -361,7 +361,8 @@ describe("account state", () => {
     expect(await stateOf(client, agent.id)).toBe("invite_not_sent")
   })
 
-  test("a Pending agent has no account state, and staff without leads.view and agents read none", async () => {
+  // Every role holds leads.view (#622), so every staff member reads it.
+  test("a Pending agent has no account state, and agents read none", async () => {
     const state = await asUser(await userIdOf(MANAGER.id), async (sql) => {
       await sql.query("reset role")
       await sql.query("select public.set_audit_actor('system')")
@@ -373,8 +374,6 @@ describe("account state", () => {
     })
     expect(state).toEqual({ state: null })
 
-    const noView = await signedIn(await createThrowawayStaff([]))
-    expect((await getAgentInvites(noView, [SEEDED_AGENT.id])).ok).toBe(false)
     const agentRead = await asUser(SEEDED_AGENT.userId, (sql) =>
       sql.query("select public.account_state(a) as state from public.marketing_agents a where a.id = $1", [SEEDED_AGENT.id]),
     )
@@ -439,15 +438,6 @@ describe("the Agents screen's account-state filters", () => {
     expect(list.ok && list.data.agents.map((agent) => agent.fullName)).toEqual([`${stem} Imported`])
     const malformed = await listAgentsInAccountState(await manager(), "invite_not_sent", { query: stem, page: 1, importBatchId: "nope" })
     expect(malformed).toMatchObject({ ok: true, data: { total: 0 } })
-  })
-
-  test("staff without leads.view list nobody", async () => {
-    const agent = await approvedAgent(email("filter-no-view"))
-    const list = await listAgentsInAccountState(await signedIn(await createThrowawayStaff([])), "invite_not_sent", {
-      query: agent.fullName,
-      page: 1,
-    })
-    expect(list).toMatchObject({ ok: true, data: { total: 0, agents: [] } })
   })
 })
 

@@ -352,8 +352,8 @@ describe("reading a lead's interviews", () => {
     }
   })
 
-  test("visitors who are not signed in, and staff without leads.view, see no interviews or S/N counters", async () => {
-    const outsider = await signedIn(await createThrowawayStaff(["payments.view"]))
+  test("visitors who are not signed in, and a role that sees no school, see no interviews or S/N counters", async () => {
+    const outsider = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))
     for (const client of [anonClient(), outsider]) {
       const interviews = await client.from("interviews").select("id")
       expect(interviews.data ?? []).toEqual([])

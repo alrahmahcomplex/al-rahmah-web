@@ -43,8 +43,8 @@ const daysAhead = (n: number) => tanzaniaToday(new Date(Date.now() + n * DAY))
 
 let VIEWER: FixtureStaff
 beforeAll(async () => {
-  // Reads payments but not applicants: no Follow-ups lists.
-  VIEWER = await createThrowawayStaff(["payments.view"])
+  // Reads payments, on a role that sees no school: no student on the Follow-ups lists.
+  VIEWER = await createThrowawayStaff(["payments.view"], { noSchool: true })
 })
 
 async function as(sql: Client, staff: { id: string }) {
@@ -532,15 +532,14 @@ describe("lost seats", () => {
 })
 
 describe("Follow-ups' Orange seats and Lost seats", () => {
-  test("staff who may not view applicants are refused; the lists name no family who took a seat and no money", async () => {
+  test("a role that sees no school is shown no seat; the lists name no family who took a seat and no money", async () => {
     const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     const lostApplicant = await holder(year, d, "Boy", 2)
     await inRolledBackTransaction(async (sql) => {
-      expect(await refused(sql, VIEWER, "select public.seat_call_queue()", [])).toBe("not_permitted")
-
       const { student, stream } = await orangeSeat(sql, year, c)
       const lost = await lose(sql, lostApplicant, payer, { rule: "whole_fee" })
+      expect(await queue(sql, VIEWER)).toEqual({ orange: [], lost: [], waiting_calls: 0 })
       const before = await queue(sql, ACCOUNTANT)
       const orangeRow = before.orange.find((r) => r.lead_id === student)
       expect(orangeRow).toMatchObject({ class_name: c, stream_id: stream.id, state: "not_called", call: null })
@@ -666,7 +665,7 @@ describe("what the first review found untested", () => {
     })
   })
 
-  test("staff who view payments but not applicants read lost seats and no call", async () => {
+  test("a role that sees no school reads no lost seat and no call", async () => {
     const { year, c, d } = await yearWithPaidClass()
     const payer = await holder(year, d, "Girl", 3)
     await inRolledBackTransaction(async (sql) => {
@@ -684,7 +683,7 @@ describe("what the first review found untested", () => {
           await asOwner(sql)
         }
       }
-      expect(await read(VIEWER)).toEqual({ calls: 0, seats: 1 })
+      expect(await read(VIEWER)).toEqual({ calls: 0, seats: 0 })
       expect(await read(ACCOUNTANT)).toEqual({ calls: 1, seats: 1 })
     })
   })

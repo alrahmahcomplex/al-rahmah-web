@@ -6,7 +6,6 @@ import { describe, expect, test } from "vitest"
 
 import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { SUPER_ADMIN } from "../support/fixtures"
-import { withoutSchools } from "../support/schools"
 
 // visits.record implies payments.view (#460). Whoever can check in or
 // register a student also sees school-fee payments. Every path that writes a
@@ -30,7 +29,7 @@ async function permissionsOf(id: string): Promise<string[]> {
   const { rows } = await inRolledBackTransaction((sql) =>
     sql.query<{ permissions: string[] }>("select permissions from public.roles where id = $1", [id]),
   )
-  return withoutSchools(rows[0].permissions)
+  return rows[0].permissions
 }
 
 async function auditRows(sql: Client, id: string): Promise<AuditRow[]> {
@@ -39,7 +38,7 @@ async function auditRows(sql: Client, id: string): Promise<AuditRow[]> {
      where table_name = 'roles' and row_id = $1 order by id`,
     [id],
   )
-  return rows.map((row) => ({ ...row, new_values: { ...row.new_values, permissions: withoutSchools(row.new_values.permissions) ?? undefined } }))
+  return rows
 }
 
 function permit(client: SupabaseClient, roleId: string, permission: string, granted: boolean) {
@@ -85,8 +84,9 @@ describe("create_role and set_role_permission", () => {
     const id = await newRole(client, BOTH)
 
     expect((await permit(client, id, "visits.record", false)).error).toBeNull()
-    expect(await permissionsOf(id)).toEqual(["payments.view"])
-    expect(await permissionsOf(await newRole(client, ["payments.view"]))).toEqual(["payments.view"])
+    // Every role holds leads.view (#622).
+    expect(await permissionsOf(id)).toEqual(["leads.view", "payments.view"])
+    expect(await permissionsOf(await newRole(client, ["payments.view"]))).toEqual(["leads.view", "payments.view"])
   })
 })
 
@@ -99,10 +99,10 @@ describe("direct SQL", () => {
       )
       return rows[0].id
     })
-    expect(await permissionsOf(id)).toEqual(BOTH)
+    expect(await permissionsOf(id)).toEqual(["leads.view", ...BOTH])
 
     await asSystem((sql) => sql.query("update public.roles set permissions = '{visits.record}' where id = $1", [id]))
-    expect(await permissionsOf(id)).toEqual([])
+    expect(await permissionsOf(id)).toEqual(["leads.view"])
   })
 
   test("with the trigger switched off, the check constraint still refuses visits.record alone", async () => {

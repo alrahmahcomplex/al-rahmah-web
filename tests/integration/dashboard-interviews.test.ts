@@ -360,10 +360,10 @@ describe("corrections move the counts", () => {
 describe("who may read the interview counts", () => {
   const metrics: DashboardMetric[] = ["interviewed_leads", "passed_interviews", "failed_interviews"]
 
-  test("a role without leads.view is refused, not shown zero", async () => {
-    const supabase = await signedIn(await createThrowawayStaff(["payments.view"]))
+  test("a role that sees no school counts no interview", async () => {
+    const supabase = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))
     for (const metric of metrics) {
-      expect(await getMetricCount(supabase, metric, { period: ALL, enrollmentYear: null })).toEqual({ ok: false, error: "forbidden" })
+      expect(await getMetricCount(supabase, metric, { period: ALL, enrollmentYear: null })).toEqual({ ok: true, data: 0 })
     }
   })
 

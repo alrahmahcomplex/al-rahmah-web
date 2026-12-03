@@ -84,7 +84,8 @@ test("the Manager sees the Admissions Staff only, with the boxes their own role 
   await expect(page.getByRole("list", { name: "People in Admissions Staff" })).toBeVisible()
   // Boxes the Manager's role holds, ticked or not; none it doesn't, and no
   // managed set.
-  await expect(page.getByRole("checkbox", { name: "View applicants and their history", exact: true })).toBeChecked()
+  await expect(page.getByRole("checkbox", { name: "Access primary school data", exact: true })).toBeChecked()
+  await expect(page.getByRole("checkbox", { name: "View applicants and their history", exact: true })).toHaveCount(0)
   await expect(page.getByRole("checkbox", { name: "Approve reopening requests", exact: true })).not.toBeChecked()
   await expect(page.getByRole("checkbox", { name: "Record payments and maintain fees", exact: true })).toHaveCount(0)
   await expect(page.getByRole("checkbox", { name: "Mark the interview fee paid", exact: true })).toHaveCount(0)
@@ -136,12 +137,13 @@ test("an Administrator manages a Manager, gives it only what they hold and has n
   await nav.getByRole("link", { name: "Staff and roles" }).click()
 
   await expect(page.getByRole("heading", { name: managerName, level: 2 })).toBeVisible()
-  // The Administrator holds View applicants, View school-fee payments and
-  // View reports. Clearing either of the first two would clear boxes that need
-  // them (Export students, Record campus visits) which they don't hold, so
-  // only View reports shows.
-  await expect(page.getByRole("checkbox")).toHaveCount(1)
+  // The Administrator holds View school-fee payments, View reports and both
+  // schools; View applicants is every role's, with no box. Clearing payments
+  // would clear Record campus visits, which they don't hold, so View reports
+  // and the two schools show.
+  await expect(page.getByRole("checkbox")).toHaveCount(3)
   await expect(page.getByRole("checkbox", { name: "View reports", exact: true })).toBeChecked()
+  await expect(page.getByRole("checkbox", { name: "Access secondary school data", exact: true })).toBeChecked()
   await expect(page.getByRole("checkbox", { name: "View applicants and their history", exact: true })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Rename" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "History" })).toHaveCount(0)

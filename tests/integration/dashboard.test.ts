@@ -155,14 +155,14 @@ describe("Enrollment years", () => {
 })
 
 describe("who may read the dashboard", () => {
-  test("a role without leads.view is refused, not shown zero", async () => {
-    const outsider = await createThrowawayStaff(["payments.view"])
+  test("a role that sees no school counts no student and lists no year", async () => {
+    const outsider = await createThrowawayStaff(["payments.view"], { noSchool: true })
     const supabase = await signedIn(outsider)
     expect(await getMetricCount(supabase, "visited_leads", { period: { kind: "all" }, enrollmentYear: null })).toEqual({
-      ok: false,
-      error: "forbidden",
+      ok: true,
+      data: 0,
     })
-    expect(await listEnrollmentYears(supabase)).toEqual({ ok: false, error: "forbidden" })
+    expect(await listEnrollmentYears(supabase)).toEqual({ ok: true, data: [] })
   })
 
   test("a visitor who is not signed in cannot call the functions", async () => {

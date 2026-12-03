@@ -422,8 +422,8 @@ describe("reading records", () => {
     expect(neema).toMatchObject({ ok: true, data: { records: [{ id: NEEMA_WHATSAPP, followUpId: null, method: "WhatsApp" }] } })
   })
 
-  test("visitors who are not signed in, and staff without leads.view, read nothing", async () => {
-    const outsider = await signedIn(await createThrowawayStaff(["payments.view"]))
+  test("visitors who are not signed in, and a role that sees no school, read nothing", async () => {
+    const outsider = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))
     for (const client of [anonClient(), outsider]) {
       const rows = await client.from("follow_up_records").select("id")
       expect(rows.data ?? []).toEqual([])

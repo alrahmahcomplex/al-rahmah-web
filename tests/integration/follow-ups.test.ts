@@ -334,8 +334,8 @@ describe("reading follow-ups", () => {
     })
   })
 
-  test("visitors who are not signed in, and staff without leads.view, read nothing", async () => {
-    const outsider = await signedIn(await createThrowawayStaff(["payments.view"]))
+  test("visitors who are not signed in, and a role that sees no school, read nothing", async () => {
+    const outsider = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))
     for (const client of [anonClient(), outsider]) {
       const rows = await client.from("follow_ups").select("id")
       expect(rows.data ?? []).toEqual([])

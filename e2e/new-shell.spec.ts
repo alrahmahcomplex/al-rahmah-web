@@ -305,7 +305,7 @@ test.describe("moving between pages by links", () => {
   })
 })
 
-test("a role that may approve discounts but not view applicants gets a bell whose number matches its list", async ({ page }) => {
+test("a role that may approve discounts and sees no school gets a bell whose number matches its list", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   const person = await createThrowawayStaff(["discounts.approve"])
   await open(page, person, "/staff")

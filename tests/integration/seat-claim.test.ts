@@ -26,7 +26,7 @@ const yearAndClasses = streamYears()
 const DAY = 24 * 60 * 60 * 1000
 const daysAhead = (n: number) => tanzaniaToday(new Date(Date.now() + n * DAY))
 
-// Records payments and reads applicants, without leads.view: no names.
+// Records and reads payments. Every role holds leads.view (#622), so it sees names.
 let PAYMENTS_ONLY: FixtureStaff
 beforeAll(async () => {
   PAYMENTS_ONLY = await createThrowawayStaff(["payments.record", "payments.view"])
@@ -210,14 +210,6 @@ describe("step 2: an orange seat", () => {
         stream: { label: "A" },
         loser: { lead_id: inA, admission_number: a.n, student_name: a.name },
       })
-      // Staff who may not view applicants get the Admission Number only.
-      // (What they paid and the call: seat-claim-loser.test.ts.)
-      expect((await preview(sql, first, "initial_deposit", 300_000, PAYMENTS_ONLY)).loser).toMatchObject({
-        lead_id: inA,
-        admission_number: a.n,
-        student_name: null,
-      })
-
       // A review that showed no seat move, or another child, is refused.
       expect(await payRefusal(sql, first, "initial_deposit", 300_000)).toBe("seat_outcome_changed")
       expect(await payRefusal(sql, first, "initial_deposit", 300_000, { case: "orange", loser: inB })).toBe("seat_outcome_changed")
@@ -225,7 +217,7 @@ describe("step 2: an orange seat", () => {
 
       // The deposit is enough.
       const taken = await pay(sql, first, "initial_deposit", 300_000, { case: "orange", loser: inA }, { staff: PAYMENTS_ONLY })
-      expect(taken.seat).toMatchObject({ case: "orange", loser: { lead_id: inA, student_name: null } })
+      expect(taken.seat).toMatchObject({ case: "orange", loser: { lead_id: inA, student_name: a.name } })
       expect(await placements(sql, [first, inA])).toEqual({ [first]: "A", [inA]: null })
       const streamA = (await sql.query<{ id: string }>("select id from public.streams where enrollment_year = $1 and class_name = $2 and label = 'A'", [year, c]))
         .rows[0].id

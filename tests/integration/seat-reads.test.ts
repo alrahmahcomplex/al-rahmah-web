@@ -24,7 +24,7 @@ const yearAndClasses = streamYears()
 const DAY = 24 * 60 * 60 * 1000
 const daysAhead = (n: number) => tanzaniaToday(new Date(Date.now() + n * DAY))
 
-// Views seats and applicants' payments, without leads.view: no names.
+// Views seats and applicants' payments. Every role holds leads.view (#622), so it sees names.
 let PAYMENTS_VIEW: FixtureStaff
 let LEADS_VIEW: FixtureStaff
 beforeAll(async () => {
@@ -218,10 +218,8 @@ describe("stream_seats", () => {
         [missed]: true,
         [paid]: false,
       })
-      // Staff who view payments only see the calls too, never a name or a parent.
-      const shown = await seats(sql, a.id, PAYMENTS_VIEW)
-      expect(byLead(shown)).toEqual(expected)
-      expect(shown.every((s) => s.student_name === null && s.parent_name === null && s.parent_phone === null)).toBe(true)
+      // Staff who view payments see the calls too.
+      expect(byLead(await seats(sql, a.id, PAYMENTS_VIEW))).toEqual(expected)
     })
   })
 
@@ -297,7 +295,7 @@ describe("year_streams and year_seat_figures", () => {
     })
   })
 
-  test("mark a waiting child who lost a seat, for staff who view payments too, with no name for them", async () => {
+  test("mark a waiting child who lost a seat, for staff who view payments too", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     const [seated, waits, other] = [await child(year, c, "Girl"), await child(year, c, "Girl"), await child(year, c, "Girl")]
     await inRolledBackTransaction(async (sql) => {
@@ -326,9 +324,9 @@ describe("year_streams and year_seat_figures", () => {
       ])
       expect(manager.every((w) => w.student_name !== null)).toBe(true)
       const paymentsOnly = (await yearStreams(sql, year, c, PAYMENTS_VIEW)).waiting
-      expect(paymentsOnly.map((w) => [w.lead_id, w.lost, w.student_name])).toEqual([
-        [waits, true, null],
-        [other, false, null],
+      expect(paymentsOnly.map((w) => [w.lead_id, w.lost])).toEqual([
+        [waits, true],
+        [other, false],
       ])
     })
   })

@@ -137,16 +137,16 @@ describe("the Reopening requests queue", () => {
     await pendingNow()
   })
 
-  test("is refused to Admissions Staff, the Accountant, an approver without leads.view and anyone signed out", async () => {
+  test("is refused to Admissions Staff, the Accountant and anyone signed out, and empty for an approver whose role sees no school", async () => {
     for (const person of [ADMISSIONS, ACCOUNTANT]) {
       const client = await signedIn(person)
       expect(await listPendingReopeningRequests(client), person.name).toEqual({ ok: false, error: "forbidden" })
       expect(await countPendingReopeningRequests(client), person.name).toEqual({ ok: false, error: "forbidden" })
     }
-    // An approver who may not view leads couldn't open any of them to decide.
-    const approverOnly = await signedIn(await createThrowawayStaff(["reopenings.approve"]))
-    expect(await listPendingReopeningRequests(approverOnly)).toEqual({ ok: false, error: "forbidden" })
-    expect(await countPendingReopeningRequests(approverOnly)).toEqual({ ok: false, error: "forbidden" })
+    // An approver whose role sees no school is shown no request.
+    const approverOnly = await signedIn(await createThrowawayStaff(["reopenings.approve"], { noSchool: true }))
+    expect(await listPendingReopeningRequests(approverOnly)).toEqual({ ok: true, data: [] })
+    expect(await countPendingReopeningRequests(approverOnly)).toEqual({ ok: true, data: 0 })
 
     const anon = anonClient()
     expect(await listPendingReopeningRequests(anon)).toEqual({ ok: false, error: "forbidden" })

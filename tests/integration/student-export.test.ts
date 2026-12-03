@@ -101,7 +101,7 @@ describe("export tiers", () => {
     expect(audit).toEqual({ scope: "staff_admin", actor_staff_id: SUPER_ADMIN.id })
   })
 
-  test("refuses unknown and repeated columns, a signed-out visitor, and staff without leads.view", async () => {
+  test("refuses unknown and repeated columns and a signed-out visitor, and exports no student to a role that sees no school", async () => {
     const admissions = await signedIn(ADMISSIONS)
     const unknown = await admissions.rpc("export_leads", { filters: {}, columns: ["admission_number", "salary"] })
     expect(unknown.error?.message).toBe("invalid")
@@ -109,12 +109,12 @@ describe("export tiers", () => {
     expect((await admissions.rpc("export_leads", { filters: {}, columns: ["status", "status"] })).error?.message).toBe("invalid")
     expect((await admissions.rpc("export_leads", { filters: { status: "Nonsense" }, columns: ["status"] })).error?.message).toBe("invalid")
     expect((await anonClient().rpc("export_leads", { filters: {}, columns: ["status"] })).error?.code).toBe("42501")
-    const nobody = await signedIn(await createThrowawayStaff([]))
-    expect(await exportStudents(nobody, {}, ["status"])).toEqual({ ok: false, error: { kind: "forbidden" } })
+    const nobody = await signedIn(await createThrowawayStaff([], { noSchool: true }))
+    expect(await exportStudents(nobody, {}, ["status"])).toEqual({ ok: true, data: { columns: ["status"], rows: [], rowCount: 0 } })
   })
 
-  test("leads.export alone gains leads.view on its role", async () => {
-    const exporter = await createThrowawayStaff(["leads.export"])
+  test("leads.export with the schools exports: the role holds leads.view, as every role does", async () => {
+    const exporter = await createThrowawayStaff(["leads.export", "school.primary", "school.secondary"])
     const lead = await oneLead()
     const result = await exportStudents(await signedIn(exporter), { query: lead.admissionNumber }, ["admission_number", "guardian_name"])
     expect(result.ok && result.data.rows).toEqual([[lead.admissionNumber, "Mzazi Punguzo"]])

@@ -30,7 +30,7 @@ const ADMISSIONS_STAFF = [
   "leads.decline",
   "leads.close",
   "payments.view",
-  // Every role that views students or payments holds both schools until #622.
+  // The template's schools.
   "school.primary",
   "school.secondary",
 ] as const

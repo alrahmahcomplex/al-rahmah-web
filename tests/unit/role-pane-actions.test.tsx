@@ -534,3 +534,58 @@ describe("Access requests on Staff and roles (#619)", () => {
     expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull()
   })
 })
+
+describe("Which school’s data (#622)", () => {
+  const PRIMARY = { name: "school.primary", label: "Access primary school data" } as const
+  const SECONDARY = { name: "school.secondary", label: "Access secondary school data" } as const
+  const BOXES: PermissionOption[] = [PRIMARY, SECONDARY, { name: "payments.record", label: "Record payments and maintain fees" }]
+  const NO_SCHOOL = "This role can’t see any school’s data. Select one, or both."
+
+  it("lists the schools first with their classes, says when the role has neither, and saves them first", async () => {
+    const user = userEvent.setup()
+    actions.saveRole.mockResolvedValue({ ok: true, message: "Saved 2 changes to Admissions Manager." })
+    renderPane({ ...ROLE, permissions: ["leads.view"] }, BOXES)
+    const schools = screen.getByRole("group", { name: "Which school’s data" })
+    expect(within(schools).getByRole("checkbox", { name: "Access primary school data" })).toHaveAccessibleDescription(
+      "DAY CARE, KG 1, KG 2, STD 1 to STD 7",
+    )
+    expect(within(schools).getByRole("checkbox", { name: "Access secondary school data" })).toHaveAccessibleDescription("FORM 1 to FORM 4")
+    expect(within(screen.getByRole("group", { name: "What this role can do" })).queryByRole("checkbox", { name: /school data/ })).toBeNull()
+    expect(within(schools).getByText(/can’t see any school’s data/).closest(".kit-note")).toHaveTextContent(NO_SCHOOL)
+
+    await user.click(screen.getByRole("checkbox", { name: "Record payments and maintain fees" }))
+    await user.click(screen.getByRole("checkbox", { name: "Access primary school data" }))
+    expect(within(schools).queryByText(/can’t see any school’s data/)).toBeNull()
+    await user.click(within(saveBar()!).getByRole("button", { name: "Save changes" }))
+    await waitFor(() =>
+      expect(screen.getByTestId("role-outcome")).toHaveTextContent("Can now: Access primary school data, Record payments and maintain fees."),
+    )
+    expect(actions.saveRole).toHaveBeenCalledWith("r-man", expect.objectContaining({ addPermissions: ["school.primary", "payments.record"] }))
+  })
+
+  it("shows a head only the school they can give, and leaves the section out when they can give neither", () => {
+    renderPane({ ...ROLE, permissions: ["leads.view", "school.secondary"], canEditRoles: false }, [PRIMARY])
+    const schools = screen.getByRole("group", { name: "Which school’s data" })
+    expect(within(schools).getAllByRole("checkbox")).toEqual([within(schools).getByRole("checkbox", { name: "Access primary school data" })])
+    expect(within(schools).queryByText(/can’t see any school’s data/)).toBeNull()
+
+    renderPane({ ...ROLE, permissions: ["leads.view"], canEditRoles: false }, [{ name: "payments.record", label: "Record payments and maintain fees" }])
+    expect(screen.getAllByRole("group", { name: "Which school’s data" })).toHaveLength(1)
+  })
+
+  it("offers Add for a school on an access request", async () => {
+    const user = userEvent.setup()
+    const request: WaitingAccessRequest = {
+      id: "q-2",
+      staffId: "p-1",
+      name: "ZAINABU MSHAMU",
+      roleId: "r-man",
+      page: "family",
+      needs: ["school.primary"],
+      askedAt: new Date().toISOString(),
+    }
+    renderPane({ ...ROLE, permissions: ["leads.view"] }, BOXES, null, [request])
+    await user.click(screen.getByRole("button", { name: "Add “Access primary school data”" }))
+    expect(screen.getByRole("checkbox", { name: "Access primary school data" })).toBeChecked()
+  })
+})

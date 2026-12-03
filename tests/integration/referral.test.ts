@@ -89,14 +89,14 @@ describe("reading a lead's Referral code", () => {
     expect(await getLeadReferral(accountant, "not-a-uuid")).toEqual({ ok: false, error: "not-found" })
   })
 
-  test("nobody without leads.view reads a code: not anon, not a staff member without it", async () => {
+  test("nobody who may not see the student reads a code: not anon, not a role that sees no school", async () => {
     const anon = anonClient()
     const read = await anon.from("leads").select("referral_code").eq("id", ASHA_APPROVED)
     expect(read.data ?? []).toEqual([])
     expect(await getLeadReferral(anon, ASHA_APPROVED)).toEqual({ ok: false, error: "not-found" })
 
-    const outsider = await createThrowawayStaff([])
-    expect(await getLeadReferral(await signedIn(outsider), ASHA_APPROVED)).toEqual({ ok: false, error: "not-found" })
+    const outsider = await createThrowawayStaff([], { noSchool: true })
+    expect(await getLeadReferral(await signedIn(outsider), ASHA_APPROVED)).toMatchObject({ ok: false, error: "no_access" })
   })
 })
 
@@ -227,10 +227,10 @@ describe("expected_interview_amount", () => {
     expect(await getLeadReferral(staff, other)).toMatchObject({ ok: true, data: { state: "approved", amount: 40000 } })
   })
 
-  test("is forbidden without leads.view, closed to anon, and open to the secret key", async () => {
-    const outsider = await createThrowawayStaff([])
+  test("is refused to a role that sees no school, closed to anon, and open to the secret key", async () => {
+    const outsider = await createThrowawayStaff([], { noSchool: true })
     const refused = await (await signedIn(outsider)).rpc("expected_interview_amount", { lead_id: ASHA_APPROVED })
-    expect(refused.error?.message).toBe("forbidden")
+    expect(refused.error?.message).toBe("no_access")
 
     const anon = await anonClient().rpc("expected_interview_amount", { lead_id: ASHA_APPROVED })
     expect(anon.error).not.toBeNull()
@@ -261,9 +261,8 @@ describe("finding the agent a typed code belongs to", () => {
     expect(await findReferralAgent(staff, "not a code!")).toEqual({ ok: true, data: null })
   })
 
-  test("finds no one for staff without leads.view, and is closed to anon", async () => {
-    const outsider = await createThrowawayStaff([])
-    expect(await findReferralAgent(await signedIn(outsider), APPROVED.code)).toEqual({ ok: true, data: null })
+  test("is closed to anon", async () => {
+    // Every role holds leads.view (#622), so every staff member reads it.
     const anon = await anonClient().rpc("find_marketing_agent", { typed_code: APPROVED.code })
     expect(anon.data ?? []).toEqual([])
   })

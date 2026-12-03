@@ -4,7 +4,7 @@ Date: 2026-12-02
 
 ## Status
 
-Proposed. Parts 1 to 7 of #614 build it; this record is finished in part 7, when the feature is switched on.
+Accepted. Parts 1 to 7 of #614 built it; part 7 (#622) switched it on.
 
 ## Context
 
@@ -22,11 +22,13 @@ Parts 2 to 7 add the scoping itself (RLS on `leads` and every table that holds a
 
 ## Rollout
 
-On day one every role that viewed applicants or school-fee payments gets both schools, so nothing changes until the owner clears one. Until part 7 shows the boxes on Staff and roles, a trigger (`imply_role_schools`) gives both schools to any role that gains `leads.view` or `payments.view` without one, so roles made from templates, seeds, tests or the Roles page keep seeing what they see today. Part 7 drops that trigger.
+Part 1 gave both schools to every role that viewed applicants or school-fee payments, so nothing changed until the owner cleared one. Until part 7 showed the boxes on Staff and roles, a trigger (`imply_role_schools`) gave both schools to any role that gained `leads.view` or `payments.view` without one.
+
+Part 7 (`20270307100100_school_split_on.sql`) dropped that trigger, so a role's schools are only what its boxes say. It also put `leads.view` on every role, with a trigger (`imply_leads_view`) that keeps it there (owner answer A on #614). Every production role already held `leads.view` and both schools, so no role's access changed that day.
 
 ## Consequences
 
 - Every new function or table that reads student data must apply the school rule. Part 2 adds a canary test that calls every function signed-in staff may call, as a primary-only staff member, and fails if a secondary-school student appears.
 - A class change into the other school hides the student from the old school's staff at once.
-- A table that holds a student's rows is read through `leads`' own policy (`exists (select 1 from leads ...)`), skipped for staff who see both schools. That look-up needs `leads.view`, so a role holding `payments.view` and one school reads that school's payments once `leads.view` is every staff member's default (owner answer A on #614, part 7).
+- A table that holds a student's rows is read through `leads`' own policy (`exists (select 1 from leads ...)`), skipped for staff who see both schools. That look-up needs `leads.view`, so a role holding `payments.view` and one school reads that school's payments: every role holds `leads.view` (owner answer A on #614, part 7).
 - The canary in `tests/integration/api-surface.test.ts` also requires every function about one lead to refuse a lead the caller may not see with `no_access` (`require_lead_access`). Its two lists of exceptions (`CANARY_SHOWN`, `CANARY_NOT_REFUSED`) give a category and reason for each function, and the test fails on an entry that no longer needs one.

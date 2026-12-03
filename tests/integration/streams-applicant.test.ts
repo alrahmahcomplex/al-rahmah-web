@@ -115,25 +115,26 @@ describe("Record payment once streams are on", () => {
     })
   })
 
-  test("the seat outlook refuses a caller with leads.view or payments.view but not both", async () => {
+  test("the seat outlook refuses a caller without payments.view, and a role that sees no school", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     const id = await child(year, c, "Boy")
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       await asOwner(sql)
-      for (const [has, lacks] of [
-        ["leads.view", "payments.view"],
-        ["payments.view", "leads.view"],
+      // Every role holds leads.view (#622).
+      for (const [has, refused] of [
+        ["leads.view", "forbidden"],
+        ["payments.view", "no_access"],
       ]) {
         // Admissions Staff, for this rolled-back transaction only, on a role
-        // made here holding one of the two.
+        // made here holding one of the two and no school.
         const { rows } = await sql.query<{ id: string }>("insert into public.roles (name, permissions) values ($1, array[$2]) returning id", [
           `Only ${has} ${randomUUID().slice(0, 6)}`,
           has,
         ])
         await sql.query("update public.staff_members set role_id = $1 where id = $2", [rows[0].id, ADMISSIONS.id])
         await actAsStaff(sql, ADMISSIONS.id)
-        expect(await refusal(sql, "select public.lead_seat_outlook($1)", [id]), `holding ${has}, lacking ${lacks}`).toBe("forbidden")
+        expect(await refusal(sql, "select public.lead_seat_outlook($1)", [id]), `holding ${has}`).toBe(refused)
         await asOwner(sql)
       }
     })

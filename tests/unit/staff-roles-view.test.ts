@@ -128,14 +128,15 @@ describe("roleView for a role with a managed set", () => {
     const view = roleView(DATA, "accountant", MANAGER)!
 
     expect(view).toMatchObject({ canEditRoles: false, editable: false, canEditPermissions: false, managed: false, people: [] })
-    expect(view.subtitle).toBe("Your role doesn't manage the staff in this role. Only the Super Admin changes roles.")
+    // The page never lists it (#619), so it has no line to explain it.
+    expect(view.subtitle).toBe("")
   })
 
   it("shows the viewer's own role read-only, naming what it manages", () => {
     const view = roleView(DATA, "manager", MANAGER)!
 
     expect(view).toMatchObject({ isYours: true, managed: false, people: [], managesNames: ["Admissions Staff"] })
-    expect(view.subtitle).toBe("This is your role. Only the Super Admin changes it.")
+    expect(view.subtitle).toBe("")
   })
 
   it("lets an Administrator manage a fellow Manager, but not themselves", () => {

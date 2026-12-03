@@ -565,10 +565,10 @@ describe("lead_count, called directly", () => {
     })
   }
 
-  test("counts the agent's leads for staff who may view leads and nothing for staff who may not", async () => {
+  test("counts the agent's leads for staff who may view leads and nothing for a role that sees no school", async () => {
     const agent = await newAgent({ approved: true })
     await newLead(agent.code)
-    const outsider = await createThrowawayStaff(["payments.view"])
+    const outsider = await createThrowawayStaff(["payments.view"], { noSchool: true })
     expect(await countAs(ADMISSIONS.id, agent.id)).toBe(1)
     expect(await countAs(outsider.id, agent.id)).toBe(0)
   })

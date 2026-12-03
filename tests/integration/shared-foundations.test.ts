@@ -27,9 +27,9 @@ describe("the closure guard", () => {
     }
   })
 
-  test("lead_is_closed is forbidden to staff who may not view leads", async () => {
-    const outsider = await signedIn(await createThrowawayStaff([]))
-    expect((await outsider.rpc("lead_is_closed", { lead_id: ARCHIVED })).error?.message).toBe("forbidden")
+  test("lead_is_closed is refused to a role that sees no school", async () => {
+    const outsider = await signedIn(await createThrowawayStaff([], { noSchool: true }))
+    expect((await outsider.rpc("lead_is_closed", { lead_id: ARCHIVED })).error?.message).toBe("no_access")
   })
 
   test("assert_lead_open refuses a closed lead as lead_closed and passes an open one", async () => {
@@ -80,9 +80,9 @@ describe("the expected interview amount stand-in", () => {
     }
   })
 
-  test("is refused as forbidden without leads.view, as not_found for a missing lead, and to anon", async () => {
-    const outsider = await signedIn(await createThrowawayStaff([]))
-    expect((await outsider.rpc("expected_interview_amount", { lead_id: OPEN })).error?.message).toBe("forbidden")
+  test("is refused as no_access to a role that sees no school, as not_found for a missing lead, and to anon", async () => {
+    const outsider = await signedIn(await createThrowawayStaff([], { noSchool: true }))
+    expect((await outsider.rpc("expected_interview_amount", { lead_id: OPEN })).error?.message).toBe("no_access")
 
     const staff = await signedIn(ADMISSIONS)
     expect((await staff.rpc("expected_interview_amount", { lead_id: randomUUID() })).error?.message).toBe("not_found")

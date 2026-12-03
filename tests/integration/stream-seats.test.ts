@@ -103,20 +103,17 @@ describe("stream_seats", () => {
     })
   })
 
-  test("gives names only to staff who may view leads, and refuses staff who may not view payments", async () => {
+  test("refuses a role that sees no school, and staff who may not view payments", async () => {
     const { year, classes: [className] } = await yearAndClasses(1, PRIMARY)
     await holder(year, className, "Boy", 3)
-    const paymentsOnly = await createThrowawayStaff(["payments.view"])
+    const noSchool = await createThrowawayStaff(["payments.view"], { noSchool: true })
     const leadsOnly = await createThrowawayStaff(["leads.view"])
     await inRolledBackTransaction(async (sql) => {
       await named(sql)
       const stream = await open(sql, year, className, "A", "Mixed", 2)
       await asOwner(sql)
-      await actAsStaff(sql, paymentsOnly.id)
-      const { rows } = await sql.query<Row>("select * from public.stream_seats($1)", [stream.id])
-      expect(rows).toHaveLength(1)
-      expect(rows[0].student_name).toBeNull()
-      expect(rows[0].admission_number).toMatch(/^ADMSN-\d+$/)
+      await actAsStaff(sql, noSchool.id)
+      expect(await refusal(sql, "select * from public.stream_seats($1)", [stream.id])).toBe("no_access")
 
       await asOwner(sql)
       await actAsStaff(sql, leadsOnly.id)

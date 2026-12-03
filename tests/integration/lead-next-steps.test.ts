@@ -559,12 +559,12 @@ describe("lead_next_step_inputs", () => {
     expect(tooMany.error?.message).toBe("too_many")
   })
 
-  test("staff without leads.view, and anyone signed out, are refused", async () => {
+  test("a role that sees no school reads no lead, and anyone signed out is refused", async () => {
     const leadId = await newLead()
-    const noLeads = await createThrowawayStaff(["payments.view"])
-    expect(await listNextStepFacts(await as(noLeads), [leadId])).toEqual({
-      ok: false,
-      error: "forbidden",
+    const noSchool = await createThrowawayStaff(["payments.view"], { noSchool: true })
+    expect(await listNextStepFacts(await as(noSchool), [leadId])).toEqual({
+      ok: true,
+      data: new Map(),
     })
     expect(await listNextStepFacts(anonClient(), [leadId])).toEqual({
       ok: false,

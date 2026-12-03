@@ -204,10 +204,10 @@ describe("admission_form_family", () => {
     expect(await getAdmissionFormFamily(admissions, randomUUID())).toEqual({ ok: false, error: "not-found" })
   })
 
-  test("refuses staff without leads.view, and anyone signed out", async () => {
+  test("refuses a role that sees no school, and anyone signed out", async () => {
     const form = await sendForm([{ first: word(), father: father(), className: "KG 1" }])
-    const visitsOnly = await signedIn(await createThrowawayStaff(["visits.record", "leads.edit"]))
-    expect(await getAdmissionFormFamily(visitsOnly, form.leadIds[0])).toEqual({ ok: false, error: "forbidden" })
+    const noSchool = await signedIn(await createThrowawayStaff(["visits.record", "leads.edit"], { noSchool: true }))
+    expect(await getAdmissionFormFamily(noSchool, form.leadIds[0])).toEqual({ ok: false, error: "no_access", school: "primary" })
     expect(await getAdmissionFormFamily(anonClient(), form.leadIds[0])).toEqual({ ok: false, error: "forbidden" })
   })
 })

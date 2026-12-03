@@ -263,7 +263,7 @@ describe("what each role sees", () => {
     expect(JSON.stringify(seen.rows.filter((row) => [callLead, discountLead, feeLead].includes(row.lead_id as string)))).not.toMatch(/phone/)
   })
 
-  test("leads.view alone sees no payment; payments.view alone, no permission, a deactivated member, an agent and anon are refused", async () => {
+  test("leads.view alone sees no payment; a role that sees no school sees nothing; a deactivated member, an agent and anon are refused", async () => {
     const feeLead = await payableLead()
     const paymentId = await pay(feeLead, 350_000)
     const leadsOnly = await createThrowawayStaff(["leads.view"])
@@ -271,12 +271,9 @@ describe("what each role sees", () => {
     expect(mine(asLeadsOnly, [paymentId])).toEqual([])
     expect(asLeadsOnly.rows.some((row) => ["fee_paid", "refund", "instalment_due"].includes(row.kind))).toBe(false)
 
-    for (const permissions of [["payments.view"], []]) {
-      const member = await createThrowawayStaff(permissions)
-      const answer = await (await signedIn(member)).rpc("home_activity", { day: today, row_offset: 0, row_limit: 10 })
-      expect(answer.error?.message).toBe("not_permitted")
-      expect(await getHomeActivity(await signedIn(member), today, 1)).toEqual({ ok: false, error: "forbidden" })
-    }
+    const noSchool = await createThrowawayStaff(["payments.view"], { noSchool: true })
+    expect(await activityAs(noSchool.id)).toEqual({ total: 0, rows: [] })
+    expect(await getHomeActivity(await signedIn(noSchool), today, 1)).toMatchObject({ ok: true, data: { rows: [], total: 0 } })
     await expect(activityAs(DEACTIVATED.id)).rejects.toThrow("not_permitted")
     const agent = await agentWithLogin()
     const asAgent = await (await signedIn(agent)).rpc("home_activity", { day: today, row_offset: 0, row_limit: 10 })
@@ -514,7 +511,7 @@ describe("#431 Remind the manager", () => {
     expect(mine(await activityAs(MANAGER.id), [requestId])).toMatchObject([{ reminded_by: ADMISSIONS.name, reminded_at: expect.any(String) }])
   })
 
-  test("refuses a Sibling request, a decided one, an unknown one, staff without leads.edit, and anon", async () => {
+  test("refuses a Sibling request, a decided one, an unknown one, staff without leads.edit, a role that sees no school, and anon", async () => {
     const admissions = await signedIn(ADMISSIONS)
     const sibling = await siblingRequest(await walkIn())
     expect((await admissions.rpc("remind_discount_manager", { request_id: sibling })).error?.message).toBe("wrong_kind")
@@ -525,8 +522,8 @@ describe("#431 Remind the manager", () => {
 
     const pending = await discount(await walkIn(), "staff_child")
     expect((await (await signedIn(ACCOUNTANT)).rpc("remind_discount_manager", { request_id: pending })).error?.message).toBe("forbidden")
-    const editOnly = await createThrowawayStaff(["leads.edit"])
-    expect((await (await signedIn(editOnly)).rpc("remind_discount_manager", { request_id: pending })).error?.message).toBe("forbidden")
+    const editOnly = await createThrowawayStaff(["leads.edit"], { noSchool: true })
+    expect((await (await signedIn(editOnly)).rpc("remind_discount_manager", { request_id: pending })).error?.message).toBe("no_access")
     expect((await anonClient().rpc("remind_discount_manager", { request_id: pending })).error?.code).toBe("42501")
     expect(mine(await activityAs(MANAGER.id), [pending])).toMatchObject([{ reminded_at: null }])
   })

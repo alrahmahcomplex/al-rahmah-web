@@ -174,8 +174,8 @@ describe("listing an enrollment year's interviews", () => {
     expect(counted.data.every((each) => each.count > 0)).toBe(true)
   })
 
-  test("shows nothing to a visitor or to staff who may not view leads", async () => {
-    const outsider = await signedIn(await createThrowawayStaff(["payments.view"]))
+  test("shows nothing to a visitor or to a role that sees no school", async () => {
+    const outsider = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))
     for (const client of [anonClient(), outsider]) {
       expect(await listYearInterviews(client, year)).toEqual({ ok: true, data: [] })
       expect(await listInterviewYearCounts(client)).toEqual({ ok: true, data: [] })

@@ -270,9 +270,18 @@ describe("home_chart_counts", () => {
     expect(await countsAs(ACCOUNTANT)).toEqual(manager)
   })
 
-  test("refuses staff who may not view leads, someone signed out, and a missing year", async () => {
-    const outsider = await createThrowawayStaff(["payments.view"])
-    expect(await getHomeChartCounts(await signedIn(outsider), year)).toEqual({ ok: false, error: "forbidden" })
+  test("counts nothing for a role that sees no school, and refuses someone signed out and a missing year", async () => {
+    const outsider = await createThrowawayStaff(["payments.view"], { noSchool: true })
+    expect(await getHomeChartCounts(await signedIn(outsider), year)).toEqual({
+      ok: true,
+      data: {
+        months: [],
+        classes: LEAD_CLASSES.map((className) => ({ className, count: 0 })),
+        statuses: LEAD_STATUSES.map((status) => ({ status, count: 0 })),
+        sources: APPLICATION_SOURCES.map((source) => ({ source, count: 0 })),
+        total: 0,
+      },
+    })
     expect(await getHomeChartCounts(anonClient(), year)).toEqual({ ok: false, error: "forbidden" })
     const { error } = await (await signedIn(MANAGER)).rpc("home_chart_counts", { year: null })
     expect(error?.message).toBe("invalid")
@@ -307,12 +316,12 @@ describe("home_admission_years", () => {
     expect(result.data).not.toContain(year + 2)
   })
 
-  test("is the same for every role that may view leads, and refused to anyone else", async () => {
+  test("is the same for every seeded role, empty for a role that sees no school, and refused to someone signed out", async () => {
     const manager = await getAdmissionYears(await signedIn(MANAGER))
     expect(await getAdmissionYears(await signedIn(ADMISSIONS))).toEqual(manager)
     expect(await getAdmissionYears(await signedIn(ACCOUNTANT))).toEqual(manager)
-    const outsider = await createThrowawayStaff(["payments.view"])
-    expect(await getAdmissionYears(await signedIn(outsider))).toEqual({ ok: false, error: "forbidden" })
+    const outsider = await createThrowawayStaff(["payments.view"], { noSchool: true })
+    expect(await getAdmissionYears(await signedIn(outsider))).toEqual({ ok: true, data: [] })
     expect(await getAdmissionYears(anonClient())).toEqual({ ok: false, error: "forbidden" })
   })
 })

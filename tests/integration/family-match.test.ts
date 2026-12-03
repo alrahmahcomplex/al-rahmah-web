@@ -163,14 +163,12 @@ describe("finding a Family by phone", () => {
     })
   })
 
-  test("needs leads.view: an Accountant may look, a role without it and someone signed out may not", async () => {
+  test("an Accountant may look, a role that sees no school finds no family, and someone signed out may not look", async () => {
     expect((await findFamilyByPhone(await signedIn(ACCOUNTANT), { phone: "0700 000 104" })).ok).toBe(true)
 
-    const without = await createThrowawayStaff(["leads.create", "visits.record"])
-    expect(await findFamilyByPhone(await signedIn(without), { phone: "0700 000 104" })).toEqual({
-      ok: false,
-      error: { kind: "forbidden" },
-    })
+    const noSchool = await createThrowawayStaff(["leads.create", "visits.record"], { noSchool: true })
+    const found = await findFamilyByPhone(await signedIn(noSchool), { phone: "0700 000 104" })
+    expect(found.ok && found.data.contacts).toEqual([])
 
     const signedOut = await findFamilyByPhone(anonClient(), { phone: "0700 000 104" })
     expect(signedOut.ok).toBe(false)

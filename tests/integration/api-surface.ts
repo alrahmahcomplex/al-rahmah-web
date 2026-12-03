@@ -2642,8 +2642,8 @@ export const CANARY_OTHER_CHILD_COLUMNS: Record<string, string> = {
 }
 
 // Why a function may still show the canary to a staff member who can't see
-// its school. Every entry must still show it: the list shrinks as the parts
-// land, and the test fails on an entry that no longer shows the canary.
+// its school. Every entry must still show it: the test fails on an entry
+// that no longer shows the canary.
 //   agent_portal: an agent's own students; agents are not staff.
 //   no_student_data: answers about something else that happen to carry an id.
 //   internal: a helper the API can call but the app never reads for staff.
@@ -2653,7 +2653,6 @@ export const CANARY_OTHER_CHILD_COLUMNS: Record<string, string> = {
 //     Super Admin sees both schools, so no caller can meet the canary.
 //   name_class_id: a family read shows a brother or sister in another
 //     school as name, class and id, by design (part 3a, ADR 0011).
-//   part 2c, part 3: that part of the school split scopes it.
 export type CanaryCategory =
   | "agent_portal"
   | "no_student_data"
@@ -2663,8 +2662,6 @@ export type CanaryCategory =
   | "count"
   | "super_admin_only"
   | "name_class_id"
-  | "part 2c"
-  | "part 3"
 
 export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: string }> = {
   "public.family_hidden_children(family_contact_id uuid)": {

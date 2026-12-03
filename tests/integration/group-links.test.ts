@@ -251,14 +251,12 @@ describe("reading the group links", () => {
     expect(data).toEqual([{ url: link }])
   })
 
-  test("staff without leads.view, and signed-out visitors, read nothing", async () => {
+  // Every role holds leads.view (#622), so every staff member reads it.
+  test("signed-out visitors read nothing", async () => {
     const year = await unusedYear()
     await setGroupLink(await signedIn(ADMISSIONS), year, inviteLink(), null)
 
-    const outsider = await signedIn(await createThrowawayStaff(["payments.view"]))
-    expect(await listGroupLinks(outsider)).toEqual({ ok: false, error: "forbidden" })
     expect(await listGroupLinks(anonClient())).toEqual({ ok: false, error: "forbidden" })
-    expect((await outsider.from("whatsapp_group_links").select("url")).data).toEqual([])
     expect((await anonClient().from("whatsapp_group_links").select("url")).data).toEqual([])
   })
 })

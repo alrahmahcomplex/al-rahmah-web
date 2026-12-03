@@ -124,16 +124,18 @@ describe("asking for access", () => {
     expect((await ask(lonerClient, ["reports.view"])).data.to).toEqual([SUPER_ADMIN.name])
   })
 
-  test("goes to the Super Admin when the managing role can't give the schools that come with it", async () => {
-    // Until part 7, giving applicants to a role with no school gives it both
-    // schools, and this head holds only the primary school.
-    const { asker, askerClient } = await headAndAsker(["leads.view", "school.primary"], ["follow_ups.record"])
-    expect((await ask(askerClient, ["leads.view"])).data.to).toEqual([SUPER_ADMIN.name])
-    expect((await requestRows(asker.id))[0].routed_to_role_id).toBeNull()
+  test("goes to a head of one school for a permission or the school it holds, and to the Super Admin for the other school", async () => {
+    const head = ["payments.view", "school.primary"]
+    const payments = await headAndAsker(head)
+    expect((await ask(payments.askerClient, ["payments.view"])).data.to).toEqual([payments.head.name])
+    expect((await requestRows(payments.asker.id))[0].routed_to_role_id).toBe(payments.head.roleId)
 
-    // A role with a school gets none with it, so the head can give it.
-    const schooled = await headAndAsker(["leads.view", "school.primary"], ["follow_ups.record", "school.primary"])
-    expect((await ask(schooled.askerClient, ["leads.view"])).data.to).toEqual([schooled.head.name])
+    const primary = await headAndAsker(head)
+    expect((await ask(primary.askerClient, ["school.primary"])).data.to).toEqual([primary.head.name])
+
+    const secondary = await headAndAsker(head)
+    expect((await ask(secondary.askerClient, ["school.secondary"])).data.to).toEqual([SUPER_ADMIN.name])
+    expect((await requestRows(secondary.asker.id))[0].routed_to_role_id).toBeNull()
   })
 
   test("waits for the Super Admin once nobody in the role it went to can answer it", async () => {
@@ -323,19 +325,20 @@ describe("save_role_changes by someone who manages the role", () => {
   })
 
   test("checks the final saved set, with the permissions a box selects or clears with it", async () => {
-    // Taking away View applicants clears Export students, which needs it.
-    const { asker, headClient } = await headAndAsker(["leads.view", "school.primary"], ["leads.view", "leads.export", "school.primary"])
-    const removed = await save(headClient, asker.roleId, [], ["leads.view"])
+    // Taking away school-fee payments clears Record campus visits, which needs it.
+    const { asker, headClient } = await headAndAsker(["payments.view", "school.primary"], ["payments.view", "visits.record", "school.primary"])
+    const removed = await save(headClient, asker.roleId, [], ["payments.view"])
     expect(removed.error?.message).toBe("permission_not_held")
-    expect(JSON.parse(removed.error!.details)).toEqual({ permissions: ["leads.export"] })
+    expect(JSON.parse(removed.error!.details)).toEqual({ permissions: ["visits.record"] })
 
-    // Giving View applicants to a role with no school gives it both schools
-    // until part 7, and this head holds only the primary school.
+    // A head of the primary school gives that school, and not the other.
     const other = await headAndAsker(["leads.view", "school.primary"], ["follow_ups.record"])
-    const given = await save(other.headClient, other.asker.roleId, ["leads.view"])
-    expect(given.error?.message).toBe("permission_not_held")
-    expect(JSON.parse(given.error!.details)).toEqual({ permissions: ["school.secondary"] })
-    expect(await permissionsOf(other.asker.roleId)).toEqual(["follow_ups.record"])
+    const secondary = await save(other.headClient, other.asker.roleId, ["school.secondary"])
+    expect(secondary.error?.message).toBe("permission_not_held")
+    expect(JSON.parse(secondary.error!.details)).toEqual({ permissions: ["school.secondary"] })
+    expect(await permissionsOf(other.asker.roleId)).toEqual(["follow_ups.record", "leads.view"])
+    expect((await save(other.headClient, other.asker.roleId, ["school.primary"])).error).toBeNull()
+    expect(await permissionsOf(other.asker.roleId)).toEqual(["follow_ups.record", "leads.view", "school.primary"])
   })
 
   test("keeps the managed set, other roles and their own role the Super Admin's", async () => {

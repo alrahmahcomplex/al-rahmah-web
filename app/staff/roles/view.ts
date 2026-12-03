@@ -78,15 +78,12 @@ export function managesRole(viewer: Viewer, roleId: string): boolean {
 
 const managesOthers = (role: Pick<RoleSummary, "manages" | "retired">) => !role.retired && role.manages.length > 0
 
-function subtitleFor(role: RoleSummary, viewer: Viewer, isYours: boolean, managed: boolean): string {
-  if (viewer.superAdmin) {
-    if (role.retired) return "Retired. Kept for history. Reactivate it to give it to anyone again."
-    return "Select what this role can do, then press Save changes. Everyone in the role gets the change on their next click."
-  }
-  // Someone who manages the role gives it what their own role can do (#619).
-  if (managed) return ""
-  if (isYours) return "This is your role. Only the Super Admin changes it."
-  return "Your role doesn't manage the staff in this role. Only the Super Admin changes roles."
+// The page lists only the roles the viewer manages, so someone who manages
+// the role gives it what their own role can do (#619) with no line.
+function subtitleFor(role: RoleSummary, viewer: Viewer): string {
+  if (!viewer.superAdmin) return ""
+  if (role.retired) return "Retired. Kept for history. Reactivate it to give it to anyone again."
+  return "Select what this role can do, then press Save changes. Everyone in the role gets the change on their next click."
 }
 
 export function roleView(data: StaffAndRoles, roleId: string, viewer: Viewer): RoleView | null {
@@ -176,7 +173,7 @@ export function roleView(data: StaffAndRoles, roleId: string, viewer: Viewer): R
           }).message
         : null,
     inviteBlocked: role.retired ? refusal("role_retired", { role: role.name }).message : null,
-    subtitle: subtitleFor(role, viewer, isYours, managed),
+    subtitle: subtitleFor(role, viewer),
     people,
   }
 }

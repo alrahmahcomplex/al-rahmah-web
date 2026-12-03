@@ -244,23 +244,26 @@ test.describe("shaping roles, the Super Admin's alone", () => {
     await expect(rail.getByRole("link", { name: new RegExp(name) })).toHaveAttribute("aria-current", "page")
     await expect(page.getByText("Select what this role can do, then press Save changes. Everyone in the role gets the change on their next click.")).toBeVisible()
     await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0)
+    // Every role holds View applicants (#622), with no box; a new role has no school.
+    await expect(page.getByRole("checkbox", { name: "View applicants and their history" })).toHaveCount(0)
+    await expect(page.getByText("This role can’t see any school’s data.")).toBeVisible()
 
-    await page.getByRole("checkbox", { name: "View applicants and their history" }).click()
+    await page.getByRole("checkbox", { name: "View reports" }).click()
     const bar = page.getByRole("region", { name: "Unsaved changes" })
     await expect(bar).toContainText("1 change not saved")
     await bar.getByRole("button", { name: "Save changes" }).click()
 
-    await expect(callout(page)).toHaveText(`Saved 1 change to ${name}.Can now: View applicants and their history.`)
+    await expect(callout(page)).toHaveText(`Saved 1 change to ${name}.Can now: View reports.`)
     await expect(bar).toHaveCount(0)
     await page.reload()
-    await expect(page.getByRole("checkbox", { name: "View applicants and their history" })).toBeChecked()
+    await expect(page.getByRole("checkbox", { name: "View reports" })).toBeChecked()
 
     await openStaffHistoryAsSuperAdmin(page)
     const change = page
       .getByRole("list", { name: "History" })
       .getByRole("listitem")
       .filter({ hasText: `changed the role ${name}` })
-    await expect(change).toContainText("permissions: added View applicants and their history")
+    await expect(change).toContainText("permissions: added View reports")
   })
 
   test("a name another role has is refused under the field", async ({ page }) => {

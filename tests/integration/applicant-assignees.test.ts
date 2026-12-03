@@ -71,9 +71,9 @@ describe("who may be assigned", () => {
     expect(await listAssignableStaff(await signedIn(secretary))).toEqual({ ok: true, data: [] })
   })
 
-  test("leaves out a deactivated member, someone invited who hasn't joined, and a role without leads.view", async () => {
+  test("leaves out a deactivated member, someone invited who hasn't joined, and a role that sees no school", async () => {
     const { head, secretary } = await team()
-    const blind = await createThrowawayStaff(["payments.view"])
+    const blind = await createThrowawayStaff(["payments.view"], { noSchool: true })
     const email = `not-joined-${randomUUID().slice(0, 8)}@example.test`
     const invited = await asSystem(async (sql) => {
       await sql.query("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2)", [head.roleId, blind.roleId])
@@ -125,13 +125,12 @@ describe("who may be assigned", () => {
     })
     expect(role.permissions).toEqual(expect.arrayContaining(["leads.assign", "leads.view"]))
 
-    // Taking leads.view away takes leads.assign with it.
+    // Every role keeps leads.view (#622), so leads.assign stays too.
     const { head } = await team()
     const taken = await asSystem((sql) =>
       sql.query<{ permissions: string[] }>("update public.roles set permissions = array_remove(permissions, 'leads.view') where id = $1 returning permissions", [head.roleId]),
     )
-    expect(taken.rows[0].permissions).not.toContain("leads.assign")
-    expect(taken.rows[0].permissions).not.toContain("leads.view")
+    expect(taken.rows[0].permissions).toEqual(expect.arrayContaining(["leads.assign", "leads.view"]))
   })
 })
 
@@ -197,7 +196,7 @@ describe("assigning", () => {
     expect(await assignApplicant(await signedIn(head), leadId, secretary.id)).toEqual({ ok: false, error: "closed" })
   })
 
-  test("never writes the table directly, and shows the assignee only to staff who view applicants", async () => {
+  test("never writes the table directly, and shows the assignee only to staff who see the applicant", async () => {
     const { head, secretary } = await team()
     const leadId = await applicant()
     await assignApplicant(await signedIn(head), leadId, secretary.id)
@@ -205,11 +204,12 @@ describe("assigning", () => {
     const direct = await (await signedIn(head)).from("applicant_assignees").update({ staff_id: head.id }).eq("lead_id", leadId).select()
     expect(direct.error?.code === "42501" || (direct.data ?? []).length === 0).toBe(true)
 
-    const blind = await createThrowawayStaff(["payments.view"])
+    // A role that sees no school reads no assignee row.
+    const blind = await createThrowawayStaff(["payments.view"], { noSchool: true })
     const read = await (await signedIn(blind)).from("applicant_assignees").select("staff_id").eq("lead_id", leadId)
     expect(read.data ?? []).toEqual([])
-    const name = await (await signedIn(blind)).rpc("assignee_name", { staff_id: secretary.id })
-    expect(name.data ?? null).toBeNull()
+    // Every role holds leads.view (#622), so every staff member reads it.
+    expect((await (await signedIn(blind)).rpc("assignee_name", { staff_id: secretary.id })).data).toBe(secretary.name)
 
     // Staff who view applicants get the names of assignees only, never anyone else's.
     const viewer = await signedIn(ADMISSIONS)

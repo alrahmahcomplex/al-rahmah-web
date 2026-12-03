@@ -239,6 +239,9 @@ export type RegistrationQuestion =
   // choice: "Sibling of [X]?". Answer with siblingOf or notASibling.
   | { kind: "same-father"; student: number; otherStudent: number }
   | { kind: "same-father"; student: number; otherLeadId: string; otherAdmissionNumber: string }
+  // A child in a school the caller may not see (school split part 6c): by
+  // name and class only.
+  | { kind: "same-father"; student: number; otherLeadId: string; otherHidden: { studentName: string; className: LeadClass } }
   // The names are close: one name with a typing mistake, or two names?
   | ({ kind: "name"; student: number; fatherFullName: string; siblingFatherFullName: string } & QuestionSibling)
   // The on-file sibling's father's name was never confirmed: ask for it.
@@ -294,6 +297,9 @@ export type RegistrationInvalidField =
 
 export type RegisterStudentsError =
   | { kind: "duplicate"; duplicates: (ExistingLead & { student: number })[] }
+  // A sibling answer about `student` would change the father's name of a
+  // brother or sister in a school the caller may not see (school split).
+  | { kind: "other-school-name"; student: number }
   | { kind: "forbidden" }
   // `student` or `person` names who it is about; `reason` says more for some
   // fields (`too_many`, `repeated_on_form`, `unused`, `not_found`,
@@ -331,6 +337,13 @@ function detailOf(details: string | null | undefined): Record<string, unknown> {
 
 const numberOrUndefined = (value: unknown) => (typeof value === "number" ? value : undefined)
 
+// A no_access refusal about one student's sibling answer: save_sibling_choice
+// adds the student's number. One without a number is about the form itself.
+function otherSchoolName(error: { details?: string | null } | null): { ok: false; error: { kind: "other-school-name"; student: number } } | null {
+  const student = numberOrUndefined(detailOf(error?.details)?.student)
+  return student === undefined ? null : { ok: false, error: { kind: "other-school-name", student } }
+}
+
 function questionOf(row: Record<string, unknown>): RegistrationQuestion {
   const student = row.student as number
   const sibling: QuestionSibling =
@@ -339,12 +352,19 @@ function questionOf(row: Record<string, unknown>): RegistrationQuestion {
     case "same_father":
       return typeof row.other_student === "number"
         ? { kind: "same-father", student, otherStudent: row.other_student }
-        : {
-            kind: "same-father",
-            student,
-            otherLeadId: row.other_lead_id as string,
-            otherAdmissionNumber: row.other_admission_number as string,
-          }
+        : row.other_hidden === true
+          ? {
+              kind: "same-father",
+              student,
+              otherLeadId: row.other_lead_id as string,
+              otherHidden: { studentName: row.other_student_name as string, className: row.other_class_name as LeadClass },
+            }
+          : {
+              kind: "same-father",
+              student,
+              otherLeadId: row.other_lead_id as string,
+              otherAdmissionNumber: row.other_admission_number as string,
+            }
     case "name":
       return {
         kind: "name",
@@ -436,7 +456,7 @@ export async function registerStudents(
     const { data, error } = await supabase.rpc("register_students", args)
     // A sibling on file in a school the caller may not see.
     const denied = noAccess(error)
-    if (denied) return denied
+    if (denied) return otherSchoolName(error) ?? denied
     if (error) {
       if (error.code === "40001" && attempt < 3) continue
       const detail = detailOf(error.details)
@@ -569,7 +589,7 @@ export async function completeAdmissionVisit(
     attempt += 1
     const { data, error } = await supabase.rpc("complete_admission_visit", args)
     const denied = noAccess(error)
-    if (denied) return denied
+    if (denied) return otherSchoolName(error) ?? denied
     if (error) {
       if (error.code === "40001" && attempt < 3) continue
       const detail = detailOf(error.details)

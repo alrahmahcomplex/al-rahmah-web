@@ -249,30 +249,126 @@ describe("family reads about the brother show his sister in the other school as 
     expect(seen).toEqual({ requestLeaks: [], requestNamesHer: true, grantLeaks: [], adminGrantReachesHer: true })
   })
 
-  // Q5: the visit doesn't ask whether a new child shares a father with a
-  // child the caller may not see, and says nothing of her. The owner's
-  // decision offers her by name and class; that comes with its screen in
-  // part 6 (#621).
-  test("check-in doesn't ask whether a new child shares her father", async () => {
+  // Q5 (part 6c, #621): registration and check-in ask whether a new child
+  // with exactly her father's name is her sibling, naming her by name and
+  // class only, when no child the caller sees has that name. A yes links
+  // them; no other child in her school may be named. A close name on her is
+  // never asked about.
+  const NEW_CHILD_ROW = [
+    `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship)
+     select '${NEW_CHILD}', free.number, 'NEEMA ZZBABA', 'KG 1', extract(year from public.tanzania_today())::int + 1, 'Day', 'Applied', '${CANARY.contactId}', 'Mother'
+     from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
+           where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`,
+    `insert into public.admission_submissions (submission_key, payload_hash, child_count, contact_id, outcomes)
+     select '${FORM}', repeat('b', 64), 1, '${CANARY.contactId}', jsonb_build_object('0', jsonb_build_object('result', 'created', 'lead_id', l.id, 'admission_number', l.admission_number))
+     from public.leads l where l.id = '${NEW_CHILD}'`,
+  ]
+  const [fatherFirst, fatherMiddle, fatherLast] = ["Hamisi", "Juma", "Zzbaba"]
+  const visit = (siblingOf = "", last = fatherLast) => `select public.complete_admission_visit(current_date, '[{"contact_id": "${CANARY.contactId}"}]'::jsonb, jsonb_build_array(jsonb_build_object(
+    'lead_id', '${NEW_CHILD}', 'first_name', 'Neema', 'father_first', '${fatherFirst}', 'father_middle', '${fatherMiddle}', 'father_last', '${last}',
+    'previous_school', jsonb_build_object('not_known', true),
+    'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')${siblingOf})))`
+  const register = (siblingOf = "", last = fatherLast) => `select public.register_students(current_date, '[{"contact_id": "${CANARY.contactId}"}]'::jsonb, jsonb_build_array(jsonb_build_object(
+    'first_name', 'Rehema', 'father_first', '${fatherFirst}', 'father_middle', '${fatherMiddle}', 'father_last', '${last}',
+    'class_name', 'KG 1', 'enrollment_year', extract(year from public.tanzania_today())::int + 1, 'day_or_boarding', 'Day',
+    'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother')${siblingOf})))`
+  const siblingOf = (leadId: string) => `, 'sibling_of', jsonb_build_object('lead_id', '${leadId}'::uuid)`
+  const askedAboutHer = {
+    result: "questions",
+    questions: [
+      {
+        student: 1,
+        question: "same_father",
+        other_lead_id: CANARY.leadId,
+        other_student_name: expect.stringContaining(CANARY.nameToken),
+        other_class_name: "FORM 2",
+        other_hidden: true,
+      },
+    ],
+  }
+
+  test("check-in and registration ask about her by name and class only, and a yes links the new child to her", async () => {
+    const seen = await withFamily(NEW_CHILD_ROW, async (number, call) => {
+      const visitAsked = await call(primaryOnly, visit())
+      // She waits on a Sibling request, so the yes carries a note, as for any sibling.
+      const yes = `${siblingOf(CANARY.leadId)}, 'request_note', 'Sister in FORM 2'`
+      const visitYes = await call(primaryOnly, visit(yes))
+      const registerAsked = await call(primaryOnly, register())
+      const registerYes = await call(primaryOnly, register(yes))
+      const group = (answer: Answer) =>
+        "ok" in answer ? ((answer.ok as { students?: { sibling: { group_id: string } | null }[] }).students?.[0].sibling?.group_id ?? answer.ok) : answer.refused
+      return {
+        visitAsked: "ok" in visitAsked ? visitAsked.ok : visitAsked,
+        visitAskedLeaks: leaks(visitAsked, number),
+        visitYesGroup: group(visitYes),
+        visitYesLeaks: leaks(visitYes, number),
+        registerAsked: "ok" in registerAsked ? registerAsked.ok : registerAsked,
+        registerAskedLeaks: leaks(registerAsked, number),
+        registerYesGroup: group(registerYes),
+        registerYesLeaks: leaks(registerYes, number),
+      }
+    })
+    expect(seen).toEqual({
+      visitAsked: askedAboutHer,
+      visitAskedLeaks: [],
+      visitYesGroup: GROUP,
+      visitYesLeaks: [],
+      registerAsked: askedAboutHer,
+      registerAskedLeaks: [],
+      registerYesGroup: GROUP,
+      registerYesLeaks: [],
+    })
+  })
+
+  test("a child the caller sees with the same father's name is asked about instead, and a close name on her asks nothing", async () => {
+    const seen = await withFamily(NEW_CHILD_ROW, async (number, call) => {
+      const close = await call(primaryOnly, visit("", "Zzbabo"))
+      await sql.query("savepoint brother")
+      await sql.query(`update public.leads set father_full_name = '${CANARY_FATHER}' where id = '${CANARY.siblingId}'`)
+      const brother = await call(primaryOnly, visit())
+      // With her brother offered, naming her is refused.
+      const namedHer = await call(primaryOnly, visit(siblingOf(CANARY.leadId)))
+      await sql.query("rollback to savepoint brother")
+      return {
+        closeSaved: "ok" in close && (close.ok as { result: string }).result === "completed",
+        closeMentions: mentions(close, number),
+        brother:
+          "ok" in brother
+            ? (brother.ok as { questions: Record<string, unknown>[] }).questions.map((q) => ({
+                leadId: q.other_lead_id,
+                hidden: q.other_hidden ?? false,
+                numbered: typeof q.other_admission_number === "string",
+              }))
+            : brother,
+        namedHer: "refused" in namedHer ? namedHer.refused : namedHer,
+      }
+    })
+    expect(seen).toEqual({
+      closeSaved: true,
+      closeMentions: false,
+      brother: [{ leadId: CANARY.siblingId, hidden: false, numbered: true }],
+      namedHer: 'no_access ({"school": "secondary"})',
+    })
+  })
+
+  test("another child in her school, not the one offered, can't be named", async () => {
+    const OTHER_HIDDEN = "b5b50000-0000-4000-8000-000000000d04"
     const setup = [
-      `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship)
-       select '${NEW_CHILD}', free.number, 'NEEMA ZZBABA', 'KG 1', extract(year from public.tanzania_today())::int + 1, 'Day', 'Applied', '${CANARY.contactId}', 'Mother'
+      ...NEW_CHILD_ROW,
+      `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, father_full_name, father_full_name_source)
+       select '${OTHER_HIDDEN}', free.number, 'ZUBERI ZZOTHER', 'FORM 1', 2027, 'Day', 'Applied', '${CANARY.contactId}', 'Mother', 'SALUM ALI ZZOTHER', 'entered'
        from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
              where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`,
-      `insert into public.admission_submissions (submission_key, payload_hash, child_count, contact_id, outcomes)
-       select '${FORM}', repeat('b', 64), 1, '${CANARY.contactId}', jsonb_build_object('0', jsonb_build_object('result', 'created', 'lead_id', l.id, 'admission_number', l.admission_number))
-       from public.leads l where l.id = '${NEW_CHILD}'`,
     ]
-    const visit = `select public.complete_admission_visit(current_date, '[{"contact_id": "${CANARY.contactId}"}]'::jsonb, jsonb_build_array(jsonb_build_object(
-      'lead_id', '${NEW_CHILD}', 'first_name', 'Neema', 'father_first', 'Hamisi', 'father_middle', 'Juma', 'father_last', 'Zzbaba',
-      'previous_school', jsonb_build_object('not_known', true),
-      'custodian', jsonb_build_object('person', 1, 'relationship', 'Mother'))))`
-    const seen = await withFamily(setup, async (number, call) => {
-      const staff = await call(primaryOnly, visit)
-      const admin = await call(SUPER_ADMIN.userId, visit)
-      return { staffSaved: "ok" in staff, staffMentions: mentions(staff, number), adminMentions: mentions(admin, number) }
+    const seen = await withFamily(setup, async (_number, call) => {
+      const visitOther = await call(primaryOnly, visit(siblingOf(OTHER_HIDDEN)))
+      const registerOther = await call(primaryOnly, register(siblingOf(OTHER_HIDDEN)))
+      return { visitOther, registerOther }
     })
-    expect(seen).toEqual({ staffSaved: true, staffMentions: false, adminMentions: true })
+    expect(seen).toEqual({
+      visitOther: { refused: 'no_access ({"school": "secondary"})' },
+      registerOther: { refused: 'no_access ({"school": "secondary"})' },
+    })
   })
 
   test("a student the caller sees may be linked to her, and ask for the Sibling 10% naming her", async () => {

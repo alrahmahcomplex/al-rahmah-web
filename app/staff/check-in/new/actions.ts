@@ -49,6 +49,8 @@ export type RegisterFamilyOutcome =
   | { status: "duplicate"; duplicates: { student: number; admissionNumber: string; leadId: string }[] }
   | { status: "refused"; field: RegistrationInvalidField | null; student?: number; person?: number; reason?: string }
   | { status: "closed"; student?: number }
+  // A sibling answer about `student` would change the father's name of a brother or sister in the other school.
+  | { status: "other-school-name"; student: number }
   | { status: "forbidden" }
   | { status: "unavailable" }
 
@@ -73,10 +75,12 @@ export async function registerFamily(form: RegisterFamilyForm): Promise<Register
 
   const result = await registerStudents(supabase, { visitDate, people, students })
   if (!result.ok) {
-    // A sibling in a school the caller may not see reads, until part 6, as
-    // one not found.
+    // A sibling the form was not offered, in a school the caller may not see,
+    // reads as one not found.
     const e = asNotFound(result.error, { kind: "invalid", field: "sibling_of" })
     switch (e.kind) {
+      case "other-school-name":
+        return { status: "other-school-name", student: e.student }
       case "duplicate":
         return { status: "duplicate", duplicates: e.duplicates.map((d) => ({ student: d.student, admissionNumber: d.admissionNumber, leadId: d.id })) }
       case "invalid":

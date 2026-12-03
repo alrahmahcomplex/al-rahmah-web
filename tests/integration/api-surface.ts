@@ -2671,6 +2671,10 @@ export const CANARY_SHOWN: Record<string, { category: CanaryCategory; reason: st
     category: "name_class_id",
     reason: "the family's children in another school, for lead_family: name, class and id by design (part 3a); only to a caller who sees a child of the family",
   },
+  "public.register_students(visited_on date, people jsonb, students jsonb)": {
+    category: "name_class_id",
+    reason: "asks whether a new child is a sibling of the custodian's child in another school with the same father's name: name, class and id by design (part 6c); only to a caller registering on that custodian",
+  },
 }
 
 // The functions about one lead that still act on the canary instead of

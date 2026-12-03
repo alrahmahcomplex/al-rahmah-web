@@ -333,14 +333,15 @@ describe("delete_student", () => {
         "insert into public.kept_code_discounts (lead_id, kind, code, amount_off, holder_name) values ($1, 'promo', 'DELTEST', 0, 'A HOLDER')",
         [x],
       )
-      // Three forms: one on X's parent, one naming only X, one naming X and
-      // the brother. The last stays.
+      // Three forms: one on X's parent naming only X, one naming only X, and
+      // one on X's parent naming X and the brother. The last stays, without
+      // the parent.
       const SUBMIT =
         "insert into public.admission_submissions (submission_key, payload_hash, child_count, contact_id, outcomes) values ($1::uuid, md5($1::text) || md5($1::text), $2, $3, $4)"
       await sql.query(SUBMIT, [randomUUID(), 1, target.guardian_contact_id, JSON.stringify({ "0": { lead_id: x } })])
       await sql.query(SUBMIT, [randomUUID(), 1, null, JSON.stringify({ "0": { lead_id: x } })])
       const sharedForm = randomUUID()
-      await sql.query(SUBMIT, [sharedForm, 2, null, JSON.stringify({ "0": { lead_id: x }, "1": { lead_id: s } })])
+      await sql.query(SUBMIT, [sharedForm, 2, target.guardian_contact_id, JSON.stringify({ "0": { lead_id: x }, "1": { lead_id: s } })])
       await sql.query(
         `insert into public.lead_fee_profiles (lead_id, enrolled_trigger, enrolled_on, enrolled_trigger_payment_id) values ($1, 'payment', current_date, $2)
          on conflict (lead_id) do update set enrolled_trigger = 'payment', enrolled_on = current_date, enrolled_trigger_payment_id = excluded.enrolled_trigger_payment_id`,
@@ -394,8 +395,8 @@ describe("delete_student", () => {
       const { rows: why } = await sql.query<{ cause: string }>("select cause from public.lead_sibling_results where lead_id = $1", [s])
       expect(why[0].cause).toBe("student_deleted")
 
-      const form = await sql.query("select 1 from public.admission_submissions where submission_key = $1", [sharedForm])
-      expect(form.rowCount).toBe(1)
+      const { rows: form } = await sql.query("select contact_id from public.admission_submissions where submission_key = $1", [sharedForm])
+      expect(form).toEqual([{ contact_id: null }])
 
       // The brother keeps his invitation; his request waiting on X is withdrawn.
       const invitation = await sql.query("select 1 from public.whatsapp_group_invitations where lead_id = $1 and url like '%DeleteTest'", [s])
@@ -569,5 +570,51 @@ describe("delete_student beside the current-student import", () => {
       await deleterSql.end()
       await holderSql.end()
     }
+  })
+})
+
+describe("delete_student beside a change to the student", () => {
+  /** Holds X's row with `change` made and not yet committed, starts the delete, then commits: the delete checks the locked row. */
+  async function changedWhileWaiting(staff: { id: string }, id: string, confirm: string, change: string): Promise<string> {
+    const changer = new Client({ connectionString: process.env.SUPABASE_DB_URL })
+    const deleter = new Client({ connectionString: process.env.SUPABASE_DB_URL })
+    await changer.connect()
+    await deleter.connect()
+    try {
+      await changer.query("begin")
+      await changer.query("select public.set_audit_actor('system')")
+      await changer.query(change, [id])
+      await deleter.query("begin")
+      await actAsStaff(deleter, staff.id)
+      const answer = refusal(deleter, DELETE, [id, "Entered twice", confirm, false])
+      // The delete has passed its first checks and waits for the row.
+      await new Promise((resolve) => setTimeout(resolve, 700))
+      await changer.query("commit")
+      return await answer
+    } finally {
+      await deleter.query("rollback").catch(() => {})
+      await changer.query("rollback").catch(() => {})
+      await deleter.end()
+      await changer.end()
+    }
+  }
+
+  test("a student renamed while the delete waited is refused: the name typed no longer matches", async () => {
+    const { x } = await family()
+    const target = await inRolledBackTransaction((sql) => lead(sql, x))
+    const renamed = `${target.student_name} RENAMED`
+    expect(
+      await changedWhileWaiting(DELETER, x, target.student_name, `update public.leads set student_name = '${renamed}' where id = $1`),
+    ).toBe("confirm_mismatch")
+    await inRolledBackTransaction(async (sql) => expect((await lead(sql, x)).student_name).toBe(renamed))
+  })
+
+  test("a student moved to a school the staff member can't see while the delete waited is refused", async () => {
+    const { s } = await family()
+    const target = await inRolledBackTransaction((sql) => lead(sql, s))
+    expect(await changedWhileWaiting(PRIMARY_ONLY, s, target.student_name, "update public.leads set class_name = 'FORM 1' where id = $1")).toBe(
+      "no_access",
+    )
+    await inRolledBackTransaction(async (sql) => expect((await lead(sql, s)).class_name).toBe("FORM 1"))
   })
 })

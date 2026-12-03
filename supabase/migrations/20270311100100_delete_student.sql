@@ -400,7 +400,8 @@ revoke execute on function public.student_delete_reach(uuid) from public, anon, 
 -- the caller can see (require_lead_access): not_permitted, not_found,
 -- no_access, already_deleted. Then the reason (reason_required,
 -- reason_too_long) and the student's name typed as it shows
--- (confirm_mismatch), unless this is a dry run. All before any lock.
+-- (confirm_mismatch), unless this is a dry run. All before any lock, and
+-- reach and the name again on the locked row.
 --
 -- Locks, in ADR 7/8's order: every Family the delete touches (the student's,
 -- their sibling group's, and those of the children whose pointers it
@@ -414,9 +415,10 @@ revoke execute on function public.student_delete_reach(uuid) from public, anon, 
 -- are cleared and the group's fees recomputed; an invitation the student's
 -- message also sent to brothers and sisters is copied onto the first of
 -- them; a lost seat, a decided request or a moved form naming the student
--- keeps the id. The parent's contact goes when no other child is on it,
--- with the form submissions of that contact; a contact waiting on it
--- becomes a Family of its own. The seat goes to the next child waiting. The
+-- keeps the id. The parent's contact goes when no other child is on it; a
+-- contact waiting on it becomes a Family of its own. A form submission goes
+-- once none of its children is on file; one on the parent that still names
+-- a child on file stays without the parent. The seat goes to the next child waiting. The
 -- Admission Number is never given out again.
 --
 -- Answers what goes and what stays: {kind, name, confirm_text, identity,
@@ -473,9 +475,7 @@ declare
     preview jsonb;
     logged bigint;
 begin
-    if auth.role() is distinct from 'authenticated'
-       or not public.has_permission('records.delete')
-       or not public.has_permission('leads.view') then
+    if not public.may_delete_records('leads.view') then
         raise exception 'not_permitted';
     end if;
     if delete_student.lead_id is not null and public.record_was_deleted(delete_student.lead_id) then
@@ -520,6 +520,14 @@ begin
                 raise exception 'already_deleted';
             end if;
             raise exception 'not_found';
+        end if;
+        -- The student may have moved class or been renamed while the locks
+        -- were taken: reach and the typed name hold for the locked row too.
+        perform public.require_lead_access(target.id);
+        if not trial
+           and upper(regexp_replace(btrim(coalesce(delete_student.confirm, '')), '\s+', ' ', 'g'))
+               <> upper(regexp_replace(btrim(target.student_name), '\s+', ' ', 'g')) then
+            raise exception 'confirm_mismatch';
         end if;
         perform 1 from public.guardian_contacts g where g.id = any (reach.contacts) order by g.id for update;
         -- Rows a key check touches come before the seat lock, as delete_stream.
@@ -719,7 +727,18 @@ begin
                 perform public.refresh_sibling_group_contacts(one_group);
             end loop;
 
-            delete from public.admission_submissions s where s.contact_id = emptied;
+            -- A form this parent sent goes only when none of its children
+            -- is on file; one naming a child still on file stays, without
+            -- the parent.
+            delete from public.admission_submissions s
+            where s.contact_id = emptied
+              and not exists (
+                  select 1 from jsonb_each(coalesce(s.outcomes, '{}'::jsonb)) o
+                  join public.leads l on l.id::text = o.value ->> 'lead_id'
+              );
+            update public.admission_submissions s
+            set contact_id = null, updated_at = now()
+            where s.contact_id = emptied;
             delete from public.audit_log a
             where a.table_name = 'guardian_contacts' and a.row_id = emptied
               and a.action not in ('record_deleted', 'hosted_reset');

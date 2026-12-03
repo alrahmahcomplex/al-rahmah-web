@@ -232,7 +232,7 @@ describe("re-deriving on a student name correction", () => {
   test("a derived name follows the new student name", async () => {
     const lead = await walkIn(`Amina ${word()} ${word()}`)
     const [a, b] = [word(), word()]
-    expect(await updateLeadDetails(await signedIn(ADMISSIONS), lead, { fullName: `Amina ${a} ${b}` })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(await signedIn(ADMISSIONS), lead, { fullName: `Amina ${a} ${b}` })).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect(await father(lead)).toEqual({ father_full_name: `${a} ${b}`, father_full_name_source: "derived" })
   })
 

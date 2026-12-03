@@ -4,6 +4,7 @@ import { ButtonLink, Card, Note, pageTitle } from "@/components/kit"
 import { getLead, isClosed, type Lead } from "@/lib/services/leads"
 import { getLeadReopenings, type ReopeningSource } from "@/lib/services/reopening-requests"
 import type { StaffMember } from "@/lib/services/staff-auth"
+import { getLeadAccess } from "@/lib/services/lead-access"
 import { createClient } from "@/utils/supabase/server"
 
 import { accessNeeds, opensStudentPage } from "../../../no-access/needs"
@@ -36,7 +37,7 @@ export default async function ReopenLeadPage({
   const source = reopeningSourceOf((await searchParams).source)
   const supabase = await createClient()
   const lead = await getLead(supabase, id)
-  if (!lead.ok && lead.error === "not-found") return <MissingStudent supabase={supabase} viewer={staff} leadId={id} title="Request reopening" />
+  if (!lead.ok && lead.error === "not-found") return <MissingStudent viewer={staff} title="Request reopening" access={getLeadAccess(supabase, id)} />
   if (!lead.ok) {
     return (
       <Note tone="bad" role="alert">

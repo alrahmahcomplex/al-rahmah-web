@@ -181,7 +181,7 @@ describe("the father's name typed in its boxes", () => {
         (await sql.query<{ id: string }>("select id from public.leads where admission_number = $1", [sent.data[0].admissionNumber])).rows[0].id,
     )
     const renamed = `${word()} ${kid.fatherFirst} ${kid.fatherLast}`.toUpperCase()
-    expect(await updateLeadDetails(await signedIn(ADMISSIONS), leadId, { fullName: renamed })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(await signedIn(ADMISSIONS), leadId, { fullName: renamed })).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect(await namesOf(sent.data[0].admissionNumber)).toMatchObject({
       student_name: renamed,
       father_full_name: fatherFullName(kid),

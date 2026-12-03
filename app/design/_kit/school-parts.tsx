@@ -43,13 +43,26 @@ export function SiblingRowsCard() {
       <SiblingRows
         rows={[
           { key: "rahim", name: "RAHIM YUSUF SAIDI", studentClass: "FORM 2", status: "Enrolled", fee: { text: "Full fee", tone: "line" }, href: "#sibling-rows" },
+          {
+            key: "zuhura",
+            name: "ZUHURA YUSUF SAIDI",
+            studentClass: "STD 5",
+            status: "Enrolled",
+            fee: { text: "Sibling 10%", tone: "ok" },
+            href: "#sibling-rows",
+            note: (
+              <>
+                <b>Granted: fee edit needed.</b> Granted after enrolment, so the fee has not changed. Staff who record payments can apply the 10%.
+              </>
+            ),
+          },
           { key: "halima", name: "HALIMA YUSUF SAIDI", studentClass: "STD 7", status: "Interviewed", fee: { text: "Sibling 10%", tone: "ok" }, here: true },
           { key: "idrisa", name: "IDRISA YUSUF SAIDI", studentClass: "STD 3", otherSchool: "primary" },
         ]}
       />
       <p className="kp-spec">
         One line a child: name · class · status Tag, the fee Tag on the right; the child whose record this is on Lavender Chrome. A child in the other school
-        shows name and class only. The fee rule once, at the foot.
+        shows name and class only. A prompt to act on a child, such as Granted: fee edit needed, sits under its line in dark orange. The fee rule once, at the foot.
       </p>
     </Card>
   )

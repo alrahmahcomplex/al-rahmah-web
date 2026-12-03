@@ -344,7 +344,7 @@ describe("the school split", () => {
     const leadId = await applicant()
     expect(await assignApplicant(await signedIn(head), leadId, primary.id)).toEqual({ ok: true, data: { changed: true } })
 
-    expect(await updateLeadDetails(await signedIn(editor), leadId, { className: "FORM 1" })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(await signedIn(editor), leadId, { className: "FORM 1" })).toEqual({ ok: true, data: { assigneeCleared: primary.name } })
 
     const admin = await signedIn(SUPER_ADMIN)
     expect(await getApplicantAssignee(admin, leadId)).toEqual({ ok: true, data: null })
@@ -353,13 +353,22 @@ describe("the school split", () => {
     expect(removal?.actor).toBe(editor.name)
   })
 
+  test("a move within the assignee's school keeps them, and the save says nobody was removed", async () => {
+    const { head, primary } = await schools()
+    const leadId = await applicant()
+    expect(await assignApplicant(await signedIn(head), leadId, primary.id)).toEqual({ ok: true, data: { changed: true } })
+
+    expect(await updateLeadDetails(await signedIn(SUPER_ADMIN), leadId, { className: "STD 4" })).toEqual({ ok: true, data: { assigneeCleared: null } })
+    expect(await getApplicantAssignee(await signedIn(SUPER_ADMIN), leadId)).toMatchObject({ ok: true, data: { id: primary.id } })
+  })
+
   test("an inactive assignee, who sees no class, is removed even on a move within the school", async () => {
     const { head, primary } = await schools()
     const leadId = await applicant()
     expect(await assignApplicant(await signedIn(head), leadId, primary.id)).toEqual({ ok: true, data: { changed: true } })
     await asSystem((sql) => sql.query("update public.staff_members set active = false where id = $1", [primary.id]))
 
-    expect(await updateLeadDetails(await signedIn(SUPER_ADMIN), leadId, { className: "STD 4" })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(await signedIn(SUPER_ADMIN), leadId, { className: "STD 4" })).toEqual({ ok: true, data: { assigneeCleared: primary.name } })
     expect(await getApplicantAssignee(await signedIn(SUPER_ADMIN), leadId)).toEqual({ ok: true, data: null })
   })
 })

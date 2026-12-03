@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import type { ReactNode } from "react"
 
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { cn } from "@/lib/utils"
@@ -26,6 +27,8 @@ export type SiblingRowSeen = {
   here?: boolean
   href?: string
   onOpen?: () => void
+  /** A prompt to act on this child, under the line, in the wait tone: "Granted: fee edit needed." */
+  note?: ReactNode
 }
 
 /** A child in a school the viewer can't see: name and class only, then the padlock line. */
@@ -52,8 +55,9 @@ function Name({ row }: { row: SiblingRowSeen }) {
 
 /**
  * The Sibling group's children (school split, prototype v6): one line a
- * child, NAME · CLASS · status Tag, the fee Tag on the right; the child whose
- * record this is in Lavender Chrome. A child in the other school shows only
+ * child, NAME · CLASS · status Tag, the fee Tag on the right, and under it a
+ * child's prompt to act (`note`), if any; the child whose record this is in
+ * Lavender Chrome. A child in the other school shows only
  * the name and class, with the padlock line. The fee rule is said once, at
  * the foot. The card's heading and its requests stay with the screen.
  */
@@ -88,6 +92,7 @@ export function SiblingRows({ rows, className }: { rows: readonly SiblingRow[]; 
                 </span>
                 <Tag tone={row.fee.tone}>{row.fee.text}</Tag>
               </div>
+              {row.note && <p className="kit-sib-note">{row.note}</p>}
             </li>
           ),
         )}

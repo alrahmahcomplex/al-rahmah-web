@@ -1,6 +1,5 @@
 /* The Family page (#512, prototype v54): the students on the left, custodians and fees on the right. */
 .fam-page { display: flex; flex-direction: column; min-width: 0; }
-.fam-back { align-self: flex-start; margin-bottom: 14px; min-height: 40px; padding: 0 14px 0 8px; background: var(--gf-paper); }
 .fam-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.9fr); gap: 18px; align-items: start; margin-top: 18px; }
 .fam-stack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 @media (max-width: 1100px) { .fam-cols { grid-template-columns: minmax(0, 1fr); } }

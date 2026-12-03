@@ -85,24 +85,10 @@ a.lr-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offse
    lined up with the label (the 22px box and its 12px gap). */
 .lr-tick-value { margin: 0; padding-left: 34px; font-size: 14.5px; line-height: 1.45; color: var(--gf-ink); }
 
-/* The Sibling group (#310): one row per member, its fee chip and why. */
+/* The Sibling group (#310): the kit SiblingRows list, one line per child. */
 /* 32px is the height the removed English/Kiswahili switch gave the title row; it keeps the room above the list (owner, 28 Nov 2026). */
 .sg-head { min-height: 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .sg-head h2, .sg-head h3 { margin: 0; }
-.sg-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border: 0.75px solid var(--gf-line); border-radius: 18px; overflow: hidden; }
-.sg-m { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 11px 14px 12px; }
-.sg-m + .sg-m { border-top: 1px solid var(--gf-mist); }
-.sg-m[data-here] { background: var(--gf-chrome); }
-.sg-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
-.sg-top b, .sg-name { font-size: 14.5px; font-weight: 600; }
-.sg-name { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 3px; }
-.sg-meta { font-size: 12.5px; color: var(--gf-quiet); }
-/* Slate Quiet reads under 4.5:1 on the tinted row (4.47:1 on Lavender Chrome); Quiet on tint reads 5.6:1 there (owner 2 Dec 2026). */
-.sg-m[data-here] .sg-meta { color: var(--gf-quiet-on-tint); }
-.sg-why { margin: 3px 0 0; font-size: 14px; line-height: 1.45; color: var(--gf-ink); }
-.sg-why:lang(sw) { color: var(--gf-ink-soft); font-style: italic; }
-.sg-note { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--gf-ink-soft); }
-.sg-note[data-tone="wait"] { color: var(--gf-orange-deep); }
 .sg-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .sg-lead { margin: 0; text-align: center; font-size: 15px; }
 .sg-part { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--gf-mist); }

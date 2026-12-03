@@ -33,7 +33,7 @@ import {
 } from "@/components/kit"
 import { admissionMarks, nameMarks, nextSort, pageCount, pageKeeping, pageOf, searchTerms } from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"
-import type { StaffName } from "@/lib/services/applicant-assignees"
+import type { AssignableStaff } from "@/lib/services/applicant-assignees"
 import { DAY_OR_BOARDING, LEAD_CLASSES, LEAD_STATUSES, type LeadClass, type LeadStatus, type SiblingFollowUp } from "@/lib/services/leads"
 
 import { LIST_ROWS_COOKIE, readCookie, sidebarCookie } from "../shell-cookies"
@@ -119,7 +119,8 @@ export function ApplicantsBoard({
   // The next steps could not all be worked out.
   stepsMissing: boolean
   // The staff the signed-in person may assign; null without leads.assign.
-  assignable: StaffName[] | null
+  // Each with the classes their role sees: an applicant offers only those who see its class (ADR 0011).
+  assignable: AssignableStaff[] | null
   canImport: boolean
   staffName: string
   exportOptions: ExportOptions
@@ -336,6 +337,8 @@ export function ApplicantsBoard({
   // The open applicant is the address's (`open`); its record is read when it opens, and again after a change.
   const openId = state.open
   const openRow = openId ? (rows.find((row) => row.id === openId) ?? null) : null
+  // The staff who may be assigned an applicant in this class.
+  const seeing = (className: LeadClass) => assignable?.filter((each) => each.classes.includes(className)) ?? null
   // A sibling opened from the sheet may be in another year, so not in the rows.
   const [member, setMember] = useState<SheetApplicant | null>(null)
   const [answer, setAnswer] = useState<{ id: string; answer: ApplicantSheetAnswer } | null>(null)
@@ -542,9 +545,9 @@ export function ApplicantsBoard({
         fullRecordHref={(id) => recordFromApplicants(id, listHref)}
         assignee={
           openRow
-            ? { current: openRow.assignee, staff: openRow.closed ? null : assignable, onAssign: assign }
+            ? { current: openRow.assignee, staff: openRow.closed ? null : seeing(openRow.className), onAssign: assign }
             : view
-              ? { current: view.assignee, staff: view.open ? assignable : null, onAssign: assign }
+              ? { current: view.assignee, staff: view.open ? seeing(view.className) : null, onAssign: assign }
               : null
         }
       />

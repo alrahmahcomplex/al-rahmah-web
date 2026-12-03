@@ -1083,14 +1083,17 @@ function given(values: Record<string, unknown>) {
 // Corrects the student's name, class, enrollment year, Day or boarding, or
 // Boy or girl (which can be given or changed, never cleared).
 // Needs leads.edit. A new name that would match another lead under the
-// duplicate rule is refused as `duplicate`, with that lead.
+// duplicate rule is refused as `duplicate`, with that lead. A class change
+// out of the assignee's schools removes the assignee (school split, ADR
+// 0011): `assigneeCleared` is their name, else null.
 export async function updateLeadDetails(
   supabase: SupabaseClient,
   id: string,
   changes: LeadDetailsChanges,
-): Promise<Result<null, CorrectionError> | NoAccess> {
+): Promise<Result<{ assigneeCleared: string | null }, CorrectionError> | NoAccess> {
   const parts = changes.nameParts
-  return correction(
+  let assigneeCleared: string | null = null
+  const saved = await correction(
     supabase.rpc("update_lead_details", {
       lead_id: id,
       changes: given({
@@ -1109,9 +1112,13 @@ export async function updateLeadDetails(
         day_or_boarding: changes.dayOrBoarding,
         gender: changes.gender,
       }),
+    }).then((answer) => {
+      assigneeCleared = (answer.data as { assignee_cleared?: string | null } | null)?.assignee_cleared ?? null
+      return answer
     }),
     "correct a lead's details",
   )
+  return saved.ok ? { ok: true, data: { assigneeCleared } } : saved
 }
 
 // Corrects a parent/guardian contact, for every child on it. Needs

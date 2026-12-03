@@ -45,6 +45,7 @@
 .kit-sib-cls { font-size: 14px; font-weight: 500; color: var(--gf-ink); }
 .kit-sib-who .kit-chip { margin-left: 3px; }
 .kit-sib-m[data-other] .kit-oth-line { margin-top: 3px; font-size: 13px; }
+.kit-sib-note { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--gf-orange-deep); }
 .kit-sib-foot { margin: 8px 2px 0; font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
 
 /* ---------- access request ---------- */

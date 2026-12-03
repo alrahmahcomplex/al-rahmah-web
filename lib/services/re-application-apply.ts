@@ -97,7 +97,7 @@ export async function applyReApplicationField(
   const contact = lead.contact
   const change = submittedChange(field, sent)
   if (!contact) {
-    if (change.to === "lead") return updateLeadDetails(supabase, lead.id, change.changes)
+    if (change.to === "lead") return withoutAnswer(await updateLeadDetails(supabase, lead.id, change.changes))
     return applyParent(supabase, reApplicationId)
   }
 
@@ -107,7 +107,7 @@ export async function applyReApplicationField(
     return { ok: false, error: { kind: "phone-first" } }
   }
 
-  if (change.to === "lead") return updateLeadDetails(supabase, lead.id, change.changes)
+  if (change.to === "lead") return withoutAnswer(await updateLeadDetails(supabase, lead.id, change.changes))
   return updateGuardianContact(supabase, contact.id, change.changes, expectedChildren, lead.id)
 }
 
@@ -217,4 +217,9 @@ async function applyDiscountCode(
     case "no_access":
       return set
   }
+}
+
+// Apply says only whether the change was saved.
+function withoutAnswer<T, E>(result: Result<T, E> | NoAccess): Result<null, E> | NoAccess {
+  return result.ok ? { ok: true, data: null } : result
 }

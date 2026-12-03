@@ -223,11 +223,11 @@ describe("Enrolled from the payments", () => {
 
     const admissions = await signedIn(ADMISSIONS)
     const moved = await updateLeadDetails(admissions, id, { className: "FORM 1" })
-    expect(moved).toEqual({ ok: true, data: null })
+    expect(moved).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect((await stateOf(id)).status).toBe("Interviewed")
     expect(await profileOf(id)).toMatchObject({ enrolled_trigger: null, recompute_cause: "lead_details" })
 
-    expect(await updateLeadDetails(admissions, id, { className: "STD 2" })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(admissions, id, { className: "STD 2" })).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect((await stateOf(id)).status).toBe("Enrolled")
   })
 

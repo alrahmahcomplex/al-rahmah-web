@@ -14,10 +14,9 @@ import { createClient } from "@/utils/supabase/server"
 
 import { closedState } from "../../applicants/[id]/closed-state"
 import { canRaiseReopening } from "../../applicants/[id]/reopening-outcome"
-import StaffNotFound from "../../not-found"
 import { NoAccessPage } from "../../no-access/no-access-page"
 import { accessNeeds, opensStudentPage } from "../../no-access/needs"
-import { StudentNoAccessPage } from "../../no-access/student"
+import { MissingStudent } from "../../no-access/student"
 import { requireStaff } from "../../session"
 import { differingText, when } from "../format"
 import { LeadBadges } from "../lead-badges"
@@ -49,11 +48,7 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
         thing="re-applications"
         page="re_applications"
         needs={accessNeeds(staff)}
-        unavailable={
-          <Note tone="bad" role="alert">
-            This re-application could not be loaded. Try again in a moment.
-          </Note>
-        }
+        unavailable={UNAVAILABLE_NOTE}
       />
     )
   }
@@ -61,17 +56,20 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
   const { id } = await params
   const supabase = await createClient()
   const reApplication = await getReApplication(supabase, id)
-  if (!reApplication.ok && reApplication.error === "not-found") return <MissingReApplication id={id} />
-  if (!reApplication.ok) {
+  if (!reApplication.ok && reApplication.error === "not-found") {
+    // Read nothing: in a school the viewer can't see, or missing.
     return (
-      <>
-        <PageHeader title="Re-application" trail={TRAIL} />
-        <Note tone="bad" role="alert">
-          This re-application could not be loaded. Try again in a moment.
-        </Note>
-      </>
+      <MissingStudent
+        viewer={staff}
+        title="Re-application"
+        page="re_applications"
+        access={getReApplicationAccess(supabase, id)}
+        unavailable={UNAVAILABLE_NOTE}
+        failed={<Unavailable />}
+      />
     )
   }
+  if (!reApplication.ok) return <Unavailable />
 
   const entry = reApplication.data
   const canReview = entry.reviewedAt === null && staff.permissions.includes("leads.edit")
@@ -317,18 +315,17 @@ function codeNote(sentCode: SentCode): string | null {
     : "Whether an agent has this code could not be checked. Reload the page to try again."
 }
 
-// A re-application the page read nothing for: No access when its student is
-// in a school the viewer can't see, asking for that school; otherwise not found.
-async function MissingReApplication({ id }: { id: string }) {
-  const [staff, supabase] = await Promise.all([requireStaff(), createClient()])
-  const access = await getReApplicationAccess(supabase, id)
-  if ("school" in access) return <StudentNoAccessPage title="Re-application" needs={accessNeeds(staff, { schools: [access.school] })} />
-  if (!access.ok && access.error === "unavailable") {
-    return (
-      <Note tone="bad" role="alert">
-        This re-application could not be loaded. Try again in a moment.
-      </Note>
-    )
-  }
-  return <StaffNotFound />
+const UNAVAILABLE_NOTE = (
+  <Note tone="bad" role="alert">
+    This re-application could not be loaded. Try again in a moment.
+  </Note>
+)
+
+function Unavailable() {
+  return (
+    <>
+      <PageHeader title="Re-application" trail={TRAIL} />
+      {UNAVAILABLE_NOTE}
+    </>
+  )
 }

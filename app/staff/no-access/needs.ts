@@ -15,6 +15,11 @@ export function seesSchool(viewer: Viewer, school: School): boolean {
   return viewer.permissions.includes(SCHOOL_PERMISSION[school])
 }
 
+/** The schools the viewer sees. */
+export function schoolsSeen(viewer: Viewer): School[] {
+  return SCHOOLS.filter((school) => seesSchool(viewer, school))
+}
+
 // A role with neither school sees no student anywhere.
 export function seesNoSchool(viewer: Viewer): boolean {
   return !SCHOOLS.some((school) => seesSchool(viewer, school))

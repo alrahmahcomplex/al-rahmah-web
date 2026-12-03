@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import type { Client } from "pg"
 import { describe, expect, test } from "vitest"
 
-import { createThrowawayStaff, inRolledBackTransaction } from "../support/db"
+import { inRolledBackTransaction } from "../support/db"
 import { MANAGER } from "../support/fixtures"
 
 // What #287's migration leaves behind, read the way Supabase's advisors read
@@ -121,16 +121,13 @@ describe("reading import_batches", () => {
     expect(kinds).toEqual(["agents", "students"])
   })
 
-  test("staff whose role lacks leads.view, and visitors not signed in, read none", async () => {
-    const staff = await createThrowawayStaff([])
+  // Every role holds leads.view (#622), so every staff member reads it.
+  test("visitors not signed in read none", async () => {
     const seen = await inRolledBackTransaction(async (sql) => {
       const ids = await insertBatches(sql)
-      return {
-        staff: await visibleTo(sql, "authenticated", await userIdOf(sql, staff.id), ids),
-        visitor: await visibleTo(sql, "anon", null, ids),
-      }
+      return visibleTo(sql, "anon", null, ids)
     })
-    expect(seen).toEqual({ staff: [], visitor: [] })
+    expect(seen).toEqual([])
   })
 })
 

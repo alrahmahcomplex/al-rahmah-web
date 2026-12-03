@@ -10,7 +10,6 @@ import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-adm
 
 import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { SUPER_ADMIN } from "../support/fixtures"
-import { withoutSchools } from "../support/schools"
 
 // reports.view implies leads.view (#244). Every path that writes a role's
 // permissions keeps the pair together, and the implied change is part of the
@@ -36,7 +35,7 @@ async function permissionsOf(id: string): Promise<string[]> {
   const { rows } = await inRolledBackTransaction((sql) =>
     sql.query<{ permissions: string[] }>("select permissions from public.roles where id = $1", [id]),
   )
-  return withoutSchools(rows[0].permissions)
+  return rows[0].permissions
 }
 
 async function auditRows(id: string): Promise<AuditRow[]> {
@@ -47,11 +46,7 @@ async function auditRows(id: string): Promise<AuditRow[]> {
       [id],
     ),
   )
-  return rows.map((row) => ({
-    ...row,
-    old_values: row.old_values && { ...row.old_values, permissions: withoutSchools(row.old_values.permissions) ?? undefined },
-    new_values: { ...row.new_values, permissions: withoutSchools(row.new_values.permissions) ?? undefined },
-  }))
+  return rows
 }
 
 function permit(client: SupabaseClient, roleId: string, permission: string, granted: boolean) {
@@ -68,7 +63,7 @@ async function directly(role: "service_role" | "postgres", statement: string, pa
     if (role === "service_role") await sql.query("set local role service_role")
     await sql.query("select public.set_audit_actor('system')")
     const { rows } = await sql.query<{ permissions: string[] }>(statement, params)
-    return { outcome: "accepted", permissions: withoutSchools(rows[0]?.permissions) ?? null }
+    return { outcome: "accepted", permissions: rows[0]?.permissions ?? null }
   } catch (error) {
     return { outcome: (error as Error).message, permissions: null }
   } finally {
@@ -94,7 +89,7 @@ describe("create_role", () => {
 })
 
 describe("set_role_permission", () => {
-  test("ticking reports.view also ticks leads.view, in one audit row", async () => {
+  test("ticking reports.view adds only it: every role already holds leads.view (#622)", async () => {
     const client = await superAdmin()
     const id = await newRole(client, ["payments.view"])
 
@@ -103,21 +98,17 @@ describe("set_role_permission", () => {
     expect(await permissionsOf(id)).toEqual(["leads.view", "payments.view", "reports.view"])
     const changes = (await auditRows(id)).slice(1)
     expect(changes.map((row) => [row.old_values?.permissions, row.new_values.permissions])).toEqual([
-      [["payments.view"], ["leads.view", "payments.view", "reports.view"]],
+      [["leads.view", "payments.view"], ["leads.view", "payments.view", "reports.view"]],
     ])
   })
 
-  test("unticking leads.view also unticks reports.view, in one audit row", async () => {
+  test("unticking leads.view changes nothing: the role keeps it, and reports.view with it (#622)", async () => {
     const client = await superAdmin()
     const id = await newRole(client, [...BOTH, "payments.view"])
 
     expect((await permit(client, id, "leads.view", false)).error).toBeNull()
 
-    expect(await permissionsOf(id)).toEqual(["payments.view"])
-    const changes = (await auditRows(id)).slice(1)
-    expect(changes.map((row) => [row.old_values?.permissions, row.new_values.permissions])).toEqual([
-      [["leads.view", "payments.view", "reports.view"], ["payments.view"]],
-    ])
+    expect(await permissionsOf(id)).toEqual(["leads.view", "payments.view", "reports.view"])
   })
 
   test("unticking reports.view leaves leads.view, and ticking leads.view adds nothing else", async () => {
@@ -132,7 +123,7 @@ describe("set_role_permission", () => {
     expect(await permissionsOf(blank)).toEqual(["leads.view"])
   })
 
-  test("the Staff and roles history shows the implied permission inside the role change", async () => {
+  test("the Staff and roles history shows only the permission added", async () => {
     const client = await superAdmin()
     const id = await newRole(client)
     await permit(client, id, "reports.view", true)
@@ -143,11 +134,9 @@ describe("set_role_permission", () => {
     if (!history.ok) throw new Error(history.error)
     const name = overview.data.roles.find((role) => role.id === id)!.name
     const change = history.data.find((entry) => entry.summary === `changed the role ${name}`)
-    // One line per permission added or taken away (Roles save once, 2026-11-28).
-    expect(change?.changes.filter((line) => !/school data/.test(String(line.to)))).toEqual([
-      { field: "permissions", from: null, to: "added View applicants and their history" },
-      { field: "permissions", from: null, to: "added View reports" },
-    ])
+    // One line per permission added or taken away (Roles save once,
+    // 2026-11-28). The role already held View applicants.
+    expect(change?.changes).toEqual([{ field: "permissions", from: null, to: "added View reports" }])
   })
 })
 
@@ -172,7 +161,7 @@ describe("direct SQL", () => {
     ).toEqual({ outcome: "accepted", permissions: BOTH })
   })
 
-  test("under the secret key, an update keeps the pair together both ways", async () => {
+  test("under the secret key, an update keeps the pair together, and dropping leads.view keeps both", async () => {
     const id = await asSystem(async (sql) => {
       const { rows } = await sql.query<{ id: string }>("insert into public.roles (name, permissions) values ($1, '{payments.view}') returning id", [
         unique("Direct"),
@@ -183,10 +172,11 @@ describe("direct SQL", () => {
       await directly("service_role", "update public.roles set permissions = '{payments.view,reports.view}' where id = $1 returning permissions", [id]),
     ).toEqual({ outcome: "accepted", permissions: ["leads.view", "payments.view", "reports.view"] })
 
+    // Dropping leads.view keeps it, and reports.view with it (#622).
     await asSystem((sql) => sql.query("update public.roles set permissions = '{leads.view,reports.view}' where id = $1", [id]))
     expect(
       await directly("service_role", "update public.roles set permissions = '{reports.view}' where id = $1 returning permissions", [id]),
-    ).toEqual({ outcome: "accepted", permissions: [] })
+    ).toEqual({ outcome: "accepted", permissions: BOTH })
   })
 
   test("with the trigger switched off, the check constraint still refuses reports.view alone", async () => {

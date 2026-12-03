@@ -28,8 +28,10 @@ const yearAndClasses = streamYears()
 let PAYMENTS_VIEW: FixtureStaff
 let LEADS_VIEW: FixtureStaff
 let HEAD: FixtureStaff
+let NO_SCHOOL: FixtureStaff
 beforeAll(async () => {
   PAYMENTS_VIEW = await createThrowawayStaff(["payments.view"])
+  NO_SCHOOL = await createThrowawayStaff(["payments.view"], { noSchool: true })
   LEADS_VIEW = await createThrowawayStaff(["leads.view"])
   HEAD = await createThrowawayStaff(["leads.view", "current_students.manage"])
 })
@@ -208,7 +210,7 @@ describe("the faster seat reads", () => {
     })
   })
 
-  test("name nobody for staff who view payments without leads.view", async () => {
+  test("show a role that sees no school no class and no name", async () => {
     const { year, classes: [c] } = await yearAndClasses(1, ["STD 3", "STD 4", "STD 5", "STD 6", "STD 7"])
     const waits = await child(year, c, "Girl")
     await inRolledBackTransaction(async (sql) => {
@@ -219,10 +221,9 @@ describe("the faster seat reads", () => {
       await named(sql)
       await open(sql, year, c, "A", "Boys", 1)
       await asOwner(sql)
-      await actAsStaff(sql, PAYMENTS_VIEW.id)
-      const y = (await sql.query<{ y: { classes: YearClass[] } }>("select public.year_streams($1) as y", [year])).rows[0].y
-      const waiting = y.classes.find((k) => k.class_name === c)!.waiting
-      expect(waiting.map((w) => [w.lead_id, w.student_name])).toEqual([[waits, null]])
+      await actAsStaff(sql, NO_SCHOOL.id)
+      const y = (await sql.query<{ y: { classes: YearClass[]; requests: unknown[] } }>("select public.year_streams($1) as y", [year])).rows[0].y
+      expect([y.classes, y.requests]).toEqual([[], []])
     })
   })
 

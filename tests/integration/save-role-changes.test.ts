@@ -5,7 +5,6 @@ import { describe, expect, test } from "vitest"
 
 import { inRolledBackTransaction, signedIn } from "../support/db"
 import { MANAGER, SUPER_ADMIN } from "../support/fixtures"
-import { withoutSchools } from "../support/schools"
 
 // The Roles page saves once (owner request of 2026-11-27): save_role_changes
 // applies only the boxes that changed, all or nothing, and the rows one save
@@ -38,7 +37,7 @@ async function stateOf(id: string): Promise<{ permissions: string[]; manages: st
       "select managed_role_id from public.role_managed_roles where role_id = $1 and active order by managed_role_id",
       [id],
     )
-    return { permissions: withoutSchools(role.rows[0].permissions), manages: pairs.rows.map((row) => row.managed_role_id) }
+    return { permissions: role.rows[0].permissions, manages: pairs.rows.map((row) => row.managed_role_id) }
   })
 }
 
@@ -92,8 +91,9 @@ describe("save_role_changes", () => {
     expect((await save(client, id, { add: ["visits.record", "reports.view"] })).error).toBeNull()
     expect((await stateOf(id)).permissions).toEqual(["leads.view", "payments.view", "reports.view", "visits.record"])
 
+    // Every role keeps leads.view (#622), and reports.view with it.
     expect((await save(client, id, { remove: ["payments.view", "leads.view"] })).error).toBeNull()
-    expect((await stateOf(id)).permissions).toEqual([])
+    expect((await stateOf(id)).permissions).toEqual(["leads.view", "reports.view"])
   })
 
   test("saves nothing when any change is refused", async () => {
@@ -128,8 +128,8 @@ describe("save_role_changes", () => {
   test("is the Super Admin's alone", async () => {
     const owner = await signedIn(SUPER_ADMIN)
     const id = await newRole(owner)
-    const { error } = await save(await signedIn(MANAGER), id, { add: ["leads.view"] })
+    const { error } = await save(await signedIn(MANAGER), id, { add: ["reports.view"] })
     expect(error?.message).toBe("forbidden")
-    expect((await stateOf(id)).permissions).toEqual([])
+    expect((await stateOf(id)).permissions).toEqual(["leads.view"])
   })
 })

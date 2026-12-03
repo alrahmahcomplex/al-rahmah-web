@@ -8,11 +8,10 @@ import { ADMISSIONS, SUPER_ADMIN } from "../support/fixtures"
 
 // School split, part 1 (#615, ADR 0011): the two school permissions, the
 // helpers that answer which classes a staff member may see, and the shape
-// of the managed sets. Nothing reads the helpers yet, so no screen changes.
+// of the managed sets. Part 7's rules are in school-split-on.test.ts.
 
 const PRIMARY = ["DAY CARE", "KG 1", "KG 2", "STD 1", "STD 2", "STD 3", "STD 4", "STD 5", "STD 6", "STD 7"]
 const SECONDARY = ["FORM 1", "FORM 2", "FORM 3", "FORM 4"]
-const SCHOOLS = ["school.primary", "school.secondary"]
 
 const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`
 
@@ -63,39 +62,6 @@ describe("the school permissions", () => {
       { name: "school.primary", label: "Access primary school data" },
       { name: "school.secondary", label: "Access secondary school data" },
     ])
-  })
-
-  test("every role that views applicants or payments holds a school (day one)", async () => {
-    const { rows } = await inRolledBackTransaction((sql) =>
-      sql.query(
-        `select name from public.roles
-         where id <> '5a000000-0000-4000-8000-000000000001'
-           and permissions && array['leads.view', 'payments.view']
-           and not (permissions && array['school.primary', 'school.secondary'])`,
-      ),
-    )
-    expect(rows).toEqual([])
-  })
-
-  test("until part 7, viewing applicants or payments without a school brings both", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      expect((await insertRole(sql, ["leads.view"])).permissions).toEqual(["leads.view", ...SCHOOLS])
-      expect((await insertRole(sql, ["payments.view"])).permissions).toEqual(["payments.view", ...SCHOOLS])
-      // visits.record brings payments.view, which brings the schools.
-      expect((await insertRole(sql, ["visits.record"])).permissions).toEqual(["payments.view", ...SCHOOLS, "visits.record"])
-      // A role that already holds one school keeps just that one.
-      expect((await insertRole(sql, ["leads.view", "school.primary"])).permissions).toEqual(["leads.view", "school.primary"])
-      // A role that views neither gets no school.
-      expect((await insertRole(sql, ["agents.approve"])).permissions).toEqual(["agents.approve"])
-
-      const later = await insertRole(sql, ["agents.approve"])
-      const { rows } = await sql.query<{ permissions: string[] }>(
-        "update public.roles set permissions = permissions || '{leads.view}' where id = $1 returning permissions",
-        [later.id],
-      )
-      expect(rows[0].permissions).toEqual(["agents.approve", "leads.view", ...SCHOOLS])
-    })
   })
 })
 

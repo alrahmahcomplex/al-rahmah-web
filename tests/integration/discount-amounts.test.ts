@@ -17,7 +17,6 @@ import { registerApprovedAgent } from "../support/agents"
 import { anonClient, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { actAs, discountPhone, expectedFee, leadWithCode, lockedAmount, payInterview } from "../support/discount-codes"
 import { ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
-import { withoutSchools } from "../support/schools"
 
 // Discount amounts (owner decisions of 2026-11-09): the standard interview
 // discount and each agent's own amount, in whole TZS off TZS 50,000. Writes
@@ -57,7 +56,7 @@ describe("who may set discount amounts", () => {
     expect(await setAgentDiscount(await signedIn(ADMISSIONS), agent.id, 5000, "Test")).toEqual({ ok: false, error: "forbidden" })
   })
 
-  test("the role trigger gives discount_codes.manage leads.view, and drops it with leads.view", async () => {
+  test("the role trigger gives discount_codes.manage leads.view, which a write can't drop (#622)", async () => {
     const someone = await createThrowawayStaff(["discount_codes.manage"])
     const roles = await inRolledBackTransaction(async (sql) => {
       const made = await sql.query<{ permissions: string[] }>("select permissions from public.roles where id = $1", [someone.roleId])
@@ -68,8 +67,9 @@ describe("who may set discount amounts", () => {
       )
       return { made: made.rows[0].permissions, dropped: dropped.rows[0].permissions }
     })
-    expect(withoutSchools(roles.made)).toEqual(["discount_codes.manage", "leads.view"])
-    expect(roles.dropped).toEqual([])
+    expect(roles.made).toEqual(["discount_codes.manage", "leads.view"])
+    // Every role keeps leads.view (#622), and the code permission with it.
+    expect(roles.dropped).toEqual(["discount_codes.manage", "leads.view"])
   })
 })
 

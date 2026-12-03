@@ -15,7 +15,6 @@ import {
   TEST_CAPTCHA_TOKEN,
 } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER, RETIRED_ROLE, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
-import { withoutSchools } from "../support/schools"
 
 // What staff, roles and the audit log allow, tested through the same doors a
 // user, a server or an operator would use. See tests/support/db.ts.
@@ -226,7 +225,7 @@ describe("permissions and roles", () => {
   })
 
   test("has_permission follows a change to the role's permissions on the next request", async () => {
-    const person = await createThrowawayStaff(["leads.view"])
+    const person = await createThrowawayStaff(["leads.view", "follow_ups.record"])
     const client = await signedIn(person)
     expect((await client.rpc("has_permission", { permission: "payments.view" })).data).toBe(false)
 
@@ -235,7 +234,7 @@ describe("permissions and roles", () => {
     )
 
     expect((await client.rpc("has_permission", { permission: "payments.view" })).data).toBe(true)
-    expect((await client.rpc("has_permission", { permission: "leads.view" })).data).toBe(false)
+    expect((await client.rpc("has_permission", { permission: "follow_ups.record" })).data).toBe(false)
   })
 })
 
@@ -363,7 +362,8 @@ describe("audit log", () => {
       expect(rows).toHaveLength(1)
       expect(rows[0].action).toBe("insert")
       expect(rows[0].old_values).toBeNull()
-      expect(rows[0].new_values).toMatchObject({ id: role.rows[0].id, name: "Audited insert", permissions: [], retired: false })
+      // Every role holds leads.view (#622).
+      expect(rows[0].new_values).toMatchObject({ id: role.rows[0].id, name: "Audited insert", permissions: ["leads.view"], retired: false })
     })
   })
 
@@ -615,7 +615,7 @@ describe("the Super Admin changes every role", () => {
         [role.id],
       ),
     )
-    expect(rows.map((row) => ({ ...row, permissions: withoutSchools(row.permissions) }))).toEqual([
+    expect(rows).toEqual([
       { permissions: ["leads.view"], retired: false, manages: false },
     ])
   })

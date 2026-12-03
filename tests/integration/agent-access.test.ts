@@ -8,7 +8,7 @@ vi.mock("server-only", () => ({}))
 import { getAgentAccess } from "@/lib/services/agent-access"
 import { createAgent } from "@/lib/services/marketing-agents"
 
-import { anonClient, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { anonClient, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { ADMISSIONS, MANAGER, SEEDED_AGENT } from "../support/fixtures"
 
 // The agent access switch (#188) against local Supabase. The seeds turn it on
@@ -52,11 +52,10 @@ describe("the agent access switch", () => {
     expect(access).toEqual({ ok: true, data: { enabled: true, changedAt: expect.any(String), changedBy: { kind: "system" } } })
   })
 
-  test("everyone else is refused the state", async () => {
+  // Every role holds leads.view (#622), so every staff member reads it.
+  test("an agent and someone signed out are refused the state", async () => {
     expect(await getAgentAccess(await signedIn(SEEDED_AGENT))).toEqual({ ok: false, error: "forbidden" })
     expect(await getAgentAccess(anonClient())).toEqual({ ok: false, error: "forbidden" })
-    const noLeads = await createThrowawayStaff(["payments.view"])
-    expect(await getAgentAccess(await signedIn(noLeads))).toEqual({ ok: false, error: "forbidden" })
   })
 
   test("switching names who did it, is audited in staff_admin, and can't be done through the API", async () => {

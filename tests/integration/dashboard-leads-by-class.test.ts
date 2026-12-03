@@ -221,11 +221,11 @@ describe("Leads by enrollment class", () => {
 })
 
 describe("who may read Leads by enrollment class", () => {
-  test("a role without leads.view is refused, not shown zeros", async () => {
-    const supabase = await signedIn(await createThrowawayStaff(["payments.view"]))
+  test("a role that sees no school is shown zeros", async () => {
+    const supabase = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))
     expect(await getLeadsByClass(supabase, { period: { kind: "all" }, enrollmentYear: null })).toEqual({
-      ok: false,
-      error: "forbidden",
+      ok: true,
+      data: { classes: LEAD_CLASSES.map((className) => ({ className, count: 0 })), total: 0 },
     })
   })
 

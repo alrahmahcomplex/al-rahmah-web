@@ -834,17 +834,17 @@ describe("the request counts (discounts.approve)", () => {
 })
 
 describe("permissions", () => {
-  test("each count follows its permission; agents and visitors get nothing", async () => {
+  test("each count follows its permission; a role that sees no school counts no student; agents and visitors get nothing", async () => {
     const year = await yearWithSchedule()
     const someone = await lead(year, father(), "KG 1")
-    const noLeads = await signedIn(
-      await createThrowawayStaff(["payments.view", "payments.record", "discounts.approve"]),
+    const noSchool = await signedIn(
+      await createThrowawayStaff(["payments.view", "payments.record", "discounts.approve"], { noSchool: true }),
     )
     const noPayments = await signedIn(await createThrowawayStaff(["leads.view", "leads.edit", "discounts.approve"]))
     const agent = await signedIn(SEEDED_AGENT)
     const visitor = anonClient()
 
-    for (const caller of [noLeads, agent, visitor]) {
+    for (const caller of [agent, visitor]) {
       expect(await getSiblingLeadCounts(caller, year)).toEqual({
         ok: false,
         error: "forbidden",
@@ -871,8 +871,12 @@ describe("permissions", () => {
     // Each permission alone is enough for its own reader.
     expect((await getSiblingLeadCounts(noPayments, year)).ok).toBe(true)
     expect((await explainSiblingGroup(noPayments, someone)).ok).toBe(true)
-    expect((await getSiblingFeeCounts(noLeads, year)).ok).toBe(true)
-    expect((await getSiblingRequestCounts(noLeads, year)).ok).toBe(true)
+    expect((await getSiblingFeeCounts(noSchool, year)).ok).toBe(true)
+    expect((await getSiblingRequestCounts(noSchool, year)).ok).toBe(true)
+    // A role that sees no school counts no student and explains none.
+    const counted = await getSiblingLeadCounts(noSchool, year)
+    expect(counted.ok && [counted.data.typoConfirmed.count, counted.data.previousSchool.count]).toEqual([0, 0])
+    expect(await explainSiblingGroup(noSchool, someone)).toMatchObject({ ok: false, error: "no_access" })
     expect(await explainSiblingGroup(noPayments, randomUUID())).toEqual({
       ok: false,
       error: "not-found",

@@ -158,8 +158,8 @@ describe("preview_sibling_grant", () => {
   })
 })
 
-describe("preview_sibling_grant for a role without leads.view", () => {
-  test("shows the fees that move but no group, and still saves nothing", async () => {
+describe("preview_sibling_grant for a role that sees no school", () => {
+  test("is refused as no_access, and saves nothing", async () => {
     const year = await yearWithSchedule()
     const { a: dear } = await pair(year, father(), "FORM 1", "STD 2")
     const waiting = await child(year, father(), "KG 1")
@@ -167,18 +167,14 @@ describe("preview_sibling_grant for a role without leads.view", () => {
     const asked = await requestSiblingDiscount(await signedIn(ADMISSIONS), { leadId: waiting, note: "Proof.", requestId: randomUUID() })
     if (!asked.ok) throw new Error("request failed")
 
-    const approver = await createThrowawayStaff(["discounts.approve", "payments.view"])
-    const preview = await previewSiblingGrant(await signedIn(approver), asked.data)
-    expect(preview).toEqual({
-      ok: true,
-      data: { explanation: null, fullPayerTie: null, changes: [{ leadId: waiting, studentName: expect.stringMatching(/^Kid/), before: KG1, after: tenOff(KG1) }] },
-    })
+    const approver = await createThrowawayStaff(["discounts.approve", "payments.view"], { noSchool: true })
+    expect(await previewSiblingGrant(await signedIn(approver), asked.data)).toMatchObject({ ok: false, error: "no_access" })
     expect(await basisOf(waiting)).toBe("request_needed")
   })
 })
 
-describe("preview_sibling_grant names only whom the request names, without leads.view", () => {
-  test("merging two groups: the full payer who loses the place stays unnamed", async () => {
+describe("preview_sibling_grant when two groups merge", () => {
+  test("the full payer who loses the place gets the 10%", async () => {
     const year = await yearWithSchedule()
     // Two groups, each with its full payer: A (FORM 1) over B, and C (STD 2) over D.
     const first = await pair(year, father(), "FORM 1", "KG 1")
@@ -194,12 +190,7 @@ describe("preview_sibling_grant names only whom the request names, without leads
     const STD2 = 2_000_000
 
     // One full payer stays; C, the other, gets the 10%.
-    const approver = await createThrowawayStaff(["discounts.approve", "payments.view"])
-    expect(await previewSiblingGrant(await signedIn(approver), asked.data)).toEqual({
-      ok: true,
-      data: { explanation: null, fullPayerTie: null, changes: [{ leadId: second.a, studentName: null, before: STD2, after: tenOff(STD2) }] },
-    })
-    // Staff who may view leads read the name.
+    // Every role holds leads.view (#622), so every approver reads the name.
     const manager = await previewSiblingGrant(await signedIn(MANAGER), asked.data)
     expect(manager.ok && manager.data.changes).toEqual([
       { leadId: second.a, studentName: expect.stringMatching(/^Kid/), before: STD2, after: tenOff(STD2) },

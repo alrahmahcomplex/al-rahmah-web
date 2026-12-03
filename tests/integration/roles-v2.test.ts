@@ -12,7 +12,6 @@ import { getAuditPage } from "@/lib/services/system-audit"
 
 import { asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn, withoutLockWaits } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
-import { withoutSchools } from "../support/schools"
 
 // Roles v2 (#241): the Super Admin makes every role from a template and
 // alone changes roles; a role's managed set decides whose staff its holders
@@ -114,7 +113,7 @@ describe("roles become templates", () => {
     const { rows } = await inRolledBackTransaction((sql) =>
       sql.query<{ permissions: string[] }>("select permissions from public.roles where name = $1", [name]),
     )
-    expect(rows.map((row) => withoutSchools(row.permissions))).toEqual([["leads.view", "reports.view"]])
+    expect(rows.map((row) => row.permissions)).toEqual([["leads.view", "reports.view"]])
   })
 
   test("the legacy guards are gone", async () => {

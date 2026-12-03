@@ -240,8 +240,8 @@ test.describe("who may use it", () => {
     await expect(page).toHaveURL(new RegExp(`/staff/applicants/${family.ids[1]}$`))
   })
 
-  test("staff who may not view leads get no check-in bar", async ({ page }) => {
-    const person = await createThrowawayStaff(["payments.view"])
+  test("staff whose role sees no school get no check-in bar", async ({ page }) => {
+    const person = await createThrowawayStaff(["payments.view"], { noSchool: true })
     await signInOnce(page, person.email, person.password)
     await page.goto("/staff")
     await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible()

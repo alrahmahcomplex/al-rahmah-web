@@ -13,8 +13,8 @@ import { signInOnce } from "./log-in"
 // The No access state (school split part 6a, #621; prototype v6): a page of
 // students someone can't see keeps its title and shows "You don't have
 // access to …" with Request access. Nobody manages the throwaway roles, so
-// requests go to the Super Admin. Answering is not on screen until part 7,
-// so the tests decline and grant in the database.
+// requests go to the Super Admin; the tests decline and grant in the
+// database. Answering on Staff and roles is in e2e/school-split-roles.spec.ts.
 
 const today = tanzaniaToday()
 const SUPER = SUPER_ADMIN.name
@@ -72,8 +72,10 @@ test("a role that sees no students asks for access, is declined, asks again and 
   await page.getByRole("button", { name: "Request again" }).click()
   await expect(page.getByRole("button", { name: "Request sent" })).toBeDisabled()
 
-  // Granted: View applicants brings both schools with it until part 7.
-  await asSystem((sql) => sql.query("update public.roles set permissions = permissions || '{leads.view}' where id = $1", [person.roleId]))
+  // Granted: every role views applicants; both schools let it see them.
+  await asSystem((sql) =>
+    sql.query("update public.roles set permissions = permissions || '{school.primary,school.secondary}' where id = $1", [person.roleId]),
+  )
   await page.reload()
   await expect(page.getByRole("heading", { name: "Applicants", level: 1 })).toBeVisible()
   await expect(noAccess(page, "applicants")).toHaveCount(0)

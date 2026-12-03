@@ -18,16 +18,17 @@ import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER, type FixtureStaff } from 
 
 type Throwaway = FixtureStaff & { roleId: string }
 
-let paymentsOnly: Throwaway
+// A role that sees no school, with payments.view.
+let noSchool: Throwaway
 let discountsOnly: Throwaway
 let reopeningsOnly: Throwaway
 let reopeningsWithLeads: Throwaway
 
 beforeAll(async () => {
-  ;[paymentsOnly, discountsOnly, reopeningsOnly, reopeningsWithLeads] = await Promise.all([
-    createThrowawayStaff(["payments.view"]),
+  ;[noSchool, discountsOnly, reopeningsOnly, reopeningsWithLeads] = await Promise.all([
+    createThrowawayStaff(["payments.view"], { noSchool: true }),
     createThrowawayStaff(["discounts.approve"]),
-    createThrowawayStaff(["reopenings.approve"]),
+    createThrowawayStaff(["reopenings.approve"], { noSchool: true }),
     createThrowawayStaff(["reopenings.approve", "leads.view"]),
   ])
 })
@@ -104,15 +105,18 @@ describe("the Interviews screen's year counts and release status", () => {
     expect([...paged.data.keys()].sort()).toEqual(state)
   })
 
-  test("show nothing to a visitor, a deactivated staff member, or staff who may not view leads", async () => {
-    for (const client of [anonClient(), await signedIn(paymentsOnly), await signedIn(DEACTIVATED)]) {
+  test("show nothing to a visitor, a deactivated staff member, or a role that sees no school", async () => {
+    for (const client of [anonClient(), await signedIn(DEACTIVATED)]) {
       expect(await listInterviewYearCounts(client)).toEqual({ ok: true, data: [] })
       expect(await listYearReleaseStatus(client, 2027)).toEqual({ ok: false, error: "forbidden" })
       expect(await listYearReleaseStatus(client, 2099)).toEqual({ ok: false, error: "forbidden" })
     }
+    const blind = await signedIn(noSchool)
+    expect(await listInterviewYearCounts(blind)).toEqual({ ok: true, data: [] })
+    expect(await listYearReleaseStatus(blind, 2027)).toEqual({ ok: true, data: new Map() })
   })
 
-  test("reject invalid page bounds on interview_release_status_of_year, and still refuse callers without leads.view first", async () => {
+  test("reject invalid page bounds on interview_release_status_of_year, and still refuse a deactivated staff member first", async () => {
     for (const args of [
       [2027, 0, 0],
       [2027, 1001, 0],
@@ -127,7 +131,7 @@ describe("the Interviews screen's year counts and release status", () => {
       ).rejects.toThrow("invalid")
     }
     await expect(
-      asStaffInOneSnapshot(paymentsOnly.id, (sql) =>
+      asStaffInOneSnapshot(DEACTIVATED.id, (sql) =>
         sql.query("select * from public.interview_release_status_of_year($1, $2, $3)", [2027, 0, -1]),
       ),
     ).rejects.toThrow("forbidden")
@@ -174,22 +178,23 @@ describe("the bell's counts", () => {
     expect(bell).toEqual({ pending_discounts: queue, pending_reopenings: null })
   })
 
-  test("count reopening requests only with leads.view beside reopenings.approve, as the queue does", async () => {
+  test("count reopening requests as the queue does, and none for a role that sees no school", async () => {
     const withLeads = await asStaffInOneSnapshot(reopeningsWithLeads.id, async (sql) => ({
       bell: await bellRow(sql),
       queue: (await sql.query<{ n: number }>("select public.pending_reopening_request_count() as n")).rows[0].n,
     }))
     expect(withLeads.bell).toEqual({ pending_discounts: null, pending_reopenings: withLeads.queue })
-    expect(await asStaffInOneSnapshot(reopeningsOnly.id, bellRow)).toEqual({ pending_discounts: null, pending_reopenings: null })
+    expect(await asStaffInOneSnapshot(reopeningsOnly.id, bellRow)).toEqual({ pending_discounts: null, pending_reopenings: 0 })
   })
 
-  test("read through the service, with nothing for staff who decide no requests", async () => {
+  test("read through the service, with nothing for staff who decide no requests and none for a role that sees no school", async () => {
     const manager = await getBellCounts(await signedIn(MANAGER))
     expect(manager).toEqual({ ok: true, data: { discountRequests: expect.any(Number), reopeningRequests: expect.any(Number), accessRequests: 0 } })
-    for (const person of [ADMISSIONS, ACCOUNTANT, reopeningsOnly, DEACTIVATED]) {
+    for (const person of [ADMISSIONS, ACCOUNTANT, DEACTIVATED]) {
       expect(await getBellCounts(await signedIn(person)), person.name).toEqual({ ok: true, data: { discountRequests: null, reopeningRequests: null, accessRequests: 0 } })
     }
     expect(await getBellCounts(await signedIn(discountsOnly))).toEqual({ ok: true, data: { discountRequests: expect.any(Number), reopeningRequests: null, accessRequests: 0 } })
+    expect(await getBellCounts(await signedIn(reopeningsOnly))).toEqual({ ok: true, data: { discountRequests: null, reopeningRequests: 0, accessRequests: 0 } })
   })
 
   test("refuse a visitor", async () => {
@@ -276,18 +281,21 @@ describe("the Reports tiles' counts", () => {
     expect(await getMetricCounts(await signedIn(MANAGER), [])).toEqual([])
   })
 
-  // reports.view implies leads.view (20261130990700_reports_imply_leads.sql), so the outsider holds neither.
-  test("refuse every tile to staff who may not view leads, deactivated staff, and a visitor", async () => {
+  test("refuse every tile to deactivated staff and a visitor, and count nothing for a role that sees no school", async () => {
     const asked = [
       { metric: "visited_leads" as const, filters: { period: { kind: "all" as const }, enrollmentYear: null } },
       { metric: "failed_interviews" as const, filters: { period: { kind: "all" as const }, enrollmentYear: null } },
     ]
-    for (const client of [await signedIn(paymentsOnly), await signedIn(DEACTIVATED), anonClient()]) {
+    for (const client of [await signedIn(DEACTIVATED), anonClient()]) {
       expect(await getMetricCounts(client, asked)).toEqual([
         { ok: false, error: "forbidden" },
         { ok: false, error: "forbidden" },
       ])
     }
+    expect(await getMetricCounts(await signedIn(noSchool), asked)).toEqual([
+      { ok: true, data: 0 },
+      { ok: true, data: 0 },
+    ])
   })
 
   test("reject null, non-array, and over-limit request batches on dashboard_counts", async () => {

@@ -5,22 +5,23 @@ import { expect, test } from "./staff-test"
 
 import { signInAsSuperAdmin } from "./super-admin"
 
-// reports.view implies leads.view (#244): on the Super Admin's role pane,
-// selecting View reports selects View leads, clearing View leads clears View
-// reports, and the needed permission shows beside View reports.
+// A permission that needs another (#244, #460): on the Super Admin's role
+// pane, selecting Record campus visits selects View school-fee payments,
+// clearing that clears both, and the needed one shows beside it. Every role
+// holds View applicants (#622), so it has no box and View reports names none.
 
 const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`
 const callout = (page: Page) => page.getByTestId("role-outcome")
-const LEADS = "View applicants and their history"
-const REPORTS = "View reports"
+const PAYMENTS = "View school-fee payments"
+const VISITS = "Record campus visits"
 
 async function save(page: Page) {
   await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Save changes" }).click()
   await expect(page.getByRole("region", { name: "Unsaved changes" })).toHaveCount(0)
 }
 
-test("selecting View reports selects View leads, and clearing View leads clears both", async ({ page }) => {
-  const name = unique("Reports reader")
+test("selecting Record campus visits selects View school-fee payments, and clearing that clears both", async ({ page }) => {
+  const name = unique("Desk")
   await signInAsSuperAdmin(page)
   await page.goto("/staff/roles")
 
@@ -29,36 +30,26 @@ test("selecting View reports selects View leads, and clearing View leads clears 
   await rail.getByRole("button", { name: "Add" }).click()
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible()
 
-  const leads = page.getByRole("checkbox", { name: LEADS, exact: true })
-  const reports = page.getByRole("checkbox", { name: REPORTS, exact: true })
-  await expect(leads).not.toBeChecked()
-  await expect(reports).not.toBeChecked()
-  await expect(reports).toHaveAccessibleDescription(`Needs “${LEADS}”. Selecting this selects it too; clearing that clears this.`)
+  await expect(page.getByRole("checkbox", { name: "View applicants and their history", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("checkbox", { name: "View reports", exact: true })).not.toHaveAccessibleDescription(/Needs/)
+  const payments = page.getByRole("checkbox", { name: PAYMENTS, exact: true })
+  const visits = page.getByRole("checkbox", { name: VISITS, exact: true })
+  await expect(visits).toHaveAccessibleDescription(`Needs “${PAYMENTS}”. Selecting this selects it too; clearing that clears this.`)
 
-  await reports.click()
-  await expect(reports).toBeChecked()
-  await expect(leads).toBeChecked()
+  await visits.click()
+  await expect(visits).toBeChecked()
+  await expect(payments).toBeChecked()
   await save(page)
-  await expect(callout(page)).toHaveText(`Saved 2 changes to ${name}.Can now: ${LEADS}, ${REPORTS}.`)
+  await expect(callout(page)).toHaveText(`Saved 2 changes to ${name}.Can now: ${VISITS}, ${PAYMENTS}.`)
 
   // Survives a reload: the database holds both.
   await page.reload()
-  await expect(page.getByRole("checkbox", { name: REPORTS, exact: true })).toBeChecked()
-  await expect(page.getByRole("checkbox", { name: LEADS, exact: true })).toBeChecked()
+  await expect(visits).toBeChecked()
+  await expect(payments).toBeChecked()
 
-  await page.getByRole("checkbox", { name: LEADS, exact: true }).click()
-  await expect(page.getByRole("checkbox", { name: LEADS, exact: true })).not.toBeChecked()
-  await expect(page.getByRole("checkbox", { name: REPORTS, exact: true })).not.toBeChecked()
+  await payments.click()
+  await expect(payments).not.toBeChecked()
+  await expect(visits).not.toBeChecked()
   await save(page)
-  await expect(callout(page)).toHaveText(`Saved 2 changes to ${name}.Can no longer: ${LEADS}, ${REPORTS}.`)
-
-  // Clearing View reports alone leaves View leads.
-  await page.getByRole("checkbox", { name: REPORTS, exact: true }).click()
-  await expect(page.getByRole("checkbox", { name: LEADS, exact: true })).toBeChecked()
-  await save(page)
-  await page.getByRole("checkbox", { name: REPORTS, exact: true }).click()
-  await save(page)
-  await expect(callout(page)).toHaveText(`Saved 1 change to ${name}.Can no longer: ${REPORTS}.`)
-  await expect(page.getByRole("checkbox", { name: LEADS, exact: true })).toBeChecked()
-  await expect(page.getByRole("checkbox", { name: REPORTS, exact: true })).not.toBeChecked()
+  await expect(callout(page)).toHaveText(`Saved 2 changes to ${name}.Can no longer: ${VISITS}, ${PAYMENTS}.`)
 })

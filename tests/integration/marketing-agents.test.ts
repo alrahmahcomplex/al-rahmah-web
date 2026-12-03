@@ -192,7 +192,7 @@ describe("the agent list", () => {
     expect(list.ok && list.data.page).toBe(1000)
   })
 
-  test("the Pending count counts the Pending agents, and staff without leads.view read none", async () => {
+  test("the Pending count counts the Pending agents", async () => {
     // The seeded Pending agent is never approved, so the count is at least 1.
     const count = await getPendingAgentCount(await signedIn(MANAGER))
     expect(count.ok && count.data).toBeGreaterThanOrEqual(1)
@@ -206,11 +206,7 @@ describe("the agent list", () => {
       ])
     })
     expect(after - before).toBe(1)
-
-    const approverOnly = await createThrowawayStaff(["agents.approve"])
-    expect(await getPendingAgentCount(await signedIn(approverOnly))).toEqual({ ok: true, data: 0 })
-    const list = await listAgents(await signedIn(approverOnly), { page: 1 })
-    expect(list.ok && list.data.total).toBe(0)
+    // Every role holds leads.view (#622), so every staff member reads it.
   })
 
   test("the Pending count leaves out a retired Pending agent", async () => {

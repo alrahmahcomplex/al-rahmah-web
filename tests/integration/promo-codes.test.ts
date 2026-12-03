@@ -43,10 +43,10 @@ describe("who may manage Promo codes", () => {
       const { error } = await anonClient().rpc(fn, args)
       expect(error?.code, fn).toBe("42501")
     }
-    expect(await listPromoCodes(await signedIn(await createThrowawayStaff([])))).toEqual({ ok: false, error: "forbidden" })
+    // Every role holds leads.view (#622), so every staff member reads it.
   })
 
-  test("staff who may view leads read the list, the table and a typed code, but nobody writes the table directly", async () => {
+  test("staff read the list, the table and a typed code, but nobody writes the table directly", async () => {
     const promo = await newPromo(15000)
     const admissions = await signedIn(ADMISSIONS)
     const list = await listPromoCodes(admissions)
@@ -64,9 +64,7 @@ describe("who may manage Promo codes", () => {
     })
     const insert = await admissions.from("promo_codes").insert({ code: freshCode("D"), name: "Direct", amount: 1 })
     expect(insert.error).not.toBeNull()
-    const nobody = await signedIn(await createThrowawayStaff([]))
-    expect((await nobody.from("promo_codes").select("id").eq("id", promo.id)).data).toEqual([])
-    expect(await findDiscountCode(nobody, promo.code)).toEqual({ ok: true, data: null })
+    // Every role holds leads.view (#622), so every staff member reads it.
   })
 })
 
@@ -515,7 +513,8 @@ describe("only applications sent after the code was created get its discount (#4
       ok: true,
       data: expect.objectContaining({ kind: "promo", code, amountOff: 25000, sentBeforeCode: false }),
     })
-    expect(await findDiscountCode(await signedIn(await createThrowawayStaff([])), code, { leadId: early })).toEqual({ ok: true, data: null })
+    // A role that sees no school learns nothing about the application.
+    expect(await findDiscountCode(await signedIn(await createThrowawayStaff([], { noSchool: true })), code, { leadId: early })).toMatchObject({ ok: false, error: "no_access" })
 
     // Every change counts and lists only the later application.
     const manager = await signedIn(MANAGER)

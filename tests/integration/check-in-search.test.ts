@@ -156,9 +156,9 @@ describe("who may search", () => {
     expect((await search(token, ACCOUNTANT)).rows.map((row) => row.leadId)).toEqual(siblings.leadIds)
   })
 
-  test("staff without leads.view and the signed-out are refused, and no row reaches them", async () => {
-    const noLeads = await signedIn(await createThrowawayStaff(["visits.record", "leads.edit", "payments.view"]))
-    expect(await searchCheckIn(noLeads, token)).toEqual({ ok: false, error: "forbidden" })
+  test("a role that sees no school finds nothing, the signed-out are refused, and no row reaches them", async () => {
+    const noSchool = await signedIn(await createThrowawayStaff(["visits.record", "leads.edit", "payments.view"], { noSchool: true }))
+    expect(await searchCheckIn(noSchool, token)).toEqual({ ok: true, data: { count: 0, rows: [], checkedIn: null, currentStudent: null } })
     expect(await searchCheckIn(anonClient(), token)).toEqual({ ok: false, error: "forbidden" })
   })
 })

@@ -22,14 +22,11 @@ import { asOwner, child, daysAgo, named, open, streamYears, today } from "../sup
 
 const yearAndClasses = streamYears()
 
-// Records payments, sees no money and no names.
+// Records payments and sees no money. Every role holds leads.view (#622), so it sees names.
 let RECORD_ONLY: FixtureStaff
-// Records and reads payments, sees no names.
-let PAYMENTS_ONLY: FixtureStaff
 beforeAll(async () => {
   // Both schools: with no school a role reaches no student (ADR 0011).
   RECORD_ONLY = await createThrowawayStaff(["payments.record", "school.primary", "school.secondary"])
-  PAYMENTS_ONLY = await createThrowawayStaff(["payments.record", "payments.view"])
 })
 
 type Loser = {
@@ -195,24 +192,18 @@ describe("the whole fee at 50", () => {
         call: null,
         call_on: null,
       })
-      // payments.view without leads.view: the money, no name.
-      expect((await preview(sql, payer, "full_payment", fee, PAYMENTS_ONLY)).loser).toMatchObject({
-        student_name: null,
-        total_paid: 400_000,
-        school_fee: fee,
-      })
-      // payments.record alone: neither.
+      // payments.record alone: the name, no money.
       expect((await preview(sql, payer, "full_payment", fee, RECORD_ONLY)).loser).toEqual({
         lead_id: paidPart,
         admission_number: p.n,
-        student_name: null,
+        student_name: p.name,
         total_paid: null,
         school_fee: null,
         call: null,
         call_on: null,
       })
       const recorded = await pay(sql, payer, "full_payment", fee, { case: "whole_fee", loser: paidPart }, RECORD_ONLY)
-      expect(recorded?.loser).toMatchObject({ lead_id: paidPart, student_name: null, total_paid: null, school_fee: null })
+      expect(recorded?.loser).toMatchObject({ lead_id: paidPart, student_name: p.name, total_paid: null, school_fee: null })
     })
   })
 })

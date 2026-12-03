@@ -5,7 +5,6 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { anonClient, createThrowawayStaff, inRolledBackTransaction, signedIn, withoutLockWaits } from "../support/db"
 import { ACCOUNTANT, MANAGER, SUPER_ADMIN } from "../support/fixtures"
-import { withoutSchools } from "../support/schools"
 
 // The guardrailed role functions behind the Staff and roles screen, called
 // the way the screen calls them: as the signed-in Super Admin, the only one
@@ -38,7 +37,7 @@ async function roleRow(id: string) {
       [id],
     ),
   )
-  return { ...rows[0], permissions: withoutSchools(rows[0].permissions) }
+  return rows[0]
 }
 
 async function auditRows(rowId: string) {
@@ -56,9 +55,7 @@ async function auditRows(rowId: string) {
       [rowId],
     ),
   )
-  const strip = (values: Record<string, unknown> | null) =>
-    values && Array.isArray(values.permissions) ? { ...values, permissions: withoutSchools(values.permissions as string[]) } : values
-  return rows.map((row) => ({ ...row, old_values: strip(row.old_values), new_values: strip(row.new_values)! }))
+  return rows
 }
 
 // A refusal comes back as its code, with the names the message needs.
@@ -101,7 +98,7 @@ describe("who may call the role functions", () => {
       )
       expectRefusal(await client.rpc("retire_role", { role_id: role.id }), "forbidden")
     }
-    expect(await roleRow(role.id)).toEqual({ name: role.name, permissions: [], retired: false })
+    expect(await roleRow(role.id)).toEqual({ name: role.name, permissions: ["leads.view"], retired: false })
   })
 
   test("there are no direct write policies on roles, even for an administrator", async () => {
@@ -109,10 +106,10 @@ describe("who may call the role functions", () => {
     const role = await newRole(client)
     const direct = uniqueName("Direct")
 
-    await client.from("roles").update({ name: "Direct write", permissions: ["leads.view"] }).eq("id", role.id)
+    await client.from("roles").update({ name: "Direct write", permissions: ["reports.view"] }).eq("id", role.id)
     await client.from("roles").insert({ name: direct })
 
-    expect(await roleRow(role.id)).toEqual({ name: role.name, permissions: [], retired: false })
+    expect(await roleRow(role.id)).toEqual({ name: role.name, permissions: ["leads.view"], retired: false })
     const { rows } = await inRolledBackTransaction((sql) =>
       sql.query("select 1 from public.roles where name = $1", [direct]),
     )
@@ -121,7 +118,7 @@ describe("who may call the role functions", () => {
 })
 
 describe("create_role", () => {
-  test("creates a role with a trimmed name and no permissions, with one audit row naming the caller", async () => {
+  test("creates a role with a trimmed name and only View applicants, which every role holds, with one audit row naming the caller", async () => {
     const { person: manager, client } = await administrator()
     const name = uniqueName("Front office")
 
@@ -129,12 +126,12 @@ describe("create_role", () => {
 
     expect(error).toBeNull()
     expect(data).toEqual({ id: expect.any(String), role: name })
-    expect(await roleRow(data.id)).toEqual({ name, permissions: [], retired: false })
+    expect(await roleRow(data.id)).toEqual({ name, permissions: ["leads.view"], retired: false })
     expect(await auditRows(data.id)).toEqual([
       {
         action: "insert",
         old_values: null,
-        new_values: expect.objectContaining({ name, permissions: [], retired: false }),
+        new_values: expect.objectContaining({ name, permissions: ["leads.view"], retired: false }),
         scope: "staff_admin",
         actor_kind: "staff",
         actor_staff_id: manager.id,
@@ -230,17 +227,17 @@ describe("set_role_permission", () => {
     const { person: manager, client } = await administrator()
     const role = await newRole(client)
 
-    const ticked = await client.rpc("set_role_permission", { role_id: role.id, permission: "leads.view", granted: true })
+    const ticked = await client.rpc("set_role_permission", { role_id: role.id, permission: "follow_ups.record", granted: true })
     await client.rpc("set_role_permission", { role_id: role.id, permission: "leads.create", granted: true })
-    await client.rpc("set_role_permission", { role_id: role.id, permission: "leads.view", granted: false })
+    await client.rpc("set_role_permission", { role_id: role.id, permission: "follow_ups.record", granted: false })
 
     expect(ticked).toMatchObject({ error: null, data: { id: role.id, role: role.name } })
-    expect((await roleRow(role.id)).permissions).toEqual(["leads.create"])
+    expect((await roleRow(role.id)).permissions).toEqual(["leads.create", "leads.view"])
     const changes = (await auditRows(role.id)).slice(1)
     expect(changes.map((row) => [row.old_values, row.new_values])).toEqual([
-      [{ permissions: [] }, { permissions: ["leads.view"] }],
-      [{ permissions: ["leads.view"] }, { permissions: ["leads.create", "leads.view"] }],
-      [{ permissions: ["leads.create", "leads.view"] }, { permissions: ["leads.create"] }],
+      [{ permissions: ["leads.view"] }, { permissions: ["follow_ups.record", "leads.view"] }],
+      [{ permissions: ["follow_ups.record", "leads.view"] }, { permissions: ["follow_ups.record", "leads.create", "leads.view"] }],
+      [{ permissions: ["follow_ups.record", "leads.create", "leads.view"] }, { permissions: ["leads.create", "leads.view"] }],
     ])
     expect(changes.every((row) => row.actor_staff_id === manager.id && row.scope === "staff_admin")).toBe(true)
   })
@@ -265,7 +262,7 @@ describe("set_role_permission", () => {
       await client.rpc("set_role_permission", { role_id: role.id, permission: "everything", granted: true }),
       "unknown_permission",
     )
-    expect((await roleRow(role.id)).permissions).toEqual([])
+    expect((await roleRow(role.id)).permissions).toEqual(["leads.view"])
   })
 
   test("a missing granted value is refused instead of removing the permission", async () => {
@@ -307,18 +304,18 @@ describe("set_role_permission", () => {
 
   test("a removed permission stops has_permission for the role's holders on their next request", async () => {
     const { client } = await administrator()
-    const holder = await createThrowawayStaff(["leads.view"])
+    const holder = await createThrowawayStaff(["leads.view", "follow_ups.record"])
     const holderClient = await signedIn(holder)
-    expect((await holderClient.rpc("has_permission", { permission: "leads.view" })).data).toBe(true)
+    expect((await holderClient.rpc("has_permission", { permission: "follow_ups.record" })).data).toBe(true)
 
     const { error } = await client.rpc("set_role_permission", {
       role_id: holder.roleId,
-      permission: "leads.view",
+      permission: "follow_ups.record",
       granted: false,
     })
 
     expect(error).toBeNull()
-    expect((await holderClient.rpc("has_permission", { permission: "leads.view" })).data).toBe(false)
+    expect((await holderClient.rpc("has_permission", { permission: "follow_ups.record" })).data).toBe(false)
   })
 })
 

@@ -174,18 +174,20 @@ describe("who may read release status", () => {
     })
   })
 
-  test("staff without leads.view, a deactivated staff member and a visitor are refused as forbidden", async () => {
+  test("a role that sees no school reads none; a deactivated staff member and a visitor are refused as forbidden", async () => {
     const { interviewId } = await interviewedLead()
-    const noView = await createThrowawayStaff(["payments.view"])
-    for (const client of [await signedIn(noView), await signedIn(DEACTIVATED), anonClient()]) {
+    const noSchool = await createThrowawayStaff(["payments.view"], { noSchool: true })
+    expect(await listReleaseStatus(await signedIn(noSchool), [interviewId])).toEqual({ ok: true, data: new Map() })
+    for (const client of [await signedIn(DEACTIVATED), anonClient()]) {
       expect(await listReleaseStatus(client, [interviewId])).toEqual({ ok: false, error: "forbidden" })
     }
   })
 
-  test("the database refuses the read directly, too", async () => {
-    const noView = await createThrowawayStaff(["payments.view"])
-    const { error } = await (await signedIn(noView)).rpc("interview_release_status", { interview_ids: [RETAKEN.current] })
-    expect(error?.message).toBe("forbidden")
+  test("the database gives a role that sees no school no row, and refuses a visitor", async () => {
+    const noSchool = await createThrowawayStaff(["payments.view"], { noSchool: true })
+    const { data, error } = await (await signedIn(noSchool)).rpc("interview_release_status", { interview_ids: [RETAKEN.current] })
+    expect(error).toBeNull()
+    expect(data).toEqual([])
     const anon = await anonClient().rpc("interview_release_status", { interview_ids: [RETAKEN.current] })
     expect(anon.error?.code).toBe("42501")
   })
@@ -216,9 +218,9 @@ describe("the Result sent column", () => {
     }
   })
 
-  test("staff without leads.view list nothing", async () => {
+  test("a role that sees no school lists nothing", async () => {
     await interviewedLead()
-    const noView = await createThrowawayStaff(["payments.view"])
-    expect(await listYearInterviews(await signedIn(noView), year)).toEqual({ ok: true, data: [] })
+    const noSchool = await createThrowawayStaff(["payments.view"], { noSchool: true })
+    expect(await listYearInterviews(await signedIn(noSchool), year)).toEqual({ ok: true, data: [] })
   })
 })

@@ -274,14 +274,14 @@ describe("who may send", () => {
     expect(await rowsFor(lead.leadId)).toHaveLength(1)
   })
 
-  test("a role holding leads.edit without leads.view may not send, and learns nothing about the family", async () => {
+  test("a role holding leads.edit that sees no school may not send, and learns nothing about the family", async () => {
     const year = await unusedYear()
     const link = await saveLink(year)
     const whatsapp = mobile()
     const lead = await visitedLead(year, { whatsapp })
     await visitedLead(year, { family: lead.family })
 
-    const editOnly = await signedIn(await createThrowawayStaff(["leads.edit"]))
+    const editOnly = await signedIn(await createThrowawayStaff(["leads.edit"], { noSchool: true }))
     const { data, error } = await editOnly.rpc("send_group_invitation", {
       lead_id: lead.leadId,
       method: "link",
@@ -289,27 +289,33 @@ describe("who may send", () => {
       link_seen: link,
       template_version: "group_invitation_v2",
     })
-    expect(error?.message).toBe("forbidden")
+    expect(error?.message).toBe("no_access")
     expect(data).toBeNull()
-    expect(await sendGroupInvitation(editOnly, lead.leadId, "link", link, year)).toEqual({ ok: false, error: "forbidden" })
-    expect(await getGroupInvitation(editOnly, lead.leadId)).toEqual({ ok: false, error: "forbidden" })
-    expect(await countInvitedFamilies(editOnly, year)).toEqual({ ok: false, error: "forbidden" })
+    const noAccess = { ok: false, error: "no_access", school: "primary" }
+    expect(await sendGroupInvitation(editOnly, lead.leadId, "link", link, year)).toEqual(noAccess)
+    expect(await getGroupInvitation(editOnly, lead.leadId)).toEqual(noAccess)
+    expect(await countInvitedFamilies(editOnly, year)).toEqual({ ok: true, data: 0 })
     expect(await rowsFor(lead.leadId)).toHaveLength(0)
   })
 
-  test("signed-out visitors and staff without leads.view read and send nothing", async () => {
+  test("signed-out visitors and a role that sees no school read and send nothing", async () => {
     const year = await unusedYear()
     const link = await saveLink(year)
     const lead = await visitedLead(year)
     await sendGroupInvitation(await signedIn(ADMISSIONS), lead.leadId, "link", link, year)
 
-    const outsider = await signedIn(await createThrowawayStaff(["payments.view"]))
-    for (const client of [anonClient(), outsider]) {
-      expect(await getGroupInvitation(client, lead.leadId)).toEqual({ ok: false, error: "forbidden" })
-      expect(await sendGroupInvitation(client, lead.leadId, "link", link, year)).toEqual({ ok: false, error: "forbidden" })
-      expect(await countInvitedFamilies(client, year)).toEqual({ ok: false, error: "forbidden" })
-      expect((await client.from("whatsapp_group_invitations").select("id").eq("lead_id", lead.leadId)).data).toEqual([])
-    }
+    const anon = anonClient()
+    expect(await getGroupInvitation(anon, lead.leadId)).toEqual({ ok: false, error: "forbidden" })
+    expect(await sendGroupInvitation(anon, lead.leadId, "link", link, year)).toEqual({ ok: false, error: "forbidden" })
+    expect(await countInvitedFamilies(anon, year)).toEqual({ ok: false, error: "forbidden" })
+    expect((await anon.from("whatsapp_group_invitations").select("id").eq("lead_id", lead.leadId)).data).toEqual([])
+
+    const outsider = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))
+    expect(await getGroupInvitation(outsider, lead.leadId)).toEqual({ ok: false, error: "no_access", school: "primary" })
+    // Sending needs leads.edit, which this role does not hold.
+    expect(await sendGroupInvitation(outsider, lead.leadId, "link", link, year)).toEqual({ ok: false, error: "forbidden" })
+    expect(await countInvitedFamilies(outsider, year)).toEqual({ ok: true, data: 0 })
+    expect((await outsider.from("whatsapp_group_invitations").select("id").eq("lead_id", lead.leadId)).data).toEqual([])
     expect(await rowsFor(lead.leadId)).toHaveLength(1)
   })
 

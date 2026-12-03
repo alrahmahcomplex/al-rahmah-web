@@ -32,8 +32,9 @@ const pick = (page: Page, name: string | RegExp) =>
   open(page).locator("label").filter({ has: page.getByRole("radio", { name, exact: typeof name === "string" }) }).click()
 
 /**
- * A mother on file with a FORM 2 daughter, and an Admission form she sent for
- * a KG 1 son with the same father's name, waiting for its visit.
+ * A mother on file with a FORM 2 daughter registered at the desk, and an
+ * Admission form she sent for a KG 1 son with the same father's name, waiting
+ * for its visit.
  */
 async function familyAcrossSchools() {
   const contactId = randomUUID()
@@ -66,6 +67,13 @@ async function familyAcrossSchools() {
         [id, name, father, className, year, status, contactId, gender],
       )
       taken.push(rows[0].admission_number)
+      // She was registered at the desk: her own sibling choice, in no group,
+      // so his form puts them in no legacy group.
+      if (id === sister)
+        await sql.query(
+          "insert into public.sibling_group_members (lead_id, group_id, legacy, cause, sibling_choice_made) values ($1, null, false, 'registration', true)",
+          [sister],
+        )
     }
     await sql.query(
       "insert into public.admission_submissions (submission_key, payload_hash, child_count, contact_id, outcomes) values ($1, repeat('a', 64), 1, $2, $3)",

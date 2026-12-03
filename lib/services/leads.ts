@@ -339,6 +339,9 @@ const numberOrUndefined = (value: unknown) => (typeof value === "number" ? value
 
 // A no_access refusal about one student's sibling answer: save_sibling_choice
 // adds the student's number. One without a number is about the form itself.
+// The only no_access with a number is link_sibling_locked refusing to ask
+// for or rewrite a hidden sibling's father's name, so this is the name
+// refusal; a new no_access that carries a number needs its own kind.
 function otherSchoolName(error: { details?: string | null } | null): { ok: false; error: { kind: "other-school-name"; student: number } } | null {
   const student = numberOrUndefined(detailOf(error?.details)?.student)
   return student === undefined ? null : { ok: false, error: { kind: "other-school-name", student } }

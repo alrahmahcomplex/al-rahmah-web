@@ -403,6 +403,16 @@ AS $function$
         -- Every lock, before the first write.
         -- ------------------------------------------------------------------
         perform public.lock_registration(existing, targets);
+        -- Under the locks, a brother or sister the caller may not see is
+        -- checked again: one whose custodian, class or father's name changed
+        -- since the question is refused like any student they can't see.
+        for i in 1..n loop
+            if s_sib_lead[i] is not null
+               and s_sib_lead[i] is not distinct from public.unseen_same_father_lead(existing, s_father[i], '{}') then
+                continue;
+            end if;
+            perform public.require_lead_access(l.id) from public.leads l where l.id = s_sib_lead[i];
+        end loop;
 
         -- The known people's rows, shared, so a correction to their numbers
         -- waits for this form, or this form checks the corrected numbers.
@@ -1092,6 +1102,18 @@ AS $function$
         -- ------------------------------------------------------------------
         all_leads := array(select distinct x from unnest(s_lead || targets) x order by 1);
         perform public.lock_registration(existing, all_leads);
+        -- Under the locks, a brother or sister the caller may not see is
+        -- checked again: one whose custodian, class or father's name changed
+        -- since the question is refused like any student they can't see.
+        for i in 1..n loop
+            if s_sib_lead[i] is not null
+               and s_sib_lead[i] is not distinct from public.unseen_same_father_lead(
+                   array(select x from unnest(existing) x union select l2.guardian_contact_id from public.leads l2 where l2.id = any (s_lead)), s_father[i], s_lead
+               ) then
+                continue;
+            end if;
+            perform public.require_lead_access(l.id) from public.leads l where l.id = s_sib_lead[i];
+        end loop;
 
         perform 1 from public.guardian_contacts g where g.id = any (existing) order by g.id for share;
         for k in 1..np loop

@@ -272,15 +272,17 @@ test.describe("the chart card", () => {
     await expect(page).not.toHaveURL(/[?&]year=/)
   })
 
-  test("staff who may not see payments get no Seats tab, and staff who see only payments get Seats alone", async ({ page }) => {
+  test("staff who may not see payments get no Seats tab, and staff who see only payments get No access in the chart's place", async ({ page }) => {
     const leadsOnly = await createThrowawayStaff(["leads.view"])
     await signIn(page, leadsOnly)
     await expect(charts(page).getByRole("tab")).toHaveText(["Sources", "Classes", "Months", "Status"])
 
+    // Home without View applicants shows no numbers at all (#614, prototype v6).
     await page.context().clearCookies()
     const paymentsOnly = await createThrowawayStaff(["payments.view"])
     await signIn(page, paymentsOnly)
-    await expect(charts(page).getByRole("tab")).toHaveText(["Seats"])
+    await expect(charts(page).getByText("You don’t have access to applicants’ numbers.", { exact: true })).toBeVisible()
+    await expect(charts(page).getByRole("tab")).toHaveCount(0)
   })
 })
 

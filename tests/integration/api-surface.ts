@@ -867,6 +867,12 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'" },
     agent: { refused: "not_permitted" },
   },
+  // Whether a page shows the student or No access (#621).
+  "public.lead_access(lead_id uuid)": {
+    roles: ["authenticated"],
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'" },
+    agent: { refused: "forbidden" },
+  },
   "public.lead_group_invitation(lead_id uuid)": {
     roles: ["authenticated"],
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'" },

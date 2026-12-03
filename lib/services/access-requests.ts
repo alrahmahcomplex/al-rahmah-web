@@ -10,13 +10,16 @@ import type { Result } from "./result"
 // or to the Super Admin; they add it on Staff and roles, or decline it.
 
 // The pages a request is sent from: the database's fixed keys.
-export type AccessRequestPage = "applicants" | "family" | "home"
+export type AccessRequestPage = "applicants" | "family" | "home" | "interviews" | "follow_ups" | "re_applications"
 
 // How the Access request card names each page: "From Applicants".
 export const ACCESS_REQUEST_PAGE_NAMES: Record<AccessRequestPage, string> = {
   applicants: "Applicants",
   family: "the Family page",
   home: "Home",
+  interviews: "Interviews",
+  follow_ups: "Follow-ups",
+  re_applications: "Re-applications",
 }
 
 export type AccessRequestState = "waiting" | "declined" | "added"

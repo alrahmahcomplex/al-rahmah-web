@@ -30,6 +30,9 @@ const ADMISSIONS_STAFF = [
   "leads.decline",
   "leads.close",
   "payments.view",
+  // Every role that views students or payments holds both schools until #622.
+  "school.primary",
+  "school.secondary",
 ] as const
 const ADMISSIONS_MANAGER = [
   ...ADMISSIONS_STAFF,
@@ -163,7 +166,7 @@ describe("groupNav", () => {
       "Fee schedule",
       "Seats",
     ])
-    expect(names(groupNav(navFor(["payments.view"])))).toEqual(["Money"])
+    expect(names(groupNav(navFor(["payments.view", "school.primary"])))).toEqual(["Money"])
     expect(groupNav([])).toEqual([])
   })
 

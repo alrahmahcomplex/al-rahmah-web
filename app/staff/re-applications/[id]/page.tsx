@@ -13,8 +13,9 @@ import { createClient } from "@/utils/supabase/server"
 
 import { closedState } from "../../applicants/[id]/closed-state"
 import { canRaiseReopening } from "../../applicants/[id]/reopening-outcome"
-import StaffForbidden from "../../forbidden"
 import StaffNotFound from "../../not-found"
+import { NoAccessPage } from "../../no-access/no-access-page"
+import { accessNeeds, opensStudentPage } from "../../no-access/needs"
 import { requireStaff } from "../../session"
 import { differingText, when } from "../format"
 import { LeadBadges } from "../lead-badges"
@@ -39,7 +40,21 @@ const TRAIL: readonly TrailStep[] = [{ label: "Re-applications", href: "/staff/r
 // laid out as prototype XscvDpZzbCKhQWiPZ8W8oD v2.
 export default async function ReApplicationPage({ params }: { params: Promise<{ id: string }> }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!opensStudentPage(staff)) {
+    return (
+      <NoAccessPage
+        title="Re-application"
+        thing="re-applications"
+        page="re_applications"
+        needs={accessNeeds(staff)}
+        unavailable={
+          <Note tone="bad" role="alert">
+            This re-application could not be loaded. Try again in a moment.
+          </Note>
+        }
+      />
+    )
+  }
 
   const { id } = await params
   const supabase = await createClient()

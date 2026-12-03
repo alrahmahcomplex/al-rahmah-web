@@ -4,7 +4,8 @@ import { ButtonLink, Card, EmptyState, Note, PageHeader, pageTitle, Pagination }
 import { listReApplications, type ReApplicationList } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
-import StaffForbidden from "../forbidden"
+import { NoAccessPage } from "../no-access/no-access-page"
+import { accessNeeds, opensStudentPage } from "../no-access/needs"
 import { requireStaff } from "../session"
 import { differingText, when } from "./format"
 import { ReApplicationsTable, type ReApplicationRow } from "./re-applications-table"
@@ -24,7 +25,21 @@ export default async function ReApplicationsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!opensStudentPage(staff)) {
+    return (
+      <NoAccessPage
+        title="Re-applications"
+        thing="re-applications"
+        page="re_applications"
+        needs={accessNeeds(staff)}
+        unavailable={
+          <Note tone="bad" role="alert">
+            Re-applications could not be loaded. Try again in a moment.
+          </Note>
+        }
+      />
+    )
+  }
 
   const search = parseReApplicationSearch(await searchParams)
   const results = await listReApplications(await createClient(), search)

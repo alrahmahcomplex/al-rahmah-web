@@ -14,7 +14,7 @@ import { asksForFees, asksForWaiting, codeStart, namedClasses, searchWords, word
 // which areas, the shortcut, and the matching rules worked out in code.
 
 // The seeded roles' permissions (supabase/seeds/00_base.sql).
-const ADMISSIONS_STAFF: Permission[] = ["follow_ups.record", "group_links.manage", "interviews.record", "leads.close", "leads.create", "leads.decline", "leads.edit", "leads.view", "payments.view", "results.send", "visits.record"]
+const ADMISSIONS_STAFF: Permission[] = ["follow_ups.record", "group_links.manage", "interviews.record", "leads.close", "leads.create", "leads.decline", "leads.edit", "leads.view", "payments.view", "results.send", "visits.record", "school.primary", "school.secondary"]
 const RECEPTIONIST: Permission[] = ["leads.view", "leads.create"]
 
 describe("which areas a person's search reads", () => {
@@ -29,7 +29,9 @@ describe("which areas a person's search reads", () => {
 
   it("leaves the Fee schedule's amounts to staff who can view payments, though managing academic years opens the page", () => {
     expect(searchAreasFor(["academic_years.manage"], false)).toEqual([])
-    expect(searchAreasFor(["payments.view"], false)).toEqual(["fees", "seats"])
+    expect(searchAreasFor(["payments.view", "school.secondary"], false)).toEqual(["fees", "seats"])
+    // Seats lists students: no Seats without a school (#614).
+    expect(searchAreasFor(["payments.view"], false)).toEqual(["fees"])
   })
 
   it("shows the box for anyone who may open one of the 8 pages", () => {

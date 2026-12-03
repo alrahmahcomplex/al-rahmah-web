@@ -13,8 +13,9 @@ import { countLeadsByYear, type SiblingFollowUp } from "@/lib/services/leads"
 import { getStudentImport } from "@/lib/services/student-import"
 import { createClient } from "@/utils/supabase/server"
 
-import StaffForbidden from "../forbidden"
 import { mayRegister } from "../check-in/new/permissions"
+import { NoAccessPage } from "../no-access/no-access-page"
+import { accessNeeds, opensStudentPage } from "../no-access/needs"
 import { requireStaff } from "../session"
 import { LIST_ROWS_COOKIE } from "../shell-cookies"
 import { ApplicantsBoard } from "./applicants-board"
@@ -55,7 +56,17 @@ export default async function ApplicantsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!opensStudentPage(staff)) {
+    return (
+      <NoAccessPage
+        title="Applicants"
+        thing="applicants"
+        page="applicants"
+        needs={accessNeeds(staff)}
+        unavailable={<UnavailableNote />}
+      />
+    )
+  }
 
   const asked = await searchParams
   const first = (key: string) => {
@@ -183,9 +194,15 @@ function Unavailable() {
   return (
     <>
       <PageHeader title="Applicants" />
-      <Note tone="bad" role="alert">
-        Applicants could not be loaded. Try again in a moment.
-      </Note>
+      <UnavailableNote />
     </>
+  )
+}
+
+function UnavailableNote() {
+  return (
+    <Note tone="bad" role="alert">
+      Applicants could not be loaded. Try again in a moment.
+    </Note>
   )
 }

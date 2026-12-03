@@ -1,10 +1,15 @@
 import type { Metadata } from "next"
 
 import { ButtonLink, Card, ListRow, Note, PageHeader, pageTitle } from "@/components/kit"
+import type { Permission } from "@/lib/permissions"
+import { getLeadAccess } from "@/lib/services/lead-access"
+import type { School } from "@/lib/services/no-access"
+import { createClient } from "@/utils/supabase/server"
 
 import { formatShillings } from "../fees/format"
-import StaffForbidden from "../forbidden"
 import StaffNotFound from "../not-found"
+import { accessNeeds, opensStudentPage } from "../no-access/needs"
+import { NoAccessPage } from "../no-access/no-access-page"
 import { requireStaff } from "../session"
 import { CustodiansCard, type CustodianCardData } from "./custodians-card"
 import { familyTitle, parseFamilyIds } from "./model"
@@ -23,24 +28,18 @@ const firstWord = (name: string) => name.trim().split(/\s+/)[0] ?? name
 // Register students or Check-in save made or completed, with their
 // custodians and fees, so staff change any answer on one page. The address
 // names the students: /staff/family?students=<lead id>,<lead id>, 2 to 8.
-// Each is read with the staff member's own session; one they may not read
-// makes the whole page not found. Every change goes through the lead
+// Each is read with the staff member's own session. When none is in a school
+// they can see, the page shows No access; one missing makes it not found. Every change goes through the lead
 // record's own action, permission and audit.
 export default async function FamilyPage({ searchParams }: { searchParams: Promise<{ students?: string | string[] }> }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!opensStudentPage(staff)) return <FamilyNoAccess needs={accessNeeds(staff)} />
 
   const ids = parseFamilyIds((await searchParams).students)
   if (!ids) return <StaffNotFound />
   const family = await readFamily(ids, staff.permissions)
-  if (family.kind === "not-found") return <StaffNotFound />
-  if (family.kind === "unavailable") {
-    return (
-      <Note tone="bad" role="alert">
-        This family could not be loaded. Try again in a moment.
-      </Note>
-    )
-  }
+  if (family.kind === "not-found") return <MissingFamily ids={ids} viewer={staff} />
+  if (family.kind === "unavailable") return UNAVAILABLE
 
   const { students } = family
   const byId = new Map(students.map((s) => [s.lead.id, s]))
@@ -130,4 +129,27 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
       </div>
     </div>
   )
+}
+
+const UNAVAILABLE = (
+  <Note tone="bad" role="alert">
+    This family could not be loaded. Try again in a moment.
+  </Note>
+)
+
+// The Family page for someone who can't see the family (prototype v6): the
+// title is just Family, with Back, then No access.
+function FamilyNoAccess({ needs }: { needs: Permission[] }) {
+  return <NoAccessPage title="Family" back={{ href: "/staff" }} thing="this family" page="family" needs={needs} unavailable={UNAVAILABLE} />
+}
+
+// A family the page could not read whole. When every student is in a school
+// the viewer can't see, No access asks for those schools; otherwise not found.
+async function MissingFamily({ ids, viewer }: { ids: readonly string[]; viewer: { permissions: readonly Permission[] } }) {
+  const supabase = await createClient()
+  const access = await Promise.all(ids.map((id) => getLeadAccess(supabase, id)))
+  const schools = access.flatMap((a): School[] => ("school" in a ? [a.school] : []))
+  if (schools.length === ids.length) return <FamilyNoAccess needs={accessNeeds(viewer, { schools: [...new Set(schools)] })} />
+  if (access.some((a) => !a.ok && a.error === "unavailable")) return UNAVAILABLE
+  return <StaffNotFound />
 }

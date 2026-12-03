@@ -18,7 +18,8 @@ export type AccessRequestState = { state: "ask"; to: string } | { state: "sent";
  * No access (school split, prototype v6): the kit EmptyState with the
  * `locked` picture, "You don’t have access to <thing>.", a line saying who
  * gets the request, and one button: Request access, then a ghost Request sent
- * that can't be pressed, or Request again after a decline. It stands where
+ * that can't be pressed, or Request again after a decline; while the request
+ * is sent (`sending`), the button reads Sending… and waits. It stands where
  * the page's content would be; the page keeps its title. Presentational:
  * the caller reads the request and sends it.
  */
@@ -26,6 +27,7 @@ export function NoAccess({
   thing,
   request,
   onRequest,
+  sending = false,
   className,
 }: {
   /** What the person can't see: "applicants", "this family". */
@@ -33,6 +35,8 @@ export function NoAccess({
   request: AccessRequestState
   /** Sends the request. Called from Request access and Request again. */
   onRequest?: () => void
+  /** The request is being sent: the button reads Sending… and can't be pressed again. */
+  sending?: boolean
   className?: string
 }) {
   const line =
@@ -53,8 +57,8 @@ export function NoAccess({
             Request sent
           </Button>
         ) : (
-          <Button size="small" onClick={onRequest}>
-            {request.state === "declined" ? "Request again" : "Request access"}
+          <Button size="small" pending={sending} onClick={onRequest}>
+            {sending ? "Sending…" : request.state === "declined" ? "Request again" : "Request access"}
           </Button>
         )
       }

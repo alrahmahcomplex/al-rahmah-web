@@ -9,7 +9,8 @@ import { listYearReleaseStatus } from "@/lib/services/result-release"
 import { createClient } from "@/utils/supabase/server"
 
 import { closedState } from "../applicants/[id]/closed-state"
-import StaffForbidden from "../forbidden"
+import { NoAccessPage } from "../no-access/no-access-page"
+import { accessNeeds, opensStudentPage } from "../no-access/needs"
 import { requireStaff } from "../session"
 import { LIST_ROWS_COOKIE } from "../shell-cookies"
 import { defaultInterviewYear, parseYear, type BoardRow } from "./board"
@@ -30,7 +31,21 @@ export default async function InterviewsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!opensStudentPage(staff)) {
+    return (
+      <NoAccessPage
+        title="Interviews"
+        thing="interviews"
+        page="interviews"
+        needs={accessNeeds(staff)}
+        unavailable={
+          <Note tone="bad" role="alert">
+            Interviews could not be loaded. Try again in a moment.
+          </Note>
+        }
+      />
+    )
+  }
 
   const supabase = await createClient()
   const asked = parseYear((await searchParams).year)

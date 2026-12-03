@@ -55,8 +55,10 @@ export type FamilyCustodian = {
 }
 
 export type Family =
-  // `hidden`: the students in a school the viewer can't see, name and class only.
-  | { kind: "family"; students: FamilyStudent[]; custodians: FamilyCustodian[]; hidden: (HiddenChild & { school: School })[] }
+  // `hidden`: the students in a school the viewer can't see, name and class only. `allSeen` is
+  // false when any student is in such a school, including one left out because it is on a custodian
+  // of none of the viewer's students.
+  | { kind: "family"; students: FamilyStudent[]; custodians: FamilyCustodian[]; hidden: (HiddenChild & { school: School })[]; allSeen: boolean }
   // Every student is in a school the viewer can't see.
   | { kind: "hidden"; schools: School[] }
   | { kind: "not-found" }
@@ -146,5 +148,5 @@ export async function readFamily(leadIds: readonly string[], permissions: readon
       }
     }),
   )
-  return { kind: "family", students, custodians, hidden }
+  return { kind: "family", students, custodians, hidden, allSeen: unread.length === 0 }
 }

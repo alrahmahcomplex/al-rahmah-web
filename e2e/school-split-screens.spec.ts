@@ -20,15 +20,24 @@ const mobile = () => `07${String(randomInt(10_000_000, 100_000_000))}`
 
 type Family = { href: string; ids: string[]; names: string[] }
 
-// Three children on their mother: FORM 2 (secondary), STD 5 and KG 2 (primary).
-async function registerFamily(): Promise<Family> {
+type Custodian = { person: number; relationship: string; relationship_description: null } | { person: number; father: true }
+const MOTHER: Custodian = { person: 1, relationship: "Mother", relationship_description: null }
+
+// By default three children on their mother: FORM 2 (secondary), STD 5 and KG 2 (primary).
+async function registerFamily(
+  classes = ["FORM 2", "STD 5", "KG 2"],
+  custodians: Custodian[] = classes.map(() => MOTHER),
+): Promise<Family> {
   const last = `M${letters(6)}`
-  const first = [`F${letters(5)}`, `S${letters(5)}`, `K${letters(5)}`]
-  const classes = ["FORM 2", "STD 5", "KG 2"]
+  const first = classes.map((c) => `${c[0]}${letters(5)}`)
   const client = await signedIn(ADMISSIONS)
   const { data, error } = await client.rpc("register_students", {
     visited_on: new Date().toISOString().slice(0, 10),
-    people: [{ first_name: "MWANAIDI", middle_name: "SALIM", last_name: last, phone: mobile(), whatsapp: null }],
+    // The father is a second person only when a child is on him.
+    people: [
+      { first_name: "MWANAIDI", middle_name: "SALIM", last_name: last, phone: mobile(), whatsapp: null },
+      ...(custodians.some((c) => c.person === 2) ? [{ first_name: "JUMA", middle_name: "SALIM", last_name: last, phone: mobile(), whatsapp: null }] : []),
+    ],
     students: first.map((name, i) => ({
       first_name: name,
       father_first: "JUMA",
@@ -37,9 +46,9 @@ async function registerFamily(): Promise<Family> {
       class_name: classes[i],
       enrollment_year: new Date().getFullYear() + 1,
       day_or_boarding: "Day",
-      custodian: { person: 1, relationship: "Mother", relationship_description: null },
+      custodian: custodians[i],
       brought_by: null,
-      previous_school: classes[i] === "KG 2" ? null : { name: "EXAMPLE PRIMARY SCHOOL", type: "public", region: "Dar es Salaam" },
+      previous_school: ["KG 2", "STD 1"].includes(classes[i]) ? null : { name: "EXAMPLE PRIMARY SCHOOL", type: "public", region: "Dar es Salaam" },
       sibling_of: i === 0 ? null : { student: 1 },
       not_a_sibling: false,
       sibling_father_full_name: null,
@@ -105,6 +114,28 @@ test("a family in both schools lists the viewer's students first, and a move int
   await expect(card(page, std5)).toContainText("FORM 1")
   await expect(card(page, std5).getByRole("button")).toHaveCount(0)
   await expect(card(page, kg2).getByRole("button", { name: `Change the class of ${kg2}` })).toBeVisible()
+})
+
+test("a family on two custodians shows no Total while a child in the other school is left out", async ({ page, browser }) => {
+  // STD 3 on the mother, FORM 1 on the father: the father is no custodian of a child the viewer sees.
+  const family = await registerFamily(["STD 3", "FORM 1"], [MOTHER, { person: 2, father: true }])
+  const [std3, form1] = family.names
+  const viewer = await createThrowawayStaff(["leads.view", "payments.view", "school.primary"])
+  await signIn(page, viewer)
+  await page.goto(family.href)
+
+  await expect(card(page, std3)).toBeVisible()
+  await expect(card(page, form1)).toHaveCount(0)
+  const fees = page.getByRole("region", { name: "School fees this year" })
+  await expect(fees).toContainText(std3)
+  await expect(fees.getByText("Total", { exact: true })).toHaveCount(0)
+
+  // Someone who sees both schools gets the Total.
+  const both = await createThrowawayStaff(["leads.view", "payments.view"])
+  const other = await (await browser.newContext()).newPage()
+  await signIn(other, both)
+  await other.goto(family.href)
+  await expect(other.getByRole("region", { name: "School fees this year" }).getByText("Total", { exact: true })).toBeVisible()
 })
 
 test("a move on the record asks first, then goes to Applicants saying who is no longer assigned", async ({ page }) => {

@@ -69,8 +69,8 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const broughtBy = [...new Set(students.flatMap((s) => (s.broughtBy ? [s.broughtBy] : [])))]
   const fees = students.flatMap((s) => (s.fee ? [{ s, fee: s.fee }] : []))
   const total = fees.reduce((sum, { fee }) => sum + (fee.kind === "fee" ? fee.pays : 0), 0)
-  // A total leaves out the fees of students in a school the viewer can't see, so none shows then.
-  const feesComplete = fees.every(({ fee }) => fee.kind === "fee") && family.hidden.length === 0
+  // A total would leave out the fees of students in a school the viewer can't see, so none shows then.
+  const feesComplete = fees.every(({ fee }) => fee.kind === "fee") && family.allSeen
   const sees = schoolsSeen(staff)
 
   return (

@@ -23,9 +23,14 @@ export function levelsSeen<L extends { classes: readonly LeadClass[] }>(levels: 
   })
 }
 
+/** " IDRISA MOHAMED is no longer assigned." after any class change that removed the assignee, or nothing. */
+export function noLongerAssigned(assigneeCleared: string | null | undefined): string {
+  return assigneeCleared ? ` ${assigneeCleared} is no longer assigned.` : ""
+}
+
 /** "HALIMA moved to FORM 1. IDRISA MOHAMED is no longer assigned." */
 export function movedMessage(studentName: string, className: LeadClass, assigneeCleared: string | null | undefined): string {
-  return `${studentName} moved to ${className}.${assigneeCleared ? ` ${assigneeCleared} is no longer assigned.` : ""}`
+  return `${studentName} moved to ${className}.${noLongerAssigned(assigneeCleared)}`
 }
 
 /** The question under the classes: the Note, then Move to and Keep. */

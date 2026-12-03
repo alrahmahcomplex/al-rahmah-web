@@ -11,7 +11,7 @@ import { DAY_OR_BOARDING, type DayOrBoarding, type LeadClass } from "@/lib/servi
 import type { School } from "@/lib/services/no-access"
 
 import { CLASS_LEVELS, REGIONS } from "../check-in/new/model"
-import { ClassMoveQuestion, leavesSight, movedMessage } from "../no-access/class-move"
+import { ClassMoveQuestion, leavesSight, movedMessage, noLongerAssigned } from "../no-access/class-move"
 import { savePreviousSchool } from "../applicants/[id]/sibling-actions"
 import { LOST, saveStudent, useSheetSave, type StudentDetails } from "./saving"
 
@@ -60,7 +60,7 @@ export function ClassSheet({
         toast(
           leavesSight(cls, sees)
             ? movedMessage(details.studentName, cls, outcome.assigneeCleared)
-            : `Class changed to ${cls}. The fee is worked out again.`,
+            : `Class changed to ${cls}. The fee is worked out again.${noLongerAssigned(outcome.assigneeCleared)}`,
         )
       },
       (reason) => {

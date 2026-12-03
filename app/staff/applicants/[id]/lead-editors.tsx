@@ -19,7 +19,7 @@ import {
   type Relationship,
 } from "@/lib/services/leads"
 
-import { ClassMoveQuestion, leavesSight, movedMessage } from "../../no-access/class-move"
+import { ClassMoveQuestion, leavesSight, movedMessage, noLongerAssigned } from "../../no-access/class-move"
 import { correctContact, correctStudent, correctVisit } from "./actions"
 import type { CorrectionOutcome } from "./correction-outcome"
 import { DateField, Select } from "./form-controls"
@@ -231,7 +231,8 @@ function StudentDetailsForm({
   const [asking, setAsking] = useState(false)
   const leaving = className !== lead.className && leavesSight(className, sees)
   const { refusal, pending, save } = useCorrection((outcome) => {
-    if (!leaving) return onDone("Student details saved.")
+    // A move within the viewer's schools can still remove an assignee (one made inactive, say).
+    if (!leaving) return onDone(`Student details saved.${noLongerAssigned(outcome.assigneeCleared)}`)
     // The record now shows No access: back to Applicants, saying what happened.
     toast(movedMessage(studentName.trim() || lead.studentName, className, outcome.assigneeCleared))
     router.push("/staff/applicants")

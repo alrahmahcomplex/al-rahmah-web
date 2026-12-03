@@ -109,8 +109,9 @@ function comparesAgentCode(source: string): boolean {
 
 // The functions allowed to read agents by their code column. Every other
 // lookup goes through them. retired_agent_for_code (#189) finds the retired
-// record Recreate starts from.
-const CODE_READERS = ["agent_for_code", "agent_code_issued", "retired_agent_for_code"]
+// record Recreate starts from. agent_delete_chain (#647) finds every record
+// holding the code, retired ones too, for the delete.
+const CODE_READERS = ["agent_for_code", "agent_code_issued", "retired_agent_for_code", "agent_delete_chain"]
 
 async function functionsComparingAgentCode(sql: Client): Promise<string[]> {
   const { rows } = await sql.query<{ name: string; source: string }>(

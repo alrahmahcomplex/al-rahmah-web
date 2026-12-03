@@ -42,7 +42,7 @@ async function refusedTruncate(sql: Client, table: string): Promise<string> {
     await sql.query("rollback to savepoint without_lock_waits")
     return (error as Error).message
   }
-  throw new Error(`truncate of ${table} went through`)
+  throw new Error(`${table} was emptied`)
 }
 
 describe("with the setting empty", () => {

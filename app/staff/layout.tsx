@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { MotionProvider } from "@/components/motion-provider"
 import { PORTAL_APP_METADATA, PORTAL_THEME_COLOR } from "@/lib/portal-app"
 import { managesStaff } from "@/lib/services/staff-auth"
+import { IS_DEMO_SITE } from "@/lib/site-hosts"
 
 import { BELL_SCREENS } from "./bell-screens"
 import { bellPending, requestCounts } from "./nav-counts"
@@ -39,7 +40,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     <MotionProvider>
       <NewShell
         items={items}
-        person={{ name: staff.name, roleName: staff.roleName }}
+        person={{
+          name: staff.name,
+          roleName: staff.roleName,
+          canResetDemo: IS_DEMO_SITE && staff.permissions.includes("lifecycle.intervene"),
+        }}
         bell={bell}
         folded={sidebar.folded}
         sidebarWidth={sidebar.width}

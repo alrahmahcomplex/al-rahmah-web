@@ -63,8 +63,11 @@ export type AdmissionFormError =
   | { kind: "already-sent"; children: ChildOutcome[]; complete: boolean }
   | { kind: "unavailable" }
 
+// `deleted`: staff deleted this child after the form was sent (#646); a
+// resend replays their place in the form with no name or number.
 type ChildRow =
-  | { result: "created" | "re_applied"; lead_id: string; admission_number: string; replayed: boolean }
+  | { result: "created" | "re_applied"; lead_id: string; admission_number: string; replayed: boolean; deleted?: false }
+  | { result: "created" | "re_applied"; lead_id: string; replayed: true; deleted: true }
   | { result: "duplicate"; lead_id: string; admission_number: string }
 
 const PARENT_FIELDS = new Set<string>(["contact_name", "relationship", "relationship_description", "phone", "whatsapp"])
@@ -149,8 +152,9 @@ function earlierSend(details: string | null | undefined): { children: ChildOutco
     const sent = details
       ? (JSON.parse(details) as { complete?: unknown; children?: { full_name?: unknown; admission_number?: unknown }[] })
       : null
-    const rows = sent?.children
-    if (typeof sent?.complete !== "boolean" || !Array.isArray(rows) || rows.length === 0) return null
+    // A child staff deleted since (#646) comes with no name or number, and is left out.
+    const rows = Array.isArray(sent?.children) ? sent.children.filter((row) => row.full_name != null || row.admission_number != null) : null
+    if (typeof sent?.complete !== "boolean" || !rows || rows.length === 0) return null
     const children = rows.map((row) => ({ fullName: row.full_name, admissionNumber: row.admission_number }))
     return children.every((c) => typeof c.fullName === "string" && typeof c.admissionNumber === "string")
       ? { children: children as ChildOutcome[], complete: sent.complete }
@@ -227,6 +231,8 @@ export async function submitAdmissionForm(
       console.error("Admission form: unexpected outcome for a child", { index, result: row.result })
       return { ok: false, error: { kind: "unavailable" } }
     }
+    // Deleted by staff since the form was first sent: no application to answer.
+    if (row.deleted) continue
     if (row.result === "created" && discountCode) {
       const applied = await applyFormDiscountCode(supabase, row.lead_id, discountCode, noticeVersion ?? null)
       if (!applied.ok) {

@@ -5,12 +5,14 @@ import { beforeAll, describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
+import { admissionYears } from "@/lib/admission-form"
+import { submitAdmissionForm } from "@/lib/services/admission-form"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { createLead, type LeadClass } from "@/lib/services/leads"
 import { recordPayment } from "@/lib/services/school-fee-payments"
 import { linkSibling } from "@/lib/services/sibling-groups"
 
-import { actAsStaff, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
+import { actAsStaff, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, type FixtureStaff } from "../support/fixtures"
 import { asOwner, daysAgo, named, open, placements, refusal, streamYears, thisYear, today } from "../support/streams"
 
@@ -424,7 +426,7 @@ describe("delete_student", () => {
         [sharedForm],
       )
       expect(kept[0].outcomes).toEqual({
-        "0": { lead_id: x, result: "created" },
+        "0": { lead_id: x, result: "created", deleted: true },
         "1": { lead_id: s, full_name: "THE BROTHER", admission_number: "ADMSN-00000", result: "created" },
       })
       expect(JSON.stringify(kept[0].outcomes)).not.toContain(target.student_name)
@@ -691,5 +693,65 @@ describe("delete_student beside a change to the student", () => {
       "no_access",
     )
     await inRolledBackTransaction(async (sql) => expect((await lead(sql, s)).class_name).toBe("FORM 1"))
+  })
+})
+
+describe("delete_student and a resent Admission form", () => {
+  test("a resend after one child was deleted answers the brother's number, leaves the deleted child out and registers no one again", async () => {
+    // The delete is committed here: the form service reads through the API.
+    const committed = async <T>(work: (sql: Client) => Promise<T>): Promise<T> => {
+      const sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
+      await sql.connect()
+      try {
+        await sql.query("begin")
+        const result = await work(sql)
+        await sql.query("commit")
+        return result
+      } catch (error) {
+        await sql.query("rollback").catch(() => {})
+        throw error
+      } finally {
+        await sql.end()
+      }
+    }
+    const [, nextYear] = admissionYears()
+    const name = father()
+    const sent = {
+      submissionKey: randomUUID(),
+      parent: { fullName: "Delete Form Parent", relationship: "Mother" as const, phone: phone() },
+      children: [
+        { fullName: `Gone${randomUUID().slice(0, 6)} ${name}`, className: "KG 2" as const, enrollmentYear: nextYear, dayOrBoarding: "Day" as const },
+        { fullName: `Stays${randomUUID().slice(0, 6)} ${name}`, className: "KG 1" as const, enrollmentYear: nextYear, dayOrBoarding: "Day" as const },
+      ],
+    }
+    const first = await submitAdmissionForm(secretClient(), sent)
+    if (!first.ok) throw new Error(`setup failed: ${JSON.stringify(first.error)}`)
+    const [gone, stays] = first.data
+
+    const goneId = await inRolledBackTransaction(async (sql) => {
+      const { rows } = await sql.query<{ id: string }>("select id from public.leads where admission_number = $1", [gone.admissionNumber])
+      return rows[0].id
+    })
+    await committed(async (sql) => remove(sql, DELETER, goneId, (await lead(sql, goneId)).student_name))
+
+    // The same form again: the brother's number, as before; the deleted child left out.
+    const again = await submitAdmissionForm(secretClient(), sent)
+    expect(again).toEqual({ ok: true, data: [stays] })
+    // An edited form on the same key: the earlier send, without the deleted child.
+    const edited = await submitAdmissionForm(secretClient(), { ...sent, children: [sent.children[1]] })
+    expect(edited).toEqual({ ok: false, error: { kind: "already-sent", children: [stays], complete: true } })
+
+    await inRolledBackTransaction(async (sql) => {
+      const { rows: registered } = await sql.query("select 1 from public.leads where upper(student_name) = upper($1)", [sent.children[0].fullName])
+      expect(registered).toHaveLength(0)
+      const { rows: brother } = await sql.query("select 1 from public.leads where admission_number = $1", [stays.admissionNumber])
+      expect(brother).toHaveLength(1)
+      const { rows: form } = await sql.query<{ outcomes: Record<string, Record<string, unknown>> }>(
+        "select outcomes from public.admission_submissions where submission_key = $1",
+        [sent.submissionKey],
+      )
+      expect(form[0].outcomes["0"]).toEqual({ lead_id: goneId, result: "created", deleted: true })
+      expect(form[0].outcomes["1"]).toMatchObject({ admission_number: stays.admissionNumber })
+    })
   })
 })

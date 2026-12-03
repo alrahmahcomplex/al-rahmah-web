@@ -757,7 +757,10 @@ begin
 
         -- A form submission goes once none of its children is on file. One
         -- that stays keeps the student's place in it, so a resend doesn't
-        -- register them again, but not their name or number.
+        -- register them again, but not their name or number: only their id,
+        -- result and `deleted`, which tells a resend to leave them out.
+        -- The other children's outcomes stay whole, so a resend still
+        -- answers their numbers.
         delete from public.admission_submissions s
         where exists (select 1 from jsonb_each(s.outcomes) o where o.value ->> 'lead_id' = target.id::text)
           and not exists (
@@ -767,7 +770,9 @@ begin
         update public.admission_submissions s
         set outcomes = (
                 select jsonb_object_agg(o.key, case
-                    when o.value ->> 'lead_id' = target.id::text then o.value - 'full_name' - 'admission_number'
+                    when o.value ->> 'lead_id' = target.id::text then jsonb_build_object(
+                        'lead_id', o.value -> 'lead_id', 'result', o.value -> 'result', 'deleted', true
+                    )
                     else o.value
                 end)
                 from jsonb_each(s.outcomes) o

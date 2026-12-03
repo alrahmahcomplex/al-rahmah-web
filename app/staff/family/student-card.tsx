@@ -9,6 +9,7 @@ import type { LastNameFrom } from "@/lib/names"
 import { OUTSIDE_TANZANIA } from "@/lib/places"
 import type { LeadPreviousSchool } from "@/lib/services/lead-details"
 import type { Lead } from "@/lib/services/leads"
+import type { School } from "@/lib/services/no-access"
 
 import { NO_SCHOOL_ASKED } from "../check-in/new/model"
 import { GenderSheet } from "../applicants/[id]/gender-sheet"
@@ -54,7 +55,7 @@ export function RegisteredChip() {
   )
 }
 
-export function StudentCard({ student, canEdit }: { student: StudentCardData; canEdit: boolean }) {
+export function StudentCard({ student, canEdit, sees }: { student: StudentCardData; canEdit: boolean; sees: readonly School[] }) {
   const { lead } = student
   const router = useRouter()
   const [editing, setEditing] = useState<Editing>(null)
@@ -169,7 +170,7 @@ export function StudentCard({ student, canEdit }: { student: StudentCardData; ca
             compareWith={student.compareWith}
             {...sheetOpen("name")}
           />
-          <ClassSheet key={`class-${session.class}`} details={details} {...sheetOpen("class")} />
+          <ClassSheet key={`class-${session.class}`} details={details} sees={sees} {...sheetOpen("class")} />
           <BoardingSheet key={`board-${session.board}`} details={details} {...sheetOpen("board")} />
           {asked && <SchoolSheet key={`school-${session.school}`} leadId={lead.id} studentName={lead.studentName} school={student.previousSchool} {...sheetOpen("school")} />}
         </>

@@ -34,7 +34,7 @@ const CONTACT = "22222222-2222-4222-8222-222222222222"
 beforeEach(() => {
   stubs.allowed.mockReset().mockResolvedValue({ ok: true, data: { id: "s", permissions: ["leads.edit"] } })
   stubs.staff.mockReset().mockResolvedValue({ ok: true, data: { id: "s", permissions: ["leads.edit"] } })
-  stubs.details.mockReset().mockResolvedValue({ ok: true, data: null })
+  stubs.details.mockReset().mockResolvedValue({ ok: true, data: { assigneeCleared: null } })
   stubs.contact.mockReset().mockResolvedValue({ ok: true, data: null })
   stubs.school.mockReset().mockResolvedValue({ ok: true, data: null })
   stubs.fatherAndSchool.mockReset().mockResolvedValue({
@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe("correctStudent", () => {
   it("sends only the class when only the class changes", async () => {
-    expect(await correctStudent(LEAD, { className: "STD 6" })).toEqual({ status: "saved" })
+    expect(await correctStudent(LEAD, { className: "STD 6" })).toEqual({ status: "saved", assigneeCleared: null })
     expect(stubs.details).toHaveBeenCalledWith(expect.anything(), LEAD, {
       fullName: undefined,
       className: "STD 6",
@@ -64,9 +64,15 @@ describe("correctStudent", () => {
     })
   })
 
+  // School split (ADR 0011): a class change out of the assignee's schools says whom it removed.
+  it("passes on the assignee a class change removed", async () => {
+    stubs.details.mockResolvedValue({ ok: true, data: { assigneeCleared: "IDRISA MOHAMED" } })
+    expect(await correctStudent(LEAD, { className: "FORM 1" })).toEqual({ status: "saved", assigneeCleared: "IDRISA MOHAMED" })
+  })
+
   it("sends nameParts with lastNameFrom through updateLeadDetails", async () => {
     const nameParts = { firstName: "NEEMA", fatherFirst: "JUMA", fatherMiddle: "SALIM", fatherLast: "MRISHO", lastNameFrom: "father_middle" as const }
-    expect(await correctStudent(LEAD, { nameParts })).toEqual({ status: "saved" })
+    expect(await correctStudent(LEAD, { nameParts })).toEqual({ status: "saved", assigneeCleared: null })
     expect(stubs.details).toHaveBeenCalledWith(expect.anything(), LEAD, {
       fullName: undefined,
       nameParts,

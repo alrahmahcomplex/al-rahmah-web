@@ -2,7 +2,8 @@ import { isClosed, type CorrectionError, type InvalidField } from "@/lib/service
 
 // What a correction form on the lead screen is told after it saves.
 export type CorrectionOutcome =
-  | { status: "saved" }
+  // `assigneeCleared`: the assignee a class change removed (school split), by name.
+  | { status: "saved"; assigneeCleared?: string | null }
   // The lead the correction would have duplicated, and where staff open it:
   // the lead itself, or the Reopening request hand-off when it is closed.
   | { status: "duplicate"; admissionNumber: string; href: string }

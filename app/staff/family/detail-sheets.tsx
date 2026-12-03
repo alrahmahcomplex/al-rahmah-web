@@ -8,7 +8,10 @@ import { countriesSavedFirst, countryFlag, countryNeed, OUTSIDE_TANZANIA, region
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
 import { DAY_OR_BOARDING, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
 
+import type { School } from "@/lib/services/no-access"
+
 import { CLASS_LEVELS, REGIONS } from "../check-in/new/model"
+import { ClassMoveQuestion, leavesSight, movedMessage, noLongerAssigned } from "../no-access/class-move"
 import { savePreviousSchool } from "../applicants/[id]/sibling-actions"
 import { LOST, saveStudent, useSheetSave, type StudentDetails } from "./saving"
 
@@ -32,10 +35,40 @@ const listLabels = (one: string, many: string) => ({
 
 const PICK_MS = 240
 
-export function ClassSheet({ details, open, onOpenChange }: { details: StudentDetails; open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ClassSheet({
+  details,
+  sees,
+  open,
+  onOpenChange,
+}: {
+  details: StudentDetails
+  // The schools the viewer sees: a class outside them asks first (#614 decision 4).
+  sees: readonly School[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const { problem, setProblem, pending, run } = useSheetSave()
   // The first tap wins until its save ends.
   const choosing = useRef(false)
+  const [asking, setAsking] = useState<LeadClass | null>(null)
+  function move(cls: LeadClass) {
+    choosing.current = true
+    run(
+      () => saveStudent(details.leadId, { className: cls }),
+      (outcome) => {
+        onOpenChange(false)
+        toast(
+          leavesSight(cls, sees)
+            ? movedMessage(details.studentName, cls, outcome.assigneeCleared)
+            : `Class changed to ${cls}. The fee is worked out again.${noLongerAssigned(outcome.assigneeCleared)}`,
+        )
+      },
+      (reason) => {
+        choosing.current = false
+        setProblem(reason)
+      },
+    )
+  }
   return (
     <Sheet
       open={open}
@@ -49,25 +82,26 @@ export function ClassSheet({ details, open, onOpenChange }: { details: StudentDe
         <ClassPicker
           label="School level"
           levels={CLASS_LEVELS}
-          picked={details.className}
+          picked={asking ?? details.className}
           defaultLevel={1}
           onPick={(cls: LeadClass) => {
             if (pending || choosing.current) return
+            setAsking(null)
             if (cls === details.className) return onOpenChange(false)
-            choosing.current = true
-            run(
-              () => saveStudent(details.leadId, { className: cls }),
-              () => {
-                onOpenChange(false)
-                toast(`Class changed to ${cls}. The fee is worked out again.`)
-              },
-              (reason) => {
-                choosing.current = false
-                setProblem(reason)
-              },
-            )
+            if (leavesSight(cls, sees)) return setAsking(cls)
+            move(cls)
           }}
         />
+        {asking && (
+          <ClassMoveQuestion
+            studentName={details.studentName}
+            to={asking}
+            from={details.className}
+            pending={pending}
+            onMove={() => !choosing.current && move(asking)}
+            onKeep={() => setAsking(null)}
+          />
+        )}
         {problem && (
           <Note tone="bad" role="alert">
             {problem}

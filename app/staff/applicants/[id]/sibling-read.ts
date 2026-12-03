@@ -9,7 +9,7 @@ import { getPriorSibling } from "@/lib/services/sibling-groups"
 import { getLeadSiblingRequests } from "@/lib/services/sibling-requests"
 import { counts, describeSiblingGroup, firstName, outsideNames, type SiblingMemberView } from "@/lib/sibling-group-view"
 import { FEE_EDIT_REASONS, list } from "@/lib/sibling-sentences"
-import type { SiblingGroupExplanation } from "@/lib/services/sibling-counts"
+import type { HiddenSiblingMember, SiblingGroupExplanation } from "@/lib/services/sibling-counts"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { dayOf } from "./reopening-outcome"
@@ -38,6 +38,8 @@ export type SiblingGroupView = {
   father: string | null
   inGroup: boolean
   members: SiblingMemberView[]
+  // Members in a school the viewer can't see: name and class only (ADR 0011).
+  hidden: HiddenSiblingMember[]
   pending: PendingSiblingView | null
   // Whom a new request compares the father's name with: a member that
   // counts, else the first other member.
@@ -159,6 +161,7 @@ export async function readSiblingGroup(
     father: leads.get(leadId)?.fatherFullName ?? null,
     inGroup: group.groupId !== null,
     members,
+    hidden: group.hiddenMembers,
     pending: waiting && {
       requestId: waiting.id,
       requestedBy: waiting.requestedBy ?? "a staff member",

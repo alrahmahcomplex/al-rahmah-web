@@ -1,11 +1,11 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, KeyValueList, LoadingState, Note, Sheet, Tag, toast } from "@/components/kit"
-import type { SentenceLanguage } from "@/lib/sibling-sentences"
+import { Button, KeyValueList, LoadingState, Note, Sheet, SiblingRows, Tag, toast, type SiblingRow } from "@/components/kit"
+import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
+import { schoolOfClass } from "@/lib/school-of-class"
 import type { SiblingMemberView } from "@/lib/sibling-group-view"
 
 import { REFUSE_EFFECT, RefuseReason, useRefuseReason } from "./decide-discount"
@@ -15,7 +15,8 @@ import type { PendingSiblingView, SiblingGroupView, SiblingPerson } from "./sibl
 import "./lead.css"
 
 // The Sibling group on the lead record and in the Applicants side sheet
-// (#310): each member with its fee chip and why, in English;
+// (#310): one line a member with its fee chip (prototype v6), a member in
+// the other school by name and class only, and the fee rule once;
 // the Sibling request waiting on the lead, or the button to send one; and
 // the Admissions Manager's review. The prototype is
 // https://claude.ai/artifact/P6NEbzyxA9JpdKjFzu6z6U.
@@ -41,48 +42,25 @@ export function Compare({ a, b }: { a: { label: string; name: string }; b: { lab
   )
 }
 
-function MemberRow({
-  member,
-  lang,
-  linked,
-  onOpen,
-}: {
-  member: SiblingMemberView
-  lang: SentenceLanguage
-  linked: boolean
-  onOpen?: (member: SiblingMemberView) => void
-}) {
-  const chip = member.chip[lang]
-  return (
-    <li className="sg-m" data-here={member.here || undefined}>
-      <div className="sg-top">
-        {member.here || !linked ? (
-          <b>{member.studentName}</b>
-        ) : onOpen ? (
-          <button type="button" className="sg-name" onClick={() => onOpen(member)}>
-            {member.studentName}
-          </button>
-        ) : (
-          <Link href={`/staff/applicants/${member.leadId}`} className="sg-name">
-            {member.studentName}
-          </Link>
-        )}
-        <Tag tone={chip.tone}>
-          <span lang={lang}>{chip.text}</span>
-        </Tag>
-      </div>
-      <small className="sg-meta">{member.meta}</small>
-      <p className="sg-why" lang={lang}>
-        {member.sentence[lang]}
-      </p>
-      {member.notes.map(({ note, text }) => (
-        <p key={note} className="sg-note" data-tone={note === "fee_edit_needed" ? "wait" : undefined}>
-          {note === "fee_edit_needed" && <b>Granted: fee edit needed. </b>}
-          <span lang={lang}>{text[lang]}</span>
-        </p>
-      ))}
-    </li>
-  )
+// A member as one line of the kit's rows (prototype v6): the fee Tag in
+// English, and the one note that asks staff to act.
+function memberRow(member: SiblingMemberView, linked: boolean, onOpen?: (member: SiblingMemberView) => void): SiblingRow {
+  const chip = member.chip.en
+  const feeEdit = member.notes.find(({ note }) => note === "fee_edit_needed")
+  return {
+    key: member.leadId,
+    name: member.studentName,
+    studentClass: member.className,
+    status: member.status as LeadStatus | LeadClosure,
+    fee: { text: chip.text, tone: chip.tone },
+    here: member.here,
+    ...(linked && !member.here ? (onOpen ? { onOpen: () => onOpen(member) } : { href: `/staff/applicants/${member.leadId}` }) : {}),
+    note: feeEdit && (
+      <>
+        <b>Granted: fee edit needed.</b> {feeEdit.text.en}
+      </>
+    ),
+  }
 }
 
 /**
@@ -110,8 +88,6 @@ export function SiblingGroupCard({
   onChanged?: () => void
   headingId?: string
 }) {
-  // Staff read the sentences in English; the views keep their Kiswahili for later use.
-  const lang: SentenceLanguage = "en"
   const [asking, setAsking] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   const refreshed = useRefreshed(onChanged)
@@ -131,11 +107,17 @@ export function SiblingGroupCard({
           </h2>
         )}
       </div>
-      <ul className="sg-list">
-        {view.members.map((member) => (
-          <MemberRow key={member.leadId} member={member} lang={lang} linked={linkMembers} onOpen={onOpenMember} />
-        ))}
-      </ul>
+      <SiblingRows
+        rows={[
+          ...view.members.map((member) => memberRow(member, linkMembers, onOpenMember)),
+          ...view.hidden.map((child) => ({
+            key: child.leadId,
+            name: child.studentName,
+            studentClass: child.className,
+            otherSchool: schoolOfClass(child.className as LeadClass),
+          })),
+        ]}
+      />
       {view.pending ? (
         <>
           <Note tone="wait">

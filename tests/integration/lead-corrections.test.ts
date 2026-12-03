@@ -88,7 +88,7 @@ describe("correcting the student's details", () => {
       enrollmentYear: thisYear + 2,
       dayOrBoarding: "Boarding",
     })
-    expect(result).toEqual({ ok: true, data: null })
+    expect(result).toEqual({ ok: true, data: { assigneeCleared: null } })
 
     const after = await reread(lead.id)
     expect(after).toEqual({

@@ -127,10 +127,12 @@ describe("Parent or guardian", () => {
   })
 })
 
+const BOTH = ["primary", "secondary"] as const
+
 describe("Move to another class and Remove from 2027", () => {
   test("Remove asks first, then removes; a student with a payment stays", async () => {
     actions.removeStudent.mockResolvedValueOnce(currentStudentOutcome("has_payments"))
-    render(<CurrentStudentActions leadId="c1" name="YUSUF OMAR KHAMIS" className="FORM 2" year={2027} opening={null} />)
+    render(<CurrentStudentActions leadId="c1" name="YUSUF OMAR KHAMIS" className="FORM 2" year={2027} opening={null} sees={BOTH} />)
     await userEvent.click(screen.getByRole("button", { name: "Remove from 2027" }))
     const sheet = await screen.findByRole("dialog", { name: "Remove YUSUF OMAR KHAMIS from 2027?" })
     expect(within(sheet).getByText("Their seat goes to the next child waiting.")).toBeTruthy()
@@ -141,10 +143,20 @@ describe("Move to another class and Remove from 2027", () => {
 
   test("a seat's popover opens the page with the sheet open; Move sends the class picked", async () => {
     actions.moveStudent.mockResolvedValue({ status: "done" })
-    render(<CurrentStudentActions leadId="c1" name="YUSUF OMAR KHAMIS" className="FORM 2" year={2027} opening="move" />)
+    render(<CurrentStudentActions leadId="c1" name="YUSUF OMAR KHAMIS" className="FORM 2" year={2027} opening="move" sees={BOTH} />)
     const sheet = await screen.findByRole("dialog", { name: "Move to another class" })
     await userEvent.click(within(sheet).getByRole("button", { name: "FORM 1" }))
     await waitFor(() => expect(actions.moveStudent).toHaveBeenCalledWith("c1", "FORM 1"))
+  })
+
+  // School split (ADR 0011): a move into the other school needs both schools.
+  test("Move offers only the classes in the schools the viewer sees", async () => {
+    render(<CurrentStudentActions leadId="c1" name="YUSUF OMAR KHAMIS" className="FORM 2" year={2027} opening="move" sees={["secondary"]} />)
+    const sheet = await screen.findByRole("dialog", { name: "Move to another class" })
+    expect(within(sheet).getByRole("button", { name: "FORM 1" })).toBeTruthy()
+    expect(within(sheet).queryByRole("tab", { name: "Primary" })).toBeNull()
+    expect(within(sheet).queryByRole("tab", { name: "Nursery" })).toBeNull()
+    expect(within(sheet).queryByRole("button", { name: "STD 7" })).toBeNull()
   })
 })
 

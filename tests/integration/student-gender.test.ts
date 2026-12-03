@@ -272,9 +272,9 @@ describe("correcting the answer", () => {
     const id = created.data.leadId
     const staff = await signedIn(ADMISSIONS)
 
-    expect(await updateLeadDetails(staff, id, { gender: "Girl" })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(staff, id, { gender: "Girl" })).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect(await genderOf(id)).toBe("Girl")
-    expect(await updateLeadDetails(staff, id, { gender: "Boy" })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(staff, id, { gender: "Boy" })).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect(await genderOf(id)).toBe("Boy")
 
     for (const bad of [null, "Other"]) {
@@ -291,7 +291,7 @@ describe("correcting the answer", () => {
     const before = await inRolledBackTransaction(async (sql) =>
       (await sql.query("select to_jsonb(l) - 'gender' - 'updated_at' as row from public.leads l where id = $1", [created.data.leadId])).rows[0].row,
     )
-    expect(await updateLeadDetails(await signedIn(ADMISSIONS), created.data.leadId, { gender: "Boy" })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(await signedIn(ADMISSIONS), created.data.leadId, { gender: "Boy" })).toEqual({ ok: true, data: { assigneeCleared: null } })
     const after = await inRolledBackTransaction(async (sql) =>
       (await sql.query("select to_jsonb(l) - 'gender' - 'updated_at' as row from public.leads l where id = $1", [created.data.leadId])).rows[0].row,
     )

@@ -23,6 +23,8 @@ const REQUEST = "b5b50000-0000-4000-8000-000000000c08"
 
 let sql: Client
 let primaryOnly: string
+// Both schools but no View applicants (#621): refused the access checks.
+let paymentsOnly: string
 
 beforeAll(async () => {
   sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
@@ -33,6 +35,9 @@ beforeAll(async () => {
   const staff = await createThrowawayStaff(rows.map((row) => row.name))
   const member = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [staff.id])
   primaryOnly = member.rows[0].user_id
+  const payer = await createThrowawayStaff(["payments.view", "school.primary", "school.secondary"])
+  const payerUser = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [payer.id])
+  paymentsOnly = payerUser.rows[0].user_id
 })
 
 afterAll(async () => {
@@ -493,6 +498,8 @@ describe("family reads about the brother show his sister in the other school as 
       admin: await call(SUPER_ADMIN.userId, `select public.lead_access('${CANARY.leadId}')`),
       herReApplication: await call(primaryOnly, `select public.re_application_access('${CANARY.idPrefix}000000000501')`),
       noReApplication: await call(primaryOnly, "select public.re_application_access('00000000-0000-4000-8000-000000000000')"),
+      withoutViewApplicants: await call(paymentsOnly, `select public.lead_access('${CANARY.siblingId}')`),
+      reApplicationWithoutViewApplicants: await call(paymentsOnly, `select public.re_application_access('${CANARY.idPrefix}000000000501')`),
     }))
     expect(seen).toEqual({
       brother: { ok: "" },
@@ -501,6 +508,8 @@ describe("family reads about the brother show his sister in the other school as 
       admin: { ok: "" },
       herReApplication: { refused: 'no_access ({"school": "secondary"})' },
       noReApplication: { refused: "not_found" },
+      withoutViewApplicants: { refused: "forbidden" },
+      reApplicationWithoutViewApplicants: { refused: "forbidden" },
     })
   })
 })

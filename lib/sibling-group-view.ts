@@ -23,6 +23,8 @@ export type SiblingMemberView = {
   studentName: string
   firstName: string
   status: string
+  // "STD 4".
+  className: string
   // The lead the record is about.
   here: boolean
   // "STD 4 · Enrolled · same father’s name".
@@ -110,6 +112,7 @@ export function describeSiblingGroup(
       studentName: m.studentName,
       firstName: firstName(m.studentName),
       status: m.status,
+      className: m.className,
       here,
       meta,
       chip: { en: memberChip(m, "en"), sw: memberChip(m, "sw") },

@@ -1,9 +1,11 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, Field as KitField, Note, TextLink, type FieldProps } from "@/components/kit"
+import { Button, ChoiceTiles, Field as KitField, Note, TextLink, toast, type FieldProps } from "@/components/kit"
+import type { School } from "@/lib/services/no-access"
 import {
   DAY_OR_BOARDING,
   LEAD_CLASSES,
@@ -17,6 +19,7 @@ import {
   type Relationship,
 } from "@/lib/services/leads"
 
+import { ClassMoveQuestion, leavesSight, movedMessage, noLongerAssigned } from "../../no-access/class-move"
 import { correctContact, correctStudent, correctVisit } from "./actions"
 import type { CorrectionOutcome } from "./correction-outcome"
 import { DateField, Select } from "./form-controls"
@@ -37,7 +40,7 @@ type Unsaved = Exclude<CorrectionOutcome, { status: "saved" }>
 
 // Saves through a Server Action, keeping the refusal to show in the form.
 // A saved change closes the form and says so.
-export function useCorrection(onSaved: () => void) {
+export function useCorrection(onSaved: (outcome: Extract<CorrectionOutcome, { status: "saved" }>) => void) {
   const [refusal, setRefusal] = useState<Unsaved | null>(null)
   const [pending, startTransition] = useTransition()
 
@@ -50,7 +53,7 @@ export function useCorrection(onSaved: () => void) {
       } catch {
         outcome = LOST_REQUEST
       }
-      if (outcome.status === "saved") onSaved()
+      if (outcome.status === "saved") onSaved(outcome)
       else setRefusal(outcome)
     })
   }
@@ -145,6 +148,7 @@ export function StudentEditor({
   today,
   canEditDetails,
   canCorrectVisit,
+  sees,
   children,
 }: {
   lead: Lead
@@ -152,6 +156,8 @@ export function StudentEditor({
   today: string
   canEditDetails: boolean
   canCorrectVisit: boolean
+  // The schools the viewer sees: a class outside them asks first.
+  sees: readonly School[]
   children: React.ReactNode
 }) {
   const [editing, setEditing] = useState<"details" | "visit" | null>(null)
@@ -175,7 +181,7 @@ export function StudentEditor({
         action={editing === null && canEditDetails && <EditButton label="Edit student" onClick={() => open("details")} />}
       />
       {editing === "details" ? (
-        <StudentDetailsForm lead={lead} years={years} onDone={done} />
+        <StudentDetailsForm lead={lead} years={years} sees={sees} onDone={done} />
       ) : editing === "visit" ? (
         <VisitDateForm lead={lead} today={today} onDone={done} />
       ) : (
@@ -208,17 +214,39 @@ export function EditButton({ label, onClick }: { label: string; onClick: () => v
 function StudentDetailsForm({
   lead,
   years,
+  sees,
   onDone,
 }: {
   lead: Lead
   years: number[]
+  sees: readonly School[]
   onDone: (saved: string | null) => void
 }) {
+  const router = useRouter()
   const [studentName, setStudentName] = useState(lead.studentName)
   const [className, setClassName] = useState<LeadClass>(lead.className)
   const [enrollmentYear, setEnrollmentYear] = useState(String(lead.enrollmentYear))
   const [dayOrBoarding, setDayOrBoarding] = useState<DayOrBoarding>(lead.dayOrBoarding)
-  const { refusal, pending, save } = useCorrection(() => onDone("Student details saved."))
+  // A class in a school the viewer can't see asks first (#614 decision 4).
+  const [asking, setAsking] = useState(false)
+  const leaving = className !== lead.className && leavesSight(className, sees)
+  const { refusal, pending, save } = useCorrection((outcome) => {
+    // A move within the viewer's schools can still remove an assignee (one made inactive, say).
+    if (!leaving) return onDone(`Student details saved.${noLongerAssigned(outcome.assigneeCleared)}`)
+    // The record now shows No access: back to Applicants, saying what happened.
+    toast(movedMessage(studentName.trim() || lead.studentName, className, outcome.assigneeCleared))
+    router.push("/staff/applicants")
+  })
+  function send() {
+    save(() =>
+      correctStudent(lead.id, {
+        fullName: studentName,
+        className,
+        enrollmentYear: Number(enrollmentYear),
+        dayOrBoarding,
+      }),
+    )
+  }
   const invalid = (field: InvalidField) => refusal?.status === "refused" && refusal.field === field
   // The year on the lead stays choosable, even once it has passed.
   const yearChoices = Array.from(new Set([lead.enrollmentYear, ...years])).sort((a, b) => a - b)
@@ -229,14 +257,8 @@ function StudentDetailsForm({
       className="lr-form"
       onSubmit={(event) => {
         event.preventDefault()
-        save(() =>
-          correctStudent(lead.id, {
-            fullName: studentName,
-            className,
-            enrollmentYear: Number(enrollmentYear),
-            dayOrBoarding,
-          }),
-        )
+        if (leaving) setAsking(true)
+        else send()
       }}
     >
       <Refusal refusal={refusal} />
@@ -259,7 +281,10 @@ function StudentDetailsForm({
             id={id}
             value={className}
             placeholder="Class"
-            onValueChange={(value) => setClassName(value as LeadClass)}
+            onValueChange={(value) => {
+              setAsking(false)
+              setClassName(value as LeadClass)
+            }}
             aria-invalid={invalid || undefined}
             options={LEAD_CLASSES.map((choice) => ({ value: choice, label: choice }))}
           />
@@ -286,7 +311,21 @@ function StudentDetailsForm({
         value={dayOrBoarding}
         onChange={(choice) => setDayOrBoarding(choice as DayOrBoarding)}
       />
-      <FormButtons pending={pending} onCancel={() => onDone(null)} />
+      {asking && leaving ? (
+        <ClassMoveQuestion
+          studentName={studentName.trim() || lead.studentName}
+          to={className}
+          from={lead.className}
+          pending={pending}
+          onMove={send}
+          onKeep={() => {
+            setAsking(false)
+            setClassName(lead.className)
+          }}
+        />
+      ) : (
+        <FormButtons pending={pending} onCancel={() => onDone(null)} />
+      )}
     </form>
   )
 }

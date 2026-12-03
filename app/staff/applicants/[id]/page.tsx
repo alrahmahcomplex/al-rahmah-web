@@ -6,6 +6,7 @@ import { declinedReasonsFor, marksAllowed } from "@/lib/services/lead-closure"
 import { getLead, isClosed } from "@/lib/services/leads"
 import { getLeadImportMark } from "@/lib/services/student-import"
 import { getLeadStatusSince } from "@/lib/services/system-audit"
+import { getLeadAccess } from "@/lib/services/lead-access"
 import { createClient } from "@/utils/supabase/server"
 
 import { interviewsBackHref } from "../../interviews/record-link"
@@ -56,7 +57,7 @@ export default async function LeadPage({
     getLeadStatusSince(supabase, id),
     getLeadImportMark(supabase, id),
   ])
-  if (!lead.ok && lead.error === "not-found") return <MissingStudent supabase={supabase} viewer={staff} leadId={id} title="Application" />
+  if (!lead.ok && lead.error === "not-found") return <MissingStudent viewer={staff} title="Application" access={getLeadAccess(supabase, id)} />
   if (!lead.ok) {
     return (
       <Note tone="bad" role="alert">This application could not be loaded. Try again in a moment.</Note>

@@ -8,6 +8,7 @@ import { getSeatOutlook, getYearStreams, streamName } from "@/lib/services/strea
 import { createClient } from "@/utils/supabase/server"
 
 import { formatShillings } from "../../fees/format"
+import { schoolsSeen } from "../../no-access/needs"
 import { GenderSheet } from "./gender-sheet"
 import { describeLeadHistory } from "./history/describe"
 import { CardHeading } from "./lead-card"
@@ -80,6 +81,7 @@ export async function StudentPanel({ lead, staff, open }: LeadPanelProps) {
       today={tanzaniaToday()}
       canEditDetails={canEditDetails}
       canCorrectVisit={canCorrectVisit}
+      sees={schoolsSeen(staff)}
     >
       <KeyValueList items={rows} />
       {lead.gender === null && <Note>{noAnswerNote(lead, streams.classStreams)}</Note>}

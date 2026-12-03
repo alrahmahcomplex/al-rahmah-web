@@ -338,7 +338,7 @@ describe("corrections on the record", () => {
     const client = await signedIn(ADMISSIONS)
 
     const compound = { firstName: s.firstName, fatherFirst: s.fatherFirst, fatherMiddle: s.fatherMiddle, fatherLast: `BIN ${s.fatherLast}` }
-    expect(await updateLeadDetails(client, row.id, { nameParts: { ...compound, lastNameFrom: "father_middle" } })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(client, row.id, { nameParts: { ...compound, lastNameFrom: "father_middle" } })).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect(await rowOf(row.id)).toMatchObject({
       student_name: studentFullName(compound, "father_middle"),
       father_full_name: fatherFullName(compound),
@@ -348,7 +348,7 @@ describe("corrections on the record", () => {
     expect(read.ok && read.data.lastNameFrom).toBe("father_middle")
 
     // Leaving lastNameFrom out on the parts path defaults to father_last.
-    expect(await updateLeadDetails(client, row.id, { nameParts: compound })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(client, row.id, { nameParts: compound })).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect(await rowOf(row.id)).toMatchObject({
       student_name: studentFullName(compound, "father_last"),
       father_full_name: fatherFullName(compound),
@@ -412,12 +412,12 @@ describe("corrections on the record", () => {
     const client = await signedIn(ADMISSIONS)
 
     // Saving another field with the unchanged full_name (as the record form does) keeps the choice.
-    expect(await updateLeadDetails(client, row.id, { fullName: row.student_name, className: "STD 6" })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(client, row.id, { fullName: row.student_name, className: "STD 6" })).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect(await rowOf(row.id)).toMatchObject({ student_name: row.student_name, last_name_from: "father_middle" })
 
     // Changing full_name through the one-box path clears last_name_from to null.
     const renamed = studentFullName(s, "father_last")
-    expect(await updateLeadDetails(client, row.id, { fullName: renamed })).toEqual({ ok: true, data: null })
+    expect(await updateLeadDetails(client, row.id, { fullName: renamed })).toEqual({ ok: true, data: { assigneeCleared: null } })
     expect(await rowOf(row.id)).toMatchObject({ student_name: renamed, last_name_from: null })
   })
 

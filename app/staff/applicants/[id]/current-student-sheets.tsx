@@ -4,8 +4,10 @@ import { useEffect, useRef, useState, useTransition } from "react"
 
 import { Button, ClassPicker, Note, Sheet, toast } from "@/components/kit"
 import type { LeadClass } from "@/lib/services/leads"
+import type { School } from "@/lib/services/no-access"
 
 import { CLASS_LEVELS } from "../../check-in/new/model"
+import { levelsSeen } from "../../no-access/class-move"
 import { moveStudent, removeStudent } from "./current-student-actions"
 import type { CurrentStudentOutcome } from "./current-student-outcome"
 
@@ -26,6 +28,7 @@ export function CurrentStudentActions({
   className,
   year,
   opening,
+  sees,
 }: {
   leadId: string
   // In capitals.
@@ -33,6 +36,8 @@ export function CurrentStudentActions({
   className: LeadClass
   year: number
   opening: CurrentStudentSheet | null
+  // The schools the viewer sees: a move goes only to their classes (ADR 0011).
+  sees: readonly School[]
 }) {
   const [open, setOpen] = useState<CurrentStudentSheet | null>(opening)
   // The sheet a seat's popover asked for opens once: a reload or Back must not open it again.
@@ -56,7 +61,7 @@ export function CurrentStudentActions({
       <Button variant="ghost" size="small" onClick={() => show("remove")}>
         Remove from {year}
       </Button>
-      <MoveSheet key={`move-${round}`} leadId={leadId} name={name} className={className} open={open === "move"} onOpenChange={(next) => setOpen(next ? "move" : null)} />
+      <MoveSheet key={`move-${round}`} leadId={leadId} name={name} className={className} sees={sees} open={open === "move"} onOpenChange={(next) => setOpen(next ? "move" : null)} />
       <RemoveSheet key={`remove-${round}`} leadId={leadId} name={name} year={year} open={open === "remove"} onOpenChange={(next) => setOpen(next ? "remove" : null)} />
     </>
   )
@@ -88,16 +93,20 @@ function MoveSheet({
   leadId,
   name,
   className,
+  sees,
   open,
   onOpenChange,
 }: {
   leadId: string
   name: string
   className: LeadClass
+  sees: readonly School[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const { problem, pending, run } = useRun()
+  // A move into the other school needs both schools, so its classes aren't offered.
+  const levels = levelsSeen(CLASS_LEVELS, sees)
   // The first tap wins until its save ends.
   const choosing = useRef(false)
   return (
@@ -105,9 +114,9 @@ function MoveSheet({
       <div className="lr-form" aria-busy={pending || undefined}>
         <ClassPicker
           label="School level"
-          levels={CLASS_LEVELS}
+          levels={levels}
           picked={className}
-          defaultLevel={1}
+          defaultLevel={Math.min(1, levels.length - 1)}
           onPick={(cls: LeadClass) => {
             if (pending || choosing.current) return
             if (cls === className) return onOpenChange(false)

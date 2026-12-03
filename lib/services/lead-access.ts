@@ -1,5 +1,6 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
 
+import type { LeadClass } from "./leads"
 import { noAccess, type NoAccess } from "./no-access"
 import type { Result } from "./result"
 
@@ -29,4 +30,29 @@ function answer({ error }: { error: PostgrestError | null }): Result<null, "not-
   if (error.message === "not_found" || error.code === "22P02") return { ok: false, error: "not-found" }
   console.error("Could not check access to a student", error)
   return { ok: false, error: "unavailable" }
+}
+
+// A brother or sister in a school the caller can't see: name and class only
+// (school split, part 3a, ADR 0011).
+export type HiddenChild = { leadId: string; studentName: string; className: LeadClass }
+
+/**
+ * The children on a family's custodian (or matched to it) in a school the
+ * caller can't see, for a caller who sees another child of the family;
+ * empty for anyone else.
+ */
+export async function listHiddenChildren(supabase: SupabaseClient, contactId: string): Promise<Result<HiddenChild[], "unavailable">> {
+  const { data, error } = await supabase.rpc("family_hidden_children", { family_contact_id: contactId })
+  if (error) {
+    console.error("Could not list a family's children in the other school", error)
+    return { ok: false, error: "unavailable" }
+  }
+  return {
+    ok: true,
+    data: ((data ?? []) as { lead_id: string; student_name: string; class_name: LeadClass }[]).map((row) => ({
+      leadId: row.lead_id,
+      studentName: row.student_name,
+      className: row.class_name,
+    })),
+  }
 }

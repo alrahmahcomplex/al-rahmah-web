@@ -9,6 +9,7 @@ import { paidLine } from "../../seats/seat-map-words"
 import { initials } from "../../initials"
 import { ClosedLeadBanner } from "./closed-lead-banner"
 import { CurrentStudentParent } from "./current-student-parent"
+import { schoolsSeen } from "../../no-access/needs"
 import { CurrentStudentActions, type CurrentStudentSheet } from "./current-student-sheets"
 import { CURRENT_STUDENT_TABS, currentStudentTab, movedUpLine, seatChip } from "./current-student-words"
 import { FamilySection } from "./family-section"
@@ -181,7 +182,7 @@ export async function CurrentStudentPage({
               History
             </ButtonLink>
           )}
-          {mayManage && <CurrentStudentActions leadId={lead.id} name={name} className={lead.className} year={lead.enrollmentYear} opening={opening} />}
+          {mayManage && <CurrentStudentActions leadId={lead.id} name={name} className={lead.className} year={lead.enrollmentYear} opening={opening} sees={schoolsSeen(staff)} />}
         </div>
       </header>
 

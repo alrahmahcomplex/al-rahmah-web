@@ -57,12 +57,16 @@ export function useSheetSave() {
   const [refreshing, startRefresh] = useTransition()
   const refresh = () => startRefresh(() => router.refresh())
   // `refused` replaces showing the reason in the sheet, for a caller that says more.
-  function run(save: () => Promise<CorrectionOutcome>, done: () => void, refused?: (reason: string) => void) {
+  function run(
+    save: () => Promise<CorrectionOutcome>,
+    done: (outcome: Extract<CorrectionOutcome, { status: "saved" }>) => void,
+    refused?: (reason: string) => void,
+  ) {
     setProblem(null)
     startTransition(async () => {
       const outcome = await save()
       if (outcome.status !== "saved") return refused ? refused(refusalText(outcome)) : setProblem(refusalText(outcome))
-      done()
+      done(outcome)
       refresh()
     })
   }

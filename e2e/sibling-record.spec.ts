@@ -12,9 +12,9 @@ import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixture
 import { leadUrl } from "./lead-page"
 import { signInOnce } from "./log-in"
 
-// The Sibling screens on the lead record (#310): the group says why each
-// fee is what it is; the desk asks for the Sibling
-// discount from the record with the proof the family will bring; the
+// The Sibling screens on the lead record (#310): the group shows each child
+// on one line with its fee (school split prototype v6); the desk asks for the
+// Sibling discount from the record with the proof the family will bring; the
 // Admissions Manager sees what a grant changes, then grants it; and a close
 // father's name asks "One name, or two?" before anything is saved. Each test
 // makes its own families.
@@ -47,6 +47,7 @@ async function linked(leadId: string, siblingOfLeadId: string) {
 }
 
 const group = (page: Page) => page.getByRole("region", { name: "Sibling group" })
+const member = (page: Page, name: string) => group(page).getByRole("listitem").filter({ hasText: name })
 
 async function asManager(browser: Browser) {
   const page = await (await browser.newContext()).newPage()
@@ -64,7 +65,9 @@ test.describe("the Sibling group on the record", () => {
 
     await signIn(page, ADMISSIONS)
     await page.goto(leadUrl(bakari))
-    await expect(group(page)).toContainText("Full fee: the fathers’ names don’t match, and no Sibling request has been sent.")
+    // One line a child (prototype v6): name, class and the fee tag.
+    await expect(member(page, second)).toContainText("STD 2")
+    await expect(member(page, second)).toContainText("Full fee")
 
     await group(page).getByRole("button", { name: "Request the Sibling discount" }).click()
     const ask = page.getByRole("dialog", { name: "Request the Sibling discount" })
@@ -87,8 +90,8 @@ test.describe("the Sibling group on the record", () => {
     await expect(manager.getByText(/^Granted for .+\. The desk can see it now\.$/)).toBeVisible()
 
     await manager.goto(leadUrl(bakari))
-    await expect(group(manager)).toContainText(`Sibling 10%, because ${first} pays the full fee.`)
-    await expect(group(manager)).toContainText("Counted as a sibling: the Admissions Manager granted the Sibling request on")
+    await expect(member(manager, second)).toContainText("Sibling 10%")
+    await expect(member(manager, first)).toContainText("Full fee")
   })
 
   test("a close father's name asks one name or two, and a typing mistake keeps the siblings counting", async ({ page }) => {
@@ -113,7 +116,7 @@ test.describe("the Sibling group on the record", () => {
     await form.getByRole("button", { name: "Save" }).click()
     await question.locator("label").filter({ hasText: `The right name is ${name}.` }).click()
     await expect(page.getByText("Saved as one name. Still siblings.")).toBeVisible()
-    await expect(group(page)).toContainText("typing mistake confirmed · this student")
+    await expect(group(page).getByRole("listitem")).toHaveCount(2)
     await expect(page.getByText(name, { exact: true }).first()).toBeVisible()
   })
 })

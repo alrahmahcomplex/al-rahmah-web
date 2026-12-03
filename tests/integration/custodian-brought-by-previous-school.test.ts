@@ -357,7 +357,7 @@ describe("correcting who brought the student", () => {
         brought_by_phone: "+255 655 123 456",
         brought_by_relationship: " aunt ",
       }),
-    ).toEqual({ data: { result: "updated" } })
+    ).toEqual({ data: { result: "updated", assignee_cleared: null } })
     expect(await row(lead)).toMatchObject({
       brought_by_name: "Neema Petro",
       brought_by_phone: "+255655123456",
@@ -409,7 +409,7 @@ describe("correcting who brought the student", () => {
     // Clearing all three together is a correction like any other.
     await correct(staff, lead, { brought_by_name: "Asha Ali", brought_by_relationship: "neighbour" })
     expect(await correct(staff, lead, { brought_by_name: "", brought_by_relationship: null })).toEqual({
-      data: { result: "updated" },
+      data: { result: "updated", assignee_cleared: null },
     })
     expect(await row(lead)).toMatchObject({ brought_by_name: null, brought_by_phone: null, brought_by_relationship: null })
   })
@@ -427,7 +427,7 @@ describe("correcting the previous school", () => {
         previous_school_type: "private",
         previous_school_region: "pwani",
       }),
-    ).toEqual({ data: { result: "updated" } })
+    ).toEqual({ data: { result: "updated", assignee_cleared: null } })
     expect(await row(lead)).toMatchObject({
       previous_school_name: "Mfano English Medium School",
       previous_school_type: "private",
@@ -440,7 +440,7 @@ describe("correcting the previous school", () => {
     expect(await correct(staff, lead, { previous_school_region: "Outside Tanzania" })).toMatchObject({ error: "invalid" })
     expect((await row(lead)).previous_school_region).toBe("Pwani")
     expect(await correct(staff, lead, { previous_school_region: "Outside Tanzania", previous_school_country: "Kenya" })).toEqual({
-      data: { result: "updated" },
+      data: { result: "updated", assignee_cleared: null },
     })
     expect(await row(lead)).toMatchObject({ previous_school_region: "Outside Tanzania", previous_school_country: "Kenya" })
     expect(await fees([lead])).toEqual(before)
@@ -474,7 +474,7 @@ describe("correcting the previous school", () => {
     const lead = await walkIn({ contact: parent() })
     const staff = await signedIn(ADMISSIONS)
 
-    expect(await correct(staff, lead, { previous_school_not_known: true })).toEqual({ data: { result: "updated" } })
+    expect(await correct(staff, lead, { previous_school_not_known: true })).toEqual({ data: { result: "updated", assignee_cleared: null } })
     expect((await row(lead)).previous_school_not_known).toBe(true)
 
     const details = {
@@ -489,7 +489,7 @@ describe("correcting the previous school", () => {
     })
 
     expect(await correct(staff, lead, { ...details, previous_school_not_known: false })).toEqual({
-      data: { result: "updated" },
+      data: { result: "updated", assignee_cleared: null },
     })
     expect(await row(lead)).toMatchObject({ ...details, previous_school_not_known: false })
 
@@ -509,7 +509,7 @@ describe("correcting the previous school", () => {
     const lead = await walkIn({ contact: parent() }, "STD 1")
     expect(await updateLeadDetails(await signedIn(ADMISSIONS), lead, { className: "STD 2" })).toEqual({
       ok: true,
-      data: null,
+      data: { assigneeCleared: null },
     })
     expect(await row(lead)).toMatchObject({ previous_school_name: null, previous_school_not_known: false })
   })

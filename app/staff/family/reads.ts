@@ -5,16 +5,21 @@ import type { Permission } from "@/lib/permissions"
 import { getInterviewRegistration, getLeadInterviews } from "@/lib/services/interviews"
 import { getLeadFatherAndSchool, type LeadPreviousSchool } from "@/lib/services/lead-details"
 import { getLeadFee } from "@/lib/services/lead-fees"
+import { getLeadAccess, listHiddenChildren, type HiddenChild } from "@/lib/services/lead-access"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
+import type { School } from "@/lib/services/no-access"
+import { schoolOfClass } from "@/lib/school-of-class"
 import { createClient } from "@/utils/supabase/server"
 
 import { readSiblingGroup, type SiblingPerson } from "../applicants/[id]/sibling-read"
 import { byCustodian } from "./model"
 
 // Everything the Family page shows, read lead by lead with the staff
-// member's own session, so row-level security decides what they see. A lead
-// they may not read is "not-found", and so is the whole page: it never shows
-// part of a family.
+// member's own session, so row-level security decides what they see. A
+// student in a school they can't see shows by name and class only, when the
+// database names them as a child of a family they see a child of (school
+// split, #614 decision 6); otherwise they are left out. When they see no
+// student, the page is "hidden"; a missing student makes it "not-found".
 
 export type FamilyFee =
   | { kind: "fee"; pays: number; why: string }
@@ -50,7 +55,12 @@ export type FamilyCustodian = {
 }
 
 export type Family =
-  | { kind: "family"; students: FamilyStudent[]; custodians: FamilyCustodian[] }
+  // `hidden`: the students in a school the viewer can't see, name and class only. `allSeen` is
+  // false when any student is in such a school, including one left out because it is on a custodian
+  // of none of the viewer's students.
+  | { kind: "family"; students: FamilyStudent[]; custodians: FamilyCustodian[]; hidden: (HiddenChild & { school: School })[]; allSeen: boolean }
+  // Every student is in a school the viewer can't see.
+  | { kind: "hidden"; schools: School[] }
   | { kind: "not-found" }
   | { kind: "unavailable" }
 
@@ -100,9 +110,25 @@ async function readStudent(leadId: string, permissions: readonly Permission[]) {
 
 export async function readFamily(leadIds: readonly string[], permissions: readonly Permission[]): Promise<Family> {
   const read = await Promise.all(leadIds.map((id) => readStudent(id, permissions)))
-  if (read.some((r) => r === "not-found")) return { kind: "not-found" }
   if (read.some((r) => r === "unavailable")) return { kind: "unavailable" }
-  const students = read as FamilyStudent[]
+  // A student read nothing for: in a school the viewer can't see, or missing.
+  const unread = leadIds.filter((_, i) => read[i] === "not-found")
+  const supabase = await createClient()
+  const access = await Promise.all(unread.map((id) => getLeadAccess(supabase, id)))
+  if (access.some((a) => !a.ok && a.error === "unavailable")) return { kind: "unavailable" }
+  if (access.some((a) => !("school" in a))) return { kind: "not-found" }
+  const students = read.filter((r): r is FamilyStudent => typeof r === "object")
+  if (students.length === 0) return { kind: "hidden", schools: [...new Set(access.flatMap((a) => ("school" in a ? [a.school] : [])))] }
+
+  // Their names and classes, from the custodians of the students the viewer sees.
+  const contacts = [...new Set(students.flatMap((s) => (s.lead.contact ? [s.lead.contact.id] : [])))]
+  const named = unread.length === 0 ? [] : await Promise.all(contacts.map((id) => listHiddenChildren(supabase, id)))
+  if (named.some((n) => !n.ok)) return { kind: "unavailable" }
+  const byId = new Map(named.flatMap((n) => (n.ok ? n.data : [])).map((child) => [child.leadId, child]))
+  const hidden = unread.flatMap((id) => {
+    const child = byId.get(id)
+    return child ? [{ ...child, school: schoolOfClass(child.className) }] : []
+  })
 
   const mayEdit = permissions.includes("leads.edit")
   // A current student may have no custodian (#581): they are in no group.
@@ -122,5 +148,5 @@ export async function readFamily(leadIds: readonly string[], permissions: readon
       }
     }),
   )
-  return { kind: "family", students, custodians }
+  return { kind: "family", students, custodians, hidden, allSeen: unread.length === 0 }
 }

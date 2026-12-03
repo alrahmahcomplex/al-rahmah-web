@@ -107,7 +107,7 @@ export async function correctStudent(leadId: string, changes: LeadDetailsChanges
   })
   if (!result.ok) return correctionOutcome(asNotFound(result.error, { kind: "not-found" }))
   revalidatePath(`/staff/applicants/${leadId}`)
-  return { status: "saved" }
+  return { status: "saved", assigneeCleared: result.data.assigneeCleared }
 }
 
 // Corrects the contact of every child on it, so every lead screen refreshes.

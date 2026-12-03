@@ -48,17 +48,13 @@ function father(): string {
   return `F${word()} H${word()}`
 }
 
-/** A child who passed their interview, in `year` and `className`, paid `paidDaysAgo` days ago if given. */
-async function kid(year: number, className: LeadClass, fatherName: string, paidDaysAgo?: number): Promise<string> {
+/** A child who passed their interview, in `year` and `className`, paid `paidDaysAgo` days ago if given, on a new contact or on `contactId`. */
+async function kid(year: number, className: LeadClass, fatherName: string, paidDaysAgo?: number, contactId?: string): Promise<string> {
   const admissions = await signedIn(ADMISSIONS)
   const created = await createLead(admissions, {
-    guardian: {
-      contact: {
-        fullName: `Delete Parent ${randomUUID().slice(0, 6)}`,
-        relationship: "Mother",
-        phone: phone(),
-      },
-    },
+    guardian: contactId
+      ? { contactId }
+      : { contact: { fullName: `Delete Parent ${randomUUID().slice(0, 6)}`, relationship: "Mother", phone: phone() } },
     student: {
       fullName: `Kid${randomUUID().slice(0, 6)} ${fatherName}`,
       className,
@@ -341,11 +337,29 @@ describe("delete_student", () => {
       await sql.query(SUBMIT, [randomUUID(), 1, target.guardian_contact_id, JSON.stringify({ "0": { lead_id: x } })])
       await sql.query(SUBMIT, [randomUUID(), 1, null, JSON.stringify({ "0": { lead_id: x } })])
       const sharedForm = randomUUID()
-      await sql.query(SUBMIT, [sharedForm, 2, target.guardian_contact_id, JSON.stringify({ "0": { lead_id: x }, "1": { lead_id: s } })])
+      await sql.query(SUBMIT, [
+        sharedForm,
+        2,
+        target.guardian_contact_id,
+        JSON.stringify({
+          "0": { lead_id: x, full_name: target.student_name, admission_number: target.admission_number, result: "created" },
+          "1": { lead_id: s, full_name: "THE BROTHER", admission_number: "ADMSN-00000", result: "created" },
+        }),
+      ])
       await sql.query(
         `insert into public.lead_fee_profiles (lead_id, enrolled_trigger, enrolled_on, enrolled_trigger_payment_id) values ($1, 'payment', current_date, $2)
          on conflict (lead_id) do update set enrolled_trigger = 'payment', enrolled_on = current_date, enrolled_trigger_payment_id = excluded.enrolled_trigger_payment_id`,
         [x, paymentId],
+      )
+      // W's parent waits to be matched to X's, and the brother's group came
+      // from X's parent's legacy Family.
+      await sql.query(
+        "update public.guardian_contacts set pending_family_match_id = $1 where id = (select guardian_contact_id from public.leads where id = $2)",
+        [target.guardian_contact_id, w],
+      )
+      await sql.query(
+        "update public.sibling_groups set legacy_contact_id = $1 where id = (select group_id from public.sibling_group_members where lead_id = $2)",
+        [target.guardian_contact_id, s],
       )
       await sql.query("set local session_replication_role = origin")
 
@@ -354,6 +368,13 @@ describe("delete_student", () => {
       const before = await closure(sql, rows, [x, target.guardian_contact_id])
       const empty = [...before].filter(([, keys]) => keys.size === 0).map(([table]) => table)
       expect(empty).toEqual([])
+      // And every column it clears points at X or X's parent somewhere.
+      const unheld: string[] = []
+      for (const r of rows.filter((row) => row.how === "cleared")) {
+        const held = await sql.query(`select 1 from public.${r.table} t where ${holds(r)} limit 1`, [[x, target.guardian_contact_id]])
+        if (held.rowCount === 0) unheld.push(`${r.table}.${r.column}`)
+      }
+      expect(unheld).toEqual([])
       const { rows: lastLine } = await sql.query<{ id: string }>("select coalesce(max(id), 0) as id from public.audit_log")
 
       const answer = await remove(sql, DELETER, x, target.student_name.toLowerCase())
@@ -397,6 +418,23 @@ describe("delete_student", () => {
 
       const { rows: form } = await sql.query("select contact_id from public.admission_submissions where submission_key = $1", [sharedForm])
       expect(form).toEqual([{ contact_id: null }])
+      // It keeps X's place, so a resend doesn't register X again, but not X's name or number.
+      const { rows: kept } = await sql.query<{ outcomes: Record<string, unknown> }>(
+        "select outcomes from public.admission_submissions where submission_key = $1",
+        [sharedForm],
+      )
+      expect(kept[0].outcomes).toEqual({
+        "0": { lead_id: x, result: "created" },
+        "1": { lead_id: s, full_name: "THE BROTHER", admission_number: "ADMSN-00000", result: "created" },
+      })
+      expect(JSON.stringify(kept[0].outcomes)).not.toContain(target.student_name)
+
+      // W's parent, who waited on X's, is a Family of their own.
+      const { rows: waiting } = await sql.query(
+        "select g.pending_family_match_id from public.guardian_contacts g join public.leads l on l.guardian_contact_id = g.id where l.id = $1",
+        [w],
+      )
+      expect(waiting).toEqual([{ pending_family_match_id: null }])
 
       // The brother keeps his invitation; his request waiting on X is withdrawn.
       const invitation = await sql.query("select 1 from public.whatsapp_group_invitations where lead_id = $1 and url like '%DeleteTest'", [s])
@@ -439,6 +477,43 @@ describe("delete_student", () => {
 
       // Done once: a second try is refused.
       expect(await refused(sql, DELETER, [x, "Again", target.student_name, false])).toBe("already_deleted")
+      // To staff who can't see X's school, a deleted student is no student at all.
+      expect(await refused(sql, PRIMARY_ONLY, [x, "Again", target.student_name, false])).toBe("not_found")
+    })
+  })
+
+  test("a brother on the same parent: the parent stays, the brother's fee is worked out again, and the answer names him", async () => {
+    const {
+      year,
+      classes: [className],
+    } = await yearAndClasses(1, ["FORM 1", "FORM 2", "FORM 3"])
+    const name = father()
+    const x = await kid(year, className as LeadClass, name, 10)
+    const contact = await inRolledBackTransaction(async (sql) => (await lead(sql, x)).guardian_contact_id)
+    const b = await kid(year, "KG 1", name, undefined, contact)
+    const linked = await linkSibling(await signedIn(ADMISSIONS), { leadId: b, siblingOfLeadId: x, siblingFatherFullName: name })
+    if (!linked.ok || linked.data.kind !== "linked") throw new Error(`link failed: ${JSON.stringify(linked)}`)
+    await inRolledBackTransaction(async (sql) => {
+      const target = await lead(sql, x)
+      const brother = await lead(sql, b)
+      expect(brother.guardian_contact_id).toBe(contact)
+      expect(await schoolFee(sql, b)).toBe(tenOff(KG1))
+
+      const answer = await remove(sql, DELETER, x, target.student_name)
+
+      const { rows: parent } = await sql.query("select 1 from public.guardian_contacts where id = $1", [contact])
+      expect(parent).toHaveLength(1)
+      expect(await schoolFee(sql, b)).toBe(KG1)
+      const { rows: why } = await sql.query<{ cause: string }>("select cause from public.lead_sibling_results where lead_id = $1", [b])
+      expect(why[0].cause).toBe("student_deleted")
+      expect(answer.deleted.map((d) => d.item)).not.toContain("custodian")
+      expect(answer.kept).toContainEqual(expect.objectContaining({ item: "custodian", children: [brother.student_name] }))
+      expect(answer.kept).toContainEqual(expect.objectContaining({ item: "sibling", lead_id: b, fee_before: tenOff(KG1), fee_after: KG1 }))
+      const { rows: line } = await sql.query<{ new_values: Record<string, unknown> }>(
+        "select new_values from public.audit_log where action = 'record_deleted' and row_id = $1",
+        [x],
+      )
+      expect(line[0].new_values).toMatchObject({ custodian_deleted: false })
     })
   })
 

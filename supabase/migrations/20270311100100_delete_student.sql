@@ -263,12 +263,12 @@ AS $function$
             actor_kind := coalesce(actor_kind, queued.actor_kind);
             actor_staff := coalesce(actor_staff, queued.actor_staff_id);
         end loop;
-        -- A deleted student's row comes out of the queue with nothing to do
-        -- (#646): only children still on file are reconciled.
-        own := array(select o from unnest(own) o where exists (select 1 from public.leads l where l.id = o));
         if cardinality(own) = 0 then
             return 0;
         end if;
+        -- A deleted student's row comes out of the queue with nothing to do
+        -- (#646): only children still on file are reconciled.
+        own := array(select o from unnest(own) o where exists (select 1 from public.leads l where l.id = o));
 
         with gone as (
             delete from public.seat_sync_queue q where q.retry
@@ -398,7 +398,7 @@ revoke execute on function public.student_delete_reach(uuid) from public, anon, 
 -- Deletes a student for good (#644, ADR 0012): the lead and everything about
 -- them, money included. Needs records.delete and leads.view, and a student
 -- the caller can see (require_lead_access): not_permitted, not_found,
--- no_access, already_deleted. Then the reason (reason_required,
+-- no_access, and already_deleted for one of a school the caller sees. Then the reason (reason_required,
 -- reason_too_long) and the student's name typed as it shows
 -- (confirm_mismatch), unless this is a dry run. All before any lock, and
 -- reach and the name again on the locked row.
@@ -478,11 +478,21 @@ begin
     if not public.may_delete_records('leads.view') then
         raise exception 'not_permitted';
     end if;
-    if delete_student.lead_id is not null and public.record_was_deleted(delete_student.lead_id) then
+    -- School split (ADR 0011): only a student the caller can see. One
+    -- already deleted is answered as such only to a caller who sees the
+    -- school its audit line names, and as not_found to anyone else.
+    if delete_student.lead_id is null or exists (select 1 from public.leads l where l.id = delete_student.lead_id) then
+        perform public.require_lead_access(delete_student.lead_id);
+    elsif exists (
+        select 1 from public.audit_log a
+        where a.action = 'record_deleted' and a.row_id = delete_student.lead_id
+          and a.new_values ->> 'kind' = 'student'
+          and public.has_permission('school.' || (a.new_values ->> 'school'))
+    ) then
         raise exception 'already_deleted';
+    else
+        raise exception 'not_found';
     end if;
-    -- School split (ADR 0011): only a student the caller can see.
-    perform public.require_lead_access(delete_student.lead_id);
     sees_money := public.has_permission('payments.view');
     staff_id := public.current_staff_id();
     select * into target from public.leads l where l.id = delete_student.lead_id;
@@ -745,13 +755,25 @@ begin
             delete from public.guardian_contacts g where g.id = emptied;
         end if;
 
-        -- A form submission goes once none of its children is on file.
+        -- A form submission goes once none of its children is on file. One
+        -- that stays keeps the student's place in it, so a resend doesn't
+        -- register them again, but not their name or number.
         delete from public.admission_submissions s
         where exists (select 1 from jsonb_each(s.outcomes) o where o.value ->> 'lead_id' = target.id::text)
           and not exists (
               select 1 from jsonb_each(s.outcomes) o
               join public.leads l on l.id::text = o.value ->> 'lead_id'
           );
+        update public.admission_submissions s
+        set outcomes = (
+                select jsonb_object_agg(o.key, case
+                    when o.value ->> 'lead_id' = target.id::text then o.value - 'full_name' - 'admission_number'
+                    else o.value
+                end)
+                from jsonb_each(s.outcomes) o
+            ),
+            updated_at = now()
+        where exists (select 1 from jsonb_each(s.outcomes) o where o.value ->> 'lead_id' = target.id::text);
 
         -- The brothers and sisters: their groups, requests and fees.
         foreach one_group in array groups_to_recompute loop

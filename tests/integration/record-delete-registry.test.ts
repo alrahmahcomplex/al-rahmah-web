@@ -41,7 +41,7 @@ const NOT_A_REFERENCE: Readonly<Record<string, string>> = {
 // Every jsonb column, with the ids it holds and what a delete leaves there.
 const JSONB_REVIEWED: Readonly<Record<string, string>> = {
   "admission_submissions.outcomes":
-    "lead ids and Admission Numbers of the form's children; the submission goes when all its leads go, otherwise the deleted one's id dangles",
+    "lead ids, names and Admission Numbers of the form's children; the submission goes when all its leads go, otherwise the deleted one keeps only its id and result there",
   "audit_log.new_values":
     "ids of any row (leads, contacts, agents, payments...); a deleted record's own lines go, ids in other lines dangle",
   "audit_log.old_values": "as new_values",

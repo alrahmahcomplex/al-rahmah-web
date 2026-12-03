@@ -271,7 +271,8 @@ describe("the agents' students", () => {
     expect(interviewed).toContain("and waiting_interview.result = 'Passed' and waiting_interview.fee_status = 'Paid'")
     expect(interviewed).toContain("and not exists (select 1 from public.school_fee_payments p where p.lead_id = lead_row.id)")
     expect(interviewed).toContain(untouched)
-    expect(code.match(/perform pg_temp\.demo_shift_lead\(/g)).toHaveLength(2)
+    // The third moves the season's overdue follow-ups back (below).
+    expect(code.match(/perform pg_temp\.demo_shift_lead\(/g)).toHaveLength(3)
   })
 })
 
@@ -358,7 +359,7 @@ describe("2027", () => {
 // (owner, 2026-12-03: "enough students in every state").
 describe("the 2027 students waiting at each step", () => {
   const spec = code.slice(code.indexOf("create temp table demo_waiting"), code.indexOf(") mother;"))
-  const loop = code.slice(code.indexOf("for s in select * from demo_waiting"), code.indexOf("2027: as few streams as the rules allow, for the bring-up demo"))
+  const loop = code.slice(code.indexOf("for s in select * from demo_waiting"), code.indexOf("select m.id into admissions_staff from public.staff_members m"))
   const counts = Object.fromEntries([...spec.matchAll(/^\s*\(\d, '([a-z_]+)', (\d+)\),?$/gm)].map((row) => [row[1], Number(row[2])]))
 
   it("are 8 Visited, 10 with the fee unpaid, 10 with no result, 12 with the result unsent and 8 part-paid", () => {
@@ -378,6 +379,9 @@ describe("the 2027 students waiting at each step", () => {
     const order = [
       "public.submit_admission_form_child(",
       "if s.plan = 'visited' then",
+      // Interview morning is the family's first time on campus: Visited and
+      // registered, not Applied and registered.
+      "public.record_visit(new_lead, today - s.interviewed_ago)",
       "public.register_for_interview(new_lead)",
       "if s.plan = 'registered' then",
       "public.set_interview_fee_status(the_interview, 'Paid')",
@@ -399,6 +403,146 @@ describe("the 2027 students waiting at each step", () => {
   })
 })
 
+// The 2027 admission season (owner, 2026-12-03): 456 applicants for 2027,
+// "applications and interviews in every state. I don't want a state that's
+// not demoable."
+describe("the 2027 season", () => {
+  const specStart = code.indexOf("create temp table demo_season on commit drop")
+  const spec = code.slice(specStart, code.indexOf("planned as (", specStart))
+  const plans = [...spec.matchAll(/^\s*\(\s*\d+, '([a-z_]+)',\s+(\d+),\s+(\d+)\),?$/gm)].map((row) => ({
+    plan: row[1],
+    howMany: Number(row[2]),
+    walkIns: Number(row[3]),
+  }))
+  const total = (list: { howMany: number }[]) => list.reduce((sum, p) => sum + p.howMany, 0)
+  const newAgents = [...code.matchAll(/^\s*\(\s*\d+, '([A-Z]{3}-\d{3})', '([A-Z' -]+)',\s+(\d+)\),?$/gm)].map((row) => ({
+    code: row[1],
+    name: row[2],
+    students: Number(row[3]),
+  }))
+  const promoCodes = [...code.matchAll(/^\s*\(\d, '([A-Z0-9-]+)',\s+'[^']*(?:''[^']*)*',\s+(\d+), date '(\d{4}-\d\d-\d\d)'\)/gm)].map((row) => ({
+    code: row[1],
+    amount: Number(row[2]),
+    madeOn: row[3],
+  }))
+  const loopStart = code.indexOf("select m.id into admissions_staff from public.staff_members m where m.user_id = admissions_user;")
+  const loop = code.slice(loopStart, code.indexOf("perform public.delete_stream(a_stream.id);", loopStart))
+
+  it("makes 456 applicants for 2027 with the agents' 48 and the 48 waiting", () => {
+    expect(total(plans)).toBe(360)
+    expect(students.filter((s) => s.year === 2027)).toHaveLength(48)
+    expect(code).toContain("select count(*) from demo_season) <> 360")
+  })
+
+  it("splits them as the owner asked: agents most, Promo codes nearly as many, the form with no code fewer, walk-ins fewest", () => {
+    const walkIns = plans.reduce((sum, p) => sum + p.walkIns, 0)
+    expect(walkIns).toBe(46)
+    expect(newAgents.reduce((sum, a) => sum + a.students, 0)).toBe(122)
+    expect(code).toContain("(select count(*) from demo_season_people where source = 'promo') <> 150")
+    // Agents 122 + the 48 on ZUBERI's and ADAM's codes; the form 42 + the 48 waiting.
+    const agentsAll = 122 + 48
+    const formAll = 360 - 122 - 150 - walkIns + 48
+    expect(agentsAll).toBeGreaterThan(150)
+    expect(150).toBeGreaterThan(formAll)
+    expect(formAll).toBeGreaterThan(walkIns)
+  })
+
+  it("covers every state with at least five, a state with no action aside", () => {
+    // Steps the app offers next (lib/lead-next-step.ts) and the closed ones.
+    for (const plan of [
+      "applied", "visited", "registered", "fee_paid", "result_fee_unpaid", "result_unsent", "corrected", "conditional",
+      "agreement_signed", "passed", "failed", "failed_follow_up", "follow_up_today", "follow_up_overdue", "deposit",
+      "first_instalment", "enrolled", "declined_elsewhere", "declined_changed_plans", "declined_fees", "declined_payment",
+      "declined_no_seat", "declined_failed", "declined_unreachable", "declined_school", "declined_other",
+      "reopening_pending", "inactive", "archived", "reopened", "reopened_retake",
+    ]) {
+      const found = plans.find((p) => p.plan === plan)
+      expect(found?.howMany, plan).toBeGreaterThanOrEqual(5)
+    }
+    expect(plans).toHaveLength(31)
+  })
+
+  it("adds 25 Approved agents with three names in capitals and no mobile or email, from one import", () => {
+    expect(newAgents).toHaveLength(25)
+    expect(new Set(newAgents.map((a) => a.code)).size).toBe(25)
+    for (const agent of newAgents) {
+      expect(agent.code).toMatch(AGENT_CODE_PATTERN)
+      expect(agents).not.toContain(agent.code)
+      expect(agent.name.split(" "), agent.name).toHaveLength(3)
+    }
+    expect(code).toContain("'phone', null, 'whatsapp', null, 'email', null) order by g.place)")
+    expect(code).toContain("'Mawakala 2027.xlsx', jsonb_array_length(import_rows),")
+  })
+
+  it("adds four Promo codes with believable amounts, AS-135 left at 20,000", () => {
+    expect(promoCodes.map((p) => p.code)).toEqual(["KARIBU27", "SABASABA", "WAZAZI", "RAFIKI"])
+    for (const promo of promoCodes) {
+      expect(promo.amount % 5000, promo.code).toBe(0)
+      expect(promo.amount, promo.code).toBeGreaterThanOrEqual(10000)
+      expect(promo.amount, promo.code).toBeLessThanOrEqual(25000)
+      expect(promo.madeOn >= "2026-06-01", promo.code).toBe(true)
+    }
+    expect(code).toContain("perform public.create_promo_code(promo_spec.code_name, promo_spec.code, promo_spec.amount, null, null);")
+    // A code takes nothing off an application sent before it was made (#471).
+    expect(code).toContain("where c.made_on < today - q.applied_ago")
+  })
+
+  it("carries form keys from 3001 and invented numbers the demo never texts", () => {
+    expect(code).toContain("3000 + d.i as n,")
+    expect(code).toContain("'+25570003' || lpad(d.i::text, 4, '0') as family_phone")
+    expect(loop).toContain("form_key := md5('al-rahmah-demo-student-' || s.n)::uuid;")
+  })
+
+  it("goes through the functions the app calls, never writing a status, payment or seat by hand", () => {
+    for (const call of [
+      "public.register_students(",
+      "public.submit_admission_form_child(",
+      "public.apply_form_discount_code(new_lead, s.code, 'form_v2')",
+      "public.record_visit(new_lead, the_day)",
+      "public.register_for_interview(new_lead)",
+      "public.set_interview_fee_status(the_interview, 'Paid')",
+      "public.record_interview_result(the_interview, the_day, s.result, s.score)",
+      "public.release_result(the_interview, 'sms')",
+      "public.record_interview_result(the_interview, the_day, s.corrected_result, s.corrected_score)",
+      "public.mark_agreement_signed(the_interview)",
+      "public.record_school_fee_payment(",
+      "public.request_discount(",
+      "public.decline_lead(new_lead, s.decline_reason, s.decline_note)",
+      "public.raise_reopening_request(new_lead,",
+      "public.approve_reopening_request(the_request,",
+      "public.mark_lead(new_lead, s.closure_mark, s.closure_reason, null)",
+      "public.schedule_follow_up(new_lead, today + s.follow_up_in,",
+      "public.record_follow_up(",
+      "public.record_re_application(new_lead,",
+      "public.assign_applicant(new_lead, assignee_staff)",
+    ]) {
+      expect(loop, call).toContain(call)
+    }
+    // No seat available is only the Manager's to choose.
+    expect(loop).toContain("case when s.decline_reason = 'No seat available' then manager_user else admissions_user end")
+    // Every student ends where its plan says, or the run is refused.
+    expect(loop).toContain("raise exception 'demo_student_not_as_planned'")
+  })
+
+  it("checks before writing that every step follows the one before it and nothing happens today", () => {
+    expect(code).toContain("using detail = 'The 2027 season does not add up, or a step comes before the one it follows.';")
+    expect(code).toContain("or q.declined_ago < 1")
+    // Payments only once the 2027 Fee schedule was made.
+    expect(code).toContain("or greatest(q.deposit_ago, q.full_ago) > today - date '2026-08-18'")
+  })
+
+  // A follow-up can only be planned for today or later, so an overdue one is
+  // built `shift` days later and the whole student moved back.
+  it("builds an overdue follow-up on a later day and moves the student back", () => {
+    expect(loop).toContain("if s.shift > 0 then\n            perform pg_temp.demo_shift_lead(new_lead, -s.shift);")
+  })
+
+  it("stops between students once the run's time is spent, and counts what is left before saying DONE", () => {
+    expect(loop).toMatch(/if clock_timestamp\(\) - run_start > time_budget then\s+exit;/)
+    expect(code).toContain("case when school_left = 0 and season_left = 0 then 'DONE' else 'NOT FINISHED, run it again' end")
+  })
+})
+
 describe("the Promo code AS-135", () => {
   it("takes 20,000 off, made by the Manager only when it isn't there", () => {
     expect(code).toContain("if not exists (select 1 from public.promo_codes p where p.code = 'AS-135') then")
@@ -412,15 +556,35 @@ describe("the helpers that write dates", () => {
     return code.slice(start, code.indexOf("$f$;", start))
   }
 
-  // A later time is someone's deadline, such as a confirmation number's expiry.
+  // A time more than a minute later is someone's deadline, such as a
+  // confirmation number's expiry (ten minutes or more).
   it("stamp only times written between the run's start and now", () => {
     const stamp = helper("demo_stamp")
+    const reading = "until_now := clock_timestamp() + interval '1 minute';"
     // Read after the seats are given, so what that writes is stamped as well.
-    expect(stamp.indexOf("until_now := clock_timestamp();")).toBeGreaterThan(stamp.indexOf("perform public.flush_seat_queue();"))
-    expect(stamp.indexOf("until_now := clock_timestamp();")).toBeLessThan(stamp.indexOf("set local session_replication_role = replica;"))
-    expect(stamp).toContain("case when %1$I >= $1 and %1$I <= $3 then $2 + (%1$I - $1) else %1$I end")
-    expect(stamp).toContain("(%1$I >= $1 and %1$I <= $3)")
-    expect(stamp).toContain("execute stamp_sql using run_start, happened, until_now;")
+    expect(stamp.indexOf(reading)).toBeGreaterThan(stamp.indexOf("perform public.flush_seat_queue();"))
+    expect(stamp.indexOf(reading)).toBeLessThan(stamp.indexOf("set local session_replication_role = replica;"))
+    expect(stamp).toContain("case when %1$I >= $4 and %1$I <= $3 then $2 + (%1$I - $1) else %1$I end")
+    expect(stamp).toContain("(%1$I >= $4 and %1$I <= $3)")
+    expect(stamp).toContain("execute stamp_sql using run_start, happened, until_now, run_start - interval '1 second';")
+  })
+
+  // The database's clock can step back a few milliseconds (Docker under
+  // Windows). A window read exactly missed an interview registered just
+  // before a step: its registration kept today, and recording its result
+  // failed with date_before_registration.
+  it("read the window a second wider before the run and a minute past the clock, in the stamp and the check alike", () => {
+    expect(helper("demo_check_stamped")).toContain("until_now timestamptz := clock_timestamp() + interval '1 minute';")
+    expect(helper("demo_check_stamped")).toContain("using run_start - interval '1 second', until_now;")
+    // Nothing the app writes falls due sooner than ten minutes away.
+    const migrations = join(root, "supabase", "migrations")
+    for (const file of readdirSync(migrations)) {
+      const text = readFileSync(join(migrations, file), "utf8")
+      for (const due of text.matchAll(/(?:clock_timestamp|now|statement_timestamp)\(\)\s*\+\s*interval\s*'(\d+) (second|minute)s?'/gi)) {
+        const seconds = Number(due[1]) * (due[2].toLowerCase() === "minute" ? 60 : 1)
+        expect(seconds, `${file}: ${due[0]}`).toBeGreaterThanOrEqual(600)
+      }
+    }
   })
 
   // Only tables written since the last stamp are read; the counts the stamp
@@ -443,7 +607,7 @@ describe("the helpers that write dates", () => {
 
   it("stamp a block at a fixed time only when it wrote something", () => {
     const stamps = [...code.matchAll(/^( *)perform pg_temp\.demo_stamp\(run_start, (timestamptz '[^']+'|year_spec\.set_up_at)\);$/gm)]
-    expect(stamps).toHaveLength(7)
+    expect(stamps).toHaveLength(8)
     for (const stamp of stamps) {
       const before = code.slice(0, stamp.index).trimEnd().split("\n").at(-1)?.trim()
       expect(before === "if wrote then" || /^if pg_temp\.demo_shape_2026\(.*\) then$/.test(before ?? ""), before).toBe(true)

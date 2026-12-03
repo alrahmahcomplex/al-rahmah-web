@@ -66,9 +66,10 @@ export function AccessRequestCardCard() {
         onAdd={() => setAdded(true)}
         onDecline={() => setAdded(false)}
       />
+      <AccessRequestCard name="HALIMA SEFU" from="Home" when="2 Dec 16:40" permissions={[{ id: "reports.view", label: "View reports" }]} declining />
       <p className="kp-spec">
         At the top of the asker’s role on Staff and roles, for the people who manage that role. One Add for each missing permission you can give; Add selects it
-        below, and nothing changes until Save changes.
+        below, and nothing changes until Save changes. While a decline is sent, Decline reads Declining… and the buttons wait.
       </p>
     </Card>
   )

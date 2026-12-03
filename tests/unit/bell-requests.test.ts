@@ -37,6 +37,23 @@ describe("bellRequests", () => {
     expect(empty.caption).toBe("B · Qualified orphan (100% off)")
   })
 
+  it("lists an access request (#619), linking to the asker's role on Staff and roles", () => {
+    const list = bellRequests(
+      [],
+      [{ id: "r1", studentName: "Juma Khamis Ali", reason: "Moved back", requestedAt: "2026-11-05T09:00:00Z" }],
+      [{ id: "a1", name: "ZAINABU MSHAMU", roleId: "r-sec", page: "applicants", askedAt: "2026-11-06T06:14:00Z" }],
+    )
+    expect(list[0]).toEqual({
+      key: "access-a1",
+      icon: "roles",
+      title: "New access request",
+      caption: "ZAINABU MSHAMU · Applicants",
+      href: "/staff/roles?role=r-sec",
+      requestedAt: "2026-11-06T06:14:00Z",
+    })
+    expect(list.map((request) => request.key)).toEqual(["access-a1", "reopening-r1"])
+  })
+
   it("is empty when nothing waits", () => {
     expect(bellRequests([], [])).toEqual([])
   })

@@ -141,7 +141,8 @@ describe("the Interviews screen's year counts and release status", () => {
 type BellRow = { pending_discounts: number | null; pending_reopenings: number | null }
 
 async function bellRow(sql: Client): Promise<BellRow> {
-  return (await sql.query<BellRow>("select * from public.staff_bell_counts()")).rows[0]
+  // The access requests it also counts are tested in access-requests.test.ts.
+  return (await sql.query<BellRow>("select pending_discounts, pending_reopenings from public.staff_bell_counts()")).rows[0]
 }
 
 describe("the bell's counts", () => {
@@ -184,11 +185,11 @@ describe("the bell's counts", () => {
 
   test("read through the service, with nothing for staff who decide no requests", async () => {
     const manager = await getBellCounts(await signedIn(MANAGER))
-    expect(manager).toEqual({ ok: true, data: { discountRequests: expect.any(Number), reopeningRequests: expect.any(Number) } })
+    expect(manager).toEqual({ ok: true, data: { discountRequests: expect.any(Number), reopeningRequests: expect.any(Number), accessRequests: 0 } })
     for (const person of [ADMISSIONS, ACCOUNTANT, reopeningsOnly, DEACTIVATED]) {
-      expect(await getBellCounts(await signedIn(person)), person.name).toEqual({ ok: true, data: { discountRequests: null, reopeningRequests: null } })
+      expect(await getBellCounts(await signedIn(person)), person.name).toEqual({ ok: true, data: { discountRequests: null, reopeningRequests: null, accessRequests: 0 } })
     }
-    expect(await getBellCounts(await signedIn(discountsOnly))).toEqual({ ok: true, data: { discountRequests: expect.any(Number), reopeningRequests: null } })
+    expect(await getBellCounts(await signedIn(discountsOnly))).toEqual({ ok: true, data: { discountRequests: expect.any(Number), reopeningRequests: null, accessRequests: 0 } })
   })
 
   test("refuse a visitor", async () => {

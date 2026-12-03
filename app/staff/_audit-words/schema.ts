@@ -618,6 +618,20 @@ export const AUDIT_TABLE_FIELDS: Readonly<Record<string, Readonly<Record<string,
     active: leftOut("link"),
     created_at: leftOut("when"),
   },
+  // Access requests (#619): who asked and who answered show as the entry's
+  // actor; the roles are links to Staff and roles.
+  access_requests: {
+    id: leftOut("id"),
+    staff_id: leftOut("who"),
+    role_id: leftOut("link"),
+    page: word("Asked from"),
+    needs: word("Asked for"),
+    routed_to_role_id: leftOut("link"),
+    state: word("Status"),
+    asked_at: leftOut("when"),
+    decided_at: leftOut("when"),
+    decided_by: leftOut("who"),
+  },
 }
 
 // Action rows: something done that changed no table row.

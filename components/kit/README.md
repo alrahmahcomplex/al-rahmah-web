@@ -273,7 +273,7 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 - `NoAccess thing="applicants" request={{ state: "ask", to: "IDRISA MOHAMED" }} onRequest={…}` where a role can't see a page or its data: the `locked` picture, "You don’t have access to applicants.", who gets the request, and Request access. `state: "sent"` shows the ghost Request sent, not pressable; `state: "declined"` with `by` and `on` shows Request again. It reads and sends nothing itself.
 - `OtherSchoolCard` (Family page) and the rows of `SiblingRows` with `otherSchool` show a student in a school the viewer can't see: name and class only, with the padlock line (`OtherSchoolLine`).
 - `SiblingRows rows={…}` draws the Sibling group's children, one line each, and the fee rule once at the foot; the card's heading and its requests stay with the screen.
-- `AccessRequestCard name from when permissions onAdd onDecline` draws a waiting access request on Staff and roles.
+- `AccessRequestCard name from when permissions onAdd onDecline` draws a waiting access request on Staff and roles. `selected` says every permission asked for is already selected (by default when `permissions` is empty); `declining` turns Decline into Declining… while the decline is sent; `disabled` holds the buttons while another change is sent.
 - `LoadingState label="Finding the family…"` while a task waits; `role="status"`. `illustration="sending"` for longer work such as a batch.
 - `FinishedState` inside a `TaskCard`: the finish mark, title, hint, `results` (Admission Numbers), then notes and the next actions as children.
 - `FinishMark` is that mark on its own: the live Admission form's 84px green circle, drawn, then its tick left to right. Pass it (its `ref`) to `rainConfetti`.

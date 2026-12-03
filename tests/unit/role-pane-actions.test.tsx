@@ -15,6 +15,7 @@ const actions = vi.hoisted(() => ({
   resendStaffInvite: vi.fn(),
   retireRoleNow: vi.fn(),
   saveRole: vi.fn(),
+  declineAccess: vi.fn(),
   sendStaffResetLink: vi.fn(),
 }))
 vi.mock("@/app/staff/roles/actions", () => actions)
@@ -25,6 +26,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: push }) }
 import { NewRoleForm } from "@/app/staff/roles/new-role-form"
 import { RolePane } from "@/app/staff/roles/role-pane"
 import type { PersonView, RoleView } from "@/app/staff/roles/view"
+import type { WaitingAccessRequest } from "@/lib/services/access-requests"
 import type { PermissionOption } from "@/lib/services/staff-admin"
 
 // The redesign (#331) restyled every control on Staff and roles. These
@@ -66,6 +68,8 @@ const ROLE: RoleView = {
   isYours: false,
   canEditRoles: true,
   editable: true,
+  canEditPermissions: true,
+  permissionsEditable: true,
   managed: true,
   managesStaff: true,
   managesNames: ["Admissions Staff"],
@@ -86,9 +90,14 @@ const ROLE: RoleView = {
 
 const OK = { ok: true, message: "Done." }
 
-function renderPane(role: RoleView = ROLE, permissions: PermissionOption[] = PERMISSIONS, children: React.ReactNode = null) {
+function renderPane(
+  role: RoleView = ROLE,
+  permissions: PermissionOption[] = PERMISSIONS,
+  children: React.ReactNode = null,
+  requests: readonly WaitingAccessRequest[] = [],
+) {
   return render(
-    <RolePane role={role} permissions={permissions}>
+    <RolePane role={role} permissions={permissions} requests={requests}>
       {children}
     </RolePane>,
   )
@@ -251,7 +260,7 @@ describe("Staff and roles controls", () => {
     actions.addRole.mockResolvedValue({ ok: true, message: "Added.", roleId: "r-new" })
     render(
       <>
-        <RolePane role={ROLE} permissions={PERMISSIONS}>
+        <RolePane role={ROLE} permissions={PERMISSIONS} requests={[]}>
           {null}
         </RolePane>
         <NewRoleForm />
@@ -432,13 +441,13 @@ describe("Staff and roles controls that are closed", () => {
   })
 
   it("closes Rename and the permission tick boxes on a role that is not open to editing", () => {
-    renderPane({ ...ROLE, editable: false })
+    renderPane({ ...ROLE, editable: false, permissionsEditable: false })
     expect(screen.getByRole("button", { name: "Rename" })).toBeDisabled()
     for (const box of screen.getAllByRole("checkbox", { name: /View applicants|Record payments/ })) expect(box).toHaveAttribute("aria-disabled", "true")
   })
 
   it("on a retired role, closes the managed set and offers Reactivate role, not Retire", () => {
-    renderPane({ ...ROLE, retired: true, editable: false })
+    renderPane({ ...ROLE, retired: true, editable: false, permissionsEditable: false })
     expect(screen.queryByRole("button", { name: "Retire role" })).toBeNull()
     expect(screen.getByRole("button", { name: "Reactivate role" })).toBeEnabled()
     expect(screen.getByRole("checkbox", { name: "Accountant" })).toHaveAttribute("aria-disabled", "true")
@@ -468,5 +477,60 @@ describe("Staff and roles controls that are closed", () => {
     await user.click(screen.getByRole("checkbox", { name: "View applicants and their history" }))
     expect(screen.getByRole("checkbox", { name: "View Reports" })).not.toBeChecked()
     expect(saveBar()).toBeNull()
+  })
+})
+
+describe("Access requests on Staff and roles (#619)", () => {
+  const REQUEST: WaitingAccessRequest = {
+    id: "q-1",
+    staffId: "p-1",
+    name: "ZAINABU MSHAMU",
+    roleId: "r-man",
+    page: "applicants",
+    needs: ["payments.record"],
+    askedAt: new Date().toISOString(),
+  }
+
+  it("shows the request at the top, and Add selects the box below without saving", async () => {
+    const user = userEvent.setup()
+    renderPane(ROLE, PERMISSIONS, null, [REQUEST])
+    const card = screen.getByRole("region", { name: "Access request" })
+    expect(within(card).getByText("ZAINABU MSHAMU asks for access")).toBeInTheDocument()
+    expect(within(card).getByText(/^From Applicants · today \d\d:\d\d$/)).toBeInTheDocument()
+    await user.click(within(card).getByRole("button", { name: "Add “Record payments and maintain fees”" }))
+    expect(screen.getByRole("checkbox", { name: "Record payments and maintain fees" })).toBeChecked()
+    expect(within(card).queryByRole("button", { name: /^Add/ })).toBeNull()
+    expect(within(card).getByText("Selected below. Press Save changes.")).toBeInTheDocument()
+    expect(actions.saveRole).not.toHaveBeenCalled()
+  })
+
+  it("names whoever the save answered", async () => {
+    const user = userEvent.setup()
+    actions.saveRole.mockResolvedValue({ ok: true, message: "Saved 1 change to Admissions Manager.", answered: ["ZAINABU MSHAMU"] })
+    renderPane(ROLE, PERMISSIONS, null, [REQUEST])
+    await user.click(screen.getByRole("button", { name: "Add “Record payments and maintain fees”" }))
+    await user.click(screen.getByRole("button", { name: "Save changes" }))
+    await waitFor(() => expect(screen.getByTestId("role-outcome")).toHaveTextContent("ZAINABU MSHAMU can see it now."))
+  })
+
+  it("declines, reading Declining… until the answer comes", async () => {
+    const user = userEvent.setup()
+    let answer: (outcome: { ok: boolean; message: string }) => void = () => {}
+    actions.declineAccess.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    renderPane(ROLE, PERMISSIONS, null, [REQUEST])
+    await user.click(screen.getByRole("button", { name: "Decline" }))
+    expect(actions.declineAccess).toHaveBeenCalledWith("q-1")
+    expect(await screen.findByRole("button", { name: "Declining…" })).toHaveAttribute("aria-busy", "true")
+    answer({ ok: true, message: "ZAINABU MSHAMU is told you declined." })
+    await waitFor(() => expect(screen.getByTestId("role-outcome")).toHaveTextContent("ZAINABU MSHAMU is told you declined."))
+  })
+
+  it("offers no Add for a permission the reader can't give, or on a retired role", () => {
+    renderPane(ROLE, PERMISSIONS, null, [{ ...REQUEST, needs: ["reports.view"] }])
+    expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull()
+    expect(screen.queryByText("Selected below. Press Save changes.")).toBeNull()
+    expect(screen.getByRole("button", { name: "Decline" })).toBeEnabled()
+    renderPane({ ...ROLE, retired: true, editable: false, permissionsEditable: false }, PERMISSIONS, null, [REQUEST])
+    expect(screen.queryByRole("button", { name: /^Add/ })).toBeNull()
   })
 })

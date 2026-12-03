@@ -102,8 +102,18 @@ describe("roleView for a role with a managed set", () => {
   it("shows the people in a managed role with their actions, and moves only inside the set", () => {
     const view = roleView(DATA, "staff", MANAGER)!
 
-    expect(view).toMatchObject({ canEditRoles: false, editable: false, managed: true, managedOptions: [] })
-    expect(view.subtitle).toBe("You manage the staff in this role. Only the Super Admin changes what it can do.")
+    // It gives the role what the manager's own role can do (#619), without a
+    // line under the role's name; renaming, retiring and the managed set stay
+    // the Super Admin's.
+    expect(view).toMatchObject({
+      canEditRoles: false,
+      editable: false,
+      canEditPermissions: true,
+      permissionsEditable: true,
+      managed: true,
+      managedOptions: [],
+    })
+    expect(view.subtitle).toBe("")
     expect(view.inviteBlocked).toBeNull()
     const rehema = view.people.find((p) => p.id === "rehema")!
     // Admissions Staff is the Manager's only role, so there is nowhere to move anyone.
@@ -117,7 +127,7 @@ describe("roleView for a role with a managed set", () => {
   it("shows a role it doesn't manage read-only, with nobody listed and no invite", () => {
     const view = roleView(DATA, "accountant", MANAGER)!
 
-    expect(view).toMatchObject({ canEditRoles: false, editable: false, managed: false, people: [] })
+    expect(view).toMatchObject({ canEditRoles: false, editable: false, canEditPermissions: false, managed: false, people: [] })
     expect(view.subtitle).toBe("Your role doesn't manage the staff in this role. Only the Super Admin changes roles.")
   })
 

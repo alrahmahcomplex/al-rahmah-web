@@ -127,6 +127,11 @@ async function answer(
       ? Object.values((await sql.query(`select ${args.map((arg, i) => `(${arg})::text as a${i}`).join(", ")}`)).rows[0])
       : []
     let userId = SEEDED_AGENT.userId
+    if (asStaff === true && entry.staffCaller) {
+      // A function the Super Admin never needs: its sample runs as the staff member named.
+      const { rows } = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [entry.staffCaller])
+      asStaff = { userId: rows[0].user_id, staffId: entry.staffCaller }
+    }
     if (asStaff) {
       const caller = asStaff === true ? { userId: SUPER_ADMIN.userId, staffId: SUPER_ADMIN.id } : asStaff
       userId = caller.userId

@@ -24,7 +24,9 @@ const initialsOf = (name: string) =>
  * avatar, "<NAME> asks for access", where and when they asked, then one Add
  * button for each missing permission the reader can give, and Decline. Add
  * selects the box below; nothing changes until Save changes. When every
- * permission is selected, the card says so in place of the Add buttons.
+ * permission asked for is selected (`selected`, by default when there is no
+ * Add button left), the card says so in place of the Add buttons. While the
+ * decline is sent, Decline reads Declining… and every button waits.
  */
 export function AccessRequestCard({
   name,
@@ -33,6 +35,9 @@ export function AccessRequestCard({
   permissions,
   onAdd,
   onDecline,
+  selected = permissions.length === 0,
+  declining = false,
+  disabled = false,
   className,
 }: {
   /** The asker, in capitals. */
@@ -45,6 +50,12 @@ export function AccessRequestCard({
   permissions: readonly { id: string; label: string }[]
   onAdd?: (id: string) => void
   onDecline?: () => void
+  /** Every permission asked for is selected below. */
+  selected?: boolean
+  /** The decline is on its way. */
+  declining?: boolean
+  /** Another change is on its way: the buttons wait. */
+  disabled?: boolean
   className?: string
 }) {
   return (
@@ -55,7 +66,7 @@ export function AccessRequestCard({
         <small>
           From {from} · {when}
         </small>
-        {permissions.length === 0 && (
+        {selected && (
           <small className="kit-ask-ok" data-icon-tone="inherit">
             <Icon name="check" size={16} />
             Selected below. Press Save changes.
@@ -63,12 +74,12 @@ export function AccessRequestCard({
         )}
         <div className="kit-ask-act">
           {permissions.map((p) => (
-            <Button key={p.id} size="small" onClick={() => onAdd?.(p.id)}>
+            <Button key={p.id} size="small" disabled={disabled || declining} onClick={() => onAdd?.(p.id)}>
               Add “{p.label}”
             </Button>
           ))}
-          <Button variant="ghost" size="small" onClick={onDecline}>
-            Decline
+          <Button variant="ghost" size="small" pending={declining} disabled={disabled && !declining} onClick={onDecline}>
+            {declining ? "Declining…" : "Decline"}
           </Button>
         </div>
       </div>

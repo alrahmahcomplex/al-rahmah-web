@@ -1,7 +1,9 @@
 "use server"
 
+import { getWaitingAccessRequests } from "@/lib/services/access-requests"
 import { listPendingDiscountRequests } from "@/lib/services/discounts"
 import { listPendingReopeningRequests } from "@/lib/services/reopening-requests"
+import { managesStaff } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
 import { canDecideDiscount } from "../applicants/[id]/discount-outcome"
@@ -18,10 +20,15 @@ export async function loadBellRequests(): Promise<{ ok: true; data: BellRequest[
   const staff = await requireStaff()
   const supabase = await createClient()
   const mayReopen = canDecideReopening(staff.permissions) && staff.permissions.includes("leads.view")
-  const [discounts, reopenings] = await Promise.all([
+  const [discounts, reopenings, access] = await Promise.all([
     canDecideDiscount(staff.permissions) ? listPendingDiscountRequests(supabase) : null,
     mayReopen ? listPendingReopeningRequests(supabase) : null,
+    // Access requests go to the people who manage the asker's role (#619).
+    managesStaff(staff) ? getWaitingAccessRequests(supabase) : null,
   ])
-  if ((discounts && !discounts.ok) || (reopenings && !reopenings.ok)) return { ok: false }
-  return { ok: true, data: bellRequests(discounts?.ok ? discounts.data : [], reopenings?.ok ? reopenings.data : []) }
+  if ((discounts && !discounts.ok) || (reopenings && !reopenings.ok) || (access && !access.ok)) return { ok: false }
+  return {
+    ok: true,
+    data: bellRequests(discounts?.ok ? discounts.data : [], reopenings?.ok ? reopenings.data : [], access?.ok ? access.data : []),
+  }
 }

@@ -12,7 +12,8 @@ import { signInOnce } from "./log-in"
 
 // Roles v2 (#241) end to end: the Super Admin makes a role from a template
 // and invites into it; the seeded Manager manages Admissions Staff only and
-// changes no role; an Administrator manages a Manager and has no audit.
+// gives it only what their own role holds (#619); an Administrator manages a
+// Manager and has no audit.
 
 async function signIn(page: Page, person: FixtureStaff) {
   await page.context().clearCookies()
@@ -67,33 +68,41 @@ test("the Super Admin creates an Admissions Manager role from its template and i
   await expect(personRow(page, invitee.name)).toContainText("Invited")
 })
 
-test("the Manager sees the Admissions Staff only, and no control on any role", async ({ page }) => {
+test("the Manager sees the Admissions Staff only, with the boxes their own role holds", async ({ page }) => {
   await signIn(page, MANAGER)
   await page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: "Staff and roles" }).click()
 
-  // The rail counts holders only where the Manager manages them.
+  // The rail lists only the roles the Manager manages.
   const rail = page.getByRole("navigation", { name: "Roles" })
   await expect(rail.getByRole("link", { name: /Admissions Staff/ }).getByLabel(/active$/)).toBeVisible()
-  await expect(rail.getByRole("link", { name: /^Accountant/ }).getByLabel(/active$/)).toHaveCount(0)
+  await expect(rail.getByRole("link", { name: /^Accountant/ })).toHaveCount(0)
+  await expect(rail.getByRole("link", { name: /^Admissions Manager/ })).toHaveCount(0)
   await expect(rail.getByRole("form", { name: "New role" })).toHaveCount(0)
   await expect(rail.getByText("Super Admin", { exact: true })).toHaveCount(0)
 
   await expect(page.getByRole("heading", { name: "Admissions Staff", level: 2 })).toBeVisible()
   await expect(page.getByRole("list", { name: "People in Admissions Staff" })).toBeVisible()
-  await expect(page.getByRole("checkbox")).toHaveCount(0)
+  // Boxes the Manager's role holds, ticked or not; none it doesn't, and no
+  // managed set.
+  await expect(page.getByRole("checkbox", { name: "View applicants and their history", exact: true })).toBeChecked()
+  await expect(page.getByRole("checkbox", { name: "Approve reopening requests", exact: true })).not.toBeChecked()
+  await expect(page.getByRole("checkbox", { name: "Record payments and maintain fees", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("checkbox", { name: "Mark the interview fee paid", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("checkbox", { name: "Accountant", exact: true })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Rename" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Retire role" })).toHaveCount(0)
 
-  // Every other role reads without its people.
+  // A role they don't manage, their own included, opens the Admissions Staff.
   for (const name of ["Admissions Manager", "Accountant"]) {
     await page.goto(`/staff/roles?role=${await roleId(name)}`)
-    await expect(page.getByRole("list", { name: `What ${name} can do` })).toBeVisible()
-    await expect(page.getByRole("list", { name: /^People in / })).toHaveCount(0)
-    await expect(page.getByRole("checkbox")).toHaveCount(0)
+    await expect(page.getByRole("heading", { name: "Admissions Staff", level: 2 })).toBeVisible()
+    await expect(page.getByRole("heading", { name, level: 2 })).toHaveCount(0)
+    await expect(page.getByRole("list", { name: `What ${name} can do` })).toHaveCount(0)
+    await expect(page.getByRole("list", { name: `People in ${name}` })).toHaveCount(0)
   }
 })
 
-test("an Administrator manages a Manager, changes no role and has no audit screen", async ({ page }) => {
+test("an Administrator manages a Manager, gives it only what they hold and has no audit screen", async ({ page }) => {
   const superAdmin = await signedIn(SUPER_ADMIN)
   // A Manager role of its own: the seeded one may already have its
   // managing role, and a role has only one (#615).
@@ -127,7 +136,13 @@ test("an Administrator manages a Manager, changes no role and has no audit scree
   await nav.getByRole("link", { name: "Staff and roles" }).click()
 
   await expect(page.getByRole("heading", { name: managerName, level: 2 })).toBeVisible()
-  await expect(page.getByRole("checkbox")).toHaveCount(0)
+  // The Administrator holds View applicants, View school-fee payments and
+  // View reports. Clearing either of the first two would clear boxes that need
+  // them (Export students, Record campus visits) which they don't hold, so
+  // only View reports shows.
+  await expect(page.getByRole("checkbox")).toHaveCount(1)
+  await expect(page.getByRole("checkbox", { name: "View reports", exact: true })).toBeChecked()
+  await expect(page.getByRole("checkbox", { name: "View applicants and their history", exact: true })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Rename" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "History" })).toHaveCount(0)
 

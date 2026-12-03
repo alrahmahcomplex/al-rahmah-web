@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
-import { NOT_YET_SHOWN_PERMISSIONS } from "@/lib/permissions"
+import { EVERY_ROLE_PERMISSIONS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { getWaitingAccessRequests } from "@/lib/services/access-requests"
 import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-admin"
 import { managesStaff } from "@/lib/services/staff-auth"
@@ -53,7 +53,11 @@ export default async function StaffAndRolesPage({ searchParams }: { searchParams
   const selectedId =
     [requested, firstManaged, listed[0]?.id].find((id) => id && listed.some((r) => r.id === id)) ?? ""
   const role = roleView(overview.data, selectedId, viewer)
-  const shown = overview.data.permissions.filter((p) => !NOT_YET_SHOWN_PERMISSIONS.includes(p.name))
+  // Every role holds View applicants, so it has no box. The school boxes come
+  // first: the pane lists them first, and so does what a save changed.
+  const isSchool = (name: string) => SCHOOL_PERMISSIONS.some((school) => school.name === name)
+  const listedPermissions = overview.data.permissions.filter((p) => !EVERY_ROLE_PERMISSIONS.includes(p.name))
+  const shown = [...listedPermissions.filter((p) => isSchool(p.name)), ...listedPermissions.filter((p) => !isSchool(p.name))]
   // Someone who manages the role sees only the boxes they can give (#619).
   const givable = givablePermissions(
     shown.map((p) => p.name),

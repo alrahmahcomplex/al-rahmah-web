@@ -45,11 +45,9 @@ describe("the role templates", () => {
     }
   })
 
-  it("hold both schools wherever they view applicants or payments (#615)", () => {
+  it("hold View applicants, which every role holds, and both schools (#615, #622)", () => {
     for (const template of ROLE_TEMPLATES) {
-      const views = template.permissions.some((p) => p === "leads.view" || p === "payments.view")
-      expect(template.permissions.includes("school.primary"), template.name).toBe(views)
-      expect(template.permissions.includes("school.secondary"), template.name).toBe(views)
+      expect(template.permissions, template.name).toEqual(expect.arrayContaining(["leads.view", "school.primary", "school.secondary"]))
     }
   })
 

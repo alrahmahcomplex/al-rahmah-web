@@ -17,7 +17,7 @@ import {
   Sheet,
   Tag,
 } from "@/components/kit"
-import { PERMISSION_NEEDS } from "@/lib/permissions"
+import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
 import { refusal, type PermissionOption } from "@/lib/services/staff-admin"
 
@@ -267,6 +267,40 @@ export function RolePane({
   }
 
   const permissionNames = permissions.map((permission) => permission.name)
+  // The school boxes have their own section, above the others (prototype v6).
+  const isSchool = (name: string) => SCHOOL_PERMISSIONS.some((school) => school.name === name)
+  const schoolBoxes = permissions.filter((permission) => isSchool(permission.name))
+  const otherBoxes = permissions.filter((permission) => !isSchool(permission.name))
+  const tick = (permission: PermissionOption, cap?: string) => {
+    const held = shown.includes(permission.name)
+    const changed = held !== role.permissions.includes(permission.name)
+    const checkboxId = `${permissionIdPrefix}-${permission.name}`
+    const noteId = `${checkboxId}-note`
+    return (
+      <li key={permission.name}>
+        <TickBox
+          id={checkboxId}
+          checked={held}
+          disabled={busy || !role.permissionsEditable}
+          aria-describedby={cap ? noteId : undefined}
+          onCheckedChange={(on) => setDraft((d) => selectPermission(role.permissions, d, permission.name, on))}
+        />
+        <div className="ro-tick-text">
+          <div className="ro-tick-line">
+            <label htmlFor={checkboxId} data-off={!held || undefined}>
+              {permission.label}
+            </label>
+            {changed && <Tag tone={held ? "ok" : "bad"}>{held ? "Added" : "Removed"}</Tag>}
+          </div>
+          {cap && (
+            <p id={noteId} className="ro-cap">
+              {cap}
+            </p>
+          )}
+        </div>
+      </li>
+    )
+  }
 
   return (
     <Card
@@ -390,45 +424,41 @@ export function RolePane({
       </header>
 
       {role.canEditPermissions ? (
-        <fieldset
-          className="kit-sec"
-          aria-describedby={role.permissionsEditable || !role.subtitle ? undefined : subtitleId}
-        >
-          <legend className="kit-sec-title">What this role can do</legend>
-          <ul className="ro-ticks">
-            {permissions.map((permission) => {
-              const held = shown.includes(permission.name)
-              const changed = held !== role.permissions.includes(permission.name)
-              const checkboxId = `${permissionIdPrefix}-${permission.name}`
-              const needed = PERMISSION_NEEDS[permission.name]
-              const noteId = `${checkboxId}-note`
-              return (
-                <li key={permission.name}>
-                  <TickBox
-                    id={checkboxId}
-                    checked={held}
-                    disabled={busy || !role.permissionsEditable}
-                    aria-describedby={needed ? noteId : undefined}
-                    onCheckedChange={(on) => setDraft((d) => selectPermission(role.permissions, d, permission.name, on))}
-                  />
-                  <div className="ro-tick-text">
-                    <div className="ro-tick-line">
-                      <label htmlFor={checkboxId} data-off={!held || undefined}>
-                        {permission.label}
-                      </label>
-                      {changed && <Tag tone={held ? "ok" : "bad"}>{held ? "Added" : "Removed"}</Tag>}
-                    </div>
-                    {needed && (
-                      <p id={noteId} className="ro-cap">
-                        Needs “{labelOf(needed)}”. Selecting this selects it too; clearing that clears this.
-                      </p>
-                    )}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </fieldset>
+        <>
+          {schoolBoxes.length > 0 && (
+            <fieldset className="kit-sec ro-school">
+              <legend className="kit-sec-title">Which school’s data</legend>
+              {!SCHOOL_PERMISSIONS.some((school) => shown.includes(school.name)) && (
+                <Note tone="wait">
+                  <b>This role can’t see any school’s data.</b> Select one, or both.
+                </Note>
+              )}
+              <ul className="ro-ticks">
+                {schoolBoxes.map((permission) =>
+                  tick(permission, SCHOOL_PERMISSIONS.find((school) => school.name === permission.name)?.classes),
+                )}
+              </ul>
+            </fieldset>
+          )}
+          <fieldset
+            className="kit-sec"
+            aria-describedby={role.permissionsEditable || !role.subtitle ? undefined : subtitleId}
+          >
+            <legend className="kit-sec-title">What this role can do</legend>
+            <ul className="ro-ticks">
+              {otherBoxes.map((permission) => {
+                const needed = PERMISSION_NEEDS[permission.name]
+                return tick(
+                  permission,
+                  // Every role holds View applicants, so it has no box to name.
+                  needed && permissions.some((p) => p.name === needed)
+                    ? `Needs “${labelOf(needed)}”. Selecting this selects it too; clearing that clears this.`
+                    : undefined,
+                )
+              })}
+            </ul>
+          </fieldset>
+        </>
       ) : (
         <Section title="What this role can do">
           {!permissions.some((permission) => role.permissions.includes(permission.name)) ? (

@@ -53,11 +53,18 @@ export const RESERVED_PERMISSIONS: readonly Permission[] = ["audit.view"]
 
 export type Permission = (typeof PERMISSIONS)[number]
 
-// Not on the Roles page yet. Until part 7 of the school split (#622), every
-// role that views applicants or payments holds both schools
-// (supabase/migrations/20270227100100_school_split_foundation.sql), and a
-// save sends only the boxes it changed, so the hidden ones stay as they are.
-export const NOT_YET_SHOWN_PERMISSIONS: readonly Permission[] = ["school.primary", "school.secondary"]
+// Every role holds it, so the Roles page leaves it out (school split part 7,
+// owner answer A on #614): the database puts it back on any role a save
+// leaves it off (supabase/migrations/20270307100100_school_split_on.sql).
+// Which students a role sees is decided by its schools.
+export const EVERY_ROLE_PERMISSIONS: readonly Permission[] = ["leads.view"]
+
+// Which school's students a role sees (ADR 0011), in the order the Roles
+// page lists them, each with the classes it covers.
+export const SCHOOL_PERMISSIONS: readonly { name: Permission; classes: string }[] = [
+  { name: "school.primary", classes: "DAY CARE, KG 1, KG 2, STD 1 to STD 7" },
+  { name: "school.secondary", classes: "FORM 1 to FORM 4" },
+]
 
 // A permission that is useless without another (#244): every Reports count is
 // answered only under leads.view, and so is every discount and export

@@ -41,16 +41,11 @@ describe("givablePermissions", () => {
     expect(givablePermissions([...shown], head, ["leads.view", "school.primary"])).toEqual(["leads.view"])
   })
 
-  it("leaves out applicants and payments, and what needs them, for a role with no school unless they hold both schools", () => {
-    const head = { superAdmin: false, permissions: ["leads.view", "reports.view", "leads.create", "school.primary"] as const }
-    // Giving them would give the role both schools until part 7.
-    expect(givablePermissions([...shown], { ...head, permissions: [...head.permissions] }, ["follow_ups.record"])).toEqual(["leads.create"])
-    // A role that already has a school gets none with them.
-    expect(givablePermissions([...shown], { ...head, permissions: [...head.permissions] }, ["school.primary"])).toEqual([
-      "leads.view",
-      "leads.create",
-      "reports.view",
-    ])
+  it("gives a head of one school that school's box and not the other's, to a role with no school too", () => {
+    const head = { superAdmin: false, permissions: ["leads.view", "payments.view", "school.primary"] as Permission[] }
+    const boxes = ["school.primary", "school.secondary", "payments.view", "visits.record"] as Permission[]
+    expect(givablePermissions(boxes, head, [])).toEqual(["school.primary", "payments.view"])
+    expect(givablePermissions(boxes, head, ["school.secondary"])).toEqual(["school.primary", "payments.view"])
   })
 })
 
@@ -76,8 +71,15 @@ describe("requestAdds", () => {
     })
   })
 
-  it("offers nothing the reader can't give, and nothing for a box not on the page yet", () => {
+  it("offers nothing the reader can't give", () => {
     expect(requestAdds(["school.primary", "reports.view"], [], ["leads.view"])).toEqual({ adds: [], selected: false })
+  })
+
+  it("offers a school the reader holds", () => {
+    expect(requestAdds(["school.primary", "school.secondary"], ["leads.view"], ["school.primary"])).toEqual({
+      adds: ["school.primary"],
+      selected: false,
+    })
   })
 
   it("says so once every permission asked for is selected", () => {

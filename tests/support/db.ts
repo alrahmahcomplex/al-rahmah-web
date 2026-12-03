@@ -197,10 +197,20 @@ async function committedAs<T>(setActor: string, params: unknown[], work: (sql: C
 // changes them. With `onRole`, they join that existing role instead, so a
 // test can put someone inside or outside a managed set (#241). Staff rows are
 // never deleted, so each run adds new ones; `npm run db:reset` clears them.
+// A role given applicants or school-fee payments and no school gets both
+// schools, as the roles of a school that runs both do; a test about the
+// split names the schools it means, or passes `noSchool` for a role that sees
+// none. Every role holds leads.view
+// (supabase/migrations/20270307100100_school_split_on.sql).
 export async function createThrowawayStaff(
-  permissions: string[],
-  { onRole }: { onRole?: string } = {},
+  given: string[],
+  { onRole, noSchool = false }: { onRole?: string; noSchool?: boolean } = {},
 ): Promise<FixtureStaff & { roleId: string }> {
+  const schools = ["school.primary", "school.secondary"]
+  const permissions =
+    !noSchool && given.some((p) => p === "leads.view" || p === "payments.view") && !given.some((p) => schools.includes(p))
+      ? [...given, ...schools]
+      : given
   const suffix = randomUUID().slice(0, 8)
   const email = `throwaway-${suffix}@example.test`
   const password = "fixture-password"

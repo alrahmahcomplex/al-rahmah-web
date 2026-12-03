@@ -49,6 +49,10 @@ export function baseDomainFrom(value: string | undefined): string {
 // by its full name, so this line reads it that way.
 export const BASE_DOMAIN = baseDomainFrom(process.env.NEXT_PUBLIC_SITE_BASE_DOMAIN)
 
+// This deployment is the demo sites'. Only it offers the staff menu's
+// Reset demo; production never does.
+export const IS_DEMO_SITE = BASE_DOMAIN === DEMO_BASE_DOMAIN
+
 export const PUBLIC_HOST = BASE_DOMAIN
 export const PORTAL_HOST = `portal.${BASE_DOMAIN}`
 export const AGENTS_HOST = `agents.${BASE_DOMAIN}`

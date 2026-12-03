@@ -32,13 +32,37 @@ describe("where the reset lives", () => {
     }
   })
 
-  it("makes nothing in public: only its own two schemas, which no role but the owner may use", () => {
-    expect(code).not.toMatch(/create (or replace )?(function|table|view|schema) (if not exists )?public\./)
+  it("makes one thing in public, the menu's reset; the rest in its own two schemas, which no role but the owner may use", () => {
+    const inPublic = [...code.matchAll(/create (?:or replace )?(?:function|table|view|schema) (?:if not exists )?public\.([a-z_]+)/g)]
+    expect(inPublic.map((m) => m[1])).toEqual(["demo_reset_now"])
     for (const made of code.matchAll(/create (?:or replace )?(?:function|table) (?:if not exists )?([a-z_]+)\./g)) {
-      expect(["demo_reset", "demo_reset_copy"], made[0]).toContain(made[1])
+      expect(["demo_reset", "demo_reset_copy", "public"], made[0]).toContain(made[1])
     }
     expect(code).toContain("revoke all on schema demo_reset, demo_reset_copy from public;")
     expect(code).toContain("revoke all on all functions in schema demo_reset from public;")
+  })
+})
+
+describe("the staff menu's Reset demo", () => {
+  const start = code.indexOf("create or replace function public.demo_reset_now(")
+  const body = code.slice(start, code.indexOf("$f$;", start))
+
+  it("checks the demo marker, then the permission, before it resets", () => {
+    const begin = body.slice(body.indexOf("\nbegin\n")).trimStart()
+    expect(
+      begin.startsWith(
+        "begin\n    perform demo_reset.guard();\n    if not public.has_permission('lifecycle.intervene') then\n        raise exception 'not_allowed'",
+      ),
+    ).toBe(true)
+    expect(body.indexOf("return demo_reset.reset(")).toBeGreaterThan(body.indexOf("raise exception 'not_allowed'"))
+  })
+
+  it("runs as its owner with an empty search path, for signed-in people only", () => {
+    expect(body).toContain("security definer\nset search_path = ''")
+    expect(code).toContain("revoke all on function public.demo_reset_now() from public;")
+    expect(code).toContain("revoke all on function public.demo_reset_now() from anon;")
+    expect(code).toContain("grant execute on function public.demo_reset_now() to authenticated;")
+    expect(code).not.toMatch(/grant [^;]*demo_reset_now\(\) to (anon|public)/)
   })
 })
 
@@ -74,14 +98,17 @@ describe("a reset", () => {
     expect(reset).toContain("if emptied && demo_reset.kept_tables() then")
   })
 
-  it("keeps every staff login, and puts every other login back as the starting point held it", () => {
-    // Every login but the staff's goes, then the starting point's come back
-    // from the copy, so a password changed in a demo is undone too.
-    expect(reset).toMatch(/delete from auth\.users u\n\s+where not demo_reset\.is_staff_login\(u\.id, u\.email\);/)
-    expect(reset).toContain("from demo_reset_copy.auth_users s where not exists (select 1 from auth.users u where u.id = s.id)")
-    expect(reset.indexOf("where not demo_reset.is_staff_login(u.id, u.email);")).toBeLessThan(
-      reset.indexOf("insert into auth.users"),
+  it("keeps every staff login, removes logins made since, and puts the starting point's back in place", () => {
+    // Only logins the copy doesn't hold go. The starting point's are updated
+    // in place from the copy, so a password changed in a demo is undone and
+    // their sessions survive.
+    expect(reset).toMatch(
+      /delete from auth\.users u\n\s+where not exists \(select 1 from demo_reset_copy\.auth_users s where s\.id = u\.id\)\n\s+and not demo_reset\.is_staff_login\(u\.id, u\.email\);/,
     )
+    expect(reset).not.toMatch(/delete from auth\.users u\n\s+where not demo_reset\.is_staff_login/)
+    expect(reset).toContain("update auth.users u set (%s) = (select %s from demo_reset_copy.auth_users s where s.id = u.id)")
+    expect(reset).toContain("filter (where c.column_name <> 'id')")
+    expect(reset).toContain("from demo_reset_copy.auth_users s where not exists (select 1 from auth.users u where u.id = s.id)")
   })
 
   it("runs the school's own nightly jobs again on the data it puts back", () => {

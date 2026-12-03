@@ -9,6 +9,7 @@ import { signOut } from "../actions"
 import type { ShellPerson } from "../shell-types"
 import { loadBellRequests } from "./bell-actions"
 import type { BellRequest } from "./bell-requests"
+import { ResetDemoRow, ResetDemoSheet } from "./reset-demo"
 
 // The top bar search lives in top-bar-search.tsx (prototype KiK2z8WYtqW3ujuhKijF5u v5).
 export { TopBarSearch } from "./top-bar-search"
@@ -112,11 +113,43 @@ function SignOutButton() {
 
 /**
  * The signed-in person's pill: initials, then the name over the role (only
- * the initials on a phone). It opens the account menu with Sign out.
+ * the initials on a phone). It opens the account menu with Sign out, and on
+ * the demo, for those allowed, Reset demo above it.
  */
 export function PersonMenu({ person }: { person: ShellPerson }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [askReset, setAskReset] = useState(false)
+  return (
+    <>
+      <PersonPopover
+        person={person}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        onAskReset={() => {
+          setMenuOpen(false)
+          setAskReset(true)
+        }}
+      />
+      {person.canResetDemo && <ResetDemoSheet open={askReset} onOpenChange={setAskReset} />}
+    </>
+  )
+}
+
+function PersonPopover({
+  person,
+  open,
+  onOpenChange,
+  onAskReset,
+}: {
+  person: ShellPerson
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onAskReset: () => void
+}) {
   return (
     <Popover
+      open={open}
+      onOpenChange={onOpenChange}
       size="narrow"
       trigger={
         <button type="button" className="ns-me">
@@ -131,6 +164,7 @@ export function PersonMenu({ person }: { person: ShellPerson }) {
       description={person.roleName}
       closeLabel="Close"
     >
+      {person.canResetDemo && <ResetDemoRow onAsk={onAskReset} />}
       <form action={signOut} className="ns-signout">
         <SignOutButton />
       </form>

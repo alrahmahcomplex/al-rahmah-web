@@ -8,7 +8,10 @@
 -- Everything it makes lives in two schemas of its own, which the API does not
 -- expose and no migration knows: demo_reset (the functions, the starting
 -- point's details and a log of resets) and demo_reset_copy (the starting
--- point itself, a copy of the tables). Nothing it makes is in public.
+-- point itself, a copy of the tables). The one exception is
+-- public.demo_reset_now(), the staff menu's "Reset demo": the API reaches
+-- only public, and it lets only staff whose role holds lifecycle.intervene
+-- reset the demo.
 --
 -- What a reset does, in one transaction:
 --   1. Puts every table in public back as the starting point held it, with
@@ -25,8 +28,8 @@
 --      sign-up in a training session, say. Every login of the starting
 --      point that isn't staff comes back exactly as it was, whether a demo
 --      removed it or changed its password, phone or ban (ADAM's, after
---      Remove this sign-in). Those logins are signed out by each reset and
---      sign in again as before.
+--      Remove this sign-in). They are put back in place, so whoever is
+--      signed in on one stays signed in.
 --   4. Puts the counters back (agent code numbers, the audit log's ids).
 --   5. Checks that every link between rows still holds, and keeps nothing
 --      if one does not.
@@ -42,7 +45,8 @@
 -- marker nor these functions.
 --
 -- Use, in the demo project's SQL editor:
---   select demo_reset.reset();                  -- reset now
+--   select demo_reset.reset();                  -- reset now (or the
+--                                               -- staff menu's Reset demo)
 --   select demo_reset.start_over();             -- before building a new
 --                                               -- starting point (below)
 --   select demo_reset.save_starting_point();    -- after demo-data.sql's DONE
@@ -342,35 +346,49 @@ begin
         from unnest(restored || coalesce(emptied, '{}')) as t
     );
 
-    -- Logins. Every login but the staff's goes, with triggers on, so its
-    -- identities and sessions go with it; nothing in public points at them
-    -- now but staff, who keep theirs. The starting point's logins then come
-    -- back from the copy as they were, so a password or phone changed in a
-    -- demo is undone too.
+    -- Logins. Staff logins are never touched. A login made since the
+    -- starting point goes, with triggers on, so its identities and sessions
+    -- go with it; nothing in public points at it now.
     set local session_replication_role = origin;
-    select count(*) into removed_logins
-    from auth.users u
+    delete from auth.users u
     where not exists (select 1 from demo_reset_copy.auth_users s where s.id = u.id)
       and not demo_reset.is_staff_login(u.id, u.email);
-    delete from auth.users u
-    where not demo_reset.is_staff_login(u.id, u.email);
+    get diagnostics removed_logins = row_count;
 
+    -- The starting point's own logins are put back as the copy holds them,
+    -- in place, so a password or phone changed in a demo is undone and
+    -- whoever is signed in on one stays signed in (their sessions are kept).
+    -- One removed since comes back from the copy.
     set local session_replication_role = replica;
-    select string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position) into columns
+    select string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position),
+           string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position) filter (where c.column_name <> 'id')
+    into columns, picks
     from information_schema.columns c
     where c.table_schema = 'auth' and c.table_name = 'users' and c.is_generated = 'NEVER'
       and exists (select 1 from information_schema.columns s
                   where s.table_schema = 'demo_reset_copy' and s.table_name = 'auth_users' and s.column_name = c.column_name);
+    execute format('update auth.users u set (%s) = (select %s from demo_reset_copy.auth_users s where s.id = u.id) where exists (select 1 from demo_reset_copy.auth_users s where s.id = u.id) and not demo_reset.is_staff_login(u.id, u.email)',
+                   picks, picks);
     execute format('insert into auth.users (%s) select %s from demo_reset_copy.auth_users s where not exists (select 1 from auth.users u where u.id = s.id)',
                    columns, columns);
     get diagnostics restored_logins = row_count;
-    select string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position) into columns
+
+    -- Their identities (a phone or an email to sign in with) as the copy
+    -- holds them: any added since go, and the copy's come back.
+    delete from auth.identities i
+    using auth.users u
+    where u.id = i.user_id
+      and exists (select 1 from demo_reset_copy.auth_users s where s.id = u.id)
+      and not demo_reset.is_staff_login(u.id, u.email);
+    select string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position),
+           string_agg(format('s.%I', c.column_name), ', ' order by c.ordinal_position)
+    into columns, picks
     from information_schema.columns c
     where c.table_schema = 'auth' and c.table_name = 'identities' and c.is_generated = 'NEVER'
       and exists (select 1 from information_schema.columns s
                   where s.table_schema = 'demo_reset_copy' and s.table_name = 'auth_identities' and s.column_name = c.column_name);
-    execute format('insert into auth.identities (%s) select %s from demo_reset_copy.auth_identities s where not exists (select 1 from auth.identities i where i.id = s.id) and exists (select 1 from auth.users u where u.id = s.user_id)',
-                   columns, columns);
+    execute format('insert into auth.identities (%s) select %s from demo_reset_copy.auth_identities s join auth.users u on u.id = s.user_id where not demo_reset.is_staff_login(u.id, u.email) and not exists (select 1 from auth.identities i where i.id = s.id)',
+                   columns, picks);
 
     -- Every table back, its dates moved by whole days. Only the columns the
     -- table and its copy share: a column added since takes its default.
@@ -546,6 +564,45 @@ $f$;
 
 revoke all on all functions in schema demo_reset from public;
 revoke all on all tables in schema demo_reset from public;
+
+-- The staff menu's "Reset demo" (owner 2026-12-03): the one thing this
+-- script makes in public, so the API can reach it, and only here on the
+-- demo, never through a migration. Only a staff member whose role holds
+-- lifecycle.intervene may press it (on the demo, the Manager; the Super
+-- Admin holds every permission). The app checks the same.
+create or replace function public.demo_reset_now()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $f$
+declare
+    who text;
+begin
+    perform demo_reset.guard();
+    if not public.has_permission('lifecycle.intervene') then
+        raise exception 'not_allowed' using errcode = '42501',
+            detail = 'Only staff whose role holds lifecycle.intervene may reset the demo.';
+    end if;
+    select s.full_name into who from public.staff_members s where s.id = public.current_staff_id();
+    return demo_reset.reset(coalesce(who, 'staff'));
+end;
+$f$;
+
+revoke all on function public.demo_reset_now() from public;
+do $grant$
+begin
+    if exists (select 1 from pg_roles r where r.rolname = 'anon') then
+        revoke all on function public.demo_reset_now() from anon;
+    end if;
+    if exists (select 1 from pg_roles r where r.rolname = 'service_role') then
+        revoke all on function public.demo_reset_now() from service_role;
+    end if;
+    if exists (select 1 from pg_roles r where r.rolname = 'authenticated') then
+        grant execute on function public.demo_reset_now() to authenticated;
+    end if;
+end;
+$grant$;
 
 -- Every night at 03:00 in Tanzania (00:00 UTC; Tanzania keeps UTC+3 all
 -- year). A reset runs the school's own nightly jobs again itself. Until a

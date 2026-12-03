@@ -17,7 +17,9 @@ export type ShellSectionGroup = { name: string; sections: { id: string; label: s
 // `current` is the id of the section whose page is on screen, when sections are pages.
 export type ShellSections = { href: string; groups: ShellSectionGroup[]; current?: string }
 
-export type ShellPerson = { name: string; roleName: string }
+// `canResetDemo`: the menu offers Reset demo (the demo deployment only, to
+// staff whose role holds lifecycle.intervene).
+export type ShellPerson = { name: string; roleName: string; canResetDemo?: boolean }
 
 // The bell: shown only to staff who may decide a Discount or a Reopening
 // request, with how many such requests are Pending. Null hides it.

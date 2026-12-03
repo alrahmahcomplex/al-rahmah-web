@@ -49,3 +49,7 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+## The two schools
+
+The primary school is DAY CARE, KG 1, KG 2 and STD 1 to STD 7. The secondary school is FORM 1 to FORM 4 (`school_of_class`). A role sees a school's students only through that school's permission, `school.primary` or `school.secondary`; the Super Admin sees both. Every role holds `leads.view`, so its schools alone decide which students it sees, and a role with neither sees none. A brother or sister in a school the caller can't see shows by name and class only. ADR 0011 has the rules.

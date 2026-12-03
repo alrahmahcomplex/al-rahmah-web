@@ -4,7 +4,7 @@ Date: 2026-12-03
 
 ## Status
 
-Accepted. #645 built the database part: the permission, the allowance, the registry and retired codes. #646 and #647 add the delete functions and #648 the screens (spec #644).
+Accepted. #645 built the database part: the permission, the allowance, the registry and retired codes. #647 added the delete functions for agents, Promo codes, Fee schedules and WhatsApp group links; #646 adds the student's, and #648 the screens (spec #644).
 
 ## Context
 
@@ -32,6 +32,14 @@ A student's record spreads over about fifty tables, so a delete that misses one 
 - `blocks`: the row stays and keeps the record from going while it points at it. For a fee schedule in use, the delete is refused. For a student's parent (`leads.guardian_contact_id`), the parent stays while another student shares them; the student is still deleted.
 
 `tests/integration/record-delete-registry.test.ts` reads the catalog and fails on a foreign key into a deletable table that the registry doesn't list, on any other `_id`, year or code column that it neither lists nor explains, and on a new `jsonb` column nobody has reviewed.
+
+**Every delete function works the same way.** Each takes `(id, reason, confirm, dry_run)` and answers the preview `{kind, name, confirm_text, identity, blocked, deleted, used_by, kept}`. It checks `records.delete` and the permission that reaches the kind first, then that the record exists, then, unless it is a dry run, the reason and the typed confirmation, all before any lock. A dry run takes no lock and changes nothing. A delete waits at most three seconds for a lock and answers `busy` when it can't get one.
+
+- **A Marketing Agent** goes with every record holding its code, so a Recreated agent's whole chain, with their history and their sign-ins in `auth.users`. Their SMS rows stay for the SMS budget.
+- **A Promo code** goes with its amount history.
+- For both, each student carrying the code with no Paid interview keeps the discount it gives at that moment (`kept_code_discounts`), and the code is retired.
+- **A Fee schedule** goes only while nothing uses its year (`in_use` otherwise), with its fee bands, class seats, empty streams and the year's WhatsApp group link.
+- **A WhatsApp group link** goes with its history; invitations already sent stay.
 
 **One audit line.** The record's own history goes with it. `finish_record_delete` writes a line with action `record_deleted`, the record's id as `row_id`, and `new_values` holding the kind, the name, the reason and a fixed set of other keys (number, class, year, school, status, code, money totals). The Audit screen finds it by the old Admission Number or code.
 

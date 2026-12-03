@@ -1491,6 +1491,31 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { stream_id: "'5a5a0000-0000-4000-8000-000000000452'" },
     agent: { refused: "not_permitted" },
   },
+  // Delete records 3/4 (#647): records.delete with the kind's own
+  // permission. The samples are dry runs, which change nothing.
+  "public.delete_marketing_agent(agent_id uuid, reason text, confirm text, dry_run boolean)": {
+    roles: ["authenticated"],
+    args: { agent_id: "'a4a4a4a4-0000-4000-8000-000000000002'", reason: "null", confirm: "null", dry_run: "true" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.delete_promo_code(promo_code_id uuid, reason text, confirm text, dry_run boolean)": {
+    roles: ["authenticated"],
+    setup: "insert into public.promo_codes (id, code, name, amount) values ('9c000000-0000-4000-8000-000000000647', 'SAMPLE647', 'Sample promo', 5000)",
+    args: { promo_code_id: "'9c000000-0000-4000-8000-000000000647'", reason: "null", confirm: "null", dry_run: "true" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.delete_fee_schedule(fee_schedule_id uuid, reason text, confirm text, dry_run boolean)": {
+    roles: ["authenticated"],
+    args: { fee_schedule_id: "(select id from public.fee_schedules where enrollment_year = 2027)", reason: "null", confirm: "null", dry_run: "true" },
+    agent: { refused: "not_permitted" },
+  },
+  "public.delete_group_link(group_link_id uuid, reason text, confirm text, dry_run boolean)": {
+    roles: ["authenticated"],
+    setup:
+      "insert into public.whatsapp_group_links (id, enrollment_year, url, set_by) values ('9e000000-0000-4000-8000-000000000647', 2998, 'https://chat.whatsapp.com/Sample647', 'a1a1a1a1-0000-4000-8000-000000000001')",
+    args: { group_link_id: "'9e000000-0000-4000-8000-000000000647'", reason: "null", confirm: "null", dry_run: "true" },
+    agent: { refused: "not_permitted" },
+  },
   "public.deleted_stream_names(ids uuid[])": {
     roles: ["authenticated"],
     args: { ids: "array['5a5a0000-0000-4000-8000-000000000452']::uuid[]" },
@@ -2871,6 +2896,22 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.decline_access_request(request_id uuid)": {
     category: "no_student_data",
     reason: "an access request",
+  },
+  "public.delete_fee_schedule(fee_schedule_id uuid, reason text, confirm text, dry_run boolean)": {
+    category: "no_student_data",
+    reason: "a year's Fee schedule: counts of what uses the year, never a student",
+  },
+  "public.delete_group_link(group_link_id uuid, reason text, confirm text, dry_run boolean)": {
+    category: "no_student_data",
+    reason: "a year's parents' group link, and how many students the year holds",
+  },
+  "public.delete_marketing_agent(agent_id uuid, reason text, confirm text, dry_run boolean)": {
+    category: "no_student_data",
+    reason: "an agent and their history; students appear only as counts",
+  },
+  "public.delete_promo_code(promo_code_id uuid, reason text, confirm text, dry_run boolean)": {
+    category: "no_student_data",
+    reason: "a Promo code and its history; students appear only as counts",
   },
   "public.deleted_stream_names(ids uuid[])": {
     category: "no_student_data",

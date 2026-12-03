@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons"
 import { ButtonLink, Card, Note, PageHeader, pageTitle, type TrailStep } from "@/components/kit"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
+import { getReApplicationAccess } from "@/lib/services/lead-access"
 import { getReApplication, type ReApplication } from "@/lib/services/re-applications"
 import { findReferralAgent } from "@/lib/services/referral"
 import type { StaffMember } from "@/lib/services/staff-auth"
@@ -16,6 +17,7 @@ import { canRaiseReopening } from "../../applicants/[id]/reopening-outcome"
 import StaffNotFound from "../../not-found"
 import { NoAccessPage } from "../../no-access/no-access-page"
 import { accessNeeds, opensStudentPage } from "../../no-access/needs"
+import { StudentNoAccessPage } from "../../no-access/student"
 import { requireStaff } from "../../session"
 import { differingText, when } from "../format"
 import { LeadBadges } from "../lead-badges"
@@ -59,7 +61,7 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
   const { id } = await params
   const supabase = await createClient()
   const reApplication = await getReApplication(supabase, id)
-  if (!reApplication.ok && reApplication.error === "not-found") return <StaffNotFound />
+  if (!reApplication.ok && reApplication.error === "not-found") return <MissingReApplication id={id} />
   if (!reApplication.ok) {
     return (
       <>
@@ -313,4 +315,20 @@ function codeNote(sentCode: SentCode): string | null {
   return sentCode
     ? "No Marketing Agent has this code, so it can't be applied."
     : "Whether an agent has this code could not be checked. Reload the page to try again."
+}
+
+// A re-application the page read nothing for: No access when its student is
+// in a school the viewer can't see, asking for that school; otherwise not found.
+async function MissingReApplication({ id }: { id: string }) {
+  const [staff, supabase] = await Promise.all([requireStaff(), createClient()])
+  const access = await getReApplicationAccess(supabase, id)
+  if ("school" in access) return <StudentNoAccessPage title="Re-application" needs={accessNeeds(staff, { schools: [access.school] })} />
+  if (!access.ok && access.error === "unavailable") {
+    return (
+      <Note tone="bad" role="alert">
+        This re-application could not be loaded. Try again in a moment.
+      </Note>
+    )
+  }
+  return <StaffNotFound />
 }

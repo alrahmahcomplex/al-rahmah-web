@@ -491,12 +491,16 @@ describe("family reads about the brother show his sister in the other school as 
       sister: await call(primaryOnly, `select public.lead_access('${CANARY.leadId}')`),
       missing: await call(primaryOnly, "select public.lead_access('00000000-0000-4000-8000-000000000000')"),
       admin: await call(SUPER_ADMIN.userId, `select public.lead_access('${CANARY.leadId}')`),
+      herReApplication: await call(primaryOnly, `select public.re_application_access('${CANARY.idPrefix}000000000501')`),
+      noReApplication: await call(primaryOnly, "select public.re_application_access('00000000-0000-4000-8000-000000000000')"),
     }))
     expect(seen).toEqual({
       brother: { ok: "" },
       sister: { refused: 'no_access ({"school": "secondary"})' },
       missing: { refused: "not_found" },
       admin: { ok: "" },
+      herReApplication: { refused: 'no_access ({"school": "secondary"})' },
+      noReApplication: { refused: "not_found" },
     })
   })
 })

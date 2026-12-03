@@ -873,6 +873,12 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'" },
     agent: { refused: "forbidden" },
   },
+  "public.re_application_access(re_application_id uuid)": {
+    roles: ["authenticated"],
+    setup: `${CURRENT_STUDENT_SETUP}; ${NAME_MATCH_SETUP}`,
+    args: { re_application_id: "'2e000000-0000-4000-8000-000000000590'" },
+    agent: { refused: "forbidden" },
+  },
   "public.lead_group_invitation(lead_id uuid)": {
     roles: ["authenticated"],
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'" },

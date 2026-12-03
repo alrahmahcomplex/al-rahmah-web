@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js"
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
 
 import { noAccess, type NoAccess } from "./no-access"
 import type { Result } from "./result"
@@ -10,7 +10,18 @@ export async function getLeadAccess(
   supabase: SupabaseClient,
   leadId: string,
 ): Promise<Result<null, "not-found" | "unavailable"> | NoAccess> {
-  const { error } = await supabase.rpc("lead_access", { lead_id: leadId })
+  return answer(await supabase.rpc("lead_access", { lead_id: leadId }))
+}
+
+// The same for a re-application's student; a missing re-application is not-found.
+export async function getReApplicationAccess(
+  supabase: SupabaseClient,
+  reApplicationId: string,
+): Promise<Result<null, "not-found" | "unavailable"> | NoAccess> {
+  return answer(await supabase.rpc("re_application_access", { re_application_id: reApplicationId }))
+}
+
+function answer({ error }: { error: PostgrestError | null }): Result<null, "not-found" | "unavailable"> | NoAccess {
   if (!error) return { ok: true, data: null }
   const hidden = noAccess(error)
   if (hidden) return hidden

@@ -7,6 +7,7 @@
 --   * lead_access tells a page whether a student it was asked for is missing
 --     (not_found) or in a school the caller can't see (no_access, with the
 --     school), so the record shows No access, not "page can't be found".
+--     re_application_access does the same for a re-application's student.
 
 alter table public.access_requests drop constraint access_requests_page_check;
 alter table public.access_requests add constraint access_requests_page_check
@@ -103,8 +104,8 @@ grant execute on function public.request_access(text, text[]) to authenticated;
 
 -- Whether the caller may see the student: nothing for one they see,
 -- not_found for a missing one, no_access with the school for one in a school
--- they can't see. Staff only: anyone else is refused forbidden, so it tells
--- nobody else a school.
+-- they can't see. Only for staff who may view applicants: anyone else is
+-- refused forbidden, so it tells nobody else a school.
 create function public.lead_access(lead_id uuid)
 returns void
 language plpgsql
@@ -113,7 +114,7 @@ security definer
 set search_path = ''
 as $$
 begin
-    if not public.is_active_staff() then
+    if not (public.is_active_staff() and public.has_permission('leads.view')) then
         raise exception 'forbidden';
     end if;
     perform public.require_lead_access(lead_access.lead_id);
@@ -122,3 +123,31 @@ $$;
 
 revoke execute on function public.lead_access(uuid) from public, anon;
 grant execute on function public.lead_access(uuid) to authenticated;
+
+-- The same for a re-application's student: not_found for a missing
+-- re-application.
+create function public.re_application_access(re_application_id uuid)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+    student uuid;
+begin
+    if not (public.is_active_staff() and public.has_permission('leads.view')) then
+        raise exception 'forbidden';
+    end if;
+    select r.lead_id into student
+    from public.re_applications r
+    where r.id = re_application_access.re_application_id;
+    if not found then
+        raise exception 'not_found';
+    end if;
+    perform public.require_lead_access(student);
+end;
+$$;
+
+revoke execute on function public.re_application_access(uuid) from public, anon;
+grant execute on function public.re_application_access(uuid) to authenticated;

@@ -77,3 +77,7 @@ Owner decision 42 (2026-11-06) asked for a complete reset of the hosted database
 - Its one surviving audit row is the hosted reset record: `action = 'hosted_reset'`, scope `staff_admin`, actor `system`, with the count cleared from each table and the roles removed. A rerun finds it and does nothing.
 
 After it nobody can sign in. The owner bootstraps the first staff member as the hosted-services guide describes, and that Manager re-enters the academic year, fee schedules, streams and WhatsApp group links, and recreates any role the school needs beyond the three seeded ones. `tests/integration/refusal-triggers.test.ts` reads the catalog and fails when any audited table is missing a refusal trigger or has one disabled, so no later migration can leave one off.
+
+## Amendment, 2026-12-03: records deleted through the delete functions
+
+Owner decisions of 3 December 2026 (#644) let the Super Admin, and roles they give Delete records to, delete a student, a Marketing Agent, a Promo code, a fee schedule or a WhatsApp group link. "Nothing is deleted" now has a second exception, described in ADR 12. `refuse_delete()` and `refuse_audit_log_change()` let a row-level `DELETE` through only while a delete function has set `records.deleting`, and only on the tables the registry lists for that kind of record. `TRUNCATE` and `UPDATE` stay refused. The record's own audit lines go with it, and one `record_deleted` line, with the record's name and the reason, takes their place. That line and the `hosted_reset` line are never deleted.

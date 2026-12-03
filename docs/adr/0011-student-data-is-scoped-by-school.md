@@ -32,3 +32,7 @@ Part 7 (`20270307100100_school_split_on.sql`) dropped that trigger, so a role's 
 - A class change into the other school hides the student from the old school's staff at once.
 - A table that holds a student's rows is read through `leads`' own policy (`exists (select 1 from leads ...)`), skipped for staff who see both schools. That look-up needs `leads.view`, so a role holding `payments.view` and one school reads that school's payments: every role holds `leads.view` (owner answer A on #614, part 7).
 - The canary in `tests/integration/api-surface.test.ts` also requires every function about one lead to refuse a lead the caller may not see with `no_access` (`require_lead_access`). Its two lists of exceptions (`CANARY_SHOWN`, `CANARY_NOT_REFUSED`) give a category and reason for each function, and the test fails on an entry that no longer needs one.
+
+## Amendment, 2026-12-03: deleting needs reach
+
+Delete records (ADR 12) deletes only what the caller can reach: each delete function calls `require_lead_access` for a student, so a primary-only role holding Delete records can't delete a secondary-school student. The registry (`record_delete_tables`) and the retired-code tables are internal and read by no API role.

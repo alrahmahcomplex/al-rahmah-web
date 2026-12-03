@@ -2218,6 +2218,11 @@ export const RELATIONS: Record<string, RelationEntry> = {
     authenticated: ["references", "trigger", "maintain"],
     anon: ["references", "trigger", "maintain"],
   },
+  // Delete records (#645): the registry, retired numbers and codes, and the
+  // discounts students keep. Read only inside the database's own functions.
+  "public.record_delete_tables": { authenticated: [], anon: [] },
+  "public.retired_codes": { authenticated: [], anon: [] },
+  "public.kept_code_discounts": { authenticated: [], anon: [] },
 }
 
 export const POLICIES: Record<string, PolicyEntry> = {
@@ -2627,6 +2632,9 @@ export const CANARY_SETUP = [
   `insert into public.sibling_fee_edits (id, request_id, lead_id, staff_id, value, reason, old_result, old_source, new_result, new_source, changes)
    values ('b5b50000-0000-4000-8000-000000000a03', 'b5b50000-0000-4000-8000-000000000a04', '${CANARY.siblingId}', '${ACCOUNTANT_STAFF}', 'automatic', 'data_entry_correction', 'none', 'auto', 'none', 'auto',
            jsonb_build_array(jsonb_build_object('lead_id', '${CANARY.leadId}', 'school_fee', 1500000)))`,
+  // The discount the canary kept from a deleted Promo code (#645).
+  `insert into public.kept_code_discounts (lead_id, kind, code, amount_off, holder_name)
+   values ('${CANARY.leadId}', 'promo', 'CANARYKEPT', 5000, 'Canary kept promo')`,
 ].join(";\n")
 
 // A column that names a second child beside the one the row is about. A row

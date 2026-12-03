@@ -677,6 +677,9 @@ export const AUDIT_ACTION_FIELDS: Readonly<Record<string, Readonly<Record<string
     previous: leftOut("who"),
   },
   hosted_reset: {},
+  // The one line a deleted record leaves (#645). Its words come with the
+  // delete screens (#648); until then nothing writes it.
+  record_deleted: {},
   roles_became_templates: {
     ticket: leftOut("link"),
     removed: word("Removed"),

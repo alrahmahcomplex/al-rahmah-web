@@ -46,12 +46,28 @@ export const PERMISSIONS = [
   // primary is DAY CARE to STD 7, secondary FORM 1 to FORM 4.
   "school.primary",
   "school.secondary",
+  // Deleting a student, agent, Promo code, Fee schedule or WhatsApp group
+  // link for good (#644). Only the Super Admin gives it to a role or takes
+  // it away.
+  "records.delete",
 ] as const
 
 // Never offered on a role, so the Roles tab leaves it out.
 export const RESERVED_PERMISSIONS: readonly Permission[] = ["audit.view"]
 
 export type Permission = (typeof PERMISSIONS)[number]
+
+// Only the Super Admin adds these to a role or takes them away: someone who
+// manages a role can't, even when their own role holds them (#644 decision
+// 1), and nobody asks for them through Request access. The database marks
+// the same names `permissions.super_admin_only`;
+// tests/integration/delete-records-permission.test.ts fails if the two
+// drift apart.
+export const SUPER_ADMIN_ONLY_PERMISSIONS: readonly Permission[] = ["records.delete"]
+
+// Left off the Roles page for everyone, the Super Admin included, until its
+// box ships with the delete sheet (#648).
+export const ROLES_PAGE_HIDDEN_PERMISSIONS: readonly Permission[] = [...RESERVED_PERMISSIONS, "records.delete"]
 
 // Every role holds it, so the Roles page leaves it out (school split part 7,
 // owner answer A on #614): the database puts it back on any role a save

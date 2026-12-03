@@ -74,12 +74,20 @@ describe("a reset", () => {
     expect(reset).toContain("if emptied && demo_reset.kept_tables() then")
   })
 
-  it("keeps every staff login, and removes only logins made since the starting point", () => {
-    expect(reset).toMatch(
-      /delete from auth\.users u\n\s+where not exists \(select 1 from demo_reset_copy\.auth_users s where s\.id = u\.id\)\n\s+and not demo_reset\.is_staff_login\(u\.id, u\.email\);/,
-    )
-    // A starting point's login removed since comes back as it was.
+  it("keeps every staff login, and puts every other login back as the starting point held it", () => {
+    // Every login but the staff's goes, then the starting point's come back
+    // from the copy, so a password changed in a demo is undone too.
+    expect(reset).toMatch(/delete from auth\.users u\n\s+where not demo_reset\.is_staff_login\(u\.id, u\.email\);/)
     expect(reset).toContain("from demo_reset_copy.auth_users s where not exists (select 1 from auth.users u where u.id = s.id)")
+    expect(reset.indexOf("where not demo_reset.is_staff_login(u.id, u.email);")).toBeLessThan(
+      reset.indexOf("insert into auth.users"),
+    )
+  })
+
+  it("runs the school's own nightly jobs again on the data it puts back", () => {
+    const enrol = reset.indexOf("perform public.enrol_on_academic_year_start_daily();")
+    expect(enrol).toBeGreaterThan(reset.indexOf("broken := demo_reset.broken_links();"))
+    expect(reset.indexOf("perform public.run_seat_retries();")).toBeGreaterThan(enrol)
   })
 
   it("moves dates by whole days, but not the school calendar", () => {
@@ -91,8 +99,16 @@ describe("a reset", () => {
     }
   })
 
+  it("saves one moment of the demo: no write lands while the tables are copied", () => {
+    const save = fn("save_starting_point")
+    expect(save).toContain("' in share mode'")
+    expect(save.indexOf("' in share mode'")).toBeLessThan(save.indexOf("create table demo_reset_copy.%I as table public.%I"))
+  })
+
   it("runs one at a time and keeps nothing when a link between rows breaks", () => {
-    expect(reset).toContain("pg_try_advisory_xact_lock(hashtext('demo_reset.reset'))")
+    for (const name of ["save_starting_point", "reset", "start_over"]) {
+      expect(fn(name), name).toContain("pg_try_advisory_xact_lock(hashtext('demo_reset.reset'))")
+    }
     expect(reset.indexOf("broken := demo_reset.broken_links();")).toBeGreaterThan(reset.lastIndexOf("set local session_replication_role = origin;"))
     expect(reset).toContain("raise exception 'reset_broke_links'")
   })

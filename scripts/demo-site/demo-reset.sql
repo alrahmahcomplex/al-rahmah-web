@@ -210,10 +210,24 @@ declare
     is_called boolean;
 begin
     perform demo_reset.guard();
+    -- Not while a reset runs: they share its lock.
+    if not pg_try_advisory_xact_lock(hashtext('demo_reset.reset')) then
+        raise exception 'reset_running' using detail = 'A reset is running already.';
+    end if;
     if not exists (select 1 from public.leads) then
         raise exception 'nothing_to_save'
             using detail = 'There are no students. Run demo-data.sql until DONE first.';
     end if;
+
+    -- One moment of the demo: no write lands while the tables are copied one
+    -- by one, so a lead is never copied without its contact. Writes wait the
+    -- second or two until the save commits.
+    execute (
+        select 'lock table ' || string_agg(format('public.%I', c.relname), ', ') || ' in share mode'
+        from pg_class c
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+          and not (c.relname = any (demo_reset.kept_tables()))
+    );
 
     drop schema demo_reset_copy cascade;
     create schema demo_reset_copy;
@@ -230,8 +244,8 @@ begin
         copied := copied || tab.relname::text;
     end loop;
 
-    -- Every login there is now. A reset brings back any of them that was
-    -- removed since, and removes any other login that isn't a staff member's.
+    -- Every login there is now. A reset puts each one that isn't a staff
+    -- member's back as it was, and removes any other login that isn't.
     create table demo_reset_copy.auth_users as table auth.users;
     create table demo_reset_copy.auth_identities as table auth.identities;
 
@@ -323,16 +337,19 @@ begin
         from unnest(restored || coalesce(emptied, '{}')) as t
     );
 
-    -- Logins. With triggers on, so a removed login takes its identities and
-    -- sessions with it; nothing in public points at them now but staff, who
-    -- keep theirs.
+    -- Logins. Every login but the staff's goes, with triggers on, so its
+    -- identities and sessions go with it; nothing in public points at them
+    -- now but staff, who keep theirs. The starting point's logins then come
+    -- back from the copy as they were, so a password or phone changed in a
+    -- demo is undone too.
     set local session_replication_role = origin;
-    delete from auth.users u
+    select count(*) into removed_logins
+    from auth.users u
     where not exists (select 1 from demo_reset_copy.auth_users s where s.id = u.id)
       and not demo_reset.is_staff_login(u.id, u.email);
-    get diagnostics removed_logins = row_count;
+    delete from auth.users u
+    where not demo_reset.is_staff_login(u.id, u.email);
 
-    -- A login of the starting point removed since comes back as it was.
     set local session_replication_role = replica;
     select string_agg(format('%I', c.column_name), ', ' order by c.ordinal_position) into columns
     from information_schema.columns c
@@ -387,6 +404,12 @@ begin
             using detail = format('Nothing was kept. Rows point at rows that are not there: %s', array_to_string(broken, ', '));
     end if;
 
+    -- The school's own nightly jobs ran at 00:05 and 00:10 on the data just
+    -- replaced; run them again on the starting point, so from the first day
+    -- of an academic year its paid students are Enrolled as on production.
+    perform public.enrol_on_academic_year_start_daily();
+    perform public.run_seat_retries();
+
     answer := jsonb_build_object(
         'moved_days', days, 'rows_restored', restored_rows, 'logins_removed', removed_logins,
         'logins_restored', restored_logins, 'emptied', coalesce(emptied, '{}'),
@@ -438,6 +461,10 @@ declare
     broken text[];
 begin
     perform demo_reset.guard();
+    -- Not while a reset runs: they share its lock.
+    if not pg_try_advisory_xact_lock(hashtext('demo_reset.reset')) then
+        raise exception 'reset_running' using detail = 'A reset is running already.';
+    end if;
 
     -- Every table is on one list; a table made since stops it.
     select array_agg(c.relname::text order by c.relname) into unclassified
@@ -516,7 +543,7 @@ revoke all on all functions in schema demo_reset from public;
 revoke all on all tables in schema demo_reset from public;
 
 -- Every night at 03:00 in Tanzania (00:00 UTC; Tanzania keeps UTC+3 all
--- year), after the school's own nightly jobs at 00:05 and 00:10. Until a
+-- year). A reset runs the school's own nightly jobs again itself. Until a
 -- starting point is saved the job stops on no_starting_point and changes
 -- nothing.
 do $schedule$

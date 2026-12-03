@@ -194,6 +194,33 @@ describe("smsSender on the demo sites", () => {
     })
   })
 
+  // What the app calls: smsSender() reads the deployment's own environment,
+  // and its base domain is fixed when the module loads.
+  for (const [name, domain, sent] of [
+    ["production", undefined, true],
+    ["the demo", "demo.alrahmahcomplex.or.tz", false],
+  ] as const) {
+    test(`smsSender() with no arguments on ${name} ${sent ? "sends" : "skips"} an invented number`, async () => {
+      vi.spyOn(console, "info").mockImplementation(() => {})
+      for (const [key, value] of Object.entries(KEYS)) vi.stubEnv(key, value)
+      vi.stubEnv("NEXT_PUBLIC_SITE_BASE_DOMAIN", domain)
+      vi.resetModules()
+      try {
+        const fresh = await import("@/lib/services/sms")
+        await withBeem(async (fetchMock) => {
+          await expect(fresh.smsSender()("255700000601", "x")).resolves.toEqual({
+            ok: true,
+            data: { requestId: sent ? "7" : "demo-not-sent" },
+          })
+          expect(fetchMock).toHaveBeenCalledTimes(sent ? 1 : 0)
+        })
+      } finally {
+        vi.unstubAllEnvs()
+        vi.resetModules()
+      }
+    })
+  }
+
   test("the demo's skip doesn't depend on the keys", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {})
     vi.spyOn(console, "error").mockImplementation(() => {})

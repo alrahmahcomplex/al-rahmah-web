@@ -22,12 +22,17 @@
 --      the owner adds on the demo stays through every reset. So do the
 --      lists only migrations write (permissions, audit scopes and kinds).
 --   3. Removes every other login made since the starting point: an agent's
---      sign-up in a training session, say. A login of the starting point
---      that was removed since (ADAM's, by Remove this sign-in) comes back as
---      it was, so his phone signs in again.
+--      sign-up in a training session, say. Every login of the starting
+--      point that isn't staff comes back exactly as it was, whether a demo
+--      removed it or changed its password, phone or ban (ADAM's, after
+--      Remove this sign-in). Those logins are signed out by each reset and
+--      sign in again as before.
 --   4. Puts the counters back (agent code numbers, the audit log's ids).
 --   5. Checks that every link between rows still holds, and keeps nothing
 --      if one does not.
+--   6. Runs the school's own nightly jobs again (enrol at the academic-year
+--      start, seat retries), since they ran at 00:05 and 00:10 on the data
+--      it replaced.
 --
 -- The app stores no files, so there is nothing in Storage to reset.
 --

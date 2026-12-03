@@ -450,6 +450,7 @@ declare
     made_new_agents integer := 0;
     made_codes integer := 0;
     made_season integer := 0;
+    made_assigned integer := 0;
     season_left integer;
     -- Whether the block just run wrote anything, so only then is it stamped.
     wrote boolean;
@@ -1191,6 +1192,14 @@ begin
         '+25570003' || lpad(d.i::text, 4, '0') as family_phone
     from dated d;
 
+    -- The day each Promo code counts from: its own, once it exists.
+    create temp table demo_code_days on commit drop as
+    select c.code, coalesce(
+               (select (p.created_at at time zone 'Africa/Dar_es_Salaam')::date from public.promo_codes p where p.code = c.code),
+               c.made_on) as made_on
+    from (select p.code, p.made_on from demo_promo_codes p
+          union all select 'AS-135', date '2026-10-01') c;
+
     -- Names, a boarding choice and where each one came from.
     create temp table demo_season_people on commit drop as
     with names as (
@@ -1250,15 +1259,14 @@ begin
         case
             when ar.i is not null then sl.code
             when (pf.r2 * 150) / 192 > ((pf.r2 - 1) * 150) / 192 then (
-                -- A code made before the application day, picked in turn.
+                -- A code made before the application day, picked in turn. A
+                -- code already there counts from the day it holds, which a
+                -- nightly reset has moved on since it was made.
                 select c.code
-                from (select p.code, p.made_on from demo_promo_codes p
-                      union all select 'AS-135', date '2026-10-01') c
+                from demo_code_days c
                 where c.made_on < today - q.applied_ago
                 order by c.made_on, c.code
-                offset (q.i * 7) % (select count(*) from (select p.made_on from demo_promo_codes p
-                                                           union all select date '2026-10-01') m
-                                    where m.made_on < today - q.applied_ago)
+                offset (q.i * 7) % (select count(*) from demo_code_days m where m.made_on < today - q.applied_ago)
                 limit 1)
         end as code,
         case when q.gender = 'Boy' then x.boys[1 + (q.i * 7) % 50] else x.girls[1 + (q.i * 7) % 50] end as first_name,
@@ -1296,8 +1304,9 @@ begin
               or q.declined_ago < 1
               -- Everything after the application, the visit after it, the
               -- interview after the visit.
-              or q.visited_ago > q.applied_ago
+              or q.visited_ago >= q.applied_ago
               or q.interview_ago > coalesce(q.visited_ago, q.applied_ago)
+              or (not q.walk_in and q.interview_ago >= coalesce(q.visited_ago, q.applied_ago))
               or q.released_ago > q.interview_ago
               or q.corrected_ago >= q.released_ago or q.signed_ago >= q.released_ago
               or q.deposit_ago >= coalesce(q.released_ago, q.interview_ago)
@@ -1521,8 +1530,9 @@ begin
         if zuberi_login is not null then
             answer := public.remove_agent_sign_in(zuberi_id, false, zuberi_login);
             removed_sign_in := answer ->> 'signed_in_with';
-            -- Stamped as a minute before this run: it is today's work.
-            perform pg_temp.demo_stamp(run_start, run_start - interval '1 minute');
+            -- Stamped as an hour before this run: it is today's work, and
+            -- well outside the window a later stamp reads.
+            perform pg_temp.demo_stamp(run_start, run_start - interval '1 hour');
         end if;
     end if;
 
@@ -1938,7 +1948,13 @@ begin
             end if;
             perform set_config('audit.actor_kind', '', true);
             perform set_config('audit.actor_staff_id', '', true);
-            perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(today - (s.applied_ago - s.shift), time '08:10', ((s.i * 13) % 600) * interval '1 minute'));
+            perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(today - (s.applied_ago - s.shift), time '08:10', ((s.i * 13) % 480) * interval '1 minute'));
+            -- A Promo code takes its amount off: the form came after the code.
+            if s.source = 'promo' and not exists (
+                select 1 from public.lead_interview_discount(new_lead) d where d.amount_off > 0 and not d.sent_before_code
+            ) then
+                raise exception 'demo_promo_takes_nothing_off' using detail = format('student %s, code %s', s.n, s.code);
+            end if;
 
             -- A visit of its own, before any interview.
             if s.visited_ago is not null then
@@ -2112,6 +2128,7 @@ begin
                 where a.id = assignee_staff and s.class_name::public.lead_class = any (a.classes)
             ) then
                 perform public.assign_applicant(new_lead, assignee_staff);
+                made_assigned := made_assigned + 1;
                 perform pg_temp.demo_stamp(run_start, pg_temp.demo_at(
                     today - (coalesce(s.applied_ago, s.visited_ago) - s.shift), time '18:30'));
             end if;
@@ -2318,6 +2335,9 @@ begin
         moved_students, left_alone));
     if made_codes > 0 then
         insert into demo_report (line) values (format('Made %s Promo codes for the 2027 season.', made_codes));
+    end if;
+    if made_season > 0 then
+        insert into demo_report (line) values (format('Assigned %s of them to a staff member.', made_assigned));
     end if;
     if made_waiting > 0 or made_promo then
         insert into demo_report (line) values (format(

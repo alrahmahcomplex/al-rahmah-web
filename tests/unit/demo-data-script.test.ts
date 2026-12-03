@@ -485,6 +485,10 @@ describe("the 2027 season", () => {
     expect(code).toContain("perform public.create_promo_code(promo_spec.code_name, promo_spec.code, promo_spec.amount, null, null);")
     // A code takes nothing off an application sent before it was made (#471).
     expect(code).toContain("where c.made_on < today - q.applied_ago")
+    // A code already there counts from its own day, which resets move on;
+    // a Promo code that takes nothing off refuses the run.
+    expect(code).toContain("(select (p.created_at at time zone 'Africa/Dar_es_Salaam')::date from public.promo_codes p where p.code = c.code),")
+    expect(code).toContain("raise exception 'demo_promo_takes_nothing_off'")
   })
 
   it("carries form keys from 3001 and invented numbers the demo never texts", () => {
@@ -580,8 +584,12 @@ describe("the helpers that write dates", () => {
     const migrations = join(root, "supabase", "migrations")
     for (const file of readdirSync(migrations)) {
       const text = readFileSync(join(migrations, file), "utf8")
-      for (const due of text.matchAll(/(?:clock_timestamp|now|statement_timestamp)\(\)\s*\+\s*interval\s*'(\d+) (second|minute)s?'/gi)) {
-        const seconds = Number(due[1]) * (due[2].toLowerCase() === "minute" ? 60 : 1)
+      const clock = String.raw`(?:clock_timestamp\(\)|now\(\)|statement_timestamp\(\)|transaction_timestamp\(\)|current_timestamp|localtimestamp)`
+      const later = new RegExp(String.raw`${clock}\s*\+\s*(?:interval\s*'(\d+)\s*(sec|second|min|minute)s?'|'(\d+)\s*(sec|second|min|minute)s?'::interval|make_interval\(\s*(secs|mins)\s*=>\s*(\d+))`, "gi")
+      for (const due of text.matchAll(later)) {
+        const amount = Number(due[1] ?? due[3] ?? due[6])
+        const unit = (due[2] ?? due[4] ?? due[5]).toLowerCase()
+        const seconds = amount * (unit.startsWith("min") ? 60 : 1)
         expect(seconds, `${file}: ${due[0]}`).toBeGreaterThanOrEqual(600)
       }
     }

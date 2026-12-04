@@ -21,6 +21,17 @@ export const familyHref = (leadIds: readonly string[]) => `/staff/family?student
 export const custodianFamilyHref = (leadId: string) => `/staff/family?student=${leadId}`
 
 /**
+ * The fees card's title. From a form, the fees are this year's. From a
+ * record (#514), an older child's fees may be of an older year, so the title
+ * names it; fees of several years each say their own year in the caption.
+ */
+export function feesTitle(years: readonly number[], fromRecord: boolean): string {
+  const distinct = [...new Set(years)]
+  if (distinct.length > 1) return "School fees"
+  return fromRecord && distinct.length === 1 ? `School fees for ${distinct[0]}` : "School fees this year"
+}
+
+/**
  * Who the Family page from a record shows (#514): `ids`, the children on the
  * custodian the viewer sees, oldest first, the record's own student always
  * among them; `others`, the custodian's children in a school the viewer

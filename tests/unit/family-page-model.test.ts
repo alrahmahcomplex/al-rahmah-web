@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { byCustodian, custodianFamilyHref, custodianMembers, familyHref, familyTitle, nameParts, parseFamilyIds, parseFamilyStudent, studentNameOf, withOwnName } from "@/app/staff/family/model"
+import { byCustodian, custodianFamilyHref, custodianMembers, familyHref, familyTitle, feesTitle, nameParts, parseFamilyIds, parseFamilyStudent, studentNameOf, withOwnName } from "@/app/staff/family/model"
 
 // The Family page's address and words (#512).
 
@@ -32,6 +32,20 @@ describe("the Family page from a record (#514)", () => {
 
   it("is the student alone when nobody else is on the custodian", () => {
     expect(custodianMembers(A, [{ id: A }], [{ leadId: B, unconfirmed: true }])).toEqual({ ids: [A], others: [] })
+  })
+})
+
+describe("feesTitle", () => {
+  it("says this year on a family from a form", () => {
+    expect(feesTitle([2027, 2027], false)).toBe("School fees this year")
+  })
+
+  it("names the year from a record, so an older year's fees never read as this year's", () => {
+    expect(feesTitle([2026, 2026], true)).toBe("School fees for 2026")
+  })
+
+  it("leaves the year to each caption when the fees are of several years", () => {
+    expect(feesTitle([2026, 2027], true)).toBe("School fees")
   })
 })
 

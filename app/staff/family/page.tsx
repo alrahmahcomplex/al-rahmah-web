@@ -10,7 +10,7 @@ import { accessNeeds, opensStudentPage, schoolsSeen } from "../no-access/needs"
 import { NoAccessPage } from "../no-access/no-access-page"
 import { requireStaff } from "../session"
 import { CustodiansCard, type CustodianCardData } from "./custodians-card"
-import { custodianFamilyHref, familyTitle, parseFamilyIds, parseFamilyStudent } from "./model"
+import { custodianFamilyHref, familyTitle, feesTitle, parseFamilyIds, parseFamilyStudent } from "./model"
 import { readCustodianFamily, readFamily, type Family, type FamilyStudent } from "./reads"
 import { StudentCard } from "./student-card"
 import "../applicants/[id]/lead.css"
@@ -142,7 +142,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         <div className="fam-stack">
           <CustodiansCard custodians={custodians} broughtBy={broughtBy} />
           {fees.length > 0 && (
-            <Card title={manyYears ? "School fees" : "School fees this year"} className="fam-side">
+            <Card title={feesTitle(fees.map(({ s }) => s.lead.enrollmentYear), fromRecord)} className="fam-side">
               <div>
                 {fees.map(({ s, fee }) => (
                   <ListRow

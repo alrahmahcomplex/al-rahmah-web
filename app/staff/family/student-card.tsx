@@ -128,7 +128,8 @@ export function StudentCard({
         <GenderSheet leadId={lead.id} studentName={lead.studentName} className={lead.className} gender={lead.gender} disabled={Boolean(nameBusy)} onSaved={() => router.refresh()} />
       ) : undefined,
     },
-    { key: "Class", value: lead.className, action: change("class", "the class") },
+    // A current student changes class only through Move on their record: the database refuses any other class change (#581).
+    { key: "Class", value: lead.className, action: lead.currentStudent ? null : change("class", "the class") },
     { key: "Day or boarding", value: lead.dayOrBoarding, action: change("board", "day or boarding") },
     { key: "Previous school", value: schoolLine(student.previousSchool, asked), action: asked ? change("school", "the previous school") : undefined },
   ]
@@ -190,7 +191,7 @@ export function StudentCard({
             compareWith={student.compareWith}
             {...sheetOpen("name")}
           />
-          <ClassSheet key={`class-${session.class}`} details={details} sees={sees} {...sheetOpen("class")} />
+          {!lead.currentStudent && <ClassSheet key={`class-${session.class}`} details={details} sees={sees} {...sheetOpen("class")} />}
           <BoardingSheet key={`board-${session.board}`} details={details} {...sheetOpen("board")} />
           {asked && <SchoolSheet key={`school-${session.school}`} leadId={lead.id} studentName={lead.studentName} school={student.previousSchool} {...sheetOpen("school")} />}
         </>

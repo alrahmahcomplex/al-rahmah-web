@@ -1,6 +1,6 @@
 ### Icons
 - One library, set 1 ("Two lines", since prototype v38), drawn for this app.
-- Every staff screen uses it. On the public pages (#507) so do the Menu, Back and Start over of the Admission form and the Discount code pages, the Admission form's finished screen (Copy, WhatsApp and the call link, which is indigo but not a host), and the password lock and eye on sign-in, forgot password, reset and invite. The Discount code pages' own icons (their set-password eye, Copy, Share and WhatsApp) still use lucide; agent pages follow #503.
+- Every staff screen uses it. On the public pages (#507) so do the Menu, Back and Start over of the Admission form and the Discount code pages, the Admission form's finished screen (Copy, WhatsApp and the call link, which is indigo but not a host), and the password lock and eye on sign-in, forgot password, reset and invite. The Discount code pages' own icons still use lucide (for example the set-password lock and eye, Copy, Share and WhatsApp); agent pages follow #503.
 - **Grid:** 24 × 24 viewBox, 2px stroke, round caps and joins, no fill on lines.
 - **Sizes:** 20px (16px small; 16px in the sidebar; 18px in a row disc; 19px in the sidebar toggle; 24px on its own).
 - **Two lines:** each icon is a main outline and a second detail (for example the calendar and its days, the upload's tray and its arrow). Utility glyphs (back, right, check, plus, x, up) and phone and down are a single line.

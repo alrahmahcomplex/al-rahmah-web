@@ -72,6 +72,14 @@ describe("compareOutlines", () => {
     ])
   })
 
+  it("fails a skeleton name the page and its stylesheet have both renamed away", () => {
+    const renamed = box("div", "ag-stack", box("form", "ag-find"), box("nav", "kit-tools ag-filters"))
+    const stylesheet = new Set([...layoutClasses].filter((name) => name !== "ag-search").concat("ag-find"))
+    expect(compareOutlines({ skeleton, page: page(header, card, renamed), layoutClasses: stylesheet })).toEqual([
+      "In div.ag-stack, the page has no .ag-search where the skeleton draws one",
+    ])
+  })
+
   it("fails when the page's root box is gone", () => {
     expect(compareOutlines({ skeleton, page: box("main", "ns-page", header, card, stack), layoutClasses })[0]).toMatch(/no box \.ag-page/)
   })

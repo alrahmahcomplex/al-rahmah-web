@@ -47,12 +47,18 @@ export function compareOutlines({
   skeleton: OutlineNode
   /** The shell's <main> once the page has loaded. */
   page: OutlineNode
-  /** Every class name the app's own stylesheets define. */
+  /** Every class name the app's own stylesheets define. Names in the same families (`ag-`) count too. */
   layoutClasses: ReadonlySet<string>
   /** Top-level page parts the skeleton may leave out, by layout class. */
   optional?: Record<string, string>
 }): string[] {
-  const layout = (node: OutlineNode) => (node.classes ?? []).filter((name) => layoutClasses.has(name) && !isSkeletonOnly(name))
+  // A name in one of the app's class families (`ag-`, `kit-`) counts even when
+  // no stylesheet defines it: a page may carry a bare hook (`hm-qa`), and a
+  // skeleton name the page and its stylesheet have both renamed away must
+  // still fail rather than drop out of the check.
+  const families = new Set([...layoutClasses].filter((name) => name.includes("-")).map((name) => name.split("-")[0]))
+  const isLayout = (name: string) => (layoutClasses.has(name) || (name.includes("-") && families.has(name.split("-")[0]))) && !isSkeletonOnly(name)
+  const layout = (node: OutlineNode) => (node.classes ?? []).filter(isLayout)
   const label = (node: OutlineNode) => `${isBox(node) ? node.tag : "block"}${layout(node).map((name) => `.${name}`).join("")}`
   if (!isBox(skeleton) || !isBox(page)) return ["The skeleton or the page has no box to compare"]
 

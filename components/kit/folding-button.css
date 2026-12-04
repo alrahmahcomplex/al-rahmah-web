@@ -20,9 +20,12 @@
 .kit-fab .gf-ic { width: 22px; height: 22px; color: var(--gf-paper); }
 .kit-fab[data-size="small"]:not([data-folded]) .gf-ic { width: 16px; height: 16px; }
 
-/* While it is folded, a stuck toolbar ends before it, so it covers nothing (prototype v4). */
+/* While it is folded, a stuck toolbar steps back only where the round button would cover it, and 8px more (#666,
+   decision 23): the button sits 14px from the stage's edge and is 48px wide, so 70px less the room already between
+   the toolbar and the stage's edge (--kit-stage-r, measured by StickyTools). On a wide screen, or with the sidebar
+   folded, that room is wider than 70px and the toolbar keeps its full width. */
 .ns-stage .kit-stick { transition: padding-right 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
-.ns-stage[data-fab-folded] .kit-stick { padding-right: 46px; }
+.ns-stage[data-fab-folded] .kit-stick { padding-right: max(0px, calc(70px - var(--kit-stage-r, 0px))); }
 @media (prefers-reduced-motion: reduce) {
   .ns-stage .kit-stick { transition: none; }
 }

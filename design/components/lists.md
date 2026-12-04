@@ -48,7 +48,21 @@
 - First press: lowest first (˄ full). Second: highest first (˅ full). Third: back to the page's own order.
 - The column carries `aria-sort`.
 - A name with a dotted underline opens that column's filter in a popover. An orange 6px dot follows the name while the filter is on.
-- A name column sorts too: A to Z, then Z to A, then back to the page's own order. It has no filter; staff find a name by searching.
+- A name column sorts too: A to Z, then Z to A, then back to the page's own order. On Applicants and Interviews it has no filter; staff find a name by searching. Marketing Agents filters every column (#666), and Applicants and Interviews follow in their own change.
+- A filter with no sort section: the arrows sort, the name filters. Repeating values use chips or tick boxes, dates the calendar, everything else the tick-box value list.
+
+**Tick-box value list** (`ValuePanel`, #666)
+- A column's filter: every value in the column once, sorted (numbers by size, words A to Z), a tick box before each, Select all first.
+- A search box on top once it holds more than 8: 36px, Lavender Chrome. With a search typed, Select all becomes Select all shown and ticks or clears only those.
+- Rows 32px, the 18px tick box indigo with a white tick; Select all shows a white dash when only some are ticked.
+- The list scrolls inside the popup, between the search box and the foot. The popup is 288px wide and never taller than the screen.
+- Foot: the reset (every value shows again) and Done.
+
+**Key facts strip** (`KeyFacts`, #666)
+- Under a record page's title: up to four facts, each a 12.5px Slate Quiet name over its value, 15px 600.
+- One row on a wide screen, 28px between facts with a thin Lavender Mist line. On a phone, two by two in a white box with 20px corners.
+- A value can hold one small action: the copy button, a call link, Send invite. A quiet word may follow it ("Standard"); a fact not there yet is all quiet ("After approval").
+- The rest of the record goes in the Details side sheet.
 - A number staff find by searching (an Admission Number) neither sorts nor filters.
 
 **Filter button with groups**

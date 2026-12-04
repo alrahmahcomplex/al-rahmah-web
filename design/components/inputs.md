@@ -26,12 +26,18 @@
 **Named field** (`NamedField`, owner 26 Nov 2026)
 - The pill field, with its icon and a short name inside the box on the left.
 - The name: 13.5px Geist 600, Slate Quiet, 46px in. The indigo icon: 20px in.
-- The name stays when the box holds a value; a placeholder can’t. So a Change sheet, whose boxes start filled, uses this field.
-- What is typed stays centred, with 100px either side for the name.
+- The name stays when the box holds a value; a placeholder can’t. So a Change sheet or an Edit sheet, whose boxes start filled, uses this field.
+- A number or a date stays centred, with 100px either side for the name.
+- Words (`words`, #666): a name, a mobile or an email start after the name, 128px in (116px on a phone), so a long one fits on a phone. Edit agent's boxes use it.
 - The name is one short word (Label, Seats) and is the field’s real `<label>`.
 - Hints and errors stay under the box.
 - `size="compact"` makes it 44px, to sit beside 44px boxes. The Seats sheets keep the 52px box.
 - A `unit` ("%") sits quiet at the box's end, 20px in.
+
+**Locked field** (`NamedField locked`, #666)
+- A box that can't change: Lavender Chrome fill, a Lavender Mist line, the value in Ink Soft, the kit's lock icon 18px from the end at 55%.
+- The reason sits under the box, 12.5px Slate Quiet, 20px in: "3 applicants carry this code, so it stays."
+- It stays in the keyboard's path and is read-only, so a screen reader reaches it and hears the reason.
 
 **Named date** (`DateField` and `DateTimeField` with `label`, owner 2 Dec 2026)
 - The named field's icon and name at the left of the date box. The date is centred in the room left. The calendar button stays at the end.

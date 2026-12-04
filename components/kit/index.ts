@@ -46,7 +46,8 @@ export { Disclosure } from "./disclosure"
 export { FilePicker } from "./file-picker"
 export { Timeline, type TimelineItem, type TimelineTone } from "./timeline"
 export { FilterMenu, type FilterMenuOption, type FilterMenuProps } from "./filter-menu"
-export { CodeChip, type CodeChipProps } from "./code-chip"
+export { CodeChip, CopyButton, type CodeChipProps } from "./code-chip"
+export { KeyFacts, type KeyFact } from "./key-facts"
 export { CodeBlock, type CodeBlockProps } from "./code-block"
 export { MessageBox, type MessageBoxProps } from "./message-box"
 export { PasswordField, type PasswordFieldProps } from "./password-field"
@@ -72,6 +73,7 @@ export {
   type FilterGroup,
   type SortDirection,
 } from "./list-tools"
+export { ValueList, ValuePanel, valueShown, type ValueListProps } from "./value-list"
 export { DEFAULT_ROWS, ROWS_CHOICES, parseRows, type RowsPerPage } from "./rows"
 export { KeyCap, KeyHint, type KeyCapProps, type KeyHintKey } from "./key-hint"
 export { SearchResults, type SearchResultGroup, type SearchResultRow, type SearchResultsProps, type SearchResultsWords } from "./search-results"

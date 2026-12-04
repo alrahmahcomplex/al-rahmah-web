@@ -65,6 +65,7 @@ import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { TablePickCard } from "./pick-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
+import { KeyFactsCard, LockedFieldCard, ValueListCard } from "./record-parts"
 import { AccessRequestCardCard, NoAccessCard, OtherSchoolCardCard, SiblingRowsCard } from "./school-parts"
 import { ClassPictureCard, ClassroomMapCard, SeatCapsulesCard, SeatCard, SeatTilesCard, StreamRowCard, StreamTableCard, TableFigureCard } from "./seat-parts"
 
@@ -328,9 +329,12 @@ function FieldsCard() {
       <NamedField id="kp-named-score" name="Score" icon="reports" size="compact" unit="%" inputMode="numeric" defaultValue="78" />
       <DateField id="kp-named-date" label="Paid on" defaultValue="2026-12-02" />
       <DateTimeField id="kp-named-when" label="When" icon="clock" defaultValue="2026-12-02T09:30" />
+      <NamedField id="kp-named-words" name="Full name" icon="user" size="compact" words defaultValue="SALUM KHAMIS OMARY" />
+      <NamedField id="kp-named-email" name="Email" icon="mail" size="compact" words type="email" defaultValue="salum.omary@example.com" />
       <p className="kp-spec">
-        The named field keeps its name inside the box when it holds a value, only where a number or a date opens already filled. On a phone a named date shows the date
-        alone; while it is empty, its name is the grey words.
+        The named field keeps its name inside the box when it holds a value, for a box that opens already filled. A number or a date stays centred. Words, such as a
+        name, a mobile or an email, start after the name instead (<code>words</code>), so a long one fits on a phone. On a phone a named date shows the date alone;
+        while it is empty, its name is the grey words.
       </p>
     </Card>
   )
@@ -716,8 +720,11 @@ function FoldingButtonCard() {
       </div>
       <p className="kp-spec">
         A page’s main Go link at its own size (Home’s 56px, Applicants’ Small). When its place scrolls out of view it folds into the round button in the stage’s top
-        right gutter, bottom right on a phone, and unfolds when its place comes back. A stuck list toolbar makes room for it. Under reduced motion it swaps without
-        moving.
+        right gutter, bottom right on a phone, and unfolds when its place comes back. Under reduced motion it swaps without moving.
+      </p>
+      <p className="kp-spec">
+        While it is folded, a stuck list toolbar ends 8px before it only where they would meet. When the round button sits in the page’s side margin, as on a wide
+        screen or with the sidebar folded, the toolbar keeps its full width. Measured again when the window or the sidebar changes size. On a phone nothing moves.
       </p>
     </Card>
   )
@@ -1135,6 +1142,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "compact-fields": CompactFieldsCard,
   "field-table": FieldTableCard,
   "password-field": PasswordFieldCard,
+  "locked-field": LockedFieldCard,
   selectors: SelectorsCard,
   "class-picker": ClassPickerCard,
   "confirmation-number": ConfirmationNumberCard,
@@ -1180,6 +1188,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "search-match": SearchMatchCard,
   "date-choice": DateChoiceCard,
   "column-header": ColumnHeaderCard,
+  "value-list": ValueListCard,
+  "key-facts": KeyFactsCard,
   "filter-groups": FilterGroupsCard,
   "select-chips": SelectChipsCard,
   "chip-picker": ChipPickerCard,

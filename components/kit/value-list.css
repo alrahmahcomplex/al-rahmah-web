@@ -1,0 +1,53 @@
+/* The tick-box value list (value-list.tsx; #666 decision 24, prototype B1nQxzuAU68nMuy94osFze v8). Tokens only. */
+
+/* In a column's popup: 288px wide, never taller than the screen; the list scrolls between the search box and the foot. */
+.kit-pop.kit-colpop:has(> .kit-vpanel) {
+  width: min(288px, calc(100vw - 24px)); max-width: none; padding: 12px 12px 10px; display: flex; flex-direction: column;
+  overflow: hidden; max-height: min(480px, var(--available-height, 480px));
+}
+.kit-vpanel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.kit-vpanel .kit-pop-foot { flex: none; }
+
+.kit-vlist-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 4px 2px 0; }
+.kit-vlist-h { flex: none; margin: 0 2px 8px; font-size: 12.5px; font-weight: 600; color: var(--kit-quiet, var(--gf-quiet)); }
+
+/* The search box, once the list holds more than 8 values: a 36px pill on Lavender Chrome. */
+.kit-vsearch { position: relative; flex: none; margin: 0 0 6px; }
+.kit-vsearch > .gf-ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; pointer-events: none; }
+.kit-vsearch input {
+  width: 100%; height: 36px; border-radius: 999px; border: var(--gf-stroke) solid var(--gf-line); background: var(--gf-chrome);
+  padding: 0 12px 0 34px; font: 400 16px var(--font-sans), system-ui, sans-serif; color: var(--gf-ink); outline: none; caret-color: var(--gf-orange);
+  transition: border-color var(--gf-t-med), box-shadow var(--gf-t-med), background var(--gf-t-med);
+}
+@media (min-width: 861px) { .kit-vsearch input { font-size: 14px; } }
+.kit-vsearch input::placeholder { color: var(--gf-placeholder); }
+.kit-vsearch input:focus { background: var(--gf-paper); border-color: var(--gf-indigo); box-shadow: 0 0 0 3px rgb(9 0 187 / 0.12); }
+.kit-vsearch input::-webkit-search-cancel-button { appearance: none; display: none; }
+
+.kit-vlist {
+  flex: 1 1 auto; min-height: 72px; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px;
+  scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent;
+}
+.kit-vrow {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 8px;
+  border: 0; border-radius: 10px; background: none; text-align: left; cursor: pointer;
+  font: 500 13.5px var(--font-sans), system-ui, sans-serif; color: var(--gf-ink);
+  transition: background var(--gf-t-fast) var(--gf-ease-out);
+}
+.kit-vrow[data-all] { font-weight: 600; }
+.kit-vrow:hover { background: var(--gf-whisper); }
+.kit-vrow:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: -1px; }
+.kit-vrow > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kit-vbox {
+  width: 18px; height: 18px; border-radius: 5px; border: var(--gf-stroke) solid var(--gf-line-strong); background: var(--gf-paper);
+  display: grid; place-items: center; transition: background var(--gf-t-fast), border-color var(--gf-t-fast);
+}
+.kit-vbox .gf-ic { width: 12px; height: 12px; opacity: 0; --icon-line: var(--gf-paper); --icon-detail: var(--gf-paper); }
+.kit-vrow:is([aria-checked="true"], [aria-checked="mixed"]) .kit-vbox { background: var(--gf-indigo); border-color: var(--gf-indigo); }
+.kit-vrow[aria-checked="true"] .kit-vbox .gf-ic { opacity: 1; }
+.kit-vdash { width: 8px; height: 2px; border-radius: 1px; background: var(--gf-paper); }
+.kit-vnone { margin: 8px 6px; font-size: 13.5px; color: var(--kit-quiet, var(--gf-quiet)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-vrow, .kit-vbox, .kit-vsearch input { transition: none; }
+}

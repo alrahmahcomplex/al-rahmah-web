@@ -1,0 +1,27 @@
+/* The key facts strip (key-facts.tsx; #666 decision 25, prototype B1nQxzuAU68nMuy94osFze v8). Tokens only. */
+.kit-facts { margin: 0; display: flex; flex-wrap: wrap; gap: 12px 0; }
+.kit-fact { min-width: 0; padding: 0 28px; border-left: 1px solid var(--gf-mist); display: flex; flex-direction: column; gap: 4px; }
+.kit-fact:first-child { padding-left: 0; border-left: 0; }
+.kit-fact dt { font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-fact dd {
+  margin: 0; min-height: 30px; display: flex; align-items: center; gap: 10px; white-space: nowrap;
+  font: 600 15px var(--font-sans), system-ui, sans-serif; color: var(--gf-ink); font-variant-numeric: tabular-nums;
+}
+.kit-fact dd[data-quiet] { font-weight: 500; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-fact-code { font: 700 15px/1 ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: 0.04em; color: var(--gf-indigo); }
+.kit-fact-link { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; border-radius: 4px; }
+.kit-fact-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+/* A small action in a value keeps its own size: the code chip's copy button, a text link. */
+.kit-fact dd .kit-code-copy { margin-left: -8px; }
+.kit-fact dd .kit-link { font-size: 13.5px; }
+.kit-fact-note { margin-left: -4px; font-weight: 500; font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }
+
+/* On a phone: two by two in a white box. */
+@media (max-width: 860px) {
+  .kit-facts {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; padding: 14px 16px; border-radius: 20px;
+    background: var(--gf-paper); border: var(--gf-stroke) solid var(--gf-line);
+  }
+  .kit-fact { padding: 0; border-left: 0; }
+  .kit-fact dd { font-size: 14px; white-space: normal; flex-wrap: wrap; gap: 4px 10px; }
+}

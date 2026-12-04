@@ -108,7 +108,10 @@ export function StickyTools({ children, className }: { children: ReactNode; clas
       const stage = stageBox()
       el.style.setProperty("--kit-stage-w", `${stage.width}px`)
       el.style.setProperty("--kit-stage-h", `${stage.height}px`)
-      el.style.setProperty("--kit-stage-x", `${el.getBoundingClientRect().left - stage.left}px`)
+      const box = el.getBoundingClientRect()
+      el.style.setProperty("--kit-stage-x", `${box.left - stage.left}px`)
+      // The room between the tools and the stage's right edge: a folded FoldingButton takes only what it covers.
+      el.style.setProperty("--kit-stage-r", `${stage.right - box.right}px`)
     }
     const check = () => {
       // The wash behind the tools is always there; this keeps it lined up with the stage's as the tools move up to their place.

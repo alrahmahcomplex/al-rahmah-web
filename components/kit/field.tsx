@@ -86,33 +86,58 @@ export type NamedFieldProps = Omit<FieldProps, "icon" | "alignStart" | "alignEnd
   size?: "full" | "compact"
   /** A quiet unit inside the box at its end ("%"). Not read out: say it in the name or the hint if it matters. */
   unit?: string
+  /** Words, such as a name, a mobile or an email: the value starts after the name instead of the centre, so a long one fits on a phone. */
+  words?: boolean
+  /**
+   * The locked field (#666 decision 27): why the box can't change, shown
+   * under it. The box turns pale with a grey value and the lock at its end.
+   * It stays focusable and read-only, so a keyboard or screen reader user
+   * reaches it and hears the reason.
+   */
+  locked?: ReactNode
 }
 
 /**
  * The named field (DESIGN.md, Inputs; owner 26 Nov 2026): the pill field
  * with its icon and name inside the box, on the left, so the name stays when
- * the box holds a value. What is typed stays centred. Only for a number or a
- * date that opens already filled. Pair it with a hint or FieldError under the
- * box, linked by aria-describedby.
+ * the box holds a value. A number or a date stays centred; words start after
+ * the name (`words`, #666 decision 26). For a box that opens already filled.
+ * Pair it with a hint or FieldError under the box, linked by
+ * aria-describedby; a locked box draws its own reason.
  */
-export function NamedField({ id, name, icon, size = "full", unit, invalid, className, ref, ...props }: NamedFieldProps) {
-  return (
-    <div className="kit-named">
+export function NamedField({ id, name, icon, size = "full", unit, words, locked, invalid, className, ref, ...props }: NamedFieldProps) {
+  const whyId = `${id}-why`
+  const isLocked = locked !== undefined && locked !== null && locked !== false
+  const describedBy = [props["aria-describedby"], isLocked ? whyId : undefined].filter(Boolean).join(" ") || undefined
+  const box = (
+    <div className="kit-named" data-words={words ? "" : undefined} data-locked={isLocked ? "" : undefined}>
       <Icon name={icon} />
       <label htmlFor={id}>{name}</label>
       <input
         ref={ref}
         {...props}
         id={id}
+        readOnly={isLocked || props.readOnly}
+        aria-describedby={describedBy}
         aria-invalid={invalid || props["aria-invalid"] || undefined}
         data-size={size === "compact" ? "compact" : undefined}
         className={cn("kit-field", className)}
       />
-      {unit && (
+      {unit && !isLocked && (
         <span className="kit-unit" data-at="end" aria-hidden>
           {unit}
         </span>
       )}
+      {isLocked && <Icon name="lock" className="kit-named-lock" />}
+    </div>
+  )
+  if (!isLocked) return box
+  return (
+    <div className="kit-locked">
+      {box}
+      <p id={whyId} className="kit-locked-why">
+        {locked}
+      </p>
     </div>
   )
 }

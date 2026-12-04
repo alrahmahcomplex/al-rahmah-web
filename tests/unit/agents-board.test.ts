@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   accountKind,
   agentsListHref,
+  batchable,
   codeMarks,
   EMPTY_BOARD,
   matchesAgent,
@@ -90,6 +91,9 @@ describe("search", () => {
     expect(finds(zero, "14")).toBe(false)
     expect(codeMarks(zero, searchTerms("41"))).toEqual([[5, 7]])
     expect(codeMarks(zero, searchTerms("04"))).toEqual([[4, 6]])
+    // Typed zeros stand for the number's own.
+    expect(finds(row({ code: "SHO-410" }), "041")).toBe(false)
+    expect(finds(row({ code: "SHO-100" }), "01")).toBe(false)
   })
 
   it("marks the part of the code and the mobile it matched", () => {
@@ -221,6 +225,16 @@ describe("the Account column", () => {
     expect(accountKind(approved, note({ state: "switched_off" }), now)).toBe("invited")
     expect(accountKind(approved, note({ state: "switched_off", sentAt: "2026-11-18T07:00:00Z" }), now)).toBe("expired")
     expect(accountKind(approved, note({ state: "switched_off", joined: true }), now)).toBe("joined")
+  })
+
+  it("marks the agents Send invites picks: Approved and switched on, with no invite yet or an expired one", () => {
+    expect(batchable("Approved", { state: "invite_not_sent" })).toBe(true)
+    expect(batchable("Approved", { state: "invite_expired" })).toBe(true)
+    expect(batchable("Approved", { state: "invited" })).toBe(false)
+    expect(batchable("Approved", { state: "no_email" })).toBe(false)
+    expect(batchable("Switched off", { state: "invite_expired" })).toBe(false)
+    expect(batchable("Pending", { state: "invite_not_sent" })).toBe(false)
+    expect(batchable("Approved", undefined)).toBe(false)
   })
 
   it("has none for a retired record", () => {

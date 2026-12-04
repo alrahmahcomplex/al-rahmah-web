@@ -41,6 +41,15 @@ const LINK_LIFETIME_MS = 24 * 60 * 60 * 1000
  * latest invite attempt. A switched-off agent's state says only that, so
  * their account is worked out from the same facts the state reads.
  */
+/**
+ * Whether Send invites would pick the agent, as start_agent_invite_batch does:
+ * Approved and switched on (the tag), with no invite yet or only an expired
+ * one. The account state is no_email without an email.
+ */
+export function batchable(tag: StatusTag, note: Pick<AgentInviteNote, "state"> | undefined): boolean {
+  return tag === "Approved" && (note?.state === "invite_not_sent" || note?.state === "invite_expired")
+}
+
 export function accountKind(
   agent: { status: "Pending" | "Approved"; retired: boolean },
   note: AgentInviteNote | undefined,
@@ -187,6 +196,8 @@ function codeNumberAt(row: AgentRow, d: string): [number, number] | null {
   if (number.startsWith(d)) return [0, d.length]
   const zeros = number.length - number.replace(/^0+/, "").length
   const typed = d.replace(/^0+/, "")
+  // Typed zeros stand for the number's own: "041" never finds SHO-410.
+  if (d.length - typed.length > zeros) return null
   return typed && number.slice(zeros).startsWith(typed) ? [zeros, zeros + typed.length] : null
 }
 

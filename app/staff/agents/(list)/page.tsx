@@ -20,7 +20,7 @@ import StaffForbidden from "../../forbidden"
 import { requireStaff } from "../../session"
 import { LIST_ROWS_COOKIE } from "../../shell-cookies"
 import { AgentsBoard } from "../agents-board"
-import { accountKind, parseBoard, type AgentRow, type StatusTag } from "../board"
+import { accountKind, batchable, parseBoard, type AgentRow, type StatusTag } from "../board"
 import { budgetLeftLine, budgetLine } from "../invite-batch-outcome"
 import { removedLine, statusChangeLine } from "../outcome"
 import "../../interviews/interviews.css"
@@ -111,7 +111,7 @@ export default async function MarketingAgentsPage({
       failedAt: failed,
       joined: note?.joined ?? false,
       everSent: Boolean(note?.sentAt),
-      batchable: tag === "Approved" && Boolean(note?.email) && (note?.state === "invite_not_sent" || note?.state === "invite_expired"),
+      batchable: batchable(tag, note),
       registeredAt: agent.registeredAt,
       registeredOn: tanzaniaToday(new Date(agent.registeredAt)),
       imported: agent.importBatchId !== null,

@@ -227,12 +227,12 @@ test("a staff route may hold no hex and no CountPill; its nested routes are thei
   )
 })
 
-test("the staff home owns only its page, its loading and _home, not the shared staff files", () => {
+test("the staff home owns only (home) and _home, not the shared staff files", () => {
   withTree(
     {
       "app/staff/route-looks.ts": `export const looks = { "/staff": "new" }`,
-      "app/staff/page.tsx": `<CountPill />`,
-      "app/staff/loading.tsx": `const c = "#fff"`,
+      "app/staff/(home)/page.tsx": `<CountPill />`,
+      "app/staff/(home)/loading.tsx": `const c = "#fff"`,
       "app/staff/_home/stats.ts": `const c = "#fff"`,
       "app/staff/layout.tsx": `const c = "#fff"`,
       "app/staff/error.tsx": `<CountPill />`,
@@ -240,10 +240,10 @@ test("the staff home owns only its page, its loading and _home, not the shared s
       "app/staff/fees/page.tsx": `<CountPill />`,
     },
     (root) => {
-      assert.deepEqual(routeFiles(root, "/staff").files, ["app/staff/page.tsx", "app/staff/loading.tsx", "app/staff/_home/stats.ts"])
+      assert.deepEqual(routeFiles(root, "/staff").files, ["app/staff/(home)/loading.tsx", "app/staff/(home)/page.tsx", "app/staff/_home/stats.ts"])
       assert.deepEqual(
         lint(root).map((p) => `${p.file}:${p.line}`),
-        ["app/staff/_home/stats.ts:1", "app/staff/loading.tsx:1", "app/staff/page.tsx:1"],
+        ["app/staff/(home)/loading.tsx:1", "app/staff/(home)/page.tsx:1", "app/staff/_home/stats.ts:1"],
       )
     },
   )

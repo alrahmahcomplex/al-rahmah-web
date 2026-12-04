@@ -454,7 +454,7 @@ export function routeFiles(root, pattern) {
  * Home. Only the names listed here are the route's own.
  */
 export const OWN_FILES = {
-  "/staff": ["page.tsx", "loading.tsx", "_home"],
+  "/staff": ["(home)", "_home"],
 }
 
 /** Every problem under root, as { file, line, message }. */

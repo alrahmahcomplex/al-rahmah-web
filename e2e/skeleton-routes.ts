@@ -6,7 +6,12 @@
 // as staff open it, and its skeleton is compared with the page it stands
 // for. A row that draws no outline names why; the unit test checks that its
 // loading.tsx really draws none. Each row runs as the seeded Super Admin
-// against seeded data (supabase/seeds/), so each page shows one state.
+// against seeded data (supabase/seeds/), so each page shows one state; where
+// other specs can change that state, the row names a fixture that pins it.
+//
+// A nested row's path is the exact URL its `from` page links to, query and
+// all: the router shares a loading outline across queries, so a link to the
+// same page with another query would stand in for the row's own prefetch.
 
 /** Seeded rows whose ids are made when the seeds run. */
 export type SeededIds = { stream: string; reApplication: string }
@@ -29,6 +34,12 @@ export type OutlineRoute = {
    * other part the skeleton leaves out fails the check.
    */
   optional?: Record<string, string>
+  /**
+   * Data the spec makes sure of before it opens the page, for a part that
+   * shows only once other specs have made that data (see FIXTURES in
+   * e2e/skeleton-outline.spec.ts).
+   */
+  fixture?: "earlier-agent-import"
 }
 
 export type NoOutlineRoute = {
@@ -56,7 +67,7 @@ export const SKELETON_ROUTES: SkeletonRoute[] = [
   },
   {
     loading: "app/staff/applicants/[id]/reopen/loading.tsx",
-    path: `/staff/applicants/${CLOSED_LEAD}/reopen`,
+    path: `/staff/applicants/${CLOSED_LEAD}/reopen?source=lead`,
     from: `/staff/applicants/${CLOSED_LEAD}`,
   },
   { loading: "app/staff/interviews/loading.tsx", path: "/staff/interviews" },
@@ -80,7 +91,8 @@ export const SKELETON_ROUTES: SkeletonRoute[] = [
   { loading: "app/staff/fees/(list)/loading.tsx", path: "/staff/fees" },
   { loading: "app/staff/fees/[year]/loading.tsx", path: "/staff/fees/2027", from: "/staff/fees" },
   { loading: "app/staff/agents/(list)/loading.tsx", path: "/staff/agents" },
-  { loading: "app/staff/agents/import/loading.tsx", path: "/staff/agents/import", from: "/staff/agents" },
+  // Earlier imports shows once an import has run; the fixture makes sure one has.
+  { loading: "app/staff/agents/import/loading.tsx", path: "/staff/agents/import", from: "/staff/agents", fixture: "earlier-agent-import" },
   { loading: "app/staff/promo-codes/loading.tsx", path: "/staff/promo-codes" },
   { loading: "app/staff/group-links/loading.tsx", path: "/staff/group-links" },
   { loading: "app/staff/reports/loading.tsx", path: "/staff/reports" },

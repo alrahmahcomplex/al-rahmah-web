@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs"
 
 import type { Page } from "@playwright/test"
 
-import { secretClient } from "../tests/support/db"
+import { asSystem, secretClient } from "../tests/support/db"
 import { SUPER_ADMIN } from "../tests/support/fixtures"
 
 import { signInOnce } from "./log-in"
@@ -130,12 +130,30 @@ async function openHeld(page: Page, from: string, path: string): Promise<{ skele
   return { skeleton, loaded }
 }
 
+// Data a route row pins its page's state with (`fixture` in
+// e2e/skeleton-routes.ts). Each is test data under a fixture name, made once
+// and left in place: an import is history, and the database refuses to delete it.
+const FIXTURES: Record<NonNullable<OutlineRoute["fixture"]>, () => Promise<void>> = {
+  // One agent import, so Import agents shows Earlier imports.
+  "earlier-agent-import": () =>
+    // Through the database itself: API roles may not write imports.
+    asSystem((sql) =>
+      sql.query(
+        `insert into public.import_batches (kind, file_name, imported_by, row_count, created_count, updated_count, skipped_count)
+         select 'agents', 'skeleton-outline-fixture.csv', $1, 1, 0, 0, 1
+         where not exists (select 1 from public.import_batches where kind = 'agents' and file_name = 'skeleton-outline-fixture.csv')`,
+        [SUPER_ADMIN.id],
+      ),
+    ).then(() => undefined),
+}
+
 let ids: SeededIds | null = null
 
 for (const route of SKELETON_ROUTES.filter((row): row is OutlineRoute => "path" in row)) {
   test(`${route.loading} has its page's outline`, async ({ page }) => {
     test.setTimeout(120_000)
     ids ??= await seededIds()
+    if (route.fixture) await FIXTURES[route.fixture]()
     const resolve = (href: OutlineRoute["path"]) => (typeof href === "function" ? href(ids!) : href)
     const path = resolve(route.path)
     const from = route.from ? resolve(route.from) : DEFAULT_FROM

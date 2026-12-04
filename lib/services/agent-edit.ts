@@ -26,6 +26,9 @@ export type AgentEditError =
   | { kind: "phone-taken"; phone: string; holder: { fullName: string; code: string } | null }
   // How many applicants carry the code, which therefore stays.
   | { kind: "code-carried"; students: number }
+  // An earlier, retired record of this agent (a Recreate) holds the code,
+  // which therefore stays: Delete agent finds the records by it.
+  | { kind: "code-recreated" }
   // An agent or a Promo code holds the code now.
   | { kind: "code-taken"; code: string; holder: string }
   // A record held it once, or it was deleted: it is never given out again.
@@ -83,6 +86,8 @@ function refusal(error: DbError, draft: AgentEditDraft): AgentEditError | null {
       return { kind: "code-carried", students: typeof found?.students === "number" ? found.students : 0 }
     case "code_taken":
       return { kind: "code-taken", code: text(found?.code) || draft.code, holder: text(found?.name) }
+    case "code_recreated":
+      return { kind: "code-recreated" }
     case "retired_code":
       return { kind: "retired-code" }
     case "email_locked":

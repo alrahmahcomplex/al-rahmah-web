@@ -6,7 +6,10 @@
 --   mobile, except under edit_marketing_agent, which names the agent in the
 --   transaction-local setting `app.agent_edit`.
 -- - The code changes only while no applicant carries it (leads.referral_code
---   is plain text, compared by discount_code_key), the new code has the
+--   is plain text, compared by discount_code_key), and while no earlier
+--   record of the agent holds it: Delete agent finds an agent's records by
+--   their code, so a Recreated agent's records must keep one code. The new
+--   code has the
 --   ABC-123 shape, and no record, Promo code or retired_codes row has ever
 --   held its key. The old code's key goes into retired_codes, so it is never
 --   given out again (decision 4).
@@ -23,7 +26,8 @@
 -- Refusal codes: `not_permitted`, `not_found`, `agent_retired`, `no_change`,
 -- `invalid` with the field as JSON in the detail, `phone_taken` (detail: the
 -- agent holding the mobile, or none when another login holds it),
--- `code_carried` (detail: how many applicants carry the code), `code_taken`
+-- `code_carried` (detail: how many applicants carry the code),
+-- `code_recreated` (an earlier, retired record holds the code), `code_taken`
 -- (detail: the code and its holder's name), `retired_code`, `email_locked`,
 -- and `email_taken` (detail as set_marketing_agent_email gives it).
 
@@ -79,28 +83,46 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- agent_code_carriers: how many applicants carry a code, by its key. The
--- code box locks while any does (decision 2). Internal.
+-- agent_code_carriers: how many applicants carry a code, by its key: the
+-- leads holding it, and the re-applications not yet reviewed that were sent
+-- with it, which staff may still put on their child. The code box locks
+-- while any does (decision 2). Internal. Created and revoked in one block:
+-- Supabase runs a migration's statements one by one, and a new function is
+-- open to every role until the revoke.
 -- ---------------------------------------------------------------------------
 
-create function public.agent_code_carriers(code text)
-returns integer
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-    -- leads.referral_code is stored normalised, so a key has two spellings:
-    -- ABC-123 and ABC123. Both use the referral_code index.
-    select count(*)::integer
-    from public.leads l
-    where l.referral_code = any (array[
-        public.normalize_referral_code(agent_code_carriers.code),
-        public.discount_code_key(public.normalize_referral_code(agent_code_carriers.code))
-    ]);
-$$;
+do $migration$
+begin
+    create function public.agent_code_carriers(code text)
+    returns integer
+    language sql
+    stable
+    security definer
+    set search_path = ''
+    as $$
+        with key as (
+            select public.discount_code_key(public.normalize_referral_code(agent_code_carriers.code)) as value
+        )
+        select (
+            -- leads.referral_code is stored normalised, so a key has two
+            -- spellings, ABC-123 and ABC123; both use the referral_code index.
+            select count(*)::integer
+            from public.leads l
+            where l.referral_code = any (array[public.normalize_referral_code(agent_code_carriers.code), (select value from key)])
+        ) + (
+            select count(*)::integer
+            from public.re_applications r
+            join public.leads l on l.id = r.lead_id
+            where r.reviewed_at is null
+              and r.not_this_child_at is null
+              and public.discount_code_key(public.normalize_referral_code(r.discount_code)) = (select value from key)
+              and public.discount_code_key(l.referral_code) is distinct from (select value from key)
+        );
+    $$;
 
-revoke execute on function public.agent_code_carriers(text) from public, anon, authenticated, service_role;
+    revoke execute on function public.agent_code_carriers(text) from public, anon, authenticated, service_role;
+end;
+$migration$;
 
 -- ---------------------------------------------------------------------------
 -- edit_marketing_agent
@@ -220,6 +242,11 @@ begin
         carriers := public.agent_code_carriers(agent.code);
         if carriers > 0 then
             raise exception 'code_carried' using detail = jsonb_build_object('students', carriers)::text;
+        end if;
+        -- A Recreated agent: its retired records keep the code, and
+        -- agent_delete_chain finds them by it, so the chain must stay whole.
+        if cardinality(public.agent_delete_chain(agent.code)) > 1 then
+            raise exception 'code_recreated';
         end if;
         perform public.lock_discount_code(new_code);
         select * into holder

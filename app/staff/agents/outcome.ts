@@ -256,6 +256,8 @@ export function codeCarriedLine(students: number): string {
   return students === 1 ? "1 applicant carries this code, so it stays." : `${students} applicants carry this code, so it stays.`
 }
 
+// The code box's locked reason for a Recreated agent (#673 review).
+export const CODE_RECREATED = "This code is on an earlier record of this agent, so it stays."
 export const EMAIL_LOCKED = "Only the agent can change this now."
 export const RETIRED_CODE = "That code was used before and can’t be given again."
 
@@ -284,6 +286,8 @@ export function editRefusal(error: AgentEditError | { kind: "signed-out" }): Edi
       return { message: `${localMobile(error.phone)} belongs to another agent.`, field: "phone" }
     case "code-carried":
       return { message: codeCarriedLine(error.students), field: "code" }
+    case "code-recreated":
+      return { message: CODE_RECREATED, field: "code" }
     case "code-taken":
       return { message: error.holder ? `${error.code} belongs to ${error.holder}.` : PROMO_CODE_TAKEN, field: "code" }
     case "retired-code":

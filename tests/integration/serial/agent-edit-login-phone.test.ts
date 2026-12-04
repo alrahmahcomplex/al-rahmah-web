@@ -106,6 +106,7 @@ describe("a mobile change on an agent who signs in with it", () => {
       const state = await loginState(agent.userId)
       expect(state.phone).toBe(newNumber.slice(1))
       expect(state.confirmed).toBe(true)
+      expect(state.identity_phones.length).toBeGreaterThan(0)
       expect(state.identity_phones.every((phone) => phone === newNumber.slice(1))).toBe(true)
 
       expect(await signInByPassword(newNumber)).toBe(agent.userId)

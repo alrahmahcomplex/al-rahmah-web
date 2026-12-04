@@ -4,15 +4,17 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
+import { admissionYears } from "@/lib/admission-form"
 import { agentCodePrefix, followingCode } from "@/lib/agent-registration"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { editAgent, type AgentEditDraft } from "@/lib/services/agent-edit"
+import { submitAdmissionForm } from "@/lib/services/admission-form"
 import { createLead } from "@/lib/services/leads"
-import { changeAgentStatus, createAgent } from "@/lib/services/marketing-agents"
+import { changeAgentStatus, createAgent, recreateAgent } from "@/lib/services/marketing-agents"
 import { createPromoCode } from "@/lib/services/promo-codes"
 import { setLeadReferralCode } from "@/lib/services/referral"
 
-import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn, unusedAdmissionNumber } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
 // Edit agent (#668, spec #666 decisions 1–8) against local Supabase: one
@@ -225,6 +227,56 @@ describe("the code", () => {
     expect((await row(one.id)).code).toBe(one.code)
   })
 
+  test("stays while a re-application not yet reviewed carries it", async () => {
+    const one = await agent()
+    // A child already on file, sent again on the Admission form with the code.
+    const [, nextYear] = admissionYears()
+    const parent = { fullName: "Mama Hariri", relationship: "Mother" as const, phone: `07${String(randomInt(0, 100_000_000)).padStart(8, "0")}` }
+    const studentName = `Mtoto Hariri ${randomUUID().slice(0, 8)}`
+    const admissionNumber = await unusedAdmissionNumber()
+    await asSystem(async (sql) => {
+      const contact = await sql.query<{ id: string }>(
+        "insert into public.guardian_contacts (full_name, phone, origin) values ($1, $2, 'admission_form') returning id",
+        [parent.fullName, asE164(parent.phone)],
+      )
+      await sql.query(
+        `insert into public.leads (admission_number, student_name, class_name, enrollment_year, day_or_boarding,
+           status, visit_date, guardian_contact_id, custodian_relationship)
+         values ($1, $2, 'STD 3', $3, 'Day', 'Visited', '2026-09-01', $4, 'Mother')`,
+        [admissionNumber, studentName, nextYear, contact.rows[0].id],
+      )
+    })
+    const sent = await submitAdmissionForm(secretClient(), {
+      submissionKey: randomUUID(),
+      parent,
+      children: [{ fullName: studentName, className: "STD 3", enrollmentYear: nextYear, dayOrBoarding: "Day" }],
+      discountCode: one.code,
+      noticeVersion: "form_v2",
+    })
+    expect(sent.ok).toBe(true)
+
+    expect(await edit(one, { code: followingCode(one.code, "ZUBERI YUSUF XAVIER") })).toEqual({
+      ok: false,
+      error: { kind: "code-carried", students: 1 },
+    })
+  })
+
+  test("stays while an earlier, Recreated record of the agent holds it; the name still changes", async () => {
+    const first = await agent()
+    const remade = await recreateAgent(
+      await signedIn(MANAGER),
+      first.id,
+      { fullName: first.fullName, phone: first.phone, whatsapp: "", email: "" },
+      "Test: corrected record",
+    )
+    if (!remade.ok) throw new Error(`could not recreate: ${JSON.stringify(remade.error)}`)
+    const one: Agent = { ...first, id: remade.data.agent.id }
+    expect(await edit(one, { code: followingCode(one.code, "ZUBERI YUSUF XAVIER") })).toEqual({ ok: false, error: { kind: "code-recreated" } })
+    const saved = await edit(one, { fullName: `${one.fullName} II` })
+    expect(saved.ok && saved.data.changed).toEqual(["full_name"])
+    expect((await row(one.id)).code).toBe(first.code)
+  })
+
   test("refuses a code a retired record held", async () => {
     const gone = await agent()
     expect((await changeAgentStatus(await signedIn(MANAGER), gone.id, "retire", "Test: wrong record")).ok).toBe(true)
@@ -297,13 +349,13 @@ describe("the database guard", () => {
     await expect(asSystem((sql) => sql.query("update public.marketing_agents set phone = $1 where id = $2", [asE164(mobile()), one.id]))).rejects.toThrow(
       "agent_locked",
     )
-    // Naming the agent in the setting does nothing for a signed-in session.
+    // The setting opens the guard for the one agent it names, and no other.
+    const other = await agent()
     await expect(
       asSystem(async (sql) => {
-        await sql.query("select set_config('app.agent_edit', $1, false)", [one.id])
-        await sql.query("set role authenticated")
-        await sql.query("update public.marketing_agents set code = 'ZZZ-999' where id = $1", [one.id])
+        await sql.query("select set_config('app.agent_edit', $1, true)", [other.id])
+        await sql.query("update public.marketing_agents set code = $1 where id = $2", [followingCode(one.code, "ZUBERI YUSUF XAVIER"), one.id])
       }),
-    ).rejects.toThrow()
+    ).rejects.toThrow("agent_locked")
   })
 })

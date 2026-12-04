@@ -89,7 +89,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
     <div className="fam-page">
       <PageHeader
         title={familyTitle(students.map((s) => ({ studentName: s.lead.studentName, fatherFullName: s.father, lastNameFrom: s.lastNameFrom })))}
-        back={{ href: "/staff" }}
+        back={{ fallback: "/staff", within: "/staff" }}
       />
       <div className="fam-cols">
         <div className="fam-stack">
@@ -156,6 +156,6 @@ const UNAVAILABLE = (
 // The Family page for someone who can't see the family (prototype v6): the
 // title is just Family, with Back, then No access.
 function FamilyNoAccess({ needs }: { needs: Permission[] }) {
-  return <NoAccessPage title="Family" back={{ href: "/staff" }} thing="this family" page="family" needs={needs} unavailable={UNAVAILABLE} />
+  return <NoAccessPage title="Family" back={{ fallback: "/staff", within: "/staff" }} thing="this family" page="family" needs={needs} unavailable={UNAVAILABLE} />
 }
 

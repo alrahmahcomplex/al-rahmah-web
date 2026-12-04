@@ -1,11 +1,10 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import type { ReactNode } from "react"
 
 import { Button, ButtonLink, type ButtonSize } from "./button"
-import { useCameFromApp } from "./use-came-from-app"
+import { useGoBack } from "./use-came-from-app"
 
 export type GoBackOrHomeProps = {
   /** Where Home is: "/staff" for staff pages, "/" for the public site. */
@@ -47,10 +46,9 @@ export function GoBackOrHome({
   cameFromApp,
   onBack,
 }: GoBackOrHomeProps) {
-  const router = useRouter()
-  const cameIn = useCameFromApp({ within })
-  if (cameFromApp ?? cameIn) {
-    const back = onBack ?? (() => router.back())
+  const way = useGoBack({ within, cameFromApp })
+  if (way.cameFromApp) {
+    const back = onBack ?? way.goBack
     return bare ? (
       <button type="button" onClick={back} className={className}>
         {backLabel}

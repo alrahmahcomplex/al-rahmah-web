@@ -7,7 +7,7 @@
 - **Small:** 36px tall, 16px padding, 14px label. For actions inside a card or a page header.
 - **Wide:** full width, at least 52px, 18px label. At the foot of a task card or sheet. A wide ghost is 64px with 24px corners.
 - **Slim** (`size="slim"`, owner 30 Nov 2026): full width, at least 52px, 16px label, a full pill in every variant. For plain actions stacked in a card, such as Share and Copy in the Discount code app, and the second step under a sign-in form. A screen never squeezes a wide button to get this size.
-- **Round:** a 44px outlined circle in a guided form (Back, Start over, the brand menu). A 40px outlined circle in the staff top bar (the bell, the Menu button). A 36px borderless circle to close a sheet. Hover: Lavender Whisper. Press: scale 0.92. As a link to a page (`RoundButtonLink`), such as the 40px Back left of a page title.
+- **Round:** a 44px outlined circle in a guided form (Back, Start over, the brand menu). A 40px outlined circle in the staff top bar (the bell, the Menu button). A 36px borderless circle to close a sheet. Hover: Lavender Whisper. Press: scale 0.92. As a link to a page (`RoundButtonLink`). The 40px Back left of a page title is `BackButton` (below).
 - **Text link:** indigo, 600, 14px, underlined 3px below ("Edit", "Add", "Clear").
 - **Page actions:** a page header's buttons are Small, each with its icon first: Import (`upload`), Export (`download`), Register students (`plus`, Go).
 
@@ -16,6 +16,16 @@
 - When its place scrolls up out of view, it folds into a 48px round Sunrise Orange button with its white icon, in the stage's top right gutter. On a phone it is 56px, bottom right.
 - It unfolds into place when its place returns. Fold 420ms, unfold 380ms, easing out. Under reduced motion it swaps without moving.
 - While it is folded, a stuck list toolbar ends 8px before it only where they would meet (#666): 70px less the room between the toolbar and the stage's edge. On a wide screen, or with the sidebar folded, the toolbar keeps its full width. Measured again when the window or the sidebar changes size. On a phone nothing moves.
+
+**Back** (`BackButton`, #514)
+- The 40px Round Back with the `back` arrow, left of a page title (`PageHeader back`) or a record's name.
+- It goes to the page you came from in the app, like the browser's back arrow, so filters and scroll are as they were left.
+- A page reached with the browser's back arrow still goes to the page before it, so Back never bounces between two pages.
+- Back passes the page's own tabs (`?tab=`, the kit's Tabs) and lands on the page before them. A page with other steps in its query names them in `pageParams`, such as a record's `["tab", "from"]`. Any other query change, such as a list's year, is another page, and Back stops there.
+- Opened directly (a link from WhatsApp, a bookmark, a new tab), it goes to the page's fallback: Applicants from a record, Home from the Family page.
+- It is a link to the fallback, so it works before the page's script runs, and a middle click opens the fallback in a new tab.
+- It is the only Back on a page. No "Back to Home" or "Back to the application" buttons under a page.
+- The agents' top bar uses it for its Back too.
 
 **Go back, or Home** (`GoBackOrHome`, #509)
 - The Go button of a page that does not exist.

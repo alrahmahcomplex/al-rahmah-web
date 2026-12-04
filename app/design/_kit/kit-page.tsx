@@ -8,6 +8,7 @@ import { ProgressBar, type ProgressGroup } from "@/components/guided-form/progre
 import { Icon, ICONS, type IconName } from "@/components/icons"
 import { Illustration, type IllustrationName } from "@/components/illustrations"
 import {
+  BackButton,
   Bento,
   Button,
   ButtonLink,
@@ -612,7 +613,7 @@ function PageHeaderCard() {
       <PageHeader level={2} title="Interviews" count={142} countLabel="142 interviews for 2027" />
       <PageHeader level={2} title="Amina Juma Mrisho" trail={[{ label: "Interviews", href: "#page-header" }]} />
       <PageHeader level={2} title="Applicants" count={57} countLabel="57 applicants for 2027" school="secondary" />
-      <PageHeader level={2} title="The Saidi family" back={{ href: "#page-header" }} />
+      <PageHeader level={2} title="The Saidi family" back={{ fallback: "#page-header", onBack: () => {} }} />
       <PageHeader
         level={2}
         title="HALIMA OMARI SALIM"
@@ -628,8 +629,8 @@ function PageHeaderCard() {
       <p className="kp-spec">
         The title can take a count, in a pill of its height (<code>count</code>), and the pages before it, each a link
         (<code>trail</code>), as on a record opened from a list. For someone who sees one school, the School tag follows the count at its size
-        (<code>school</code>). A record&apos;s status tags follow the title (<code>tags</code>). <code>back</code> puts the Round Back left of the
-        title; no word, no line under the title. The actions sit on the title&apos;s row, even with a line of facts under it; on a phone they come
+        (<code>school</code>). A record&apos;s status tags follow the title (<code>tags</code>). <code>back</code> puts the Round Back (<code>BackButton</code>) left
+        of the title; no word, no line under the title. The actions sit on the title&apos;s row, even with a line of facts under it; on a phone they come
         after that line.
       </p>
     </Card>
@@ -1032,6 +1033,33 @@ function EmptyStateCard() {
   )
 }
 
+function BackButtonCard() {
+  const page = useDesignPage()
+  const [said, setSaid] = useState("")
+  return (
+    <Card id="back-button" title="Back">
+      <p className="kp-spec">
+        The 40px Round Back with the left arrow, left of a page title. It goes to the page you came from in the app, as the browser&apos;s back arrow
+        does, so filters and scroll are as they were left. Opened straight from a link or a new tab, it goes to the page&apos;s fallback. Every page
+        with a Back uses this one part. Click one: it says where it would go.
+      </p>
+      <div className="kp-gb">
+        <div>
+          <small>From a page in the app</small>
+          <BackButton fallback={page} cameFromApp onBack={() => setSaid("Back to the page you came from.")} />
+        </div>
+        <div>
+          <small>Opened directly</small>
+          <BackButton fallback={page} cameFromApp={false} onBack={() => setSaid("To the page’s fallback, such as Applicants.")} />
+        </div>
+      </div>
+      <p className="kp-spec" role="status">
+        {said}
+      </p>
+    </Card>
+  )
+}
+
 function GoBackOrHomeCard() {
   const page = useDesignPage()
   return (
@@ -1136,6 +1164,7 @@ const CARDS: Record<string, () => ReactNode> = {
   buttons: ButtonsCard,
   "button-states": ButtonStatesCard,
   "folding-button": FoldingButtonCard,
+  "back-button": BackButtonCard,
   "go-back-or-home": GoBackOrHomeCard,
   "chip-buttons": ChipButtonsCard,
   fields: FieldsCard,

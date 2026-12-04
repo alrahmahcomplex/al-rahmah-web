@@ -183,6 +183,11 @@ begin
         edit_marketing_agent.full_name, edit_marketing_agent.phone, edit_marketing_agent.whatsapp,
         edit_marketing_agent.email, edit_marketing_agent.code, agent.phone is null
     );
+    -- Optional means it may stay empty, not that a typed number that isn't
+    -- one is dropped.
+    if draft.agent_phone is null and nullif(btrim(coalesce(edit_marketing_agent.phone, '')), '') is not null then
+        raise exception 'invalid' using detail = jsonb_build_object('field', 'phone')::text;
+    end if;
     -- An empty code box keeps the code.
     new_code := coalesce(draft.agent_code, agent.code);
 

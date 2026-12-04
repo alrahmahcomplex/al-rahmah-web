@@ -5,9 +5,12 @@ import { describe, expect, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { admissionYears } from "@/lib/admission-form"
+import { confirmationOf } from "@/lib/agent-import"
 import { agentCodePrefix, followingCode } from "@/lib/agent-registration"
+import { toCsv } from "@/lib/import"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { editAgent, type AgentEditDraft } from "@/lib/services/agent-edit"
+import { checkAgentImportFile, confirmAgentImport } from "@/lib/services/agent-import"
 import { submitAdmissionForm } from "@/lib/services/admission-form"
 import { createLead } from "@/lib/services/leads"
 import { changeAgentStatus, createAgent, recreateAgent } from "@/lib/services/marketing-agents"
@@ -308,6 +311,33 @@ describe("the mobile", () => {
     expect(await edit(one, { phone: "" })).toEqual({ ok: false, error: { kind: "invalid", field: "phone" } })
     expect(await edit(one, { phone: "12345" })).toEqual({ ok: false, error: { kind: "invalid", field: "phone" } })
     expect((await row(one.id)).phone).toBe(one.phone)
+  })
+
+  test("an imported agent with no mobile may stay without one, but a typed number must be a mobile", async () => {
+    // An import may leave the mobile empty.
+    let one: Agent | null = null
+    for (let attempt = 0; attempt < 5 && !one; attempt++) {
+      const fullName = personName()
+      const code = `${agentCodePrefix(fullName)}-${digits()}`
+      const file = new TextEncoder().encode(toCsv([["Code", "Full name", "Mobile", "WhatsApp", "Email"], [code, fullName, "", "", ""]]))
+      const checked = await checkAgentImportFile(await signedIn(MANAGER), `edit-${randomUUID().slice(0, 8)}.csv`, file)
+      if (!checked.ok || checked.data.rows[0]?.verdict?.verdict !== "create") continue
+      const done = await confirmAgentImport(await signedIn(MANAGER), confirmationOf(checked.data))
+      if (!done.ok) continue
+      const id = await inRolledBackTransaction(
+        async (sql) => (await sql.query<{ id: string }>("select id from public.marketing_agents where code = $1 and retired_at is null", [code])).rows[0]?.id,
+      )
+      if (id) one = { id, fullName, phone: "", code, email: null }
+    }
+    if (!one) throw new Error("could not import an agent")
+    expect(await edit(one, { fullName: `${one.fullName} II`, phone: "12345" })).toEqual({ ok: false, error: { kind: "invalid", field: "phone" } })
+    expect(await row(one.id)).toMatchObject({ full_name: one.fullName, phone: null })
+
+    const saved = await edit(one, { fullName: `${one.fullName} II` })
+    expect(saved.ok && saved.data.changed).toEqual(["full_name"])
+    const filled = mobile()
+    const withMobile = await edit({ ...one, fullName: `${one.fullName} II` }, { phone: filled })
+    expect(withMobile.ok && withMobile.data.agent.phone).toBe(asE164(filled))
   })
 
   test("a retired agent's mobile is free again", async () => {

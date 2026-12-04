@@ -226,7 +226,7 @@ test("Resend invite sends a new link, and the earlier one stops working", async 
 
   const stale = await openInvite(browser, first.link)
   await setPassword(stale)
-  await expect(stale.getByRole("main").getByRole("alert")).toHaveText(EXPIRED)
+  await expectExpired(stale)
 
   const fresh = await openInvite(browser, second.link)
   await setPassword(fresh)

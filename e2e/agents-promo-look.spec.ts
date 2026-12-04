@@ -97,9 +97,6 @@ for (const width of [1280, 390]) {
       await checkSheet(page, `Switch off ${SEEDED}?`, `agents-switch-off-${width}`)
       await row.getByRole("button", { name: `Retire ${SEEDED}` }).click()
       await checkSheet(page, `Retire ${SEEDED}?`, `agents-retire-${width}`)
-      await row.getByRole("button", { name: `Recreate ${SEEDED}` }).click()
-      await expect(page.getByRole("dialog").getByLabel("Full name")).toHaveValue(SEEDED)
-      await checkSheet(page, `Recreate ${SEEDED}?`, `agents-recreate-${width}`)
     })
 
     test("Approve on a Pending agent's row", { tag: "@nightly" }, async ({ page }) => {

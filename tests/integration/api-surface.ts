@@ -1776,6 +1776,18 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     agent: { refused: "not_permitted" },
   },
+  "public.edit_marketing_agent(agent_id uuid, full_name text, phone text, whatsapp text, email text, code text)": {
+    roles: ["authenticated"],
+    args: {
+      agent_id: "'a4a4a4a4-0000-4000-8000-000000000002'",
+      full_name: "'SURFACE EDITED NAME'",
+      phone: "(select a.phone from public.marketing_agents a where a.id = 'a4a4a4a4-0000-4000-8000-000000000002')",
+      whatsapp: "null",
+      email: "(select a.email from public.marketing_agents a where a.id = 'a4a4a4a4-0000-4000-8000-000000000002')",
+      code: "(select a.code from public.marketing_agents a where a.id = 'a4a4a4a4-0000-4000-8000-000000000002')",
+    },
+    agent: { refused: "not_permitted" },
+  },
   "public.set_marketing_agent_email(agent_id uuid, email text)": {
     roles: ["authenticated"],
     args: { agent_id: "'a4a4a4a4-0000-4000-8000-000000000002'", email: "'surface-email@example.test'" },
@@ -3177,6 +3189,10 @@ export const CANARY_NOT_REACHED: Record<string, { category: CanaryCategory; reas
   "public.set_group_link(link_year integer, link text, link_was text)": {
     category: "no_student_data",
     reason: "a year's parents' group link",
+  },
+  "public.edit_marketing_agent(agent_id uuid, full_name text, phone text, whatsapp text, email text, code text)": {
+    category: "no_student_data",
+    reason: "an agent's details; a refusal says only how many applicants carry the code",
   },
   "public.set_marketing_agent_email(agent_id uuid, email text)": {
     category: "no_student_data",

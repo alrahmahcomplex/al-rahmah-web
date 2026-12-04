@@ -13,8 +13,8 @@ import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixture
 import { signInOnce } from "./log-in"
 
 // Adding an agent and Recreate (#189): the check before saving, the
-// duplicate-phone message, and Recreate from a retired code and from a
-// current agent's row. Every agent and lead is the test's own.
+// duplicate-phone message, and Recreate from a retired code, the only
+// Recreate left since Edit agent (#666). Every agent and lead is the test's own.
 
 const thisYear = Number(tanzaniaToday().slice(0, 4))
 
@@ -169,25 +169,12 @@ test.describe("Recreate", () => {
     await expect(row).toContainText(spaced(newPhone))
   })
 
-  test("Recreate from a current agent's row moves the students to the new record and changes no fee", async ({ page }) => {
+  test("a current agent's row offers no Recreate: Edit agent corrects the record in place (#666)", async ({ page }) => {
     const old = await approvedAgent()
-    for (let i = 0; i < 3; i++) await leadWithCode(old.code)
     await signIn(page, MANAGER)
     await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(old.code)}`)
-    await page.getByRole("row", { name: new RegExp(old.fullName) }).getByRole("button", { name: `Recreate ${old.fullName}` }).click()
-
-    const dialog = page.getByRole("dialog")
-    await expect(dialog.getByLabel("Full name")).toHaveValue(old.fullName)
-    // Approved before and after: no fee moves.
-    await expect(dialog.getByText("This changes the interview fee for 0 families not yet Paid.")).toBeVisible()
-
-    const confirm = dialog.getByRole("button", { name: `Recreate ${old.code}` })
-    await dialog.getByLabel("Full name").fill(`${old.fullName} Corrected`)
-    await dialog.getByRole("checkbox", { name: `This is the same person. The 3 students carrying ${old.code} move to the new record.` }).check()
-    await dialog.getByLabel("Reason").fill("Name spelled wrong")
-    await expect(confirm).toBeEnabled()
-    await confirm.click()
-
-    await expect(page.getByText(`${old.fullName} Corrected (${old.code}) is recreated. 3 students keep the code. No interview fee changed.`)).toBeVisible()
+    const row = page.getByRole("row", { name: new RegExp(old.fullName) })
+    await expect(row).toBeVisible()
+    await expect(row.getByRole("button", { name: /Recreate/ })).toHaveCount(0)
   })
 })

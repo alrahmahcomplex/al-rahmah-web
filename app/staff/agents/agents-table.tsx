@@ -9,7 +9,6 @@ import { AgentStatusActions } from "./agent-status-actions"
 import { ApproveAgent } from "./approve-agent"
 import { AgentDiscount, type DiscountAgent } from "./discount-sheet"
 import { tzs } from "./discount-outcome"
-import { RecreateAgent } from "./recreate-agent"
 import { RemoveSignIn } from "./remove-sign-in"
 import "./agents.css"
 
@@ -178,7 +177,6 @@ export function AgentsTable({
               emailUnknown={emailUnknown}
             />
             <AgentStatusActions agent={who} switchedOff={agent.switchedOff} />
-            <RecreateAgent agent={who} />
             {agent.joined && <RemoveSignIn agent={who} />}
             {remove}
           </div>

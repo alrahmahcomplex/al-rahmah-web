@@ -17,6 +17,8 @@ import { readNextStep } from "./[id]/next-step-read"
 import { readSiblingGroup } from "./[id]/sibling-read"
 import { leadTabHref } from "./[id]/tabs"
 import { checkInRouteFor } from "../check-in/route-to"
+import { custodianFamilyHref } from "../family/model"
+import { custodianHasOthers } from "../family/reads"
 import { requireStaff } from "../session"
 import type { ApplicantSheetAnswer } from "./sheet-view"
 
@@ -38,13 +40,14 @@ export async function loadApplicantSheet(leadId: string): Promise<ApplicantSheet
 
   const open = !isClosed(lead.data)
   const canSeeFee = staff.permissions.includes("payments.view")
-  const [fee, step, details, sibling, checkIn, assignee] = await Promise.all([
+  const [fee, step, details, sibling, checkIn, assignee, hasFamily] = await Promise.all([
     canSeeFee ? readFee(leadId) : null,
     open ? readNextStep(lead.data) : null,
     getLeadFatherAndSchool(supabase, leadId),
     readSiblingGroup(supabase, leadId, staff.permissions),
     open && lead.data.status === "Applied" ? checkInRouteFor(supabase, leadId, staff.permissions) : null,
     getApplicantAssignee(supabase, leadId),
+    custodianHasOthers(leadId, lead.data.contact?.id),
   ])
 
   const text =
@@ -68,6 +71,7 @@ export async function loadApplicantSheet(leadId: string): Promise<ApplicantSheet
       canEdit: open && staff.permissions.includes("leads.edit"),
       fatherAndSchool: details.ok ? { father: details.data.fatherFullName, previousSchool: details.data.previousSchool } : null,
       sibling,
+      familyHref: hasFamily ? custodianFamilyHref(leadId) : null,
       student: [
         ["Admission Number", lead.data.admissionNumber],
         // The status is the chip under the name.

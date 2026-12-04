@@ -3,14 +3,17 @@ import Link from "next/link"
 import { KeyValueList, Note } from "@/components/kit"
 import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
-import { listContactChildren } from "@/lib/services/leads"
+import { getLeadFamily, listContactChildren } from "@/lib/services/leads"
 import { getSeatOutlook, getYearStreams, streamName } from "@/lib/services/streams"
 import { createClient } from "@/utils/supabase/server"
 
 import { formatShillings } from "../../fees/format"
+import { custodianFamilyHref } from "../../family/model"
+import { custodianHasOthers } from "../../family/reads"
 import { schoolsSeen } from "../../no-access/needs"
 import { GenderSheet } from "./gender-sheet"
 import { describeLeadHistory } from "./history/describe"
+import { FamilyPanel } from "./family-panel"
 import { CardHeading } from "./lead-card"
 import { ContactEditor, StudentEditor } from "./lead-editors"
 import { FatherNameRow, PreviousSchoolRow } from "./father-school"
@@ -112,16 +115,33 @@ export async function ParentPanel({ lead, staff, open }: LeadPanelProps) {
   // The children a contact correction would also reach, closed ones included.
   // If they can't be listed, the correction is not offered, so it is never
   // made unwarned.
-  const [children, details] = await Promise.all([
+  const [children, details, family] = await Promise.all([
     canEditDetails && contact ? listContactChildren(await createClient(), contact.id) : null,
     readFatherAndSchool(lead.id),
+    lead.contact ? getLeadFamily(await createClient(), lead.id) : null,
   ])
   const siblings = children?.ok ? children.data.filter((child) => child.id !== lead.id) : []
   // Who brought the student (#298), under the custodian, as the side sheet shows it (#311).
   const broughtBy: [string, string][] = details.ok && details.data.broughtBy ? [["Brought by", details.data.broughtBy]] : []
   return (
     <ContactEditor lead={lead} siblings={siblings} canEdit={canEditDetails && children?.ok === true}>
-      <Details rows={[...parentRows(lead), ...broughtBy]} />
+      <div className="flex flex-col gap-4">
+        <Details rows={[...parentRows(lead), ...broughtBy]} />
+        {/* The Family card's settling steps, about this parent's contact (#514, prototype v2). */}
+        {family &&
+          (family.ok ? (
+            <FamilyPanel
+              key={lead.id}
+              leadId={lead.id}
+              studentName={lead.studentName}
+              family={family.data}
+              canEdit={open && staff.permissions.includes("leads.edit")}
+              listChildren={false}
+            />
+          ) : (
+            <Note tone="bad" role="alert">The Family could not be loaded. Try again in a moment.</Note>
+          ))}
+      </div>
     </ContactEditor>
   )
 }
@@ -129,16 +149,28 @@ export async function ParentPanel({ lead, staff, open }: LeadPanelProps) {
 // The Sibling group (#310): every member's fee and why, the Sibling request
 // waiting on the lead, and the request or the review.
 export async function SiblingGroupPanel({ lead, staff, open }: LeadPanelProps) {
-  const view = await readSiblingView(lead.id, staff.permissions.join(","))
+  const [view, hasFamily] = await Promise.all([readSiblingView(lead.id, staff.permissions.join(",")), custodianHasOthers(lead.id, lead.contact?.id)])
+  // Open Family on the right of the title when another child shares the custodian (#514).
+  const familyHref = hasFamily ? custodianFamilyHref(lead.id) : null
   if (!view) {
     return (
       <section aria-labelledby="lead-sibling-group" className="lr-card">
-        <CardHeading id="lead-sibling-group" title="Sibling group" />
+        <CardHeading
+          id="lead-sibling-group"
+          title="Sibling group"
+          action={
+            familyHref && (
+              <Link href={familyHref} className="lr-link">
+                Open Family
+              </Link>
+            )
+          }
+        />
         <Note tone="bad" role="alert">The sibling group could not be loaded. Try again in a moment.</Note>
       </section>
     )
   }
-  return <SiblingGroupCard view={view} open={open} headingId="lead-sibling-group" />
+  return <SiblingGroupCard view={view} open={open} headingId="lead-sibling-group" familyHref={familyHref} />
 }
 
 // The School fee at a glance, for staff who may view payments; the School

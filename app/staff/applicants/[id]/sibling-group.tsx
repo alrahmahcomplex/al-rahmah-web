@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
@@ -76,6 +77,7 @@ export function SiblingGroupCard({
   headingId,
   inSheet = false,
   onOpenMember,
+  familyHref = null,
 }: {
   view: SiblingGroupView
   // In the Applicants side sheet, as one of its sections.
@@ -87,6 +89,8 @@ export function SiblingGroupCard({
   linkMembers?: boolean
   onChanged?: () => void
   headingId?: string
+  // The Family page from this record (#514): Open Family on the right of the title.
+  familyHref?: string | null
 }) {
   const [asking, setAsking] = useState(false)
   const [reviewing, setReviewing] = useState(false)
@@ -105,6 +109,11 @@ export function SiblingGroupCard({
           <h2 id={titleId} className="kit-card-title">
             Sibling group
           </h2>
+        )}
+        {familyHref && (
+          <Link href={familyHref} className="lr-link">
+            Open Family
+          </Link>
         )}
       </div>
       <SiblingRows

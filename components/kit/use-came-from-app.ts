@@ -227,7 +227,9 @@ function subscribeEntries(onChange: () => void) {
  * The tab's note answers. A page reached by the browser's back or forward
  * button has no page before it in the note; where the browser lists the tab's
  * entries (the Navigation API), they name it, so Back still returns there.
- * Where they are listed, they must agree with the note for any page.
+ * Where they are listed, they must agree with the note for any page, and
+ * they add a step the note can't see: the same page with another query, such
+ * as a list's year.
  * A page opened directly (typed, pasted, a bookmark) never counts (#509).
  */
 export function useCameFromApp({ within, pageParams = PAGE_TABS }: { within?: string; pageParams?: readonly string[] } = {}): boolean {
@@ -237,12 +239,15 @@ export function useCameFromApp({ within, pageParams = PAGE_TABS }: { within?: st
     () => {
       if (!mayGoBack()) return false
       const note = noteNow(pathname)
-      if (!note.back && !cameFromNote(note, within)) return false
+      const before = pageBeforeNow(pageParams)
+      const listed = typeof before === "object" && cameFromNote({ path: pathname, from: before.path }, within)
+      // The note follows paths only. A step that changed only the query, such
+      // as a list's year, is one the browser lists on this same path.
+      if (!note.back && !cameFromNote(note, within)) return listed && typeof before === "object" && before.path === pathname
       // Where the browser lists the tab's entries, the page before must be
       // there too: a page replaced in place (a sent request) leaves none.
-      const before = pageBeforeNow(pageParams)
       if (before === "unknown") return !note.back
-      return before !== "none" && cameFromNote({ path: pathname, from: before.path }, within)
+      return listed
     },
     () => false,
   )

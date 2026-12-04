@@ -130,6 +130,22 @@ describe("BackButton", () => {
     expect(back).toHaveBeenCalledOnce()
   })
 
+  it("opened directly, then the query changed (a list's year), goes back to the same page as it was", () => {
+    const origin = window.location.origin
+    stubEntries([`${origin}/staff/family`, `${origin}/staff/family?year=2026`], 1)
+    render(<BackButton fallback="/staff" within="/staff" />)
+    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(true)
+    expect(back).toHaveBeenCalledOnce()
+  })
+
+  it("opened directly, then only its tab changed, follows its fallback", () => {
+    const origin = window.location.origin
+    stubEntries([`${origin}/staff/family`, `${origin}/staff/family?tab=fees`], 1)
+    render(<BackButton fallback="/staff" within="/staff" />)
+    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(false)
+    expect(back).not.toHaveBeenCalled()
+  })
+
   it("opened directly, follows its fallback even when the tab held staff pages before (#509)", () => {
     const origin = window.location.origin
     stubEntries([`${origin}/staff/applicants`, `${origin}/staff/family`], 1)

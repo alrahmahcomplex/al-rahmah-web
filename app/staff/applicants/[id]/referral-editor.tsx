@@ -147,7 +147,10 @@ function CodeForm({
   const [typed, setTyped] = useState(current ?? "")
   const lookup = useCodeLookup(typed, leadId)
   const found = usableCode(lookup)
-  const unchanged = found !== null && found.code === current
+  // The application's own code, whose agent or Promo code was deleted since:
+  // it keeps its discount, so it reads as the current code, not a mistake.
+  const keptDeleted = lookup.status === "found" && lookup.code.state === "deleted" && lookup.code.code === current
+  const unchanged = (found !== null && found.code === current) || keptDeleted
 
   return (
     <form
@@ -172,14 +175,14 @@ function CodeForm({
               spellCheck={false}
               maxLength={40}
               aria-describedby={typed.trim() ? `${id}-agent ${id}-reminder` : `${id}-agent`}
-              aria-invalid={lookup.status === "none" || (lookup.status === "found" && found === null)}
+              aria-invalid={lookup.status === "none" || (lookup.status === "found" && found === null && !keptDeleted)}
               className="max-w-48 uppercase placeholder:normal-case"
             />
             {/* Names the agent as the code is typed. */}
             <p
               id={`${id}-agent`}
               role="status"
-              className={found ? "lr-text" : lookup.status === "none" || lookup.status === "found" ? "lr-error" : "lr-quiet"}
+              className={found || keptDeleted ? "lr-text" : lookup.status === "none" || lookup.status === "found" ? "lr-error" : "lr-quiet"}
             >
               {unchanged ? `${referralLookupNote(lookup)} (the application's current code)` : referralLookupNote(lookup)}
             </p>

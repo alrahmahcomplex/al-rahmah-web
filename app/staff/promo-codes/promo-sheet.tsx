@@ -166,10 +166,10 @@ export function PromoSheet({
 }
 
 // Delete, as a small outlined red button, beside a code's other actions.
-function DeleteCode({ onDelete, disabled }: { onDelete: () => void; disabled?: boolean }) {
+function DeleteCode({ onDelete }: { onDelete: () => void }) {
   return (
     <div>
-      <Button variant="bad" size="small" icon="trash" disabled={disabled} onClick={onDelete}>
+      <Button variant="bad" size="small" icon="trash" onClick={onDelete}>
         Delete code
       </Button>
     </div>

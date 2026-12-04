@@ -75,11 +75,13 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const sees = schoolsSeen(staff)
   const canDelete = mayDelete(staff.permissions, "student")
   // After a delete: the family again with those left, or the one student's
-  // own page (the Family page needs 2 or more), or Applicants.
+  // own page (the Family page needs 2 or more) when the viewer can see them,
+  // or Applicants.
+  const seen = new Set(students.map((s) => s.lead.id))
   const afterDeleting = (leadId: string) => {
     const left = ids.filter((id) => id !== leadId)
     if (left.length >= 2) return `/staff/family?students=${left.join(",")}`
-    if (left.length === 1) return `/staff/applicants/${left[0]}`
+    if (left.length === 1 && seen.has(left[0])) return `/staff/applicants/${left[0]}`
     return "/staff/applicants"
   }
 

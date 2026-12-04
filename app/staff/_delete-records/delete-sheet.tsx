@@ -192,7 +192,7 @@ export function useDeleteView({
       foot: closeOnly,
       children: (
         <div>
-          <h3 className="drs-sec">Used by</h3>
+          <h3 className="kit-sec-title">Used by</h3>
           <RowList rows={usedByRows(phase.usedBy)} />
         </div>
       ),
@@ -251,7 +251,7 @@ export function useDeleteView({
         <p className="drs-id kit-num">{words.identity}</p>
         {words.gentler && <Note role="note">{words.gentler}</Note>}
         <div>
-          <h3 className="drs-sec">What is deleted</h3>
+          <h3 className="kit-sec-title">What is deleted</h3>
           <RowList rows={words.rows} />
         </div>
         <Note role="note">{AUDIT_NOTE}</Note>

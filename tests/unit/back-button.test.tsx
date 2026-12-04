@@ -19,10 +19,10 @@ vi.mock("next/link", () => ({
 }))
 
 /** The tab's entries as the Navigation API lists them, and the current one. */
-function stubEntries(urls: string[], index: number) {
+function stubEntries(urls: string[], index: number, { sameDocument = true }: { sameDocument?: boolean } = {}) {
   Object.defineProperty(window, "navigation", {
     configurable: true,
-    value: { canGoBack: index > 0, currentEntry: { index }, entries: () => urls.map((url) => ({ url })) },
+    value: { canGoBack: index > 0, currentEntry: { index }, entries: () => urls.map((url) => ({ url, sameDocument })) },
   })
 }
 
@@ -136,6 +136,14 @@ describe("BackButton", () => {
     render(<BackButton fallback="/staff" within="/staff" />)
     expect(click(screen.getByRole("link", { name: "Back" }))).toBe(true)
     expect(back).toHaveBeenCalledOnce()
+  })
+
+  it("a new address of the same page pasted into the tab follows its fallback", () => {
+    const origin = window.location.origin
+    stubEntries([`${origin}/staff/family?students=a,b`, `${origin}/staff/family?students=c,d`], 1, { sameDocument: false })
+    render(<BackButton fallback="/staff" within="/staff" />)
+    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(false)
+    expect(back).not.toHaveBeenCalled()
   })
 
   it("opened directly, then only its tab changed, follows its fallback", () => {

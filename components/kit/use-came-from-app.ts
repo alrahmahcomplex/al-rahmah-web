@@ -190,7 +190,7 @@ export function pageBefore(urls: readonly string[], index: number, pageParams: r
 type Navigation = {
   canGoBack?: boolean
   currentEntry?: { index: number } | null
-  entries?: () => { url: string | null }[]
+  entries?: () => { url: string | null; sameDocument?: boolean }[]
   addEventListener?: (type: "currententrychange", listener: () => void) => void
   removeEventListener?: (type: "currententrychange", listener: () => void) => void
 }
@@ -200,15 +200,19 @@ function navigationNow(): Navigation | undefined {
 }
 
 /** The page before this one, from the tab's entries where the browser lists them (the Navigation API). */
-function pageBeforeNow(pageParams: readonly string[]) {
+function pageBeforeNow(pageParams: readonly string[]): { steps: number; path: string; sameDocument: boolean } | "none" | "unknown" {
   const navigation = navigationNow()
   const current = navigation?.currentEntry
   if (!current || typeof navigation?.entries !== "function") return "unknown"
-  return pageBefore(
-    navigation.entries().map((entry) => entry.url ?? ""),
+  const entries = navigation.entries()
+  const before = pageBefore(
+    entries.map((entry) => entry.url ?? ""),
     current.index,
     pageParams,
   )
+  if (typeof before !== "object") return before
+  // Whether the page before is in this same document: a step the app made, not a new address opened in the tab.
+  return { ...before, sameDocument: entries[current.index - before.steps]?.sameDocument === true }
 }
 
 function subscribeEntries(onChange: () => void) {
@@ -242,8 +246,9 @@ export function useCameFromApp({ within, pageParams = PAGE_TABS }: { within?: st
       const before = pageBeforeNow(pageParams)
       const listed = typeof before === "object" && cameFromNote({ path: pathname, from: before.path }, within)
       // The note follows paths only. A step that changed only the query, such
-      // as a list's year, is one the browser lists on this same path.
-      if (!note.back && !cameFromNote(note, within)) return listed && typeof before === "object" && before.path === pathname
+      // as a list's year, is one the browser lists on this same path, in this
+      // same document; an address pasted into the tab loads a new one.
+      if (!note.back && !cameFromNote(note, within)) return listed && typeof before === "object" && before.path === pathname && before.sameDocument
       // Where the browser lists the tab's entries, the page before must be
       // there too: a page replaced in place (a sent request) leaves none.
       if (before === "unknown") return !note.back

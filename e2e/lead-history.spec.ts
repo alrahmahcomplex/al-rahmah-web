@@ -63,7 +63,9 @@ test.describe("a lead's history", () => {
     await expect(entries.nth(1)).toContainText("Parent or guardian: Halima History")
     await expect(entries.nth(2)).toContainText(`${ADMISSIONS.name} added the parent or guardian Halima History`)
 
-    await page.getByRole("link", { name: "Back to the application" }).click()
+    // The round Back returns to the application it came from (#514).
+    await expect(page.getByRole("link", { name: "Back to the application" })).toHaveCount(0)
+    await page.getByRole("main").getByRole("link", { name: "Back", exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/staff/applicants/${lead.id}$`))
   })
 

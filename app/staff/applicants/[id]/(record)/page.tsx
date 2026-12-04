@@ -44,9 +44,9 @@ export default async function LeadPage({
   if (!opensStudentPage(staff)) return <StudentNoAccessPage title="Application" needs={accessNeeds(staff)} />
 
   const [{ id }, { tab: tabParam, from, do: doParam }] = await Promise.all([params, searchParams])
-  // Opened from the Interviews list's side sheet: the title leads back to that list.
+  // Opened from the Interviews list's side sheet: Back goes to that list when the page was opened directly.
   const backToInterviews = interviewsBackHref(from)
-  // Or from the Applicants list's: the title leads back to it.
+  // Or from the Applicants list's, with its filters.
   const backToApplicants = applicantsBackHref(from)
   const backTo = backToInterviews
     ? { label: "Interviews", href: backToInterviews }
@@ -92,7 +92,7 @@ export default async function LeadPage({
     <div className="lr-page">
       <LeadHeader
         lead={lead.data}
-        trail={backTo ? [backTo] : undefined}
+        back={backTo?.href ?? "/staff/applicants"}
         statusSince={statusSince.ok ? statusSince.data : undefined}
         canViewHistory={staff.permissions.includes("audit.view")}
         importMark={importMark.ok ? importMark.data : undefined}
@@ -130,12 +130,6 @@ export default async function LeadPage({
           ),
         )}
       </Bento>
-
-      <div>
-        <ButtonLink href="/staff" variant="ghost">
-          Back to Home
-        </ButtonLink>
-      </div>
     </div>
   )
 }

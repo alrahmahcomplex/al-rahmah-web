@@ -54,17 +54,19 @@ export default async function ReopenLeadPage({
           to be reopened.
         </Note>
       )}
-      <LeadSummary lead={lead.data} nextStep={<ReopenStep lead={lead.data} staff={staff} source={source} />} />
-      <div className="flex flex-wrap gap-2">
-        <ButtonLink href={`/staff/applicants/${lead.data.id}`} variant="ghost">
-          {source === "lead" ? "Back to the application" : "Open the application"}
-        </ButtonLink>
-        {source !== "lead" && (
-          <ButtonLink href="/staff" variant="ghost">
-            Back to Home
+      {/* The round Back (#514) returns to the page before; opened directly, to the application, or Home from the front desk. */}
+      <LeadSummary
+        lead={lead.data}
+        back={source === "lead" ? `/staff/applicants/${lead.data.id}` : "/staff"}
+        nextStep={<ReopenStep lead={lead.data} staff={staff} source={source} />}
+      />
+      {source !== "lead" && (
+        <div>
+          <ButtonLink href={`/staff/applicants/${lead.data.id}`} variant="ghost">
+            Open the application
           </ButtonLink>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

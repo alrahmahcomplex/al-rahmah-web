@@ -259,3 +259,21 @@ for (const width of [1280, 390]) {
     })
   })
 }
+
+// #514: the round Back left of the name. Opened directly it goes to
+// Applicants; reached from a page of the app it returns there, past the
+// record's own tabs. No Back to Home under the page.
+test("the round Back returns to the page before the record, past its tabs", async ({ page }) => {
+  await open(page, ADMISSIONS, leadUrl(PAID))
+  const back = page.getByRole("main").getByRole("link", { name: "Back", exact: true })
+  await expect(back).toHaveAttribute("href", "/staff/applicants")
+  await expect(page.getByRole("link", { name: "Back to Home" })).toHaveCount(0)
+
+  // Follow-ups, then the record as a link from it would open it: same site, a page before it in the tab.
+  await page.goto("/staff/follow-ups")
+  await page.goto(leadUrl(PAID), { referer: page.url() })
+  await page.getByRole("navigation", { name: "Application sections" }).getByRole("link", { name: "School fee" }).click()
+  await expect(page).toHaveURL(/tab=school-fee/)
+  await back.click()
+  await expect(page).toHaveURL(/\/staff\/follow-ups$/)
+})

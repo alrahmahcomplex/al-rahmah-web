@@ -256,7 +256,6 @@ test("a route's page inside a route group is the route's own, and a nested route
       "app/staff/fees/(list)/page.tsx": `<CountPill />`,
       "app/staff/fees/(list)/loading.tsx": `const c = "#fff"`,
       "app/staff/fees/fees.css": `.a { color: red }`,
-      "app/staff/fees/[year]/page.tsx": `<CountPill />`,
       "app/staff/fees/(list)/nested/page.tsx": `<CountPill />`,
       "app/staff/fees/[year]/(detail)/(inner)/page.tsx": `<CountPill />`,
       "app/staff/fees/notes/note.ts": `const c = "#fff"`,

@@ -70,6 +70,7 @@ describe("the tick-box value list", () => {
   it("matches typed figures across spaces and signs, and words in any case or accent", () => {
     expect(matchValues(["+255 712 345 678", "+255 754 000 111"], "0712 345")).toEqual(["+255 712 345 678"])
     expect(matchValues(["0712 345 678", "0754 000 111"], "+255 712")).toEqual(["0712 345 678"])
+    expect(matchValues(["HSJ-007", "TZS 100,000"], "2557")).toEqual([])
     expect(matchValues(["Zawadi", "Zaïna"], "ZAI")).toEqual(["Zaïna"])
     expect(matchValues(["SHO-041", "SKO-041"], "sho-0")).toEqual(["SHO-041"])
   })

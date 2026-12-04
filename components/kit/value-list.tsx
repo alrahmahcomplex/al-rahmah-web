@@ -45,7 +45,7 @@ export function matchValues(values: readonly string[], query: string, text: (val
       ? []
       : typed.length >= 4 && typed.startsWith("0")
         ? [typed, `255${typed.slice(1)}`]
-        : typed.length >= 4 && typed.startsWith("255")
+        : typed.length >= 6 && typed.startsWith("255")
           ? [typed, `0${typed.slice(3)}`]
           : [typed]
   return values.filter((v) => {

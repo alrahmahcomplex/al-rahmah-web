@@ -106,8 +106,8 @@ describe("the Admission form's Icon", () => {
 })
 
 describe("Illustration", () => {
-  it("has the six style C pictures of prototype v38, and the school split's padlock", () => {
-    expect(ILLUSTRATION_NAMES).toEqual(["search", "done", "inbox", "finding", "sending", "oops", "locked"])
+  it("has the six style C pictures of prototype v38, and the school split's padlock and #509's lost page", () => {
+    expect(ILLUSTRATION_NAMES).toEqual(["search", "done", "inbox", "finding", "sending", "oops", "locked", "notfound"])
   })
 
   it.each([120, 132, 150, 170])("draws each picture inline at %ipx wide, five sixths as tall, decorative", (size) => {

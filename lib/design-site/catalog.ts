@@ -50,12 +50,13 @@ export const PARTS: readonly Part[] = [
   { id: "colour", title: "Colour", group: "Foundations", summary: "Rahmah Indigo, Sunrise Orange, the lavenders, slate text and the status tints, as --gf-* tokens.", files: ["app/tokens.css"], rules: ["Primary", "Secondary", "Tertiary", "Neutral", "The page wash", "Named Rules"] },
   { id: "type", title: "Type", group: "Foundations", summary: "Exo, always italic, for headings, questions and actions; Geist for reading text and what people type.", files: ["app/tokens.css", "app/layout.tsx"], rules: ["Hierarchy"] },
   { id: "icons", title: "Icons", group: "Foundations", summary: "Set 1, two lines: indigo at rest, the detail orange in use. Never drawn in a page.", files: ["components/icons/icon.tsx", "components/icons/icons.css", "components/icons/registry.tsx", "components/icons/index.ts"], rules: ["Icons"] },
-  { id: "illustrations", title: "Illustrations", group: "Foundations", summary: "Style C line drawings for empty, loading, working, error and no-access moments.", files: ["components/illustrations/illustration.tsx", "components/illustrations/illustrations.css", "components/illustrations/index.ts"], rules: ["Illustrations"] },
+  { id: "illustrations", title: "Illustrations", group: "Foundations", summary: "Style C line drawings for empty, loading, working, error, no-access and not-found moments.", files: ["components/illustrations/illustration.tsx", "components/illustrations/illustrations.css", "components/illustrations/index.ts"], rules: ["Illustrations"] },
 
   // Actions
   { id: "buttons", title: "Buttons", group: "Actions", summary: "Go (the one orange next step), Ghost, Bad, Warn, Round and Text link, in small, wide and slim sizes.", files: [KIT("button.tsx"), KIT("kit.css")], rules: ["Buttons"] },
   { id: "button-states", title: "Button states", group: "Actions", summary: "Pending, disabled and link buttons, round buttons at each size, and text links.", files: [KIT("button.tsx")], rules: ["Buttons"] },
   { id: "folding-button", title: "Folding button", group: "Actions", summary: "A page's main Go link that folds into a round orange button in the stage's corner once it scrolls away, and unfolds on the way back.", files: [KIT("folding-button.tsx"), KIT("folding-button.css")], rules: ["Buttons"] },
+  { id: "go-back-or-home", title: "Go back, or Home", group: "Actions", summary: "The Go button of a page that does not exist: Go back to the page before it in the tab when that page is ours, otherwise Go to Home. Its hook, useCameFromApp, tells any part whether there is such a page.", files: [KIT("go-back-or-home.tsx"), KIT("use-came-from-app.ts")], rules: ["Buttons", "Empty"] },
   { id: "chip-buttons", title: "Chip buttons", group: "Actions", summary: "40px pills for many short options; pressed indigo.", files: [KIT("choices.tsx")], rules: ["Choices"] },
 
   // Inputs

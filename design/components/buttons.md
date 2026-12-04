@@ -17,6 +17,14 @@
 - It unfolds into place when its place returns. Fold 420ms, unfold 380ms, easing out. Under reduced motion it swaps without moving.
 - While it is folded, a stuck list toolbar ends before it, so it covers nothing.
 
+**Go back, or Home** (`GoBackOrHome`, #509)
+- The Go button of a page that does not exist.
+- Reached from one of our pages in the same tab, it says **Go back** and returns there, like the browser's back arrow, so filters and scroll are as they were left.
+- Opened directly (typed, pasted, a bookmark, a link from WhatsApp or another site, an old link opened in a new tab), it says **Go to Home** and opens Home.
+- Public pages say **Rudi nyuma · Go back** or **Rudi mwanzo · Home**, in the landing page's orange button.
+- A staff page counts only a staff page before it, so a staff page reached from the public site counts as opened directly.
+- `useCameFromApp()` gives the same answer to any part that needs the page before. `PageTrail`, in the root layout, keeps the tab's note.
+
 **Focus**
 - Buttons, choices, links and rows show a 3px indigo outline at 47% (`--gf-focus-ring`), 2px out: 3.16:1 on Paper and 3.07:1 on Lavender Whisper, over the 3:1 a focus ring needs.
 - The guided form draws the same ring everywhere, the public forms included (#403). Its choices, round buttons and switch draw it in `guided-form.css`. `ContinuePill`, `ChangeLink`, `OfferPill`, `InfoButton`, the sheet's close button and the brand menu draw it through `ring-(color:--gf-focus-ring)` (they were 40%, 2.59:1 on Paper).

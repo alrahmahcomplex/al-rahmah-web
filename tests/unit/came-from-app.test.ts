@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest"
+
+import { cameFromNote, noteFor, type PageNoteInputs } from "@/components/kit/use-came-from-app"
+
+// Whether a page was reached from another page of the app in this tab (#509):
+// "Go back" on the not-found pages, and #514's round Back after it.
+
+const ORIGIN = "https://portal.alrahmahcomplex.or.tz"
+const FIRST_LOAD: PageNoteInputs = { before: null, stored: null, reloaded: false, popped: null, referrer: "", origin: ORIGIN, historyLength: 1 }
+
+describe("the tab's note of the page before", () => {
+  it("counts a page opened directly, with no referrer, as opened directly", () => {
+    expect(noteFor("/staff/gone", FIRST_LOAD)).toEqual({ path: "/staff/gone", from: null })
+  })
+
+  it("counts a full load from this site only when the tab has a page before it", () => {
+    const fromSite = { ...FIRST_LOAD, referrer: `${ORIGIN}/` }
+    expect(noteFor("/staff/gone", { ...fromSite, historyLength: 3 })).toEqual({ path: "/staff/gone", from: "" })
+    // An old link opened in a new tab: the referrer is ours, but nothing is before it.
+    expect(noteFor("/staff/gone", fromSite)).toEqual({ path: "/staff/gone", from: null })
+  })
+
+  it("counts a full load from another site as opened directly", () => {
+    expect(noteFor("/gone", { ...FIRST_LOAD, referrer: "https://alrahmahcomplex.or.tz/", historyLength: 4 })).toEqual({ path: "/gone", from: null })
+    expect(noteFor("/gone", { ...FIRST_LOAD, referrer: "https://wa.me/", historyLength: 4 })).toEqual({ path: "/gone", from: null })
+  })
+
+  it("names the page before after a move inside the app", () => {
+    const before = { path: "/staff/applicants", from: null }
+    expect(noteFor("/staff/applicants/gone", { ...FIRST_LOAD, before })).toEqual({ path: "/staff/applicants/gone", from: "/staff/applicants" })
+  })
+
+  it("keeps the note while the page stays the same", () => {
+    const before = { path: "/staff/gone", from: "/staff" }
+    expect(noteFor("/staff/gone", { ...FIRST_LOAD, before })).toBe(before)
+  })
+
+  it("counts a page reached with the browser's back or forward button as opened directly", () => {
+    const before = { path: "/staff/applicants", from: "/staff/gone" }
+    expect(noteFor("/staff/gone", { ...FIRST_LOAD, before, popped: "/staff/gone" })).toEqual({ path: "/staff/gone", from: null })
+  })
+
+  it("keeps the stored note on a reload of the same page, and only then", () => {
+    const stored = { path: "/staff/gone", from: "/staff/applicants" }
+    expect(noteFor("/staff/gone", { ...FIRST_LOAD, stored, reloaded: true })).toEqual(stored)
+    // The same address typed again later in the tab is opened directly.
+    expect(noteFor("/staff/gone", { ...FIRST_LOAD, stored })).toEqual({ path: "/staff/gone", from: null })
+    expect(noteFor("/staff/other", { ...FIRST_LOAD, stored, reloaded: true })).toEqual({ path: "/staff/other", from: null })
+  })
+})
+
+describe("whether a note came from the app", () => {
+  it("is no for a page opened directly", () => {
+    expect(cameFromNote({ path: "/gone", from: null })).toBe(false)
+    expect(cameFromNote({ path: "/staff/gone", from: null }, "/staff")).toBe(false)
+  })
+
+  it("is yes for any page of the site, unless it must be under a path", () => {
+    expect(cameFromNote({ path: "/gone", from: "/apply" })).toBe(true)
+    expect(cameFromNote({ path: "/staff/gone", from: "/staff/applicants" }, "/staff")).toBe(true)
+    expect(cameFromNote({ path: "/staff/gone", from: "/staff" }, "/staff")).toBe(true)
+    // A staff 404 reached from the public site counts as opened directly (owner, v65).
+    expect(cameFromNote({ path: "/staff/gone", from: "/apply" }, "/staff")).toBe(false)
+    expect(cameFromNote({ path: "/staff/gone", from: "/staffing" }, "/staff")).toBe(false)
+  })
+
+  it("counts a full load from this site, whose page the referrer does not name", () => {
+    expect(cameFromNote({ path: "/staff/gone", from: "" }, "/staff")).toBe(true)
+  })
+})

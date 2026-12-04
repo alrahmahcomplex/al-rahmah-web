@@ -11,25 +11,30 @@ import "./kit.css"
  * action. It stands where the list would be, inside the same card. `search`
  * when nothing matches, `done` when nothing is due, `inbox` when no request
  * waits, `oops` for a failure shown with Try again, `locked` for no access
- * (use NoAccess, which brings its words and button).
+ * (use NoAccess, which brings its words and button), `notfound` for a page
+ * that does not exist. `heading` makes the title the page's h1 or an h2,
+ * in the same look, when the state is all the page holds.
  */
 export function EmptyState({
   title,
   hint,
   action,
   illustration = "search",
+  heading,
   className,
 }: {
   title: ReactNode
   hint?: ReactNode
   action?: ReactNode
-  illustration?: "search" | "done" | "inbox" | "oops" | "locked"
+  illustration?: "search" | "done" | "inbox" | "oops" | "locked" | "notfound"
+  heading?: 1 | 2
   className?: string
 }) {
+  const Title = heading === 1 ? "h1" : heading === 2 ? "h2" : "b"
   return (
     <div className={cn("kit-empty", className)}>
       <Illustration name={illustration} size={150} />
-      <b className="kit-empty-title">{title}</b>
+      <Title className="kit-empty-title">{title}</Title>
       {hint && <p>{hint}</p>}
       {action && <div className="kit-empty-act">{action}</div>}
     </div>

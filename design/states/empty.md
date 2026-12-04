@@ -1,10 +1,18 @@
 ### Empty
-- A line illustration at 150px: `search` when nothing matches, `done` when nothing is due, `inbox` when no request waits.
+- A line illustration at 150px: `search` when nothing matches, `done` when nothing is due, `inbox` when no request waits, `notfound` when a page is not there.
 - A 15px Slate Ink title that says why it is empty.
 - A Slate Quiet line that says how to get something back.
 - At most one action.
 - It stands where the list would be, inside the same card.
 - Plain, specific words: "No applicant matches. Clear the filter to see everyone."
+
+**Not found** (#509)
+- For a page or record that is not there: the Empty state with the `notfound` picture, in a card.
+- Title: "This page does not exist." Line: "The link may be wrong or out of date."
+- One action: **Go back, or Home** (Buttons).
+- The public site's not-found page keeps its own card: the picture, the Swahili and English words, the button, and Staff sign-in under the card.
+- An invite link that is used or out of date takes the same picture in place of the logo, the title "This invite link has expired" and **Go to sign-in** as the orange button.
+- An expired reset link asks for an email, and a screen with a field takes no picture.
 
 **No access** (`NoAccess`, school split, prototype v6)
 - For a page or data the person's role can't see. It replaces "This page can't be found", "Not available to your role" and empty states that blame the data.

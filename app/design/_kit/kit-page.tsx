@@ -25,6 +25,7 @@ import {
   FieldTable,
   FilterPills,
   FinishedState,
+  GoBackOrHome,
   KeyValueList,
   ListRow,
   LoadingState,
@@ -87,7 +88,7 @@ const SWATCHES = [
 ] as const
 
 // The prototype's Illustrations card (v38): style C, with what each picture is for.
-const ILLUSTRATIONS: { name: IllustrationName; kind: "Empty" | "Loading" | "Working" | "Error" | "No access"; title: string; caption: string }[] = [
+const ILLUSTRATIONS: { name: IllustrationName; kind: "Empty" | "Loading" | "Working" | "Error" | "No access" | "Not found"; title: string; caption: string }[] = [
   { name: "search", kind: "Empty", title: "Nothing found", caption: "No applicant matches. Clear the filter to see everyone." },
   { name: "done", kind: "Empty", title: "All caught up", caption: "Nothing is due today. New work shows up here." },
   { name: "inbox", kind: "Empty", title: "No requests", caption: "Discount and reopening requests will be listed here." },
@@ -95,8 +96,9 @@ const ILLUSTRATIONS: { name: IllustrationName; kind: "Empty" | "Loading" | "Work
   { name: "sending", kind: "Working", title: "Sending invites", caption: "Working: the plane bobs and its trail runs until the batch is done." },
   { name: "oops", kind: "Error", title: "Something went wrong", caption: "Shown with Try again. Your answers are kept." },
   { name: "locked", kind: "No access", title: "You don’t have access", caption: "A role can’t see a page or its data. Shown with Request access." },
+  { name: "notfound", kind: "Not found", title: "This page does not exist", caption: "A link that is wrong or out of date. Shown with Go back, or Home." },
 ]
-const KIND_TONE = { Empty: "line", Loading: "wait", Working: "wait", Error: "bad", "No access": "line" } as const
+const KIND_TONE = { Empty: "line", Loading: "wait", Working: "wait", Error: "bad", "No access": "line", "Not found": "line" } as const
 
 // Kit quiet text on each tint a screen may draw a box in (#380): the box sets --kit-quiet (kit-page.css).
 const TINTS = [
@@ -1012,6 +1014,38 @@ function EmptyStateCard() {
       />
       <EmptyState illustration="done" title="All caught up" hint="New work shows up here." />
       <EmptyState illustration="oops" title="Something went wrong" hint="Your answers are kept." action={<Button size="small">Try again</Button>} />
+      <EmptyState
+        illustration="notfound"
+        title="This page does not exist"
+        hint="The link may be wrong or out of date."
+        action={<GoBackOrHome homeHref="/" cameFromApp size="small" />}
+      />
+    </Card>
+  )
+}
+
+function GoBackOrHomeCard() {
+  const page = useDesignPage()
+  return (
+    <Card id="go-back-or-home" title="Go back, or Home">
+      <p className="kp-spec">
+        The Go button of a page that does not exist. When the page before it, in the same tab, is one of ours it says Go back and returns there; opened
+        directly (typed, a bookmark, a link from WhatsApp or another site) it goes Home. Public pages: Rudi nyuma · Go back, or Rudi mwanzo · Home.
+      </p>
+      <div className="kp-gb">
+        <div>
+          <small>From a page in the app</small>
+          <GoBackOrHome homeHref={page} cameFromApp size="small" />
+        </div>
+        <div>
+          <small>Opened directly</small>
+          <GoBackOrHome homeHref={page} cameFromApp={false} size="small" />
+        </div>
+      </div>
+      <p className="kp-spec">
+        <code>useCameFromApp()</code> answers the question for any part that needs the previous page; <code>PageTrail</code> in the root layout keeps the
+        tab&apos;s note.
+      </p>
     </Card>
   )
 }
@@ -1087,6 +1121,7 @@ const CARDS: Record<string, () => ReactNode> = {
   buttons: ButtonsCard,
   "button-states": ButtonStatesCard,
   "folding-button": FoldingButtonCard,
+  "go-back-or-home": GoBackOrHomeCard,
   "chip-buttons": ChipButtonsCard,
   fields: FieldsCard,
   "compact-fields": CompactFieldsCard,

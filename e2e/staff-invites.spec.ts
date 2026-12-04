@@ -93,7 +93,15 @@ async function setPassword(page: Page, password = "invitee-password") {
   await page.getByRole("button", { name: "Set password" }).click()
 }
 
-const EXPIRED = "This invite link has expired or was already used. Ask an Admissions Manager to send a new one."
+const EXPIRED = "This invite link has expired"
+const EXPIRED_LINE = "It may be old or already used. Ask an Admissions Manager to send a new one."
+
+/** The expired invite's card (#509): the not-found picture, the title, the line, and Go to sign-in. */
+async function expectExpired(page: Page) {
+  await expect(page.getByRole("heading", { level: 1, name: EXPIRED })).toBeVisible()
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(EXPIRED_LINE)
+  await expect(page.getByRole("link", { name: "Go to sign-in" })).toHaveAttribute("href", "/auth")
+}
 
 // The Super Admin invites the Admissions Manager, who manages staff in turn
 // (#241). Managers invite Admissions Staff in the tests below.
@@ -155,18 +163,17 @@ test("an invite link that was already used says so and asks for a new one", asyn
   const again = await openInvite(browser, email.link)
   await setPassword(again, "another-password")
 
-  await expect(again.getByRole("main").getByRole("alert")).toHaveText(EXPIRED)
+  await expectExpired(again)
   await expect(again.getByRole("button", { name: "Set password" })).toHaveCount(0)
 })
 
 test("an expired or broken invite link says so", async ({ browser }) => {
   const broken = await openInvite(browser, "/auth/confirm?token_hash=not-a-real-token&type=invite")
   await setPassword(broken)
-  await expect(broken.getByRole("main").getByRole("alert")).toHaveText(EXPIRED)
+  await expectExpired(broken)
 
   const noToken = await openInvite(browser, "/auth/confirm")
-  await expect(noToken.getByRole("main").getByRole("alert")).toHaveText(EXPIRED)
-  await expect(noToken.getByRole("link", { name: "Go to sign-in" })).toBeVisible()
+  await expectExpired(noToken)
 })
 
 test("an invite sent with no redirect, as the Supabase dashboard sends one, lands on the site root and still works", async ({

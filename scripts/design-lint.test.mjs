@@ -227,12 +227,12 @@ test("a staff route may hold no hex and no CountPill; its nested routes are thei
   )
 })
 
-test("the staff home owns only its page, its loading and _home, not the shared staff files", () => {
+test("the staff home owns only (home) and _home, not the shared staff files", () => {
   withTree(
     {
       "app/staff/route-looks.ts": `export const looks = { "/staff": "new" }`,
-      "app/staff/page.tsx": `<CountPill />`,
-      "app/staff/loading.tsx": `const c = "#fff"`,
+      "app/staff/(home)/page.tsx": `<CountPill />`,
+      "app/staff/(home)/loading.tsx": `const c = "#fff"`,
       "app/staff/_home/stats.ts": `const c = "#fff"`,
       "app/staff/layout.tsx": `const c = "#fff"`,
       "app/staff/error.tsx": `<CountPill />`,
@@ -240,30 +240,32 @@ test("the staff home owns only its page, its loading and _home, not the shared s
       "app/staff/fees/page.tsx": `<CountPill />`,
     },
     (root) => {
-      assert.deepEqual(routeFiles(root, "/staff").files, ["app/staff/page.tsx", "app/staff/loading.tsx", "app/staff/_home/stats.ts"])
+      assert.deepEqual(routeFiles(root, "/staff").files, ["app/staff/(home)/loading.tsx", "app/staff/(home)/page.tsx", "app/staff/_home/stats.ts"])
       assert.deepEqual(
         lint(root).map((p) => `${p.file}:${p.line}`),
-        ["app/staff/_home/stats.ts:1", "app/staff/loading.tsx:1", "app/staff/page.tsx:1"],
+        ["app/staff/(home)/loading.tsx:1", "app/staff/(home)/page.tsx:1", "app/staff/_home/stats.ts:1"],
       )
     },
   )
 })
 
-test("a route's page inside a route group is the route's own, and a nested route inside the group is not", () => {
+test("a route's page inside a route group is the route's own, and a nested route is not, even with its page in a group", () => {
   withTree(
     {
       "app/staff/route-looks.ts": `export const looks = { "/staff/fees": "new" }`,
       "app/staff/fees/(list)/page.tsx": `<CountPill />`,
       "app/staff/fees/(list)/loading.tsx": `const c = "#fff"`,
       "app/staff/fees/fees.css": `.a { color: red }`,
-      "app/staff/fees/[year]/page.tsx": `<CountPill />`,
       "app/staff/fees/(list)/nested/page.tsx": `<CountPill />`,
+      "app/staff/fees/[year]/(detail)/(inner)/page.tsx": `<CountPill />`,
+      "app/staff/fees/notes/note.ts": `const c = "#fff"`,
     },
     (root) => {
-      assert.deepEqual(routeFiles(root, "/staff/fees").files, ["app/staff/fees/(list)/loading.tsx", "app/staff/fees/(list)/page.tsx", "app/staff/fees/fees.css"])
+      // [year] keeps its page inside route groups, so it is a route of its own; notes/ is not a route.
+      assert.deepEqual(routeFiles(root, "/staff/fees").files, ["app/staff/fees/(list)/loading.tsx", "app/staff/fees/(list)/page.tsx", "app/staff/fees/fees.css", "app/staff/fees/notes/note.ts"])
       assert.deepEqual(
         lint(root).map((p) => `${p.file}:${p.line}`),
-        ["app/staff/fees/(list)/loading.tsx:1", "app/staff/fees/(list)/page.tsx:1"],
+        ["app/staff/fees/(list)/loading.tsx:1", "app/staff/fees/(list)/page.tsx:1", "app/staff/fees/notes/note.ts:1"],
       )
     },
   )

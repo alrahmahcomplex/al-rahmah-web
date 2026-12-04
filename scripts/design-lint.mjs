@@ -428,9 +428,10 @@ function walk(root, dir, { into = () => true } = {}) {
 
 /**
  * The files of a staff route: its own folder, and folders inside it that
- * are not routes themselves (no page.tsx). A nested route has its own entry
- * in route-looks.ts. A route group such as `(list)` adds nothing to the URL,
+ * are not routes themselves. A nested route has its own entry in
+ * route-looks.ts. A route group such as `(list)` adds nothing to the URL,
  * so its page is the route's own page and its files are the route's (#510).
+ * A folder is a route when it holds a page.tsx, directly or in a route group.
  */
 export function routeFiles(root, pattern) {
   const dir = join("app", ...pattern.split("/").filter(Boolean))
@@ -444,7 +445,11 @@ export function routeFiles(root, pattern) {
     })
     return { files }
   }
-  const into = (path) => /^\(.+\)$/.test(basename(path)) || !existsSync(join(root, path, "page.tsx"))
+  const group = (name) => /^\(.+\)$/.test(name)
+  const hasPage = (path) =>
+    existsSync(join(root, path, "page.tsx")) ||
+    readdirSync(join(root, path), { withFileTypes: true }).some((entry) => entry.isDirectory() && group(entry.name) && hasPage(join(path, entry.name)))
+  const into = (path) => group(basename(path)) || !hasPage(path)
   return { files: walk(root, dir, { into }) }
 }
 
@@ -454,7 +459,7 @@ export function routeFiles(root, pattern) {
  * Home. Only the names listed here are the route's own.
  */
 export const OWN_FILES = {
-  "/staff": ["page.tsx", "loading.tsx", "_home"],
+  "/staff": ["(home)", "_home"],
 }
 
 /** Every problem under root, as { file, line, message }. */

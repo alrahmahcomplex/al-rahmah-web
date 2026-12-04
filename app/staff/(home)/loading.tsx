@@ -1,7 +1,7 @@
 import { Bento, SkeletonBlock, SkeletonPage } from "@/components/kit"
 
-import { ActivitySkeleton } from "./_home/activity-log"
-import "./_home/home.css"
+import { ActivitySkeleton } from "../_home/activity-log"
+import "../_home/home.css"
 
 // Home while it opens (#323), in Home's own boxes so the blocks follow its
 // layout at every width (#510): the date, the check-in bar beside Register

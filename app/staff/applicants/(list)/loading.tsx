@@ -1,4 +1,4 @@
-import { ListBoardSkeleton } from "../interviews/board-skeleton"
+import { ListBoardSkeleton } from "../../interviews/board-skeleton"
 
 // Applicants while it opens: the list page's outline (board-skeleton.tsx),
 // with Import, Export and Register students on the title's line.

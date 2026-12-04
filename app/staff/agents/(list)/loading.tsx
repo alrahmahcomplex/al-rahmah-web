@@ -1,6 +1,6 @@
 import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-import "./agents.css"
+import "../agents.css"
 
 // The status filters: All, Active, Paused, Invited, and the rest of the row.
 const FILTERS = [81, 90, 47, 75, 222, 207, 138, 171]

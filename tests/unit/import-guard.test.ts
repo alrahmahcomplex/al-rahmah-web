@@ -87,7 +87,7 @@ describe("the import guard", () => {
   })
 
   it.each(OLD_IMPORTS)("refuses %s on Home and in the files every staff route shares", async (line) => {
-    for (const file of ["app/staff/page.tsx", "app/staff/loading.tsx", "app/staff/_home/stat-card.tsx", "app/staff/layout.tsx", "app/staff/error.tsx", "app/staff/navigation.ts"]) {
+    for (const file of ["app/staff/(home)/page.tsx", "app/staff/(home)/loading.tsx", "app/staff/_home/stat-card.tsx", "app/staff/layout.tsx", "app/staff/error.tsx", "app/staff/navigation.ts"]) {
       expect(await restricted(file, source(line))).toHaveLength(1)
     }
   })

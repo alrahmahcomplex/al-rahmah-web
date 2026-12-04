@@ -40,6 +40,7 @@ import {
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+  usePathname: () => "/home",
 }))
 
 vi.mock("next/link", () => ({
@@ -827,7 +828,9 @@ describe("agents app kit parts (#539)", () => {
     const { rerender } = render(<TopBarHomeOrBack onHome homeHref="/home" homeLabel="Home" backLabel="Back" onBack={onBack} />)
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/home")
     rerender(<TopBarHomeOrBack onHome={false} homeHref="/home" homeLabel="Home" backLabel="Back" onBack={onBack} />)
-    fireEvent.click(screen.getByRole("button", { name: "Back" }))
+    const back = screen.getByRole("link", { name: "Back" })
+    expect(back).toHaveAttribute("href", "/home")
+    fireEvent.click(back)
     expect(onBack).toHaveBeenCalledOnce()
   })
 })

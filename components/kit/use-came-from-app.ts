@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useSyncExternalStore } from "react"
 
 // Whether the page on screen was reached from another page of the app in
@@ -155,4 +155,16 @@ export function useCameFromApp({ within }: { within?: string } = {}): boolean {
     () => mayGoBack() && cameFromNote(noteNow(pathname), within),
     () => false,
   )
+}
+
+/**
+ * The one way back of the app's Back parts (`BackButton`, `GoBackOrHome`, the
+ * agents' top bar): whether the page before this one in the tab is the app's
+ * (`useCameFromApp`), and the step back to it. `cameFromApp` overrides the
+ * answer, for the design site's examples.
+ */
+export function useGoBack({ within, cameFromApp }: { within?: string; cameFromApp?: boolean } = {}): { cameFromApp: boolean; goBack: () => void } {
+  const router = useRouter()
+  const cameIn = useCameFromApp({ within })
+  return { cameFromApp: cameFromApp ?? cameIn, goBack: () => router.back() }
 }

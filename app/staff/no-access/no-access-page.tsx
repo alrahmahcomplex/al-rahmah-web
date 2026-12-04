@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { Card, PageHeader } from "@/components/kit"
+import { Card, PageHeader, type PageBack } from "@/components/kit"
 import type { Permission } from "@/lib/permissions"
 import { getAccessRequestReceivers, getMyAccessRequest, type AccessRequestPage } from "@/lib/services/access-requests"
 import { createClient } from "@/utils/supabase/server"
@@ -17,7 +17,7 @@ export function NoAccessPage({
   ...card
 }: {
   title: string
-  back?: { href: string; label?: string }
+  back?: PageBack
 } & NoAccessCardProps) {
   return (
     <>

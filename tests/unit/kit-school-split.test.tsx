@@ -6,6 +6,11 @@ import { AccessRequestCard, NoAccess, OtherSchoolCard, PageHeader, SIBLING_FEE_R
 // The school split's kit parts (#618, prototype v6): what each shows and
 // which button it offers. How they look is checked on the Design page.
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+  usePathname: () => "/staff/family",
+}))
+
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...props}>
@@ -51,7 +56,7 @@ describe("NoAccess", () => {
 
 describe("PageHeader back and School tag", () => {
   it("puts a Back link before the title", () => {
-    render(<PageHeader title="The Saidi family" back={{ href: "/staff" }} />)
+    render(<PageHeader title="The Saidi family" back={{ fallback: "/staff", within: "/staff" }} />)
     const back = screen.getByRole("link", { name: "Back" })
     expect(back).toHaveAttribute("href", "/staff")
     const heading = screen.getByRole("heading", { level: 1, name: "The Saidi family" })

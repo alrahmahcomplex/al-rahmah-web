@@ -17,6 +17,14 @@
 - It unfolds into place when its place returns. Fold 420ms, unfold 380ms, easing out. Under reduced motion it swaps without moving.
 - While it is folded, a stuck list toolbar ends before it, so it covers nothing.
 
+**Back** (`BackButton`, #514)
+- The 40px Round Back with the `back` arrow, left of a page title (`PageHeader back`) or a record's name.
+- It goes to the page you came from in the app, like the browser's back arrow, so filters and scroll are as they were left.
+- Opened directly (a link from WhatsApp, a bookmark, a new tab), it goes to the page's fallback: Applicants from a record, Home from the Family page.
+- It is a link to the fallback, so it works before the page's script runs, and a middle click opens the fallback in a new tab.
+- It is the only Back on a page. No "Back to Home" or "Back to the application" buttons under a page.
+- The agents' top bar uses it for its Back too.
+
 **Go back, or Home** (`GoBackOrHome`, #509)
 - The Go button of a page that does not exist.
 - Reached from one of our pages in the same tab, it says **Go back** and returns there, like the browser's back arrow, so filters and scroll are as they were left.

@@ -2,12 +2,11 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 
 import { cn } from "@/lib/utils"
 
 import "./agents-parts.css"
-import { RoundButton } from "./button"
+import { BackButton } from "./back-button"
 import "./kit.css"
 
 export type TopBarHomeOrBackProps = {
@@ -16,7 +15,7 @@ export type TopBarHomeOrBackProps = {
   homeHref: string
   homeLabel: string
   backLabel: string
-  /** Where Back goes if there is no same-origin history entry, or when `onBack` is omitted. */
+  /** Where Back goes when no page of the site comes before this one in the tab; Home if omitted. */
   backFallbackHref?: string
   /** Hide the round logo at desktop widths (>=861px) where the sidebar already holds it. */
   phoneOnlyLogo?: boolean
@@ -27,7 +26,8 @@ export type TopBarHomeOrBackProps = {
 /**
  * The top bar's logo↔back swap (prototype v5, #539): on Home a 40px round
  * logo link (hidden on wide screens when the sidebar is visible), on every
- * other page a 40px round Back button.
+ * other page the 40px Round Back (`BackButton`): to the page before it in
+ * the tab when that page is the site's, otherwise to `backFallbackHref`.
  */
 export function TopBarHomeOrBack({
   onHome,
@@ -39,8 +39,6 @@ export function TopBarHomeOrBack({
   onBack,
   className,
 }: TopBarHomeOrBackProps) {
-  const router = useRouter()
-
   if (onHome) {
     return (
       <Link
@@ -54,23 +52,5 @@ export function TopBarHomeOrBack({
     )
   }
 
-  return (
-    <RoundButton
-      icon="back"
-      size={40}
-      label={backLabel}
-      className={className}
-      onClick={() => {
-        if (onBack) {
-          onBack()
-          return
-        }
-        if (typeof window !== "undefined" && window.history.length > 1) {
-          router.back()
-        } else {
-          router.push(backFallbackHref ?? homeHref)
-        }
-      }}
-    />
-  )
+  return <BackButton fallback={backFallbackHref ?? homeHref} label={backLabel} size={40} className={className} onBack={onBack} />
 }

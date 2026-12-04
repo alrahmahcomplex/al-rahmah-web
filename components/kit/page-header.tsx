@@ -7,7 +7,7 @@ import { createPortal } from "react-dom"
 import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
-import { RoundButtonLink } from "./button"
+import { BackButton, type BackButtonProps } from "./back-button"
 import "./kit.css"
 import { SCHOOL_NAME, type School } from "./school"
 import "./school-parts.css"
@@ -46,8 +46,12 @@ export function PageHeader({
   countLabel?: string
   /** The pages before this one, each a link, as on a record reached from a list. */
   trail?: readonly TrailStep[]
-  /** The 40px Round Back button left of the title, linking to `href`. */
-  back?: { href: string; label?: string }
+  /**
+   * The 40px Round Back left of the title (`BackButton`): to the page before
+   * this one in the tab when it is the app's, else to `fallback`. Staff pages
+   * pass `within: "/staff"`.
+   */
+  back?: PageBack
   /** The School tag after the count, for someone who sees one school only. */
   school?: School
   /** Status tags after the title, as on one record: a Status chip, a Tag. */
@@ -64,7 +68,7 @@ export function PageHeader({
     <header className={cn("kit-ph", className)}>
       <div>
         <div className="kit-ph-line">
-          {back && <RoundButtonLink href={back.href} icon="back" label={back.label ?? "Back"} size={40} className="kit-ph-back" />}
+          {back && <BackButton {...back} size={40} className="kit-ph-back" />}
           {trail && <TitleTrail steps={trail} />}
           <Heading className="kit-ph-title">{title}</Heading>
           {count !== undefined && <TitleCount count={count} label={countLabel} />}
@@ -79,6 +83,9 @@ export function PageHeader({
     </header>
   )
 }
+
+/** A page header's Round Back: `BackButton`'s props, at the header's size. */
+export type PageBack = Pick<BackButtonProps, "fallback" | "label" | "within" | "cameFromApp" | "onBack">
 
 export type TrailStep = { label: string; href: string }
 

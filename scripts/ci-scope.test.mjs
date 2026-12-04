@@ -100,6 +100,30 @@ test("a push runs the full suite even when only documents changed, and a pull re
   assert.equal(pullRequest.fullSuite, false);
 });
 
+test("the skeleton outline spec runs for a change to a staff page, the kit or the spec, and for every push", (t) => {
+  for (const path of [
+    "app/staff/fees/fees.css", "app/staff/(home)/page.tsx", "app/globals.css", "app/(agents)/agents.css", "components/kit/kit.css", "components/icons/index.ts", "e2e/skeleton-outline.spec.ts", "e2e/skeleton-routes.ts",
+    "supabase/seeds/80_closure.sql", "package.json", "package-lock.json", "next.config.ts", "playwright.config.ts", "e2e/staff-test.ts", "e2e/log-in.ts", "tests/support/db.ts",
+  ]) {
+    assert.equal(classifyChanges([{ status: "M", paths: [path] }]).skeletonOutline, true, path);
+  }
+  for (const path of ["app/apply/page.tsx", "lib/services/fees.ts", "e2e/fees-seats.spec.ts", "supabase/migrations/20261204000000.sql", "README.md", "tests/unit/kit.test.tsx"]) {
+    assert.equal(classifyChanges([{ status: "M", paths: [path] }]).skeletonOutline, false, path);
+  }
+  // A staff page moved out of app/staff still counts, from either side of the rename.
+  assert.equal(classifyChanges([{ status: "R100", paths: ["app/staff/old.tsx", "app/other/old.tsx"] }]).skeletonOutline, true);
+
+  const repo = fixture(t);
+  repo.write("lib/other.ts", "export const value = 1;\n");
+  const head = repo.commit();
+  const pullRequest = determineScope({ cwd: repo.cwd, eventName: "pull_request", event: { pull_request: { base: { sha: repo.initial }, head: { sha: head } } } });
+  assert.equal(pullRequest.fullSuite, true);
+  assert.equal(pullRequest.skeletonOutline, false);
+  assert.equal(determineScope({ cwd: repo.cwd, eventName: "push", event: { before: repo.initial, after: head } }).skeletonOutline, true);
+  assert.equal(determineScope({ cwd: repo.cwd, eventName: "schedule", event: {} }).skeletonOutline, true);
+  assert.equal(determineScope({ cwd: repo.cwd, eventName: "pull_request", event: {} }).skeletonOutline, true);
+});
+
 test("renaming code to Markdown still requires runtime checks", (t) => {
   const repo = fixture(t);
   repo.write("source.ts", "export const value = 1;\n");

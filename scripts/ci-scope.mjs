@@ -30,6 +30,29 @@ export function parseNameStatus(output) {
   return changes;
 }
 
+// The skeleton outline spec (e2e/skeleton-outline.spec.ts, #510) holds each
+// staff page's navigation and checks its loading outline against the page.
+// A staff page, a component it draws, the seeded rows the spec opens, the
+// router (Next and its config) or the spec and its helpers can move or break
+// an outline, so a pull request that touches none of them leaves the spec
+// out. A push to main and the nightly run always keep it.
+export const SKELETON_OUTLINE_PATHS = [
+  /^app\/staff\//,
+  // The spec reads every class name the app's stylesheets define.
+  /^app\/.*\.css$/,
+  /^components\//,
+  /^supabase\/seeds\//,
+  /^package(-lock)?\.json$/,
+  /^next\.config\./,
+  /^playwright\.config\./,
+  /^e2e\/(skeleton-|staff-test\.ts$|log-in\.ts$)/,
+  /^tests\/support\//,
+];
+
+export function touchesSkeletonOutline(paths) {
+  return paths.some((path) => SKELETON_OUTLINE_PATHS.some((pattern) => pattern.test(path)));
+}
+
 export function classifyChanges(changes) {
   const paths = [...new Set(changes.flatMap((change) => change.paths))];
   const fullSuite = changes.length === 0 || changes.some(({ status, paths }) =>
@@ -37,6 +60,7 @@ export function classifyChanges(changes) {
   );
   return {
     fullSuite,
+    skeletonOutline: fullSuite && touchesSkeletonOutline(paths),
     documents: paths.filter(isProsePath),
     reason: fullSuite ? "Code, configuration, unknown change, or empty diff" : "Only allowlisted Markdown changed",
   };
@@ -74,12 +98,13 @@ export function determineScope({ eventName, event, cwd = process.cwd() }) {
     // Every merge to main runs every test. The documents-only path is for
     // pull requests alone.
     if (eventName === "push" && !scope.fullSuite) {
-      return { ...scope, fullSuite: true, reason: "A push to main always runs the full suite" };
+      return { ...scope, fullSuite: true, skeletonOutline: true, reason: "A push to main always runs the full suite" };
     }
-    return scope;
+    // Every merge to main runs the skeleton outline spec too.
+    return eventName === "push" ? { ...scope, skeletonOutline: true } : scope;
   } catch (error) {
     // A missing comparison never grants the documentation-only shortcut.
-    return { fullSuite: true, documents: null, reason: `Full suite required: ${error.message}` };
+    return { fullSuite: true, skeletonOutline: true, documents: null, reason: `Full suite required: ${error.message}` };
   }
 }
 
@@ -127,11 +152,11 @@ function main() {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
     scope = determineScope({ eventName: process.env.GITHUB_EVENT_NAME, event });
   } catch (error) {
-    scope = { fullSuite: true, documents: null, reason: `Full suite required: ${error.message}` };
+    scope = { fullSuite: true, skeletonOutline: true, documents: null, reason: `Full suite required: ${error.message}` };
   }
   console.log(JSON.stringify(scope, null, 2));
   if (process.env.GITHUB_OUTPUT) {
-    appendFileSync(process.env.GITHUB_OUTPUT, `full_suite=${scope.fullSuite}\ndocuments=${JSON.stringify(scope.documents)}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT, `full_suite=${scope.fullSuite}\nskeleton_outline=${scope.skeletonOutline !== false}\ndocuments=${JSON.stringify(scope.documents)}\n`);
   }
 }
 

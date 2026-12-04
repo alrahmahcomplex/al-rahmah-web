@@ -42,6 +42,10 @@ jobs:
     timeout-minutes: 5
     outputs:
       full_suite: ${{ steps.scope.outputs.full_suite }}
+      # Whether the browser tests include the skeleton outline spec (#510):
+      # a pull request that touches no staff page, kit part or the spec
+      # leaves it out. Anything but "false" keeps it.
+      skeleton_outline: ${{ steps.scope.outputs.skeleton_outline }}
       # The cache entry of browser seconds every browser shard plans from, or
       # e2e-seconds-none. One key for all shards, so they split the files the
       # same way.
@@ -136,6 +140,8 @@ jobs:
       # The shards are worked out from the spec files on disk. Playwright's
       # own list of tests must name the same files, or a test would never run.
       - name: Check that the browser-test shards hold every test
+        env:
+          E2E_SKELETON_OUTLINE: ${{ needs.scope.outputs.skeleton_outline == 'false' && '0' || '1' }}
         run: |
           mkdir -p .artifacts
           npx playwright test --list --reporter=json > .artifacts/e2e-list.json
@@ -208,6 +214,9 @@ jobs:
       # The axe scans (tagged @nightly) run in the nightly run and in a run
       # started by hand, never for a pull request or a push.
       E2E_NIGHTLY: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '' }}
+      # The skeleton outline spec, left out when the scope job says this
+      # change cannot move an outline. The list check above reads the same.
+      E2E_SKELETON_OUTLINE: ${{ needs.scope.outputs.skeleton_outline == 'false' && '0' || '1' }}
     strategy:
       # Every shard finishes and reports, also when another one fails.
       fail-fast: false

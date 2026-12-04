@@ -96,6 +96,9 @@ export type AgentRow = {
   joined: boolean
   // Whether an invite ever went to this email (Resend in place of Send).
   everSent: boolean
+  // Whether Send invites would pick this agent: Approved, switched on, with an
+  // email, and no invite yet or only an expired one (start_agent_invite_batch).
+  batchable: boolean
   // When they registered (ISO), and that day in Tanzania, "YYYY-MM-DD".
   registeredAt: string
   registeredOn: string
@@ -177,11 +180,21 @@ function typedDigits(term: string): string | null {
   return d && d.length === term.replace(/[\s+-]/g, "").length ? d : null
 }
 
+// Where typed digits start the code's number, as typed or without its leading
+// zeros ("41" finds SHO-041), or null.
+function codeNumberAt(row: AgentRow, d: string): [number, number] | null {
+  const number = digits(row.code)
+  if (number.startsWith(d)) return [0, d.length]
+  const zeros = number.length - number.replace(/^0+/, "").length
+  const typed = d.replace(/^0+/, "")
+  return typed && number.slice(zeros).startsWith(typed) ? [zeros, zeros + typed.length] : null
+}
+
 // What a typed number finds: up to three digits the start of the code's number, three or more the mobile's start.
 function digitHit(row: AgentRow, term: string): "code" | "mobile" | null {
   const d = typedDigits(term)
   if (!d) return null
-  if (d.length <= 3 && digits(row.code).startsWith(d)) return "code"
+  if (d.length <= 3 && codeNumberAt(row, d) !== null) return "code"
   if (row.phone && d.length >= 3) {
     const full = digits(row.phone)
     if (full.startsWith(d) || full.slice(3).startsWith(d.replace(/^0/, ""))) return "mobile"
@@ -217,7 +230,8 @@ export function codeMarks(row: AgentRow, terms: readonly string[]): [number, num
     if (/^[a-z]/.test(term) && plain(row.code).startsWith(term)) return [[0, term.length]]
     if (digitHit(row, term) === "code") {
       const at = row.code.indexOf("-") + 1
-      return [[at, at + digits(term).length]]
+      const [from, to] = codeNumberAt(row, digits(term)) ?? [0, 0]
+      return [[at + from, at + to]]
     }
   }
   return []
@@ -318,8 +332,9 @@ const ACCOUNT_PARAM: Record<AccountKind, string> = {
 const OLD_ACCOUNT: Record<string, AccountKind[]> = {
   "awaiting-confirmation": ["claim"],
   "no-account": ["no_email", "not_invited", "failed", "expired", "invited"],
-  "invite-not-sent": ["not_invited"],
-  "link-expired": ["expired"],
+  // A failed send leaves the old account state as it was, so these lists held the failed ones too.
+  "invite-not-sent": ["not_invited", "failed"],
+  "link-expired": ["expired", "failed"],
 }
 const SORT_KEYS: readonly SortKey[] = ["registered", "name", "code", "status", "account", "discount", "applicants"]
 const listOf = (param: string | null) => (param ?? "").split(",").filter(Boolean)
@@ -341,7 +356,8 @@ export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): Bo
   return {
     q: (params.get("q") ?? "").slice(0, 100),
     reg: DAY.test(params.get("reg") ?? "") ? params.get("reg")! : "",
-    status: STATUS_TAGS.filter((tag) => statuses.includes(STATUS_PARAM[tag])),
+    // An old account link (before #669) set the account in place of the status it carried.
+    status: listOf(params.get("account")).some((each) => each in OLD_ACCOUNT) ? [] : STATUS_TAGS.filter((tag) => statuses.includes(STATUS_PARAM[tag])),
     account: ACCOUNT_KINDS.filter((kind) => accounts.includes(kind)),
     disc: disc === "standard" || disc === "own" ? disc : "",
     apps: apps === "has" || apps === "none" ? apps : "",

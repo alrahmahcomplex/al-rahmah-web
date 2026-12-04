@@ -55,6 +55,16 @@ export function typeCode(draft: EditDraft, code: string): EditDraft {
 }
 
 /** Whether any box differs from the record, so Save can be pressed. */
+/**
+ * The full name a save sends. The boxes show names in capitals; a name left as
+ * shown keeps the record's own spelling, so a save of the mobile alone never
+ * rewrites the name's case.
+ */
+export function nameToSend(draft: EditDraft, agent: { fullName: string; storedName: string }): string {
+  const fullName = draft.fullName.trim().replace(/\s+/g, " ")
+  return fullName === agent.fullName ? agent.storedName : fullName
+}
+
 export function draftChanged(draft: EditDraft, agent: EditAgent): boolean {
   const before = openDraft(agent)
   return (["fullName", "phone", "whatsapp", "email", "code"] as const).some((key) => draft[key].trim() !== before[key])

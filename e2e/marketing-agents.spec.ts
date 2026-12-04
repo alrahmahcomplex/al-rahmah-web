@@ -123,6 +123,13 @@ test.describe("Marketing Agents", () => {
     await expect(edit.getByLabel("Code")).toBeEditable()
     await edit.getByRole("button", { name: "Back" }).click()
     await expect(agentSheet(page, agent.fullName)).toContainText("Not yet")
+
+    // The seeded BJN-402 has an applicant carrying the code: the Code box is locked, with the reason under it. Nothing is saved.
+    const seeded = await openAgent(page, { fullName: "Baraka Juma Njoroge", code: "BJN-402" })
+    await seeded.getByRole("button", { name: "Edit agent" }).click()
+    const locked = page.getByRole("dialog", { name: "Edit BARAKA JUMA NJOROGE" })
+    await expect(locked.getByLabel("Code")).not.toBeEditable()
+    await expect(locked.getByLabel("Code")).toHaveAccessibleDescription("1 applicant carries this code, so it stays.")
   })
 
   test("the Accountant reads every agent, with no actions", async ({ page }) => {

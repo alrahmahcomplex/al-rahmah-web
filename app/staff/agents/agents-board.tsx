@@ -94,7 +94,7 @@ const onRowsSaved = (listener: () => void) => {
   }
 }
 
-export type InviteBatchSetup = { waiting: number; batchLimit: number; budget: string | null; blocked: string | null }
+export type InviteBatchSetup = { batchLimit: number; budget: string | null; blocked: string | null }
 
 /**
  * The Marketing Agents list (#669, spec #666 decisions 9–15, prototype
@@ -112,6 +112,7 @@ export function AgentsBoard({
   standard,
   accessOff,
   emailUnknown,
+  claimsUnknown,
   importLabel,
   invites,
 }: {
@@ -127,6 +128,8 @@ export function AgentsBoard({
   accessOff: boolean
   // The agents' emails and accounts couldn't be read.
   emailUnknown: boolean
+  // The waiting email claims couldn't be read.
+  claimsUnknown: boolean
   // What the "Filtered by" line says while the list shows one import's agents.
   importLabel: string | null
   invites: InviteBatchSetup
@@ -406,7 +409,12 @@ export function AgentsBoard({
               <ButtonLink href="/staff/agents/import" variant="ghost" icon="upload">
                 Import
               </ButtonLink>
-              <SendInvites importBatchId={state.importBatch} {...invites} />
+              <SendInvites
+                importBatchId={state.importBatch}
+                // As the batch picks them, within the import the list shows now.
+                waiting={rows.filter((row) => row.batchable && (!state.importBatch || row.importBatchId === state.importBatch)).length}
+                {...invites}
+              />
               <CreateAgent />
             </>
           )
@@ -558,6 +566,7 @@ export function AgentsBoard({
         canManageDiscounts={canManageDiscounts}
         standard={standard?.amount ?? null}
         emailUnknown={emailUnknown}
+        claimsUnknown={claimsUnknown}
       />
       {standard && canManageDiscounts && (
         <StandardDiscountChange amount={standard.amount} agentsOnStandard={standard.agentsOnStandard} open={changingStandard} onOpenChange={setChangingStandard} />

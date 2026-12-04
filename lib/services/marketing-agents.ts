@@ -230,17 +230,30 @@ export async function listAllAgents(supabase: SupabaseClient): Promise<Result<Ma
   return withNames(supabase, rows)
 }
 
+// A function that answers rows for a list of agent ids, called for at most
+// 500 ids at a time: PostgREST answers at most 1000 rows a request.
+async function readInChunks<T>(supabase: SupabaseClient, fn: string, ids: string[]): Promise<{ ok: true; data: T[] } | { ok: false; error: unknown }> {
+  const calls = []
+  for (let from = 0; from < ids.length; from += 500) calls.push(supabase.rpc(fn, { agent_ids: ids.slice(from, from + 500) }))
+  const rows: T[] = []
+  for (const { data, error } of await Promise.all(calls)) {
+    if (error) return { ok: false, error }
+    rows.push(...((data ?? []) as T[]))
+  }
+  return { ok: true, data: rows }
+}
+
 // The rows with who approved each agent and each one's latest status change.
 async function withNames(supabase: SupabaseClient, rows: AgentRow[]): Promise<Result<MarketingAgent[], "unavailable">> {
   const approvedIds = rows.filter((row) => row.status === "Approved").map((row) => row.id)
   const approvers = new Map<string, string>()
   if (approvedIds.length > 0) {
-    const names = await supabase.rpc("marketing_agent_approvers", { agent_ids: approvedIds })
-    if (names.error) {
+    const names = await readInChunks<{ agent_id: string; approver_name: string }>(supabase, "marketing_agent_approvers", approvedIds)
+    if (!names.ok) {
       console.error("Could not read who approved the Marketing Agents", names.error)
       return { ok: false, error: "unavailable" }
     }
-    for (const row of names.data as { agent_id: string; approver_name: string }[]) {
+    for (const row of names.data) {
       approvers.set(row.agent_id, row.approver_name)
     }
   }
@@ -248,12 +261,12 @@ async function withNames(supabase: SupabaseClient, rows: AgentRow[]): Promise<Re
   const changedIds = rows.filter((row) => row.switched_off_at || row.retired_at).map((row) => row.id)
   const notes = new Map<string, AgentStatusNote>()
   if (changedIds.length > 0) {
-    const read = await supabase.rpc("marketing_agent_status_notes", { agent_ids: changedIds })
-    if (read.error) {
+    const read = await readInChunks<StatusNoteRow>(supabase, "marketing_agent_status_notes", changedIds)
+    if (!read.ok) {
       console.error("Could not read the Marketing Agents' status changes", read.error)
       return { ok: false, error: "unavailable" }
     }
-    for (const row of read.data as StatusNoteRow[]) {
+    for (const row of read.data) {
       notes.set(row.agent_id, {
         kind: row.kind,
         changedAt: row.changed_at,

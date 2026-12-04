@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 
-import { Button, KeyValueList, Popover, PopoverClose, Section, Sheet, Tag, TextLink } from "@/components/kit"
+import { Button, KeyValueList, Note, Popover, PopoverClose, Section, Sheet, Tag, TextLink } from "@/components/kit"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
 
 import { DeleteRecordSheet } from "../_delete-records/delete-sheet"
@@ -65,6 +65,7 @@ export function AgentSheet({
   canManageDiscounts,
   standard,
   emailUnknown,
+  claimsUnknown,
 }: {
   agent: AgentRow | null
   open: boolean
@@ -74,8 +75,11 @@ export function AgentSheet({
   canManageDiscounts: boolean
   // Null when it couldn't be read: the amount shows without Change.
   standard: number | null
-  // The emails couldn't be read: Approve is off, so no agent is approved without their invite.
+  // The emails couldn't be read: Approve and Edit agent are off, so no agent is
+  // approved without their invite and no save sends an email it never read.
   emailUnknown: boolean
+  // The waiting email claims couldn't be read.
+  claimsUnknown: boolean
 }) {
   // The sheet keeps the last agent while it slides out.
   const [shown, setShown] = useState(agent)
@@ -116,7 +120,7 @@ export function AgentSheet({
     />
   )
   if (canApprove && !row.retired) {
-    if (pending) moreItems.push(item("edit", "Edit agent", startEdit))
+    if (pending && !emailUnknown) moreItems.push(item("edit", "Edit agent", startEdit))
     moreItems.push(item("switch", row.switchedOff ? "Switch on" : "Switch off", () => setDialog("switch")))
     moreItems.push(item("retire", "Retire", () => setDialog("retire")))
     if (row.joined) moreItems.push(item("remove", "Remove sign-in", () => setDialog("remove"), true))
@@ -158,7 +162,7 @@ export function AgentSheet({
     </>
   ) : (
     <div className="ag-sheet-row">
-      <Button variant="ghost" icon="pen" onClick={startEdit}>
+      <Button variant="ghost" icon="pen" onClick={startEdit} disabled={emailUnknown}>
         Edit agent
       </Button>
       {more}
@@ -194,6 +198,13 @@ export function AgentSheet({
           edit.body
         ) : (
           <>
+            {claimsUnknown && row.account === "claim" && (
+              <Section title="Email claim">
+                <Note tone="bad" role="alert">
+                  This agent&apos;s email claim could not be loaded. Reload the page in a moment.
+                </Note>
+              </Section>
+            )}
             {row.claims.length > 0 && (
               <Section title="Email claim">
                 {row.claims.length > 1 && <p className="ag-hint">{row.claims.length} attempts: confirming one rejects the rest.</p>}
@@ -273,6 +284,7 @@ export function AgentSheet({
 
       {canApprove && pending && (
         <ApproveAgentSheet
+          key={`approve-${row.id}`}
           agent={who}
           email={row.email}
           mobile={row.joined && !row.email && row.phone ? displayPhone(row.phone) : null}
@@ -283,17 +295,19 @@ export function AgentSheet({
       {canApprove && !row.retired && (
         <>
           <AgentStatusSheet
+            key={`switch-${row.id}`}
             agent={who}
             action={(row.switchedOff ? "switch-on" : "switch-off") satisfies AgentStatusAction}
             open={dialog === "switch"}
             onOpenChange={(next) => setDialog(next ? "switch" : null)}
           />
-          <AgentStatusSheet agent={who} action="retire" open={dialog === "retire"} onOpenChange={(next) => setDialog(next ? "retire" : null)} />
-          {row.joined && <RemoveSignInSheet agent={who} open={dialog === "remove"} onOpenChange={(next) => setDialog(next ? "remove" : null)} />}
+          <AgentStatusSheet key={`retire-${row.id}`} agent={who} action="retire" open={dialog === "retire"} onOpenChange={(next) => setDialog(next ? "retire" : null)} />
+          {row.joined && <RemoveSignInSheet key={`remove-${row.id}`} agent={who} open={dialog === "remove"} onOpenChange={(next) => setDialog(next ? "remove" : null)} />}
         </>
       )}
       {canDelete && (
         <DeleteRecordSheet
+          key={`delete-${row.id}`}
           target={{ kind: "marketing_agent", id: row.id, name: row.fullName }}
           open={dialog === "delete"}
           onOpenChange={(next) => {
@@ -304,6 +318,7 @@ export function AgentSheet({
       )}
       {standard !== null && canManageDiscounts && (
         <AgentDiscountChange
+          key={`discount-${row.id}`}
           agent={discountAgent}
           standard={standard}
           canManage={canManageDiscounts}

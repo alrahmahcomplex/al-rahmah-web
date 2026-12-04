@@ -110,6 +110,14 @@ test("Send invites goes to one import's waiting agents; its toast counts them, a
   await expect(agentRow(page, refused.code)).toContainText("Invite failed")
   await expect(agentRow(page, sentA.code)).toContainText("Invite sent")
   await expect(agentRow(page, sentB.code)).toContainText("Invite sent")
+  // The count is who the next batch would pick: the failed first invite is still waiting for one (#675 review).
   await page.getByRole("button", { name: "Send invites" }).click()
-  await expect(page.getByRole("dialog", { name: "No invites to send" })).toContainText("Every Approved agent with an email has an invite.")
+  await expect(page.getByRole("dialog", { name: "Send invites to 1 agent?" })).toBeVisible()
+  await page.keyboard.press("Escape")
+
+  // Cleared, the import filter no longer narrows the count: Send invites counts every waiting agent the list holds.
+  await page.getByRole("button", { name: "Clear filters" }).first().click()
+  await expect(page).not.toHaveURL(/import=/)
+  await page.getByRole("button", { name: "Send invites" }).click()
+  await expect(page.getByRole("dialog", { name: /^Send invites to \d+ agents?\?$/ })).toBeVisible()
 })

@@ -13,7 +13,7 @@ import {
   type AgentRow,
   type BoardState,
 } from "@/app/staff/agents/board"
-import { codeLine, draftChanged, openDraft, typeCode, typeName, type EditAgent } from "@/app/staff/agents/edit-draft"
+import { codeLine, draftChanged, nameToSend, openDraft, typeCode, typeName, type EditAgent } from "@/app/staff/agents/edit-draft"
 import { searchTerms } from "@/lib/list-board"
 import type { AgentInviteNote } from "@/lib/services/agent-invites"
 
@@ -48,6 +48,7 @@ function row(overrides: Partial<AgentRow> = {}): AgentRow {
     approvedAt: null,
     ownDiscount: null,
     discount: 10_000,
+    batchable: false,
     leadCount: 0,
     notes: [],
     claims: [],
@@ -80,6 +81,15 @@ describe("search", () => {
   it("needs every word to find the agent", () => {
     expect(finds(agent, "neema juma")).toBe(true)
     expect(finds(agent, "neema baraka")).toBe(false)
+  })
+
+  it("finds a code's number without its leading zeros, and marks the digits it matched", () => {
+    const zero = row({ code: "SHO-041" })
+    expect(finds(zero, "41")).toBe(true)
+    expect(finds(zero, "041")).toBe(true)
+    expect(finds(zero, "14")).toBe(false)
+    expect(codeMarks(zero, searchTerms("41"))).toEqual([[5, 7]])
+    expect(codeMarks(zero, searchTerms("04"))).toEqual([[4, 6]])
   })
 
   it("marks the part of the code and the mobile it matched", () => {
@@ -163,7 +173,11 @@ describe("the address", () => {
     expect(parseBoard(params("status=retired")).status).toEqual(["Retired"])
     expect(parseBoard(params("status=pending")).status).toEqual(["Pending"])
     expect(parseBoard(params("account=awaiting-confirmation")).account).toEqual(["claim"])
-    expect(parseBoard(params("account=link-expired")).account).toEqual(["expired"])
+    // A failed send left these lists' old account state as it was, so they still hold the failed ones.
+    expect(parseBoard(params("account=link-expired")).account).toEqual(["failed", "expired"])
+    expect(parseBoard(params("account=invite-not-sent")).account).toEqual(["not_invited", "failed"])
+    // Old account links carried the status they were opened from; the account took its place.
+    expect(parseBoard(params("status=pending&account=link-expired"))).toMatchObject({ status: [], account: ["failed", "expired"] })
     expect(parseBoard(params(`status=all&import=${IMPORT}`)).importBatch).toBe(IMPORT)
   })
 
@@ -235,6 +249,13 @@ describe("the Edit agent boxes", () => {
     const typed = typeCode(moved, "NJK-101")
     expect(typeName(typed, agent, "BARAKA ALI JUMA").code).toBe("NJK-101")
     expect(codeLine(typed, agent)).toBe("NAJ-101 stops working.")
+  })
+
+  it("send the record's own spelling of a name left as shown, in capitals", () => {
+    const shown = { ...agent, storedName: "Neema Asha Juma" }
+    expect(nameToSend(openDraft(agent), shown)).toBe("Neema Asha Juma")
+    expect(nameToSend({ ...openDraft(agent), whatsapp: "0712 000 402" }, shown)).toBe("Neema Asha Juma")
+    expect(nameToSend(typeName(openDraft(agent), agent, "neema  amina juma "), shown)).toBe("NEEMA AMINA JUMA")
   })
 
   it("keep a code applicants carry", () => {

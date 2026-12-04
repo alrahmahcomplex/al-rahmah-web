@@ -7,7 +7,7 @@ import { formatAgentCode } from "@/components/guided-form/typing"
 import type { AgentEditField } from "@/lib/services/agent-edit"
 
 import { editMarketingAgent, type EditAnswer } from "./actions"
-import { codeLine, codeOpen, draftChanged, openDraft, typeCode, typeName, type EditAgent, type EditDraft } from "./edit-draft"
+import { codeLine, codeOpen, draftChanged, nameToSend, openDraft, typeCode, typeName, type EditAgent, type EditDraft } from "./edit-draft"
 import { codeCarriedLine, EMAIL_LOCKED, type EditRefusal } from "./outcome"
 
 const LOST: EditRefusal = { message: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved." }
@@ -65,9 +65,8 @@ export function useEditAgent(
     startTransition(async () => {
       let answer: EditAnswer
       try {
-        const fullName = draft.fullName.trim().replace(/\s+/g, " ")
         answer = await editMarketingAgent(agent.id, {
-          fullName: fullName === agent.fullName ? agent.storedName : fullName,
+          fullName: nameToSend(draft, agent),
           phone: draft.phone,
           whatsapp: draft.whatsapp,
           email: draft.email,

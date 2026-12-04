@@ -150,6 +150,7 @@ export function ApplicantSheet({
               view={answer.view.sibling}
               open={answer.view.open}
               inSheet
+              familyHref={answer.view.familyHref}
               onChanged={onChanged}
               onOpenMember={onOpenMember}
             />

@@ -12,19 +12,25 @@ import { Refusal, Saved, useCorrection } from "./lead-editors"
 
 type Step = "confirm" | "reject" | "separate"
 
-// The Family section's contents. A change here reaches other children's
-// leads too, so each one first names the children it reaches, and goes ahead
-// only once staff say so.
+// The Family's settling steps: an unconfirmed Family match with Confirm and
+// Reject, and Separate from this Family. A change here reaches other
+// children's leads too, so each one first names the children it reaches, and
+// goes ahead only once staff say so. On a record they sit in the Parent or
+// guardian card (#514, prototype v2), with no list (`listChildren` false):
+// the Family page lists the children. A current student's page keeps the
+// list, in its own Family card shown only while a match waits.
 export function FamilyPanel({
   leadId,
   studentName,
   family,
   canEdit,
+  listChildren = true,
 }: {
   leadId: string
   studentName: string
   family: LeadFamily
   canEdit: boolean
+  listChildren?: boolean
 }) {
   const [step, setStep] = useState<Step | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
@@ -47,6 +53,9 @@ export function FamilyPanel({
     setStep(null)
     setSaved(message)
   }
+
+  // Nothing to settle or say: no box at all in the Parent or guardian card.
+  if (!listChildren && !match && !canSeparate && step === null && saved === null) return null
 
   return (
     <div className="flex flex-col gap-4">
@@ -99,11 +108,8 @@ export function FamilyPanel({
         </div>
       )}
 
-      {others.length === 0 ? (
-        <p className="lr-quiet">No other children are in this Family.</p>
-      ) : (
-        <FamilyTable rows={others} />
-      )}
+      {listChildren &&
+        (others.length === 0 ? <p className="lr-quiet">No other children are in this Family.</p> : <FamilyTable rows={others} />)}
 
       {step === "separate" && (
         <div className="lr-box">

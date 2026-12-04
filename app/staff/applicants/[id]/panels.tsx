@@ -5,7 +5,6 @@ import type { Lead } from "@/lib/services/leads"
 import type { StaffMember } from "@/lib/services/staff-auth"
 
 import { DiscountSection } from "./discount-section"
-import { FamilySection } from "./family-section"
 import { FollowUpSection } from "./follow-up-section"
 import { GroupInvitationSection } from "./group-invitation-section"
 import { InterviewSection } from "./interview-section"
@@ -63,18 +62,6 @@ export const LEAD_PANELS: readonly LeadPanel[] = [
   // Each member's Sibling fee and why (#310). On a closed lead it still says
   // why, without the request.
   { key: "sibling-group", tab: "overview", readOnlyWhenClosed: true, Panel: SiblingGroupPanel },
-  {
-    key: "family",
-    tab: "overview",
-    readOnlyWhenClosed: true,
-    Panel: ({ lead, staff, open }) => (
-      <FamilySection
-        leadId={lead.id}
-        studentName={lead.studentName}
-        canEdit={open && staff.permissions.includes("leads.edit")}
-      />
-    ),
-  },
   {
     key: "referral",
     tab: "overview",

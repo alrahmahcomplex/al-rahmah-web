@@ -10,8 +10,9 @@ import { asSystem, secretClient, signedIn } from "../tests/support/db"
 import { ACCOUNTANT, ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 
-// Settling an unconfirmed Family match on the lead screen, and seeing
-// unconfirmed children in the Family lists.
+// Settling an unconfirmed Family match on the lead screen, in the Parent or
+// guardian card since the Family card went (#514), and the Family page
+// leaving out a child whose match waits.
 
 const thisYear = Number(tanzaniaToday().slice(0, 4))
 
@@ -31,9 +32,9 @@ async function signIn(page: Page, person: FixtureStaff) {
   await expect(page).toHaveURL(/\/staff$/)
 }
 
-function familyRow(page: Page, name: string) {
-  return page.getByRole("table", { name: "Children in this Family" }).getByRole("row", { name: new RegExp(name) })
-}
+const parentCard = (page: Page) => page.getByRole("region", { name: "Parent or guardian", exact: true })
+// One student's card on the Family page, by the whole name in any case.
+const familyCard = (page: Page, name: string) => page.getByRole("region", { name: new RegExp(`^${name}$`, "i") })
 
 // A Family made at the front desk with one child, and a child the Admission
 // form then sent with the same parent's number, of the test's own.
@@ -77,11 +78,16 @@ test.describe("the seeded unconfirmed match", () => {
     await signIn(page, ADMISSIONS)
     await page.goto(`/staff/applicants/${SEEDED.upendo.id}`)
 
-    const family = page.getByRole("region", { name: "Family", exact: true })
+    const family = parentCard(page)
     await expect(family.getByText("Unconfirmed Family match")).toBeVisible()
     await expect(family).toContainText("Khadija Kinship")
-    await expect(familyRow(page, SEEDED.known.name)).not.toContainText("Unconfirmed")
-    await expect(familyRow(page, SEEDED.furaha.name)).toContainText("Unconfirmed")
+    await expect(page.getByRole("region", { name: "Family", exact: true })).toHaveCount(0)
+
+    // Until it is confirmed, the Family page from this record leaves Khadija's own child out.
+    await page.getByRole("link", { name: "Family", exact: true }).click()
+    await expect(familyCard(page, SEEDED.furaha.name)).toBeVisible()
+    await expect(familyCard(page, SEEDED.known.name)).toHaveCount(0)
+    await page.goto(`/staff/applicants/${SEEDED.upendo.id}`)
 
     await family.getByRole("button", { name: "Confirm match" }).click()
     const confirm = family.getByRole("form", { name: "Confirm" })
@@ -92,19 +98,18 @@ test.describe("the seeded unconfirmed match", () => {
     ])
     await confirm.getByRole("button", { name: "Confirm" }).click()
 
-    await expect(family.getByRole("status")).toHaveText("Match confirmed. 2 children are now in the Family.")
+    await expect(family).toContainText("Match confirmed. 2 children are now in the Family.")
     await expect(family.getByText("Unconfirmed Family match")).toHaveCount(0)
-    await expect(familyRow(page, SEEDED.furaha.name)).not.toContainText("Unconfirmed")
     // The lead now shares the Family's parent or guardian.
-    const parent = page.getByRole("region", { name: "Parent or guardian" })
-    await expect(parent).toContainText("Khadija Kinship")
-    await expect(parent).not.toContainText("Khadija A. Kinship")
+    await expect(family).toContainText("Khadija Kinship")
+    await expect(family).not.toContainText("Khadija A. Kinship")
 
-    // It stays after a reload, and the other child moved too.
+    // It stays after a reload, and the other child moved too: all three are on the Family page.
     await page.goto(`/staff/applicants/${SEEDED.furaha.id}`)
     await expect(page.getByText("Unconfirmed Family match")).toHaveCount(0)
-    await expect(familyRow(page, SEEDED.upendo.name)).not.toContainText("Unconfirmed")
     await expect(page.getByText("Returning family", { exact: true })).toBeVisible()
+    await page.getByRole("link", { name: "Family", exact: true }).click()
+    for (const child of [SEEDED.known, SEEDED.upendo, SEEDED.furaha]) await expect(familyCard(page, child.name)).toBeVisible()
   })
 })
 
@@ -115,26 +120,30 @@ test.describe("settling a match of the test's own", () => {
     await page.goto(`/staff/applicants/${match.appliedId}`)
 
     await expect(page.getByText("Returning family", { exact: true })).toBeVisible()
-    const family = page.getByRole("region", { name: "Family", exact: true })
+    const family = parentCard(page)
     await family.getByRole("button", { name: "Reject match" }).click()
     const reject = family.getByRole("form", { name: "Reject" })
     await expect(reject.getByRole("listitem")).toHaveCount(1)
     await reject.getByRole("button", { name: "Reject" }).click()
 
-    await expect(family.getByRole("status")).toHaveText("Match rejected. The children are no longer linked to that Family.")
+    await expect(family).toContainText("Match rejected. The children are no longer linked to that Family.")
     await expect(family.getByText("Unconfirmed Family match")).toHaveCount(0)
-    await expect(family).toContainText("No other children are in this Family.")
     await expect(page.getByText("Returning family", { exact: true })).toHaveCount(0)
   })
 
-  test("the known Family's lead lists the form's child as unconfirmed", async ({ page }) => {
+  test("the known Family's lead leaves the form's child out until the match is confirmed", async ({ page }) => {
     const match = await unconfirmedMatch()
     await signIn(page, ADMISSIONS)
 
     await page.goto(`/staff/applicants/${match.knownId}`)
-    await expect(familyRow(page, match.applied)).toContainText("Unconfirmed")
     // A match is settled from the child the form sent, not from here.
     await expect(page.getByRole("button", { name: "Confirm match" })).toHaveCount(0)
+    // Alone on its parent or guardian until then: no Family, and its Family page shows it alone.
+    await expect(page.getByRole("link", { name: "Family", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("link", { name: "Open Family", exact: true })).toHaveCount(0)
+    await page.goto(`/staff/family?student=${match.knownId}`)
+    await expect(familyCard(page, match.known)).toBeVisible()
+    await expect(familyCard(page, match.applied)).toHaveCount(0)
   })
 
   test("separating a sibling gives them their own parent or guardian and takes the badge away", async ({ page }) => {
@@ -153,18 +162,17 @@ test.describe("settling a match of the test's own", () => {
     await signIn(page, ADMISSIONS)
     await page.goto(`/staff/applicants/${joined.data.leadId}`)
     await expect(page.getByText("Returning family", { exact: true })).toBeVisible()
-    const family = page.getByRole("region", { name: "Family", exact: true })
+    const family = parentCard(page)
     await family.getByRole("button", { name: "Separate from this Family" }).click()
     const separate = family.getByRole("form", { name: "Separate" })
     await expect(separate.getByRole("listitem")).toHaveText([new RegExp(match.known)])
     await separate.getByRole("button", { name: "Separate" }).click()
 
-    await expect(family.getByRole("status")).toHaveText(
-      "Separated from the Family. This applicant now has a parent or guardian contact of their own.",
-    )
-    await expect(family).toContainText("No other children are in this Family.")
+    await expect(family).toContainText("Separated from the Family. This applicant now has a parent or guardian contact of their own.")
     await expect(page.getByText("Returning family", { exact: true })).toHaveCount(0)
-    await expect(page.getByRole("region", { name: "Parent or guardian" })).toContainText(match.parent)
+    await expect(family).toContainText(match.parent)
+    // Alone on the new contact: no Family.
+    await expect(page.getByRole("link", { name: "Family", exact: true })).toHaveCount(0)
   })
 
   test("the Accountant sees the Family and the match, with nothing to settle", async ({ page }) => {
@@ -172,9 +180,7 @@ test.describe("settling a match of the test's own", () => {
     await signIn(page, ACCOUNTANT)
     await page.goto(`/staff/applicants/${match.appliedId}`)
 
-    const family = page.getByRole("region", { name: "Family", exact: true })
-    await expect(family.getByText("Unconfirmed Family match")).toBeVisible()
-    await expect(familyRow(page, match.known)).toBeVisible()
+    await expect(parentCard(page).getByText("Unconfirmed Family match")).toBeVisible()
     for (const name of ["Confirm match", "Reject match", "Separate from this Family"]) {
       await expect(page.getByRole("button", { name })).toHaveCount(0)
     }

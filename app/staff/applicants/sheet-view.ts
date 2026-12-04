@@ -42,6 +42,8 @@ export type ApplicantSheetView = {
   fatherAndSchool: { father: string | null; previousSchool: LeadPreviousSchool } | null
   // The Sibling group (#310); null when it could not be read.
   sibling: SiblingGroupView | null
+  // The Family page from this student (#514), when another child shares the custodian: Open Family on the Sibling group.
+  familyHref: string | null
   custodian: [string, string][]
   // Null for staff who may not view payments.
   fee: ApplicantSheetFee | null

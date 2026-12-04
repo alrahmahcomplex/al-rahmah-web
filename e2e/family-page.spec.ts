@@ -269,3 +269,18 @@ test("Family on a record lists the children on the student's custodian, and Back
   await expect(card(page, family.names[2])).toBeVisible()
   await expect(card(page, family.names[0])).toHaveCount(0)
 })
+
+// #514: the record has no Family card; Open Family sits on the Sibling group's title.
+test("Open Family on the record's Sibling group opens the custodian's children", async ({ page }) => {
+  const family = await registerFamily()
+  await open(page, ADMISSIONS, `/staff/applicants/${family.ids[0]}`)
+  await expect(page.getByRole("region", { name: "Family", exact: true })).toHaveCount(0)
+  await page.getByRole("region", { name: "Sibling group" }).getByRole("link", { name: "Open Family" }).click()
+  await expect(page).toHaveURL(new RegExp(`/staff/family\?student=${family.ids[0]}$`))
+  await expect(card(page, family.names[1])).toBeVisible()
+
+  // Alone on their custodian: no Open Family.
+  await page.goto(`/staff/applicants/${family.ids[2]}`)
+  await expect(page.getByRole("region", { name: "Sibling group" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Open Family" })).toHaveCount(0)
+})

@@ -11,9 +11,10 @@
 | Question folds | 300ms (`--gf-fold`) on the ease-out curve. |
 | Sidebar fold and drawer | 460ms; the drawer 420ms. |
 | Sheet | 320ms. Popover 180ms. Toast 280ms. |
+| Skeleton sheen | A pale light crosses each skeleton block, repeating every 1.7s (`--gf-t-sheen`), linear. |
 | Progress group finishes | The bar closes in 420ms. The light runs for 1.1s after 120ms. The mark waits 380ms, then its outline circle (faint Green Tint body) draws in 420ms and its tick in 260ms from the left end, with no filled disc (decision 88). Under reduced motion the finished mark shows at once. The number cheers for 720ms. |
 
-**The Reduced Motion Rule.** Under `prefers-reduced-motion: reduce` the tokens collapse (fast 1ms, medium 120ms, slow 160ms, fold 0ms, fade 120ms, sidebar 1ms). The page rise, label roll, illustration bob, number cheer, bubbles and confetti are off. Sheets fade in place and do not slide. Every new animation adds its reduced-motion rule in the same change.
+**The Reduced Motion Rule.** Under `prefers-reduced-motion: reduce` the tokens collapse (fast 1ms, medium 120ms, slow 160ms, fold 0ms, fade 120ms, sidebar 1ms). The page rise, label roll, illustration bob, number cheer, bubbles, confetti and the skeleton sheen are off. Sheets fade in place and do not slide. Every new animation adds its reduced-motion rule in the same change.
 
 - The `motion` library (pinned at 14.6.0) loads only through `MotionProvider` (`components/motion-provider.tsx`) in the staff layout, with `MotionConfig reducedMotion="user"`.
 - CSS transitions do the rest.

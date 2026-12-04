@@ -583,9 +583,14 @@ describe("states", () => {
     expect(bone).toMatch(/background-color:\s*var\(--gf-skeleton\)/)
     expect(bone).toMatch(/var\(--gf-skeleton-sheen\)/)
     expect(bone).toMatch(/animation:\s*kit-sheen var\(--gf-t-sheen\) linear infinite/)
-    expect(css).toMatch(/@keyframes kit-sheen\s*\{/)
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.kit-bone\s*\{\s*animation:\s*none;?\s*\}/)
-    expect(css).toMatch(/html\.rm \.kit-bone\s*\{\s*animation:\s*none;?\s*\}/)
+    // Left to right: the light starts off the left edge and leaves off the right.
+    expect(css).toMatch(/@keyframes kit-sheen\s*\{\s*from\s*\{\s*background-position:\s*100% 0;?\s*\}\s*to\s*\{\s*background-position:\s*-160% 0;?\s*\}/)
+    const base = css.search(/(^|\})\s*\.kit-bone\s*\{/)
+    const reduced = css.search(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.kit-bone\s*\{\s*animation:\s*none;?\s*\}/)
+    const rm = css.search(/html\.rm \.kit-bone\s*\{\s*animation:\s*none;?\s*\}/)
+    // Both stops come after the base rule, so they win the cascade.
+    expect(reduced).toBeGreaterThan(base)
+    expect(rm).toBeGreaterThan(base)
     // No other rule colours or animates a block.
     expect(css.match(/\.kit-bone[^{,]*\{[^}]*(background|animation)/g)?.length).toBe(3)
   })

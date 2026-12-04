@@ -1,6 +1,6 @@
 import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-import "./seats.css"
+import "../seats.css"
 
 // Seats while it opens, in the page's own boxes (#510): the header with
 // Import current students, the year tabs, the line of totals, then a card per

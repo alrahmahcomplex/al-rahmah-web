@@ -1,6 +1,6 @@
 import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-import "./re-applications.css"
+import "../re-applications.css"
 
 // Re-applications while it opens, in the page's own boxes (#510): the header,
 // the reviewed switch, the count, then the table's card.

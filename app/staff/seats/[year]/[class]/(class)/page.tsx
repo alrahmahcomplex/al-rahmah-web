@@ -3,16 +3,16 @@ import type { Metadata } from "next"
 import { Card, Note, PageHeader, pageTitle, SeatTiles, StreamTable, Tag } from "@/components/kit"
 import { createClient } from "@/utils/supabase/server"
 
-import { parseScheduleYear } from "../../../fees/years"
-import StaffForbidden from "../../../forbidden"
-import StaffNotFound from "../../../not-found"
-import { requireStaff } from "../../../session"
-import { readClassSeats } from "../../seat-map-data"
-import { classFromSlug, shortStreamName, streamHref } from "../../seat-map-routes"
-import { plural, seatTiles, STREAM_TABLE_WORDS } from "../../seat-map-words"
-import { TakesTag } from "../../stream-sheets"
+import { parseScheduleYear } from "../../../../fees/years"
+import StaffForbidden from "../../../../forbidden"
+import StaffNotFound from "../../../../not-found"
+import { requireStaff } from "../../../../session"
+import { readClassSeats } from "../../../seat-map-data"
+import { classFromSlug, shortStreamName, streamHref } from "../../../seat-map-routes"
+import { plural, seatTiles, STREAM_TABLE_WORDS } from "../../../seat-map-words"
+import { TakesTag } from "../../../stream-sheets"
 
-import "../../seats.css"
+import "../../../seats.css"
 
 type Params = Promise<{ year: string; class: string }>
 

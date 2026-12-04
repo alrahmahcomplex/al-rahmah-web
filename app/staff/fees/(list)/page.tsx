@@ -6,18 +6,18 @@ import { currentAdmissionYear, formatDate } from "@/lib/school-calendar"
 import { listFeeSchedules } from "@/lib/services/fees"
 import { createClient } from "@/utils/supabase/server"
 
-import StaffForbidden from "../forbidden"
-import { requireStaff } from "../session"
-import { formatShillings } from "./format"
+import StaffForbidden from "../../forbidden"
+import { requireStaff } from "../../session"
+import { formatShillings } from "../format"
 import {
   canEditFeeAmounts,
   canReadFeeSchedule,
   canSeeFeeAmounts,
   NOT_SHOWN_WITHOUT_PAYMENTS_VIEW,
   parseScheduleYear,
-} from "./years"
+} from "../years"
 
-import "./fees.css"
+import "../fees.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Fee schedule"),

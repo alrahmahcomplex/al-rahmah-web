@@ -4,13 +4,13 @@ import { ButtonLink, Card, EmptyState, Note, PageHeader, pageTitle, Pagination }
 import { listReApplications, type ReApplicationList } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
-import { NoAccessPage } from "../no-access/no-access-page"
-import { accessNeeds, opensStudentPage } from "../no-access/needs"
-import { requireStaff } from "../session"
-import { differingText, when } from "./format"
-import { ReApplicationsTable, type ReApplicationRow } from "./re-applications-table"
-import { parseReApplicationSearch, reApplicationsHref, type ReApplicationSearch } from "./search-params"
-import "./re-applications.css"
+import { NoAccessPage } from "../../no-access/no-access-page"
+import { accessNeeds, opensStudentPage } from "../../no-access/needs"
+import { requireStaff } from "../../session"
+import { differingText, when } from "../format"
+import { ReApplicationsTable, type ReApplicationRow } from "../re-applications-table"
+import { parseReApplicationSearch, reApplicationsHref, type ReApplicationSearch } from "../search-params"
+import "../re-applications.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Re-applications"),

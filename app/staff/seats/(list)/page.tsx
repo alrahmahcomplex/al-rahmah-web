@@ -7,14 +7,14 @@ import { listFeeSchedules } from "@/lib/services/fees"
 import { getYearStreamChildren, getYearStreams } from "@/lib/services/streams"
 import { createClient } from "@/utils/supabase/server"
 
-import { ScrollToAnchor } from "../_new-shell/scroll-to-anchor"
-import { parseScheduleYear } from "../fees/years"
-import StaffForbidden from "../forbidden"
-import { requireStaff } from "../session"
-import { defaultSeatsYear } from "./format"
-import { StreamsView } from "./streams-view"
+import { ScrollToAnchor } from "../../_new-shell/scroll-to-anchor"
+import { parseScheduleYear } from "../../fees/years"
+import StaffForbidden from "../../forbidden"
+import { requireStaff } from "../../session"
+import { defaultSeatsYear } from "../format"
+import { StreamsView } from "../streams-view"
 
-import "./seats.css"
+import "../seats.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Seats"),

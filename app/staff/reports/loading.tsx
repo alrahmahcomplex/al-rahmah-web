@@ -4,7 +4,8 @@ import "./reports.css"
 
 // Reports while it opens, in the page's own boxes (#510): the title, the
 // Dashboard heading, the six count cards with Applicants by enrollment class
-// in the right-hand column, Seats by class across, then Siblings.
+// in the right-hand column, Seats by class across, then Sibling discount
+// follow-up.
 export default function Loading() {
   return (
     <SkeletonPage label="Loading reports…">
@@ -19,6 +20,7 @@ export default function Loading() {
           <SkeletonBlock height={600} shape="card" className="rp-wide" />
         </div>
       </div>
+      <SkeletonBlock shape="card" className="rp-sib rp-skel-sib" />
     </SkeletonPage>
   )
 }

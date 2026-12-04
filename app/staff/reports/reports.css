@@ -46,4 +46,6 @@
 /* The skeleton of Applicants by enrollment class (#510): beside the tiles it
    takes their rows' height; under them, a height of its own. */
 .rp-skel-side { height: 480px; }
+.rp-skel-sib { height: 597px; }
+@media (max-width: 640px) { .rp-skel-sib { height: 691px; } }
 @media (min-width: 1024px) { .rp-skel-side { height: auto; } }

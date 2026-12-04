@@ -6,6 +6,7 @@ import { useActionState, useState } from "react"
 
 import { AGENT_SESSION, OtherSessionNotice } from "@/app/auth/other-session-notice"
 import { Icon } from "@/components/icons"
+import { Illustration } from "@/components/illustrations"
 import { buttonVariants } from "@/components/ui/button"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { cn } from "@/lib/utils"
@@ -13,6 +14,8 @@ import { cn } from "@/lib/utils"
 import { setInvitePassword, type AcceptInviteState } from "./actions"
 
 const EXPIRED = "This invite link has expired or was already used. Ask an Admissions Manager to send a new one."
+
+const ORANGE = cn(buttonVariants({ variant: "orange" }), "rounded-full font-exo italic shadow-md shadow-orange-500/20")
 
 const MESSAGES: Record<NonNullable<AcceptInviteState>["error"], string> = {
   "password-too-short": `Use at least ${MINIMUM_PASSWORD_LENGTH} characters.`,
@@ -35,8 +38,12 @@ const INPUT =
 export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: string | null; agentSession?: boolean }) {
   const [state, formAction, pending] = useActionState(setInvitePassword, null)
   const [showPassword, setShowPassword] = useState(false)
-  const message = !tokenHash ? EXPIRED : state ? MESSAGES[state.error] : null
+  const message = state ? MESSAGES[state.error] : null
   const showForm = tokenHash !== null && !(state && FINAL.has(state.error))
+  // A link with no token, or one already used or out of date (#509).
+  const expired = !tokenHash || state?.error === "invalid-link"
+
+  if (expired) return <ExpiredInvite />
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-blue-100/50 to-white w-full p-4 sm:p-8 relative">
@@ -112,7 +119,7 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
             <button
               disabled={pending}
               type="submit"
-              className={cn(buttonVariants({ variant: "orange" }), "h-11 w-full rounded-full font-exo text-base italic shadow-md shadow-orange-500/20 transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-70 disabled:hover:translate-y-0")}
+              className={cn(ORANGE, "h-11 w-full text-base transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-70 disabled:hover:translate-y-0")}
             >
               {pending ? "Saving..." : "Set password"}
             </button>
@@ -127,6 +134,26 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
             </Link>
           </div>
         )}
+        </div>
+      </div>
+    </main>
+  )
+}
+
+/** The invite link is spent or out of date: the not-found picture in place of the logo, and Go to sign-in as the card's one action. */
+function ExpiredInvite() {
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-blue-100/50 to-white w-full p-4 sm:p-8 relative">
+      <div className="w-[400px] max-w-[90vw] shrink-0 bg-white px-8 py-[40px] rounded-[40px] sm:rounded-[50px] shadow-[0_30px_80px_-15px] shadow-blue-600/25 flex flex-col items-center">
+        <Illustration name="notfound" size={150} className="mb-2" />
+        <div className="flex w-full max-w-[288px] flex-col items-center text-center" data-auth-card-contents>
+          <h1 className="text-blue-600 font-exo font-extrabold italic text-2xl mb-2 text-balance">This invite link has expired</h1>
+          <p role="alert" className="text-[15px] text-slate-600">
+            It may be old or already used. Ask an Admissions Manager to send a new one.
+          </p>
+          <Link href="/auth" className={cn(ORANGE, "mt-6 h-12 w-full text-lg")}>
+            Go to sign-in
+          </Link>
         </div>
       </div>
     </main>

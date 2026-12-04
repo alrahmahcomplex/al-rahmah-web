@@ -27,6 +27,8 @@
 .ill-fly { animation: ill-fly 1.6s var(--gf-ease-io) infinite; }
 @keyframes ill-trail { to { stroke-dashoffset: -16; } }
 .ill-trail { stroke-dasharray: 3 5; animation: ill-trail 0.8s linear infinite; }
+@keyframes ill-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.ill-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: ill-sway 3.4s var(--gf-ease-io) infinite; }
 
 /* Reduced motion: the picture stands still. */
 @media (prefers-reduced-motion: reduce) {

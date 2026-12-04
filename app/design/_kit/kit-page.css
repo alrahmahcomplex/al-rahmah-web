@@ -27,6 +27,11 @@
 .kp-sw b { display: block; color: var(--gf-ink); font-size: 12px; font-weight: 600; }
 
 .kp-rowx { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+/* Go back, or Home: its two cases side by side (#509, prototype v65). */
+.kp-gb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.kp-gb > div { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 10px; border-radius: 16px; background: var(--gf-chrome); text-align: center; }
+.kp-gb small { font-size: 12.5px; font-weight: 600; color: var(--gf-quiet-on-tint); }
+@media (max-width: 640px) { .kp-gb { grid-template-columns: minmax(0, 1fr); } }
 .kp-year-head { justify-content: space-between; max-width: 420px; }
 /* Stat cards as wide as Home's side column, two to a row where they fit. */
 .kp-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 300px)); gap: 14px; }

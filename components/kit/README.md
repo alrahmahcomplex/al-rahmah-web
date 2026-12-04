@@ -54,6 +54,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `SiblingRows` | hand-made Sibling group rows |
 | `AccessRequestCard` | a hand-made access request |
 | `RoundButtonLink` | a `Link` styled as a round button |
+| `GoBackOrHome`, `useCameFromApp` | a fixed "Back to …" link on a not-found page, or a hand-made `history.length` check |
 | `SkeletonBlock` | `staff/page-skeleton`'s `Bone`, `ui/skeleton` |
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
@@ -269,7 +270,7 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 
 ## States
 
-- `EmptyState` (title, hint, at most one action), inside the card where the list would be. `illustration`: `search` when nothing matches (the default), `done` when nothing is due, `inbox` when no request waits, `oops` for a failure with Try again, `locked` for no access.
+- `EmptyState` (title, hint, at most one action), inside the card where the list would be. `illustration`: `search` when nothing matches (the default), `done` when nothing is due, `inbox` when no request waits, `oops` for a failure with Try again, `locked` for no access, `notfound` for a page that is not there (with `GoBackOrHome` and `heading={1}` when the state is the whole page).
 - `NoAccess thing="applicants" request={{ state: "ask", to: "IDRISA MOHAMED" }} onRequest={…}` where a role can't see a page or its data: the `locked` picture, "You don’t have access to applicants.", who gets the request, and Request access. `state: "sent"` shows the ghost Request sent, not pressable; `state: "declined"` with `by` and `on` shows Request again. `sending` turns the button into Sending… while the request is sent. It reads and sends nothing itself.
 - `OtherSchoolCard` (Family page) and the rows of `SiblingRows` with `otherSchool` show a student in a school the viewer can't see: name and class only, with the padlock line (`OtherSchoolLine`).
 - `SiblingRows rows={…}` draws the Sibling group's children, one line each, and the fee rule once at the foot; the card's heading and its requests stay with the screen. A row's `note` puts a prompt to act under its line, such as "Granted: fee edit needed."

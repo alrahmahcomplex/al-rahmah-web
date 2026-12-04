@@ -17,6 +17,7 @@ const CARD = "M30 26h48a6 6 0 0 1 6 6v40a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6V32a6 6 0
 const HANDLE = "M66.5 60.5l3.5-3.5 13 13a2.5 2.5 0 0 1-3.5 3.5z"
 const PLANE = "M30 52l58-24-14 50-15-15z"
 const LOCK_BODY = "M45 46h30a7 7 0 0 1 7 7v20a7 7 0 0 1-7 7H45a7 7 0 0 1-7-7V53a7 7 0 0 1 7-7z"
+const PAGE = "M42 24h24l13 13v41a4 4 0 0 1-4 4H42a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4z"
 
 /** A twinkling orange plus. */
 const Plus = ({ x, y }: { x: number; y: number }) => <path className="ill-ac ill-tw" d={`M${x} ${y - 3.5}v7M${x - 3.5} ${y}h7`} />
@@ -126,6 +127,20 @@ const SCENES = {
       <circle className="ill-ac ill-tw ill-d2" cx="26" cy="24" r="1.8" />
     </>
   ),
+  /** Not found: a lost page with a question mark, swaying on its bottom corner (#509, prototype v65). */
+  notfound: (
+    <>
+      <g className="ill-sway">
+        <path className="ill-wh" d={PAGE} />
+        <circle className="ill-hl" cx="49" cy="71" r="6" />
+        <path className="ill-ln" d={PAGE} />
+        <path className="ill-ln" d="M66 24v13h13" />
+        <path className="ill-ln" d="M53 46.5a5.5 5.5 0 1 1 8 4.9c-1.5.8-2.5 2-2.5 3.6v1M58.5 63v.01" />
+      </g>
+      <Plus x={94} y={26} />
+      <circle className="ill-ac ill-tw ill-d2" cx="24" cy="30" r="1.8" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type IllustrationName = keyof typeof SCENES
@@ -135,7 +150,7 @@ export const ILLUSTRATION_NAMES = Object.keys(SCENES) as IllustrationName[]
 /**
  * A line illustration for a moment between work: nothing to show (`search`,
  * `done`, `inbox`), waiting (`finding`), longer work (`sending`), a failure
- * (`oops`) or no access (`locked`). `size` is its width; the height is five sixths of it. Decorative:
+ * (`oops`), no access (`locked`) or a page that does not exist (`notfound`). `size` is its width; the height is five sixths of it. Decorative:
  * the words beside it carry the meaning. It moves gently until it is removed,
  * and stands still under reduced motion.
  */

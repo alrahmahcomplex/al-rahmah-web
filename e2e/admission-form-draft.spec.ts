@@ -67,7 +67,7 @@ test("Back, Forward and reload keep every entry, and a confirmed send clears the
   await toSend(page, "sw")
   await send(page, "sw")
   await expect(page.getByRole("heading", { name: t.done })).toBeVisible()
-  expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0)
+  expect(await page.evaluate(() => Object.keys(window.sessionStorage).filter((key) => key !== "kit:page-trail").length)).toBe(0)
 
   await page.reload()
   await expectQuestion(page, t.studentName)

@@ -135,7 +135,7 @@ test("Start over on the first question: nothing to clear on an empty form, and w
   await page.getByRole("dialog", { name: "Uanze upya?" }).getByRole("button", { name: "Ndiyo, futa fomu" }).click()
   await expect(page.getByText("Fomu imeanza upya.")).toBeVisible()
   await expect(nameBox(page, "sw")).toHaveValue("")
-  expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0)
+  expect(await page.evaluate(() => Object.keys(window.sessionStorage).filter((key) => key !== "kit:page-trail").length)).toBe(0)
 })
 
 test("Start over from a later question asks first and opens the form on the first question, empty", async ({ page, context }) => {
@@ -154,7 +154,7 @@ test("Start over from a later question asks first and opens the form on the firs
   await expectQuestion(page, WORDS.en.studentName)
   await expect(nameBox(page, "en")).toHaveValue("")
   await expect(page.getByRole("button", { name: WORDS.en.back })).toHaveCount(0)
-  expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0)
+  expect(await page.evaluate(() => Object.keys(window.sessionStorage).filter((key) => key !== "kit:page-trail").length)).toBe(0)
 })
 
 test("The family's choice of the father's middle name ends the student's name, and the school keeps it", async ({ page, context }) => {
@@ -320,7 +320,7 @@ test("Start over sits on the first question, stays beside Back after, and Clear 
   await page.getByRole("button", { name: "Ndiyo, futa" }).click()
   await expectQuestion(page, WORDS.sw.studentName)
   await expect(nameBox(page, "sw")).toHaveValue("")
-  expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0)
+  expect(await page.evaluate(() => Object.keys(window.sessionStorage).filter((key) => key !== "kit:page-trail").length)).toBe(0)
   await page.reload()
   await expect(nameBox(page, "sw")).toHaveValue("")
 })

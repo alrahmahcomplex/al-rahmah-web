@@ -1,0 +1,158 @@
+"use client"
+
+import { usePathname } from "next/navigation"
+import { useEffect, useSyncExternalStore } from "react"
+
+// Whether the page on screen was reached from another page of the app in
+// this tab, so "Go back" can return there (#509, prototype v65). Opened
+// directly (typed, pasted, a bookmark, a link from WhatsApp or another site,
+// an old link opened in a new tab), it was not, and the way out is Home.
+//
+// Inside the app Next.js changes pages without reloading, so the browser's
+// referrer stays that of the first page. `PageTrail`, in the root layout,
+// keeps a note for the tab instead: the page on screen and the page it was
+// reached from. The note lives in sessionStorage, so a reload keeps it. A
+// full page load counts only when its referrer is this site and the tab has
+// a page before it (`history.length > 1`). The referrer names only the site
+// (Referrer-Policy: strict-origin), never the page, so the page before is the
+// one the tab's note last named. On Previews and locally the public site and
+// the staff portal share a host, so that page decides which of them the tab
+// came from. The browser's back and forward buttons can't tell which way
+// they went, so a page they reach counts as opened directly. Where the browser has the Navigation API, a tab with no
+// page of this site before the current one never counts.
+
+const KEY = "kit:page-trail"
+
+/**
+ * The tab's note. `from` is the page this one was reached from: a path; ""
+ * for a full load from this site when the tab has no note of the page before
+ * (storage blocked, or the note names this page); null when the page was
+ * opened directly.
+ */
+export type PageNote = { path: string; from: string | null }
+
+export type PageNoteInputs = {
+  /** The note this document kept for its last page; null on the first page after a load. */
+  before: PageNote | null
+  /** The note sessionStorage held when the document loaded. */
+  stored: PageNote | null
+  /** Whether this document was loaded by the browser's reload. */
+  reloaded: boolean
+  /** The page the browser's back or forward button went to, if that was the last move. */
+  popped: string | null
+  /** document.referrer, and this site's origin. */
+  referrer: string
+  origin: string
+  historyLength: number
+}
+
+/** The note for `path`, from what the tab knows (pure, for the tests). */
+export function noteFor(path: string, { before, stored, reloaded, popped, referrer, origin, historyLength }: PageNoteInputs): PageNote {
+  if (before) {
+    if (before.path === path) return before
+    return { path, from: popped === path ? null : before.path }
+  }
+  // A reload keeps the note the page had.
+  if (reloaded && stored && stored.path === path) return stored
+  if (!sameOrigin(referrer, origin) || historyLength <= 1) return { path, from: null }
+  // A full load from this site: the page before is the last one the tab noted.
+  return { path, from: stored && stored.path !== path ? stored.path : "" }
+}
+
+/**
+ * Whether a note says the page came from the app; `within` asks for a page
+ * under that path, such as "/staff". An unknown page ("") counts only without
+ * `within`: it may be any page of this host.
+ */
+export function cameFromNote(note: PageNote, within?: string): boolean {
+  if (note.from === null || (within && note.from === "")) return false
+  if (!within) return true
+  return note.from === within || note.from.startsWith(`${within}/`)
+}
+
+function sameOrigin(referrer: string, origin: string) {
+  if (!referrer) return false
+  try {
+    return new URL(referrer).origin === origin
+  } catch {
+    return false
+  }
+}
+
+let kept: PageNote | null = null
+let popped: string | null = null
+
+function readStored(): PageNote | null {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? "null")
+    if (value && typeof value === "object" && "path" in value && "from" in value) {
+      const { path, from } = value as Record<string, unknown>
+      if (typeof path === "string" && (typeof from === "string" || from === null)) return { path, from }
+    }
+  } catch {
+    // No storage (a private window, blocked site data): the page counts as opened directly.
+  }
+  return null
+}
+
+function noteNow(path: string): PageNote {
+  return noteFor(path, {
+    before: kept,
+    stored: kept ? null : readStored(),
+    reloaded: !kept && wasReloaded(),
+    popped,
+    referrer: document.referrer,
+    origin: window.location.origin,
+    historyLength: window.history.length,
+  })
+}
+
+function wasReloaded() {
+  const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[]
+  return entry?.type === "reload"
+}
+
+/** False when the browser knows there is no page of this site before this one in the tab. */
+function mayGoBack() {
+  const navigation = (window as Window & { navigation?: { canGoBack?: boolean } }).navigation
+  return navigation?.canGoBack !== false
+}
+
+/** Writes the tab's note on every page change. Rendered once, in the root layout. */
+export function PageTrail() {
+  const pathname = usePathname()
+  useEffect(() => {
+    const onPop = () => {
+      popped = window.location.pathname
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [])
+  useEffect(() => {
+    kept = noteNow(pathname)
+    popped = null
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify(kept))
+    } catch {
+      // The note stays in memory for this document.
+    }
+  }, [pathname])
+  return null
+}
+
+const noSubscribe = () => () => {}
+
+/**
+ * Whether the page on screen was reached from a page of the app in this tab,
+ * so `router.back()` returns there. False while the page is drawn on the
+ * server. `within` counts only pages under that path, such as "/staff", so a
+ * staff page reached from the public site counts as opened directly.
+ */
+export function useCameFromApp({ within }: { within?: string } = {}): boolean {
+  const pathname = usePathname()
+  return useSyncExternalStore(
+    noSubscribe,
+    () => mayGoBack() && cameFromNote(noteNow(pathname), within),
+    () => false,
+  )
+}

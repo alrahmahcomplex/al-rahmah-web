@@ -8,7 +8,8 @@ import { signInOnce } from "./log-in"
 // record that is not there gets "This page does not exist". Thrown inside
 // the page's streamed loading boundary, they made React report error #419
 // once the person left the page, so each test leaves by the notice's own way
-// back. The console guard fails a test on any page error.
+// back: Back to the staff area, or Go to Home on a page opened directly (#509).
+// The console guard fails a test on any page error.
 
 const NO_SUCH_ID = "00000000-0000-4000-8000-000000000000"
 const FORBIDDEN = "Not available to your role"
@@ -35,7 +36,7 @@ for (const { what, who, path, heading } of CASES) {
     await signInOnce(page, who.email, who.password)
     await page.goto(path)
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible()
-    await page.getByRole("link", { name: "Back to the staff area" }).click()
+    await page.getByRole("link", { name: heading === NOT_FOUND ? "Go to Home" : "Back to the staff area" }).click()
     await expect(page).toHaveURL(/\/staff$/)
     await expect(page.getByRole("heading", { level: 1, name: heading })).toHaveCount(0)
   })

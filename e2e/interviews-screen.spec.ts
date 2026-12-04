@@ -182,9 +182,11 @@ test.describe("the Interviews screen", () => {
     await sheet(page).getByRole("link", { name: "View full record" }).click()
     await expect(page).toHaveURL(/\/staff\/applicants\/[^?]+\?tab=interview/)
     await expect(page.getByRole("heading", { level: 1, name: lead.studentName })).toBeVisible()
-    // The record's round Back returns to the list as it was left.
+    // The record's round Back returns to the list as it was left, the side sheet open.
     await page.getByRole("main").getByRole("link", { name: "Back", exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/staff/interviews\\?year=${year}&q=`))
+    await expect(sheet(page).getByRole("heading", { name: lead.studentName })).toBeVisible()
+    await sheet(page).getByRole("button", { name: "Close" }).click()
     await expect(search(page)).toHaveValue(lead.admissionNumber)
   })
 

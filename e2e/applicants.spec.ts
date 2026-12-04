@@ -57,6 +57,9 @@ test.describe("the Applicants screen", () => {
     await expect(page.getByRole("heading", { name: "Hamisi Fixture", level: 1 })).toBeVisible()
     await page.getByRole("main").getByRole("link", { name: "Back", exact: true }).click()
     await expect(page).toHaveURL(/\/staff\/applicants\?year=2027&q=admsn-90005/)
+    // As it was left: the side sheet open over the list.
+    await expect(sheet).toBeVisible()
+    await page.keyboard.press("Escape")
     await expect(rows(page)).toHaveCount(1)
   })
 

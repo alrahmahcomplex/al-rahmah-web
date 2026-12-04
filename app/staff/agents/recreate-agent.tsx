@@ -1,8 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useId, useState, useTransition, type ReactNode } from "react"
+import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Checkbox, Note, Sheet, TextArea, toast } from "@/components/kit"
+import { Button, Checkbox, Note, TextArea, toast } from "@/components/kit"
 import type { RecreatePreview } from "@/lib/services/marketing-agents"
 
 import { readRecreatePreview, recreateMarketingAgent, type AgentDraftInput } from "./actions"
@@ -14,25 +14,6 @@ import "./agents.css"
 type Preview = { status: "loading" } | { status: "ready"; preview: RecreatePreview } | { status: "refused"; message: string }
 
 const EMPTY: AgentDraftInput = { fullName: "", phone: "", whatsapp: "", email: "", code: "" }
-
-// The Recreate button on a current agent's row: retire the record and create
-// the corrected one with the same code, in one step.
-export function RecreateAgent({ agent }: { agent: { id: string; fullName: string; code: string } }) {
-  const [open, setOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const close = useCallback(() => setOpen(false), [])
-  const parts = useRecreateForm({ active: open, agentId: agent.id, code: agent.code, onBusy: setBusy, onDone: close })
-  return (
-    <>
-      <Button size="small" variant="ghost" onClick={() => setOpen(true)} aria-label={`Recreate ${agent.fullName}`}>
-        Recreate
-      </Button>
-      <Sheet open={open} onOpenChange={(next) => !busy && setOpen(next)} title={parts.title} hint={parts.hint} closeLabel="Close" foot={parts.foot}>
-        {parts.body}
-      </Sheet>
-    </>
-  )
-}
 
 export type RecreateParts = { title: ReactNode; hint: ReactNode; body: ReactNode; foot: ReactNode }
 

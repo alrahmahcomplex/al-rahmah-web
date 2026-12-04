@@ -18,6 +18,7 @@ import {
   type FeeImpact,
   type RecreatePreview,
 } from "@/lib/services/marketing-agents"
+import { editAgent } from "@/lib/services/agent-edit"
 import { sendApprovalSms } from "@/lib/services/agent-approval-sms"
 import { getAgentInvites, sendAgentInvite } from "@/lib/services/agent-invites"
 import { smsSender } from "@/lib/services/sms"
@@ -33,12 +34,15 @@ import {
   approveOutcome,
   createdMessage,
   createRefusal,
+  editedMessage,
+  editRefusal,
   recreatedMessage,
   recreateRefusal,
   STATUS_REASON_MAX,
   statusOutcome,
   type ApproveOutcome,
   type DraftRefusal,
+  type EditRefusal,
   type StatusOutcome,
 } from "./outcome"
 
@@ -217,4 +221,33 @@ export async function recreateMarketingAgent(agentId: string, input: AgentDraftI
   }
   revalidatePath("/staff", "layout")
   return { status: "recreated", message: recreatedMessage(result.data) }
+}
+
+// ---------------------------------------------------------------------------
+// Edit agent (#668). The database checks agents.approve itself and words
+// every refusal; the check here only words a signed-out session's answer.
+// ---------------------------------------------------------------------------
+
+export type EditAnswer = { status: "saved"; message: string; code: string } | ({ status: "refused" } & EditRefusal)
+
+export async function editMarketingAgent(agentId: string, input: AgentDraftInput): Promise<EditAnswer> {
+  if (typeof agentId !== "string") return { status: "refused", ...editRefusal({ kind: "not-found" }) }
+  const client = await approverClient()
+  if (!client.ok) {
+    return { status: "refused", ...editRefusal({ kind: client.error === "signed-out" ? "signed-out" : client.error === "forbidden" ? "forbidden" : "uncertain" }) }
+  }
+  const draft = draftOf(input)
+  const result = await editAgent(client.supabase, agentId, {
+    fullName: draft.fullName,
+    phone: draft.phone,
+    whatsapp: draft.whatsapp ?? "",
+    email: draft.email ?? "",
+    code: draft.code ?? "",
+  })
+  if (!result.ok) {
+    if (result.error.kind === "uncertain") revalidatePath("/staff/agents", "layout")
+    return { status: "refused", ...editRefusal(result.error) }
+  }
+  revalidatePath("/staff/agents", "layout")
+  return { status: "saved", message: editedMessage(result.data), code: result.data.agent.code }
 }

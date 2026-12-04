@@ -4,6 +4,7 @@ import {
   agentCodePrefix,
   agentFullName,
   agentRegistrationProblem,
+  followingCode,
   parseAgentRegistration,
   referralLink,
   requestOrigin,
@@ -92,6 +93,19 @@ describe("the initials a new code starts with", () => {
     expect(agentCodePrefix("ÉMILE ALI JUMA")).toBe("AJM")
     expect(agentCodePrefix("JO")).toBe("JOX")
     expect(agentCodePrefix("")).toBe("XXX")
+  })
+})
+
+describe("the code that follows a corrected name (Edit agent)", () => {
+  it("takes the new name's three letters and keeps the number", () => {
+    expect(followingCode("SHO-041", "SALUM KHAMIS OMARY")).toBe("SKO-041")
+    expect(followingCode("SHO-041", "salum  hamisi omary")).toBe("SHO-041")
+    expect(followingCode("JOX-007", "JOHN DOE")).toBe("JDO-007")
+  })
+
+  it("leaves a code of another shape, or an empty name, as it is", () => {
+    expect(followingCode("AJM407", "AMINA JUMA MOSHI")).toBe("AJM407")
+    expect(followingCode("SHO-041", "   ")).toBe("SHO-041")
   })
 })
 

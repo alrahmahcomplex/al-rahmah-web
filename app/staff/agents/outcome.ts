@@ -1,4 +1,6 @@
 import { emailTakenMessage } from "@/lib/email-in-use"
+import { normalizeTanzanianMobile } from "@/lib/phone"
+import type { AgentEditError, AgentEditField } from "@/lib/services/agent-edit"
 import type {
   AgentDraftField,
   AgentRef,
@@ -232,4 +234,74 @@ export function recreatedMessage(result: { agent: { fullName: string; code: stri
   const count = result.feeChangeCount
   const fees = count === 0 ? "No interview fee changed." : `${count} ${count === 1 ? "family's" : "families'"} interview fee changed.`
   return `${result.agent.fullName} (${result.agent.code}) is recreated. ${students(result.studentCount)} ${result.studentCount === 1 ? "keeps" : "keep"} the code. ${fees}`
+}
+
+// ---------------------------------------------------------------------------
+// Edit agent (#668): the words the sheet shows on Save, as prototype v8 has
+// them. Each names the box it belongs under.
+// ---------------------------------------------------------------------------
+
+export type EditRefusal = { message: string; field?: AgentEditField }
+
+const EDIT_FIELD_HINTS: Record<AgentEditField, string> = {
+  full_name: "Type the full name.",
+  phone: "A mobile is 10 numbers, starting 07 or 06.",
+  whatsapp: "A WhatsApp number is 10 numbers, starting 07 or 06.",
+  email: "Check the email: it needs an @ and a dot.",
+  code: "A code is 3 letters, a hyphen and 3 numbers.",
+}
+
+// The code box's locked reason: "3 applicants carry this code, so it stays."
+export function codeCarriedLine(students: number): string {
+  return students === 1 ? "1 applicant carries this code, so it stays." : `${students} applicants carry this code, so it stays.`
+}
+
+// The code box's locked reason for a Recreated agent (#673 review).
+export const CODE_RECREATED = "This code is on an earlier record of this agent, so it stays."
+export const EMAIL_LOCKED = "Only the agent can change this now."
+export const RETIRED_CODE = "That code was used before and can’t be given again."
+
+// A mobile as staff type it: 0712 000 118.
+function localMobile(typed: string): string {
+  const stored = normalizeTanzanianMobile(typed)
+  if (!stored) return typed.trim()
+  const digits = stored.slice(4)
+  return `0${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`
+}
+
+const EDIT_REFUSED: Record<"forbidden" | "not-found" | "retired" | "no-change" | "uncertain" | "signed-out", string> = {
+  forbidden: "You don't have permission to edit Marketing Agents.",
+  "not-found": "This agent could not be found. Reload the page and try again.",
+  retired: "A retired agent can't be edited.",
+  "no-change": "Nothing changed.",
+  uncertain: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved.",
+  "signed-out": "Your session has ended. Sign in again, then try again.",
+}
+
+export function editRefusal(error: AgentEditError | { kind: "signed-out" }): EditRefusal {
+  switch (error.kind) {
+    case "invalid":
+      return { message: EDIT_FIELD_HINTS[error.field], field: error.field }
+    case "phone-taken":
+      return { message: `${localMobile(error.phone)} belongs to another agent.`, field: "phone" }
+    case "code-carried":
+      return { message: codeCarriedLine(error.students), field: "code" }
+    case "code-recreated":
+      return { message: CODE_RECREATED, field: "code" }
+    case "code-taken":
+      return { message: error.holder ? `${error.code} belongs to ${error.holder}.` : PROMO_CODE_TAKEN, field: "code" }
+    case "retired-code":
+      return { message: RETIRED_CODE, field: "code" }
+    case "email-locked":
+      return { message: EMAIL_LOCKED, field: "email" }
+    case "email-taken":
+      return { message: emailTakenMessage(error), field: "email" }
+    default:
+      return { message: EDIT_REFUSED[error.kind] }
+  }
+}
+
+// The toast after a save: "Saved." or "Saved. New code SKO-041."
+export function editedMessage(result: { changed: readonly string[]; agent: { code: string } }): string {
+  return result.changed.includes("code") ? `Saved. New code ${result.agent.code}.` : "Saved."
 }

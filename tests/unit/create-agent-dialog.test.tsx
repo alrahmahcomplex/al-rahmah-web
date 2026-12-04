@@ -16,9 +16,8 @@ vi.mock("@/app/staff/agents/actions", () => ({
 }))
 
 import { CreateAgent } from "@/app/staff/agents/create-agent"
-import { RecreateAgent } from "@/app/staff/agents/recreate-agent"
 
-// The Add agent and Recreate dialogs, with the server actions stubbed: what
+// The Add agent dialog and its Recreate of a retired record's code, with the server actions stubbed: what
 // the Manager confirmed is what gets saved.
 
 function deferred<T>() {
@@ -96,32 +95,37 @@ describe("Add agent", () => {
   })
 })
 
-describe("Recreate", () => {
+describe("Recreate, from a retired record's code in Add agent", () => {
   it("locks the details while saving, so the fields show what is being saved", async () => {
     const user = userEvent.setup()
+    actions.check.mockResolvedValue({
+      status: "conflict",
+      conflict: { kind: "retired-code", agent: { id: "agent-1", fullName: "Baraka Old", code: "TBR-123" }, studentCount: 0 },
+    })
     actions.preview.mockResolvedValue({
       status: "ready",
       preview: {
-        agent: { id: "agent-1", fullName: "Baraka Old", phone: "+255700000501", whatsapp: null, email: null, code: "TBR-12345", retired: false },
+        agent: { id: "agent-1", fullName: "Baraka Old", phone: "+255700000501", whatsapp: null, email: null, code: "TBR-123", retired: true },
         studentCount: 0,
         families: [],
       },
     })
     const saving = deferred<{ status: "recreated"; message: string }>()
     actions.recreate.mockReturnValue(saving.promise)
-    render(<RecreateAgent agent={{ id: "agent-1", fullName: "Baraka Old", code: "TBR-12345" }} />)
+    render(<CreateAgent />)
 
-    await user.click(screen.getByRole("button", { name: "Recreate Baraka Old" }))
+    await user.click(screen.getByRole("button", { name: "Add agent" }))
+    await user.type(screen.getByLabelText(/Full name/), "Baraka Old")
+    await user.type(screen.getByLabelText(/Mobile/), "0700000501")
+    await user.type(screen.getByLabelText(/code/i), "TBR-123")
+    await user.click(screen.getByRole("button", { name: "Check details" }))
+    await user.click(await screen.findByRole("button", { name: "Recreate" }))
     await screen.findByDisplayValue("Baraka Old")
     await user.click(screen.getByRole("checkbox"))
     await user.type(screen.getByLabelText("Reason"), "Name spelled wrong")
-    await user.click(screen.getByRole("button", { name: "Recreate TBR-12345" }))
+    await user.click(screen.getByRole("button", { name: "Recreate TBR-123" }))
 
-    expect(actions.recreate).toHaveBeenCalledWith(
-      "agent-1",
-      expect.objectContaining({ fullName: "Baraka Old", phone: "+255700000501" }),
-      "Name spelled wrong",
-    )
+    expect(actions.recreate).toHaveBeenCalledWith("agent-1", expect.objectContaining({ fullName: "Baraka Old" }), "Name spelled wrong")
     expect(screen.getByLabelText(/Full name/)).toBeDisabled()
     expect(screen.getByLabelText("Reason")).toBeDisabled()
     expect(screen.getByRole("checkbox")).toHaveAttribute("aria-disabled", "true")

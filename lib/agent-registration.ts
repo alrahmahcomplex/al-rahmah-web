@@ -73,6 +73,18 @@ export function agentCodePrefix(fullName: string): string {
   return letters.padEnd(3, "X")
 }
 
+/**
+ * The code that follows a corrected name in Edit agent (#666 decision 3):
+ * the new name's three letters by `agentCodePrefix`, the same number.
+ * SHO-041 with SALUM KHAMIS OMARY gives SKO-041. A code not in the ABC-123
+ * shape has no number to keep, so it stays as it is.
+ */
+export function followingCode(code: string, fullName: string): string {
+  const match = /^[A-Z]{3}-(\d{3})$/.exec(code)
+  if (!match || cleanName(fullName) === "") return code
+  return `${agentCodePrefix(fullName)}-${match[1]}`
+}
+
 function read(draft: AgentDraft, { emailLater = false } = {}): Result<AgentRegistration, AgentField> {
   const parts = [draft.firstName, draft.middleName, draft.lastName].map(cleanName)
   const fullName = parts.join(" ")

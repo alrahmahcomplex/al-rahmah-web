@@ -1,29 +1,37 @@
-import { SkeletonBlock } from "@/components/kit"
+import { Bento, SkeletonBlock, SkeletonPage } from "@/components/kit"
 
+import { ActivitySkeleton } from "./_home/activity-log"
 import "./_home/home.css"
 
-// Home while it opens (#323): the date, the check-in bar beside Register
-// students, the chart card beside the two stat cards, then the row of quick
-// action tiles.
+// Home while it opens (#323), in Home's own boxes so the blocks follow its
+// layout at every width (#510): the date, the check-in bar beside Register
+// students, the chart card beside the two stat cards, the three quick action
+// tiles, then the Activity log's own loading card.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" className="hm">
-      <span className="sr-only">Loading Home…</span>
+    <SkeletonPage label="Loading Home…" className="hm">
       <SkeletonBlock width={180} height={13} />
       <div className="hm-top">
-        <SkeletonBlock height={56} shape="pill" />
+        <SkeletonBlock height={48} shape="pill" />
         <SkeletonBlock height={56} shape="pill" />
       </div>
       <div className="hm-body">
         <div className="hm-main">
-          <SkeletonBlock height={394} shape="card" />
+          <SkeletonBlock height={423} shape="card" />
         </div>
         <div className="hm-side">
-          <SkeletonBlock height={190} shape="card" />
-          <SkeletonBlock height={190} shape="card" />
+          <SkeletonBlock height={205} shape="card" />
+          <SkeletonBlock height={205} shape="card" />
         </div>
       </div>
-      <SkeletonBlock height={70} shape="card" />
-    </div>
+      <nav aria-hidden="true" className="hm-qa">
+        <Bento columns={3}>
+          <SkeletonBlock height={70} shape="card" />
+          <SkeletonBlock height={70} shape="card" />
+          <SkeletonBlock height={70} shape="card" />
+        </Bento>
+      </nav>
+      <ActivitySkeleton />
+    </SkeletonPage>
   )
 }

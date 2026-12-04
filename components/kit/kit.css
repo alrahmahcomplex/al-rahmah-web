@@ -569,6 +569,16 @@ a.kit-row { border-radius: 14px; }
 @keyframes kit-sheen { from { background-position: 100% 0; } to { background-position: -160% 0; } }
 @media (prefers-reduced-motion: reduce) { .kit-bone { animation: none; } }
 html.rm .kit-bone { animation: none; }
+/* SkeletonHeader: the title's and the count's blocks take the header's own line heights: 32px, and 28px up to 860px wide, where the title drops to 24px type. */
+.kit-ph .kit-bone { max-width: 100%; }
+.kit-skel-title { height: 32px; }
+.kit-skel-count { width: 48px; height: 32px; }
+.kit-skel-sub { margin: 3px 0; }
+.kit-skel-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+@media (max-width: 860px) {
+  .kit-skel-title { height: 28px; }
+  .kit-skel-count { width: 44px; height: 28px; }
+}
 
 /* ---------- sheets (DESIGN.md, Sheets and dialogs) ---------- */
 .kit-sheet-back {

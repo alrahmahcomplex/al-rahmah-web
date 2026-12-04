@@ -121,7 +121,8 @@ export function FinishedState({
  * One skeleton block for a page's loading.tsx, at the real size and corner
  * of what it stands for. Skeleton Lavender with a sheen running across it
  * (#510); still under reduced motion. Wrap the blocks in an element with
- * role="status" that names what is loading.
+ * role="status" that names what is loading (SkeletonPage). A size left out
+ * comes from `className`, so a page's CSS can size a block per screen width.
  */
 export function SkeletonBlock({
   width,
@@ -130,10 +131,103 @@ export function SkeletonBlock({
   className,
 }: {
   width?: CSSProperties["width"]
-  height: CSSProperties["height"]
+  height?: CSSProperties["height"]
   /** `line` 8px corners, `pill` for buttons and fields, `card` 24px corners. */
   shape?: "line" | "pill" | "card"
   className?: string
 }) {
   return <span aria-hidden="true" className={cn("kit-bone", className)} data-shape={shape === "line" ? undefined : shape} style={{ width, height }} />
+}
+
+/**
+ * A page's loading.tsx: the role="status" box that names what is loading,
+ * around the page's blocks. Give it the page's own layout class (and put the
+ * blocks in the page's own boxes) so the blocks sit where the page's parts
+ * will, at every screen width (#510).
+ */
+export function SkeletonPage({
+  label,
+  className,
+  fill,
+  children,
+}: {
+  label: string
+  className?: string
+  /** The page fills the stage (`data-stage-fill` in the shell), as Staff and roles does. */
+  fill?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div role="status" aria-busy="true" className={className} data-stage-fill={fill ? "" : undefined}>
+      <span className="sr-only">{label}</span>
+      {children}
+    </div>
+  )
+}
+
+/**
+ * PageHeader's blocks, inside PageHeader's own boxes (`kit-ph`), so they take
+ * its spacing and its phone layout. `title`, `subtitle`, `trail` and each of
+ * `actions` are widths; `actionHeight` is 36 for small buttons. A width can
+ * be a CSS length such as "min(36rem, 100%)".
+ */
+export function SkeletonHeader({
+  title = 220,
+  count,
+  back,
+  trail,
+  subtitle,
+  chips,
+  actions,
+  actionHeight = 44,
+}: {
+  title?: CSSProperties["width"]
+  /** The count pill after the title, as on a list page. */
+  count?: boolean
+  /** The 40px Round Back before the title. */
+  back?: boolean
+  /** The earlier page before the title ("Interviews ›"). */
+  trail?: CSSProperties["width"]
+  /** The subtitle's width, or one width per line when it takes two. */
+  subtitle?: CSSProperties["width"] | readonly CSSProperties["width"][]
+  /** A subtitle of chips instead, one width per chip. */
+  chips?: readonly CSSProperties["width"][]
+  actions?: readonly CSSProperties["width"][]
+  actionHeight?: 36 | 44
+}) {
+  return (
+    <header className="kit-ph">
+      <div>
+        <div className="kit-ph-line">
+          {back && <SkeletonBlock width={40} height={40} shape="pill" />}
+          {trail !== undefined && <SkeletonBlock width={trail} className="kit-skel-title" />}
+          <SkeletonBlock width={title} className="kit-skel-title" />
+          {count && <SkeletonBlock shape="pill" className="kit-skel-count" />}
+        </div>
+      </div>
+      {subtitle !== undefined && (
+        <p className="kit-ph-sub">
+          {(Array.isArray(subtitle) ? subtitle : [subtitle]).map((width, index) => (
+            <SkeletonBlock key={index} width={width} height={16} className="kit-skel-sub" />
+          ))}
+        </p>
+      )}
+      {chips && chips.length > 0 && (
+        <p className="kit-ph-sub">
+          <span className="kit-skel-chips">
+            {chips.map((width, index) => (
+              <SkeletonBlock key={index} width={width} height={24} shape="pill" />
+            ))}
+          </span>
+        </p>
+      )}
+      {actions && actions.length > 0 && (
+        <div className="kit-ph-act">
+          {actions.map((width, index) => (
+            <SkeletonBlock key={index} width={width} height={actionHeight} shape="pill" />
+          ))}
+        </div>
+      )}
+    </header>
+  )
 }

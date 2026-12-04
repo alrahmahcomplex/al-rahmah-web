@@ -24,6 +24,13 @@ function pagePatterns(dir = STAFF): string[] {
   return out.sort()
 }
 
+// A route's loading.tsx stands beside its page, or beside it inside a route
+// group, so it wraps only that page and not the routes under it (#510).
+function hasLoading(dir: string): boolean {
+  if (existsSync(join(dir, "loading.tsx"))) return true
+  return readdirSync(dir).some((name) => /^\(.*\)$/.test(name) && existsSync(join(dir, name, "page.tsx")) && existsSync(join(dir, name, "loading.tsx")))
+}
+
 describe("the staff route map", () => {
   it("classifies every staff page.tsx, so design-lint finds every staff route's files", () => {
     const pages = pagePatterns()
@@ -34,7 +41,7 @@ describe("the staff route map", () => {
   it("gives every route but Home its own loading.tsx, so none falls back to Home's new-look skeleton (#323)", () => {
     const missing = Object.keys(ROUTE_LOOKS)
       .filter((pattern) => pattern !== "/staff")
-      .filter((pattern) => !existsSync(join(process.cwd(), "app", ...pattern.split("/").filter(Boolean), "loading.tsx")))
+      .filter((pattern) => !hasLoading(join(process.cwd(), "app", ...pattern.split("/").filter(Boolean))))
     expect(missing).toEqual([])
   })
 

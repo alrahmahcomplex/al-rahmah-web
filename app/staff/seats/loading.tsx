@@ -1,17 +1,25 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-// Seats while it opens: the header, the year links, then seats by class.
+import "./seats.css"
+
+// Seats while it opens, in the page's own boxes (#510): the header with
+// Import current students, the year tabs, the line of totals, then a card per
+// class, two across on a wide screen.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <span className="sr-only">Loading seats…</span>
-      <SkeletonBlock width={160} height={32} />
-      <div style={{ display: "flex", gap: 8 }}>
-        <SkeletonBlock width={56} height={28} />
-        <SkeletonBlock width={56} height={28} />
-        <SkeletonBlock width={56} height={28} />
+    <SkeletonPage label="Loading seats…">
+      <SkeletonHeader title={160} subtitle={["min(40rem, 100%)", "min(22rem, 60%)"]} actions={[225]} />
+      <div className="st-stack">
+        <SkeletonBlock height={48} shape="pill" />
+        <div className="st-bar">
+          <SkeletonBlock width="min(29rem, 100%)" height={22} />
+        </div>
+        <div className="st-grid">
+          {Array.from({ length: 6 }, (_, index) => (
+            <SkeletonBlock key={index} height={150} shape="card" />
+          ))}
+        </div>
       </div>
-      <SkeletonBlock height={420} shape="card" />
-    </div>
+    </SkeletonPage>
   )
 }

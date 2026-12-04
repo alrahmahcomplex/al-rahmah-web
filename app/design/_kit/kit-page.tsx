@@ -38,6 +38,7 @@ import {
   RoundButtonLink,
   Section,
   SkeletonBlock,
+  SkeletonHeader,
   StatCard,
   StatusChip,
   Table,
@@ -1067,6 +1068,13 @@ function SkeletonCard() {
         <SkeletonBlock width="85%" height={14} />
         <SkeletonBlock width={140} height={36} shape="pill" />
         <SkeletonBlock height={120} shape="card" />
+      </div>
+      <div className="kp-skel">
+        <p className="kp-spec">
+          <code>SkeletonHeader</code> draws a page’s header in PageHeader’s own boxes, so it takes the header’s spacing at every width. Wrap a page’s blocks in{" "}
+          <code>SkeletonPage</code>, inside the page’s own layout classes.
+        </p>
+        <SkeletonHeader title={180} count subtitle="min(24rem, 90%)" actions={[110]} actionHeight={36} />
       </div>
     </Card>
   )

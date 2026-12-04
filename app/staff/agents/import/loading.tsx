@@ -1,17 +1,20 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-// Import agents while it opens: the way back and the heading, the template
-// and file steps, then earlier imports.
+import "../agents.css"
+
+// Import agents while it opens, in the page's own boxes (#510): the way back
+// and the heading, the import's card, then earlier imports.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <span className="sr-only">Loading the agent import…</span>
-      <SkeletonBlock width={130} height={16} />
-      <SkeletonBlock width={220} height={32} />
-      <SkeletonBlock width="min(36rem, 100%)" height={16} />
-      <SkeletonBlock height={260} shape="card" />
-      <SkeletonBlock height={180} shape="card" />
-      <SkeletonBlock height={120} shape="card" />
-    </div>
+    <SkeletonPage label="Loading the agent import…" className="ag-page">
+      <div className="ag-stack">
+        <SkeletonBlock width={120} height={18} />
+        <SkeletonHeader title={220} subtitle={["min(36rem, 100%)", "min(22rem, 60%)"]} />
+      </div>
+      <div className="ag-page">
+        <SkeletonBlock height={363} shape="card" />
+        <SkeletonBlock height={324} shape="card" />
+      </div>
+    </SkeletonPage>
   )
 }

@@ -1,20 +1,19 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "../lead.css"
 import "./history.css"
 
-// A lead's history while it opens: the History heading with the student's
-// name and number under it, the card of entries, then the way back.
+// A lead's history while it opens, in the page's own boxes (#510): the History
+// heading with the student's name and number under it, the card of entries,
+// then the way back.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" className="lr-page">
-      <span className="sr-only">Loading the history…</span>
-      <div className="flex flex-col gap-2.5">
-        <SkeletonBlock width={160} height={32} />
-        <SkeletonBlock width={260} height={16} className="max-w-full" />
+    <SkeletonPage label="Loading the history…">
+      <SkeletonHeader title={130} subtitle={240} />
+      <div className="lr-page">
+        <SkeletonBlock height={640} shape="card" className="lh-card" />
+        <SkeletonBlock width={232} height={44} shape="pill" />
       </div>
-      <SkeletonBlock height={360} shape="card" className="lh-card" />
-      <SkeletonBlock width={208} height={44} shape="pill" />
-    </div>
+    </SkeletonPage>
   )
 }

@@ -19,6 +19,16 @@
   .iv-toolbar .iv-year { gap: 4px; padding: 0 8px 0 14px; }
 }
 
+/* The list's skeleton (board-skeleton.tsx): its blocks take the tools' sizes, here beside the tools' own rules. */
+.iv-skel-year { width: 196px; }
+.iv-skel-class { width: 158px; }
+.iv-skel-date { width: 142px; }
+@media (max-width: 860px) {
+  .iv-skel-year { width: 96px; }
+  .iv-skel-class { flex: 1 1 0; min-width: 0; }
+  .iv-skel-date { width: 44px; }
+}
+
 .iv-fline { margin: -4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--gf-ink-soft); }
 .iv-fline b { color: var(--gf-ink); font-weight: 600; }
 .iv-acts { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }

@@ -1,13 +1,17 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-// Follow-ups while it opens: the header, then the Overdue and Upcoming cards.
+import "./follow-ups.css"
+
+// Follow-ups while it opens, in the page's own boxes (#510): the header, then
+// the Overdue and Upcoming cards.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <span className="sr-only">Loading follow-ups…</span>
-      <SkeletonBlock width={200} height={32} />
-      <SkeletonBlock height={220} shape="card" />
-      <SkeletonBlock height={300} shape="card" />
-    </div>
+    <SkeletonPage label="Loading follow-ups…">
+      <SkeletonHeader title={180} />
+      <div className="fu-stack">
+        <SkeletonBlock height={480} shape="card" />
+        <SkeletonBlock height={320} shape="card" />
+      </div>
+    </SkeletonPage>
   )
 }

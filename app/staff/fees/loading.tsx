@@ -1,14 +1,17 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-// Fee schedule while it opens: the header, the card of enrollment years, then
-// New schedule.
+import "./fees.css"
+
+// Fee schedule while it opens, in the page's own boxes (#510): the title, the
+// card of enrollment years, then New schedule.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <span className="sr-only">Loading fee schedules…</span>
-      <SkeletonBlock width={220} height={32} />
-      <SkeletonBlock height={200} shape="card" />
-      <SkeletonBlock height={150} shape="card" />
-    </div>
+    <SkeletonPage label="Loading fee schedules…">
+      <SkeletonHeader title={220} />
+      <div className="fs-stack">
+        <SkeletonBlock height={178} shape="card" />
+        <SkeletonBlock height={116} shape="card" />
+      </div>
+    </SkeletonPage>
   )
 }

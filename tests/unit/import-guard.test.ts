@@ -46,9 +46,9 @@ describe("the import guard", () => {
     expect(await restricted("app/staff/_new-shell/new-shell.tsx", source(line))).toHaveLength(1)
   })
 
-  // Next.js folder names such as `[id]` and `[...rest]` are glob syntax;
+  // Next.js folder names such as `[id]`, `[...rest]` and `(redirect)` are glob syntax;
   // the guard still covers the files inside them (#360).
-  it.each(["app/staff/[...rest]/page.tsx", "app/staff/fees/[year]/page.tsx", "app/staff/re-applications/[id]/page.tsx", "app/staff/check-in/page.tsx"])(
+  it.each(["app/staff/[...rest]/page.tsx", "app/staff/fees/[year]/page.tsx", "app/staff/re-applications/[id]/page.tsx", "app/staff/check-in/(redirect)/page.tsx"])(
     "refuses an old part in %s",
     async (filePath) => {
       expect(await restricted(filePath, source(OLD_IMPORTS[0]))).toHaveLength(1)

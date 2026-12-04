@@ -46,3 +46,6 @@
 .rs-iv-chip { gap: 4px; }
 .rs-iv-chip svg { width: 14px; height: 14px; }
 .rs-iv-foot { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+/* The skeleton of Home (#510), spaced as the button. */
+.rs-skel-home { margin-bottom: 14px; }

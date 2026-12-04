@@ -1,13 +1,12 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-// Discount requests while it opens: the header, then the card of rows.
+// Discount requests while it opens (#510): the header with its two-line
+// subtitle, then the card of requests.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <span className="sr-only">Loading discount requests…</span>
-      <SkeletonBlock width={240} height={32} />
-      <SkeletonBlock width="60%" height={16} />
+    <SkeletonPage label="Loading discount requests…">
+      <SkeletonHeader title={260} subtitle={["min(36rem, 100%)", "min(24rem, 70%)"]} />
       <SkeletonBlock height={200} shape="card" />
-    </div>
+    </SkeletonPage>
   )
 }

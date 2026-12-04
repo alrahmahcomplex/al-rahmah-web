@@ -1,14 +1,17 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-// Import current students while it opens: the heading, then the file and upload cards.
+import "../seats.css"
+
+// Import current students while it opens, in the page's own boxes (#510): the
+// header, then the template card and the upload card.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <span className="sr-only">Loading the import of current students…</span>
-      <SkeletonBlock width={360} height={32} />
-      <SkeletonBlock width="min(36rem, 100%)" height={16} />
-      <SkeletonBlock height={180} shape="card" />
-      <SkeletonBlock height={260} shape="card" />
-    </div>
+    <SkeletonPage label="Loading the import of current students…">
+      <SkeletonHeader title={300} subtitle={["min(40rem, 100%)", "min(20rem, 60%)"]} />
+      <div className="st-import">
+        <SkeletonBlock height={190} shape="card" />
+        <SkeletonBlock height={308} shape="card" />
+      </div>
+    </SkeletonPage>
   )
 }

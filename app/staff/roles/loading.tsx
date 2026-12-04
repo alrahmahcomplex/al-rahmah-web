@@ -1,17 +1,17 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "./roles.css"
 
-// Staff and roles while it opens: the title, then the role rail beside the chosen role.
+// Staff and roles while it opens, in the page's own boxes (#510): the title,
+// then the role rail beside the chosen role, both the stage's height.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 26 }}>
-      <span className="sr-only">Loading staff and roles…</span>
-      <SkeletonBlock width={240} height={32} />
+    <SkeletonPage label="Loading staff and roles…" className="ro-skel-page" fill>
+      <SkeletonHeader title={240} />
       <div className="ro-grid">
-        <SkeletonBlock height={260} shape="card" />
-        <SkeletonBlock height={560} shape="card" />
+        <SkeletonBlock shape="card" className="ro-skel-rail" />
+        <SkeletonBlock shape="card" />
       </div>
-    </div>
+    </SkeletonPage>
   )
 }

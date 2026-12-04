@@ -90,3 +90,8 @@ fieldset.kit-sec > legend + * { clear: both; }
 .ro-changes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--gf-quiet); font-size: 12.5px; }
 .ro-changes li { overflow-wrap: anywhere; }
 .ro-to { color: var(--gf-ink); }
+
+/* The page's skeleton (#510): the grid fills the stage as the page's does. */
+.ro-skel-page { display: flex; flex-direction: column; }
+.ro-skel-page > .ro-grid { flex: 1; min-height: 0; }
+@media (max-width: 767px) { .ro-skel-rail { height: 232px; } }

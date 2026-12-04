@@ -209,7 +209,7 @@ describe("describeAuditEntry", () => {
     )
     expect(batch.event).toBe("Finished an agent invite batch")
     expect(batch.changes).toEqual([{ label: "Why it stopped", from: "None", to: "Stopped because agent access was turned off" }])
-    expect(batch.link).toEqual({ label: "Open the batch on Agents", href: `/staff/agents?status=all&batch=${BATCH_ID}` })
+    expect(batch.link).toEqual({ label: "Open Agents", href: "/staff/agents" })
 
     const failed = describeAuditEntry(
       entry({
@@ -237,7 +237,7 @@ describe("describeAuditEntry", () => {
       { label: "Email service’s error", from: null, to: "unexpected_failure" },
       { label: "Sent to", from: null, to: "h.said@example.com" },
     ])
-    expect(failed.link).toEqual({ label: "Open the agent", href: "/staff/agents?status=all&q=HS-118" })
+    expect(failed.link).toEqual({ label: "Open the agent", href: "/staff/agents?q=HS-118" })
   })
 
   it("describes staff role changes, deactivations, invites, roles permissions, and streams_activated", () => {

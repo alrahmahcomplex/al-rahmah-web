@@ -626,6 +626,9 @@ html.rm .kit-bone { animation: none; }
 }
 .kit-sheet-hint { margin: 0; font-size: 14px; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-sheet-x { position: absolute; right: 14px; top: 16px; }
+/* A step inside the sheet: the round Back before the title, in the Close button's place. */
+.kit-sheet-head[data-back] { padding-right: 24px; }
+.kit-sheet-backrow { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .kit-sheet-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px;
   padding: 16px 24px 18px; scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent; outline: none;
@@ -642,6 +645,7 @@ html.rm .kit-bone { animation: none; }
 }
 @media (max-width: 719px) {
   .kit-sheet-head { padding: 20px 60px 12px 20px; }
+  .kit-sheet-head[data-back] { padding-right: 20px; }
   .kit-sheet-body { padding: 14px 20px 16px; }
   .kit-sheet-foot { padding-inline: 20px; }
 }

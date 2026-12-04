@@ -6,7 +6,7 @@
 .kit-fab {
   position: absolute; z-index: 12; top: 18px; right: 16px; height: 44px; display: inline-flex; align-items: center;
   justify-content: center; gap: 8px; padding: 0 22px; border-radius: 999px; overflow: hidden; white-space: nowrap;
-  background: var(--gf-orange); color: var(--gf-paper); box-shadow: var(--gf-sun); text-decoration: none;
+  background: var(--gf-orange); color: var(--gf-paper); box-shadow: var(--gf-sun); text-decoration: none; border: 0; cursor: pointer;
   font: italic 600 17px var(--font-exo), "Exo", system-ui, sans-serif;
 }
 .kit-fab[data-size="small"] { gap: 8px; padding: 0 16px; font-size: 14px; }

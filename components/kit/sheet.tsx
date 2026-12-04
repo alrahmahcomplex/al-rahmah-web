@@ -30,6 +30,14 @@ export type SheetProps = {
   chips?: ReactNode
   /** The 36px Close button's name. */
   closeLabel: string
+  /**
+   * A step inside the sheet, such as Edit agent opened from an agent's sheet
+   * (#669): the round Back before the title takes the Close button's place
+   * and returns to the step before. Escape and the backdrop still close it.
+   */
+  onBack?: () => void
+  /** The Back button's name, "Back" by default. */
+  backLabel?: string
   /** The fixed foot: the Go button, then the Ghost button, both `size="wide"`. */
   foot?: ReactNode
   /** The details: the only part that scrolls. */
@@ -62,7 +70,7 @@ function useKeyboardInset(active: boolean) {
  * Escape and the backdrop close it; focus moves to the title, stays inside,
  * and returns to the opener. On a phone the foot stays above the keyboard.
  */
-export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, foot, children, className }: SheetProps) {
+export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, children, className }: SheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
   const scrolls = useScrolls(body)
@@ -93,17 +101,32 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
       <Dialog.Portal>
         <Dialog.Backdrop className="kit-sheet-back" />
         <Dialog.Popup initialFocus={titleRef} data-placement={placement} className={cn("kit-sheet", className)} style={style}>
-          <div className="kit-sheet-head">
-            <Dialog.Title ref={titleRef} tabIndex={-1} className="kit-sheet-title">
-              {title}
-            </Dialog.Title>
+          <div className="kit-sheet-head" data-back={onBack ? "" : undefined}>
+            {onBack ? (
+              <div className="kit-sheet-backrow">
+                <RoundButton icon="back" label={backLabel} size={36} onClick={onBack} />
+                <Dialog.Title ref={titleRef} tabIndex={-1} className="kit-sheet-title">
+                  {title}
+                </Dialog.Title>
+              </div>
+            ) : (
+              <Dialog.Title ref={titleRef} tabIndex={-1} className="kit-sheet-title">
+                {title}
+              </Dialog.Title>
+            )}
             {hint && (
               <Dialog.Description id={hintId} className="kit-sheet-hint">
                 {hint}
               </Dialog.Description>
             )}
             {chips && <div>{chips}</div>}
-            <Dialog.Close render={<RoundButton icon="x" label={closeLabel} size={36} className="kit-sheet-x" />} />
+            {onBack ? (
+              <Dialog.Close className="sr-only" tabIndex={-1}>
+                {closeLabel}
+              </Dialog.Close>
+            ) : (
+              <Dialog.Close render={<RoundButton icon="x" label={closeLabel} size={36} className="kit-sheet-x" />} />
+            )}
           </div>
           <div ref={setBody} className="kit-sheet-body" tabIndex={scrolls ? 0 : undefined}>
             {children}

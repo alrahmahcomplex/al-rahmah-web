@@ -176,10 +176,10 @@ describe("the results as the box draws them", () => {
     expect(groups.map((group) => group.openIn?.href ?? null)).toEqual([
       "/staff/applicants?q=ami+1",
       "/staff/interviews?q=ami%201",
-      "/staff/agents?status=all&q=ami+1",
+      "/staff/agents?q=ami+1",
       null,
     ])
-    expect(groups[2].rows[0].href).toBe("/staff/agents?status=all&q=AHM-114")
+    expect(groups[2].rows[0].href).toBe("/staff/agents?q=AHM-114&open=a4a4a4a4-0000-4000-8000-000000000002")
     expect(groups[3].rows[0].href).toBe("/staff/promo-codes?open=p1")
   })
 

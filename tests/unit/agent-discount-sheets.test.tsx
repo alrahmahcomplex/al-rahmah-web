@@ -39,8 +39,8 @@ vi.mock("@/app/staff/promo-codes/actions", () => ({
   changePromoState: actions.changePromoState,
 }))
 
-import { AgentDiscount, type DiscountAgent } from "@/app/staff/agents/discount-sheet"
-import { StandardDiscount } from "@/app/staff/agents/standard-discount-sheet"
+import { AgentDiscountChange, type DiscountAgent } from "@/app/staff/agents/discount-sheet"
+import { StandardDiscountChange } from "@/app/staff/agents/standard-discount-sheet"
 import { PromoCodes } from "@/app/staff/promo-codes/promo-codes"
 import { PromoSheet } from "@/app/staff/promo-codes/promo-sheet"
 import type { PromoCode } from "@/lib/services/promo-codes"
@@ -96,8 +96,7 @@ async function replace(user: ReturnType<typeof userEvent.setup>, field: HTMLElem
 describe("an agent's discount sheet", () => {
   it("sends the own amount typed, as a number, with the reason", async () => {
     const user = userEvent.setup()
-    render(<AgentDiscount agent={AGENT} standard={20_000} canManage />)
-    await user.click(screen.getByRole("button", { name: `Interview discount for ${AGENT.fullName}: TZS 20,000, standard` }))
+    render(<AgentDiscountChange agent={AGENT} standard={20_000} canManage open onOpenChange={vi.fn()} />)
 
     const sheet = await screen.findByRole("dialog", { name: AGENT.fullName })
     await user.click(within(sheet).getByRole("radio", { name: /Own amount/ }))
@@ -111,8 +110,7 @@ describe("an agent's discount sheet", () => {
 
   it("sends null when an agent with an own amount goes back to the standard", async () => {
     const user = userEvent.setup()
-    render(<AgentDiscount agent={{ ...AGENT, interviewDiscount: 30_000 }} standard={20_000} canManage />)
-    await user.click(screen.getByRole("button", { name: /^Interview discount for/ }))
+    render(<AgentDiscountChange agent={{ ...AGENT, interviewDiscount: 30_000 }} standard={20_000} canManage open onOpenChange={vi.fn()} />)
 
     const sheet = await screen.findByRole("dialog", { name: AGENT.fullName })
     expect(within(sheet).getByRole("radio", { name: /Own amount/ })).toBeChecked()
@@ -125,32 +123,18 @@ describe("an agent's discount sheet", () => {
   })
 
   it("keeps the two choices' names and values", async () => {
-    const user = userEvent.setup()
-    render(<AgentDiscount agent={AGENT} standard={20_000} canManage />)
-    await user.click(screen.getByRole("button", { name: /^Interview discount for/ }))
+    render(<AgentDiscountChange agent={AGENT} standard={20_000} canManage open onOpenChange={vi.fn()} />)
     const radios = within(await screen.findByRole("dialog", { name: AGENT.fullName })).getAllByRole("radio")
     expect(radios.map((radio) => (radio as HTMLInputElement).value)).toEqual(["standard", "own"])
     expect(new Set(radios.map((radio) => (radio as HTMLInputElement).name)).size).toBe(1)
     expect(radios[0]).toBeChecked()
-  })
-
-  it("shows the facts only to a role that cannot set discounts", async () => {
-    const user = userEvent.setup()
-    render(<AgentDiscount agent={AGENT} standard={20_000} canManage={false} />)
-    await user.click(screen.getByRole("button", { name: /^Interview discount for/ }))
-
-    const sheet = await screen.findByRole("dialog", { name: AGENT.fullName })
-    expect(within(sheet).queryAllByRole("radio")).toHaveLength(0)
-    expect(within(sheet).queryByRole("button", { name: "Save" })).toBeNull()
-    expect(within(sheet).queryAllByRole("textbox")).toHaveLength(0)
   })
 })
 
 describe("the standard discount sheet", () => {
   it("sends the amount typed, as a number, with the reason", async () => {
     const user = userEvent.setup()
-    render(<StandardDiscount amount={20_000} agentsOnStandard={4} canManage />)
-    await user.click(screen.getByRole("button", { name: "Change the standard discount" }))
+    render(<StandardDiscountChange amount={20_000} agentsOnStandard={4} open onOpenChange={vi.fn()} />)
 
     const sheet = await screen.findByRole("dialog", { name: "Standard discount" })
     await replace(user, within(sheet).getByLabelText("Amount off the TZS 50,000 interview fee"), "15000")
@@ -159,11 +143,6 @@ describe("the standard discount sheet", () => {
 
     await waitFor(() => expect(actions.saveStandard).toHaveBeenCalledTimes(1))
     expect(actions.saveStandard).toHaveBeenCalledWith(15_000, "New term")
-  })
-
-  it("has no Change for a role that cannot set discounts", () => {
-    render(<StandardDiscount amount={20_000} agentsOnStandard={4} canManage={false} />)
-    expect(screen.queryByRole("button", { name: "Change the standard discount" })).toBeNull()
   })
 })
 
@@ -212,12 +191,11 @@ describe("the Promo code sheet", () => {
     await user.click(within(sheet).getByRole("button", { name: "Save" }))
 
     await waitFor(() => expect(actions.updatePromo).toHaveBeenCalledTimes(1))
-    expect(actions.updatePromo).toHaveBeenCalledWith(
-      PROMO.id,
-      { name: PROMO.name, amount: 22_000, endsOn: "2026-12-31", note: null },
-      "Longer campaign",
-      { code: PROMO.code, amount: PROMO.amount, endsOn: PROMO.endsOn },
-    )
+    expect(actions.updatePromo).toHaveBeenCalledWith(PROMO.id, { name: PROMO.name, amount: 22_000, endsOn: "2026-12-31", note: null }, "Longer campaign", {
+      code: PROMO.code,
+      amount: PROMO.amount,
+      endsOn: PROMO.endsOn,
+    })
   })
 
   it("never saves while the last day holds text that is not a date", async () => {

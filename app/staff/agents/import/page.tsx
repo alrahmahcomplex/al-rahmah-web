@@ -46,7 +46,7 @@ export default async function AgentImportPage() {
           <ul className="ag-earlier ag-card-body">
             {imports.data.map((batch) => (
               <li key={batch.id} className="ag-wrap">
-                <Link href={`/staff/agents?status=all&import=${batch.id}`} className="ag-link">
+                <Link href={`/staff/agents?import=${batch.id}`} className="ag-link">
                   {batch.fileName}
                 </Link>{" "}
                 <span className="ag-quiet">

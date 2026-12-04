@@ -56,6 +56,7 @@ type Row = {
   retired_at: string | null
   interview_discount: number | null
   agent_discount_amount: number
+  import_batch_id: string | null
 }
 
 type StatusNoteRow = {
@@ -69,7 +70,7 @@ type StatusNoteRow = {
 
 // A plain string, so both sources below give the same query type.
 const COLUMNS: string =
-  "id, full_name, phone, whatsapp, code, status, registered_at, approved_at, lead_count, switched_off_at, retired_at, interview_discount, agent_discount_amount"
+  "id, full_name, phone, whatsapp, code, status, registered_at, approved_at, lead_count, switched_off_at, retired_at, interview_discount, agent_discount_amount, import_batch_id"
 
 type Search = { query?: string; page: number; importBatchId?: string }
 
@@ -165,6 +166,7 @@ async function pageOfAgents(
         statusChange: notes.get(row.id) ?? null,
         interviewDiscount: row.interview_discount,
         discountAmount: row.agent_discount_amount,
+        importBatchId: row.import_batch_id,
       })),
     },
   }

@@ -68,6 +68,7 @@ function feeImpact(apps: SheetApplicant[], a: SheetApplicant, choice: string) {
 function DiscountReviews() {
   const [decided, setDecided] = useState<Record<string, "Granted" | "Refused">>({})
   const [review, setReview] = useState({ index: 0, open: false })
+  const [step, setStep] = useState<"closed" | "details" | "edit">("closed")
   const request = DISCOUNT_REQUESTS[review.index]
 
   function decide(result: "Granted" | "Refused") {
@@ -120,6 +121,36 @@ function DiscountReviews() {
           <b>{request.why}.</b> {request.detail}
         </Note>
         <Note>Proof noted at the desk: {request.proof}</Note>
+      </Sheet>
+      <p className="kp-spec">
+        A step inside a sheet, such as Edit agent from an agent&apos;s sheet: the round Back before the title takes the Close button&apos;s place and returns to the
+        step before. Escape and the backdrop still close the sheet.
+      </p>
+      <div className="kp-rowx">
+        <Button variant="ghost" size="small" onClick={() => setStep("details")}>
+          Open a sheet with a step
+        </Button>
+      </div>
+      <Sheet
+        open={step !== "closed"}
+        onOpenChange={(open) => setStep(open ? "details" : "closed")}
+        placement="side"
+        title={step === "edit" ? "Edit SALUM HAMISI OMARY" : "SALUM HAMISI OMARY"}
+        closeLabel="Close"
+        onBack={step === "edit" ? () => setStep("details") : undefined}
+        foot={
+          step === "edit" ? (
+            <Button variant="ghost" size="wide" onClick={() => setStep("details")}>
+              Cancel
+            </Button>
+          ) : (
+            <Button variant="ghost" size="wide" icon="pen" onClick={() => setStep("edit")}>
+              Edit agent
+            </Button>
+          )
+        }
+      >
+        <Note>{step === "edit" ? "The Edit form goes here." : "The agent's details go here."}</Note>
       </Sheet>
     </Card>
   )

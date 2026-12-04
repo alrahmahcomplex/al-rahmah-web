@@ -350,7 +350,7 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
           </p>
         )}
         <div className="ag-stack">
-          <ButtonLink href={`/staff/agents?status=all&import=${result.batchId}`} size="wide" chevron>
+          <ButtonLink href={`/staff/agents?import=${result.batchId}`} size="wide" chevron>
             See the agents this import created
           </ButtonLink>
           {refusedCount > 0 && (

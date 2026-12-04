@@ -47,6 +47,8 @@ export type MarketingAgent = {
   // What the agent's code takes off the interview fee while it gives a
   // discount: the own amount, else the standard.
   discountAmount: number
+  // The import that created the agent (#190), or null.
+  importBatchId: string | null
 }
 
 export type AgentStatusKind = "switched_off" | "switched_on" | "retired" | "recreated"
@@ -98,6 +100,7 @@ type AgentRow = {
   retired_at: string | null
   interview_discount: number | null
   agent_discount_amount: number
+  import_batch_id: string | null
 }
 
 type StatusNoteRow = {
@@ -113,7 +116,7 @@ type StatusNoteRow = {
 // counts each code's leads and reads each agent's amount in the list query
 // itself.
 const AGENT_COLUMNS =
-  "id, full_name, phone, whatsapp, code, status, registered_at, approved_at, lead_count, switched_off_at, retired_at, interview_discount, agent_discount_amount"
+  "id, full_name, phone, whatsapp, code, status, registered_at, approved_at, lead_count, switched_off_at, retired_at, interview_discount, agent_discount_amount, import_batch_id"
 
 // The search box's patterns, matched against the agent's search text: the
 // name in lowercase, the code, and both numbers as digits only. A query that
@@ -191,7 +194,44 @@ export async function listAgents(
     return { ok: false, error: "unavailable" }
   }
 
-  const rows = data ?? []
+  const agents = await withNames(supabase, data ?? [])
+  if (!agents.ok) return agents
+  const total = count ?? 0
+  return {
+    ok: true,
+    data: { total, page, pageCount: Math.max(1, Math.ceil(total / AGENTS_PER_PAGE)), agents: agents.data },
+  }
+}
+
+// How many agents one read of the whole list takes at a time: PostgREST
+// answers at most 1000 rows a request.
+const WHOLE_LIST_CHUNK = 1000
+
+// Every agent, retired ones too, newest registration first, for the
+// Marketing Agents list, which searches, filters, sorts and pages in the
+// browser (#669). Staff without leads.view read an empty list.
+export async function listAllAgents(supabase: SupabaseClient): Promise<Result<MarketingAgent[], "unavailable">> {
+  const rows: AgentRow[] = []
+  for (let from = 0; ; from += WHOLE_LIST_CHUNK) {
+    const { data, error } = await supabase
+      .from("marketing_agents")
+      .select(AGENT_COLUMNS)
+      .order("registered_at", { ascending: false })
+      .order("id")
+      .range(from, from + WHOLE_LIST_CHUNK - 1)
+      .overrideTypes<AgentRow[], { merge: false }>()
+    if (error) {
+      console.error("Could not list every Marketing Agent", error)
+      return { ok: false, error: "unavailable" }
+    }
+    rows.push(...(data ?? []))
+    if ((data ?? []).length < WHOLE_LIST_CHUNK) break
+  }
+  return withNames(supabase, rows)
+}
+
+// The rows with who approved each agent and each one's latest status change.
+async function withNames(supabase: SupabaseClient, rows: AgentRow[]): Promise<Result<MarketingAgent[], "unavailable">> {
   const approvedIds = rows.filter((row) => row.status === "Approved").map((row) => row.id)
   const approvers = new Map<string, string>()
   if (approvedIds.length > 0) {
@@ -223,31 +263,26 @@ export async function listAgents(
     }
   }
 
-  const total = count ?? 0
   return {
     ok: true,
-    data: {
-      total,
-      page,
-      pageCount: Math.max(1, Math.ceil(total / AGENTS_PER_PAGE)),
-      agents: rows.map((row) => ({
-        id: row.id,
-        fullName: row.full_name,
-        phone: row.phone,
-        whatsapp: row.whatsapp,
-        code: row.code,
-        status: row.status,
-        registeredAt: row.registered_at,
-        approvedAt: row.approved_at,
-        approvedBy: approvers.get(row.id) ?? null,
-        leadCount: row.lead_count,
-        switchedOffAt: row.switched_off_at,
-        retiredAt: row.retired_at,
-        statusChange: notes.get(row.id) ?? null,
-        interviewDiscount: row.interview_discount,
-        discountAmount: row.agent_discount_amount,
-      })),
-    },
+    data: rows.map((row) => ({
+      id: row.id,
+      fullName: row.full_name,
+      phone: row.phone,
+      whatsapp: row.whatsapp,
+      code: row.code,
+      status: row.status,
+      registeredAt: row.registered_at,
+      approvedAt: row.approved_at,
+      approvedBy: approvers.get(row.id) ?? null,
+      leadCount: row.lead_count,
+      switchedOffAt: row.switched_off_at,
+      retiredAt: row.retired_at,
+      statusChange: notes.get(row.id) ?? null,
+      interviewDiscount: row.interview_discount,
+      discountAmount: row.agent_discount_amount,
+      importBatchId: row.import_batch_id,
+    })),
   }
 }
 

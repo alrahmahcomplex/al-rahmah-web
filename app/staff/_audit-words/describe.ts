@@ -694,9 +694,8 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
     const subtitle = startedAt ? `Started ${formatAuditTime(startedAt)}` : "Agents"
     return {
       record: { kind: "Name", title: "Invite batch", subtitle },
-      link: entry.recordId
-        ? { label: "Open the batch on Agents", href: `/staff/agents?status=all&batch=${entry.recordId}` }
-        : { label: "Open Agents", href: "/staff/agents" },
+      // The batch's report is a toast now (#669); its agents' accounts show on the list.
+      link: { label: "Open Agents", href: "/staff/agents" },
     }
   }
 
@@ -810,7 +809,7 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
       return {
         record: { kind: "Name", title: fileName, subtitle: "Agents" },
         link: entry.recordId
-          ? { label: "Open Agents", href: `/staff/agents?status=all&import=${entry.recordId}` }
+          ? { label: "Open Agents", href: `/staff/agents?import=${entry.recordId}` }
           : { label: "Open Agents", href: "/staff/agents" },
       }
     }

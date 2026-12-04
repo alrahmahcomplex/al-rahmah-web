@@ -1,42 +1,12 @@
-import type {
-  AccountCounts,
-  AccountState,
-  AgentInviteError,
-  AgentInviteNote,
-  EmailChange,
-  SentInvite,
-  SetEmailError,
-} from "@/lib/services/agent-invites"
+import type { AgentInviteError, EmailChange, SentInvite, SetEmailError } from "@/lib/services/agent-invites"
 import type { ApprovalSms, ApprovalSmsError } from "@/lib/services/agent-approval-sms"
 import { emailTakenMessage } from "@/lib/email-in-use"
 import type { Result } from "@/lib/services/result"
-
 
 // The Agents screen's words for invites, account states and email edits
 // (#191). An invite is "sent" once Auth accepts it; whether it reached the
 // inbox is never known, so nothing here says "delivered". No sentence prints
 // a reason or error code (#497); the codes stay in the invite records.
-
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
-
-const BADGES: Record<AccountState, { label: string; attention: boolean }> = {
-  retired: { label: "Retired", attention: false },
-  switched_off: { label: "Switched off", attention: false },
-  awaiting_confirmation: { label: "Awaiting email confirmation", attention: true },
-  no_email: { label: "No email", attention: false },
-  invite_not_sent: { label: "Invite not sent", attention: true },
-  invite_expired: { label: "Invited, link expired", attention: true },
-  invited: { label: "Invite sent", attention: false },
-  joined: { label: "Joined", attention: false },
-}
-
-export function accountBadge(state: AccountState): { label: string; attention: boolean } {
-  return BADGES[state]
-}
 
 // Why an invite email didn't go, as the end of "Invite not sent: …".
 const SEND_REASONS: Record<string, string> = {
@@ -45,23 +15,6 @@ const SEND_REASONS: Record<string, string> = {
   rejected_address: "the address was refused",
   access_off: "agent access is off",
   other_error: "the email service gave an error",
-}
-
-function sendReason(result: string): string {
-  return SEND_REASONS[result] ?? SEND_REASONS.other_error
-}
-
-// The line under the badge: when the invite to the current email was sent,
-// or why the latest attempt failed.
-export function inviteLine(note: AgentInviteNote): string | null {
-  const last = note.lastAttempt
-  if (last && last.result !== "sent") {
-    return `Not sent ${WHEN.format(new Date(last.at))}: ${sendReason(last.result)}`
-  }
-  // A joined agent's email may since have changed in Auth, so the line
-  // doesn't name it as the invite's recipient.
-  if (note.sentAt) return `Sent ${WHEN.format(new Date(note.sentAt))}${note.email && !note.joined ? ` to ${note.email}` : ""}`
-  return null
 }
 
 const NEXT_STEP: Partial<Record<AgentInviteError["kind"], string>> = {
@@ -188,24 +141,4 @@ export function emailOutcome(result: Result<EmailChange, SetEmailError | { kind:
   if (error.kind === "signed-out") return { status: "refused", message: "Your session has ended. Sign in again, then try again." }
   if (error.kind !== "email-taken") return { status: "refused", message: EMAIL_REFUSALS[error.kind] }
   return { status: "refused", message: emailTakenMessage(error) }
-}
-
-const ATTENTION_LABELS: { state: AccountState; label: string; always: boolean }[] = [
-  { state: "awaiting_confirmation", label: "awaiting email confirmation", always: true },
-  { state: "invite_not_sent", label: "invite not sent", always: true },
-  { state: "invite_expired", label: "link expired", always: true },
-]
-
-// "Needs attention": the sum of the named counts, with the breakdown. Retired
-// records are never in these states, so they never count.
-export function needsAttention(counts: AccountCounts): {
-  total: number
-  parts: { state: AccountState; label: string; count: number }[]
-} {
-  const parts = ATTENTION_LABELS.filter(({ state, always }) => always || counts[state] > 0).map(({ state, label }) => ({
-    state,
-    label,
-    count: counts[state],
-  }))
-  return { total: parts.reduce((sum, part) => sum + part.count, 0), parts }
 }

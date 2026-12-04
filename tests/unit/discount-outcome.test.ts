@@ -10,7 +10,6 @@ import {
   parseAmount,
   standardDiscountOutcome,
   standardHelp,
-  standardLine,
 } from "@/app/staff/agents/discount-outcome"
 import { createRefusal, PROMO_CODE_TAKEN } from "@/app/staff/agents/outcome"
 
@@ -35,8 +34,6 @@ describe("the discount sheets' words", () => {
       "Fee becomes TZS 38,000 for 3 agents on the standard amount. The agent sign-up page quotes this figure.",
     )
     expect(standardHelp(10000, 1)).toContain("for 1 agent on")
-    expect(standardLine(2)).toBe("· 2 approved agents on it")
-    expect(standardLine(1)).toBe("· 1 approved agent on it")
   })
 
   it("counts the unpaid fees a change moves and gives the line to read to each family", () => {

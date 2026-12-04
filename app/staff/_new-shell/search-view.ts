@@ -10,7 +10,7 @@ import { plural, tzs } from "../agents/discount-outcome"
 import { leadTabHref } from "../applicants/[id]/tabs"
 import { bandClasses } from "../fees/format"
 import { admissionMarks, EMPTY_BOARD, interviewsHref, nameMarks, searchTerms } from "../interviews/board"
-import { agentsHref } from "../agents/search-params"
+import { agentsListHref } from "../agents/board"
 import { applicantsHref } from "../applicants/board"
 import { promoStateChip } from "../promo-codes/messages"
 import { feeAnchor, seatsAnchor, staffAnchor } from "./search-anchors"
@@ -145,7 +145,7 @@ export function searchViewGroups(query: string, results: StaffSearchResults): Se
         const digits = query.replace(/\D/g, "").replace(/^0+/, "")
         return {
           key: `agent-${agent.id}`,
-          href: agentsHref({ status: "all", query: agent.code, page: 1 }),
+          href: agentsListHref({ q: agent.code, open: agent.id }),
           icon: "agents",
           title: { text: agent.name, marks: wordMarks(agent.name, words) },
           caption: [
@@ -156,7 +156,7 @@ export function searchViewGroups(query: string, results: StaffSearchResults): Se
           tags: [agent.switchedOff ? { label: "Switched off", tone: "bad" } : { label: agent.status, tone: agent.status === "Approved" ? "ok" : "wait" }],
         }
       }),
-      { label: "Open in Marketing Agents", href: agentsHref({ status: "all", query, page: 1 }) },
+      { label: "Open in Marketing Agents", href: agentsListHref({ q: query }) },
     )
   }
 

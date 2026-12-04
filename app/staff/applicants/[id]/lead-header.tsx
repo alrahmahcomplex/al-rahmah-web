@@ -9,6 +9,10 @@ import { initials } from "../../initials"
 import "./lead.css"
 import { LostSeatTags } from "./lost-seat-tags"
 
+// The record's own steps in the address: its tabs, and the list it was opened
+// from, which the tabs carry along. Back passes them to the page before.
+const RECORD_STEPS = ["tab", "from"] as const
+
 // The top of the lead page: the round Back, who the student is and where the
 // lead stands, with Family, History for the Super Admin and the More menu on
 // the right.
@@ -41,7 +45,7 @@ export function LeadHeader({
   return (
     <header className="lr-head">
       <div className="lr-head-who">
-        <BackButton fallback={back} within="/staff" className="kit-ph-back lr-back" />
+        <BackButton fallback={back} within="/staff" pageParams={RECORD_STEPS} className="kit-ph-back lr-back" />
         <span aria-hidden="true" className="lr-initials">
           {initials(lead.studentName)}
         </span>

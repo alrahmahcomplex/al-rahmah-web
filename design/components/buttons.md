@@ -20,7 +20,7 @@
 **Back** (`BackButton`, #514)
 - The 40px Round Back with the `back` arrow, left of a page title (`PageHeader back`) or a record's name.
 - It goes to the page you came from in the app, like the browser's back arrow, so filters and scroll are as they were left.
-- It passes the page's own steps, such as a record's tabs, and lands on the page before them.
+- A page whose tabs or steps change only the query names those keys in `pageParams`, such as a record's `["tab"]`. Back passes those entries and lands on the page before them. Any other query change, such as a list's year, is another page, and Back stops there.
 - Opened directly (a link from WhatsApp, a bookmark, a new tab), it goes to the page's fallback: Applicants from a record, Home from the Family page.
 - It is a link to the fallback, so it works before the page's script runs, and a middle click opens the fallback in a new tab.
 - It is the only Back on a page. No "Back to Home" or "Back to the application" buttons under a page.

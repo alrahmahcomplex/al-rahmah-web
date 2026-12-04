@@ -52,7 +52,7 @@ describe("BackButton", () => {
         entries: () => [`${origin}/staff/applicants`, `${origin}/staff/applicants/a`, `${origin}/staff/applicants/a?tab=interview`].map((url) => ({ url })),
       },
     })
-    render(<BackButton fallback="/staff/applicants" cameFromApp />)
+    render(<BackButton fallback="/staff/applicants" cameFromApp pageParams={["tab"]} />)
     click(screen.getByRole("link", { name: "Back" }))
     expect(go).toHaveBeenCalledWith(-2)
     expect(back).not.toHaveBeenCalled()

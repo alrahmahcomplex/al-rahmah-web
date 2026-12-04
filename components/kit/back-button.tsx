@@ -12,6 +12,8 @@ export type BackButtonProps = {
   label?: string
   /** Counts only a page before it under this path, such as "/staff" (useCameFromApp). */
   within?: string
+  /** Query keys that are this page's own steps, such as a record's `["tab"]`: Back passes the entries that differ only in them. */
+  pageParams?: readonly string[]
   size?: 44 | 40 | 36
   className?: string
   /** Shows one case whatever the tab holds, for the design site's examples. */
@@ -28,8 +30,8 @@ export type BackButtonProps = {
  * before the page's script runs, and a middle click or Ctrl+click opens the
  * fallback in a new tab.
  */
-export function BackButton({ fallback, label = "Back", within, size = 40, className, cameFromApp, onBack }: BackButtonProps) {
-  const back = useGoBack({ within, cameFromApp })
+export function BackButton({ fallback, label = "Back", within, pageParams, size = 40, className, cameFromApp, onBack }: BackButtonProps) {
+  const back = useGoBack({ within, cameFromApp, pageParams })
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (onBack) {

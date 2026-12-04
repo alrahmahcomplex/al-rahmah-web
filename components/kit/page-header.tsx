@@ -85,7 +85,7 @@ export function PageHeader({
 }
 
 /** A page header's Round Back: `BackButton`'s props, at the header's size. */
-export type PageBack = Pick<BackButtonProps, "fallback" | "label" | "within" | "cameFromApp" | "onBack">
+export type PageBack = Pick<BackButtonProps, "fallback" | "label" | "within" | "pageParams" | "cameFromApp" | "onBack">
 
 export type TrailStep = { label: string; href: string }
 

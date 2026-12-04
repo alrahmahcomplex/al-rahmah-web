@@ -78,23 +78,32 @@ describe("whether a note came from the app", () => {
 
 describe("how far Back steps (#514)", () => {
   const at = (path: string) => `${ORIGIN}${path}`
+  const TAB = ["tab"]
 
   it("steps once to a page with another path", () => {
-    expect(stepsBack([at("/staff/applicants"), at("/staff/applicants/a")], 1)).toBe(1)
+    expect(stepsBack([at("/staff/applicants"), at("/staff/applicants/a")], 1, TAB)).toBe(1)
   })
 
   it("passes the page's own entries, such as a record's tabs, to the page before them", () => {
     const tab = [at("/staff/applicants?filter=Visited"), at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview"), at("/staff/applicants/a?tab=school-fee")]
-    expect(stepsBack(tab, 3)).toBe(3)
-    expect(stepsBack(tab, 2)).toBe(2)
+    expect(stepsBack(tab, 3, TAB)).toBe(3)
+    expect(stepsBack(tab, 2, TAB)).toBe(2)
     // The nearest page before, not the first one of the tab with another path.
     const deeper = [at("/staff"), at("/staff/applicants"), at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")]
-    expect(stepsBack(deeper, 3)).toBe(2)
+    expect(stepsBack(deeper, 3, TAB)).toBe(2)
   })
 
-  it("steps once when nothing before has another path, or an entry can't be read", () => {
+  it("stops at the same path with another query, such as a list's year", () => {
+    const years = [at("/home"), at("/students"), at("/students?year=2026")]
+    expect(stepsBack(years, 2, TAB)).toBe(1)
+    expect(stepsBack(years, 2)).toBe(1)
+    expect(stepsBack([at("/staff/applicants/a?tab=interview&x=1"), at("/staff/applicants/a?tab=fee")], 1, TAB)).toBe(1)
+  })
+
+  it("steps once with no page keys, when nothing before is another page, or an entry can't be read", () => {
     expect(stepsBack([at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")], 1)).toBe(1)
-    expect(stepsBack([at("/staff/applicants/a")], 0)).toBe(1)
-    expect(stepsBack(["", at("/staff/applicants/a?tab=interview"), at("/staff/applicants/a")], 2)).toBe(1)
+    expect(stepsBack([at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")], 1, TAB)).toBe(1)
+    expect(stepsBack([at("/staff/applicants/a")], 0, TAB)).toBe(1)
+    expect(stepsBack(["", at("/staff/applicants/a?tab=interview"), at("/staff/applicants/a")], 2, TAB)).toBe(1)
   })
 })

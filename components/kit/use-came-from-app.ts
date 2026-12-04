@@ -158,57 +158,69 @@ export function useCameFromApp({ within }: { within?: string } = {}): boolean {
 }
 
 /**
- * How many steps back the page before this one is (pure, for the tests): the
- * nearest earlier entry of the tab with another path. Entries of the same
- * path, such as a record's tabs (`?tab=`), are the same page, so Back passes
- * them. `urls` are the tab's entries of this site, `index` the current one's.
- * 1 when nothing earlier has another path.
+ * How many steps back the page before this one is (pure, for the tests).
+ * `pageParams` are the query keys that are this page's own steps, such as a
+ * record's `tab`: Back passes the entries that differ from this one only in
+ * them, and lands on the nearest entry before them. Any other difference,
+ * such as the agents' `/students?year=`, is another page. `urls` are the
+ * tab's entries of this site, `index` the current one's. 1 when the entry
+ * just before is another page, or an entry can't be read.
  */
-export function stepsBack(urls: readonly string[], index: number): number {
-  const pathOf = (url: string) => {
+export function stepsBack(urls: readonly string[], index: number, pageParams: readonly string[] = []): number {
+  if (pageParams.length === 0) return 1
+  const pageOf = (url: string) => {
     try {
-      return new URL(url).pathname
+      const parsed = new URL(url)
+      for (const key of pageParams) parsed.searchParams.delete(key)
+      parsed.searchParams.sort()
+      return `${parsed.pathname}?${parsed.searchParams}`
     } catch {
       return null
     }
   }
-  const here = pathOf(urls[index] ?? "")
+  const here = pageOf(urls[index] ?? "")
+  if (here === null) return 1
   for (let i = index - 1; i >= 0; i--) {
-    const path = pathOf(urls[i])
-    if (path === null) return 1
-    if (path !== here) return index - i
+    const page = pageOf(urls[i])
+    if (page === null) return 1
+    if (page !== here) return index - i
   }
   return 1
 }
 
 type NavigationEntries = { currentEntry?: { index: number } | null; entries?: () => { url: string | null }[] }
 
-/** Steps back to the page before, past entries of this same page, where the browser lists the tab's entries. */
-function stepsBackNow() {
+/** Steps back to the page before, past this page's own steps, where the browser lists the tab's entries. */
+function stepsBackNow(pageParams: readonly string[]) {
   const navigation = (window as Window & { navigation?: NavigationEntries }).navigation
   const current = navigation?.currentEntry
   if (!current || typeof navigation?.entries !== "function") return 1
   return stepsBack(
     navigation.entries().map((entry) => entry.url ?? ""),
     current.index,
+    pageParams,
   )
 }
 
 /**
  * The one way back of the app's Back parts (`BackButton`, `GoBackOrHome`, the
  * agents' top bar): whether the page before this one in the tab is the app's
- * (`useCameFromApp`), and the step back to it. The step passes the page's own
- * entries (a record's tabs) where the browser lists them (the Navigation
- * API); elsewhere it is the browser's one step back. `cameFromApp` overrides
- * the answer, for the design site's examples.
+ * (`useCameFromApp`), and the step back to it. With `pageParams` (a record's
+ * `["tab"]`), the step passes the page's own entries where the browser lists
+ * them (the Navigation API); otherwise it is the browser's one step back.
+ * `cameFromApp` overrides the answer, for the design site's examples.
  */
-export function useGoBack({ within, cameFromApp }: { within?: string; cameFromApp?: boolean } = {}): { cameFromApp: boolean; goBack: () => void } {
+export function useGoBack({
+  within,
+  cameFromApp,
+  pageParams = [],
+}: { within?: string; cameFromApp?: boolean; pageParams?: readonly string[] } = {}): { cameFromApp: boolean; goBack: () => void } {
   const router = useRouter()
   const cameIn = useCameFromApp({ within })
   return {
     cameFromApp: cameFromApp ?? cameIn,
     goBack: () => {
-      const steps = stepsBackNow()
+      const steps = stepsBackNow(pageParams)
       if (steps > 1) window.history.go(-steps)
       else router.back()
     },

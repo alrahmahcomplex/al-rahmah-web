@@ -249,6 +249,26 @@ test("the staff home owns only its page, its loading and _home, not the shared s
   )
 })
 
+test("a route's page inside a route group is the route's own, and a nested route inside the group is not", () => {
+  withTree(
+    {
+      "app/staff/route-looks.ts": `export const looks = { "/staff/fees": "new" }`,
+      "app/staff/fees/(list)/page.tsx": `<CountPill />`,
+      "app/staff/fees/(list)/loading.tsx": `const c = "#fff"`,
+      "app/staff/fees/fees.css": `.a { color: red }`,
+      "app/staff/fees/[year]/page.tsx": `<CountPill />`,
+      "app/staff/fees/(list)/nested/page.tsx": `<CountPill />`,
+    },
+    (root) => {
+      assert.deepEqual(routeFiles(root, "/staff/fees").files, ["app/staff/fees/(list)/loading.tsx", "app/staff/fees/(list)/page.tsx", "app/staff/fees/fees.css"])
+      assert.deepEqual(
+        lint(root).map((p) => `${p.file}:${p.line}`),
+        ["app/staff/fees/(list)/loading.tsx:1", "app/staff/fees/(list)/page.tsx:1"],
+      )
+    },
+  )
+})
+
 test("a listed route whose folder is gone is reported", () => {
   withTree({ "app/staff/route-looks.ts": `export const looks = { "/staff/gone": "new" }` }, (root) => {
     assert.match(lint(root)[0].message, /app\/staff\/gone does not exist/)

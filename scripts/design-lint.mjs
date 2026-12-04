@@ -17,7 +17,7 @@
 // CI runs it and its tests in the lint job.
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
-import { join, relative, resolve, sep } from "node:path"
+import { basename, join, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import ts from "typescript"
@@ -429,7 +429,8 @@ function walk(root, dir, { into = () => true } = {}) {
 /**
  * The files of a staff route: its own folder, and folders inside it that
  * are not routes themselves (no page.tsx). A nested route has its own entry
- * in route-looks.ts.
+ * in route-looks.ts. A route group such as `(list)` adds nothing to the URL,
+ * so its page is the route's own page and its files are the route's (#510).
  */
 export function routeFiles(root, pattern) {
   const dir = join("app", ...pattern.split("/").filter(Boolean))
@@ -443,7 +444,8 @@ export function routeFiles(root, pattern) {
     })
     return { files }
   }
-  return { files: walk(root, dir, { into: (path) => !existsSync(join(root, path, "page.tsx")) }) }
+  const into = (path) => /^\(.+\)$/.test(basename(path)) || !existsSync(join(root, path, "page.tsx"))
+  return { files: walk(root, dir, { into }) }
 }
 
 /**

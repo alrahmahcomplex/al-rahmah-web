@@ -63,12 +63,15 @@ async function openHeld(page: Page, from: string, path: string): Promise<{ skele
   // (not a segment's /_tree) has reached the page whole.
   let serving = 0
   let served = false
-  // Served only once the page has the whole response, not when it is handed
-  // over: the router can read it only after that.
+  // Served only once the page is done with the response, not when it is
+  // handed over: the router can read it only after that. Done is finished or
+  // failed: the router cancels a prefetch once it has read what it needs.
   const whole = new Set<Request>()
-  page.on("requestfinished", (request) => {
+  const done = (request: Request) => {
     if (whole.has(request)) served = true
-  })
+  }
+  page.on("requestfinished", done)
+  page.on("requestfailed", done)
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
   await page.goto("about:blank")

@@ -57,7 +57,11 @@ export const CLOSED_LEAD = "1ead0000-0000-4000-8000-000000000005"
 const FAMILY_SECOND = "1ead2031-0000-4000-8000-000000000017"
 
 export const SKELETON_ROUTES: SkeletonRoute[] = [
-  { loading: "app/staff/(home)/loading.tsx", path: "/staff" },
+  {
+    loading: "app/staff/(home)/loading.tsx",
+    path: "/staff",
+    optional: { "hm-notices": "Changes to your account shows only after someone else changes the signed-in account." },
+  },
   { loading: "app/staff/applicants/(list)/loading.tsx", path: "/staff/applicants" },
   { loading: "app/staff/applicants/[id]/(record)/loading.tsx", path: `/staff/applicants/${BARAKA}`, from: "/staff/applicants" },
   {
@@ -94,7 +98,11 @@ export const SKELETON_ROUTES: SkeletonRoute[] = [
   // Earlier imports shows once an import has run; the fixture makes sure one has.
   { loading: "app/staff/agents/import/loading.tsx", path: "/staff/agents/import", from: "/staff/agents", fixture: "earlier-agent-import" },
   { loading: "app/staff/promo-codes/loading.tsx", path: "/staff/promo-codes" },
-  { loading: "app/staff/group-links/loading.tsx", path: "/staff/group-links" },
+  {
+    loading: "app/staff/group-links/loading.tsx",
+    path: "/staff/group-links",
+    optional: { "ag-years": "The saved years show once a group link is saved; other specs save them." },
+  },
   { loading: "app/staff/reports/loading.tsx", path: "/staff/reports" },
   { loading: "app/staff/audit/loading.tsx", path: "/staff/audit" },
   { loading: "app/staff/roles/loading.tsx", path: "/staff/roles" },

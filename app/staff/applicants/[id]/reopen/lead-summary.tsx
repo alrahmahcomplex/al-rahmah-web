@@ -11,10 +11,10 @@ import { Details } from "../lead-summary"
 // The lead as read-only cards for the reopening hand-off: the lead record's
 // header, the step it offers, then the student and the parent or guardian,
 // the same rows the lead page's Overview cards show.
-export function LeadSummary({ lead, nextStep }: { lead: Lead; nextStep?: ReactNode }) {
+export function LeadSummary({ lead, back, nextStep }: { lead: Lead; back: string; nextStep?: ReactNode }) {
   return (
     <>
-      <LeadHeader lead={lead} canViewHistory={false} more={null} />
+      <LeadHeader lead={lead} back={back} canViewHistory={false} more={null} />
 
       {nextStep}
 

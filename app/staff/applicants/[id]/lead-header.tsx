@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { ButtonLink, StatusChip, Tag, TitleTrail, type TrailStep } from "@/components/kit"
+import { BackButton, ButtonLink, StatusChip, Tag } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
 import { isClosed, type Lead } from "@/lib/services/leads"
 import type { LeadImportMark } from "@/lib/services/student-import"
@@ -9,11 +9,12 @@ import { initials } from "../../initials"
 import "./lead.css"
 import { LostSeatTags } from "./lost-seat-tags"
 
-// The top of the lead page: who the student is and where the lead stands,
-// with History for the Super Admin and the More menu on the right.
+// The top of the lead page: the round Back, who the student is and where the
+// lead stands, with Family, History for the Super Admin and the More menu on
+// the right.
 export function LeadHeader({
   lead,
-  trail,
+  back,
   statusSince,
   canViewHistory,
   importMark,
@@ -21,8 +22,10 @@ export function LeadHeader({
   more,
 }: {
   lead: Lead
-  // The list this record was opened from, such as Interviews, before the name.
-  trail?: readonly TrailStep[]
+  // Where the round Back left of the name goes when the page was opened
+  // directly (#514): the list the record was opened from, or Applicants.
+  // Reached from a page of the app, it returns there.
+  back: string
   // The day the status last changed (YYYY-MM-DD), which every lead reader
   // keeps once the history is the Super Admin's (#237).
   statusSince?: string
@@ -38,12 +41,12 @@ export function LeadHeader({
   return (
     <header className="lr-head">
       <div className="lr-head-who">
+        <BackButton fallback={back} within="/staff" className="kit-ph-back lr-back" />
         <span aria-hidden="true" className="lr-initials">
           {initials(lead.studentName)}
         </span>
         <div className="min-w-0">
           <div className="lr-head-title">
-            {trail && <TitleTrail steps={trail} />}
             <h1 className="kit-ph-title">{lead.studentName}</h1>
             <StatusChip status={lead.status} />
             {statusSince && <span className="lr-since">since {formatDate(statusSince)}</span>}

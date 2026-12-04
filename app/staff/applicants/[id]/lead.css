@@ -4,6 +4,8 @@
 /* ---------- header ---------- */
 .lr-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 18px; }
 .lr-head-who { display: flex; flex: 1 1 320px; min-width: 0; align-items: flex-start; gap: 14px; }
+/* The round Back left of the initials (#514), centred on the 48px disc. */
+.lr-back { margin-top: 4px; flex: none; }
 .lr-initials {
   display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%;
   background: var(--gf-indigo); color: var(--gf-paper); font: italic 800 16px var(--font-exo), "Exo", system-ui, sans-serif;

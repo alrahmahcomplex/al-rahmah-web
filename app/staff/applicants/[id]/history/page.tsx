@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { ButtonLink, Card, Note, PageHeader, pageTitle, Timeline } from "@/components/kit"
+import { Card, Note, PageHeader, pageTitle, Timeline } from "@/components/kit"
 import { getLeadHistory } from "@/lib/services/audit"
 import { getLeadFollowUps } from "@/lib/services/follow-ups"
 import { getLead } from "@/lib/services/leads"
@@ -57,6 +57,7 @@ export default async function LeadHistoryPage({ params }: { params: Promise<{ id
     <div>
       <PageHeader
         title="History"
+        back={{ fallback: `/staff/applicants/${id}`, within: "/staff" }}
         subtitle={
           lead.ok && (
             <>
@@ -89,12 +90,6 @@ export default async function LeadHistoryPage({ params }: { params: Promise<{ id
             </Card>
           </>
         )}
-
-        <div>
-          <ButtonLink href={`/staff/applicants/${id}`} variant="ghost">
-            Back to the application
-          </ButtonLink>
-        </div>
       </div>
     </div>
   )

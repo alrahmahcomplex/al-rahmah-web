@@ -176,7 +176,7 @@ export function sortRows(rows: readonly ApplicantRow[], sort: Sort | null): Appl
 
 // ---------- the address ----------
 
-type Params = { get(name: string): string | null; getAll?(name: string): string[] }
+type Params = { get(name: string): string | null; getAll(name: string): string[] }
 
 const STATUS_PARAM: Record<LeadStatus, string> = { Applied: "applied", Visited: "visited", Interviewed: "interviewed", Enrolled: "enrolled", Declined: "declined" }
 const DB_PARAM: Record<DayOrBoarding, string> = { Day: "day", Boarding: "boarding" }

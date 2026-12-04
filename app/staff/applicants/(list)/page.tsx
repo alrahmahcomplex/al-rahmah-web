@@ -73,7 +73,8 @@ export default async function ApplicantsPage({
     const value = asked[key]
     return Array.isArray(value) ? value[0] : value
   }
-  const linked = parseBoard({ get: (key) => first(key) ?? null })
+  // The server reads only the links' filters (import, sibling, q); the column picks are the list's own.
+  const linked = parseBoard({ get: (key) => first(key) ?? null, getAll: () => [] })
   // The fee counts' lists need payments.view, as their counts do.
   const sibling = linked.sibling && FEE_FOLLOW_UPS.includes(linked.sibling) && !staff.permissions.includes("payments.view") ? null : linked.sibling
 

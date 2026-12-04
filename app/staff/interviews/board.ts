@@ -155,7 +155,7 @@ export function sortRows(rows: readonly BoardRow[], sort: Sort | null): BoardRow
 
 // ---------- the address ----------
 
-type Params = { get(name: string): string | null; getAll?(name: string): string[] }
+type Params = { get(name: string): string | null; getAll(name: string): string[] }
 
 const RESULT_PARAMS: Record<string, InterviewResultFilter> = { none: "none", passed: "Passed", conditional: "Conditional", failed: "Failed" }
 const RESULT_PARAM: Record<InterviewResultFilter, string> = { none: "none", Passed: "passed", Conditional: "conditional", Failed: "failed" }

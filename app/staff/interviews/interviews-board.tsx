@@ -183,6 +183,15 @@ export function InterviewsBoard({
   // Each value column's list: the values of the rows the other filters leave, and any it has picked.
   const listed = (key: ValueKey) => listedValues(rows.filter((row) => passes(row, state, terms, key)).map(VALUE_COLUMNS[key].value), state[key])
   const lists = { sn: listed("sn"), student: listed("student"), score: listed("score") }
+  // Each value column's values in the whole year, so a pick means the same rows whatever else is on.
+  const wholes = useMemo(
+    () => ({
+      sn: [...new Set(rows.map(VALUE_COLUMNS.sn.value))],
+      student: [...new Set(rows.map(VALUE_COLUMNS.student.value))],
+      score: [...new Set(rows.map(VALUE_COLUMNS.score.value))],
+    }),
+    [rows],
+  )
   const said = (key: ValueKey, value: string) => {
     const column = VALUE_COLUMNS[key]
     return value === "" ? (column.none ?? "") : (column.show?.(value) ?? value)
@@ -200,7 +209,7 @@ export function InterviewsBoard({
         value={pickedValues(state[key], lists[key])}
         onChange={(picked) => {
           const change: Partial<BoardState> = {}
-          change[key] = pickFrom(picked, lists[key])
+          change[key] = pickFrom(picked, lists[key], wholes[key], state[key])
           set(change)
         }}
         show={(value) => (value === "" ? <span className="iv-quiet">{said(key, value)}</span> : said(key, value))}

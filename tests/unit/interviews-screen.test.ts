@@ -292,6 +292,10 @@ describe("View full record and back", () => {
     expect(interviewsBackHref(undefined)).toBeNull()
   })
 
+  it("keeps the column picks", () => {
+    expect(interviewsBackHref("year=2027&sn=7&sn=12&score=&student-none=1")).toBe("/staff/interviews?year=2027&sn=12&sn=7&student-none=1&score=")
+  })
+
   it("brings back the rows per page the list's address named, 50 included", () => {
     expect(interviewsBackHref("year=2027&page=2&rows=50")).toBe("/staff/interviews?year=2027&page=2&rows=50")
     expect(interviewsBackHref("year=2027&rows=25")).toBe("/staff/interviews?year=2027&rows=25")

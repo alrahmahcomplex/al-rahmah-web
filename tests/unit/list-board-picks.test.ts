@@ -34,8 +34,21 @@ describe("a column's value pick", () => {
     expect(pickFrom(["AMINA"], LISTED)).toEqual({ keep: true, values: ["AMINA"] })
     expect(pickFrom(["AMINA", "BAKARI"], LISTED)).toEqual({ keep: true, values: ["AMINA", "BAKARI"] })
     expect(pickFrom(["AMINA", "BAKARI", "HALIMA"], LISTED)).toEqual({ keep: false, values: ["ZAWADI"] })
-    // Nothing ticked leaves every value out, so the address never holds an empty list.
-    expect(pickFrom([], LISTED)).toEqual({ keep: false, values: LISTED })
+    expect(pickFrom([], LISTED)).toEqual({ keep: true, values: [] })
+  })
+
+  it("chooses the shorter list over the whole year, so clearing another filter keeps the same rows", () => {
+    // Another filter leaves A to D of a year that also holds E to H.
+    const whole = [...LISTED, "ELIA", "FATUMA", "GRACE", "HAMISI"]
+    const one = pickFrom(["BAKARI", "HALIMA", "ZAWADI"], LISTED, whole)
+    const two = pickFrom(["HALIMA", "ZAWADI"], LISTED, whole)
+    // Unticking one or two of the four shown both leave the year's other values in.
+    for (const pick of [one, two]) for (const other of ["ELIA", "FATUMA", "GRACE", "HAMISI"]) expect(pickPasses(pick, other)).toBe(true)
+    expect(one).toEqual({ keep: false, values: ["AMINA"] })
+    expect(two).toEqual({ keep: false, values: ["AMINA", "BAKARI"] })
+    // A value the list didn't offer keeps what the pick before said of it.
+    const narrow = pickFrom(["ELIA"], ["ELIA", "FATUMA"], whole, { keep: true, values: ["AMINA", "ELIA", "FATUMA"] })
+    expect(narrow).toEqual({ keep: true, values: ["AMINA", "ELIA"] })
   })
 
   it("says the one value, how many, all but some, or none", () => {
@@ -56,7 +69,10 @@ describe("a column's value pick", () => {
     expect(parsePick(params, "referral")).toEqual({ keep: true, values: ["", "SKO-041"] })
     expect(parsePick(params, "student")).toEqual({ keep: false, values: ["AMINA", "ZAWADI"] })
     expect(parsePick(params, "next")).toBeNull()
-    // A reader without repeated values (the server's) reads no pick.
-    expect(parsePick({}, "student")).toBeNull()
+    // Nothing ticked is one short mark, not every value left out.
+    const none = new URLSearchParams()
+    writePick(none, "student", { keep: true, values: [] })
+    expect(none.toString()).toBe("student-none=1")
+    expect(parsePick(none, "student")).toEqual({ keep: true, values: [] })
   })
 })

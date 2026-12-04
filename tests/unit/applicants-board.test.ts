@@ -180,6 +180,16 @@ describe("the way back from a record", () => {
     expect(applicantsBackHref(from)).toBe("/staff/applicants?year=2027&q=amina&status=visited&rows=50")
   })
 
+  it("keeps the column picks and the follow-up day", () => {
+    const list = applicantsHref(
+      2027,
+      { student: { keep: false, values: ["AMINA JUMA MRISHO"] }, referral: { keep: true, values: [""] }, due: "2026-11-25" },
+      null,
+    )
+    const from = new URLSearchParams(recordFromApplicants(REHEMA.id, list).split("?")[1]).get("from")!
+    expect(applicantsBackHref(from)).toBe("/staff/applicants?year=2027&student-not=AMINA+JUMA+MRISHO&referral=&due=2026-11-25&rows=50")
+  })
+
   it("is not Interviews' way back, nor Applicants' from elsewhere", () => {
     const from = new URLSearchParams(recordFromApplicants(REHEMA.id, applicantsHref(2027)).split("?")[1]).get("from")!
     expect(interviewsBackHref(from)).toBeNull()

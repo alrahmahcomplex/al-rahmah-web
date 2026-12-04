@@ -200,6 +200,15 @@ export function ApplicantsBoard({
   // Each value column's list: the values of the rows the other filters leave, and any it has picked.
   const listed = (key: ValueKey) => listedValues(rows.filter((row) => passes(row, state, terms, sibling, key)).map(VALUE_COLUMNS[key].value), state[key])
   const lists = { student: listed("student"), referral: listed("referral"), next: listed("next") }
+  // Each value column's values in the whole year, so a pick means the same rows whatever else is on.
+  const wholes = useMemo(
+    () => ({
+      student: [...new Set(rows.map(VALUE_COLUMNS.student.value))],
+      referral: [...new Set(rows.map(VALUE_COLUMNS.referral.value))],
+      next: [...new Set(rows.map(VALUE_COLUMNS.next.value))],
+    }),
+    [rows],
+  )
   const valueWords = (key: ValueKey) => {
     const column = VALUE_COLUMNS[key]
     const pick = state[key]
@@ -216,7 +225,7 @@ export function ApplicantsBoard({
           value={pickedValues(state[key], lists[key])}
           onChange={(picked) => {
             const change: Partial<BoardState> = {}
-            change[key] = pickFrom(picked, lists[key])
+            change[key] = pickFrom(picked, lists[key], wholes[key], state[key])
             set(change)
           }}
           show={(value) => (value === "" ? <span className="iv-quiet">{column.none}</span> : value)}

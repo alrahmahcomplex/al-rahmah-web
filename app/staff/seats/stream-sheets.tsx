@@ -371,7 +371,7 @@ export function ChangeStreamButton({
 
   return (
     <>
-      <button type="button" className="st-edit" aria-label={`Change ${full}`} onClick={() => changeOpen(true)}>
+      <button type="button" className="st-edit" aria-label={`Change ${full}`} data-icon-host="" onClick={() => changeOpen(true)}>
         <Icon name="pen" size={16} />
       </button>
       <Sheet

@@ -21,7 +21,7 @@ export type GuidedTaskFinished = {
 
 export type GuidedTaskProps = {
   /** The progress bar, with English labels: `labels={{ back: "Back", reset: "Start over" }}`. */
-  progress: Omit<ProgressBarProps, "kitIcons" | "cheerDelay">
+  progress: Omit<ProgressBarProps, "cheerDelay">
   /** The questions: a `GuidedStack` from the guided form. */
   children: ReactNode
   /** Set once the task is saved: the card shows the Finished screen instead, and the confetti bursts from its mark. */
@@ -50,7 +50,7 @@ export function GuidedTask({ progress, children, finished, className }: GuidedTa
       ) : (
         <TaskCard>
           {/* The prototype cheers a finished group at once, so the last group's cheer ends before the Finished screen. */}
-          <ProgressBar {...progress} kitIcons cheerDelay={0} />
+          <ProgressBar {...progress} cheerDelay={0} />
           {children}
         </TaskCard>
       )}

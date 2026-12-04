@@ -1,8 +1,9 @@
 "use client"
 
-import { Eye, EyeOff, Lock, type LucideIcon } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 import type { InputHTMLAttributes, Ref } from "react"
 
+import { Icon } from "@/components/icons"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -53,7 +54,7 @@ export function PasswordField({
         {label}
       </label>
       <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-        <Lock className="h-4 w-4 text-slate-400" strokeWidth={1.5} />
+        <Icon name="lock" size={16} />
       </div>
       <input id={id} name={id} type={shown ? "text" : "password"} placeholder={label} className={cn(INPUT, "pr-10")} {...input} />
       {onToggle && toggleLabels && (
@@ -62,9 +63,10 @@ export function PasswordField({
           onClick={onToggle}
           aria-label={shown ? toggleLabels.hide : toggleLabels.show}
           aria-pressed={shown}
-          className="absolute inset-y-0 right-0 flex items-center pr-4 text-slate-400 transition-colors hover:text-slate-600 focus:outline-none"
+          data-icon-host=""
+          className="absolute inset-y-0 right-0 flex items-center pr-4 focus:outline-none"
         >
-          {shown ? <EyeOff className="h-4 w-4" strokeWidth={1.5} /> : <Eye className="h-4 w-4" strokeWidth={1.5} />}
+          <Icon name={shown ? "eye-off" : "eye"} size={18} />
         </button>
       )}
     </div>

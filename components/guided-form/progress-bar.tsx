@@ -2,10 +2,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 
-import { Icon as KitIcon } from "@/components/icons"
+import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
-import { Icon } from "./icons"
 import { buzz, prefersReducedMotion } from "./motion"
 import "./guided-form.css"
 
@@ -52,12 +51,6 @@ export type ProgressBarProps = {
   labels: ProgressBarLabels
   /** The screen-reader progress line, e.g. "Msimamizi: hatua 2 kati ya 3". Read politely when it changes. */
   status: string
-  /**
-   * Staff pages: draw Back and Start over with the set 2 icons and mark the
-   * buttons as icon hosts, so they take the active look on hover inside the
-   * new shell (components/icons/icons.css). The public forms leave it off.
-   */
-  kitIcons?: boolean
   /**
    * How long a finished group's number waits before it cheers, in ms. The
    * Admission form waits 820 for the liquid; the staff prototype cheers at once.
@@ -159,15 +152,14 @@ function Group({ group, index, active, who, cheerDelay }: { group: ProgressGroup
 
 /**
  * The sticky row above the guided form: Back (or Start over on the first
- * question), the grouped step chips, the outlined section chip and, with
+ * question), drawn with the kit's icons as icon hosts (Start over's arrow head
+ * turns orange on hover, #507), the grouped step chips, the outlined section chip and, with
  * `endReset`, Start over after it from the second question on; with `chipUp`
  * the section chip then sits centred above the bar.
  * Maps to `.bar-row`, `.navslot`, `.prog`, `.pg`, `.gn`, `.secname` in c2.html.
  */
-export function ProgressBar({ groups, activeGroup, whoLabel, canBack, onBack, canReset = false, onReset, endReset = false, chipUp = false, labels, status, kitIcons = false, cheerDelay = 820, className }: ProgressBarProps) {
+export function ProgressBar({ groups, activeGroup, whoLabel, canBack, onBack, canReset = false, onReset, endReset = false, chipUp = false, labels, status, cheerDelay = 820, className }: ProgressBarProps) {
   const [spin, setSpin] = useState(0)
-  const host = kitIcons ? "" : undefined
-  const glyph = (name: "back" | "reset") => (kitIcons ? <KitIcon name={name} /> : <Icon name={name} />)
   const showReset = canReset && !canBack
   const showEnd = endReset && canReset && canBack
   const section = groups[Math.min(Math.max(activeGroup, 0), groups.length - 1)]?.label
@@ -188,10 +180,10 @@ export function ProgressBar({ groups, activeGroup, whoLabel, canBack, onBack, ca
           title={labels.back}
           tabIndex={canBack ? 0 : -1}
           aria-hidden={canBack ? undefined : true}
-          data-icon-host={host}
+          data-icon-host=""
           onClick={() => canBack && onBack()}
         >
-          {glyph("back")}
+          <Icon name="back" />
         </button>
         <button
           type="button"
@@ -200,14 +192,14 @@ export function ProgressBar({ groups, activeGroup, whoLabel, canBack, onBack, ca
           title={labels.reset}
           tabIndex={showReset ? 0 : -1}
           aria-hidden={showReset ? undefined : true}
-          data-icon-host={host}
+          data-icon-host=""
           onClick={() => {
             if (!showReset) return
             setSpin((n) => n + 1)
             onReset?.()
           }}
         >
-          {glyph("reset")}
+          <Icon name="reset" />
         </button>
       </div>
       <div className="gf-prog" aria-hidden="true">
@@ -228,14 +220,14 @@ export function ProgressBar({ groups, activeGroup, whoLabel, canBack, onBack, ca
           title={labels.reset}
           tabIndex={showEnd ? 0 : -1}
           aria-hidden={showEnd ? undefined : true}
-          data-icon-host={host}
+          data-icon-host=""
           onClick={() => {
             if (!showEnd) return
             setSpin((n) => n + 1)
             onReset?.()
           }}
         >
-          {glyph("reset")}
+          <Icon name="reset" />
         </button>
       )}
       <span className="sr-only" aria-live="polite">

@@ -1,11 +1,11 @@
 "use client"
 
-import { Eye, EyeOff, Lock } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { useActionState, useState } from "react"
 
 import { AGENT_SESSION, OtherSessionNotice } from "@/app/auth/other-session-notice"
+import { Icon } from "@/components/icons"
 import { buttonVariants } from "@/components/ui/button"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { cn } from "@/lib/utils"
@@ -76,7 +76,7 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
                   {field === "password" ? "New password" : "Confirm new password"}
                 </label>
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Lock className="h-4 w-4 text-slate-400" strokeWidth={1.5} />
+                  <Icon name="lock" size={16} />
                 </div>
                 <input
                   id={field}
@@ -94,9 +94,10 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
                     onClick={() => setShowPassword((shown) => !shown)}
                     aria-label={showPassword ? "Hide passwords" : "Show passwords"}
                     aria-pressed={showPassword}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none transition-colors"
+                    data-icon-host=""
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center focus:outline-none"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" strokeWidth={1.5} /> : <Eye className="h-4 w-4" strokeWidth={1.5} />}
+                    <Icon name={showPassword ? "eye-off" : "eye"} size={18} />
                   </button>
                 )}
               </div>

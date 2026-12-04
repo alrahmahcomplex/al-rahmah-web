@@ -29,14 +29,11 @@ afterEach(() => {
 })
 
 describe("ProgressBar icons", () => {
-  it("keeps the Admission form's icons unless a staff page asks for the kit's", () => {
-    const { container, rerender } = render(<ProgressBar {...PROGRESS} />)
-    expect(container.querySelectorAll("[data-icon-host]")).toHaveLength(0)
-    expect(container.querySelectorAll(".gf-round svg.gf-icon")).toHaveLength(2)
-
-    rerender(<ProgressBar {...PROGRESS} kitIcons />)
-    expect(container.querySelectorAll("button[data-icon-host]")).toHaveLength(2)
-    expect(container.querySelectorAll(".gf-round svg.gf-ic")).toHaveLength(2)
+  it("draws Back and Start over with the kit's icons as icon hosts, on the public forms too (#507)", () => {
+    const { container } = render(<ProgressBar {...PROGRESS} endReset canReset />)
+    expect(container.querySelectorAll("button[data-icon-host]")).toHaveLength(3)
+    expect(container.querySelectorAll(".gf-round svg.gf-icon")).toHaveLength(0)
+    expect(container.querySelectorAll(".gf-round svg.gf-ic")).toHaveLength(3)
     // Set 1: Start over has its arrow as a second line that turns orange on hover; Back is a plain chevron, as in the prototype.
     expect(screen.getByRole("button", { name: "Back", hidden: true }).querySelector(".gf-ic-detail")).toBeNull()
     expect(container.querySelector(".gf-reset .gf-ic-detail")).not.toBeNull()

@@ -39,11 +39,6 @@ describe("the tab's note of the page before", () => {
     expect(noteFor("/staff/gone", { ...FIRST_LOAD, before })).toBe(before)
   })
 
-  it("counts a page reached with the browser's back or forward button as opened directly", () => {
-    const before = { path: "/staff/applicants", from: "/staff/gone" }
-    expect(noteFor("/staff/gone", { ...FIRST_LOAD, before, popped: "/staff/gone" })).toEqual({ path: "/staff/gone", from: null })
-  })
-
   it("keeps the stored note on a reload of the same page, and only then", () => {
     const stored = { path: "/staff/gone", from: "/staff/applicants" }
     expect(noteFor("/staff/gone", { ...FIRST_LOAD, stored, reloaded: true })).toEqual(stored)
@@ -67,6 +62,13 @@ describe("whether a note came from the app", () => {
     expect(cameFromNote({ path: "/staff/gone", from: "/apply" }, "/staff")).toBe(false)
     expect(cameFromNote({ path: "/staff/gone", from: "/staffing" }, "/staff")).toBe(false)
     expect(cameFromNote({ path: "/staff/gone", from: "/" }, "/staff")).toBe(false)
+  })
+
+  it("marks a page the browser's back or forward button reached, naming no page before it", () => {
+    const before = { path: "/staff/applicants/b", from: "/staff/family" }
+    expect(noteFor("/staff/family", { ...FIRST_LOAD, before, popped: "/staff/family" })).toEqual({ path: "/staff/family", from: null, back: true })
+    expect(noteFor("/staff/family", { ...FIRST_LOAD, before, popped: null })).toEqual({ path: "/staff/family", from: "/staff/applicants/b" })
+    expect(noteFor("/staff/family", { ...FIRST_LOAD, traversed: true, referrer: `${ORIGIN}/`, historyLength: 3 })).toEqual({ path: "/staff/family", from: null, back: true })
   })
 
   it("counts an unknown page of this site only when any page will do", () => {

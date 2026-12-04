@@ -26,6 +26,12 @@ function stubEntries(urls: string[], index: number) {
   })
 }
 
+/** The tab's note, as a reload reads it back. */
+function noteSays(note: { path: string; from: string | null; back?: true }) {
+  sessionStorage.setItem("kit:page-trail", JSON.stringify(note))
+  vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type: "reload" } as PerformanceNavigationTiming])
+}
+
 /** Clicks the link and says whether the click was kept from following it. */
 function click(link: HTMLElement, init: MouseEventInit = {}) {
   const event = createEvent.click(link, { button: 0, ...init })
@@ -37,6 +43,8 @@ describe("BackButton", () => {
   beforeEach(() => {
     back.mockClear()
     Reflect.deleteProperty(window, "navigation")
+    sessionStorage.clear()
+    vi.restoreAllMocks()
   })
 
   it("is a link to its fallback, named Back", () => {
@@ -85,21 +93,28 @@ describe("BackButton", () => {
     go.mockRestore()
   })
 
-  it("goes back to an earlier staff page the browser lists, even one reached by the back button", () => {
+  it("on a page the back button reached, goes back to the earlier staff page the browser lists", () => {
     const origin = window.location.origin
     stubEntries([`${origin}/staff/applicants/a`, `${origin}/staff/family`, `${origin}/staff/applicants/b`], 1)
+    noteSays({ path: "/staff/family", from: null, back: true })
     render(<BackButton fallback="/staff" within="/staff" />)
     expect(click(screen.getByRole("link", { name: "Back" }))).toBe(true)
     expect(back).toHaveBeenCalledOnce()
   })
 
-  it("follows its fallback when the browser lists no page before, or one outside `within`", () => {
+  it("on a page the back button reached, follows its fallback when the page before is outside `within`", () => {
     const origin = window.location.origin
-    stubEntries([`${origin}/staff/family`], 0)
-    const { unmount } = render(<BackButton fallback="/staff" within="/staff" />)
-    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(false)
-    unmount()
     stubEntries([`${origin}/apply`, `${origin}/staff/family`], 1)
+    noteSays({ path: "/staff/family", from: null, back: true })
+    render(<BackButton fallback="/staff" within="/staff" />)
+    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(false)
+    expect(back).not.toHaveBeenCalled()
+  })
+
+  it("opened directly, follows its fallback even when the tab held staff pages before (#509)", () => {
+    const origin = window.location.origin
+    stubEntries([`${origin}/staff/applicants`, `${origin}/staff/family`], 1)
+    noteSays({ path: "/staff/family", from: null })
     render(<BackButton fallback="/staff" within="/staff" />)
     expect(click(screen.getByRole("link", { name: "Back" }))).toBe(false)
     expect(back).not.toHaveBeenCalled()

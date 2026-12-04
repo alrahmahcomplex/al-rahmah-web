@@ -18,10 +18,11 @@ import { useEffect, useSyncExternalStore } from "react"
 // one the tab's note last named. On Previews and locally the public site and
 // the staff portal share a host, so that page decides which of them the tab
 // came from. The browser's back and forward buttons can't tell which way
-// they went, so in the note a page they reach counts as opened directly.
-// Where the browser has the Navigation API, the tab's own entries answer
-// instead (`useCameFromApp`), so such a page still knows the page before it,
-// and Back never bounces between two pages.
+// they went, so the note marks a page they reach (`back`) and names no page
+// before it. Where the browser has the Navigation API, the tab's own entries
+// then name it (`useCameFromApp`), so Back never bounces between two pages.
+// A page opened directly still counts as opened directly, whatever the tab
+// held before it (#509).
 
 const KEY = "kit:page-trail"
 
@@ -31,7 +32,12 @@ const KEY = "kit:page-trail"
  * (storage blocked, or the note names this page); null when the page was
  * opened directly.
  */
-export type PageNote = { path: string; from: string | null }
+export type PageNote = {
+  path: string
+  from: string | null
+  /** Reached by the browser's back or forward button: the tab's entries name the page before it. */
+  back?: true
+}
 
 export type PageNoteInputs = {
   /** The note this document kept for its last page; null on the first page after a load. */
@@ -42,6 +48,8 @@ export type PageNoteInputs = {
   reloaded: boolean
   /** The page the browser's back or forward button went to, if that was the last move. */
   popped: string | null
+  /** Whether this document was loaded by the browser's back or forward button. */
+  traversed?: boolean
   /** document.referrer, and this site's origin. */
   referrer: string
   origin: string
@@ -49,13 +57,14 @@ export type PageNoteInputs = {
 }
 
 /** The note for `path`, from what the tab knows (pure, for the tests). */
-export function noteFor(path: string, { before, stored, reloaded, popped, referrer, origin, historyLength }: PageNoteInputs): PageNote {
+export function noteFor(path: string, { before, stored, reloaded, popped, traversed, referrer, origin, historyLength }: PageNoteInputs): PageNote {
   if (before) {
     if (before.path === path) return before
-    return { path, from: popped === path ? null : before.path }
+    return popped === path ? { path, from: null, back: true } : { path, from: before.path }
   }
   // A reload keeps the note the page had.
   if (reloaded && stored && stored.path === path) return stored
+  if (traversed) return { path, from: null, back: true }
   if (!sameOrigin(referrer, origin) || historyLength <= 1) return { path, from: null }
   // A full load from this site: the page before is the last one the tab noted.
   return { path, from: stored && stored.path !== path ? stored.path : "" }
@@ -88,8 +97,8 @@ function readStored(): PageNote | null {
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? "null")
     if (value && typeof value === "object" && "path" in value && "from" in value) {
-      const { path, from } = value as Record<string, unknown>
-      if (typeof path === "string" && (typeof from === "string" || from === null)) return { path, from }
+      const { path, from, back } = value as Record<string, unknown>
+      if (typeof path === "string" && (typeof from === "string" || from === null)) return back === true ? { path, from, back } : { path, from }
     }
   } catch {
     // No storage (a private window, blocked site data): the page counts as opened directly.
@@ -101,7 +110,8 @@ function noteNow(path: string): PageNote {
   return noteFor(path, {
     before: kept,
     stored: kept ? null : readStored(),
-    reloaded: !kept && wasReloaded(),
+    reloaded: !kept && loadedBy() === "reload",
+    traversed: !kept && loadedBy() === "back_forward",
     popped,
     referrer: document.referrer,
     origin: window.location.origin,
@@ -109,9 +119,9 @@ function noteNow(path: string): PageNote {
   })
 }
 
-function wasReloaded() {
+function loadedBy() {
   const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[]
-  return entry?.type === "reload"
+  return entry?.type
 }
 
 /** False when the browser knows there is no page of this site before this one in the tab. */
@@ -214,19 +224,21 @@ function subscribeEntries(onChange: () => void) {
  * the public site counts as opened directly. `pageParams` are the query keys
  * of this page's own steps, `["tab"]` by default (see `pageBefore`).
  *
- * Where the browser lists the tab's entries (the Navigation API), the answer
- * comes from them, so a page reached by the browser's back button still
- * knows the page before it. Elsewhere it comes from the tab's note.
+ * The tab's note answers. A page reached by the browser's back or forward
+ * button has no page before it in the note; where the browser lists the tab's
+ * entries (the Navigation API), they name it, so Back still returns there.
+ * A page opened directly (typed, pasted, a bookmark) never counts (#509).
  */
 export function useCameFromApp({ within, pageParams = PAGE_TABS }: { within?: string; pageParams?: readonly string[] } = {}): boolean {
   const pathname = usePathname()
   return useSyncExternalStore(
     subscribeEntries,
     () => {
+      if (!mayGoBack()) return false
+      const note = noteNow(pathname)
+      if (!note.back) return cameFromNote(note, within)
       const before = pageBeforeNow(pageParams)
-      if (before === "none") return false
-      if (before === "unknown") return mayGoBack() && cameFromNote(noteNow(pathname), within)
-      return cameFromNote({ path: pathname, from: before.path }, within)
+      return typeof before === "object" && cameFromNote({ path: pathname, from: before.path }, within)
     },
     () => false,
   )

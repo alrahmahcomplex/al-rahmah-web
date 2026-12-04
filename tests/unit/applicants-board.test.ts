@@ -56,6 +56,10 @@ describe("the address", () => {
       status: ["Visited", "Applied"],
       db: "Boarding",
       assignee: [NOT_ASSIGNED, ZAINABU.id],
+      student: { keep: false, values: ["AMINA JUMA MRISHO"] },
+      referral: { keep: true, values: ["", "SKO-041"] },
+      next: { keep: true, values: ["Record the visit"] },
+      due: "2026-11-25",
       importBatch: BATCH,
       sibling: "not_known",
       sort: { key: "followup", dir: "asc" },
@@ -65,7 +69,7 @@ describe("the address", () => {
     })
     const href = applicantsHref(2027, full, null)
     expect(href).toBe(
-      `/staff/applicants?year=2027&q=amina&date=2026-11-20&class=KG+2%2CSTD+1&status=applied%2Cvisited&db=boarding&assignee=none%2C${ZAINABU.id}&import=${BATCH}&sibling=not_known&sort=followup&dir=asc&page=3&rows=100&open=${REHEMA.id}`,
+      `/staff/applicants?year=2027&q=amina&date=2026-11-20&class=KG+2%2CSTD+1&status=applied%2Cvisited&db=boarding&assignee=none%2C${ZAINABU.id}&student-not=AMINA+JUMA+MRISHO&referral=&referral=SKO-041&next=Record+the+visit&due=2026-11-25&import=${BATCH}&sibling=not_known&sort=followup&dir=asc&page=3&rows=100&open=${REHEMA.id}`,
     )
     const read = parseBoard(new URLSearchParams(href.split("?")[1]))
     expect(read).toEqual({ ...full, classes: ["KG 2", "STD 1"], status: ["Applied", "Visited"] })
@@ -113,6 +117,23 @@ describe("which applicants pass", () => {
     expect(pass(mine, { assignee: [NOT_ASSIGNED, ZAINABU.id] })).toBe(true)
   })
 
+  it("keeps the names, codes and next steps ticked in a column's value list, and the follow-up day", () => {
+    const coded = row({ referralCode: "SKO-041", nextStep: null, followUpOn: "2026-11-20" })
+    expect(pass(row({}), { student: { keep: true, values: ["AMINA JUMA MRISHO"] } })).toBe(true)
+    expect(pass(row({}), { student: { keep: false, values: ["AMINA JUMA MRISHO"] } })).toBe(false)
+    // "" stands for no code and no next step.
+    expect(pass(row({}), { referral: { keep: true, values: [""] } })).toBe(true)
+    expect(pass(coded, { referral: { keep: true, values: [""] } })).toBe(false)
+    expect(pass(coded, { referral: { keep: false, values: [""] } })).toBe(true)
+    expect(pass(coded, { next: { keep: true, values: ["Record the visit"] } })).toBe(false)
+    expect(pass(coded, { next: { keep: true, values: [""] } })).toBe(true)
+    expect(pass(coded, { due: "2026-11-20" })).toBe(true)
+    expect(pass(row({}), { due: "2026-11-20" })).toBe(false)
+    // A column's own list leaves its pick out, so every value stays offered.
+    expect(passes(coded, state({ referral: { keep: true, values: [""] } }), [], null, "referral")).toBe(true)
+    expect(narrowed(state({ due: "2026-11-20" }))).toBe(true)
+  })
+
   it("keeps a link's list: one import's applicants, or a Reports count's", () => {
     const imported = row({ importBatchId: BATCH })
     expect(pass(imported, { importBatch: BATCH })).toBe(true)
@@ -138,6 +159,14 @@ describe("the order", () => {
     expect(sortRows([older, none, newer], { key: "followup", dir: "desc" }).map((r) => r.id)).toEqual([older.id, newer.id, none.id])
   })
 
+  it("sorts the next step A to Z, the ones with none last", () => {
+    const visit = row({ id: "c0000000-0000-4000-8000-000000000005", nextStep: "Record the visit" })
+    const fee = row({ id: "c0000000-0000-4000-8000-000000000006", nextStep: "Mark the interview fee paid" })
+    const closed = row({ id: "c0000000-0000-4000-8000-000000000007", nextStep: null })
+    expect(sortRows([visit, closed, fee], { key: "next", dir: "asc" }).map((r) => r.id)).toEqual([fee.id, visit.id, closed.id])
+    expect(sortRows([visit, closed, fee], { key: "next", dir: "desc" }).map((r) => r.id)).toEqual([visit.id, fee.id, closed.id])
+  })
+
   it("sorts the assignee by name, the unassigned last", () => {
     expect(sortRows([newer, none, older], { key: "assignee", dir: "asc" }).map((r) => r.id)).toEqual([older.id, newer.id, none.id])
   })
@@ -149,6 +178,16 @@ describe("the way back from a record", () => {
     const record = recordFromApplicants(REHEMA.id, list)
     const from = new URLSearchParams(record.split("?")[1]).get("from")!
     expect(applicantsBackHref(from)).toBe("/staff/applicants?year=2027&q=amina&status=visited&rows=50")
+  })
+
+  it("keeps the column picks and the follow-up day", () => {
+    const list = applicantsHref(
+      2027,
+      { student: { keep: false, values: ["AMINA JUMA MRISHO"] }, referral: { keep: true, values: [""] }, due: "2026-11-25" },
+      null,
+    )
+    const from = new URLSearchParams(recordFromApplicants(REHEMA.id, list).split("?")[1]).get("from")!
+    expect(applicantsBackHref(from)).toBe("/staff/applicants?year=2027&student-not=AMINA+JUMA+MRISHO&referral=&due=2026-11-25&rows=50")
   })
 
   it("is not Interviews' way back, nor Applicants' from elsewhere", () => {

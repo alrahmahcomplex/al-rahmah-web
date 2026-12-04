@@ -24,10 +24,12 @@ import {
   Table,
   Tag,
   TextLink,
+  ValuePanel,
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
 } from "@/components/kit"
+import { listedValues, pickedValues, pickFrom, pickWords } from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"
 import type { InterviewFeeStatus } from "@/lib/services/interviews"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -77,6 +79,14 @@ const SENT_CHOICES: { value: SentFilter; label: string }[] = [
 
 // What the Student column's sort button says the next press does.
 const NAME_SORT_WORDS = { lowest: "A to Z", highest: "Z to A", usual: "back to the newest first" }
+
+// The columns filtered by the tick-box value list (#666 decision 12): each row's value, "" for none, and what "Filtered by" counts them as.
+type ValueKey = "sn" | "student" | "score"
+const VALUE_COLUMNS: Record<ValueKey, { label: string; noun: string; value: (row: BoardRow) => string; show?: (value: string) => string; none?: string }> = {
+  sn: { label: "S/N", noun: "numbers", value: (row) => String(row.serialNumber) },
+  student: { label: "Student", noun: "students", value: (row) => row.studentName },
+  score: { label: "Score", noun: "scores", value: (row) => (row.score === null ? "" : String(row.score)), show: (value) => `${value}%`, none: "No score yet" },
+}
 
 const CLASS_HINT = "You can select multiple classes."
 const RESULT_HINT = "You can select multiple results."
@@ -170,14 +180,56 @@ export function InterviewsBoard({
   const setResult = (value: string[]) => set({ result: RESULT_FILTERS.filter((each) => value.includes(each)) })
   const setFee = (value: string) => set({ fee: value as InterviewFeeStatus | "" })
   const setSent = (value: string) => set({ sent: value as SentFilter | "" })
-  const clearFilters = () => set({ date: "", classes: [], result: [], fee: "", sent: "" })
+  // Each value column's list: the values of the rows the other filters leave, and any it has picked.
+  const listed = (key: ValueKey) => listedValues(rows.filter((row) => passes(row, state, terms, key)).map(VALUE_COLUMNS[key].value), state[key])
+  const lists = { sn: listed("sn"), student: listed("student"), score: listed("score") }
+  // Each value column's values in the whole year, so a pick means the same rows whatever else is on.
+  const wholes = useMemo(
+    () => ({
+      sn: [...new Set(rows.map(VALUE_COLUMNS.sn.value))],
+      student: [...new Set(rows.map(VALUE_COLUMNS.student.value))],
+      score: [...new Set(rows.map(VALUE_COLUMNS.score.value))],
+    }),
+    [rows],
+  )
+  const said = (key: ValueKey, value: string) => {
+    const column = VALUE_COLUMNS[key]
+    return value === "" ? (column.none ?? "") : (column.show?.(value) ?? value)
+  }
+  const valueWords = (key: ValueKey) => {
+    const pick = state[key]
+    return pick && `${VALUE_COLUMNS[key].label}: ${pickWords(pick, lists[key], VALUE_COLUMNS[key].noun, (value) => said(key, value))}`
+  }
+  const valuePanel = (key: ValueKey, clearLabel: string) => ({
+    on: state[key] !== null,
+    draw: (close: () => void) => (
+      <ValuePanel
+        label={VALUE_COLUMNS[key].label}
+        values={lists[key]}
+        value={pickedValues(state[key], lists[key])}
+        onChange={(picked) => {
+          const change: Partial<BoardState> = {}
+          change[key] = pickFrom(picked, lists[key], wholes[key], state[key])
+          set(change)
+        }}
+        show={(value) => (value === "" ? <span className="iv-quiet">{said(key, value)}</span> : said(key, value))}
+        text={(value) => said(key, value)}
+        clearLabel={clearLabel}
+        onDone={close}
+      />
+    ),
+  })
+  const clearFilters = () => set({ date: "", classes: [], result: [], fee: "", sent: "", sn: null, student: null, score: null })
   // The Filter menu's reset clears only the menu's own groups.
   const clearMenu = () => set({ result: [], fee: "", sent: "" })
 
   const on = [
+    valueWords("sn"),
     state.date && `Registered ${formatDate(state.date)}`,
+    valueWords("student"),
     pickedClasses.length > 0 && pickedClasses.join(", "),
     state.result.length > 0 && RESULT_CHOICES.filter((c) => state.result.includes(c.value)).map((c) => c.label).join(", "),
+    valueWords("score"),
     state.fee,
     state.sent && `Result ${state.sent === "sent" ? "sent" : "not sent"}`,
   ].filter(Boolean) as string[]
@@ -187,7 +239,12 @@ export function InterviewsBoard({
     const dir = sortOf(key) ?? (state.sort === null && key === "sn" ? "desc" : null)
     return dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined
   }
-  const header = (label: string, key: SortKey, filter?: { on: boolean; wide?: boolean; draw: (close: () => void) => ReactNode }) => (
+  const header = (
+    label: string,
+    key: SortKey,
+    filter?: { on: boolean; wide?: boolean; draw: (close: () => void) => ReactNode },
+    sortWords?: typeof NAME_SORT_WORDS,
+  ) => (
     <ColumnHeader
       label={label}
       sort={sortOf(key)}
@@ -195,12 +252,13 @@ export function InterviewsBoard({
       filter={filter?.draw}
       filterOn={filter?.on}
       filterWide={filter?.wide}
+      sortWords={sortWords}
     />
   )
 
   // Fixed widths, so the headings never move; Student takes the rest (prototype XmeNSdGyrZk4HWkgc7nJnW v9).
   const columns: TableColumn<BoardRow>[] = [
-    { header: header("S/N", "sn"), name: "S/N", width: 64, ariaSort: ariaSort("sn"), cell: (row) => <span data-column="sn" className="iv-sn">{row.serialNumber}</span> },
+    { header: header("S/N", "sn", valuePanel("sn", "Show every S/N")), name: "S/N", width: 64, ariaSort: ariaSort("sn"), cell: (row) => <span data-column="sn" className="iv-sn">{row.serialNumber}</span> },
     {
       name: "Registered",
       width: 120,
@@ -222,9 +280,9 @@ export function InterviewsBoard({
       cell: (row) => <span className="iv-nowrap">{formatDate(row.registeredOn)}</span>,
     },
     {
-      // The name, and its Admission Number under it; the whole row opens the sheet. It sorts A to Z, Z to A, then back to the newest first.
+      // The name, and its Admission Number under it; the whole row opens the sheet. It sorts A to Z, Z to A, then back to the newest first, and filters on its name.
       name: "Student",
-      header: <ColumnHeader label="Student" sort={sortOf("name")} onSort={() => set({ sort: nextSort(state.sort, "name") })} sortWords={NAME_SORT_WORDS} />,
+      header: header("Student", "name", valuePanel("student", "Show every student"), NAME_SORT_WORDS),
       ariaSort: ariaSort("name"),
       rowHeader: true,
       cell: (row) => (
@@ -269,7 +327,7 @@ export function InterviewsBoard({
     {
       name: "Score",
       width: 76,
-      header: header("Score", "score"),
+      header: header("Score", "score", valuePanel("score", "Show every score")),
       ariaSort: ariaSort("score"),
       align: "end",
       cell: (row) => (row.score === null ? <span className="iv-quiet">–</span> : `${row.score}%`),

@@ -129,6 +129,20 @@ describe("the filters", () => {
     expect(rows.filter((r) => passes(r, both, [], "fee")).map((r) => r.className)).toEqual(["KG 1", "KG 2"])
   })
 
+  it("keeps the S/N, names and scores ticked in a column's value list, or every one but those unticked", () => {
+    const amina = row({ studentName: "AMINA JUMA", serialNumber: 7, score: 80 })
+    const zawadi = row({ studentName: "ZAWADI ALLY", serialNumber: 8, score: null })
+    const keep = (s: Partial<BoardState>) => [amina, zawadi].filter((r) => passes(r, state(s), [])).map((r) => r.serialNumber)
+    expect(keep({ sn: { keep: true, values: ["8"] } })).toEqual([8])
+    expect(keep({ student: { keep: false, values: ["AMINA JUMA"] } })).toEqual([8])
+    expect(keep({ score: { keep: true, values: [""] } })).toEqual([8])
+    expect(keep({ score: { keep: false, values: [""] } })).toEqual([7])
+    expect(keep({ student: { keep: true, values: [] } })).toEqual([])
+    // A column's own list leaves its pick out, so every value stays offered.
+    expect(passes(zawadi, state({ sn: { keep: true, values: ["7"] } }), [], "sn")).toBe(true)
+    expect(narrowed(state({ score: { keep: true, values: ["80"] } }))).toBe(true)
+  })
+
   it("says whether anything narrows the list", () => {
     expect(narrowed(EMPTY_BOARD)).toBe(false)
     expect(narrowed(state({ q: "  " }))).toBe(false)
@@ -203,7 +217,7 @@ describe("the pages", () => {
 describe("the address", () => {
   it("reads the search, filters, sort, page and open sheet", () => {
     const params = new URLSearchParams(
-      "q=amina&date=2026-11-10&class=KG 2,KG 1,NURSERY&result=failed,passed,maybe&fee=not-paid&sent=not-sent&sort=score&dir=desc&page=2&open=00000000-0000-4000-8000-000000000001",
+      "q=amina&date=2026-11-10&class=KG 2,KG 1,NURSERY&result=failed,passed,maybe&fee=not-paid&sent=not-sent&sn=7&sn=12&student-not=AMINA JUMA&score=&score=80&sort=score&dir=desc&page=2&open=00000000-0000-4000-8000-000000000001",
     )
     expect(parseBoard(params)).toEqual({
       q: "amina",
@@ -212,6 +226,9 @@ describe("the address", () => {
       result: ["Passed", "Failed"],
       fee: "Not Paid",
       sent: "not-sent",
+      sn: { keep: true, values: ["7", "12"] },
+      student: { keep: false, values: ["AMINA JUMA"] },
+      score: { keep: true, values: ["", "80"] },
       sort: { key: "score", dir: "desc" },
       page: 2,
       rows: 50,
@@ -247,6 +264,11 @@ describe("the address", () => {
     expect(interviewsHref(2027)).toBe("/staff/interviews?year=2027")
     expect(interviewsHref(2027, state({ fee: "Paid" }))).toBe("/staff/interviews?year=2027&fee=paid")
     expect(interviewsHref(2027, state({ result: ["Failed", "none"] }))).toBe("/staff/interviews?year=2027&result=none%2Cfailed")
+    expect(interviewsHref(2027, state({ student: { keep: false, values: ["ZAWADI ALLY", "AMINA JUMA"] } }))).toBe(
+      "/staff/interviews?year=2027&student-not=AMINA+JUMA&student-not=ZAWADI+ALLY",
+    )
+    const picked = state({ sn: { keep: true, values: ["12", "7"] }, score: { keep: true, values: ["", "80"] } })
+    expect(parseBoard(boardQuery(picked))).toEqual({ ...picked, sn: { keep: true, values: ["12", "7"] } })
   })
 
   it("reads the year, refusing anything else", () => {
@@ -268,6 +290,10 @@ describe("View full record and back", () => {
     expect(interviewsBackHref("interviews")).toBe("/staff/interviews")
     expect(interviewsBackHref("year=2027&next=https://example.com")).toBe("/staff/interviews?year=2027")
     expect(interviewsBackHref(undefined)).toBeNull()
+  })
+
+  it("keeps the column picks", () => {
+    expect(interviewsBackHref("year=2027&sn=7&sn=12&score=&student-none=1")).toBe("/staff/interviews?year=2027&sn=12&sn=7&student-none=1&score=")
   })
 
   it("brings back the rows per page the list's address named, 50 included", () => {

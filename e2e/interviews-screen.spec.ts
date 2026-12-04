@@ -129,6 +129,19 @@ test.describe("the Interviews screen", () => {
     await page.getByRole("button", { name: "Clear filters" }).first().click()
     await expect(page.getByText(/Filtered by/)).toHaveCount(0)
 
+    // The Student heading filters with the tick-box value list: Select all clears every tick, then one name brings its row back.
+    await page.getByRole("button", { name: "Filter by Student" }).click()
+    const names = page.getByRole("group", { name: "Student values" })
+    await names.getByRole("checkbox", { name: "Select all" }).click()
+    await expect(page.getByText("No interviews match these filters.")).toBeVisible()
+    await names.getByRole("checkbox", { name: newer.studentName }).click()
+    await page.getByRole("button", { name: "Done" }).click()
+    await expect(page.getByText(`Filtered by Student: ${newer.studentName}`)).toBeVisible()
+    await expect(listRows(page, year)).toHaveCount(1)
+    await expect(listRows(page, year)).toContainText(newer.admissionNumber)
+    await page.getByRole("button", { name: "Clear filters" }).first().click()
+    await expect(page.getByText(/Filtered by/)).toHaveCount(0)
+
     // Result takes several: both leads show, and the menu's reset clears it while the menu stays open.
     await page.getByRole("button", { name: "Filter", exact: true }).click()
     const results = page.getByRole("group", { name: "Result", exact: true })

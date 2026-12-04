@@ -254,7 +254,7 @@ test("Family on a record lists the children on the student's custodian, and Back
   const family = await registerFamily()
   await open(page, ADMISSIONS, `/staff/applicants/${family.ids[1]}`)
   await page.getByRole("link", { name: "Family", exact: true }).click()
-  await expect(page).toHaveURL(new RegExp(`/staff/family\?student=${family.ids[1]}$`))
+  await expect(page).toHaveURL(new RegExp(`/staff/family\\?student=${family.ids[1]}$`))
   await expect(card(page, family.names[0])).toBeVisible()
   await expect(card(page, family.names[1])).toBeVisible()
   await expect(card(page, family.names[2])).toHaveCount(0)

@@ -13,10 +13,10 @@ import { CANARY, CANARY_SETUP } from "./api-surface"
 // permission except the secondary school asks; the Super Admin's answer to
 // the same call shows the call reached the canary.
 
-// `unconfirmed` (#514) says whether the child is on the family's contact or
-// on a contact the Admission form matched to it: about the family's link,
-// not about the child.
-const HIDDEN_KEYS = "class_name,hidden,lead_id,student_name,unconfirmed"
+// family_hidden_children adds `unconfirmed` (#514): whether the child is on
+// the family's contact or on a contact the Admission form matched to it,
+// about the family's link, not about the child.
+const HIDDEN_KEYS = ["class_name,hidden,lead_id,student_name", "class_name,hidden,lead_id,student_name,unconfirmed"]
 // The canary's own father, so a leak of her father's name shows.
 const CANARY_FATHER = "HAMISI JUMA ZZBABA"
 const GROUP = `${CANARY.idPrefix}000000000c02`
@@ -91,7 +91,7 @@ function leaks(answer: Answer, number: string): string[] {
       const object = value as Record<string, unknown>
       if (object.lead_id === CANARY.leadId) {
         const keys = Object.keys(object).sort().join()
-        if (keys !== HIDDEN_KEYS || object.hidden !== true) found.push(`${path}: ${keys}`)
+        if (!HIDDEN_KEYS.includes(keys) || object.hidden !== true) found.push(`${path}: ${keys}`)
         return
       }
       for (const [key, item] of Object.entries(object)) walk(item, `${path}.${key}`)

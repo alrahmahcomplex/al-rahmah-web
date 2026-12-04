@@ -276,7 +276,7 @@ test("Open Family on the record's Sibling group opens the custodian's children",
   await open(page, ADMISSIONS, `/staff/applicants/${family.ids[0]}`)
   await expect(page.getByRole("region", { name: "Family", exact: true })).toHaveCount(0)
   await page.getByRole("region", { name: "Sibling group" }).getByRole("link", { name: "Open Family" }).click()
-  await expect(page).toHaveURL(new RegExp(`/staff/family\?student=${family.ids[0]}$`))
+  await expect(page).toHaveURL(new RegExp(`/staff/family\\?student=${family.ids[0]}$`))
   await expect(card(page, family.names[1])).toBeVisible()
 
   // Alone on their custodian: no Open Family.

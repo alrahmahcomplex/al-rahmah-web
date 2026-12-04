@@ -18,6 +18,14 @@ vi.mock("next/link", () => ({
   ),
 }))
 
+/** The tab's entries as the Navigation API lists them, and the current one. */
+function stubEntries(urls: string[], index: number) {
+  Object.defineProperty(window, "navigation", {
+    configurable: true,
+    value: { canGoBack: index > 0, currentEntry: { index }, entries: () => urls.map((url) => ({ url })) },
+  })
+}
+
 /** Clicks the link and says whether the click was kept from following it. */
 function click(link: HTMLElement, init: MouseEventInit = {}) {
   const event = createEvent.click(link, { button: 0, ...init })
@@ -75,6 +83,26 @@ describe("BackButton", () => {
     expect(go).not.toHaveBeenCalled()
     expect(back).toHaveBeenCalledOnce()
     go.mockRestore()
+  })
+
+  it("goes back to an earlier staff page the browser lists, even one reached by the back button", () => {
+    const origin = window.location.origin
+    stubEntries([`${origin}/staff/applicants/a`, `${origin}/staff/family`, `${origin}/staff/applicants/b`], 1)
+    render(<BackButton fallback="/staff" within="/staff" />)
+    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(true)
+    expect(back).toHaveBeenCalledOnce()
+  })
+
+  it("follows its fallback when the browser lists no page before, or one outside `within`", () => {
+    const origin = window.location.origin
+    stubEntries([`${origin}/staff/family`], 0)
+    const { unmount } = render(<BackButton fallback="/staff" within="/staff" />)
+    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(false)
+    unmount()
+    stubEntries([`${origin}/apply`, `${origin}/staff/family`], 1)
+    render(<BackButton fallback="/staff" within="/staff" />)
+    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(false)
+    expect(back).not.toHaveBeenCalled()
   })
 
   it("follows its fallback when the page was opened directly", () => {

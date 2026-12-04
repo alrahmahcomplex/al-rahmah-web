@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { cameFromNote, noteFor, stepsBack, type PageNoteInputs } from "@/components/kit/use-came-from-app"
+import { cameFromNote, noteFor, pageBefore, type PageNoteInputs } from "@/components/kit/use-came-from-app"
 
 // Whether a page was reached from another page of the app in this tab (#509):
 // "Go back" on the not-found pages, and #514's round Back after it.
@@ -76,34 +76,43 @@ describe("whether a note came from the app", () => {
   })
 })
 
-describe("how far Back steps (#514)", () => {
+describe("the page before, from the tab's entries (#514)", () => {
   const at = (path: string) => `${ORIGIN}${path}`
   const TAB = ["tab"]
 
-  it("steps once to a page with another path", () => {
-    expect(stepsBack([at("/staff/applicants"), at("/staff/applicants/a")], 1, TAB)).toBe(1)
+  it("is the entry just before when it is another page", () => {
+    expect(pageBefore([at("/staff/applicants"), at("/staff/applicants/a")], 1, TAB)).toEqual({ steps: 1, path: "/staff/applicants" })
   })
 
   it("passes the page's own entries, such as a record's tabs, to the page before them", () => {
     const tab = [at("/staff/applicants?filter=Visited"), at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview"), at("/staff/applicants/a?tab=school-fee")]
-    expect(stepsBack(tab, 3, TAB)).toBe(3)
-    expect(stepsBack(tab, 2, TAB)).toBe(2)
+    expect(pageBefore(tab, 3, TAB)).toEqual({ steps: 3, path: "/staff/applicants" })
+    expect(pageBefore(tab, 2, TAB)).toEqual({ steps: 2, path: "/staff/applicants" })
     // The nearest page before, not the first one of the tab with another path.
     const deeper = [at("/staff"), at("/staff/applicants"), at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")]
-    expect(stepsBack(deeper, 3, TAB)).toBe(2)
+    expect(pageBefore(deeper, 3, TAB)).toEqual({ steps: 2, path: "/staff/applicants" })
   })
 
   it("stops at the same path with another query, such as a list's year", () => {
     const years = [at("/home"), at("/students"), at("/students?year=2026")]
-    expect(stepsBack(years, 2, TAB)).toBe(1)
-    expect(stepsBack(years, 2)).toBe(1)
-    expect(stepsBack([at("/staff/applicants/a?tab=interview&x=1"), at("/staff/applicants/a?tab=fee")], 1, TAB)).toBe(1)
+    expect(pageBefore(years, 2, TAB)).toEqual({ steps: 1, path: "/students" })
+    expect(pageBefore([at("/staff/applicants/a?tab=interview&x=1"), at("/staff/applicants/a?tab=fee")], 1, TAB)).toEqual({ steps: 1, path: "/staff/applicants/a" })
   })
 
-  it("steps once with no page keys, when nothing before is another page, or an entry can't be read", () => {
-    expect(stepsBack([at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")], 1)).toBe(1)
-    expect(stepsBack([at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")], 1, TAB)).toBe(1)
-    expect(stepsBack([at("/staff/applicants/a")], 0, TAB)).toBe(1)
-    expect(stepsBack(["", at("/staff/applicants/a?tab=interview"), at("/staff/applicants/a")], 2, TAB)).toBe(1)
+  it("with no page keys, is the entry just before", () => {
+    expect(pageBefore([at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")], 1)).toEqual({ steps: 1, path: "/staff/applicants/a" })
+  })
+
+  it("knows a page reached by the browser's back button, so two pages never bounce", () => {
+    // Record A, its Family, child B; then the browser's back to the Family.
+    const tab = [at("/staff/applicants"), at("/staff/applicants/a"), at("/staff/family"), at("/staff/applicants/b")]
+    expect(pageBefore(tab, 2, TAB)).toEqual({ steps: 1, path: "/staff/applicants/a" })
+    expect(pageBefore(tab, 1, TAB)).toEqual({ steps: 1, path: "/staff/applicants" })
+  })
+
+  it("is none when nothing before is another page, and unknown when an entry can't be read", () => {
+    expect(pageBefore([at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")], 1, TAB)).toBe("none")
+    expect(pageBefore([at("/staff/applicants/a")], 0, TAB)).toBe("none")
+    expect(pageBefore(["", at("/staff/applicants/a?tab=interview"), at("/staff/applicants/a")], 2, TAB)).toBe("unknown")
   })
 })

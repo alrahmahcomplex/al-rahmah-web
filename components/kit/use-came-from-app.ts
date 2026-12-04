@@ -18,8 +18,10 @@ import { useEffect, useSyncExternalStore } from "react"
 // one the tab's note last named. On Previews and locally the public site and
 // the staff portal share a host, so that page decides which of them the tab
 // came from. The browser's back and forward buttons can't tell which way
-// they went, so a page they reach counts as opened directly. Where the browser has the Navigation API, a tab with no
-// page of this site before the current one never counts.
+// they went, so in the note a page they reach counts as opened directly.
+// Where the browser has the Navigation API, the tab's own entries answer
+// instead (`useCameFromApp`), so such a page still knows the page before it,
+// and Back never bounces between two pages.
 
 const KEY = "kit:page-trail"
 
@@ -140,79 +142,102 @@ export function PageTrail() {
   return null
 }
 
-const noSubscribe = () => () => {}
+/** The query key of a page's tabs (the kit's Tabs): Back passes them by default. */
+const PAGE_TABS = ["tab"] as const
 
 /**
- * Whether the page on screen was reached from a page of the app in this tab,
- * so `router.back()` returns there. False while the page is drawn on the
- * server. `within` counts only pages under that path, such as "/staff", so a
- * staff page reached from the public site counts as opened directly.
- */
-export function useCameFromApp({ within }: { within?: string } = {}): boolean {
-  const pathname = usePathname()
-  return useSyncExternalStore(
-    noSubscribe,
-    () => mayGoBack() && cameFromNote(noteNow(pathname), within),
-    () => false,
-  )
-}
-
-/**
- * How many steps back the page before this one is (pure, for the tests).
+ * The page before this one in the tab's entries (pure, for the tests): the
+ * nearest earlier entry that is another page, and how many steps back it is.
  * `pageParams` are the query keys that are this page's own steps, such as a
- * record's `tab`: Back passes the entries that differ from this one only in
- * them, and lands on the nearest entry before them. Any other difference,
- * such as the agents' `/students?year=`, is another page. `urls` are the
- * tab's entries of this site, `index` the current one's. 1 when the entry
- * just before is another page, or an entry can't be read.
+ * record's `tab`: entries that differ from this one only in them are the same
+ * page, and Back passes them. Any other difference, such as the agents'
+ * `/students?year=`, is another page. With no `pageParams` it is the entry
+ * just before. `urls` are the tab's entries of this site (the Navigation
+ * API's `entries()`), `index` the current one's. "none" when no earlier entry
+ * is another page; "unknown" when an entry can't be read.
  */
-export function stepsBack(urls: readonly string[], index: number, pageParams: readonly string[] = []): number {
-  if (pageParams.length === 0) return 1
-  const pageOf = (url: string) => {
+export function pageBefore(urls: readonly string[], index: number, pageParams: readonly string[] = []): { steps: number; path: string } | "none" | "unknown" {
+  const read = (url: string | undefined) => {
     try {
-      const parsed = new URL(url)
+      const parsed = new URL(url ?? "")
       for (const key of pageParams) parsed.searchParams.delete(key)
       parsed.searchParams.sort()
-      return `${parsed.pathname}?${parsed.searchParams}`
+      return { path: parsed.pathname, page: `${parsed.pathname}?${parsed.searchParams}` }
     } catch {
       return null
     }
   }
-  const here = pageOf(urls[index] ?? "")
-  if (here === null) return 1
+  const here = read(urls[index])
+  if (here === null) return "unknown"
   for (let i = index - 1; i >= 0; i--) {
-    const page = pageOf(urls[i])
-    if (page === null) return 1
-    if (page !== here) return index - i
+    const entry = read(urls[i])
+    if (entry === null) return "unknown"
+    if (pageParams.length === 0 || entry.page !== here.page) return { steps: index - i, path: entry.path }
   }
-  return 1
+  return "none"
 }
 
-type NavigationEntries = { currentEntry?: { index: number } | null; entries?: () => { url: string | null }[] }
+type Navigation = {
+  canGoBack?: boolean
+  currentEntry?: { index: number } | null
+  entries?: () => { url: string | null }[]
+  addEventListener?: (type: "currententrychange", listener: () => void) => void
+  removeEventListener?: (type: "currententrychange", listener: () => void) => void
+}
 
-/** Steps back to the page before, past this page's own steps, where the browser lists the tab's entries. */
-function stepsBackNow(pageParams: readonly string[]) {
-  const navigation = (window as Window & { navigation?: NavigationEntries }).navigation
+function navigationNow(): Navigation | undefined {
+  return (window as Window & { navigation?: Navigation }).navigation
+}
+
+/** The page before this one, from the tab's entries where the browser lists them (the Navigation API). */
+function pageBeforeNow(pageParams: readonly string[]) {
+  const navigation = navigationNow()
   const current = navigation?.currentEntry
-  if (!current || typeof navigation?.entries !== "function") return 1
-  return stepsBack(
+  if (!current || typeof navigation?.entries !== "function") return "unknown"
+  return pageBefore(
     navigation.entries().map((entry) => entry.url ?? ""),
     current.index,
     pageParams,
   )
 }
 
-/** The query key of a page's tabs (the kit's Tabs): Back passes them by default. */
-const PAGE_TABS = ["tab"] as const
+function subscribeEntries(onChange: () => void) {
+  const navigation = navigationNow()
+  navigation?.addEventListener?.("currententrychange", onChange)
+  return () => navigation?.removeEventListener?.("currententrychange", onChange)
+}
+
+/**
+ * Whether the page before this one in the tab is a page of the app, so Back
+ * returns there. False while the page is drawn on the server. `within` counts
+ * only pages under that path, such as "/staff", so a staff page reached from
+ * the public site counts as opened directly. `pageParams` are the query keys
+ * of this page's own steps, `["tab"]` by default (see `pageBefore`).
+ *
+ * Where the browser lists the tab's entries (the Navigation API), the answer
+ * comes from them, so a page reached by the browser's back button still
+ * knows the page before it. Elsewhere it comes from the tab's note.
+ */
+export function useCameFromApp({ within, pageParams = PAGE_TABS }: { within?: string; pageParams?: readonly string[] } = {}): boolean {
+  const pathname = usePathname()
+  return useSyncExternalStore(
+    subscribeEntries,
+    () => {
+      const before = pageBeforeNow(pageParams)
+      if (before === "none") return false
+      if (before === "unknown") return mayGoBack() && cameFromNote(noteNow(pathname), within)
+      return cameFromNote({ path: pathname, from: before.path }, within)
+    },
+    () => false,
+  )
+}
 
 /**
  * The one way back of the app's Back parts (`BackButton`, `GoBackOrHome`, the
  * agents' top bar): whether the page before this one in the tab is the app's
- * (`useCameFromApp`), and the step back to it. The step passes the page's own
- * entries (`pageParams`) where the browser lists them (the Navigation API);
- * elsewhere it is the browser's one step back.
- * `pageParams` is `["tab"]` unless a page names its own: `?tab=` is always a
- * page's tabs in the app (the kit's Tabs). `[]` makes it one step.
+ * (`useCameFromApp`), and the step back to it, past the page's own entries
+ * (`pageParams`, `["tab"]` by default; `[]` makes it one step) where the
+ * browser lists them. Elsewhere it is the browser's one step back.
  * `cameFromApp` overrides the answer, for the design site's examples.
  */
 export function useGoBack({
@@ -221,12 +246,12 @@ export function useGoBack({
   pageParams = PAGE_TABS,
 }: { within?: string; cameFromApp?: boolean; pageParams?: readonly string[] } = {}): { cameFromApp: boolean; goBack: () => void } {
   const router = useRouter()
-  const cameIn = useCameFromApp({ within })
+  const cameIn = useCameFromApp({ within, pageParams })
   return {
     cameFromApp: cameFromApp ?? cameIn,
     goBack: () => {
-      const steps = stepsBackNow(pageParams)
-      if (steps > 1) window.history.go(-steps)
+      const before = pageBeforeNow(pageParams)
+      if (typeof before === "object" && before.steps > 1) window.history.go(-before.steps)
       else router.back()
     },
   }

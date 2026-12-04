@@ -83,6 +83,16 @@ describe("compareOutlines", () => {
     expect(compareOutlines({ skeleton, page: page(header, card, card, stack), layoutClasses, optional: { "kit-note": "shows only when an agent waits" } })).toHaveLength(1)
   })
 
+  it("holds a block that carries page classes to the page part with those classes", () => {
+    const classes = new Set([...layoutClasses, "rp-wide", "rp-side"])
+    const block = (name: string): OutlineNode => ({ bone: true, classes: ["kit-bone", name] })
+    const grid = (...kids: OutlineNode[]): OutlineNode => box("div", "ag-page", header, ...kids)
+    const skeletonGrid = box("div", "ag-page", box("header", "kit-ph"), block("rp-wide"), block("rp-side"))
+    expect(compareOutlines({ skeleton: skeletonGrid, page: box("main", "ns-page", grid(box("section", "kit-card rp-wide"), box("section", "kit-card rp-side"))), layoutClasses: classes })).toEqual([])
+    // The two cards swapped places: a bare block would pass, a classed one does not.
+    expect(compareOutlines({ skeleton: skeletonGrid, page: box("main", "ns-page", grid(box("section", "kit-card rp-side"), box("section", "kit-card rp-wide"))), layoutClasses: classes })).toHaveLength(1)
+  })
+
   it("ignores classes drawn only in skeletons, and steps into a page's plain wrapper", () => {
     const plain = box("div", "", box("header", "kit-ph kit-skel-title"), bone)
     const loaded = box("main", "ns-page", box("div", "", header, card))

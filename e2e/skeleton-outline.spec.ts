@@ -77,8 +77,10 @@ async function openHeld(page: Page, from: string, path: string): Promise<{ skele
         // reading a stream and dropping it once it has read enough.
         serving += 1
         try {
-          await route.fulfill({ response: await route.fetch() })
-          if (!headers["next-router-segment-prefetch"]) served = true
+          const response = await route.fetch()
+          await route.fulfill({ response })
+          // A failed prefetch gives the router no skeleton; the poll asks again.
+          if (response.ok() && !headers["next-router-segment-prefetch"]) served = true
         } catch {
           // The page dropped the request first; the router asks again if it needs it.
         } finally {
@@ -110,12 +112,16 @@ async function openHeld(page: Page, from: string, path: string): Promise<{ skele
     )
     .toBe(true)
 
-  await page.evaluate((href) => (window as unknown as NextWindow).next.router.push(href), path)
   const status = page.locator("main.ns-page [role=status][aria-busy=true]")
-  await expect(status).toBeVisible(STEP)
-  const skeleton = await status.evaluate(readOutline)
-
-  release()
+  let skeleton: OutlineNode
+  try {
+    await page.evaluate((href) => (window as unknown as NextWindow).next.router.push(href), path)
+    await expect(status).toBeVisible(STEP)
+    skeleton = await status.evaluate(readOutline)
+  } finally {
+    // Never leave the navigation held, even when the skeleton did not show.
+    release()
+  }
   await expect(page).toHaveURL((url) => url.pathname === target, STEP)
   await expect(status).toHaveCount(0, STEP)
   // Parts that stream in later (the Activity log) draw their own blocks until then.

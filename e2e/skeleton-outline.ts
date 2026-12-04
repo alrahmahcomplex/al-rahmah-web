@@ -7,13 +7,15 @@
 //   1. The skeleton's own class names the page's root box (`ag-page`); with
 //      none, the page's parts sit straight in the shell's <main>.
 //   2. Top-level parts, in order: each skeleton part is the page part at the
-//      same place. A skeleton block stands for whatever part is there; a box
-//      must carry the page part's layout classes. The page may have more
-//      parts only where its route row names them as optional.
+//      same place. A box, or a block that carries page classes (`rp-wide`),
+//      must carry the page part's layout classes; a bare block stands for
+//      whatever part is there. The page may have more parts only where its
+//      route row names them as optional.
 //   3. Inside each matched part, the skeleton's layout classes appear in the
-//      page part in the same order (the page may hold more).
+//      page part in the same order (the page may hold more). Boxes inside a
+//      bare block are not checked.
 
-export type OutlineNode = { bone: true } | { tag: string; classes: string[]; kids: OutlineNode[] }
+export type OutlineNode = { bone: true; classes?: string[] } | { tag: string; classes: string[]; kids: OutlineNode[] }
 
 /**
  * Serialises the element under `root` for the comparison. Runs in the
@@ -23,7 +25,7 @@ export function readOutline(root: Element): OutlineNode {
   const skip = (element: Element) => element.classList.contains("sr-only") || ["SCRIPT", "TEMPLATE", "STYLE", "NOSCRIPT"].includes(element.tagName)
   const read = (element: Element): OutlineNode =>
     element.classList.contains("kit-bone")
-      ? { bone: true }
+      ? { bone: true, classes: [...element.classList] }
       : { tag: element.tagName.toLowerCase(), classes: [...element.classList], kids: [...element.children].filter((kid) => !skip(kid)).map(read) }
   return read(root)
 }
@@ -50,8 +52,8 @@ export function compareOutlines({
   /** Top-level page parts the skeleton may leave out, by layout class. */
   optional?: Record<string, string>
 }): string[] {
-  const layout = (node: OutlineNode) => (isBox(node) ? node.classes.filter((name) => layoutClasses.has(name) && !isSkeletonOnly(name)) : [])
-  const label = (node: OutlineNode) => (isBox(node) ? `${node.tag}${layout(node).map((name) => `.${name}`).join("")}` : "block")
+  const layout = (node: OutlineNode) => (node.classes ?? []).filter((name) => layoutClasses.has(name) && !isSkeletonOnly(name))
+  const label = (node: OutlineNode) => `${isBox(node) ? node.tag : "block"}${layout(node).map((name) => `.${name}`).join("")}`
   if (!isBox(skeleton) || !isBox(page)) return ["The skeleton or the page has no box to compare"]
 
   // 1. The page's root box.
@@ -70,7 +72,7 @@ export function compareOutlines({
   // 2. Top-level parts, aligned in order; optional page parts may be passed over.
   const parts = skeleton.kids
   const pageParts = root.kids
-  const fits = (part: OutlineNode, pagePart: OutlineNode) => !isBox(part) || layout(part).every((name) => layout(pagePart).includes(name))
+  const fits = (part: OutlineNode, pagePart: OutlineNode) => layout(part).every((name) => layout(pagePart).includes(name))
   const passable = (pagePart: OutlineNode) => layout(pagePart).some((name) => name in optional)
   const pairs: [OutlineNode, OutlineNode][] = []
   const align = (i: number, j: number): boolean => {
@@ -88,10 +90,9 @@ export function compareOutlines({
 
   // 3. Inside each part, the skeleton's boxes in the page's order.
   const names = (node: OutlineNode, out: string[][] = []): string[][] => {
-    if (!isBox(node)) return out
     const own = layout(node)
     if (own.length) out.push(own)
-    node.kids.forEach((kid) => names(kid, out))
+    if (isBox(node)) node.kids.forEach((kid) => names(kid, out))
     return out
   }
   const inside = (node: OutlineNode) => (isBox(node) ? node.kids.flatMap((kid) => names(kid)) : [])

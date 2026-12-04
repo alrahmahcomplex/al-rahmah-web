@@ -32,10 +32,20 @@ export function parseNameStatus(output) {
 
 // The skeleton outline spec (e2e/skeleton-outline.spec.ts, #510) holds each
 // staff page's navigation and checks its loading outline against the page.
-// Only a staff page, the kit or the spec can move an outline, so a pull
-// request that touches none of them leaves the spec out. A push to main and
-// the nightly run always keep it.
-export const SKELETON_OUTLINE_PATHS = [/^app\/staff\//, /^components\/kit\//, /^e2e\/skeleton-/];
+// A staff page, a component it draws, the seeded rows the spec opens, the
+// router (Next and its config) or the spec and its helpers can move or break
+// an outline, so a pull request that touches none of them leaves the spec
+// out. A push to main and the nightly run always keep it.
+export const SKELETON_OUTLINE_PATHS = [
+  /^app\/staff\//,
+  /^components\//,
+  /^supabase\/seeds\//,
+  /^package(-lock)?\.json$/,
+  /^next\.config\./,
+  /^playwright\.config\./,
+  /^e2e\/(skeleton-|staff-test\.ts$|log-in\.ts$)/,
+  /^tests\/support\//,
+];
 
 export function touchesSkeletonOutline(paths) {
   return paths.some((path) => SKELETON_OUTLINE_PATHS.some((pattern) => pattern.test(path)));

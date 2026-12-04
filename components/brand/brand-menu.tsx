@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 
 import { setLanguage } from "@/app/actions/language"
 import { trapTab } from "@/components/guided-form/bottom-sheet"
 import { Icon } from "@/components/guided-form/icons"
+import { Icon as KitIcon } from "@/components/icons"
 import { useSwitchInPlace } from "@/components/page-language"
 import type { Language } from "@/lib/language"
 import type { CachedPublicPath } from "@/lib/language-state"
@@ -41,7 +42,8 @@ export type BrandMenuProps = {
 }
 
 /**
- * The top-right menu: a 44px outlined round button with the three-bar icon,
+ * The top-right menu: a 44px outlined round button with the kit's three-bar
+ * icon, whose bottom line turns orange on hover and while the menu is open,
  * and a small panel with the Kiswahili | English control (it posts to
  * `setLanguage`, so it works before JavaScript loads) and, on pages with a
  * form, the red "clear the whole form" item with its confirm step.
@@ -109,9 +111,10 @@ export function BrandMenu({ language, labels, onClearForm, buttonRef, returnTo }
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={labels.menu}
+        data-icon-host=""
         onClick={() => (open ? close(true) : setOpen(true))}
       >
-        <Icon name="menu" />
+        <KitIcon name="menu" />
       </button>
       <div ref={panel} id={menuId} className="gf-menu" role="dialog" aria-modal="false" aria-label={labels.menu} hidden={!open}>
         <p className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-slate-600">

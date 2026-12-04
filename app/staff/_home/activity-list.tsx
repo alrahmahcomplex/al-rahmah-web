@@ -456,7 +456,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
           </div>
           <ol className="al" aria-busy={pending || undefined}>
             {shown.rows.map((row, index) => (
-              <li key={row.key} className="al-r" data-first-waiting={index === firstWaiting && index > 0 ? "" : undefined} onClick={() => openSheet(row)}>
+              <li key={row.key} className="al-r" data-icon-host="" data-first-waiting={index === firstWaiting && index > 0 ? "" : undefined} onClick={() => openSheet(row)}>
                 {index === firstWaiting && <span className="al-sep">Still waiting from earlier days</span>}
                 <span className="al-t">{row.time}</span>
                 <span className="al-i">

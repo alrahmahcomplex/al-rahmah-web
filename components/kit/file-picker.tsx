@@ -10,8 +10,9 @@ import "./kit.css"
 /**
  * The file area (prototype version 18): a dashed 20px-corner area to drop a
  * file on, with an upload icon, a title, a hint and a "Choose file" ghost
- * button. While a file is dragged over it the area turns Lavender Whisper
- * with a solid indigo line; once a file is chosen its name replaces the
+ * button. The area is an icon host: the upload arrow turns orange on hover
+ * and while a file is dragged over it (#507). While a file is dragged over
+ * it the area also turns Lavender Whisper with a solid indigo line; once a file is chosen its name replaces the
  * title, in indigo. The file input is a real one, so it works uncontrolled
  * inside a form with `name`, `accept` and `required`.
  */
@@ -86,7 +87,9 @@ export function FilePicker({
   return (
     <div
       className={cn("kit-file", className)}
+      data-icon-host=""
       data-drag={dragging ? "" : undefined}
+      data-on={dragging ? "" : undefined}
       data-has={file ? "" : undefined}
       onDragOver={(event) => {
         event.preventDefault()

@@ -49,7 +49,7 @@ The language control posts to `setLanguage`, so the page re-renders through the 
 - `status` goes to an `aria-live="polite"` line; build it with the page's words.
 - `endReset`: from the second question on, Back keeps the left slot and Start over shows after the section chip (#511, v50). Pass `canReset` with it.
 - `chipUp`: with `endReset` showing, the section chip moves centred above the bar (#513, v55). The Admission form uses it; staff forms leave it off.
-- `kitIcons` (staff pages, set by the kit's `GuidedTask`) draws Back and Start over with the set 1 icons as icon hosts. The public forms leave it off.
+- Back and Start over use the kit's set 1 icons as icon hosts, on the public forms and staff pages alike (#507): Start over's arrow head turns orange on hover; Back is one line, so only its circle tints.
 
 Prototype CSS: `.bar-row`, `.navslot`, `.backbtn`, `.resetbtn`, `.prog`, `.pg`, `.who`, `.gn`, `.chip`, `.liquid`, `.ok`, `.secname`.
 

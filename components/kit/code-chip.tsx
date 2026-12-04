@@ -23,6 +23,7 @@ export type CodeChipProps = {
 
 /**
  * Outlined code pill with a 30px round copy icon button (prototype v5, #539).
+ * The button is an icon host: the copy icon's back page turns orange on hover (#507).
  */
 export function CodeChip({ code, prefix, copyValue, copyLabel, copiedMessage, copyFailedMessage, className }: CodeChipProps) {
   async function handleCopy() {
@@ -40,7 +41,7 @@ export function CodeChip({ code, prefix, copyValue, copyLabel, copiedMessage, co
       <span className="sr-only">{prefix} </span>
       <b>{code}</b>
       {copyValue && (
-        <button type="button" className="kit-code-copy" aria-label={copyLabel} title={copyLabel} onClick={handleCopy}>
+        <button type="button" className="kit-code-copy" aria-label={copyLabel} title={copyLabel} data-icon-host="" onClick={handleCopy}>
           <Icon name="copy" size={16} />
         </button>
       )}

@@ -7,7 +7,7 @@
 
 **Progress bar**
 - A sticky row on top of the task card.
-- Left: Back, or Start over in its place on the first question. Both 44px round.
+- Left: Back, or Start over in its place on the first question. Both 44px round, with set 1 icons that light up on hover: Start over's arrow head turns orange, Back only tints.
 - Then groups of 6px chips, one chip per step, each group led by its number in Exo italic.
 - When a group finishes: its chips close into one bar, a light runs through it, a green tick lands on its end, and the number cheers, throws small bubbles and turns Sunrise Deep (after 820ms in the React `ProgressBar`, which staff pages reuse).
 - Right: an outlined section chip names the group. It hides under 380px.

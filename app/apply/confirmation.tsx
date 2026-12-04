@@ -1,9 +1,9 @@
 "use client"
 
-import { Copy, MessageCircle, Phone } from "lucide-react"
 import { useEffect, useRef, useState, type RefObject } from "react"
 
 import { ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
+import { Icon } from "@/components/icons"
 import { formatCount } from "@/lib/live-apply"
 
 import type { FormCopy } from "./copy"
@@ -93,9 +93,10 @@ export function Confirmation({
         href={`https://wa.me/?text=${encodeURIComponent(copy.whatsappText(lines))}`}
         target="_blank"
         rel="noopener noreferrer"
+        data-icon-host=""
         className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-[24px] border-[1.5px] border-blue-600/45 px-6 font-exo text-lg font-semibold text-blue-600 italic no-underline outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring) active:scale-[0.96]"
       >
-        <MessageCircle className="size-5" aria-hidden />
+        <Icon name="chat" />
         {copy.whatsappSelf}
       </a>
 
@@ -113,7 +114,7 @@ export function Confirmation({
           href={`tel:${officePhone.replaceAll(" ", "")}`}
           className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-exo text-lg font-bold text-blue-600 italic outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
         >
-          <Phone className="size-5" strokeWidth={2} aria-hidden />
+          <Icon name="phone" />
           {officePhone}
         </a>
       </div>
@@ -134,6 +135,7 @@ function CopyButton({ copy, text }: { copy: FormCopy; text: string }) {
     <ChangeLink
       className="ml-auto"
       aria-label={`${copy.copy} ${text}`}
+      data-icon-host=""
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text)
@@ -143,7 +145,7 @@ function CopyButton({ copy, text }: { copy: FormCopy; text: string }) {
         }
       }}
     >
-      <Copy className="size-4" aria-hidden />
+      <Icon name="copy" size={16} />
       <span aria-live="polite">{copied ? copy.copied : copy.copy}</span>
     </ChangeLink>
   )

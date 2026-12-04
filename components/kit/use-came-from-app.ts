@@ -17,17 +17,17 @@ import { useEffect, useSyncExternalStore } from "react"
 // (Referrer-Policy: strict-origin), never the page, so the page before is the
 // one the tab's note last named. On Previews and locally the public site and
 // the staff portal share a host, so that page decides which of them the tab
-// came from. The browser's back and
-// forward buttons can't tell which way they went, so a page they reach counts
-// as opened directly. Where the browser has the Navigation API, a tab with no
+// came from. The browser's back and forward buttons can't tell which way
+// they went, so a page they reach counts as opened directly. Where the browser has the Navigation API, a tab with no
 // page of this site before the current one never counts.
 
 const KEY = "kit:page-trail"
 
 /**
- * The tab's note. `from` is the page this one was reached from: a path, ""
- * for a full load from a page of this site the tab has no note of (storage
- * blocked), and null when the page was opened directly.
+ * The tab's note. `from` is the page this one was reached from: a path; ""
+ * for a full load from this site when the tab has no note of the page before
+ * (storage blocked, or the note names this page); null when the page was
+ * opened directly.
  */
 export type PageNote = { path: string; from: string | null }
 

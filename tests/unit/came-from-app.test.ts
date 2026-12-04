@@ -19,6 +19,7 @@ describe("the tab's note of the page before", () => {
     const stored = { path: "/staff/applicants", from: "/staff" }
     expect(noteFor("/staff/gone", { ...fromSite, historyLength: 3, stored })).toEqual({ path: "/staff/gone", from: "/staff/applicants" })
     expect(noteFor("/staff/gone", { ...fromSite, historyLength: 3 })).toEqual({ path: "/staff/gone", from: "" })
+    expect(noteFor("/staff/gone", { ...fromSite, historyLength: 3, stored: { path: "/staff/gone", from: null } })).toEqual({ path: "/staff/gone", from: "" })
     // An old link opened in a new tab: the referrer is ours, but nothing is before it.
     expect(noteFor("/staff/gone", fromSite)).toEqual({ path: "/staff/gone", from: null })
   })
@@ -65,6 +66,7 @@ describe("whether a note came from the app", () => {
     // A staff 404 reached from the public site counts as opened directly (owner, v65).
     expect(cameFromNote({ path: "/staff/gone", from: "/apply" }, "/staff")).toBe(false)
     expect(cameFromNote({ path: "/staff/gone", from: "/staffing" }, "/staff")).toBe(false)
+    expect(cameFromNote({ path: "/staff/gone", from: "/" }, "/staff")).toBe(false)
   })
 
   it("counts an unknown page of this site only when any page will do", () => {

@@ -65,7 +65,9 @@ async function openHeld(page: Page, from: string, path: string): Promise<{ skele
   let served = false
   // Served only once the page is done with the response, not when it is
   // handed over: the router can read it only after that. Done is finished or
-  // failed: the router cancels a prefetch once it has read what it needs.
+  // failed: the page often reports a whole-served prefetch as aborted
+  // (net::ERR_ABORTED) after reading it. One the router did not read leaves
+  // no skeleton, and the test fails; it never passes on one.
   const whole = new Set<Request>()
   const done = (request: Request) => {
     if (whole.has(request)) served = true
@@ -114,8 +116,11 @@ async function openHeld(page: Page, from: string, path: string): Promise<{ skele
     .poll(
       async () => {
         if (!served && serving === 0) await page.evaluate((href) => (window as unknown as NextWindow).next.router.prefetch(href), path)
+        // Read before the idle wait, so a prefetch that lands during it still
+        // gets a whole idle wait of its own on the next poll.
+        const ready = served && serving === 0
         await idle()
-        return served && serving === 0
+        return ready
       },
       { message: `the prefetch of ${target} is served and read`, ...STEP },
     )

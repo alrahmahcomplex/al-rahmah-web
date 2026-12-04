@@ -38,6 +38,8 @@ export function parseNameStatus(output) {
 // out. A push to main and the nightly run always keep it.
 export const SKELETON_OUTLINE_PATHS = [
   /^app\/staff\//,
+  // The spec reads every class name the app's stylesheets define.
+  /^app\/.*\.css$/,
   /^components\//,
   /^supabase\/seeds\//,
   /^package(-lock)?\.json$/,

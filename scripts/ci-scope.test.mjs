@@ -102,7 +102,7 @@ test("a push runs the full suite even when only documents changed, and a pull re
 
 test("the skeleton outline spec runs for a change to a staff page, the kit or the spec, and for every push", (t) => {
   for (const path of [
-    "app/staff/fees/fees.css", "app/staff/(home)/page.tsx", "components/kit/kit.css", "components/icons/index.ts", "e2e/skeleton-outline.spec.ts", "e2e/skeleton-routes.ts",
+    "app/staff/fees/fees.css", "app/staff/(home)/page.tsx", "app/globals.css", "app/(agents)/agents.css", "components/kit/kit.css", "components/icons/index.ts", "e2e/skeleton-outline.spec.ts", "e2e/skeleton-routes.ts",
     "supabase/seeds/80_closure.sql", "package.json", "package-lock.json", "next.config.ts", "playwright.config.ts", "e2e/staff-test.ts", "e2e/log-in.ts", "tests/support/db.ts",
   ]) {
     assert.equal(classifyChanges([{ status: "M", paths: [path] }]).skeletonOutline, true, path);

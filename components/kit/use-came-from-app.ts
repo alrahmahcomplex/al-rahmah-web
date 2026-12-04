@@ -54,7 +54,12 @@ export function noteFor(path: string, { before, stored, reloaded, popped, referr
   return { path, from: sameOrigin(referrer, origin) && historyLength > 1 ? "" : null }
 }
 
-/** Whether a note says the page came from the app; `within` asks for a page under that path, such as "/staff". */
+/**
+ * Whether a note says the page came from the app; `within` asks for a page
+ * under that path, such as "/staff". A full load's page is unknown (""), so it
+ * passes `within`: in production the public site and the staff portal are
+ * different hosts, so a referrer from this origin is already a portal page.
+ */
 export function cameFromNote(note: PageNote, within?: string): boolean {
   if (note.from === null) return false
   if (!within || note.from === "") return true

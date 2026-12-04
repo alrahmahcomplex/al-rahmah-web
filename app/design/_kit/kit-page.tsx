@@ -1018,7 +1018,7 @@ function EmptyStateCard() {
         illustration="notfound"
         title="This page does not exist"
         hint="The link may be wrong or out of date."
-        action={<GoBackOrHome homeHref="/" cameFromApp size="small" />}
+        action={<GoBackOrHome homeHref="/" cameFromApp onBack={() => {}} size="small" />}
       />
     </Card>
   )
@@ -1035,7 +1035,7 @@ function GoBackOrHomeCard() {
       <div className="kp-gb">
         <div>
           <small>From a page in the app</small>
-          <GoBackOrHome homeHref={page} cameFromApp size="small" />
+          <GoBackOrHome homeHref={page} cameFromApp onBack={() => {}} size="small" />
         </div>
         <div>
           <small>Opened directly</small>

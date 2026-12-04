@@ -25,6 +25,8 @@ export type GoBackOrHomeProps = {
   className?: string
   /** Shows one case whatever the tab holds, for the design site's examples. */
   cameFromApp?: boolean
+  /** Runs in place of going back, for the design site's examples, which must not leave the page. */
+  onBack?: () => void
 }
 
 /**
@@ -43,11 +45,12 @@ export function GoBackOrHome({
   bare,
   className,
   cameFromApp,
+  onBack,
 }: GoBackOrHomeProps) {
   const router = useRouter()
   const cameIn = useCameFromApp({ within })
   if (cameFromApp ?? cameIn) {
-    const back = () => router.back()
+    const back = onBack ?? (() => router.back())
     return bare ? (
       <button type="button" onClick={back} className={className}>
         {backLabel}

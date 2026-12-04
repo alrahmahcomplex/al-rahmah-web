@@ -567,12 +567,50 @@ describe("states", () => {
     expect(screen.getByRole("button", { name: "Open Applicants" })).toBeInTheDocument()
   })
 
-  it("draws still skeleton blocks hidden from screen readers", () => {
+  it("draws skeleton blocks hidden from screen readers", () => {
     const { container } = render(<SkeletonBlock width={140} height={36} shape="pill" />)
     const bone = container.firstElementChild!
     expect(bone).toHaveAttribute("aria-hidden", "true")
     expect(bone).toHaveAttribute("data-shape", "pill")
     expect(bone).toHaveStyle({ width: "140px", height: "36px" })
+  })
+
+  // #510: jsdom has no animation, so read the rules. One colour and one sheen for every block, still under reduced motion.
+  it("gives every skeleton block the token colour and the sheen, and stops it under reduced motion", async () => {
+    const { readFileSync } = await import("node:fs")
+    const css = readFileSync(`${process.cwd()}/components/kit/kit.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+    const bone = /(^|\})\s*\.kit-bone\s*\{([^}]*)\}/.exec(css)?.[2] ?? ""
+    expect(bone).toMatch(/background-color:\s*var\(--gf-skeleton\)/)
+    expect(bone).toMatch(/var\(--gf-skeleton-sheen\)/)
+    expect(bone).toMatch(/animation:\s*kit-sheen var\(--gf-t-sheen\) linear infinite/)
+    // Left to right: the light starts off the left edge and leaves off the right.
+    expect(css).toMatch(/@keyframes kit-sheen\s*\{\s*from\s*\{\s*background-position:\s*100% 0;?\s*\}\s*to\s*\{\s*background-position:\s*-160% 0;?\s*\}/)
+    const base = css.search(/(^|\})\s*\.kit-bone\s*\{/)
+    const reduced = css.search(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.kit-bone\s*\{\s*animation:\s*none;?\s*\}/)
+    const rm = css.search(/html\.rm \.kit-bone\s*\{\s*animation:\s*none;?\s*\}/)
+    // Both stops come after the base rule, so they win the cascade.
+    expect(reduced).toBeGreaterThan(base)
+    expect(rm).toBeGreaterThan(base)
+    // No other rule colours or animates a block.
+    expect(css.match(/\.kit-bone[^{,]*\{[^}]*(background|animation)/g)?.length).toBe(3)
+  })
+
+  // #510: the colour and the sheen live only in the kit, so no screen's stylesheet restyles a block.
+  it("leaves the skeleton blocks' colour and sheen to the kit alone", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs")
+    const { join, relative } = await import("node:path")
+    const root = process.cwd()
+    const sheets = ["app", "components"].flatMap((dir) =>
+      readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".css"))
+        .map((file) => join(root, dir, file)),
+    )
+    const restyled = sheets
+      .filter((file) => relative(root, file).replace(/\\/g, "/") !== "components/kit/kit.css")
+      .filter((file) => /\.kit-bone[^{]*\{[^}]*(background|animation|opacity|filter)/.test(readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")))
+      .map((file) => relative(root, file))
+    expect(sheets.length).toBeGreaterThan(10)
+    expect(restyled).toEqual([])
   })
 })
 

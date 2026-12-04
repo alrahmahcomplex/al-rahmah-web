@@ -128,7 +128,7 @@ export const PARTS: readonly Part[] = [
   { id: "empty-state", title: "Empty state", group: "Feedback", summary: "An illustration, a title and a hint when a list has nothing.", files: [KIT("states.tsx")], rules: ["Empty"] },
   { id: "no-access", title: "No access", group: "Feedback", summary: "The Empty state with the locked padlock for a page or data a role can't see: who gets the request, and Request access, Request sent or Request again.", files: [KIT("no-access.tsx"), KIT("states.tsx"), KIT("school-parts.css")], rules: ["Empty"] },
   { id: "loading-state", title: "Loading state", group: "Feedback", summary: "A moving illustration while a page or a batch works.", files: [KIT("states.tsx")], rules: ["Loading"] },
-  { id: "skeleton", title: "Skeleton", group: "Feedback", summary: "Grey blocks in the page's shape while it loads.", files: [KIT("states.tsx")], rules: ["Loading"] },
+  { id: "skeleton", title: "Skeleton", group: "Feedback", summary: "Lavender blocks in the page's shape while it loads, with a moving sheen.", files: [KIT("states.tsx")], rules: ["Loading"] },
   { id: "finish", title: "Finish", group: "Feedback", summary: "The finish mark and its confetti.", files: [KIT("states.tsx"), KIT("confetti.ts")], rules: ["Finished", "Confetti"] },
   { id: "task-finished", title: "Task card and finished state", group: "Feedback", summary: "The one lifted card that holds the task, and how it ends.", files: [KIT("card.tsx"), KIT("states.tsx")], rules: ["Cards", "Finished"] },
 

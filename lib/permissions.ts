@@ -65,9 +65,9 @@ export type Permission = (typeof PERMISSIONS)[number]
 // drift apart.
 export const SUPER_ADMIN_ONLY_PERMISSIONS: readonly Permission[] = ["records.delete"]
 
-// Left off the Roles page for everyone, the Super Admin included, until its
-// box ships with the delete sheet (#648).
-export const ROLES_PAGE_HIDDEN_PERMISSIONS: readonly Permission[] = [...RESERVED_PERMISSIONS, "records.delete"]
+// Left off the Roles page for everyone. The Super-Admin-only boxes show to
+// the Super Admin alone (app/staff/roles/access-requests.ts, #648).
+export const ROLES_PAGE_HIDDEN_PERMISSIONS: readonly Permission[] = [...RESERVED_PERMISSIONS]
 
 // Every role holds it, so the Roles page leaves it out (school split part 7,
 // owner answer A on #614): the database puts it back on any role a save

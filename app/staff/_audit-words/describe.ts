@@ -9,6 +9,7 @@ import { agentRecordHref } from "../agents/outcome"
 import { becauseText } from "../applicants/[id]/history/because"
 import { LEAD_HISTORY_LABELS, describeLeadAuditEntry, type MatchStep, type MatchTimeline } from "../applicants/[id]/history/describe"
 import { capitalize, formatAuditDate, formatAuditTime, formatOnOff, formatPercent, formatRawScalar, formatTzs, formatYesNo } from "./format"
+import { RECORD_DELETED_EVENT, recordDeletedLine, recordDeletedRecord } from "./record-deleted"
 import { AUDIT_ACTION_FIELDS, AUDIT_TABLE_FIELDS, type FieldSpec } from "./schema"
 
 export type { AuditLookups }
@@ -236,16 +237,26 @@ function isEmptyInsertValue(value: unknown): boolean {
   return value === null || value === undefined || value === false
 }
 
+// "ZAINAB JUMA · ADMSN-40153", or "ZAINAB JUMA · deleted" for a student
+// deleted since (#648). The same for an agent and its code.
+function leadLabel(lead: AuditLookups["leads"][string]): string {
+  return `${lead.name} · ${lead.deleted ? "deleted" : lead.admissionNumber}`
+}
+
+function agentLabel(agent: AuditLookups["agents"][string]): string {
+  return `${agent.name} · ${agent.deleted ? "deleted" : agent.code}`
+}
+
 function leadDisplay(id: unknown, lookups: AuditLookups): string {
   if (typeof id !== "string") return formatRawScalar(id)
   const found = lookups.leads[id]
-  return found ? `${found.name} · ${found.admissionNumber}` : id
+  return found ? leadLabel(found) : id
 }
 
 function agentDisplay(id: unknown, lookups: AuditLookups): string {
   if (typeof id !== "string") return formatRawScalar(id)
   const found = lookups.agents[id]
-  return found ? `${found.name} · ${found.code}` : id
+  return found ? agentLabel(found) : id
 }
 
 function formatExportFilters(value: unknown, lookups: AuditLookups): string {
@@ -604,11 +615,11 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
   // 1. Lead-scoped records (including result_released and seat_priority_changed).
   if (entry.leadId) {
     const lead = lookups.leads[entry.leadId]
-    const title = lead?.name ?? entry.admissionNumber ?? "Application"
-    const subtitle = lead?.admissionNumber ?? entry.admissionNumber ?? null
+    const title = lead ? (lead.deleted ? leadLabel(lead) : lead.name) : (entry.admissionNumber ?? "Application")
+    const subtitle = lead?.admissionNumber || entry.admissionNumber || null
     return {
       record: { kind: "Applicant", title, subtitle },
-      link: { label: "Open the application", href: `/staff/applicants/${entry.leadId}/history` },
+      link: lead?.deleted ? null : { label: "Open the application", href: `/staff/applicants/${entry.leadId}/history` },
     }
   }
 
@@ -634,8 +645,8 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
     if (payerId && lookups.leads[payerId]) {
       const lead = lookups.leads[payerId]
       return {
-        record: { kind: "Applicant", title: lead.name, subtitle: lead.admissionNumber },
-        link: { label: "Open the application", href: `/staff/applicants/${payerId}/history` },
+        record: { kind: "Applicant", title: lead.deleted ? leadLabel(lead) : lead.name, subtitle: lead.admissionNumber || null },
+        link: lead.deleted ? null : { label: "Open the application", href: `/staff/applicants/${payerId}/history` },
       }
     }
     return { record: { kind: "Name", title: "Sibling group", subtitle: "Applicants" }, link: null }
@@ -662,13 +673,16 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
   ) {
     const agentId = table === "marketing_agents" ? entry.recordId : typeof newValues.agent_id === "string" ? newValues.agent_id : null
     const agent = agentId ? lookups.agents[agentId] : undefined
-    const name = agent?.name ?? (typeof newValues.full_name === "string" ? newValues.full_name : TABLE_NAMES[table] ?? "Agent")
-    const code = agent?.code ?? (typeof newValues.code === "string" ? newValues.code : null)
+    const name = agent?.deleted
+      ? agentLabel(agent)
+      : (agent?.name ?? (typeof newValues.full_name === "string" ? newValues.full_name : TABLE_NAMES[table] ?? "Agent"))
+    const code = agent?.code || (typeof newValues.code === "string" ? newValues.code : null)
     return {
       record: { kind: "Agent", title: name, subtitle: code ?? "Agents" },
-      link: code
-        ? { label: "Open the agent", href: agentRecordHref(code, agent?.retired ?? false) }
-        : { label: "Open Agents", href: "/staff/agents" },
+      link:
+        code && !agent?.deleted
+          ? { label: "Open the agent", href: agentRecordHref(code, agent?.retired ?? false) }
+          : { label: "Open Agents", href: "/staff/agents" },
     }
   }
 
@@ -706,8 +720,10 @@ function resolveRecordAndLink(entry: AuditEntry, lookups: AuditLookups): { recor
       const agent = lookups.agents[newValues.agent_id]
       if (agent) {
         return {
-          record: { kind: "Agent", title: agent.name, subtitle: agent.code },
-          link: { label: "Open the agent", href: agentRecordHref(agent.code, agent.retired) },
+          record: { kind: "Agent", title: agent.deleted ? agentLabel(agent) : agent.name, subtitle: agent.code || null },
+          link: agent.deleted
+            ? { label: "Open Agents", href: "/staff/agents" }
+            : { label: "Open the agent", href: agentRecordHref(agent.code, agent.retired) },
         }
       }
     }
@@ -942,7 +958,7 @@ export function describeAuditEntry(entry: AuditEntry, lookups: AuditLookups = EM
         .filter((field) => !(field === "id" || field === "created_at" || field === "student_name_key"))
         .map((field) => ({ field, from: oldValues[field] ?? null, to: newValues[field] ?? null })),
     }
-    const leadNames = Object.fromEntries(Object.entries(lookups.leads).map(([id, l]) => [id, `${l.name} · ${l.admissionNumber}`]))
+    const leadNames = Object.fromEntries(Object.entries(lookups.leads).map(([id, l]) => [id, leadLabel(l)]))
     const streamNames = Object.fromEntries(Object.entries(lookups.streams).map(([id, s]) => [id, s.name]))
     const streamOpenedAt = Object.fromEntries(Object.entries(lookups.streams).map(([id, s]) => [id, s.openedAt]))
     const staffNames = Object.fromEntries(Object.entries(lookups.staff).map(([id, s]) => [id, s.name]))
@@ -1026,6 +1042,27 @@ export function describeAuditEntry(entry: AuditEntry, lookups: AuditLookups = EM
       unknownCount,
       details,
       link,
+    }
+  }
+
+  // 3. A record deleted for good (#648): what it was, and the reason.
+  if (entry.table === null && entry.action === "record_deleted") {
+    const reason = typeof newValues.reason === "string" ? newValues.reason : null
+    const changes: AuditFieldLine[] = [{ label: "Deleted", from: null, to: recordDeletedLine(newValues) }]
+    if (reason) changes.push({ label: "Reason", from: null, to: reason })
+    return {
+      id: entry.id,
+      at: entry.at,
+      when,
+      actor: entry.actor,
+      area: entry.area,
+      areaLabel,
+      event: RECORD_DELETED_EVENT[String(newValues.kind)] ?? "Record deleted",
+      record: recordDeletedRecord(newValues),
+      changes,
+      unknownCount: 0,
+      details,
+      link: null,
     }
   }
 

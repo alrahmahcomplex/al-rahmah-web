@@ -23,6 +23,8 @@ import { firstName, genderHint, genderMoveWarning } from "./seat-text"
 const LOST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 // When what the change does to the seat can’t be read and streams are not confirmed off, nothing is saved unwarned.
 const UNREAD = "Some details could not be read. Reload the page and try again."
+// The student was deleted since the page opened (#644).
+const GONE = "This student could not be found. Reload the page."
 
 export function GenderSheet({
   leadId,
@@ -80,12 +82,12 @@ export function GenderSheet({
     setReadingFor(ask)
     void readMove(answer).then((outlook) => {
       if (asked.current !== ask) return
-      setMove(outlook ? { ...outlook, for: answer } : null)
+      setMove(outlook && outlook !== "gone" ? { ...outlook, for: answer } : null)
       setReadingFor(null)
     })
   }
 
-  async function readMove(answer: StudentGender): Promise<GenderOutlook | null> {
+  async function readMove(answer: StudentGender): Promise<GenderOutlook | "gone" | null> {
     try {
       return await genderOutlookAction(leadId, answer)
     } catch {
@@ -103,6 +105,7 @@ export function GenderSheet({
       // read for this answer, and its warning shown.
       if (move?.for !== answer) {
         const outlook = await readMove(answer)
+        if (outlook === "gone") return setProblem(GONE)
         if (!outlook) return setProblem(UNREAD)
         setMove({ ...outlook, for: answer })
         if (outlook.moves && outlook.placed) return

@@ -21,6 +21,7 @@ import { getSignInRemovals, type SignInRemovalNote } from "@/lib/services/agent-
 import { getPendingAgentCount, listAgents, type AgentFilter, type AgentList } from "@/lib/services/marketing-agents"
 import { createClient } from "@/utils/supabase/server"
 
+import { mayDelete } from "../_delete-records/words"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
 import { AgentAccessBanner } from "./access-banner"
@@ -322,6 +323,7 @@ export default async function MarketingAgentsPage({
           removals={removals?.ok ? removals.data : null}
           standard={standard.ok ? standard.data : null}
           canManageDiscounts={canManageDiscounts}
+          canDelete={mayDelete(staff.permissions, "marketing_agent")}
         />
       )}
     </div>
@@ -368,6 +370,7 @@ function Results({
   removals,
   standard,
   canManageDiscounts,
+  canDelete,
 }: {
   results: AgentList
   search: AgentScreenSearch
@@ -381,6 +384,7 @@ function Results({
   // Null when it couldn't be read: the amounts show without their sheet.
   standard: StandardDiscountSummary | null
   canManageDiscounts: boolean
+  canDelete: boolean
 }) {
   const { agents, total, page, pageCount } = results
   const empty = search.query
@@ -447,6 +451,7 @@ function Results({
             standard={standard?.amount ?? null}
             canManageDiscounts={canManageDiscounts}
             emailUnknown={invites === null}
+            canDelete={canDelete}
           />
         </Card>
       )}

@@ -1,4 +1,4 @@
-import { PERMISSION_NEEDS, type Permission } from "@/lib/permissions"
+import { PERMISSION_NEEDS, SUPER_ADMIN_ONLY_PERMISSIONS, type Permission } from "@/lib/permissions"
 
 // Staff and roles' side of access requests (#619): what someone who manages
 // a role may give it, and how a waiting request reads on its card.
@@ -8,8 +8,9 @@ const TANZANIA = "Africa/Dar_es_Salaam"
 // The permissions someone may give `role`: those their own role holds,
 // leaving out a box that would select or clear one it doesn't
 // (PERMISSION_NEEDS); the role keeps the boxes left out. A head of one school
-// gives only that school. The Super Admin gives every permission. The
-// database checks the saved set.
+// gives only that school. The Super Admin gives every permission, and is
+// the only one who sees a Super-Admin-only box such as Delete records (#644
+// decision 1). The database checks the saved set.
 export function givablePermissions(
   shown: readonly Permission[],
   viewer: { superAdmin: boolean; permissions: readonly Permission[] },
@@ -18,6 +19,7 @@ export function givablePermissions(
   if (viewer.superAdmin) return [...shown]
   const holds = (permission: Permission) => viewer.permissions.includes(permission)
   return shown.filter((permission) => {
+    if (SUPER_ADMIN_ONLY_PERMISSIONS.includes(permission)) return false
     const needed = PERMISSION_NEEDS[permission]
     const clears = role.filter((held) => PERMISSION_NEEDS[held] === permission)
     return holds(permission) && (!needed || holds(needed)) && clears.every(holds)

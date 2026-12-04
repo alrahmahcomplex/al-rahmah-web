@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { Card, ListRow, Note, OtherSchoolCard, PageHeader, pageTitle } from "@/components/kit"
 import type { Permission } from "@/lib/permissions"
 
+import { mayDelete } from "../_delete-records/words"
 import { formatShillings } from "../fees/format"
 import StaffNotFound from "../not-found"
 import { accessNeeds, opensStudentPage, schoolsSeen } from "../no-access/needs"
@@ -72,6 +73,17 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   // A total would leave out the fees of students in a school the viewer can't see, so none shows then.
   const feesComplete = fees.every(({ fee }) => fee.kind === "fee") && family.allSeen
   const sees = schoolsSeen(staff)
+  const canDelete = mayDelete(staff.permissions, "student")
+  // After a delete: the family again with those left, or the one student's
+  // own page (the Family page needs 2 or more), while the viewer can see one
+  // of them; otherwise Applicants.
+  const seen = new Set(students.map((s) => s.lead.id))
+  const afterDeleting = (leadId: string) => {
+    const left = ids.filter((id) => id !== leadId)
+    if (left.length >= 2 && left.some((id) => seen.has(id))) return `/staff/family?students=${left.join(",")}`
+    if (left.length === 1 && seen.has(left[0])) return `/staff/applicants/${left[0]}`
+    return "/staff/applicants"
+  }
 
   return (
     <div className="fam-page">
@@ -94,6 +106,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
               }}
               canEdit={mayEdit && s.open}
               sees={sees}
+              deleteAfter={canDelete ? afterDeleting(s.lead.id) : null}
             />
           ))}
           {family.hidden.map((child) => (

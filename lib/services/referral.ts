@@ -50,7 +50,9 @@ export type DiscountCodeKind = "agent" | "promo" | "none"
 
 // An agent's code: approved, pending, switched_off, or retired (only retired
 // records held it). A Promo code: active, paused, ended, or expired (Active
-// past its last day). unrecognised: nothing holds the code.
+// past its last day). deleted: the agent or Promo code was deleted, and the
+// application keeps the discount it gave then (#644). unrecognised: nothing
+// holds the code.
 export type DiscountCodeState =
   | "approved"
   | "pending"
@@ -60,6 +62,7 @@ export type DiscountCodeState =
   | "paused"
   | "ended"
   | "expired"
+  | "deleted"
   | "unrecognised"
 
 // The agent or Promo code a typed code belongs to, with what it takes off now.
@@ -113,8 +116,10 @@ type DiscountRow = {
   sent_before_code: boolean
 }
 
-// The legacy state, for screens that know agents only.
+// The legacy state, for screens that know agents only. A deleted holder's
+// application keeps the discount it gave, so it reads as approved.
 function referralStateOf(row: DiscountRow): ReferralState {
+  if (row.state === "deleted") return "approved"
   if (row.kind === "promo") return row.state === "active" ? "approved" : "switched_off"
   if (row.kind === "agent" && row.state !== "retired") {
     if (row.state === "switched_off") return "switched_off"
@@ -167,7 +172,7 @@ export async function getLeadReferral(
     data: {
       code: row.code,
       state: row.code ? referralStateOf(row) : null,
-      agentName: row.kind === "agent" && row.state !== "retired" ? row.holder_name : null,
+      agentName: row.kind === "agent" && row.state !== "retired" && row.state !== "deleted" ? row.holder_name : null,
       switchedOffAt,
       amount: expected.amount,
       discountApplied: expected.discount_applied,

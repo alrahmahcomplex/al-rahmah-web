@@ -19,6 +19,7 @@ import { CurrentStudentPage } from "./current-student-page"
 import { LEAD_CARD } from "./lead-card"
 import { LeadHeader } from "./lead-header"
 import { LeadTabs } from "./lead-tabs"
+import { mayDelete } from "../../_delete-records/words"
 import { LeadMoreMenu } from "./lead-more-menu"
 import { NextStepCard } from "./next-step-card"
 import { LEAD_PANELS } from "./panels"
@@ -104,6 +105,7 @@ export default async function LeadPage({
             declineReasons={open && staff.permissions.includes("leads.decline") ? declinedReasonsFor(staff.permissions) : null}
             marks={marks}
             canRequestReopening={canRequestReopening}
+            canDelete={mayDelete(staff.permissions, "student")}
           />
         }
       />

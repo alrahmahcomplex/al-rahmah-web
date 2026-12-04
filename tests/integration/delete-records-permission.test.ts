@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { describe, expect, test } from "vitest"
 
+import { givablePermissions } from "@/app/staff/roles/access-requests"
 import { ROLES_PAGE_HIDDEN_PERMISSIONS, SUPER_ADMIN_ONLY_PERMISSIONS } from "@/lib/permissions"
 import { getStaffAndRoles } from "@/lib/services/staff-admin"
 
@@ -130,13 +131,16 @@ describe("the Delete records permission", () => {
     )
   })
 
-  test("shows on the Roles page for nobody, the Super Admin included, until its box ships (#648)", async () => {
-    expect(ROLES_PAGE_HIDDEN_PERMISSIONS).toEqual(expect.arrayContaining(["audit.view", "records.delete"]))
+  test("shows on the Roles page to the Super Admin alone (#648)", async () => {
+    expect(ROLES_PAGE_HIDDEN_PERMISSIONS).toContain("audit.view")
+    expect(ROLES_PAGE_HIDDEN_PERMISSIONS).not.toContain("records.delete")
     const overview = await getStaffAndRoles(await signedIn(SUPER_ADMIN))
     if (!overview.ok) throw new Error(overview.error)
     const names = overview.data.permissions.map((p) => p.name)
-    expect(names).not.toContain("records.delete")
+    expect(names).toContain("records.delete")
     expect(names).toContain("results.send")
+    // Someone who manages a role, even one whose own role holds it, never sees the box.
+    expect(givablePermissions(names, { superAdmin: false, permissions: names }, [])).not.toContain("records.delete")
   })
 })
 

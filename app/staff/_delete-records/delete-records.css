@@ -1,0 +1,15 @@
+/* The delete sheet (#648, prototype FEW1HMECDosyQwSExZUNBr v6): kit parts
+   in a column, section titles in the kit's own (kit-sec-title); only the
+   spacing and the typed name's capitals are its own. */
+.drs-form { display: flex; flex-direction: column; gap: 14px; }
+.drs-wait { display: flex; flex-direction: column; gap: 14px; }
+.drs-id { margin: 0; font-size: 13.5px; color: var(--gf-ink-soft); overflow-wrap: anywhere; }
+.drs-list { margin: 0; }
+/* Money and fees that change: the reason line in red. */
+.drs-list .drs-bad { color: var(--gf-red); }
+.drs-fld { display: flex; flex-direction: column; gap: 6px; }
+.drs-fld > label { font-size: 13px; font-weight: 600; }
+.drs-hint { margin: 0; font-size: 12.5px; color: var(--gf-quiet); }
+/* What is typed shows in CAPITALS; the placeholder as it is. */
+.drs-caps { text-transform: uppercase; }
+.drs-caps::placeholder { text-transform: none; }

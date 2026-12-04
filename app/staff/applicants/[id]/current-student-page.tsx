@@ -6,6 +6,7 @@ import { getSeatOutlook, streamName, type SeatOutlook } from "@/lib/services/str
 import { createClient } from "@/utils/supabase/server"
 
 import { paidLine } from "../../seats/seat-map-words"
+import { mayDelete } from "../../_delete-records/words"
 import { initials } from "../../initials"
 import { ClosedLeadBanner } from "./closed-lead-banner"
 import { CurrentStudentParent } from "./current-student-parent"
@@ -15,6 +16,7 @@ import { CURRENT_STUDENT_TABS, currentStudentTab, movedUpLine, seatChip } from "
 import { FamilySection } from "./family-section"
 import { LEAD_CARD } from "./lead-card"
 import { readFee } from "./lead-reads"
+import { LeadMoreMenu } from "./lead-more-menu"
 import { LeadTabs } from "./lead-tabs"
 import { LostSeatTags } from "./lost-seat-tags"
 import { FeeSummaryPanel } from "./overview-panels"
@@ -183,6 +185,14 @@ export async function CurrentStudentPage({
             </ButtonLink>
           )}
           {mayManage && <CurrentStudentActions leadId={lead.id} name={name} className={lead.className} year={lead.enrollmentYear} opening={opening} sees={schoolsSeen(staff)} />}
+          {/* More holds Delete only on a current student's page (#648). */}
+          <LeadMoreMenu
+            lead={{ id: lead.id, studentName: lead.studentName, admissionNumber: lead.admissionNumber, status: lead.status }}
+            declineReasons={null}
+            marks={[]}
+            canRequestReopening={false}
+            canDelete={mayDelete(staff.permissions, "student")}
+          />
         </div>
       </header>
 

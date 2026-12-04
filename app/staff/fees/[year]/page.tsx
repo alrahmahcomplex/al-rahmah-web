@@ -4,8 +4,11 @@ import { Suspense } from "react"
 
 import { Card, Note, PageHeader, pageTitle } from "@/components/kit"
 import { getFeeSchedule } from "@/lib/services/fees"
+import { findYearRecordId } from "@/lib/services/record-delete"
 import { createClient } from "@/utils/supabase/server"
 
+import { DeleteRecordButton } from "../../_delete-records/delete-sheet"
+import { mayDelete } from "../../_delete-records/words"
 import { ScrollToAnchor } from "../../_new-shell/scroll-to-anchor"
 import StaffForbidden from "../../forbidden"
 import StaffNotFound from "../../not-found"
@@ -46,13 +49,21 @@ export default async function FeeSchedulePage({ params }: { params: Promise<{ ye
   // nothing and the page would wrongly say the year has no schedule.
   const supabase = await createClient()
   const schedule = canSeeFeeAmounts(staff.permissions) ? await getFeeSchedule(supabase, year) : null
+  // Delete, for staff who hold Delete records and record payments (#648).
+  const deletable = schedule?.ok && mayDelete(staff.permissions, "fee_schedule") ? await findYearRecordId(supabase, "fee_schedule", year) : null
+  const scheduleId = deletable?.ok ? deletable.data : null
 
   return (
     <>
       <Link href="/staff/fees" className="kit-link fs-back">
         All years
       </Link>
-      <PageHeader title={`Fee schedule ${year}`} />
+      <PageHeader
+        title={`Fee schedule ${year}`}
+        actions={
+          scheduleId && <DeleteRecordButton target={{ kind: "fee_schedule", id: scheduleId, name: String(year) }} after="/staff/fees" />
+        }
+      />
       {/* A band opened from the top bar search. */}
       <Suspense>
         <ScrollToAnchor block="center" />

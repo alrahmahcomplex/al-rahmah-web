@@ -16,12 +16,19 @@ export function discountNote(discountApplied: boolean, amountOff: number): strin
   return `includes ${formatTzs(amountOff)} discount`
 }
 
+// What a code whose agent or Promo code was deleted shows as (#644):
+// "SAL-014 · agent deleted". The application keeps the discount.
+export function deletedHolderLabel(kind: DiscountCodeKind): string {
+  return kind === "promo" ? "Promo code deleted" : "Agent deleted"
+}
+
 // A Promo code's state as the panel and the lookups say it.
 const PROMO_STATE: Partial<Record<DiscountCodeState, string>> = {
   active: "Active",
   paused: "Paused",
   ended: "Ended",
   expired: "Expired",
+  deleted: "Deleted",
 }
 
 export function promoStateLabel(state: DiscountCodeState): string {
@@ -70,7 +77,7 @@ export function referralFeeLine(
     note:
       referral.kind === "promo" && referral.sentBeforeCode
         ? PROMO_SENT_BEFORE_CODE
-        : referral.kind === "promo" && referral.discountState && referral.discountState !== "active"
+        : referral.kind === "promo" && referral.discountState && referral.discountState !== "active" && referral.discountState !== "deleted"
         ? `No discount: Promo code ${promoStateLabel(referral.discountState).toLowerCase()}`
         : referral.state === "switched_off"
           ? `No discount: code switched off${referral.switchedOffAt ? ` on ${DAY.format(new Date(referral.switchedOffAt))}` : ""}`
@@ -120,9 +127,9 @@ export type ReferralLookup =
   | { status: "unavailable" }
 
 // A code a Save can put on an application: anything but a retired agent
-// record's.
+// record's, or a deleted holder's (only the application that kept it finds it).
 export function usableCode(lookup: ReferralLookup): FoundDiscountCode | null {
-  return lookup.status === "found" && lookup.code.state !== "retired" ? lookup.code : null
+  return lookup.status === "found" && lookup.code.state !== "retired" && lookup.code.state !== "deleted" ? lookup.code : null
 }
 
 // Whether the code takes something off the fee now.
@@ -151,6 +158,7 @@ export function referralLookupNote(lookup: ReferralLookup): string {
       return "Checking the code…"
     case "found": {
       const code = lookup.code
+      if (code.state === "deleted") return `${code.code} · ${deletedHolderLabel(code.kind).toLowerCase()}`
       if (code.kind === "promo") return promoCodeNote(code)
       if (code.state === "retired") return RETIRED_CODE_NOTE
       if (code.state === "switched_off") return `${code.holderName} · This code is switched off. No discount.`

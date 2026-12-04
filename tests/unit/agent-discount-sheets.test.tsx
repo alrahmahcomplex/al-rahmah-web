@@ -24,6 +24,12 @@ const address = vi.hoisted(() => ({ search: "" }))
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useSearchParams: () => new URLSearchParams(address.search),
+  // The Promo code sheet's Delete code view (#648) leaves through the router.
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn(), push: vi.fn() }),
+}))
+vi.mock("@/app/staff/_delete-records/actions", () => ({
+  readDeletePreview: vi.fn(async () => ({ status: "refused", error: "unavailable" })),
+  deleteRecordAction: vi.fn(),
 }))
 vi.mock("@/app/staff/promo-codes/actions", () => ({
   checkPromoCode: actions.checkPromo,

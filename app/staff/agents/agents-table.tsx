@@ -3,6 +3,7 @@
 import { Table, Tag, type TableColumn } from "@/components/kit"
 import type { AccountState } from "@/lib/services/agent-invites"
 
+import { DeleteRecordButton } from "../_delete-records/delete-sheet"
 import { AccountStateBadge, AgentInviteActions } from "./agent-invite"
 import { AgentStatusActions } from "./agent-status-actions"
 import { ApproveAgent } from "./approve-agent"
@@ -51,9 +52,12 @@ export function AgentsTable({
   standard,
   canManageDiscounts,
   emailUnknown,
+  canDelete = false,
 }: {
   rows: AgentRow[]
   canApprove: boolean
+  // Delete records (with Approve agents, which canApprove already is).
+  canDelete?: boolean
   // Null when it couldn't be read: the amounts show without their sheet.
   standard: number | null
   canManageDiscounts: boolean
@@ -146,9 +150,13 @@ export function AgentsTable({
   if (canApprove) {
     columns.push({
       header: <span className="sr-only">Actions</span>,
-      // A retired record never changes again.
+      // A retired record never changes again; it can only be deleted, with
+      // every record holding its code (#648).
       cell: (agent) => {
-        if (agent.retired) return null
+        const remove = canDelete ? (
+          <DeleteRecordButton target={{ kind: "marketing_agent", id: agent.id, name: agent.fullName }} after={null} />
+        ) : null
+        if (agent.retired) return remove && <div className="ag-actions">{remove}</div>
         const who = { id: agent.id, fullName: agent.fullName, code: agent.code }
         return (
           <div className="ag-actions">
@@ -172,6 +180,7 @@ export function AgentsTable({
             <AgentStatusActions agent={who} switchedOff={agent.switchedOff} />
             <RecreateAgent agent={who} />
             {agent.joined && <RemoveSignIn agent={who} />}
+            {remove}
           </div>
         )
       },

@@ -30,6 +30,7 @@ import {
   type PromoField,
   type PromoOutcome,
 } from "./messages"
+import { useDeleteView } from "../_delete-records/delete-sheet"
 import { SHARE_HINT, ShareBody, ShareButton, ShareFoot, useShare, type ShareState } from "./share-view"
 import "../agents/agents.css"
 
@@ -55,6 +56,7 @@ export function PromoSheet({
   stateRefusal,
   onChangeState,
   onSaved,
+  canDelete = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -68,11 +70,46 @@ export function PromoSheet({
   stateRefusal: string | null
   onChangeState: (to: PromoState, reason: string) => void
   onSaved: () => void
+  // Delete records with discount_codes.manage (#648).
+  canDelete?: boolean
 }) {
+  // Delete swaps this sheet to the delete view in place, as Share does;
+  // Cancel comes back to the code, and a delete closes the sheet.
+  const [deleting, setDeleting] = useState(false)
+  const remove = useDeleteView({
+    target: { kind: "promo_code", id: promo?.id ?? "", name: promo?.code ?? "" },
+    active: deleting && promo !== null,
+    after: null,
+    onClose: () => setDeleting(false),
+    onDone: () => {
+      setDeleting(false)
+      onOpenChange(false)
+    },
+  })
+  const startDelete = canDelete && promo ? () => setDeleting(true) : undefined
   // While an End is being saved the code already shows as Ended; the form
   // stays, so a refusal still has its place.
   const editable = canManage && (promo === null || promo.state !== "ended" || statePending)
   const share = useShare(promo, origin)
+  if (deleting && promo) {
+    return (
+      <Sheet
+        open={open}
+        onOpenChange={(next) => {
+          if (next || remove.busy) return
+          setDeleting(false)
+          onOpenChange(false)
+        }}
+        placement="side"
+        title={remove.title}
+        hint={remove.hint}
+        closeLabel="Close"
+        foot={remove.foot}
+      >
+        {remove.children}
+      </Sheet>
+    )
+  }
   if (!editable && promo) {
     const stateNote = shareStateNote(promo)
     if (share.open) return <Sheet open={open} onOpenChange={onOpenChange} {...sharingSheet(promo, share)} />
@@ -108,6 +145,7 @@ export function PromoSheet({
         ) : (
           <LockedNote>{LOCKED_NOTE}</LockedNote>
         )}
+        {startDelete && <DeleteCode onDelete={startDelete} />}
       </Sheet>
     )
   }
@@ -122,7 +160,19 @@ export function PromoSheet({
       stateRefusal={stateRefusal}
       onChangeState={onChangeState}
       onSaved={onSaved}
+      onDelete={startDelete}
     />
+  )
+}
+
+// Delete, as a small outlined red button, beside a code's other actions.
+function DeleteCode({ onDelete }: { onDelete: () => void }) {
+  return (
+    <div>
+      <Button variant="bad" size="small" icon="trash" onClick={onDelete}>
+        Delete code
+      </Button>
+    </div>
   )
 }
 
@@ -162,6 +212,7 @@ function EditablePromo({
   stateRefusal,
   onChangeState,
   onSaved,
+  onDelete,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -172,6 +223,7 @@ function EditablePromo({
   stateRefusal: string | null
   onChangeState: (to: PromoState, reason: string) => void
   onSaved: () => void
+  onDelete?: () => void
 }) {
   const ids = useId()
   const isNew = promo === null
@@ -412,6 +464,7 @@ function EditablePromo({
             disabled={pending}
             refusal={stateRefusal}
             onConfirm={onChangeState}
+            onDelete={onDelete}
           />
         )}
       </form>
@@ -497,12 +550,15 @@ function StateChange({
   disabled,
   refusal,
   onConfirm,
+  onDelete,
 }: {
   promo: PromoCode
   pending: boolean
   disabled: boolean
   refusal: string | null
   onConfirm: (to: PromoState, reason: string) => void
+  // Delete swaps the sheet to its delete view (#648).
+  onDelete?: () => void
 }) {
   const ids = useId()
   const [to, setTo] = useState<PromoState | null>(null)
@@ -540,6 +596,11 @@ function StateChange({
             {stateVerb(state)} code
           </Button>
         ))}
+        {onDelete && (
+          <Button variant="bad" size="small" icon="trash" disabled={pending || disabled} onClick={onDelete}>
+            Delete code
+          </Button>
+        )}
       </div>
       {to && (
         <div className="ag-stack">

@@ -96,20 +96,22 @@ describe("getLeadHistory", () => {
   })
 
   // A client whose history holds the given rows, answering each table's name
-  // lookup from `tables`, or with an error for a table set to null.
+  // lookup from `tables`, or with an error for a table set to null. audit_log
+  // answers the record_deleted lines among `tables.audit_log`, by row_id.
   function fakeLookups(rows: unknown[], tables: Record<string, Record<string, unknown>[] | null>) {
     const lookups: { table: string; columns: string; ids: string[] }[] = []
     const client = {
       rpc: vi.fn().mockResolvedValue({ data: rows, error: null }),
       from: (table: string) => ({
-        select: (columns: string) => ({
-          in: async (_column: string, ids: string[]) => {
+        select: (columns: string) => {
+          const read = async (column: string, ids: string[]) => {
             lookups.push({ table, columns, ids })
-            const known = tables[table]
+            const known = tables[table] ?? (table === "audit_log" ? [] : null)
             if (!known) return { data: null, error: { message: "unavailable" } }
-            return { data: known.filter((r) => ids.includes(r.id as string)), error: null }
-          },
-        }),
+            return { data: known.filter((r) => ids.includes(r[column] as string)), error: null }
+          }
+          return { in: read, eq: () => ({ in: read }) }
+        },
       }),
     } as unknown as SupabaseClient
     return { client, lookups }
@@ -215,6 +217,18 @@ describe("getLeadHistory", () => {
     expect(result.ok && result.data.streamNames).toEqual({ [placed]: "STD 1 B (deleted)" })
     expect(result.ok && result.data.streamOpenedAt).toEqual({ [placed]: "2026-02-01T09:00:00.123456+00:00" })
     expect(rpc).toHaveBeenCalledWith("deleted_stream_names", { ids: [placed] })
+  })
+
+  it("names a brother or sister deleted since from their record_deleted line (#648)", async () => {
+    const { client, lookups } = fakeLookups([historyRow(1, "sibling_group_members", { sibling_of_lead_id: sibling })], {
+      leads: [],
+      audit_log: [{ row_id: sibling, new_values: { kind: "student", name: "ASHA KIBWANA", number: "ADMSN-90080", reason: "Twice" } }],
+    })
+
+    const result = await getLeadHistory(client, row.row_id)
+
+    expect(result.ok && result.data.leadNames).toEqual({ [sibling]: "ASHA KIBWANA · deleted" })
+    expect(lookups.filter((l) => l.table === "audit_log").map((l) => l.ids)).toEqual([[sibling]])
   })
 
   it("still returns the history when the contact names can't be read", async () => {

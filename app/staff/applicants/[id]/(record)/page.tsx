@@ -11,6 +11,8 @@ import { createClient } from "@/utils/supabase/server"
 
 import { interviewsBackHref } from "../../../interviews/record-link"
 import { applicantsBackHref } from "../../record-link"
+import { custodianFamilyHref } from "../../../family/model"
+import { custodianHasOthers } from "../../../family/reads"
 import { accessNeeds, opensStudentPage } from "../../../no-access/needs"
 import { MissingStudent, StudentNoAccessPage } from "../../../no-access/student"
 import { requireStaff } from "../../../session"
@@ -94,6 +96,7 @@ export default async function LeadPage({
         statusSince={statusSince.ok ? statusSince.data : undefined}
         canViewHistory={staff.permissions.includes("audit.view")}
         importMark={importMark.ok ? importMark.data : undefined}
+        family={<FamilyButton leadId={lead.data.id} contactId={lead.data.contact?.id} />}
         more={
           <MoreMenu
             lead={{
@@ -142,4 +145,15 @@ export default async function LeadPage({
 // reads instead of before them.
 async function MoreMenu({ canRequestReopening, ...menu }: ComponentProps<typeof LeadMoreMenu>) {
   return <LeadMoreMenu {...menu} canRequestReopening={canRequestReopening && (await nobodyHasAsked(menu.lead.id))} />
+}
+
+// Family at the top of the record (#514, prototype v2): every child on this
+// student's custodian, on one page. Only when the custodian has another child.
+async function FamilyButton({ leadId, contactId }: { leadId: string; contactId: string | undefined }) {
+  if (!(await custodianHasOthers(leadId, contactId))) return null
+  return (
+    <ButtonLink href={custodianFamilyHref(leadId)} variant="ghost" size="small" icon="applicants">
+      Family
+    </ButtonLink>
+  )
 }

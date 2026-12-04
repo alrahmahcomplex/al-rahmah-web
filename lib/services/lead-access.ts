@@ -33,8 +33,10 @@ function answer({ error }: { error: PostgrestError | null }): Result<null, "not-
 }
 
 // A brother or sister in a school the caller can't see: name and class only
-// (school split, part 3a, ADR 0011).
-export type HiddenChild = { leadId: string; studentName: string; className: LeadClass }
+// (school split, part 3a, ADR 0011). `unconfirmed` marks a child of a contact
+// the Admission form matched to the custodian, not yet confirmed by staff:
+// not on the custodian itself (#514).
+export type HiddenChild = { leadId: string; studentName: string; className: LeadClass; unconfirmed: boolean }
 
 /**
  * The children on a family's custodian (or matched to it) in a school the
@@ -49,10 +51,12 @@ export async function listHiddenChildren(supabase: SupabaseClient, contactId: st
   }
   return {
     ok: true,
-    data: ((data ?? []) as { lead_id: string; student_name: string; class_name: LeadClass }[]).map((row) => ({
+    data: ((data ?? []) as { lead_id: string; student_name: string; class_name: LeadClass; unconfirmed?: boolean }[]).map((row) => ({
       leadId: row.lead_id,
       studentName: row.student_name,
       className: row.class_name,
+      // Missing before the 20270312100100 migration: counted as unconfirmed, so the Family page leaves the child out.
+      unconfirmed: row.unconfirmed !== false,
     })),
   }
 }

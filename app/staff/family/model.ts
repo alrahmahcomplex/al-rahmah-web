@@ -5,7 +5,9 @@ import { list } from "@/lib/sibling-sentences"
 // The Family page (#512): the students one Register students or Check-in save
 // made or completed, by their lead ids in the address,
 // /staff/family?students=<id>,<id>. Nothing in the database ties them
-// together, so the page shows exactly the ids it is given.
+// together, so the page shows exactly the ids it is given. Opened from a
+// student's record (#514), /staff/family?student=<id>, it shows every child
+// on that student's custodian instead.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -14,6 +16,34 @@ export const FAMILY_MAX = MAX_STUDENTS_PER_FORM
 
 /** The page's address for these students, in the order the form saved them. */
 export const familyHref = (leadIds: readonly string[]) => `/staff/family?students=${leadIds.join(",")}`
+
+/** The page's address from a student's record: every child on the student's custodian. */
+export const custodianFamilyHref = (leadId: string) => `/staff/family?student=${leadId}`
+
+/**
+ * Who the Family page from a record shows (#514): `ids`, the children on the
+ * custodian the viewer sees, oldest first, the record's own student always
+ * among them; `others`, the custodian's children in a school the viewer
+ * can't see. A child of an unconfirmed Admission form match is not on the
+ * custodian, so it is in neither.
+ */
+export function custodianMembers<H extends { leadId: string; unconfirmed: boolean }>(
+  leadId: string,
+  children: readonly { id: string }[],
+  hidden: readonly H[],
+): { ids: string[]; others: H[] } {
+  const ids = children.map((child) => child.id)
+  // Moved to another custodian between the reads: still the page's own student.
+  if (!ids.includes(leadId)) ids.unshift(leadId)
+  return { ids, others: hidden.filter((child) => !child.unconfirmed && !ids.includes(child.leadId)) }
+}
+
+/** The lead id in `?student=`, or null when the address doesn't name exactly one lead. */
+export function parseFamilyStudent(param: string | string[] | undefined): string | null {
+  if (typeof param !== "string") return null
+  const id = param.trim().toLowerCase()
+  return UUID.test(id) ? id : null
+}
 
 /**
  * The lead ids in `?students=`, or null when the address doesn't name 2 to 8

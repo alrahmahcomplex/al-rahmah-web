@@ -246,3 +246,26 @@ test("an address naming a student the page can't show is not found", async ({ pa
   await page.goto(`/staff/family?students=${family.ids[0]}`)
   await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible()
 })
+
+// #514: Family at the top of a record opens every child on that student's
+// custodian; Back returns to the record. A student alone on their custodian
+// has no Family button, and its address shows the student alone.
+test("Family on a record lists the children on the student's custodian, and Back returns to the record", async ({ page }) => {
+  const family = await registerFamily()
+  await open(page, ADMISSIONS, `/staff/applicants/${family.ids[1]}`)
+  await page.getByRole("link", { name: "Family", exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/staff/family\?student=${family.ids[1]}$`))
+  await expect(card(page, family.names[0])).toBeVisible()
+  await expect(card(page, family.names[1])).toBeVisible()
+  await expect(card(page, family.names[2])).toHaveCount(0)
+
+  await page.getByRole("main").getByRole("link", { name: "Back", exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/staff/applicants/${family.ids[1]}$`))
+
+  await page.goto(`/staff/applicants/${family.ids[2]}`)
+  await expect(page.getByRole("heading", { level: 1, name: family.names[2] })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Family", exact: true })).toHaveCount(0)
+  await page.goto(`/staff/family?student=${family.ids[2]}`)
+  await expect(card(page, family.names[2])).toBeVisible()
+  await expect(card(page, family.names[0])).toHaveCount(0)
+})

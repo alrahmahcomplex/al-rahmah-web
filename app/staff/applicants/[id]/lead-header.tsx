@@ -17,6 +17,7 @@ export function LeadHeader({
   statusSince,
   canViewHistory,
   importMark,
+  family,
   more,
 }: {
   lead: Lead
@@ -30,6 +31,8 @@ export function LeadHeader({
   // Whether the student import created the lead, and whether its Enrolled is
   // still the import's, with no payment recorded. Left out when unread.
   importMark?: LeadImportMark
+  // The Family button, before History, when another child shares the custodian (#514).
+  family?: ReactNode
   more: ReactNode
 }) {
   return (
@@ -71,6 +74,7 @@ export function LeadHeader({
         </div>
       </div>
       <div className="lr-head-act">
+        {family}
         {canViewHistory && (
           <ButtonLink href={`/staff/applicants/${lead.id}/history`} variant="ghost" size="small" icon="audit">
             History

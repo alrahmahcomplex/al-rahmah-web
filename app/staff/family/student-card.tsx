@@ -59,11 +59,14 @@ export function RegisteredChip() {
 export function StudentCard({
   student,
   canEdit,
+  showYear = false,
   sees,
   deleteAfter = null,
 }: {
   student: StudentCardData
   canEdit: boolean
+  // The enrolment year after the Admission Number, when the page may hold several years (from a record, #514).
+  showYear?: boolean
   sees: readonly School[]
   // Where the page goes after this student is deleted; null: no Delete (#648).
   deleteAfter?: string | null
@@ -154,7 +157,7 @@ export function StudentCard({
           <h2 id={`fam-${lead.id}`} className="fam-sh-name">
             {lead.studentName}
           </h2>
-          <small className="kit-num">{lead.admissionNumber}</small>
+          <small className="kit-num">{showYear ? `${lead.admissionNumber} · ${lead.enrollmentYear}` : lead.admissionNumber}</small>
         </div>
         <div className="fam-sh-chips">
           <StatusChip status={lead.closure ?? lead.status} />

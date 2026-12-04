@@ -1,12 +1,39 @@
 import { describe, expect, it } from "vitest"
 
-import { byCustodian, familyHref, familyTitle, nameParts, parseFamilyIds, studentNameOf, withOwnName } from "@/app/staff/family/model"
+import { byCustodian, custodianFamilyHref, custodianMembers, familyHref, familyTitle, nameParts, parseFamilyIds, parseFamilyStudent, studentNameOf, withOwnName } from "@/app/staff/family/model"
 
 // The Family page's address and words (#512).
 
 const A = "6eabee23-760d-44cd-9554-cf4700406625"
 const B = "2d7b992c-0f62-4af2-ad8e-5faeaf0aa411"
 const C = "7485f0aa-25d9-4051-8cba-69da479b2e5a"
+
+describe("the Family page from a record (#514)", () => {
+  it("reads one lead id from ?student=", () => {
+    expect(parseFamilyStudent(custodianFamilyHref(A).split("=")[1])).toBe(A)
+    expect(parseFamilyStudent(` ${A.toUpperCase()} `)).toBe(A)
+    expect(parseFamilyStudent(`${A},${B}`)).toBeNull()
+    expect(parseFamilyStudent([A, B])).toBeNull()
+    expect(parseFamilyStudent("not-an-id")).toBeNull()
+    expect(parseFamilyStudent(undefined)).toBeNull()
+  })
+
+  it("shows the custodian's children oldest first, then those in the other school, never an unconfirmed match", () => {
+    const hidden = [
+      { leadId: C, unconfirmed: false },
+      { leadId: "c0000000-0000-4000-8000-000000000001", unconfirmed: true },
+    ]
+    expect(custodianMembers(B, [{ id: A }, { id: B }], hidden)).toEqual({ ids: [A, B], others: [{ leadId: C, unconfirmed: false }] })
+  })
+
+  it("keeps the record's own student when it is not listed, and lists no one twice", () => {
+    expect(custodianMembers(B, [{ id: A }], [{ leadId: B, unconfirmed: false }])).toEqual({ ids: [B, A], others: [] })
+  })
+
+  it("is the student alone when nobody else is on the custodian", () => {
+    expect(custodianMembers(A, [{ id: A }], [{ leadId: B, unconfirmed: true }])).toEqual({ ids: [A], others: [] })
+  })
+})
 
 describe("parseFamilyIds", () => {
   it("reads 2 to 8 lead ids in the form's order", () => {

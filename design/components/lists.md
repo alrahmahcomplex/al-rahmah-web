@@ -62,7 +62,8 @@
 **Key facts strip** (`KeyFacts`, #666)
 - Under a record page's title: up to four facts, each a 12.5px Slate Quiet name over its value, 15px 600.
 - One row on a wide screen, 28px between facts with a thin Lavender Mist line. On a phone, two by two in a white box with 20px corners.
-- A value can hold one small action: the copy button, a call link, Send invite. A quiet word may follow it ("Standard"); a fact not there yet is all quiet ("After approval").
+- A quiet word may follow a value ("Standard"); a fact not there yet is all quiet ("After approval"). A value may be a call link.
+- One small action may come last, after any quiet word: the copy button 2px after a code, or Send invite after the Account tag.
 - The rest of the record goes in the Details side sheet.
 
 **Filter button with groups**

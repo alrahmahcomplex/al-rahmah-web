@@ -69,6 +69,7 @@ describe("the tick-box value list", () => {
 
   it("matches typed figures across spaces and signs, and words in any case or accent", () => {
     expect(matchValues(["+255 712 345 678", "+255 754 000 111"], "0712 345")).toEqual(["+255 712 345 678"])
+    expect(matchValues(["0712 345 678", "0754 000 111"], "+255 712")).toEqual(["0712 345 678"])
     expect(matchValues(["Zawadi", "Zaïna"], "ZAI")).toEqual(["Zaïna"])
     expect(matchValues(["SHO-041", "SKO-041"], "sho-0")).toEqual(["SHO-041"])
   })
@@ -148,7 +149,7 @@ describe("the stuck toolbar's room for the folded plus", () => {
     const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       if (this.classList.contains("ns-stage")) return box(240, 1366) as DOMRect
       if (this.classList.contains("kit-stick")) return box(280, 1310) as DOMRect
-      return box(240, 1366) as DOMRect
+      return box(0, 1400) as DOMRect
     })
     const { container } = render(
       <div className="ns-stage">

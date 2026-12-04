@@ -33,14 +33,21 @@ const fold = (text: string) =>
  * The values a search keeps: those whose words hold the typed letters, in any
  * case. Typed figures alone (a mobile number, part of a code) also match
  * across spaces and signs, exactly as typed; a number typed from 0 also
- * matches with Tanzania's 255 in its place, so "0712 345" finds
- * "+255 712 345 678".
+ * matches with Tanzania's 255 in its place, and one typed from 255 with 0,
+ * so "0712 345" finds "+255 712 345 678" and "+255 712" finds "0712 345 678".
  */
 export function matchValues(values: readonly string[], query: string, text: (value: string) => string = (v) => v): string[] {
   const q = fold(query.trim())
   if (!q) return [...values]
   const typed = /\p{L}/u.test(q) ? "" : q.replace(/\D/g, "")
-  const figures = typed === "" ? [] : typed.length >= 4 && typed.startsWith("0") ? [typed, `255${typed.slice(1)}`] : [typed]
+  const figures =
+    typed === ""
+      ? []
+      : typed.length >= 4 && typed.startsWith("0")
+        ? [typed, `255${typed.slice(1)}`]
+        : typed.length >= 4 && typed.startsWith("255")
+          ? [typed, `0${typed.slice(3)}`]
+          : [typed]
   return values.filter((v) => {
     const t = text(v)
     const digits = t.replace(/\D/g, "")

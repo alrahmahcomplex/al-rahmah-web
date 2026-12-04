@@ -142,7 +142,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         <div className="fam-stack">
           <CustodiansCard custodians={custodians} broughtBy={broughtBy} />
           {fees.length > 0 && (
-            <Card title="School fees this year" className="fam-side">
+            <Card title={manyYears ? "School fees" : "School fees this year"} className="fam-side">
               <div>
                 {fees.map(({ s, fee }) => (
                   <ListRow

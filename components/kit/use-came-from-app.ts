@@ -202,18 +202,23 @@ function stepsBackNow(pageParams: readonly string[]) {
   )
 }
 
+/** The query key of a page's tabs (the kit's Tabs): Back passes them by default. */
+const PAGE_TABS = ["tab"] as const
+
 /**
  * The one way back of the app's Back parts (`BackButton`, `GoBackOrHome`, the
  * agents' top bar): whether the page before this one in the tab is the app's
- * (`useCameFromApp`), and the step back to it. With `pageParams` (a record's
- * `["tab"]`), the step passes the page's own entries where the browser lists
- * them (the Navigation API); otherwise it is the browser's one step back.
+ * (`useCameFromApp`), and the step back to it. The step passes the page's own
+ * entries (`pageParams`) where the browser lists them (the Navigation API);
+ * elsewhere it is the browser's one step back.
+ * `pageParams` is `["tab"]` unless a page names its own: `?tab=` is always a
+ * page's tabs in the app (the kit's Tabs). `[]` makes it one step.
  * `cameFromApp` overrides the answer, for the design site's examples.
  */
 export function useGoBack({
   within,
   cameFromApp,
-  pageParams = [],
+  pageParams = PAGE_TABS,
 }: { within?: string; cameFromApp?: boolean; pageParams?: readonly string[] } = {}): { cameFromApp: boolean; goBack: () => void } {
   const router = useRouter()
   const cameIn = useCameFromApp({ within })

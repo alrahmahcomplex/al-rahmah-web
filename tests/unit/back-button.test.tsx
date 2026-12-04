@@ -52,10 +52,28 @@ describe("BackButton", () => {
         entries: () => [`${origin}/staff/applicants`, `${origin}/staff/applicants/a`, `${origin}/staff/applicants/a?tab=interview`].map((url) => ({ url })),
       },
     })
-    render(<BackButton fallback="/staff/applicants" cameFromApp pageParams={["tab"]} />)
+    // No pageParams: a page's tabs (?tab=) are passed by default.
+    render(<BackButton fallback="/staff/applicants" cameFromApp />)
     click(screen.getByRole("link", { name: "Back" }))
     expect(go).toHaveBeenCalledWith(-2)
     expect(back).not.toHaveBeenCalled()
+    go.mockRestore()
+  })
+
+  it("steps once when a page names no steps of its own", () => {
+    const origin = window.location.origin
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => {})
+    Object.defineProperty(window, "navigation", {
+      configurable: true,
+      value: {
+        currentEntry: { index: 2 },
+        entries: () => [`${origin}/students`, `${origin}/students?year=2026`, `${origin}/students?tab=x`].map((url) => ({ url })),
+      },
+    })
+    render(<BackButton fallback="/students" cameFromApp pageParams={[]} />)
+    click(screen.getByRole("link", { name: "Back" }))
+    expect(go).not.toHaveBeenCalled()
+    expect(back).toHaveBeenCalledOnce()
     go.mockRestore()
   })
 

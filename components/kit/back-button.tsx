@@ -12,7 +12,7 @@ export type BackButtonProps = {
   label?: string
   /** Counts only a page before it under this path, such as "/staff" (useCameFromApp). */
   within?: string
-  /** Query keys that are this page's own steps, such as a record's `["tab"]`: Back passes the entries that differ only in them. */
+  /** Query keys that are this page's own steps: Back passes the entries that differ only in them. `["tab"]` by default (the kit's Tabs); `[]` steps once. */
   pageParams?: readonly string[]
   size?: 44 | 40 | 36
   className?: string

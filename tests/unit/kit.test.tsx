@@ -594,6 +594,24 @@ describe("states", () => {
     // No other rule colours or animates a block.
     expect(css.match(/\.kit-bone[^{,]*\{[^}]*(background|animation)/g)?.length).toBe(3)
   })
+
+  // #510: the colour and the sheen live only in the kit, so no screen's stylesheet restyles a block.
+  it("leaves the skeleton blocks' colour and sheen to the kit alone", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs")
+    const { join, relative } = await import("node:path")
+    const root = process.cwd()
+    const sheets = ["app", "components"].flatMap((dir) =>
+      readdirSync(join(root, dir), { recursive: true, encoding: "utf8" })
+        .filter((file) => file.endsWith(".css"))
+        .map((file) => join(root, dir, file)),
+    )
+    const restyled = sheets
+      .filter((file) => relative(root, file).replace(/\\/g, "/") !== "components/kit/kit.css")
+      .filter((file) => /\.kit-bone[^{]*\{[^}]*(background|animation|opacity|filter)/.test(readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")))
+      .map((file) => relative(root, file))
+    expect(sheets.length).toBeGreaterThan(10)
+    expect(restyled).toEqual([])
+  })
 })
 
 // #374 and #375: two kit fixes that jsdom has no layout to show, read from the rule and the DOM.

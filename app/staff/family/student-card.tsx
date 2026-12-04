@@ -59,11 +59,14 @@ export function RegisteredChip() {
 export function StudentCard({
   student,
   canEdit,
+  showYear = false,
   sees,
   deleteAfter = null,
 }: {
   student: StudentCardData
   canEdit: boolean
+  // The enrolment year after the Admission Number, when the page may hold several years (from a record, #514).
+  showYear?: boolean
   sees: readonly School[]
   // Where the page goes after this student is deleted; null: no Delete (#648).
   deleteAfter?: string | null
@@ -125,7 +128,8 @@ export function StudentCard({
         <GenderSheet leadId={lead.id} studentName={lead.studentName} className={lead.className} gender={lead.gender} disabled={Boolean(nameBusy)} onSaved={() => router.refresh()} />
       ) : undefined,
     },
-    { key: "Class", value: lead.className, action: change("class", "the class") },
+    // A current student changes class only through Move on their record: the database refuses any other class change (#581).
+    { key: "Class", value: lead.className, action: lead.currentStudent ? null : change("class", "the class") },
     { key: "Day or boarding", value: lead.dayOrBoarding, action: change("board", "day or boarding") },
     { key: "Previous school", value: schoolLine(student.previousSchool, asked), action: asked ? change("school", "the previous school") : undefined },
   ]
@@ -154,7 +158,7 @@ export function StudentCard({
           <h2 id={`fam-${lead.id}`} className="fam-sh-name">
             {lead.studentName}
           </h2>
-          <small className="kit-num">{lead.admissionNumber}</small>
+          <small className="kit-num">{showYear ? `${lead.admissionNumber} · ${lead.enrollmentYear}` : lead.admissionNumber}</small>
         </div>
         <div className="fam-sh-chips">
           <StatusChip status={lead.closure ?? lead.status} />
@@ -187,7 +191,7 @@ export function StudentCard({
             compareWith={student.compareWith}
             {...sheetOpen("name")}
           />
-          <ClassSheet key={`class-${session.class}`} details={details} sees={sees} {...sheetOpen("class")} />
+          {!lead.currentStudent && <ClassSheet key={`class-${session.class}`} details={details} sees={sees} {...sheetOpen("class")} />}
           <BoardingSheet key={`board-${session.board}`} details={details} {...sheetOpen("board")} />
           {asked && <SchoolSheet key={`school-${session.school}`} leadId={lead.id} studentName={lead.studentName} school={student.previousSchool} {...sheetOpen("school")} />}
         </>

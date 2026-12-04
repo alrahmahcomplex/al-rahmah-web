@@ -13,7 +13,10 @@ import { CANARY, CANARY_SETUP } from "./api-surface"
 // permission except the secondary school asks; the Super Admin's answer to
 // the same call shows the call reached the canary.
 
-const HIDDEN_KEYS = "class_name,hidden,lead_id,student_name"
+// family_hidden_children adds `unconfirmed` (#514): whether the child is on
+// the family's contact or on a contact the Admission form matched to it,
+// about the family's link, not about the child.
+const HIDDEN_KEYS = ["class_name,hidden,lead_id,student_name", "class_name,hidden,lead_id,student_name,unconfirmed"]
 // The canary's own father, so a leak of her father's name shows.
 const CANARY_FATHER = "HAMISI JUMA ZZBABA"
 const GROUP = `${CANARY.idPrefix}000000000c02`
@@ -88,7 +91,7 @@ function leaks(answer: Answer, number: string): string[] {
       const object = value as Record<string, unknown>
       if (object.lead_id === CANARY.leadId) {
         const keys = Object.keys(object).sort().join()
-        if (keys !== HIDDEN_KEYS || object.hidden !== true) found.push(`${path}: ${keys}`)
+        if (!HIDDEN_KEYS.includes(keys) || object.hidden !== true) found.push(`${path}: ${keys}`)
         return
       }
       for (const [key, item] of Object.entries(object)) walk(item, `${path}.${key}`)
@@ -582,6 +585,35 @@ describe("family reads about the brother show his sister in the other school as 
       return { withBrother: "ok" in withBrother ? (withBrother.ok as unknown[]).length : withBrother.refused, without: "ok" in without ? without.ok : without.refused }
     })
     expect(seen).toEqual({ withBrother: 1, without: [] })
+  })
+
+  // #514: the Family page from a record lists the custodian's own children.
+  // A child of a contact the Admission form matched to the custodian, not
+  // yet confirmed, comes back marked `unconfirmed`, so the page leaves it
+  // out; one in the caller's own school never comes back here at all.
+  test("the family's hidden children say which wait on an unconfirmed match", async () => {
+    const WAITING_CONTACT = "c0c00616-0000-4000-8000-000000000514"
+    const WAITING_FORM_ONE = "b5b50000-0000-4000-8000-000000000514"
+    const WAITING_STD_ONE = "b5b50000-0000-4000-8000-000000000515"
+    const newLead = (id: string, name: string, className: string) =>
+      `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship)
+       select '${id}', free.number, '${name}', '${className}', 2027, 'Day', 'Applied', '${WAITING_CONTACT}', 'Mother'
+       from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
+             where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free`
+    const seen = await withFamily(
+      [
+        `insert into public.guardian_contacts (id, full_name, phone, origin, pending_family_match_id) values ('${WAITING_CONTACT}', 'MWANAHAWA KANARI', '+255799616514', 'admission_form', '${CANARY.contactId}')`,
+        newLead(WAITING_FORM_ONE, "ZUHURA KANARI HAMISI", "FORM 1"),
+        newLead(WAITING_STD_ONE, "ASHA KANARI HAMISI", "STD 1"),
+      ],
+      async (_number, call) => {
+        const answer = await call(primaryOnly, `select public.family_hidden_children('${CANARY.contactId}')`)
+        const rows = "ok" in answer ? (answer.ok as { lead_id: string; unconfirmed: boolean }[]) : answer.refused
+        // Made in one transaction, the rows share created_at, so their order says nothing here.
+        return typeof rows === "string" ? rows : Object.fromEntries(rows.map((row) => [row.lead_id, row.unconfirmed]))
+      },
+    )
+    expect(seen).toEqual({ [CANARY.leadId]: false, [WAITING_FORM_ONE]: true })
   })
 
   // Part 6a (#621): a page asked for one student shows it, No access with

@@ -12,7 +12,7 @@ import { schoolOfClass } from "@/lib/school-of-class"
 import { createClient } from "@/utils/supabase/server"
 
 import { readSiblingGroup, type SiblingPerson } from "../applicants/[id]/sibling-read"
-import { byCustodian } from "./model"
+import { byCustodian, custodianMembers } from "./model"
 
 // Everything the Family page shows, read lead by lead with the staff
 // member's own session, so row-level security decides what they see. A
@@ -108,7 +108,13 @@ async function readStudent(leadId: string, permissions: readonly Permission[]) {
   return student
 }
 
-export async function readFamily(leadIds: readonly string[], permissions: readonly Permission[]): Promise<Family> {
+/**
+ * The students `leadIds` names, in that order. `custodianHidden` is, for the
+ * page opened from a record, the custodian's children in a school the viewer
+ * can't see (listHiddenChildren, confirmed only): they show by name and class
+ * after the others.
+ */
+export async function readFamily(leadIds: readonly string[], permissions: readonly Permission[], custodianHidden: readonly HiddenChild[] = []): Promise<Family> {
   const read = await Promise.all(leadIds.map((id) => readStudent(id, permissions)))
   if (read.some((r) => r === "unavailable")) return { kind: "unavailable" }
   // A student read nothing for: in a school the viewer can't see, or missing.
@@ -125,10 +131,13 @@ export async function readFamily(leadIds: readonly string[], permissions: readon
   const named = unread.length === 0 ? [] : await Promise.all(contacts.map((id) => listHiddenChildren(supabase, id)))
   if (named.some((n) => !n.ok)) return { kind: "unavailable" }
   const byId = new Map(named.flatMap((n) => (n.ok ? n.data : [])).map((child) => [child.leadId, child]))
-  const hidden = unread.flatMap((id) => {
-    const child = byId.get(id)
-    return child ? [{ ...child, school: schoolOfClass(child.className) }] : []
-  })
+  const hidden = [
+    ...unread.flatMap((id) => {
+      const child = byId.get(id)
+      return child ? [{ ...child, school: schoolOfClass(child.className) }] : []
+    }),
+    ...custodianHidden.map((child) => ({ ...child, school: schoolOfClass(child.className) })),
+  ]
 
   const mayEdit = permissions.includes("leads.edit")
   // A current student may have no custodian (#581): they are in no group.
@@ -148,5 +157,49 @@ export async function readFamily(leadIds: readonly string[], permissions: readon
       }
     }),
   )
-  return { kind: "family", students, custodians, hidden, allSeen: unread.length === 0 }
+  return { kind: "family", students, custodians, hidden, allSeen: unread.length === 0 && custodianHidden.length === 0 }
+}
+
+/**
+ * The Family page opened from a student's record (#514, prototype v2): every
+ * child on that student's custodian (`leads.guardian_contact_id`), oldest
+ * first, older and closed records included. The children the viewer may see
+ * come from `leads` under their own session (row-level security, school
+ * split); those in a school they can't see come by name and class from
+ * family_hidden_children. A child of a contact the Admission form matched
+ * to the custodian, not yet confirmed, is not on it and never shows. A
+ * student with no custodian shows alone. `ids` are the students shown in
+ * full, in the page's order.
+ */
+export async function readCustodianFamily(leadId: string, permissions: readonly Permission[]): Promise<{ family: Family; ids: string[] }> {
+  const supabase = await createClient()
+  const lead = await getLead(supabase, leadId)
+  if (!lead.ok) {
+    if (lead.error === "unavailable") return { family: { kind: "unavailable" }, ids: [] }
+    const access = await getLeadAccess(supabase, leadId)
+    if ("school" in access) return { family: { kind: "hidden", schools: [access.school] }, ids: [] }
+    if (!access.ok && access.error === "unavailable") return { family: { kind: "unavailable" }, ids: [] }
+    return { family: { kind: "not-found" }, ids: [] }
+  }
+  const contactId = lead.data.contact?.id
+  if (!contactId) return { family: await readFamily([leadId], permissions), ids: [leadId] }
+
+  const [children, hidden] = await Promise.all([listContactChildren(supabase, contactId), listHiddenChildren(supabase, contactId)])
+  if (!children.ok || !hidden.ok) return { family: { kind: "unavailable" }, ids: [] }
+  const { ids, others } = custodianMembers(leadId, children.data, hidden.data)
+  return { family: await readFamily(ids, permissions, others), ids }
+}
+
+/**
+ * Whether another child sits on the student's custodian, in either school:
+ * the record's Family button and Open Family link show only then (#514). A
+ * child of an unconfirmed match does not count. Unread, they don't show.
+ */
+export async function custodianHasOthers(leadId: string, contactId: string | null | undefined): Promise<boolean> {
+  if (!contactId) return false
+  const supabase = await createClient()
+  const [children, hidden] = await Promise.all([listContactChildren(supabase, contactId), listHiddenChildren(supabase, contactId)])
+  if (!children.ok || !hidden.ok) return false
+  const { ids, others } = custodianMembers(leadId, children.data, hidden.data)
+  return ids.length > 1 || others.length > 0
 }

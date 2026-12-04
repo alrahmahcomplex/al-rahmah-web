@@ -10,8 +10,8 @@ import { accessNeeds, opensStudentPage, schoolsSeen } from "../no-access/needs"
 import { NoAccessPage } from "../no-access/no-access-page"
 import { requireStaff } from "../session"
 import { CustodiansCard, type CustodianCardData } from "./custodians-card"
-import { familyTitle, parseFamilyIds } from "./model"
-import { readFamily, type FamilyStudent } from "./reads"
+import { custodianFamilyHref, familyTitle, feesTitle, parseFamilyIds, parseFamilyStudent } from "./model"
+import { readCustodianFamily, readFamily, type Family, type FamilyStudent } from "./reads"
 import { StudentCard } from "./student-card"
 import "../applicants/[id]/lead.css"
 import "./family.css"
@@ -31,13 +31,29 @@ const firstWord = (name: string) => name.trim().split(/\s+/)[0] ?? name
 // v6); when they see none, the page shows No access. One missing makes it
 // not found. Every change goes through the lead
 // record's own action, permission and audit.
-export default async function FamilyPage({ searchParams }: { searchParams: Promise<{ students?: string | string[] }> }) {
+//
+// Opened from a student's record (#514, prototype v2), the address is
+// /staff/family?student=<lead id>: every child on that student's custodian,
+// oldest first, with no cap (readCustodianFamily). Each card then shows its
+// year after the Admission Number.
+export default async function FamilyPage({ searchParams }: { searchParams: Promise<{ students?: string | string[]; student?: string | string[] }> }) {
   const staff = await requireStaff()
   if (!opensStudentPage(staff)) return <FamilyNoAccess needs={accessNeeds(staff)} />
 
-  const ids = parseFamilyIds((await searchParams).students)
-  if (!ids) return <StaffNotFound />
-  const family = await readFamily(ids, staff.permissions)
+  const params = await searchParams
+  const fromRecord = params.student !== undefined
+  const anchor = fromRecord ? parseFamilyStudent(params.student) : null
+  let ids: string[]
+  let family: Family
+  if (fromRecord) {
+    if (!anchor) return <StaffNotFound />
+    ;({ family, ids } = await readCustodianFamily(anchor, staff.permissions))
+  } else {
+    const named = parseFamilyIds(params.students)
+    if (!named) return <StaffNotFound />
+    ids = named
+    family = await readFamily(named, staff.permissions)
+  }
   if (family.kind === "not-found") return <StaffNotFound />
   if (family.kind === "hidden") return <FamilyNoAccess needs={accessNeeds(staff, { schools: family.schools })} />
   if (family.kind === "unavailable") return UNAVAILABLE
@@ -70,16 +86,25 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const broughtBy = [...new Set(students.flatMap((s) => (s.broughtBy ? [s.broughtBy] : [])))]
   const fees = students.flatMap((s) => (s.fee ? [{ s, fee: s.fee }] : []))
   const total = fees.reduce((sum, { fee }) => sum + (fee.kind === "fee" ? fee.pays : 0), 0)
+  // Fees of different years (an older child, from a record) say their year, and add up to no total.
+  const manyYears = new Set(fees.map(({ s }) => s.lead.enrollmentYear)).size > 1
   // A total would leave out the fees of students in a school the viewer can't see, so none shows then.
-  const feesComplete = fees.every(({ fee }) => fee.kind === "fee") && family.allSeen
+  const feesComplete = fees.every(({ fee }) => fee.kind === "fee") && family.allSeen && !manyYears
   const sees = schoolsSeen(staff)
   const canDelete = mayDelete(staff.permissions, "student")
   // After a delete: the family again with those left, or the one student's
   // own page (the Family page needs 2 or more), while the viewer can see one
-  // of them; otherwise Applicants.
+  // of them; otherwise Applicants. From a record, the family is read again
+  // from the same student, or from the oldest left when that one was deleted.
   const seen = new Set(students.map((s) => s.lead.id))
   const afterDeleting = (leadId: string) => {
     const left = ids.filter((id) => id !== leadId)
+    if (anchor) {
+      const seenLeft = left.filter((id) => seen.has(id))
+      if (seenLeft.length === 0) return "/staff/applicants"
+      if (seenLeft.length === 1) return `/staff/applicants/${seenLeft[0]}`
+      return custodianFamilyHref(seenLeft.includes(anchor) ? anchor : seenLeft[0])
+    }
     if (left.length >= 2 && left.some((id) => seen.has(id))) return `/staff/family?students=${left.join(",")}`
     if (left.length === 1 && seen.has(left[0])) return `/staff/applicants/${left[0]}`
     return "/staff/applicants"
@@ -105,6 +130,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                 compareWith: s.compareWith,
               }}
               canEdit={mayEdit && s.open}
+              showYear={fromRecord}
               sees={sees}
               deleteAfter={canDelete ? afterDeleting(s.lead.id) : null}
             />
@@ -116,7 +142,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         <div className="fam-stack">
           <CustodiansCard custodians={custodians} broughtBy={broughtBy} />
           {fees.length > 0 && (
-            <Card title="School fees this year" className="fam-side">
+            <Card title={feesTitle(fees.map(({ s }) => s.lead.enrollmentYear), fromRecord)} className="fam-side">
               <div>
                 {fees.map(({ s, fee }) => (
                   <ListRow
@@ -124,7 +150,9 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                     title={s.lead.studentName}
                     caption={
                       fee.kind === "fee"
-                        ? fee.why
+                        ? manyYears
+                          ? `${s.lead.enrollmentYear} · ${fee.why}`
+                          : fee.why
                         : fee.kind === "no-schedule"
                           ? `No fee schedule for ${fee.year} yet`
                           : "The fee could not be loaded"

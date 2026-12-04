@@ -254,6 +254,18 @@ describe("the code", () => {
       noticeVersion: "form_v2",
     })
     expect(sent.ok).toBe(true)
+    // Only the re-application carries the code: no lead holds it.
+    const carriers = await inRolledBackTransaction(async (sql) => ({
+      reApplications: (
+        await sql.query(
+          `select 1 from public.re_applications r join public.leads l on l.id = r.lead_id
+           where l.student_name = $1 and r.reviewed_at is null and r.discount_code = $2`,
+          [studentName, one.code],
+        )
+      ).rowCount,
+      leads: (await sql.query("select 1 from public.leads where referral_code = $1", [one.code])).rowCount,
+    }))
+    expect(carriers).toEqual({ reApplications: 1, leads: 0 })
 
     expect(await edit(one, { code: followingCode(one.code, "ZUBERI YUSUF XAVIER") })).toEqual({
       ok: false,

@@ -567,12 +567,27 @@ describe("states", () => {
     expect(screen.getByRole("button", { name: "Open Applicants" })).toBeInTheDocument()
   })
 
-  it("draws still skeleton blocks hidden from screen readers", () => {
+  it("draws skeleton blocks hidden from screen readers", () => {
     const { container } = render(<SkeletonBlock width={140} height={36} shape="pill" />)
     const bone = container.firstElementChild!
     expect(bone).toHaveAttribute("aria-hidden", "true")
     expect(bone).toHaveAttribute("data-shape", "pill")
     expect(bone).toHaveStyle({ width: "140px", height: "36px" })
+  })
+
+  // #510: jsdom has no animation, so read the rules. One colour and one sheen for every block, still under reduced motion.
+  it("gives every skeleton block the token colour and the sheen, and stops it under reduced motion", async () => {
+    const { readFileSync } = await import("node:fs")
+    const css = readFileSync(`${process.cwd()}/components/kit/kit.css`, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")
+    const bone = /(^|\})\s*\.kit-bone\s*\{([^}]*)\}/.exec(css)?.[2] ?? ""
+    expect(bone).toMatch(/background-color:\s*var\(--gf-skeleton\)/)
+    expect(bone).toMatch(/var\(--gf-skeleton-sheen\)/)
+    expect(bone).toMatch(/animation:\s*kit-sheen var\(--gf-t-sheen\) linear infinite/)
+    expect(css).toMatch(/@keyframes kit-sheen\s*\{/)
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.kit-bone\s*\{\s*animation:\s*none;?\s*\}/)
+    expect(css).toMatch(/html\.rm \.kit-bone\s*\{\s*animation:\s*none;?\s*\}/)
+    // No other rule colours or animates a block.
+    expect(css.match(/\.kit-bone[^{,]*\{[^}]*(background|animation)/g)?.length).toBe(3)
   })
 })
 

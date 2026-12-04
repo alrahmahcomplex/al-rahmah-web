@@ -58,6 +58,12 @@
   --gf-fade: 300ms;
   /* the staff sidebar folding and unfolding */
   --gf-side: 460ms;
+  /* skeleton blocks while a staff page opens (#510, prototype v65): midway
+     between Lavender Whisper and Lavender Mist, with a pale sheen running
+     across every block once each --gf-t-sheen */
+  --gf-skeleton: #e9e6fa;
+  --gf-skeleton-sheen: #f6f5fd;
+  --gf-t-sheen: 1700ms;
   /* the placeholder in a field */
   --gf-placeholder: #8a94a6;
   /* status and tag chips (DESIGN.md, Chips): one tint and one dark text each */

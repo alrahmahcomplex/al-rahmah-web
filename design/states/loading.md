@@ -1,4 +1,11 @@
 ### Loading
-- **Opening a staff page:** the page's `loading.tsx` draws its own outline in still Lavender Whisper blocks at the real sizes and corners (`SkeletonBlock` from `components/kit`). `LogoLoader` (`components/brand/logo-loader.tsx`) shows after 300ms where the page title starts. Blocks do not pulse or shimmer.
+- **Opening a staff page:** the page's `loading.tsx` draws the page's outline in skeleton blocks (`SkeletonBlock` from `components/kit`).
+- The blocks take the real sizes and corners of the parts they stand for: `shape="pill"` for buttons and fields, `shape="card"` for cards.
+- Wrap the blocks in one element with `role="status"` and `aria-busy="true"`. Name what is loading in an `sr-only` line, such as "Loading applicants…".
+- The blocks are Skeleton Lavender (`--gf-skeleton`, `#e9e6fa`), midway between Lavender Whisper and Lavender Mist.
+- A pale sheen (`--gf-skeleton-sheen`) runs left to right across every block, once each 1.7s (`--gf-t-sheen`), so the page reads as loading (#510).
+- Under reduced motion the blocks stay still, in the same colour.
+- The colour and the sheen live only in the kit's `.kit-bone`. A screen never colours or animates a block itself.
+- The same blocks fill a side sheet or a card while its part loads, such as the Activity log on Home or the interview sheet.
 - **Waiting inside a task** (such as finding a family by Admission Number): the `finding` illustration at 170px (`sending` for longer work) over one Slate Soft 600 line ("Finding the family…"), centred with 90px above and below, `role="status"`.
 - **A pressed button:** it changes its label in the same frame and is disabled until the action answers. A button never turns into a spinner alone.

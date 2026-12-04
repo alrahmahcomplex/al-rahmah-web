@@ -65,6 +65,10 @@ describe("design tokens", () => {
     expect(root.get("--gf-confetti-mint")).toBe("#4cc38a")
     expect(root.get("--gf-side")).toBe("460ms")
     expect(root.get("--gf-peach-glow")).toBe("#ffcfa6")
+    // #510 (prototype v65): skeleton blocks midway between Whisper and Mist, with a sheen.
+    expect(root.get("--gf-skeleton")).toBe("#e9e6fa")
+    expect(root.get("--gf-skeleton-sheen")).toBe("#f6f5fd")
+    expect(root.get("--gf-t-sheen")).toBe("1700ms")
     expect(declared(tokens, "html.rm").get("--gf-side")).toBe("1ms")
     expect(declared(tokens, "@media (prefers-reduced-motion: reduce) {\n  :root").get("--gf-side")).toBe("1ms")
   })

@@ -278,7 +278,7 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 - `FinishedState` inside a `TaskCard`: the finish mark, title, hint, `results` (Admission Numbers), then notes and the next actions as children.
 - `FinishMark` is that mark on its own: the live Admission form's 84px green circle, drawn, then its tick left to right. Pass it (its `ref`) to `rainConfetti`.
 - The pictures are `Illustration` from `@/components/illustrations`: line drawings in style C, "Soft circle", never isometric. They move until removed and stand still under reduced motion.
-- `SkeletonBlock` builds a page's `loading.tsx`: still Lavender Whisper blocks at the real sizes (`shape="pill"` or `"card"`), inside an element with `role="status"` that names what is loading.
+- `SkeletonBlock` builds a page's `loading.tsx`: Skeleton Lavender blocks with a moving sheen (still under reduced motion) at the real sizes (`shape="pill"` or `"card"`), inside an element with `role="status"` that names what is loading.
 
 ## Guided form
 

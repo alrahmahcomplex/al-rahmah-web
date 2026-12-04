@@ -113,9 +113,10 @@ export function FinishedState({
 }
 
 /**
- * One still Lavender Whisper block for a page's loading.tsx, at the real
- * size and corner of what it stands for. It never pulses or shimmers. Wrap
- * the blocks in an element with role="status" that names what is loading.
+ * One skeleton block for a page's loading.tsx, at the real size and corner
+ * of what it stands for. Skeleton Lavender with a sheen running across it
+ * (#510); still under reduced motion. Wrap the blocks in an element with
+ * role="status" that names what is loading.
  */
 export function SkeletonBlock({
   width,

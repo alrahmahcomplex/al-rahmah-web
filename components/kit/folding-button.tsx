@@ -34,7 +34,8 @@ export type FoldingButtonProps = {
  * it folds into a round orange button with its icon, in the stage's top right
  * gutter (bottom right on a phone), and unfolds back into place when its place
  * returns. While it is folded the stage carries `data-fab-folded`, so a stuck
- * toolbar makes room for it. Under reduced motion it swaps without moving.
+ * toolbar steps back by what the button would cover (folding-button.css, #666).
+ * Under reduced motion it swaps without moving.
  */
 export function FoldingButton({ href, label, icon = "plus", size = "default", className }: FoldingButtonProps) {
   const placeRef = useRef<HTMLDivElement>(null)

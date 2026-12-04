@@ -146,6 +146,18 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-named > .kit-field { padding-inline: 100px; }
 .kit-named > .kit-unit[data-at="end"] { right: 20px; }
 .kit-named:has(> .kit-unit) > .kit-field { font-variant-numeric: tabular-nums; }
+/* Words (#666 decision 26): the value starts after the name, so a long name or email fits on a phone. */
+.kit-named[data-words] > .kit-field { text-align: left; padding: 0 20px 0 128px; }
+@media (max-width: 860px) { .kit-named[data-words] > .kit-field { padding-left: 116px; } }
+/* Locked (#666 decision 27): pale fill, grey value, the lock at the end, the reason under it. */
+.kit-locked { display: flex; flex-direction: column; gap: 6px; }
+.kit-named[data-locked] > .kit-field { background: var(--gf-chrome); border-color: var(--gf-mist); color: var(--gf-ink-soft); cursor: not-allowed; }
+.kit-named[data-locked] > .kit-field:focus { border-color: var(--gf-indigo); }
+.kit-named[data-locked][data-words] > .kit-field { padding-right: 44px; }
+.kit-named[data-locked] > .gf-ic:first-child { opacity: 0.5; }
+.kit-named[data-locked] > label { opacity: 0.8; }
+.kit-named > .gf-ic.kit-named-lock { left: auto; right: 18px; width: 16px; height: 16px; opacity: 0.55; }
+.kit-locked-why { margin: 0; padding-left: 20px; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); }
 /* Boxes in columns (owner 2 Dec 2026, the fee schedule): a heading for each column, the row's name at its start. */
 .kit-ftable { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .kit-ft-row { display: grid; grid-template-columns: var(--kit-ft-cols); gap: 8px 12px; align-items: center; min-width: 0; }

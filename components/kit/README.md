@@ -23,7 +23,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Button` (`variant`, `size`, `pending`), `ButtonLink` | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive` |
 | `RoundButton` | `ui/button` with `size="icon"` |
 | `TextLink` | an underlined `ui/button` `variant="link"` |
-| `Field` (its words inside, as the placeholder), `NamedField` (name inside the box, for a number that opens filled), `FieldError` | `ui/input`, `auth-fields`, a label above the box |
+| `Field` (its words inside, as the placeholder), `NamedField` (name inside the box, for a box that opens filled; `words` for a name, mobile or email; `locked` with its reason), `FieldError` | `ui/input`, `auth-fields`, a label above the box |
 | `FieldTable` | a label on every box of a grid of boxes |
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
@@ -46,6 +46,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ListRow` | hand-made rows |
 | `Table` | `ui/table` |
 | `KeyValueList`, `Section` | hand-made `dl` grids |
+| `KeyFacts` | a hand-made row of facts under a record page's title |
+| `ValuePanel` in a `ColumnHeader`'s `filter` | a hand-made list of tick boxes in a column's popup |
 | `Timeline` | a hand-made list of dated entries |
 | `Note` | `ui/alert` |
 | `EmptyState`, `LoadingState`, `FinishedState`, `FinishMark` | `staff/empty-state`, `staff/success-mark` on a finished task |
@@ -107,11 +109,13 @@ No label above a box (design/components/inputs.md). The label's words are the bo
 ```tsx
 <NamedField id="seats" name="Seats" icon="seats" inputMode="numeric" defaultValue="40" />
 <NamedField id="score" name="Score" icon="reports" size="compact" unit="%" inputMode="numeric" defaultValue="78" />
+<NamedField id="name" name="Full name" icon="user" size="compact" words defaultValue={agent.name} />
+<NamedField id="code" name="Code" icon="tag" size="compact" value={agent.code} locked="3 applicants carry this code, so it stays." />
 <DateField id="paid" name="paid_on" label="Paid on" defaultValue={today} />            {/* icon "today" unless given */}
 <DateTimeField id="at" name="contacted_at" label="When" icon="clock" defaultValue={now} />
 ```
 
-The named look is only for a number or a date that opens already filled, where grey words could not show. `NamedField`'s `size` is `full` (52px, the Seats sheets) or `compact` (44px); its `unit` sits at the end. A date's `label` (its `name` is the posted field) draws the icon and name inside the box; at 520px and under they are hidden from view and the box looks like the plain date box, while the label still names the input. There, while the box is empty, the name shows as its grey words in place of "DD/MM/YYYY" (drawn from `data-name`, silent to a screen reader), and goes when a character is typed or a day is picked.
+The named look is for a box that opens already filled, where grey words could not show. A number or a date stays centred; `words` starts the value after the name (128px in, 116px on a phone), for a name, a mobile or an email. `KeyFacts` takes up to four `{ name, value }` facts, each with an optional `action` after the value (the `CopyButton`, Send invite), a quiet `note`, `code`, `href` or `quiet`. `locked` takes the reason the box can't change: the box turns pale with a grey value and the lock at its end, stays focusable and read-only, and the reason sits under it, linked by `aria-describedby`. `NamedField`'s `size` is `full` (52px, the Seats sheets) or `compact` (44px); its `unit` sits at the end. A date's `label` (its `name` is the posted field) draws the icon and name inside the box; at 520px and under they are hidden from view and the box looks like the plain date box, while the label still names the input. There, while the box is empty, the name shows as its grey words in place of "DD/MM/YYYY" (drawn from `data-name`, silent to a screen reader), and goes when a character is typed or a day is picked.
 
 ```tsx
 <FieldTable

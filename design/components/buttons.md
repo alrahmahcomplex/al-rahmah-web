@@ -15,7 +15,7 @@
 - A page's main Go link, at its own size: 56px on Home, Small on Applicants.
 - When its place scrolls up out of view, it folds into a 48px round Sunrise Orange button with its white icon, in the stage's top right gutter. On a phone it is 56px, bottom right.
 - It unfolds into place when its place returns. Fold 420ms, unfold 380ms, easing out. Under reduced motion it swaps without moving.
-- While it is folded, a stuck list toolbar ends before it, so it covers nothing.
+- While it is folded, a stuck list toolbar ends 8px before it only where they would meet (#666): 70px less the room between the toolbar and the stage's edge. On a wide screen, or with the sidebar folded, the toolbar keeps its full width. Measured again when the window or the sidebar changes size. On a phone nothing moves.
 
 **Go back, or Home** (`GoBackOrHome`, #509)
 - The Go button of a page that does not exist.

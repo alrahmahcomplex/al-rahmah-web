@@ -833,4 +833,11 @@ describe("agents app kit parts (#539)", () => {
     fireEvent.click(back)
     expect(onBack).toHaveBeenCalledOnce()
   })
+
+  it("links TopBarHomeOrBack's Back to its fallback, else to Home", () => {
+    const { rerender } = render(<TopBarHomeOrBack onHome={false} homeHref="/home" homeLabel="Home" backLabel="Rudi" backFallbackHref="/students" />)
+    expect(screen.getByRole("link", { name: "Rudi" })).toHaveAttribute("href", "/students")
+    rerender(<TopBarHomeOrBack onHome={false} homeHref="/home" homeLabel="Home" backLabel="Rudi" />)
+    expect(screen.getByRole("link", { name: "Rudi" })).toHaveAttribute("href", "/home")
+  })
 })

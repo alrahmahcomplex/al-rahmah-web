@@ -7,7 +7,7 @@
 - **Small:** 36px tall, 16px padding, 14px label. For actions inside a card or a page header.
 - **Wide:** full width, at least 52px, 18px label. At the foot of a task card or sheet. A wide ghost is 64px with 24px corners.
 - **Slim** (`size="slim"`, owner 30 Nov 2026): full width, at least 52px, 16px label, a full pill in every variant. For plain actions stacked in a card, such as Share and Copy in the Discount code app, and the second step under a sign-in form. A screen never squeezes a wide button to get this size.
-- **Round:** a 44px outlined circle in a guided form (Back, Start over, the brand menu). A 40px outlined circle in the staff top bar (the bell, the Menu button). A 36px borderless circle to close a sheet. Hover: Lavender Whisper. Press: scale 0.92. As a link to a page (`RoundButtonLink`), such as the 40px Back left of a page title.
+- **Round:** a 44px outlined circle in a guided form (Back, Start over, the brand menu). A 40px outlined circle in the staff top bar (the bell, the Menu button). A 36px borderless circle to close a sheet. Hover: Lavender Whisper. Press: scale 0.92. As a link to a page (`RoundButtonLink`). The 40px Back left of a page title is `BackButton` (below).
 - **Text link:** indigo, 600, 14px, underlined 3px below ("Edit", "Add", "Clear").
 - **Page actions:** a page header's buttons are Small, each with its icon first: Import (`upload`), Export (`download`), Register students (`plus`, Go).
 

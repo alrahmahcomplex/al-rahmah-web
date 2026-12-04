@@ -17,7 +17,8 @@ export function NoAccessPage({
   ...card
 }: {
   title: string
-  back?: PageBack
+  // Data only: this is a server component, so no onBack.
+  back?: Pick<PageBack, "fallback" | "label" | "within">
 } & NoAccessCardProps) {
   return (
     <>

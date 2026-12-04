@@ -32,13 +32,15 @@ export async function correctGender(leadId: string, gender: StudentGender): Prom
 }
 
 /**
- * What the other answer would do to the child's seat; null when it can't be
- * read, so the sheet saves nothing. The save checks the permission and the
- * rules itself.
+ * What the other answer would do to the child's seat; "gone" for a student
+ * no longer on file (deleted since, #648) or out of reach, and null when it
+ * can't be read, so the sheet saves nothing. The save checks the permission
+ * and the rules itself.
  */
-export async function genderOutlookAction(leadId: string, gender: StudentGender): Promise<GenderOutlook | null> {
+export async function genderOutlookAction(leadId: string, gender: StudentGender): Promise<GenderOutlook | "gone" | null> {
   if (typeof leadId !== "string" || !isGender(gender)) return null
   const supabase = await createClient()
   const outlook = await getGenderOutlook(supabase, leadId, gender)
-  return outlook.ok ? outlook.data : null
+  if (outlook.ok) return outlook.data
+  return outlook.error === "not_found" || outlook.error === "no_access" ? "gone" : null
 }

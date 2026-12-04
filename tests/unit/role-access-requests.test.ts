@@ -14,6 +14,14 @@ describe("givablePermissions", () => {
     expect(givablePermissions([...shown], { superAdmin: true, permissions: [] }, [])).toEqual([...shown])
   })
 
+  it("shows Delete records to the Super Admin alone, even to a manager whose role holds it (#648)", () => {
+    const boxes = ["leads.view", "records.delete"] as Permission[]
+    expect(givablePermissions(boxes, { superAdmin: true, permissions: [] }, [])).toEqual(boxes)
+    const head = { superAdmin: false, permissions: ["leads.view", "records.delete", ...BOTH] as Permission[] }
+    expect(givablePermissions(boxes, head, [])).toEqual(["leads.view"])
+    expect(givablePermissions(boxes, head, ["records.delete"])).toEqual(["leads.view"])
+  })
+
   it("gives someone who manages a role only what their own role holds", () => {
     expect(
       givablePermissions([...shown], { superAdmin: false, permissions: ["leads.view", "reports.view", "audit.view", ...BOTH] }, []),

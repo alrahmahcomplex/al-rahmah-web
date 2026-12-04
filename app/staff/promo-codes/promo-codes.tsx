@@ -22,6 +22,7 @@ export function PromoCodes({
   canManage,
   today,
   origin,
+  canDelete = false,
 }: {
   codes: PromoCode[]
   // The most an agent's code gives now, or null when it couldn't be read.
@@ -30,6 +31,8 @@ export function PromoCodes({
   today: string
   // The request's origin, for the link parents open; null when it can't be read.
   origin: string | null
+  // Delete records with discount_codes.manage (#648).
+  canDelete?: boolean
 }) {
   const [shown, setState] = useOptimistic(codes, (list, change: { id: string; state: PromoState }) =>
     list.map((promo) =>
@@ -160,6 +163,7 @@ export function PromoCodes({
         stateRefusal={stateRefusal}
         onChangeState={(to, reason) => promo && changeState(promo.id, promo.code, to, reason)}
         onSaved={closeSheet}
+        canDelete={canDelete}
       />
     </div>
   )

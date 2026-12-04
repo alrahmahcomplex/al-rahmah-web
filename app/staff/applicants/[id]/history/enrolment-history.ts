@@ -46,6 +46,8 @@ const CAUSES: Readonly<Record<string, string>> = {
   sibling: "the applicant's Sibling discount changed",
   prior_sibling: "Has a sibling already at Al-Rahmah was selected or cleared",
   refund: "a refund was recorded",
+  // A brother's or sister's record was deleted for good (#644, #648).
+  student_deleted: "a brother or sister’s record was deleted",
 }
 
 // Also says why a sibling group, Sibling discount or seat changed (because.ts).

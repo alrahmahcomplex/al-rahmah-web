@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  deletedHolderLabel,
   discountNote,
   formatTzs,
   givesDiscount,
@@ -109,6 +110,16 @@ describe("the Referral code panel's words", () => {
     expect(referralFeeLine(paused, null).note).toBe("No discount: Promo code paused")
     expect(referralFeeLine({ ...paused, discountState: "expired" as const }, null).note).toBe("No discount: Promo code expired")
     expect(referralFeeLine({ ...paused, discountState: "ended" as const }, null).note).toBe("No discount: Promo code ended")
+  })
+
+  it("keeps the discount of a code whose agent or Promo code was deleted (#644)", () => {
+    const kept = { amount: 25000, discountApplied: true, state: "approved" as const, kind: "promo" as const, discountState: "deleted" as const, amountOff: 25000 }
+    expect(referralFeeLine(kept, null).note).toBe("includes TZS 25,000 discount")
+    expect(deletedHolderLabel("promo")).toBe("Promo code deleted")
+    expect(deletedHolderLabel("agent")).toBe("Agent deleted")
+    const typed = { status: "found" as const, code: agentCode({ code: "SAL-014", holderName: "SALIM ALI", state: "deleted", amountOff: 10000 }) }
+    expect(referralLookupNote(typed)).toBe("SAL-014 · agent deleted")
+    expect(usableCode(typed)).toBeNull()
   })
 
   it("says why an application sent before the Promo code was created gets nothing (#471)", () => {

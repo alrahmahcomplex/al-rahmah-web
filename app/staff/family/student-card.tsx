@@ -11,6 +11,7 @@ import type { LeadPreviousSchool } from "@/lib/services/lead-details"
 import type { Lead } from "@/lib/services/leads"
 import type { School } from "@/lib/services/no-access"
 
+import { DeleteRecordButton } from "../_delete-records/delete-sheet"
 import { NO_SCHOOL_ASKED } from "../check-in/new/model"
 import { GenderSheet } from "../applicants/[id]/gender-sheet"
 import { registerInterview } from "../applicants/[id]/interview-actions"
@@ -55,7 +56,18 @@ export function RegisteredChip() {
   )
 }
 
-export function StudentCard({ student, canEdit, sees }: { student: StudentCardData; canEdit: boolean; sees: readonly School[] }) {
+export function StudentCard({
+  student,
+  canEdit,
+  sees,
+  deleteAfter = null,
+}: {
+  student: StudentCardData
+  canEdit: boolean
+  sees: readonly School[]
+  // Where the page goes after this student is deleted; null: no Delete (#648).
+  deleteAfter?: string | null
+}) {
   const { lead } = student
   const router = useRouter()
   const [editing, setEditing] = useState<Editing>(null)
@@ -155,6 +167,11 @@ export function StudentCard({ student, canEdit, sees }: { student: StudentCardDa
           <Button variant="ghost" size="small" pending={registering} onClick={register}>
             {registering ? "Registering…" : "Register for interview"}
           </Button>
+        </div>
+      )}
+      {deleteAfter !== null && (
+        <div className="fam-del">
+          <DeleteRecordButton target={{ kind: "student", id: lead.id, name: lead.studentName }} after={deleteAfter} />
         </div>
       )}
       {canEdit && (

@@ -8,6 +8,7 @@ import { getHighestAgentDiscount } from "@/lib/services/discount-codes"
 import { listPromoCodes } from "@/lib/services/promo-codes"
 import { createClient } from "@/utils/supabase/server"
 
+import { mayDelete } from "../_delete-records/words"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
 import { PromoCodes } from "./promo-codes"
@@ -51,6 +52,7 @@ export default async function PromoCodesPage() {
       canManage={canManage}
       today={tanzaniaToday()}
       origin={requestOrigin(requestHeaders)}
+      canDelete={mayDelete(staff.permissions, "promo_code")}
     />
   )
 }

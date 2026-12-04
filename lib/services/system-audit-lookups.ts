@@ -2,6 +2,7 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { readDeletedRecords } from "./deleted-records"
 import type { LeadClass } from "./leads"
 import { SUPER_ADMIN_ROLE_ID } from "./staff-admin"
 import { streamName, type StreamTakes } from "./streams"
@@ -15,15 +16,17 @@ import type { AuditActor, AuditEntry } from "./system-audit"
 export type FamilyMatchStep = { id: number; match: unknown }
 
 export type AuditLookups = {
-  leads: Readonly<Record<string, { name: string; admissionNumber: string }>>
+  // A student, agent or Promo code deleted since (#648) keeps its name from its
+  // record_deleted line, marked `deleted`.
+  leads: Readonly<Record<string, { name: string; admissionNumber: string; deleted?: true }>>
   contacts: Readonly<Record<string, string>>
   contactLeads: Readonly<Record<string, { id: string; name: string; admissionNumber: string }>>
   familyMatchTimeline: Readonly<Record<string, readonly FamilyMatchStep[]>>
   streams: Readonly<Record<string, { name: string; year: number; openedAt: string }>>
   streamRequests: Readonly<Record<string, { leadId: string | null; className: string; year: number }>>
-  agents: Readonly<Record<string, { name: string; code: string; retired: boolean }>>
+  agents: Readonly<Record<string, { name: string; code: string; retired: boolean; deleted?: true }>>
   inviteBatches: Readonly<Record<string, { startedAt: string }>>
-  promoCodes: Readonly<Record<string, { code: string; name: string }>>
+  promoCodes: Readonly<Record<string, { code: string; name: string; deleted?: true }>>
   importBatches: Readonly<Record<string, { fileName: string; kind: string }>>
   staff: Readonly<Record<string, { name: string; roleId: string }>>
   roles: Readonly<Record<string, string>>
@@ -417,6 +420,23 @@ export async function getAuditLookups(
     readById<{ id: string; name: string }, string>(supabase, "roles", "id, name", [...extraRoleIds], (r) => r.name),
   ])
 
+  // Names of the students, agents and Promo codes deleted since.
+  const allLeads: AuditLookups["leads"] = { ...leads, ...extraLeads }
+  const missing = [
+    ...[...leadIds, ...extraLeadIds].filter((id) => !(id in allLeads)),
+    ...[...agentIds].filter((id) => !(id in agents)),
+    ...[...promoCodeIds].filter((id) => !(id in promoCodes)),
+  ]
+  const deletedRecords = await readDeletedRecords(supabase, missing)
+  const deletedLeads: Record<string, { name: string; admissionNumber: string; deleted: true }> = {}
+  const deletedAgents: Record<string, { name: string; code: string; retired: boolean; deleted: true }> = {}
+  const deletedPromoCodes: Record<string, { code: string; name: string; deleted: true }> = {}
+  for (const [id, record] of Object.entries(deletedRecords)) {
+    if (record.kind === "student") deletedLeads[id] = { name: record.name, admissionNumber: record.number ?? "", deleted: true }
+    else if (record.kind === "marketing_agent") deletedAgents[id] = { name: record.name, code: record.number ?? "", retired: false, deleted: true }
+    else if (record.kind === "promo_code") deletedPromoCodes[id] = { code: `${record.number ?? record.name} · deleted`, name: record.name, deleted: true }
+  }
+
   // A guardian contact linked to exactly one lead resolves straight to that applicant.
   const contactLeadMap = new Map<string, { id: string; name: string; admissionNumber: string }[]>()
   if (!contactLeadsRaw.error) {
@@ -444,15 +464,15 @@ export async function getAuditLookups(
   const inviteBatches: Record<string, { startedAt: string }> = { ...fetchedInviteBatches, ...pageInviteBatches }
 
   return {
-    leads: { ...leads, ...extraLeads },
+    leads: { ...allLeads, ...deletedLeads },
     contacts,
     contactLeads,
     familyMatchTimeline,
     streams,
     streamRequests,
-    agents,
+    agents: { ...agents, ...deletedAgents },
     inviteBatches,
-    promoCodes,
+    promoCodes: { ...promoCodes, ...deletedPromoCodes },
     importBatches,
     staff,
     roles: { [SUPER_ADMIN_ROLE_ID]: "Super Admin", ...roles, ...extraRoles },

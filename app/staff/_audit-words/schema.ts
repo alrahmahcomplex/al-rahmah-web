@@ -29,6 +29,8 @@ export type LeftOutReason =
   | "order"
   | "import"
   | "counts"
+  // Shown in the entry's one summary line rather than as its own row.
+  | "summary"
 
 export type FieldSpec =
   | { kind: "word"; label: string }
@@ -677,9 +679,26 @@ export const AUDIT_ACTION_FIELDS: Readonly<Record<string, Readonly<Record<string
     previous: leftOut("who"),
   },
   hosted_reset: {},
-  // The one line a deleted record leaves (#645). Its words come with the
-  // delete screens (#648); until then nothing writes it.
-  record_deleted: {},
+  // The one line a deleted record leaves (#644, #648). Its words are drawn
+  // whole by record-deleted.ts: what it was, then the reason.
+  record_deleted: {
+    kind: leftOut("summary"),
+    name: leftOut("summary"),
+    number: leftOut("summary"),
+    class: leftOut("summary"),
+    year: leftOut("summary"),
+    school: leftOut("summary"),
+    status: leftOut("summary"),
+    referral_code: leftOut("summary"),
+    school_fees: leftOut("summary"),
+    interview_fee_paid: leftOut("summary"),
+    custodian_deleted: leftOut("summary"),
+    students: leftOut("summary"),
+    amount: leftOut("summary"),
+    link: leftOut("summary"),
+    rows_deleted: leftOut("counts"),
+    reason: word("Reason"),
+  },
   roles_became_templates: {
     ticket: leftOut("link"),
     removed: word("Removed"),

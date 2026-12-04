@@ -263,6 +263,9 @@ export async function requestStreamAction(input: { leadId: string } | { year: nu
         status: "refused",
         message: "Your role can’t send this request.",
       }
+    // The child was deleted since the page opened (#644), or is out of reach.
+    if ("leadId" in input && (sent.error === "not_found" || sent.error === "no_access"))
+      return { status: "refused", message: "This student could not be found. Reload the page." }
     return { status: "refused", message: LOST }
   }
   revalidateSeats()

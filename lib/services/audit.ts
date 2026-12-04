@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { LeadClass } from "./leads"
 import type { Result } from "./result"
 import { streamName, type StreamTakes } from "./streams"
+import { readDeletedRecords } from "./deleted-records"
 import { noAccess, type NoAccess } from "./no-access"
 
 export type ActionKind = "invite_sent"
@@ -177,7 +178,14 @@ export async function getLeadHistory(
   // A stream deleted since (owner 2026-11-26) keeps its name, marked deleted,
   // and when it opened.
   const gone = [...streamIds].filter((id) => !(id in streams))
-  if (gone.length > 0) Object.assign(streams, await deletedStreamNames(supabase, gone))
+  // A brother or sister deleted since keeps their name, marked deleted (#648).
+  const goneLeads = [...leadIds].filter((id) => !(id in leadNames))
+  const [goneStreams, deletedLeads] = await Promise.all([
+    gone.length > 0 ? deletedStreamNames(supabase, gone) : {},
+    readDeletedRecords(supabase, goneLeads),
+  ])
+  Object.assign(streams, goneStreams)
+  for (const [id, record] of Object.entries(deletedLeads)) if (record.kind === "student") leadNames[id] = `${record.name} · deleted`
   const streamNames = Object.fromEntries(Object.entries(streams).map(([id, stream]) => [id, stream.name]))
   const streamOpenedAt = Object.fromEntries(Object.entries(streams).map(([id, stream]) => [id, stream.openedAt]))
   return { ok: true, data: { entries, contactNames, leadNames, streamNames, streamOpenedAt } }

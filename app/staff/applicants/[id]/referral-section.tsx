@@ -4,7 +4,7 @@ import { getLeadReferral, type LeadReferral, type ReferralState } from "@/lib/se
 import { createClient } from "@/utils/supabase/server"
 
 import { ReferralEditor } from "./referral-editor"
-import { formatTzs, PROMO_NO_AGENT, promoStateLabel, referralFeeLine } from "./referral-outcome"
+import { deletedHolderLabel, formatTzs, PROMO_NO_AGENT, promoStateLabel, referralFeeLine } from "./referral-outcome"
 
 const STATE_LABEL: Record<ReferralState, string> = {
   approved: "Approved",
@@ -56,8 +56,13 @@ export async function ReferralSection({ leadId, canEdit }: { leadId: string; can
 function Code({ referral }: { referral: LeadReferral }) {
   if (!referral.code || !referral.state) return <p className="lr-quiet">No referral code.</p>
   const promo = referral.kind === "promo"
-  const label = promo ? promoStateLabel(referral.discountState ?? "unrecognised") : STATE_LABEL[referral.state]
-  const good = promo ? referral.discountState === "active" : referral.state === "approved"
+  const deleted = referral.discountState === "deleted"
+  const label = deleted
+    ? deletedHolderLabel(referral.kind)
+    : promo
+      ? promoStateLabel(referral.discountState ?? "unrecognised")
+      : STATE_LABEL[referral.state]
+  const good = !deleted && (promo ? referral.discountState === "active" : referral.state === "approved")
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -77,10 +82,10 @@ function Code({ referral }: { referral: LeadReferral }) {
         </>
       ) : (
         <p className="lr-text">
-          {referral.agentName ? (
+          {referral.agentName || (deleted && referral.holderName) ? (
             <>
               <span className="lr-quiet">Marketing Agent: </span>
-              {referral.agentName}
+              {referral.agentName ?? referral.holderName}
             </>
           ) : (
             <span className="lr-quiet">

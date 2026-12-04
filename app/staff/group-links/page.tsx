@@ -4,7 +4,10 @@ import { Button, Card, EmptyState, Field, Note, PageHeader, pageTitle } from "@/
 import { currentAdmissionYear } from "@/lib/school-calendar"
 import { countInvitedFamilies } from "@/lib/services/group-invitations"
 import { listGroupLinks } from "@/lib/services/group-links"
+import { findYearRecordId } from "@/lib/services/record-delete"
 import { createClient } from "@/utils/supabase/server"
+import { DeleteRecordButton } from "../_delete-records/delete-sheet"
+import { mayDelete } from "../_delete-records/words"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
 import { familiesInvitedText, familiesWarning } from "./families-text"
@@ -25,6 +28,9 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
   ])
   const warning = families?.ok ? familiesWarning(families.data) : null
   const saved = links.ok ? links.data.find((link) => link.year === year) : null
+  // Delete beside Open to test, for staff who hold Delete records and set group links (#648).
+  const found = saved && year !== null && mayDelete(staff.permissions, "group_link") ? await findYearRecordId(supabase, "group_link", year) : null
+  const linkId = found?.ok ? found.data : null
   return <div className="ag-page">
     <PageHeader title="WhatsApp groups" subtitle="Save the admissions WhatsApp group link for each Enrollment year, even before its Fee schedule is ready." />
     <form action="/staff/group-links" className="ag-field ag-year" aria-label="Choose year">
@@ -38,7 +44,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
           {saved ? <div className="ag-cell">
             <p className="ag-p ag-wrap">{saved.url}</p>
             <p className="ag-p ag-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Dar_es_Salaam", dateStyle: "medium", timeStyle: "short" }).format(new Date(saved.setAt))}</time> (Tanzania)</p>
-            <a href={saved.url} target="_blank" rel="noopener noreferrer" className="ag-link">Open to test</a>
+            <div className="ag-row"><a href={saved.url} target="_blank" rel="noopener noreferrer" className="ag-link">Open to test</a>{linkId && <DeleteRecordButton target={{ kind: "group_link", id: linkId, name: String(year) }} after={null} />}</div>
           </div> : <EmptyState title={`No group link saved for ${year} yet.`} />}
           {families && (families.ok ? <div className="ag-stack">
             <p className="ag-p">{familiesInvitedText(families.data)}</p>

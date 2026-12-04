@@ -1,6 +1,6 @@
 import { Bento, SkeletonBlock, SkeletonPage } from "@/components/kit"
 
-import "./lead.css"
+import "../lead.css"
 
 // A lead while it opens, in the record's own boxes (#510): the header (a disc
 // where the student's initials will be, the name, the Admission Number line,

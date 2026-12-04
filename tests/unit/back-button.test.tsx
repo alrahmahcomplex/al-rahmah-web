@@ -111,6 +111,25 @@ describe("BackButton", () => {
     expect(back).not.toHaveBeenCalled()
   })
 
+  it("follows its fallback when the note names a page before that the browser no longer lists", () => {
+    // A page opened from a link, then a form on another page sent with a replace: that entry is gone.
+    const origin = window.location.origin
+    stubEntries([`${origin}/staff/family`, `${origin}/staff/family`], 1)
+    noteSays({ path: "/staff/family", from: "/staff/applicants/a/reopen" })
+    render(<BackButton fallback="/staff/applicants" within="/staff" />)
+    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(false)
+    expect(back).not.toHaveBeenCalled()
+  })
+
+  it("goes back when the note and the browser's entries agree", () => {
+    const origin = window.location.origin
+    stubEntries([`${origin}/staff/follow-ups`, `${origin}/staff/family`], 1)
+    noteSays({ path: "/staff/family", from: "/staff/follow-ups" })
+    render(<BackButton fallback="/staff/applicants" within="/staff" />)
+    expect(click(screen.getByRole("link", { name: "Back" }))).toBe(true)
+    expect(back).toHaveBeenCalledOnce()
+  })
+
   it("opened directly, follows its fallback even when the tab held staff pages before (#509)", () => {
     const origin = window.location.origin
     stubEntries([`${origin}/staff/applicants`, `${origin}/staff/family`], 1)

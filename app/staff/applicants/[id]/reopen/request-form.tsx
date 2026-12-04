@@ -39,7 +39,8 @@ export function RequestReopeningForm({ leadId, source }: { leadId: string; sourc
         outcome = LOST_REQUEST
       }
       if (outcome.status === "refused") setRefusal(outcome.message)
-      else router.push(`/staff/applicants/${leadId}`)
+      // Replace: the sent form is not a page to go back to, so the record's Back passes it.
+      else router.replace(`/staff/applicants/${leadId}`)
     })
   }
 

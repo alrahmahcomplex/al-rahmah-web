@@ -52,10 +52,10 @@ test.describe("the Applicants screen", () => {
     await expect(sheet.getByRole("button", { name: "Assign" })).toHaveCount(0)
     await expect(page).toHaveURL(/open=1ead0000-0000-4000-8000-000000000005/)
 
-    // The full record leads back to the same list.
+    // The full record's round Back returns to the same list.
     await sheet.getByRole("link", { name: "Open full record" }).click()
     await expect(page.getByRole("heading", { name: "Hamisi Fixture", level: 1 })).toBeVisible()
-    await page.getByRole("main").getByRole("link", { name: "Applicants", exact: true }).click()
+    await page.getByRole("main").getByRole("link", { name: "Back", exact: true }).click()
     await expect(page).toHaveURL(/\/staff\/applicants\?year=2027&q=admsn-90005/)
     await expect(rows(page)).toHaveCount(1)
   })

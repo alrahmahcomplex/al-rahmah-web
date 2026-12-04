@@ -182,10 +182,10 @@ test.describe("the Interviews screen", () => {
     await sheet(page).getByRole("link", { name: "View full record" }).click()
     await expect(page).toHaveURL(/\/staff\/applicants\/[^?]+\?tab=interview/)
     await expect(page.getByRole("heading", { level: 1, name: lead.studentName })).toBeVisible()
-    await page.getByRole("link", { name: "Interviews", exact: true }).last().click()
+    // The record's round Back returns to the list as it was left.
+    await page.getByRole("main").getByRole("link", { name: "Back", exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/staff/interviews\\?year=${year}&q=`))
     await expect(search(page)).toHaveValue(lead.admissionNumber)
-    await expect(sheet(page)).toHaveCount(0)
   })
 
   test("the Accountant marks the fee paid in the side sheet, at phone width", async ({ page }) => {

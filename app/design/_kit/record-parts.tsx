@@ -112,23 +112,15 @@ export function KeyFactsCard() {
           {
             name: "Code",
             code: true,
-            value: (
-              <>
-                SKO-041
-                <CopyButton value="https://example.com/r/SKO-041" label="Copy the referral link" copiedMessage="Link copied" copyFailedMessage="Couldn’t copy the link" />
-              </>
-            ),
+            value: "SKO-041",
+            action: <CopyButton value="https://example.com/r/SKO-041" label="Copy the referral link" copiedMessage="Link copied" copyFailedMessage="Couldn’t copy the link" />,
           },
           { name: "Mobile", value: "0712 345 678", href: "tel:+255712345678" },
           { name: "Interview discount", value: "TZS 50,000", note: "Standard" },
           {
             name: "Account",
-            value: (
-              <>
-                <Tag tone="line">Not invited</Tag>
-                <TextLink>Send invite</TextLink>
-              </>
-            ),
+            value: <Tag tone="line">Not invited</Tag>,
+            action: <TextLink>Send invite</TextLink>,
           },
         ]}
       />

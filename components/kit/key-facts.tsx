@@ -7,8 +7,10 @@ import "./key-facts.css"
 export type KeyFact = {
   /** The fact's name, such as "Code". Slate Quiet, over the value. */
   name: string
-  /** The value. It may hold one small action after it: copy, a call link, Send invite. */
+  /** The value. */
   value: ReactNode
+  /** One small action after the value: the copy button, Send invite. */
+  action?: ReactNode
   /** A quiet word after the value, such as "Standard". */
   note?: ReactNode
   /** The whole value quiet, for a fact not there yet ("After approval"). */
@@ -43,6 +45,7 @@ export function KeyFacts({ facts, label = "Key facts", className }: { facts: rea
               fact.value
             )}
             {fact.note && <span className="kit-fact-note">{fact.note}</span>}
+            {fact.action}
           </dd>
         </div>
       ))}

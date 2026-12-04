@@ -50,6 +50,7 @@
 - A name with a dotted underline opens that column's filter in a popover. An orange 6px dot follows the name while the filter is on.
 - A name column sorts too: A to Z, then Z to A, then back to the page's own order. On Applicants and Interviews it has no filter; staff find a name by searching. Marketing Agents filters every column (#666), and Applicants and Interviews follow in their own change.
 - A filter with no sort section: the arrows sort, the name filters. Repeating values use chips or tick boxes, dates the calendar, everything else the tick-box value list.
+- A number staff find by searching (an Admission Number) neither sorts nor filters.
 
 **Tick-box value list** (`ValuePanel`, #666)
 - A column's filter: every value in the column once, sorted (numbers by size, words A to Z), a tick box before each, Select all first.
@@ -63,7 +64,6 @@
 - One row on a wide screen, 28px between facts with a thin Lavender Mist line. On a phone, two by two in a white box with 20px corners.
 - A value can hold one small action: the copy button, a call link, Send invite. A quiet word may follow it ("Standard"); a fact not there yet is all quiet ("After approval").
 - The rest of the record goes in the Details side sheet.
-- A number staff find by searching (an Admission Number) neither sorts nor filters.
 
 **Filter button with groups**
 - The 40px round Filter button, with the orange dot while any filter is on.

@@ -11,7 +11,7 @@
 .kit-fact-code { font: 700 15px/1 ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: 0.04em; color: var(--gf-indigo); }
 .kit-fact-link { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; border-radius: 4px; }
 .kit-fact-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
-/* A small action in a value keeps its own size: the code chip's copy button, a text link. */
+/* A small action after the value keeps its own size: the code chip's copy button 2px after the code, a text link. */
 .kit-fact dd .kit-code-copy { margin-left: -8px; }
 .kit-fact dd .kit-link { font-size: 13.5px; }
 .kit-fact-note { margin-left: -4px; font-weight: 500; font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }

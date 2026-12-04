@@ -151,7 +151,9 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 @media (max-width: 860px) { .kit-named[data-words] > .kit-field { padding-left: 116px; } }
 /* Locked (#666 decision 27): pale fill, grey value, the lock at the end, the reason under it. */
 .kit-locked { display: flex; flex-direction: column; gap: 6px; }
-.kit-named[data-locked] > .kit-field { background: var(--gf-chrome); border-color: var(--gf-mist); color: var(--gf-ink-soft); cursor: not-allowed; padding-right: 44px; }
+.kit-named[data-locked] > .kit-field { background: var(--gf-chrome); border-color: var(--gf-mist); color: var(--gf-ink-soft); cursor: not-allowed; }
+.kit-named[data-locked] > .kit-field:focus { border-color: var(--gf-indigo); }
+.kit-named[data-locked][data-words] > .kit-field { padding-right: 44px; }
 .kit-named[data-locked] > .gf-ic:first-child { opacity: 0.5; }
 .kit-named[data-locked] > label { opacity: 0.8; }
 .kit-named > .gf-ic.kit-named-lock { left: auto; right: 18px; width: 16px; height: 16px; opacity: 0.55; }

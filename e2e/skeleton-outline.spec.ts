@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from "node:fs"
 
-import type { Page } from "@playwright/test"
+import type { Page, Request } from "@playwright/test"
 
 import { asSystem, secretClient } from "../tests/support/db"
 import { SUPER_ADMIN } from "../tests/support/fixtures"
@@ -60,9 +60,15 @@ async function openHeld(page: Page, from: string, path: string): Promise<{ skele
   }
   const targetQuery = query(targetUrl)
   // The target's prefetches still being served, and whether the route's own
-  // (not a segment's /_tree) has been served whole.
+  // (not a segment's /_tree) has reached the page whole.
   let serving = 0
   let served = false
+  // Served only once the page has the whole response, not when it is handed
+  // over: the router can read it only after that.
+  const whole = new Set<Request>()
+  page.on("requestfinished", (request) => {
+    if (whole.has(request)) served = true
+  })
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
   await page.goto("about:blank")
@@ -78,9 +84,9 @@ async function openHeld(page: Page, from: string, path: string): Promise<{ skele
         serving += 1
         try {
           const response = await route.fetch()
-          await route.fulfill({ response })
           // A failed prefetch gives the router no skeleton; the poll asks again.
-          if (response.ok() && !headers["next-router-segment-prefetch"]) served = true
+          if (response.ok() && !headers["next-router-segment-prefetch"]) whole.add(route.request())
+          await route.fulfill({ response })
         } catch {
           // The page dropped the request first; the router asks again if it needs it.
         } finally {
@@ -96,8 +102,8 @@ async function openHeld(page: Page, from: string, path: string): Promise<{ skele
   await page.goto(from)
   await expect(page.locator("main.ns-page [aria-busy=true]")).toHaveCount(0, STEP)
   await page.waitForFunction(() => Boolean((window as unknown as Partial<NextWindow>).next?.router), undefined, STEP)
-  // The router has the target's skeleton once a prefetch of it has been
-  // served, none is still being served, and the browser has finished the
+  // The router has the target's skeleton once a prefetch of it has reached
+  // the page, none is still being served, and the browser has finished the
   // work the responses gave it. Until a prefetch has been served, ask again:
   // the router drops one it no longer wants.
   const idle = () => page.evaluate(() => new Promise<void>((resolve) => requestIdleCallback(() => requestIdleCallback(() => resolve()))))

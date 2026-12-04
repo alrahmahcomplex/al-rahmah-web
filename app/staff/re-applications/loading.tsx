@@ -1,15 +1,20 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-// Re-applications while it opens: the header, the reviewed switch, then the
-// table's card.
+import "./re-applications.css"
+
+// Re-applications while it opens, in the page's own boxes (#510): the header,
+// the reviewed switch, the count, then the table's card.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <span className="sr-only">Loading re-applications…</span>
-      <SkeletonBlock width={260} height={32} />
-      <SkeletonBlock width="50%" height={16} />
-      <SkeletonBlock width={140} height={36} shape="pill" />
-      <SkeletonBlock height={260} shape="card" />
-    </div>
+    <SkeletonPage label="Loading re-applications…">
+      <SkeletonHeader title={250} subtitle="min(26rem, 90%)" />
+      <div className="ra-stack">
+        <SkeletonBlock width={132} height={36} shape="pill" />
+        <div className="ra-stack">
+          <SkeletonBlock width={160} height={16} />
+          <SkeletonBlock height={260} shape="card" />
+        </div>
+      </div>
+    </SkeletonPage>
   )
 }

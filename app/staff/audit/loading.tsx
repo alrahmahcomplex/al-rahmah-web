@@ -1,16 +1,16 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "./audit.css"
 
 // The filters: From, To, Who, Area, Record.
 const FIELDS = ["au-f au-f-date", "au-f au-f-date", "au-f au-f-who", "au-f au-f-area", "au-f au-f-rec"]
 
-// Audit while it opens: the title, the filter row, then the table card.
+// Audit while it opens, in the page's own boxes (#510): the title, the filter
+// rows, then the table card.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" className="au-page">
-      <span className="sr-only">Loading the audit…</span>
-      <SkeletonBlock width={120} height={32} />
+    <SkeletonPage label="Loading the audit…" className="au-page">
+      <SkeletonHeader title={120} />
       <div className="au-filters">
         {FIELDS.map((cls, index) => (
           <div key={index} className={cls}>
@@ -18,11 +18,11 @@ export default function Loading() {
           </div>
         ))}
         <div className="au-actions">
-          <SkeletonBlock width={88} height={44} shape="pill" />
+          <SkeletonBlock width={87} height={44} shape="pill" />
           <SkeletonBlock width={44} height={44} shape="pill" />
         </div>
       </div>
-      <SkeletonBlock height={480} shape="card" />
-    </div>
+      <SkeletonBlock height={640} shape="card" />
+    </SkeletonPage>
   )
 }

@@ -42,3 +42,8 @@
 .rp-sib { margin-top: 24px; }
 .rp-sib-rows { display: flex; flex-direction: column; }
 .rp-sib-n { font: italic 800 20px/1 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
+
+/* The skeleton of Applicants by enrollment class (#510): beside the tiles it
+   takes their rows' height; under them, a height of its own. */
+.rp-skel-side { height: 480px; }
+@media (min-width: 1024px) { .rp-skel-side { height: auto; } }

@@ -27,6 +27,8 @@ import {
   RoundButton,
   Section,
   SkeletonBlock,
+  SkeletonHeader,
+  SkeletonPage,
   StatusChip,
   StepTrack,
   Table,
@@ -573,6 +575,36 @@ describe("states", () => {
     expect(bone).toHaveAttribute("aria-hidden", "true")
     expect(bone).toHaveAttribute("data-shape", "pill")
     expect(bone).toHaveStyle({ width: "140px", height: "36px" })
+  })
+
+  // #510: a page's skeleton names what loads once, and draws the header in PageHeader's own boxes.
+  it("wraps a page's skeleton in one status that names what loads", () => {
+    const { container } = render(
+      <SkeletonPage label="Loading seats…" className="st-page" fill>
+        <SkeletonHeader title={160} count back trail={90} subtitle={[300, 200]} actions={[120, 98]} actionHeight={36} />
+      </SkeletonPage>,
+    )
+    const status = screen.getByRole("status")
+    expect(status).toHaveAttribute("aria-busy", "true")
+    expect(status).toHaveClass("st-page")
+    expect(status).toHaveAttribute("data-stage-fill", "")
+    expect(status).toHaveTextContent("Loading seats…")
+    const header = container.querySelector("header.kit-ph")!
+    expect(header.querySelectorAll(".kit-ph-line > .kit-bone")).toHaveLength(4)
+    expect(header.querySelectorAll(".kit-ph-sub > .kit-bone")).toHaveLength(2)
+    const actions = header.querySelectorAll(".kit-ph-act > .kit-bone")
+    expect(actions).toHaveLength(2)
+    expect(actions[1]).toHaveStyle({ width: "98px", height: "36px" })
+    expect(container.querySelectorAll(".kit-bone:not([aria-hidden='true'])")).toHaveLength(0)
+  })
+
+  it("leaves out the header parts a page has not got", () => {
+    const { container } = render(<SkeletonHeader chips={[100, 120]} />)
+    expect(container.querySelectorAll(".kit-ph-line > .kit-bone")).toHaveLength(1)
+    expect(container.querySelectorAll(".kit-skel-chips > .kit-bone")).toHaveLength(2)
+    expect(container.querySelector(".kit-ph-act")).toBeNull()
+    render(<SkeletonPage label="Loading reports…">{null}</SkeletonPage>)
+    expect(screen.getByRole("status")).not.toHaveAttribute("data-stage-fill")
   })
 
   // #510: jsdom has no animation, so read the rules. One colour and one sheen for every block, still under reduced motion.

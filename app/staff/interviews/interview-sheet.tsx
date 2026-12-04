@@ -13,6 +13,10 @@ import type { BoardRow } from "./board"
 import { ResultTag } from "./result-tag"
 import { loadInterviewSheet, type SheetOutcome } from "./sheet-actions"
 
+// The interview's details while they load (#510): Interview, its S/N, the
+// line under it, then the label and value of each row.
+const KV_SKELETON = [96, 82, 100, 104, 60]
+
 /**
  * The interview of a row on the Interviews list, in a side sheet (prototype
  * 1MpUKuX27V6pc1CS1z1URz v5): what the record's Interview tab shows, with
@@ -93,9 +97,15 @@ export function InterviewSheet({
       {current &&
         (loaded === null ? (
           <div className="iv-sheet-wait" aria-busy="true" aria-label="Loading the interview">
-            <SkeletonBlock width="40%" height={20} />
-            <SkeletonBlock width="100%" height={120} shape="card" />
-            <SkeletonBlock width="70%" height={16} />
+            <SkeletonBlock width={90} height={20} />
+            <SkeletonBlock width={200} height={30} />
+            <SkeletonBlock width="90%" height={14} />
+            <div className="kit-kv">
+              {KV_SKELETON.map((width, index) => [
+                <SkeletonBlock key={`k${index}`} width={width} height={18} />,
+                <SkeletonBlock key={`v${index}`} width={110} height={18} />,
+              ])}
+            </div>
           </div>
         ) : !loaded.ok ? (
           <Note tone="bad" role="alert">

@@ -1,17 +1,17 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-// Register students while it opens: the Home button, the header, then the
-// task card in its centred column.
+import "./register.css"
+
+// Register students while it opens, in the page's own boxes (#510): Home, the
+// header, then the task card in its centred column.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
-      <span className="sr-only">Loading the registration form…</span>
-      <SkeletonBlock width={96} height={36} />
-      <SkeletonBlock width={260} height={32} />
-      <SkeletonBlock width="50%" height={16} />
-      <div style={{ width: "100%", maxWidth: 640 }}>
-        <SkeletonBlock height={420} shape="card" />
+    <SkeletonPage label="Loading the registration form…" className="rs-page">
+      <SkeletonBlock width={86} height={40} shape="pill" className="rs-skel-home" />
+      <SkeletonHeader title={260} subtitle="min(36rem, 100%)" />
+      <div className="kit-guided">
+        <SkeletonBlock height={578} shape="card" />
       </div>
-    </div>
+    </SkeletonPage>
   )
 }

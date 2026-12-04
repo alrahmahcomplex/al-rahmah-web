@@ -31,3 +31,6 @@
 /* New schedule: the year and Open year on one line. */
 .fs-year-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .fs-year-row .kit-field { width: 8rem; }
+
+/* The way back's skeleton (#510): the link's line, 21px tall, as it stands inline. */
+.fs-skel-back { margin: 1px 0 2px; }

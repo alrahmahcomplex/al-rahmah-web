@@ -1,16 +1,17 @@
-import { SkeletonBlock } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-// One re-application while it opens: the way back, the header and the
-// student, then the review and the comparison.
+import "../re-applications.css"
+
+// One re-application while it opens, in the page's own boxes (#510): the
+// trail and the student's name with the facts line and Mark reviewed, then
+// the comparison's card.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <span className="sr-only">Loading the re-application…</span>
-      <SkeletonBlock width={110} height={16} />
-      <SkeletonBlock width={220} height={32} />
-      <SkeletonBlock width="60%" height={16} />
-      <SkeletonBlock height={120} shape="card" />
-      <SkeletonBlock height={420} shape="card" />
-    </div>
+    <SkeletonPage label="Loading the re-application…">
+      <SkeletonHeader trail={200} title={240} subtitle="min(36rem, 100%)" actions={[128]} actionHeight={36} />
+      <div className="ra-stack">
+        <SkeletonBlock height={338} shape="card" />
+      </div>
+    </SkeletonPage>
   )
 }

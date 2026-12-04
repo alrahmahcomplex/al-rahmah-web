@@ -1,13 +1,13 @@
-import { Bento, SkeletonBlock } from "@/components/kit"
+import { Bento, SkeletonBlock, SkeletonPage } from "@/components/kit"
 
 import "../lead.css"
 
-// Request reopening while it opens: the lead record's header, the request
-// card, the Student and Parent or guardian cards, then the way back.
+// Request reopening while it opens, in the record's own boxes (#510): the
+// lead's header, the request card, the Student and Parent or guardian cards,
+// then the way back.
 export default function Loading() {
   return (
-    <div role="status" aria-busy="true" className="lr-page">
-      <span className="sr-only">Loading the reopening request…</span>
+    <SkeletonPage label="Loading the reopening request…" className="lr-page">
       <div className="lr-head">
         <div className="lr-head-who">
           <SkeletonBlock width={48} height={48} shape="pill" />
@@ -17,12 +17,12 @@ export default function Loading() {
           </div>
         </div>
       </div>
-      <SkeletonBlock height={260} shape="card" />
+      <SkeletonBlock height={317} shape="card" />
       <Bento columns={2}>
-        <SkeletonBlock height={220} shape="card" />
-        <SkeletonBlock height={220} shape="card" />
+        <SkeletonBlock height={225} shape="card" />
+        <SkeletonBlock height={225} shape="card" />
       </Bento>
-      <SkeletonBlock width={232} height={44} shape="pill" />
-    </div>
+      <SkeletonBlock width={215} height={44} shape="pill" />
+    </SkeletonPage>
   )
 }

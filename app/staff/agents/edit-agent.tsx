@@ -17,6 +17,8 @@ const BOX: Record<AgentEditField, keyof EditDraft> = { full_name: "fullName", ph
 
 export type EditableAgent = EditAgent & {
   id: string
+  // The name as the record spells it; the boxes show it in capitals, and an unchanged name goes back as it was.
+  storedName: string
   // They joined: their email is their sign-in, and only they change it (decision 6).
   joined: boolean
   // They sign in with their mobile: a new mobile moves their sign-in (decision 5).
@@ -63,8 +65,9 @@ export function useEditAgent(
     startTransition(async () => {
       let answer: EditAnswer
       try {
+        const fullName = draft.fullName.trim().replace(/\s+/g, " ")
         answer = await editMarketingAgent(agent.id, {
-          fullName: draft.fullName.trim().replace(/\s+/g, " "),
+          fullName: fullName === agent.fullName ? agent.storedName : fullName,
           phone: draft.phone,
           whatsapp: draft.whatsapp,
           email: draft.email,

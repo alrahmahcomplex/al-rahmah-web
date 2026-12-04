@@ -7,6 +7,7 @@ import { asSystem, secretClient, signedIn } from "../tests/support/db"
 import { MANAGER } from "../tests/support/fixtures"
 import { PHONE_WIDTH, waitForSecurityCheck } from "./admission-form"
 import { afterSend, chooseLanguage, FORBIDDEN, fillRegistration, nameBox, sendButton, WORDS } from "./discount-code"
+import { agentRow, agentSheet } from "./agents-list"
 import { logIn } from "./log-in"
 
 // Sign-up with an email and claiming an existing Discount code (#193) end to
@@ -90,8 +91,14 @@ async function signInManager(page: Page) {
   await expect(page).toHaveURL(/\/staff$/, { timeout: 15_000 })
 }
 
-function queueCard(page: Page, fullName: string) {
-  return page.getByRole("region", { name: new RegExp(`^${fullName}`) })
+// The agent's sheet, opened from the list's Email to confirm filter (#669); the claim sits at its top.
+async function claimSheet(page: Page, agent: { fullName: string; code: string }) {
+  await page.goto("/staff/agents?account=claim")
+  await expect(agentRow(page, agent.code)).toContainText("Email to confirm")
+  await agentRow(page, agent.code).click()
+  const sheet = agentSheet(page, agent.fullName)
+  await expect(sheet.getByText("Email claim", { exact: true })).toBeVisible()
+  return sheet
 }
 
 // Each claim waits for two security checks in self-confirm's order (the send,
@@ -226,20 +233,15 @@ test.describe("the Manager's queue", () => {
     await visitor.close()
 
     await signInManager(page)
-    await page.goto("/staff/agents?status=all")
-    await expect(page.getByRole("link", { name: /^Awaiting email confirmation \(\d+\)$/ })).toBeVisible()
-    await expect(page.getByText(/^\s*\(\d+ awaiting email confirmation, /)).toBeVisible()
-    await page.getByRole("link", { name: /^Awaiting email confirmation/ }).click()
-
-    const card = queueCard(page, agent.fullName)
-    await expect(card).toContainText(`Phone ${agent.fullName} on`)
-    await expect(card).toContainText("1 other attempt")
+    const name = agent.fullName.toUpperCase()
+    const card = await claimSheet(page, agent)
+    await expect(card).toContainText("2 attempts: confirming one rejects the rest.")
     // A claim's typed name is stored in capitals, as the three name boxes take it.
     await expect(card).toContainText(`${agent.typedName} Mwenyewe`.toUpperCase())
     await expect(card).toContainText("MTU MWINGINE KABISA")
-    await card.getByRole("button", { name: `Confirm ${address} for ${agent.fullName}` }).click()
-    await expect(page.getByText(`Email confirmed for ${agent.fullName}. Invite sent to ${address}.`)).toBeVisible()
-    await expect(card).toHaveCount(0)
+    await card.getByRole("button", { name: `Confirm ${address} for ${name}` }).click()
+    await expect(page.getByText(`Email confirmed for ${name}. Invite sent to ${address}.`)).toBeVisible()
+    await expect(card.getByRole("button", { name: /^Confirm / })).toHaveCount(0)
 
     expect(await storedEmail(agent.id)).toBe(address)
     await expect.poll(() => invitesTo(address), { timeout: 15_000 }).toBe(1)
@@ -253,11 +255,10 @@ test.describe("the Manager's queue", () => {
     await expect(page.getByRole("heading", { level: 1, name: t.claimDone })).toBeVisible()
 
     await signInManager(page)
-    await page.goto("/staff/agents?status=all&account=awaiting-confirmation")
-    const card = queueCard(page, agent.fullName)
-    await card.getByRole("button", { name: `Reject ${address} for ${agent.fullName}` }).click()
+    const card = await claimSheet(page, agent)
+    await card.getByRole("button", { name: `Reject ${address} for ${agent.fullName.toUpperCase()}` }).click()
     await expect(page.getByText("Claim rejected. The record's email stays empty.")).toBeVisible()
-    await expect(card).toHaveCount(0)
+    await expect(card.getByRole("button", { name: /^Reject / })).toHaveCount(0)
     expect(await storedEmail(agent.id)).toBeNull()
     expect(await invitesTo(address)).toBe(0)
   })
@@ -270,12 +271,13 @@ test.describe("the Manager's queue", () => {
     await expect(page.getByRole("heading", { level: 1, name: t.claimDone })).toBeVisible()
 
     await signInManager(page)
-    await page.goto("/staff/agents?status=all&account=awaiting-confirmation")
-    await queueCard(page, agent.fullName).getByRole("button", { name: `Save and send invite for ${agent.fullName}` }).click()
-    const dialog = page.getByRole("dialog")
+    const name = agent.fullName.toUpperCase()
+    const card = await claimSheet(page, agent)
+    await card.getByRole("button", { name: `Save and send invite for ${name}` }).click()
+    const dialog = page.getByRole("dialog", { name: `Save and send invite for ${name}` })
     await dialog.getByLabel("Email").fill(corrected)
     await dialog.getByRole("button", { name: "Save and send invite" }).click()
-    await expect(page.getByText(`Email confirmed for ${agent.fullName}. Invite sent to ${corrected}.`)).toBeVisible()
+    await expect(page.getByText(`Email confirmed for ${name}. Invite sent to ${corrected}.`)).toBeVisible()
 
     expect(await storedEmail(agent.id)).toBe(corrected)
     await expect.poll(() => invitesTo(corrected), { timeout: 15_000 }).toBe(1)

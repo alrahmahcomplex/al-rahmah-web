@@ -10,6 +10,7 @@ import { setLeadReferralCode } from "@/lib/services/referral"
 import { registerApprovedAgent } from "../tests/support/agents"
 import { secretClient, signedIn } from "../tests/support/db"
 import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
+import { agentRow, agentSheet, findAgent, openAgent } from "./agents-list"
 import { signInOnce } from "./log-in"
 
 // Adding an agent and Recreate (#189): the check before saving, the
@@ -89,10 +90,11 @@ test.describe("adding an agent", () => {
     await dialog.getByRole("button", { name: "Create agent" }).click()
     await expect(page.getByText(`${fullName} (${code}) is added and Approved.`)).toBeVisible()
 
-    await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(code)}`)
-    const row = page.getByRole("row", { name: new RegExp(fullName) })
+    const row = await findAgent(page, { code })
     await expect(row).toContainText("Approved")
-    await expect(row).toContainText(MANAGER.name)
+    await row.click()
+    const sheet = agentSheet(page, fullName)
+    await expect(sheet).toContainText(MANAGER.name)
   })
 
   test("a phone already used names its agent, links to the record, and saves nothing", async ({ page }) => {
@@ -109,8 +111,8 @@ test.describe("adding an agent", () => {
     await expect(dialog.getByText(`This number already belongs to ${existing.fullName}, ${existing.code}, Approved`)).toBeVisible()
     await dialog.getByRole("link", { name: `Open ${existing.fullName}'s record` }).click()
     await expect(page).toHaveURL(new RegExp(`q=${existing.code}`))
-    await expect(page.getByRole("row", { name: new RegExp(existing.fullName) })).toBeVisible()
-    await expect(page.getByText("1 agent", { exact: true })).toBeVisible()
+    await expect(agentRow(page, existing.code)).toBeVisible()
+    await expect(page.getByRole("table", { name: "Marketing Agents" }).getByRole("rowheader")).toHaveCount(1)
   })
 
   test("a staff member's email is only in use, with no name", async ({ page }) => {
@@ -163,18 +165,19 @@ test.describe("Recreate", () => {
     await confirm.click()
 
     await expect(page.getByText(`${old.fullName} (${old.code}) is recreated. 2 students keep the code. 2 families' interview fee changed.`)).toBeVisible()
-    await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(old.code)}`)
-    const row = page.getByRole("row", { name: new RegExp(old.fullName) })
+    await page.goto(`/staff/agents?q=${encodeURIComponent(old.code)}`)
+    const row = agentRow(page, old.code)
     await expect(row).toContainText("Approved")
     await expect(row).toContainText(spaced(newPhone))
   })
 
-  test("a current agent's row offers no Recreate: Edit agent corrects the record in place (#666)", async ({ page }) => {
+  test("a current agent's sheet offers no Recreate: Edit agent corrects the record in place (#666)", async ({ page }) => {
     const old = await approvedAgent()
     await signIn(page, MANAGER)
-    await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(old.code)}`)
-    const row = page.getByRole("row", { name: new RegExp(old.fullName) })
-    await expect(row).toBeVisible()
-    await expect(row.getByRole("button", { name: /Recreate/ })).toHaveCount(0)
+    const sheet = await openAgent(page, old)
+    await expect(sheet.getByRole("button", { name: "Edit agent" })).toBeVisible()
+    await sheet.getByRole("button", { name: `More for ${old.fullName.toUpperCase()}` }).click()
+    await expect(page.getByRole("dialog", { name: "More actions" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /Recreate/ })).toHaveCount(0)
   })
 })

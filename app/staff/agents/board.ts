@@ -76,7 +76,9 @@ function switchedOffState(status: "Pending" | "Approved", note: AgentInviteNote,
 
 export type AgentRow = {
   id: string
+  // In capitals, as every name shows (owner rule); storedName is the record's own spelling, which Edit sends back unless the name changes.
   fullName: string
+  storedName: string
   code: string
   // As stored, +255712000401; null for an agent an import made without one.
   phone: string | null

@@ -91,7 +91,8 @@ export default async function MarketingAgentsPage({
     const typed = signUpNotes.ok ? typedCodeLine(signUpNotes.data.get(agent.id)) : null
     return {
       id: agent.id,
-      fullName: agent.fullName,
+      fullName: agent.fullName.toUpperCase(),
+      storedName: agent.fullName,
       code: agent.code,
       phone: agent.phone,
       whatsapp: agent.whatsapp,

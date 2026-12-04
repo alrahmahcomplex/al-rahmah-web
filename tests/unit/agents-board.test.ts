@@ -26,6 +26,7 @@ function row(overrides: Partial<AgentRow> = {}): AgentRow {
   return {
     id: "a0a0a0a0-0000-4000-8000-000000000001",
     fullName: "NEEMA ASHA JUMA",
+    storedName: "Neema Asha Juma",
     code: "NAJ-101",
     phone: "+255712000401",
     whatsapp: null,

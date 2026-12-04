@@ -12,6 +12,7 @@ import { registerApprovedAgent } from "../tests/support/agents"
 import { secretClient, signedIn } from "../tests/support/db"
 import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
 import { family, openQuestion, PHONE_WIDTH, toCode, toSend, setLanguageCookie, WORDS, type Lang } from "./admission-form"
+import { agentRow, moreAction, openAgent } from "./agents-list"
 import { signInOnce } from "./log-in"
 
 // Switching an agent off and retiring them (#187): the Manager's dialog with
@@ -63,12 +64,10 @@ test.describe("switching an agent off and retiring them", () => {
     const lead = await leadWithCode(agent.code)
     await signIn(page, MANAGER)
 
-    await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(agent.code)}`)
-    const row = page.getByRole("row", { name: new RegExp(agent.fullName) })
-    await row.getByRole("button", { name: `Switch off ${agent.fullName}` }).click()
+    const sheet = await openAgent(page, agent)
+    await moreAction(page, sheet, agent.fullName, "Switch off")
 
-    const dialog = page.getByRole("dialog")
-    await expect(dialog).toContainText(`Switch off ${agent.fullName}?`)
+    const dialog = page.getByRole("dialog", { name: `Switch off ${agent.fullName}?` })
     await expect(dialog.getByText("This changes the interview fee for 1 family not yet Paid.")).toBeVisible()
     const families = dialog.getByRole("list", { name: "Families not yet Paid" })
     await expect(families.getByRole("listitem")).toHaveCount(1)
@@ -87,9 +86,13 @@ test.describe("switching an agent off and retiring them", () => {
     await confirm.click()
 
     await expect(page.getByText(`${agent.fullName} (${agent.code}) is switched off. 1 family's interview fee changed.`)).toBeVisible()
-    await expect(row).toContainText("Switched off")
-    await expect(row).toContainText(`Switched off by ${MANAGER.name} on`)
-    await expect(row.getByRole("button", { name: `Switch on ${agent.fullName}` })).toBeVisible()
+    await expect(sheet).toContainText(`Switched off by ${MANAGER.name} on`)
+    await sheet.getByRole("button", { name: `More for ${agent.fullName.toUpperCase()}` }).click()
+    await expect(page.getByRole("dialog", { name: "More actions" }).getByRole("button", { name: "Switch on", exact: true })).toBeVisible()
+    await page.keyboard.press("Escape")
+    await page.keyboard.press("Escape")
+    await expect(sheet).toBeHidden()
+    await expect(agentRow(page, agent.code)).toContainText("Switched off")
 
     await page.goto(`/staff/applicants/${lead.leadId}`)
     const panel = page.getByRole("region", { name: "Referral code" })
@@ -98,16 +101,15 @@ test.describe("switching an agent off and retiring them", () => {
     await expect(panel).toContainText("No discount: code switched off on")
   })
 
-  test("the Manager retires an agent from the row: the dialog lists the families and asks for a reason", async ({ page }) => {
+  test("the Manager retires an agent from the sheet: the dialog lists the families and asks for a reason", async ({ page }) => {
     const agent = await approvedAgent()
     for (let i = 0; i < 2; i++) await leadWithCode(agent.code)
     await signIn(page, MANAGER)
 
-    await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(agent.code)}`)
-    const row = page.getByRole("row", { name: new RegExp(agent.fullName) })
-    await row.getByRole("button", { name: `Retire ${agent.fullName}` }).click()
+    const sheet = await openAgent(page, agent)
+    await moreAction(page, sheet, agent.fullName, "Retire")
 
-    const dialog = page.getByRole("dialog")
+    const dialog = page.getByRole("dialog", { name: `Retire ${agent.fullName}?` })
     await expect(dialog.getByRole("list", { name: "Families not yet Paid" }).getByRole("listitem")).toHaveCount(2)
     const confirm = dialog.getByRole("button", { name: `Retire ${agent.code}` })
     await expect(confirm).toBeDisabled()
@@ -124,21 +126,25 @@ test.describe("switching an agent off and retiring them", () => {
     await expect(page.getByText(`${agent.fullName} (${agent.code}) is retired.`, { exact: false })).toBeVisible()
   })
 
-  test("a retired record is hidden from the list until the Retired filter shows it, with who retired it", async ({ page }) => {
+  test("a retired record is hidden from the list until Retired is picked, with who retired it", async ({ page }) => {
     const agent = await approvedAgent()
     await changeStatus(agent.id, "retired")
     await signIn(page, MANAGER)
 
-    await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(agent.code)}`)
-    await expect(page.getByText("No agent matches this search.")).toBeVisible()
+    await page.goto(`/staff/agents?q=${encodeURIComponent(agent.code)}`)
+    await expect(page.getByText(`No agent matches “${agent.code}”.`)).toBeVisible()
 
-    await page.getByRole("navigation", { name: "Agent status" }).getByRole("link", { name: "Retired" }).click()
+    await page.getByRole("button", { name: /^Status/ }).first().click()
+    await page.getByRole("dialog", { name: "Status", exact: true }).getByText("Retired", { exact: true }).click()
+    await page.keyboard.press("Escape")
     await expect(page).toHaveURL(/status=retired/)
-    const row = page.getByRole("row", { name: new RegExp(agent.fullName) })
+    const row = agentRow(page, agent.code)
     await expect(row).toContainText("Retired")
-    await expect(row).toContainText(`Retired by ${MANAGER.name} on`)
-    // A retired record has no actions left.
-    await expect(row.getByRole("button")).toHaveCount(0)
+    await row.click()
+    const sheet = page.getByRole("dialog", { name: agent.fullName.toUpperCase(), exact: true })
+    await expect(sheet).toContainText(`Retired by ${MANAGER.name} on`)
+    // A retired record has no actions left for a Manager without Delete records.
+    await expect(sheet.getByRole("button", { name: /Edit agent|More for|Approve|Send invite/ })).toHaveCount(0)
   })
 })
 

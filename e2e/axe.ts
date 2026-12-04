@@ -31,7 +31,8 @@ export async function finishedMoving(page: Page) {
 /** Axe's findings as "rule: target", less the two accepted ones; `include` narrows the scan, as to an open overlay. */
 export async function axeProblems(page: Page, include?: string): Promise<string[]> {
   await finishedMoving(page)
-  if (include) await settled(page.locator(include))
+  // A sheet opened from a sheet leaves two overlays: wait for each.
+  if (include) for (const overlay of await page.locator(include).all()) await settled(overlay)
   const builder = new AxeBuilder({ page })
   if (include) builder.include(include)
   const results = await builder.analyze()

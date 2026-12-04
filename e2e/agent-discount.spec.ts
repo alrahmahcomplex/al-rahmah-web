@@ -12,6 +12,7 @@ import { registerApprovedAgent } from "../tests/support/agents"
 import { secretClient, signedIn } from "../tests/support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
 import { leadUrl } from "./lead-page"
+import { agentRow, agentSheet as sheetOf, findAgent, openAgent } from "./agents-list"
 import { signInOnce } from "./log-in"
 
 // An agent's own interview discount on Marketing Agents: the Manager sets
@@ -75,16 +76,24 @@ test.describe("an agent's own interview discount", () => {
     const unpaid = await applicationWithCode(agent.code, false)
     // Whatever the standard is now, an amount of the agent's own.
     const own = standard >= 45_000 ? standard - 5000 : standard + 5000
+    const name = agent.fullName.toUpperCase()
 
     await signIn(page, MANAGER)
-    await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(agent.code)}`)
-    await expect(page.getByText(/^Standard discount/)).toBeVisible()
-    const row = page.getByRole("row", { name: new RegExp(agent.fullName) })
-    const cell = row.getByRole("button", { name: `Interview discount for ${agent.fullName}: ${tzs(standard)}, standard` })
-    await expect(cell).toHaveText(`${tzs(standard)} standard`)
-    await cell.click()
+    const row = await findAgent(page, agent)
+    // The Discount column's list starts with the standard amount and its Change (#669).
+    await page.getByRole("button", { name: /^Filter by Discount/ }).click()
+    const column = page.getByRole("dialog", { name: "Filter by Discount" })
+    await expect(column).toContainText(`Standard ${tzs(standard)}`)
+    await expect(column.getByRole("button", { name: "Change the standard discount" })).toBeVisible()
+    await page.keyboard.press("Escape")
 
-    const sheet = page.getByRole("dialog", { name: agent.fullName })
+    await expect(row).toContainText(tzs(standard))
+    await row.click()
+    const agentSheet = sheetOf(page, agent.fullName)
+    await expect(agentSheet).toContainText(`${tzs(standard)}Standard`)
+    await agentSheet.getByRole("button", { name: `Change the interview discount for ${name}` }).click()
+
+    const sheet = page.getByRole("dialog", { name }).filter({ has: page.getByRole("button", { name: "Save" }) })
     await expect(sheet).toContainText(agent.code)
     await expect(sheet).toContainText("2 students")
     const save = sheet.getByRole("button", { name: "Save" })
@@ -112,7 +121,12 @@ test.describe("an agent's own interview discount", () => {
 
     await expect(page.getByText(`${agent.code} now gives ${tzs(own)} off. 1 unpaid fee updated.`)).toBeVisible()
     await expect(sheet).toBeHidden()
-    await expect(row.getByRole("button", { name: `Interview discount for ${agent.fullName}: ${tzs(own)}, own amount` })).toBeVisible()
+    // The discount sheet carries the agent's name too: wait until it has gone.
+    await expect(page.getByRole("dialog", { name, exact: true })).toHaveCount(1)
+    await expect(agentSheet).toContainText(`${tzs(own)}Own amount`)
+    await page.keyboard.press("Escape")
+    await expect(agentSheet).toBeHidden()
+    await expect(agentRow(page, agent.code)).toContainText(`${tzs(own)}Own`)
 
     await page.goto(leadUrl(unpaid.leadId))
     await expect(referral(page).getByLabel("Expected interview fee")).toHaveText(tzs(50_000 - own))
@@ -126,20 +140,18 @@ test.describe("an agent's own interview discount", () => {
     const standard = await standardAmount()
     const agent = await approvedAgent()
     await signIn(page, ADMISSIONS)
-    await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(agent.code)}`)
+    const sheet = await openAgent(page, agent)
 
-    await expect(page.getByText(/^Standard discount/)).toBeVisible()
-    await expect(page.getByRole("button", { name: "Change the standard discount" })).toHaveCount(0)
-
-    const row = page.getByRole("row", { name: new RegExp(agent.fullName) })
-    await row.getByRole("button", { name: new RegExp(`^Interview discount for ${agent.fullName}`) }).click()
-    const sheet = page.getByRole("dialog", { name: agent.fullName })
-    await expect(sheet).toContainText(`${tzs(standard)} off (standard)`)
-    await expect(sheet.getByText(tzs(50_000 - standard), { exact: true })).toBeVisible()
-    await expect(sheet).toContainText("Only a role with “Set discount amounts and Promo codes” can change this.")
-    await expect(sheet.getByRole("radio")).toHaveCount(0)
-    await expect(sheet.getByRole("button", { name: "Save" })).toHaveCount(0)
-    await sheet.getByRole("button", { name: "Close" }).first().click()
+    await expect(sheet).toContainText(`${tzs(standard)}Standard`)
+    await expect(sheet.getByRole("button", { name: /^Change the interview discount/ })).toHaveCount(0)
+    // No actions at all: Admissions Staff hold no agents.approve.
+    await expect(sheet.getByRole("button", { name: /Edit agent|More for|Approve/ })).toHaveCount(0)
+    await page.keyboard.press("Escape")
     await expect(sheet).toBeHidden()
+
+    await page.getByRole("button", { name: /^Filter by Discount/ }).click()
+    const column = page.getByRole("dialog", { name: "Filter by Discount" })
+    await expect(column).toContainText(`Standard ${tzs(standard)}`)
+    await expect(column.getByRole("button", { name: "Change the standard discount" })).toHaveCount(0)
   })
 })

@@ -88,7 +88,7 @@ export function AgentSheet({
   const edit = useEditAgent(
     row
       ? { ...row, signsInWithMobile: row.joined && !row.email }
-      : { id: "", fullName: "", phone: null, whatsapp: null, email: null, code: "", leadCount: 0, joined: false, signsInWithMobile: false },
+      : { id: "", fullName: "", storedName: "", phone: null, whatsapp: null, email: null, code: "", leadCount: 0, joined: false, signsInWithMobile: false },
     step ? `${step.id}:${step.edit}` : "",
     () => setStep(null),
   )

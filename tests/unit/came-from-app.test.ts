@@ -15,6 +15,9 @@ describe("the tab's note of the page before", () => {
 
   it("counts a full load from this site only when the tab has a page before it", () => {
     const fromSite = { ...FIRST_LOAD, referrer: `${ORIGIN}/` }
+    // The page before is the one the tab noted last; with no note it is unknown.
+    const stored = { path: "/staff/applicants", from: "/staff" }
+    expect(noteFor("/staff/gone", { ...fromSite, historyLength: 3, stored })).toEqual({ path: "/staff/gone", from: "/staff/applicants" })
     expect(noteFor("/staff/gone", { ...fromSite, historyLength: 3 })).toEqual({ path: "/staff/gone", from: "" })
     // An old link opened in a new tab: the referrer is ours, but nothing is before it.
     expect(noteFor("/staff/gone", fromSite)).toEqual({ path: "/staff/gone", from: null })
@@ -64,7 +67,9 @@ describe("whether a note came from the app", () => {
     expect(cameFromNote({ path: "/staff/gone", from: "/staffing" }, "/staff")).toBe(false)
   })
 
-  it("counts a full load from this site, whose page the referrer does not name", () => {
-    expect(cameFromNote({ path: "/staff/gone", from: "" }, "/staff")).toBe(true)
+  it("counts an unknown page of this site only when any page will do", () => {
+    // On Previews the public site shares the staff portal's host, so an unknown page may be public.
+    expect(cameFromNote({ path: "/gone", from: "" })).toBe(true)
+    expect(cameFromNote({ path: "/staff/gone", from: "" }, "/staff")).toBe(false)
   })
 })

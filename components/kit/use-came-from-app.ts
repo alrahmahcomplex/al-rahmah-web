@@ -13,8 +13,11 @@ import { useEffect, useSyncExternalStore } from "react"
 // keeps a note for the tab instead: the page on screen and the page it was
 // reached from. The note lives in sessionStorage, so a reload keeps it. A
 // full page load counts only when its referrer is this site and the tab has
-// a page before it (`history.length > 1`); the referrer names only the site
-// (Referrer-Policy: strict-origin), never the page. The browser's back and
+// a page before it (`history.length > 1`). The referrer names only the site
+// (Referrer-Policy: strict-origin), never the page, so the page before is the
+// one the tab's note last named. On Previews and locally the public site and
+// the staff portal share a host, so that page decides which of them the tab
+// came from. The browser's back and
 // forward buttons can't tell which way they went, so a page they reach counts
 // as opened directly. Where the browser has the Navigation API, a tab with no
 // page of this site before the current one never counts.
@@ -22,9 +25,9 @@ import { useEffect, useSyncExternalStore } from "react"
 const KEY = "kit:page-trail"
 
 /**
- * The tab's note. `from` is the page this one was reached from: a path for a
- * move inside the app, "" for a full load from an unknown page of this site,
- * and null when the page was opened directly.
+ * The tab's note. `from` is the page this one was reached from: a path, ""
+ * for a full load from a page of this site the tab has no note of (storage
+ * blocked), and null when the page was opened directly.
  */
 export type PageNote = { path: string; from: string | null }
 
@@ -51,18 +54,19 @@ export function noteFor(path: string, { before, stored, reloaded, popped, referr
   }
   // A reload keeps the note the page had.
   if (reloaded && stored && stored.path === path) return stored
-  return { path, from: sameOrigin(referrer, origin) && historyLength > 1 ? "" : null }
+  if (!sameOrigin(referrer, origin) || historyLength <= 1) return { path, from: null }
+  // A full load from this site: the page before is the last one the tab noted.
+  return { path, from: stored && stored.path !== path ? stored.path : "" }
 }
 
 /**
  * Whether a note says the page came from the app; `within` asks for a page
- * under that path, such as "/staff". A full load's page is unknown (""), so it
- * passes `within`: in production the public site and the staff portal are
- * different hosts, so a referrer from this origin is already a portal page.
+ * under that path, such as "/staff". An unknown page ("") counts only without
+ * `within`: it may be any page of this host.
  */
 export function cameFromNote(note: PageNote, within?: string): boolean {
-  if (note.from === null) return false
-  if (!within || note.from === "") return true
+  if (note.from === null || (within && note.from === "")) return false
+  if (!within) return true
   return note.from === within || note.from.startsWith(`${within}/`)
 }
 

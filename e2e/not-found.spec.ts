@@ -63,10 +63,12 @@ test("a reload keeps Go back, and a full load from a staff page counts as coming
 })
 
 test("reached from the public site, the staff 404 counts as opened directly", async ({ page }) => {
-  await page.goto("/")
-  await expect(page.getByRole("heading", { level: 1, name: "Al-Rahmah Complex" })).toBeVisible()
-  await moveInApp(page, UNKNOWN)
-  await expect(page.getByRole("heading", { level: 1, name: NOT_FOUND })).toBeVisible()
-  await expect(page.getByRole("link", { name: "Go to Home" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Go back" })).toHaveCount(0)
+  for (const move of [moveInApp, followPlainLink]) {
+    await page.goto("/")
+    await expect(page.getByRole("heading", { level: 1, name: "Al-Rahmah Complex" })).toBeVisible()
+    await move(page, UNKNOWN)
+    await expect(page.getByRole("heading", { level: 1, name: NOT_FOUND })).toBeVisible()
+    await expect(page.getByRole("link", { name: "Go to Home" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Go back" })).toHaveCount(0)
+  }
 })

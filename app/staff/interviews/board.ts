@@ -1,6 +1,6 @@
 import type { InterviewFeeStatus, InterviewResult } from "@/lib/services/interviews"
 import { DEFAULT_ROWS, parseRows, type RowsPerPage } from "@/components/kit/rows"
-import { DAY, matchesAdmission, parsePage, plain, sortBy, startsNameWord, UUID, type SortOf } from "@/lib/list-board"
+import { DAY, matchesAdmission, parsePage, parsePick, pickPasses, plain, sortBy, startsNameWord, UUID, writePick, type SortOf, type ValuePick } from "@/lib/list-board"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 
 // The standard list page's shared rules, as this board's own (lib/list-board.ts).
@@ -9,8 +9,9 @@ export { admissionMarks, nameMarks, nextSort, pageCount, pageKeeping, pageOf, pa
 // The Interviews list's search, filters, sort and pages, worked out in the
 // browser over the whole enrollment year (prototype 1MpUKuX27V6pc1CS1z1URz
 // v5). Pure, so the screen and its tests share one set of rules. The state
-// lives in the address (year, q, date, class, result, fee, sent, sort, dir,
-// page, rows, open), so a list can be shared and Back works. Rows per page is
+// lives in the address (year, q, date, class, result, fee, sent, sn, student,
+// score, sort, dir, page, rows, open), so a list can be shared and Back works.
+// Every column sorts and filters (#666 decision 12). Rows per page is
 // also kept on the computer (a cookie) for the next visit. Class and Result take
 // several values, comma-separated (prototype XmeNSdGyrZk4HWkgc7nJnW).
 
@@ -52,6 +53,10 @@ export type BoardState = {
   result: InterviewResultFilter[]
   fee: InterviewFeeStatus | ""
   sent: SentFilter | ""
+  // The tick-box value lists of the S/N, Student and Score columns; "" stands for no score yet.
+  sn: ValuePick | null
+  student: ValuePick | null
+  score: ValuePick | null
   // null: the page's own order, the newest registration first.
   sort: Sort | null
   page: number
@@ -61,7 +66,21 @@ export type BoardState = {
   open: string | null
 }
 
-export const EMPTY_BOARD: BoardState = { q: "", date: "", classes: [], result: [], fee: "", sent: "", sort: null, page: 1, rows: DEFAULT_ROWS, open: null }
+export const EMPTY_BOARD: BoardState = {
+  q: "",
+  date: "",
+  classes: [],
+  result: [],
+  fee: "",
+  sent: "",
+  sn: null,
+  student: null,
+  score: null,
+  sort: null,
+  page: 1,
+  rows: DEFAULT_ROWS,
+  open: null,
+}
 
 // ---------- search ----------
 
@@ -79,7 +98,7 @@ export function matchesSearch(row: Pick<BoardRow, "studentName" | "admissionNumb
 
 // ---------- filters ----------
 
-export type FilterKey = "date" | "classes" | "result" | "fee" | "sent"
+export type FilterKey = "date" | "classes" | "result" | "fee" | "sent" | "sn" | "student" | "score"
 
 /** Whether a row passes the search and every filter, leaving out `skip` (for that filter's own counts). */
 export function passes(row: BoardRow, state: BoardState, terms: readonly string[], skip?: FilterKey): boolean {
@@ -88,12 +107,25 @@ export function passes(row: BoardRow, state: BoardState, terms: readonly string[
   if (skip !== "result" && state.result.length > 0 && !state.result.some((want) => (want === "none" ? row.result === null : row.result === want))) return false
   if (skip !== "fee" && state.fee && row.feeStatus !== state.fee) return false
   if (skip !== "sent" && state.sent && (state.sent === "sent") !== (row.sentOn !== null)) return false
+  if (skip !== "sn" && !pickPasses(state.sn, String(row.serialNumber))) return false
+  if (skip !== "student" && !pickPasses(state.student, row.studentName)) return false
+  if (skip !== "score" && !pickPasses(state.score, row.score === null ? "" : String(row.score))) return false
   return matchesSearch(row, terms)
 }
 
 /** Whether anything narrows the list: the search or any filter. */
 export function narrowed(state: BoardState): boolean {
-  return state.q.trim() !== "" || state.date !== "" || state.classes.length > 0 || state.result.length > 0 || state.fee !== "" || state.sent !== ""
+  return (
+    state.q.trim() !== "" ||
+    state.date !== "" ||
+    state.classes.length > 0 ||
+    state.result.length > 0 ||
+    state.fee !== "" ||
+    state.sent !== "" ||
+    state.sn !== null ||
+    state.student !== null ||
+    state.score !== null
+  )
 }
 
 // ---------- sort ----------
@@ -123,7 +155,7 @@ export function sortRows(rows: readonly BoardRow[], sort: Sort | null): BoardRow
 
 // ---------- the address ----------
 
-type Params = { get(name: string): string | null }
+type Params = { get(name: string): string | null; getAll?(name: string): string[] }
 
 const RESULT_PARAMS: Record<string, InterviewResultFilter> = { none: "none", passed: "Passed", conditional: "Conditional", failed: "Failed" }
 const RESULT_PARAM: Record<InterviewResultFilter, string> = { none: "none", Passed: "passed", Conditional: "conditional", Failed: "failed" }
@@ -152,6 +184,9 @@ export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): Bo
     result: RESULT_FILTERS.filter((want) => (params.get("result") ?? "").split(",").some((part) => RESULT_PARAMS[part] === want)),
     fee: FEE_PARAMS[params.get("fee") ?? ""] ?? "",
     sent: sent === "sent" || sent === "not-sent" ? sent : "",
+    sn: parsePick(params, "sn"),
+    student: parsePick(params, "student"),
+    score: parsePick(params, "score"),
     sort: sortKey && SORT_KEYS.includes(sortKey) && (dir === "asc" || dir === "desc") ? { key: sortKey, dir } : null,
     page: parsePage(params.get("page")),
     rows: parseRows(params.get("rows")) ?? rows,
@@ -174,6 +209,9 @@ export function boardQuery(state: BoardState, remembered: RowsPerPage | null = D
   if (state.result.length > 0) params.set("result", RESULT_FILTERS.filter((want) => state.result.includes(want)).map((want) => RESULT_PARAM[want]).join(","))
   if (state.fee) params.set("fee", FEE_PARAM[state.fee])
   if (state.sent) params.set("sent", state.sent)
+  writePick(params, "sn", state.sn)
+  writePick(params, "student", state.student)
+  writePick(params, "score", state.score)
   if (state.sort) {
     params.set("sort", state.sort.key)
     params.set("dir", state.sort.dir)

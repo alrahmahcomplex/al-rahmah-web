@@ -91,6 +91,15 @@ test.describe("the Applicants screen", () => {
     await expect(page.getByRole("button", { name: "Class: STD 3" })).toBeVisible()
     await expect(rows(page)).toHaveCount(1)
     await expect(rows(page).first()).toContainText("Baraka Fixture")
+    await page.getByRole("button", { name: "Clear filters" }).first().click()
+
+    // The Student heading filters with the tick-box value list: unticking one name leaves the others.
+    await page.getByRole("button", { name: "Filter by Student" }).click()
+    await page.getByRole("group", { name: "Student values" }).getByRole("checkbox", { name: "Baraka Fixture" }).click()
+    await page.getByRole("button", { name: "Done" }).click()
+    await expect(page.getByText("Filtered by Student: all but Baraka Fixture")).toBeVisible()
+    await expect(rows(page)).toHaveCount(5)
+    await expect(rows(page).filter({ hasText: "Baraka Fixture" })).toHaveCount(0)
 
     // Nothing matching keeps the headings, with the empty state under them.
     await search(page).fill("Nobody Fixture Here")

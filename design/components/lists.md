@@ -48,7 +48,7 @@
 - First press: lowest first (˄ full). Second: highest first (˅ full). Third: back to the page's own order.
 - The column carries `aria-sort`.
 - A name with a dotted underline opens that column's filter in a popover. An orange 6px dot follows the name while the filter is on.
-- A name column sorts too: A to Z, then Z to A, then back to the page's own order. On Applicants and Interviews it has no filter; staff find a name by searching. Marketing Agents filters every column (#666), and Applicants and Interviews follow in their own change.
+- A name column sorts too: A to Z, then Z to A, then back to the page's own order. Every column filters as well (#666), the name with the tick-box value list.
 - A filter with no sort section: the arrows sort, the name filters. Repeating values use chips or tick boxes, dates the calendar, everything else the tick-box value list.
 - A number staff find by searching (an Admission Number) neither sorts nor filters.
 

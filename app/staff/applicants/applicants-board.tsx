@@ -27,11 +27,24 @@ import {
   Tag,
   TextLink,
   toast,
+  ValuePanel,
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
 } from "@/components/kit"
-import { admissionMarks, nameMarks, nextSort, pageCount, pageKeeping, pageOf, searchTerms } from "@/lib/list-board"
+import {
+  admissionMarks,
+  listedValues,
+  nameMarks,
+  nextSort,
+  pageCount,
+  pageKeeping,
+  pageOf,
+  pickedValues,
+  pickFrom,
+  pickWords,
+  searchTerms,
+} from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"
 import type { AssignableStaff } from "@/lib/services/applicant-assignees"
 import { DAY_OR_BOARDING, LEAD_CLASSES, LEAD_STATUSES, type LeadClass, type LeadStatus, type SiblingFollowUp } from "@/lib/services/leads"
@@ -56,6 +69,14 @@ const STATUS_HINT = "You can select multiple statuses."
 // What a sort button says the next press does, for the columns sorted by words.
 const NAME_SORT_WORDS = { lowest: "A to Z", highest: "Z to A", usual: "back to the newest first" }
 const DATE_SORT_WORDS = { lowest: "soonest first", highest: "latest first", usual: "back to the newest first" }
+
+// The columns filtered by the tick-box value list (#666 decision 12): each row's value, "" for none, and what "Filtered by" counts them as.
+type ValueKey = "student" | "referral" | "next"
+const VALUE_COLUMNS: Record<ValueKey, { label: string; noun: string; value: (row: ApplicantRow) => string; none?: string }> = {
+  student: { label: "Student", noun: "students", value: (row) => row.studentName },
+  referral: { label: "Referral", noun: "codes", value: (row) => row.referralCode ?? "", none: "None" },
+  next: { label: "Next step", noun: "steps", value: (row) => row.nextStep ?? "", none: "No next step" },
+}
 
 // The Sibling follow-up lists Reports opens (#311), as the "Filtered by" line names them.
 const FOLLOW_UP_LABELS: Record<SiblingFollowUp, string> = {
@@ -176,10 +197,52 @@ export function ApplicantsBoard({
   const setStatus = (value: string[]) => set({ status: LEAD_STATUSES.filter((each) => value.includes(each)) })
   const setDb = (value: string) => set({ db: value as BoardState["db"] })
   const setAssignee = (value: string[]) => set({ assignee: value })
+  // Each value column's list: the values of the rows the other filters leave, and any it has picked.
+  const listed = (key: ValueKey) => listedValues(rows.filter((row) => passes(row, state, terms, sibling, key)).map(VALUE_COLUMNS[key].value), state[key])
+  const lists = { student: listed("student"), referral: listed("referral"), next: listed("next") }
+  const valueWords = (key: ValueKey) => {
+    const column = VALUE_COLUMNS[key]
+    const pick = state[key]
+    return pick && `${column.label}: ${pickWords(pick, lists[key], column.noun, (value) => (value === "" ? (column.none ?? value) : value))}`
+  }
+  const valuePanel = (key: ValueKey, clearLabel: string) => {
+    const column = VALUE_COLUMNS[key]
+    return {
+      on: state[key] !== null,
+      draw: (close: () => void) => (
+        <ValuePanel
+          label={column.label}
+          values={lists[key]}
+          value={pickedValues(state[key], lists[key])}
+          onChange={(picked) => {
+            const change: Partial<BoardState> = {}
+            change[key] = pickFrom(picked, lists[key])
+            set(change)
+          }}
+          show={(value) => (value === "" ? <span className="iv-quiet">{column.none}</span> : value)}
+          text={(value) => (value === "" ? (column.none ?? "") : value)}
+          clearLabel={clearLabel}
+          onDone={close}
+        />
+      ),
+    }
+  }
   // A link's list (one import, a Reports count) holds only its own rows: leaving it asks the server for the year's.
   const linkList = state.importBatch !== null || state.sibling !== null
   const clearFilters = () => {
-    const cleared = { date: "", classes: [], status: [], db: "", assignee: [], importBatch: null, sibling: null } satisfies Partial<BoardState>
+    const cleared = {
+      date: "",
+      classes: [],
+      status: [],
+      db: "",
+      assignee: [],
+      student: null,
+      referral: null,
+      next: null,
+      due: "",
+      importBatch: null,
+      sibling: null,
+    } satisfies Partial<BoardState>
     if (linkList) router.push(applicantsHref(year, { ...state, ...cleared, page: 1, open: null }, null))
     else set(cleared)
   }
@@ -189,9 +252,13 @@ export function ApplicantsBoard({
   const assigneeWords = state.assignee.map((want) => (want === NOT_ASSIGNED ? "Not assigned" : (assignees.find((each) => each.id === want)?.name ?? "Someone")))
   const on = [
     state.date && `Applied ${formatDate(state.date)}`,
+    valueWords("student"),
     pickedClasses.length > 0 && pickedClasses.join(", "),
     state.status.length > 0 && state.status.join(", "),
     state.db,
+    valueWords("referral"),
+    valueWords("next"),
+    state.due && `Follow-up ${formatDate(state.due)}`,
     assigneeWords.length > 0 && `Assignee: ${assigneeWords.join(", ")}`,
     state.importBatch && (importLabel ?? "One import’s applicants"),
     state.sibling && FOLLOW_UP_LABELS[state.sibling],
@@ -244,7 +311,7 @@ export function ApplicantsBoard({
     {
       // The name, and its Admission Number under it; the whole row opens the sheet.
       name: "Student",
-      header: header("Student", "name", undefined, NAME_SORT_WORDS),
+      header: header("Student", "name", valuePanel("student", "Show every student"), NAME_SORT_WORDS),
       ariaSort: ariaSort("name"),
       rowHeader: true,
       cell: (row) => (
@@ -290,20 +357,39 @@ export function ApplicantsBoard({
     {
       name: "Referral",
       width: 104,
-      header: header("Referral", "referral", undefined, NAME_SORT_WORDS),
+      header: header("Referral", "referral", valuePanel("referral", "Show every referral"), NAME_SORT_WORDS),
       ariaSort: ariaSort("referral"),
       cell: (row) => (row.referralCode ? <b className="ap-code">{row.referralCode}</b> : <span className="iv-quiet">None</span>),
     },
     {
       name: "Next step",
       width: 120,
-      header: "Next step",
+      header: header("Next step", "next", valuePanel("next", "Show every next step"), NAME_SORT_WORDS),
+      ariaSort: ariaSort("next"),
       cell: (row) => (row.nextStep ? <span className="ap-next">{row.nextStep}</span> : null),
     },
     {
       name: "Follow-up",
       width: 108,
-      header: header("Follow-up", "followup", undefined, DATE_SORT_WORDS),
+      header: header(
+        "Follow-up",
+        "followup",
+        {
+          on: state.due !== "",
+          wide: true,
+          draw: (close) => (
+            <DatePanel
+              value={state.due}
+              today={today}
+              onPick={(day) => {
+                set({ due: day })
+                close()
+              }}
+            />
+          ),
+        },
+        DATE_SORT_WORDS,
+      ),
       ariaSort: ariaSort("followup"),
       cell: (row) =>
         row.followUpOn && (

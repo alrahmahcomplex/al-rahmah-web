@@ -132,3 +132,69 @@ export function parseYear(param: string | string[] | undefined): number | undefi
   const year = Number(text)
   return year >= 2000 && year <= 2100 ? year : undefined
 }
+
+// ---------- a column's tick-box value list (#666 decisions 12 and 24) ----------
+
+/**
+ * A column's value-list filter: only `values` (keep), or every value but them.
+ * The address writes whichever list is shorter, so unticking one name of 300
+ * keeps a short address. A row with no value is "" in its column.
+ */
+export type ValuePick = { keep: boolean; values: string[] }
+
+/** Whether a row's value passes the column's pick; null passes every value. */
+export function pickPasses(pick: ValuePick | null, value: string): boolean {
+  return pick === null || pick.values.includes(value) === pick.keep
+}
+
+/** The values a column's list offers: those of the rows the other filters leave, and every value the pick names, so a pick never drops out of its list. */
+export function listedValues(values: Iterable<string>, pick: ValuePick | null): string[] {
+  return [...new Set([...values, ...(pick?.values ?? [])])]
+}
+
+/** What the list shows ticked: null for every value. */
+export function pickedValues(pick: ValuePick | null, listed: readonly string[]): string[] | null {
+  if (pick === null) return null
+  return pick.keep ? pick.values : listed.filter((value) => !pick.values.includes(value))
+}
+
+/** The pick after the list changes (`picked` as the kit's ValueList gives it): the ticked values, or the unticked ones when fewer. */
+export function pickFrom(picked: readonly string[] | null, listed: readonly string[]): ValuePick | null {
+  if (picked === null) return null
+  const dropped = listed.filter((value) => !picked.includes(value))
+  if (dropped.length === 0) return null
+  return picked.length > 0 && picked.length <= dropped.length ? { keep: true, values: [...picked] } : { keep: false, values: dropped }
+}
+
+/**
+ * What the "Filtered by" line says of a pick, after the column's name: the
+ * one value, how many, every value but one or some, or none.
+ */
+export function pickWords(pick: ValuePick, listed: readonly string[], noun: string, show: (value: string) => string = (value) => value): string {
+  const picked = pickedValues(pick, listed) ?? []
+  if (picked.length === 0) return "none"
+  if (pick.keep) return picked.length === 1 ? show(picked[0]) : `${picked.length} ${noun}`
+  return pick.values.length === 1 ? `all but ${show(pick.values[0])}` : `all but ${pick.values.length}`
+}
+
+type PickParams = { getAll?(name: string): string[] }
+
+// A value read from the address is cut to this many letters, and a pick to this many values.
+const PICK_TEXT = 120
+const PICK_MOST = 1000
+
+/** A column's pick from the address: `name` repeated for each value kept, or `name-not` for each value left out. */
+export function parsePick(params: PickParams, name: string): ValuePick | null {
+  if (!params.getAll) return null
+  const clean = (values: string[]) => [...new Set(values.map((value) => value.slice(0, PICK_TEXT)))].slice(0, PICK_MOST)
+  const keep = params.getAll(name)
+  if (keep.length > 0) return { keep: true, values: clean(keep) }
+  const drop = params.getAll(`${name}-not`)
+  return drop.length > 0 ? { keep: false, values: clean(drop) } : null
+}
+
+/** Writes a column's pick into the address, in the order the values sort. */
+export function writePick(params: URLSearchParams, name: string, pick: ValuePick | null): void {
+  if (!pick) return
+  for (const value of [...pick.values].sort()) params.append(pick.keep ? name : `${name}-not`, value)
+}

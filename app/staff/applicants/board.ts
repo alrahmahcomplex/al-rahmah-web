@@ -1,5 +1,5 @@
 import { DEFAULT_ROWS, parseRows, type RowsPerPage } from "@/components/kit/rows"
-import { DAY, matchesNameOrAdmission, parsePage, plain, sortBy, UUID, type SortOf } from "@/lib/list-board"
+import { DAY, matchesNameOrAdmission, parsePage, parsePick, pickPasses, plain, sortBy, UUID, writePick, type SortOf, type ValuePick } from "@/lib/list-board"
 import {
   DAY_OR_BOARDING,
   LEAD_CLASSES,
@@ -15,8 +15,9 @@ import {
 // browser over the whole enrollment year, as Interviews does (prototype
 // D7FoCbSoow7QWMMDAf1MVf v5, the standard list page). Pure, so the screen and
 // its tests share one set of rules. The state lives in the address (year, q,
-// date, class, status, db, assignee, sort, dir, page, rows, open), so a list
-// can be shared and Back works. Two filters come only from links elsewhere:
+// date, class, status, db, assignee, student, referral, next, due, sort, dir,
+// page, rows, open), so a list can be shared and Back works. Every column
+// sorts and filters (#666 decision 12). Two filters come only from links elsewhere:
 // one import's applicants (import) and a Sibling follow-up count from Reports
 // (sibling).
 
@@ -45,7 +46,7 @@ export type ApplicantRow = {
   tags: string[]
 }
 
-export type SortKey = "applied" | "name" | "class" | "status" | "referral" | "followup" | "assignee"
+export type SortKey = "applied" | "name" | "class" | "status" | "referral" | "next" | "followup" | "assignee"
 export type Sort = SortOf<SortKey>
 
 // Who an applicant is assigned to, in the Assignee column's list: nobody yet, or a staff member's id.
@@ -61,6 +62,12 @@ export type BoardState = {
   db: DayOrBoarding | ""
   // Any of these assignees (NOT_ASSIGNED or staff ids); [] for everyone.
   assignee: string[]
+  // The tick-box value lists of the Student, Referral and Next step columns; "" stands for no code or no next step.
+  student: ValuePick | null
+  referral: ValuePick | null
+  next: ValuePick | null
+  // "YYYY-MM-DD" a follow-up on that day, or "" for any.
+  due: string
   // One import's applicants, from its "Show them in the list".
   importBatch: string | null
   // A Sibling follow-up count from Reports.
@@ -80,6 +87,10 @@ export const EMPTY_BOARD: BoardState = {
   status: [],
   db: "",
   assignee: [],
+  student: null,
+  referral: null,
+  next: null,
+  due: "",
   importBatch: null,
   sibling: null,
   sort: null,
@@ -90,7 +101,7 @@ export const EMPTY_BOARD: BoardState = {
 
 // ---------- filters ----------
 
-export type FilterKey = "date" | "classes" | "status" | "db" | "assignee"
+export type FilterKey = "date" | "classes" | "status" | "db" | "assignee" | "student" | "referral" | "next" | "due"
 
 /**
  * Whether a row passes the search and every filter, leaving out `skip` (for
@@ -115,6 +126,10 @@ export function passes(
   ) {
     return false
   }
+  if (skip !== "student" && !pickPasses(state.student, row.studentName)) return false
+  if (skip !== "referral" && !pickPasses(state.referral, row.referralCode ?? "")) return false
+  if (skip !== "next" && !pickPasses(state.next, row.nextStep ?? "")) return false
+  if (skip !== "due" && state.due && row.followUpOn !== state.due) return false
   if (state.importBatch && row.importBatchId !== state.importBatch) return false
   if (state.sibling && !siblingIds?.has(row.id)) return false
   return matchesNameOrAdmission(row, terms)
@@ -129,6 +144,10 @@ export function narrowed(state: BoardState): boolean {
     state.status.length > 0 ||
     state.db !== "" ||
     state.assignee.length > 0 ||
+    state.student !== null ||
+    state.referral !== null ||
+    state.next !== null ||
+    state.due !== "" ||
     state.importBatch !== null ||
     state.sibling !== null
   )
@@ -143,6 +162,7 @@ const SORT_VALUE: Record<SortKey, (row: ApplicantRow) => string | number | null>
   class: (row) => LEAD_CLASSES.indexOf(row.className),
   status: (row) => LEAD_STATUSES.indexOf(row.status),
   referral: (row) => row.referralCode,
+  next: (row) => (row.nextStep ? plain(row.nextStep) : null),
   followup: (row) => row.followUpOn,
   assignee: (row) => (row.assignee ? plain(row.assignee.name) : null),
 }
@@ -156,11 +176,11 @@ export function sortRows(rows: readonly ApplicantRow[], sort: Sort | null): Appl
 
 // ---------- the address ----------
 
-type Params = { get(name: string): string | null }
+type Params = { get(name: string): string | null; getAll?(name: string): string[] }
 
 const STATUS_PARAM: Record<LeadStatus, string> = { Applied: "applied", Visited: "visited", Interviewed: "interviewed", Enrolled: "enrolled", Declined: "declined" }
 const DB_PARAM: Record<DayOrBoarding, string> = { Day: "day", Boarding: "boarding" }
-const SORT_KEYS: readonly SortKey[] = ["applied", "name", "class", "status", "referral", "followup", "assignee"]
+const SORT_KEYS: readonly SortKey[] = ["applied", "name", "class", "status", "referral", "next", "followup", "assignee"]
 const listOf = (param: string | null) => (param ?? "").split(",").filter(Boolean)
 
 /**
@@ -183,6 +203,10 @@ export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): Bo
     status: LEAD_STATUSES.filter((status) => statuses.includes(STATUS_PARAM[status])),
     db: DAY_OR_BOARDING.find((each) => DB_PARAM[each] === db) ?? "",
     assignee: [...new Set(listOf(params.get("assignee")).filter((each) => each === NOT_ASSIGNED || UUID.test(each)).map((each) => each.toLowerCase()))],
+    student: parsePick(params, "student"),
+    referral: parsePick(params, "referral"),
+    next: parsePick(params, "next"),
+    due: DAY.test(params.get("due") ?? "") ? params.get("due")! : "",
     importBatch: batch && UUID.test(batch) ? batch.toLowerCase() : null,
     sibling: (SIBLING_FOLLOW_UPS as readonly string[]).includes(sibling ?? "") ? (sibling as SiblingFollowUp) : null,
     sort: sortKey && SORT_KEYS.includes(sortKey) && (dir === "asc" || dir === "desc") ? { key: sortKey, dir } : null,
@@ -205,6 +229,10 @@ export function boardQuery(state: BoardState, remembered: RowsPerPage | null = D
   if (state.status.length > 0) params.set("status", LEAD_STATUSES.filter((status) => state.status.includes(status)).map((status) => STATUS_PARAM[status]).join(","))
   if (state.db) params.set("db", DB_PARAM[state.db])
   if (state.assignee.length > 0) params.set("assignee", state.assignee.join(","))
+  writePick(params, "student", state.student)
+  writePick(params, "referral", state.referral)
+  writePick(params, "next", state.next)
+  if (state.due) params.set("due", state.due)
   if (state.importBatch) params.set("import", state.importBatch)
   if (state.sibling) params.set("sibling", state.sibling)
   if (state.sort) {

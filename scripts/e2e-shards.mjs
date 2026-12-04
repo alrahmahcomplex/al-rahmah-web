@@ -24,9 +24,19 @@ export const RESULTS = "test-results/e2e-results.json";
 // beyond splitting these files between its two projects.
 const isSpec = (path) => /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(path);
 
-export function specFiles(dir = TEST_DIR) {
+// The skeleton outline spec (#510) runs unless E2E_SKELETON_OUTLINE is "0":
+// CI sets that for a pull request that cannot move a loading outline
+// (scripts/ci-scope.mjs). playwright.config.ts leaves out the same file.
+export const SKELETON_OUTLINE_SPEC = "skeleton-outline.spec.ts";
+
+export function leftOutSpecs(env = process.env) {
+  return env.E2E_SKELETON_OUTLINE === "0" ? [SKELETON_OUTLINE_SPEC] : [];
+}
+
+export function specFiles(dir = TEST_DIR, env = process.env) {
+  const leftOut = leftOutSpecs(env);
   return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && isSpec(entry.name))
+    .filter((entry) => entry.isFile() && isSpec(entry.name) && !leftOut.includes(entry.name))
     .map((entry) => `${entry.parentPath}/${entry.name}`.replace(/\\/g, "/").slice(dir.length + 1))
     .sort();
 }

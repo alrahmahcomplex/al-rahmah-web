@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { RESULTS, checkErrors, fileSeconds, plan, readConfig, reportTests, specFiles, verifyErrors } from "./e2e-shards.mjs";
+import { RESULTS, SKELETON_OUTLINE_SPEC, checkErrors, fileSeconds, plan, readConfig, reportTests, specFiles, verifyErrors } from "./e2e-shards.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
@@ -21,6 +21,15 @@ function report(tests) {
   }
   return { suites: [...suites.values()] };
 }
+
+test("the skeleton outline spec is planned unless E2E_SKELETON_OUTLINE is 0, as playwright.config.ts leaves it out", () => {
+  assert.ok(specFiles("e2e", {}).includes(SKELETON_OUTLINE_SPEC));
+  assert.ok(specFiles("e2e", { E2E_SKELETON_OUTLINE: "1" }).includes(SKELETON_OUTLINE_SPEC));
+  const without = specFiles("e2e", { E2E_SKELETON_OUTLINE: "0" });
+  assert.ok(!without.includes(SKELETON_OUTLINE_SPEC));
+  assert.equal(without.length, specFiles("e2e", {}).length - 1);
+  assert.match(readFileSync("playwright.config.ts", "utf8"), /E2E_SKELETON_OUTLINE === "0" \? \[\/skeleton-outline\\\.spec\\\.ts\$\/\]/);
+});
 
 test("every spec file lands in exactly one shard, for any number of shards and any measurements", () => {
   const files = Array.from({ length: 53 }, (_, index) => `file-${index}.spec.ts`);

@@ -7,5 +7,7 @@
 - Under reduced motion the blocks stay still, in the same colour.
 - The colour and the sheen live only in the kit's `.kit-bone`. A screen never colours or animates a block itself.
 - The same blocks fill a side sheet or a card while its part loads, such as the Activity log on Home or the interview sheet.
+- **Keep it current.** A PR that moves a staff page's boxes moves its `loading.tsx` in the same PR. `e2e/skeleton-outline.spec.ts` opens every staff page from the route table in `e2e/skeleton-routes.ts` and fails when the skeleton's layout classes no longer match the page's. A new `loading.tsx` needs a row there; a unit test fails until it has one.
+- **One page, one outline.** A `loading.tsx` wraps every page in the folders below it. A page with pages under it keeps its `page.tsx` and `loading.tsx` in a route group, such as `fees/(list)/`, so opening a fee year never flashes the fee list's outline.
 - **Waiting inside a task** (such as finding a family by Admission Number): the `finding` illustration at 170px (`sending` for longer work) over one Slate Soft 600 line ("Finding the family…"), centred with 90px above and below, `role="status"`.
 - **A pressed button:** it changes its label in the same frame and is disabled until the action answers. A button never turns into a spinner alone.

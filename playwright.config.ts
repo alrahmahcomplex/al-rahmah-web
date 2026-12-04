@@ -14,6 +14,11 @@ const TURNSTILE_FAILS = "2x0000000000000000000000000000000AA"
 // fails: the public forms' fail-closed path.
 const FAILS_SPECS = /\.turnstile-fails\.spec\.ts$/
 
+// The skeleton outline spec (#510), left out when CI sets
+// E2E_SKELETON_OUTLINE=0 for a change that cannot move a loading outline.
+// scripts/e2e-shards.mjs leaves out the same file when it plans the shards.
+const LEFT_OUT = process.env.E2E_SKELETON_OUTLINE === "0" ? [/skeleton-outline\.spec\.ts$/] : []
+
 // A daily email cap no test run reaches: the integration tests and the specs
 // all count towards one local day of agent invites (#192).
 const INVITE_BUDGET = { EMAIL_DAILY_CAP: "100000", STAFF_INVITE_RESERVE: "20" }
@@ -46,7 +51,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: FAILS_SPECS },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: [FAILS_SPECS, ...LEFT_OUT] },
     {
       name: "turnstile-fails",
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${E2E_TURNSTILE_FAILS_PORT}` },

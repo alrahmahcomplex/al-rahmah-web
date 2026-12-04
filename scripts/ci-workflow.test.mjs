@@ -161,3 +161,11 @@ test("every helper test file runs in some job", () => {
   assert.ok(tested(uncommented(jobs.get("static"))).includes("scripts/design-lint.test.mjs"));
   assert.ok(!tested(uncommented(jobs.get("repository"))).includes("scripts/design-lint.test.mjs"));
 });
+
+test("the browser shards and the shard check leave out the skeleton outline spec on the same answer", () => {
+  const scope = uncommented(jobs.get("scope"));
+  assert.match(scope, /^ {6}skeleton_outline: \$\{\{ steps\.scope\.outputs\.skeleton_outline \}\}$/m);
+  // Fail safe: only an explicit "false" from the scope job leaves the spec out.
+  const setting = /E2E_SKELETON_OUTLINE: \$\{\{ needs\.scope\.outputs\.skeleton_outline == 'false' && '0' \|\| '1' \}\}/;
+  for (const name of ["static", "browser"]) assert.match(uncommented(jobs.get(name)), setting, name);
+});

@@ -87,6 +87,9 @@ describe("how far Back steps (#514)", () => {
     const tab = [at("/staff/applicants?filter=Visited"), at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview"), at("/staff/applicants/a?tab=school-fee")]
     expect(stepsBack(tab, 3)).toBe(3)
     expect(stepsBack(tab, 2)).toBe(2)
+    // The nearest page before, not the first one of the tab with another path.
+    const deeper = [at("/staff"), at("/staff/applicants"), at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")]
+    expect(stepsBack(deeper, 3)).toBe(2)
   })
 
   it("steps once when nothing before has another path, or an entry can't be read", () => {

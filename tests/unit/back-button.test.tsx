@@ -26,7 +26,10 @@ function click(link: HTMLElement, init: MouseEventInit = {}) {
 }
 
 describe("BackButton", () => {
-  beforeEach(() => back.mockClear())
+  beforeEach(() => {
+    back.mockClear()
+    Reflect.deleteProperty(window, "navigation")
+  })
 
   it("is a link to its fallback, named Back", () => {
     render(<BackButton fallback="/staff/applicants" />)
@@ -37,6 +40,23 @@ describe("BackButton", () => {
     render(<BackButton fallback="/staff/applicants" cameFromApp />)
     expect(click(screen.getByRole("link", { name: "Back" }))).toBe(true)
     expect(back).toHaveBeenCalledOnce()
+  })
+
+  it("passes the page's own entries, such as a record's tabs, where the browser lists them", () => {
+    const origin = window.location.origin
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => {})
+    Object.defineProperty(window, "navigation", {
+      configurable: true,
+      value: {
+        currentEntry: { index: 2 },
+        entries: () => [`${origin}/staff/applicants`, `${origin}/staff/applicants/a`, `${origin}/staff/applicants/a?tab=interview`].map((url) => ({ url })),
+      },
+    })
+    render(<BackButton fallback="/staff/applicants" cameFromApp />)
+    click(screen.getByRole("link", { name: "Back" }))
+    expect(go).toHaveBeenCalledWith(-2)
+    expect(back).not.toHaveBeenCalled()
+    go.mockRestore()
   })
 
   it("follows its fallback when the page was opened directly", () => {

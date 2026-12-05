@@ -8,13 +8,12 @@ const { approve, toast } = vi.hoisted(() => ({ approve: vi.fn(), toast: vi.fn() 
 vi.mock("@/app/staff/agents/actions", () => ({ approveMarketingAgent: approve }))
 vi.mock("@/components/kit", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/components/kit")>()), toast }))
 
-import { ApproveAgent } from "@/app/staff/agents/approve-agent"
+import { ApproveAgentSheet } from "@/app/staff/agents/approve-agent"
 
 const AGENT = { id: "a4a4a4a4-0000-4000-8000-000000000999", fullName: "Neema Juma", code: "NEJ-999" }
 
 async function approveAgent() {
-  render(<ApproveAgent agent={AGENT} email="neema@example.com" />)
-  fireEvent.click(screen.getByRole("button", { name: "Approve Neema Juma" }))
+  render(<ApproveAgentSheet agent={AGENT} email="neema@example.com" open onOpenChange={vi.fn()} />)
   fireEvent.click(await screen.findByRole("button", { name: "Approve NEJ-999" }))
   await waitFor(() => expect(toast).toHaveBeenCalledOnce())
 }

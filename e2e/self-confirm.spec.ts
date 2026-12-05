@@ -7,6 +7,7 @@ import { asSystem, signedIn } from "../tests/support/db"
 import { MANAGER } from "../tests/support/fixtures"
 import { PHONE_WIDTH, waitForSecurityCheck } from "./admission-form"
 import { chooseLanguage, fillRegistration, sendButton } from "./discount-code"
+import { moreAction, openAgent } from "./agents-list"
 import { signInOnce } from "./log-in"
 import { E2E_OTP_HMAC_SECRET } from "./self-confirm-secret"
 
@@ -251,9 +252,8 @@ test.describe("Remove this sign-in", () => {
     await byEmail(intruder, address, "intruder-password")
 
     await signInOnce(page, MANAGER.email, MANAGER.password)
-    await page.goto(`/staff/agents?status=all&q=${encodeURIComponent(agent.code)}`)
-    await page.getByRole("button", { name: `More actions for ${agent.fullName}` }).click()
-    await page.getByRole("button", { name: "Remove this sign-in" }).click()
+    const agentSheet = await openAgent(page, agent)
+    await moreAction(page, agentSheet, agent.fullName, "Remove sign-in")
     const sheet = page.getByRole("dialog", { name: "Remove this sign-in?" })
     await expect(sheet.getByText(address)).toBeVisible()
     await expect(sheet.getByRole("checkbox", { name: /Close email self-confirm on this code/ })).toBeChecked()

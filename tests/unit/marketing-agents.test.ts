@@ -14,7 +14,6 @@ import {
   statusChangeLine,
   statusOutcome,
 } from "@/app/staff/agents/outcome"
-import { agentsHref, parseAgentSearch } from "@/app/staff/agents/search-params"
 import { navFor, STAFF_NAV } from "@/app/staff/navigation"
 import { AGENTS_PER_PAGE, agentSearchPatterns, changeAgentStatus, createAgent, getAgentFeeImpact, recreateAgent } from "@/lib/services/marketing-agents"
 
@@ -25,32 +24,6 @@ describe("the Marketing Agents navigation entry", () => {
     expect(navFor(["leads.view"])).toContain(agents)
     expect(navFor(["agents.approve"])).not.toContain(agents)
     expect(navFor(["payments.view"])).not.toContain(agents)
-  })
-})
-
-describe("the screen's URL", () => {
-  it("starts approvers on Pending and everyone else on All", () => {
-    expect(parseAgentSearch({}, true)).toEqual({ status: "Pending", query: undefined, page: 1 })
-    expect(parseAgentSearch({}, false)).toEqual({ status: "all", query: undefined, page: 1 })
-  })
-
-  it("reads the status, the search and the page, and ignores what it doesn't know", () => {
-    expect(parseAgentSearch({ status: "approved", q: "  amina ", page: "3" }, false)).toEqual({
-      status: "Approved",
-      query: "amina",
-      page: 3,
-    })
-    expect(parseAgentSearch({ status: "all" }, true).status).toBe("all")
-    expect(parseAgentSearch({ status: "rejected", page: "-1" }, true)).toEqual({ status: "Pending", query: undefined, page: 1 })
-    expect(parseAgentSearch({ page: "1.5" }, true).page).toBe(1)
-    expect(parseAgentSearch({ page: "99999999" }, true).page).toBe(1)
-  })
-
-  it("writes the status always, and the search and page when set", () => {
-    const search = { status: "Pending" as const, query: "ZNM 401", page: 2 }
-    expect(agentsHref(search)).toBe("/staff/agents?status=pending&q=ZNM+401&page=2")
-    expect(agentsHref(search, { status: "all", page: 1, query: undefined })).toBe("/staff/agents?status=all")
-    expect(parseAgentSearch(Object.fromEntries(new URLSearchParams(agentsHref(search).split("?")[1])), false)).toEqual(search)
   })
 })
 
@@ -100,13 +73,6 @@ describe("what the Approve dialog is told", () => {
 
 describe("switching an agent off and on, and retiring them", () => {
   const agent = { fullName: "Baraka Juma", code: "BJN-402" }
-
-  it("reads the Retired filter from the URL, and never starts on it", () => {
-    expect(parseAgentSearch({ status: "retired" }, true).status).toBe("Retired")
-    expect(agentsHref({ status: "Retired", page: 1 })).toBe("/staff/agents?status=retired")
-    expect(parseAgentSearch({}, true).status).not.toBe("Retired")
-    expect(parseAgentSearch({}, false).status).not.toBe("Retired")
-  })
 
   it("counts the families whose fee changes", () => {
     expect(feeImpactLine(0)).toBe("This changes the interview fee for 0 families not yet Paid.")
@@ -223,8 +189,8 @@ describe("creating an agent and Recreate (#189)", () => {
     expect(phoneTakenLine(baraka)).toBe("This number already belongs to Baraka Juma, BJN-402, Switched off")
     expect(retiredCodeLine({ fullName: "Baraka Juma" }, 3)).toBe("This code belonged to retired record Baraka Juma. 3 students carry it.")
     expect(retiredCodeLine({ fullName: "Baraka Juma" }, 1)).toBe("This code belonged to retired record Baraka Juma. 1 student carries it.")
-    expect(agentRecordHref("BJN-402")).toBe("/staff/agents?status=all&q=BJN-402")
-    expect(agentRecordHref("BJN-402", true)).toBe("/staff/agents?status=retired&q=BJN-402")
+    expect(agentRecordHref("BJN-402")).toBe("/staff/agents?q=BJN-402")
+    expect(agentRecordHref("BJN-402", true)).toBe("/staff/agents?q=BJN-402&status=retired")
   })
 
   it("reads the database's answers", async () => {

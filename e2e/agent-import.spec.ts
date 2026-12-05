@@ -8,6 +8,7 @@ import { toCsv } from "@/lib/import"
 
 import { registerApprovedAgent } from "../tests/support/agents"
 import { MANAGER, type FixtureStaff } from "../tests/support/fixtures"
+import { agentRow } from "./agents-list"
 import { signInOnce } from "./log-in"
 
 // Importing agents from a CSV (#190): upload, the check screen, confirm, the
@@ -50,7 +51,7 @@ test("the Manager uploads, checks, confirms, downloads the refused rows and find
 
   await signIn(page, MANAGER)
   await page.goto("/staff/agents")
-  await page.getByRole("link", { name: "Import from CSV" }).click()
+  await page.getByRole("link", { name: "Import", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Import agents" })).toBeVisible()
 
   const template = page.waitForEvent("download")
@@ -104,9 +105,9 @@ test("the Manager uploads, checks, confirms, downloads the refused rows and find
 
   await page.getByRole("link", { name: "See the agents this import created" }).click()
   await expect(page.getByText(`Agents created by the import of ${file.name}`)).toBeVisible()
-  await expect(page.getByText("2 agents", { exact: true })).toBeVisible()
-  await expect(page.getByRole("row", { name: new RegExp(file.first.fullName) })).toContainText("Approved")
-  await expect(page.getByRole("row", { name: new RegExp(file.second.fullName) })).toContainText(file.second.code)
+  await expect(page.getByRole("table", { name: "Marketing Agents" }).getByRole("rowheader")).toHaveCount(2)
+  await expect(agentRow(page, file.first.code)).toContainText("Approved")
+  await expect(agentRow(page, file.second.code)).toContainText(file.second.fullName.toUpperCase())
 })
 
 test("a file over the row limit is refused in English and Swahili", async ({ page }) => {
@@ -172,7 +173,7 @@ test("a confirm whose answer never arrives asks to check the same file again, wh
   await page.goto("/staff/agents/import")
   await page.getByRole("link", { name: file.name, exact: true }).click()
   await expect(page.getByText(`Agents created by the import of ${file.name}`)).toBeVisible()
-  await expect(page.getByRole("row", { name: new RegExp(file.first.fullName) })).toContainText("Approved")
+  await expect(agentRow(page, file.first.code)).toContainText("Approved")
 })
 
 test("an agent with only three names and a code is imported, and listed with no mobile (#463)", async ({ page }) => {
@@ -194,5 +195,6 @@ test("an agent with only three names and a code is imported, and listed with no 
   await expect(page.getByText("1 agent created, Approved.")).toBeVisible()
 
   await page.getByRole("link", { name: "See the agents this import created" }).click()
-  await expect(page.getByRole("row", { name: new RegExp(bare.fullName) })).toContainText("No mobile")
+  await expect(agentRow(page, bare.code)).toContainText(bare.fullName.toUpperCase())
+  await expect(agentRow(page, bare.code)).toContainText("No mobile")
 })

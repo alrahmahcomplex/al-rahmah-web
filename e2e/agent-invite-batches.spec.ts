@@ -5,12 +5,13 @@ import { expect, test } from "./staff-test"
 
 import { asSystem, signedIn } from "../tests/support/db"
 import { MANAGER, type FixtureStaff } from "../tests/support/fixtures"
+import { agentRow } from "./agents-list"
 import { signInOnce } from "./log-in"
 
-// Invite batches (#192) end to end: the Manager sends a batch from "Approved,
-// no account yet" over one import of the test's own, with invented names and
-// example.test emails, so the batch never reaches another test's agents. The
-// emails land in local Mailpit.
+// Invite batches (#192, #669) end to end: the Manager sends a batch from the
+// list of one import of the test's own, with invented names and example.test
+// emails, so the batch never reaches another test's agents. The emails land in
+// local Mailpit.
 
 const MAILPIT = "http://127.0.0.1:55424"
 
@@ -19,7 +20,7 @@ async function signInStaff(page: Page, person: FixtureStaff) {
   await expect(page).toHaveURL(/\/staff$/)
 }
 
-type Imported = { id: string; fullName: string; email: string | null }
+type Imported = { id: string; fullName: string; code: string; email: string | null }
 
 // Imports one Approved agent per entry through the Manager's import, as the
 // import screen does, and answers the import's id and its agents.
@@ -51,7 +52,7 @@ async function importAgents(emails: (string | null)[]): Promise<{ importBatchId:
     )
     return new Map(found.map((row) => [row.full_name, row.id]))
   })
-  return { importBatchId: answer.batch_id, agents: rows.map((row) => ({ id: ids.get(row.full_name)!, fullName: row.full_name, email: row.email })) }
+  return { importBatchId: answer.batch_id, agents: rows.map((row) => ({ id: ids.get(row.full_name)!, fullName: row.full_name, code: row.code, email: row.email })) }
 }
 
 // An invite to `email` sent two hours ago, so the batch skips the agent.
@@ -73,9 +74,7 @@ async function mailCount(email: string) {
   return ((await search.json()) as { messages: unknown[] }).messages.length
 }
 
-const report = (page: Page) => page.getByRole("region", { name: "Invite batch" })
-
-test("a batch with mixed results: sent, skipped, no email and failed, each count linking to its agents", async ({ page }) => {
+test("Send invites goes to one import's waiting agents; its toast counts them, and a failed invite shows in the Account column", async ({ page }) => {
   const suffix = randomUUID().slice(0, 8)
   const emails = [`sent-a-${suffix}@example.test`, `sent-b-${suffix}@example.test`, `refused-${suffix}@exa_mple.test`, null, `recent-${suffix}@example.test`]
   const { importBatchId, agents } = await importAgents(emails)
@@ -85,42 +84,40 @@ test("a batch with mixed results: sent, skipped, no email and failed, each count
   await invitedRecently(recent.id, recent.email!)
 
   await signInStaff(page, MANAGER)
-  await page.goto(`/staff/agents?status=approved&account=no-account&import=${importBatchId}`)
-  await expect(page.getByRole("link", { name: /Approved, no account yet/ })).toHaveAttribute("aria-current", "page")
+  // The Import page's link: the list shows that import's agents (#669).
+  await page.goto(`/staff/agents?import=${importBatchId}`)
+  await expect(page.getByText(/Filtered by .*Agents created by the import of/)).toBeVisible()
+  await expect(page.getByRole("table", { name: "Marketing Agents" }).getByRole("rowheader")).toHaveCount(5)
+  await expect(agentRow(page, sentA.code)).toContainText("Not invited")
+  await expect(agentRow(page, noEmail.code)).toContainText("No email")
+  await expect(agentRow(page, recent.code)).toContainText("Invite sent")
 
   await page.getByRole("button", { name: "Send invites" }).click()
-  const dialog = page.getByRole("dialog", { name: "Send invites to this import's agents" })
-  await expect(dialog).toContainText("Anyone invited in the last 24 hours and anyone with no email is skipped.")
-  await expect(dialog).toContainText(/Today's budget for agent invites: \d+ of 99980 used/)
-  await dialog.getByRole("button", { name: "Send invites" }).click()
+  const dialog = page.getByRole("dialog", { name: "Send invites to 3 agents?" })
+  await expect(dialog).toContainText("Approved agents with an email and no invite yet.")
+  await expect(dialog).toContainText(/Today: \d+ of 99980 emails left\./)
+  await dialog.getByRole("button", { name: "Send 3 invites" }).click()
 
-  // Each invite goes through local Auth and Mailpit, one at a time.
-  await expect(page).toHaveURL(/[?&]batch=[0-9a-f-]{36}/, { timeout: 30_000 })
-  await expect(report(page)).toContainText("sent 2, waiting 0, no email 1, failed 1")
-  await expect(report(page)).toContainText(/Started \d{1,2} \w{3} \d{4}, \d{2}:\d{2} by Test Manager, finished/)
-  await expect(report(page)).toContainText("Every agent waiting for an invite was tried.")
-  await expect(report(page)).toContainText("1 skipped as invited in the last 24 hours.")
+  // Each invite goes through local Auth and Mailpit, one at a time; the toast is the only result.
+  await expect(page.getByText("Invites: 2 sent, 1 failed.")).toBeVisible({ timeout: 30_000 })
+  await expect(dialog).toBeHidden()
   await expect.poll(() => mailCount(sentA.email!), { timeout: 15_000 }).toBe(1)
   await expect.poll(() => mailCount(sentB.email!), { timeout: 15_000 }).toBe(1)
   expect(await mailCount(recent.email!)).toBe(0)
 
-  // The counts are read from the database, so a reload shows the same.
+  // Read from the database, so a reload shows the same.
   await page.reload()
-  await expect(report(page)).toContainText("sent 2, waiting 0, no email 1, failed 1")
+  await expect(agentRow(page, refused.code)).toContainText("Invite failed")
+  await expect(agentRow(page, sentA.code)).toContainText("Invite sent")
+  await expect(agentRow(page, sentB.code)).toContainText("Invite sent")
+  // The count is who the next batch would pick: the failed first invite is still waiting for one (#675 review).
+  await page.getByRole("button", { name: "Send invites" }).click()
+  await expect(page.getByRole("dialog", { name: "Send invites to 1 agent?" })).toBeVisible()
+  await page.keyboard.press("Escape")
 
-  const names = page.getByRole("table", { name: "Marketing Agents" }).getByRole("rowheader")
-  await report(page).getByRole("link", { name: "failed 1" }).click()
-  await expect(page).toHaveURL(/[?&]outcome=failed/)
-  await expect(names).toHaveText([refused.fullName])
-  await report(page).getByRole("link", { name: "no email 1" }).click()
-  await expect(names).toHaveText([noEmail.fullName])
-  await report(page).getByRole("link", { name: "sent 2" }).click()
-  await expect(names).toHaveCount(2)
-  expect((await names.allTextContents()).sort()).toEqual([sentA.fullName, sentB.fullName].sort())
-  await report(page).getByRole("link", { name: "waiting 0" }).click()
-  await expect(page.getByText("No agent is waiting for an invite.")).toBeVisible()
-
-  // The filter itself shows the latest batch over this import.
-  await page.goto(`/staff/agents?status=approved&account=no-account&import=${importBatchId}`)
-  await expect(report(page)).toContainText("sent 2, waiting 0, no email 1, failed 1")
+  // Cleared, the import filter no longer narrows the count: Send invites counts every waiting agent the list holds.
+  await page.getByRole("button", { name: "Clear filters" }).first().click()
+  await expect(page).not.toHaveURL(/import=/)
+  await page.getByRole("button", { name: "Send invites" }).click()
+  await expect(page.getByRole("dialog", { name: /^Send invites to \d+ agents?\?$/ })).toBeVisible()
 })

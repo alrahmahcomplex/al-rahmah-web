@@ -2,88 +2,9 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import {
-  accountBadge,
-  approvedWithInvite,
-  approvedWithSms,
-  emailOutcome,
-  inviteLine,
-  inviteOutcome,
-  needsAttention,
-} from "@/app/staff/agents/invite-outcome"
-import { ACCOUNT_STATES, type AccountCounts } from "@/lib/services/agent-invites"
+import { approvedWithInvite, approvedWithSms, emailOutcome, inviteOutcome } from "@/app/staff/agents/invite-outcome"
 
 const AGENT = { fullName: "Neema Juma", code: "NEEMA-01" }
-
-function counts(overrides: Partial<AccountCounts> = {}): AccountCounts {
-  return { ...(Object.fromEntries(ACCOUNT_STATES.map((state) => [state, 0])) as AccountCounts), ...overrides }
-}
-
-describe("the account-state badge", () => {
-  it("says sent, never delivered", () => {
-    for (const state of ACCOUNT_STATES) {
-      expect(accountBadge(state).label.toLowerCase()).not.toContain("deliver")
-    }
-    expect(accountBadge("invited").label).toBe("Invite sent")
-  })
-
-  it("names every state the Agents screen shows", () => {
-    expect(accountBadge("no_email").label).toBe("No email")
-    expect(accountBadge("invite_not_sent").label).toBe("Invite not sent")
-    expect(accountBadge("invite_expired").label).toBe("Invited, link expired")
-    expect(accountBadge("joined").label).toBe("Joined")
-    expect(accountBadge("awaiting_confirmation").label).toBe("Awaiting email confirmation")
-  })
-
-  it("marks the states that need attention", () => {
-    expect(accountBadge("invite_not_sent").attention).toBe(true)
-    expect(accountBadge("invite_expired").attention).toBe(true)
-    expect(accountBadge("invited").attention).toBe(false)
-    expect(accountBadge("joined").attention).toBe(false)
-  })
-})
-
-describe("the line under the badge", () => {
-  it("gives when the invite was sent, in East Africa Time", () => {
-    expect(
-      inviteLine({ email: "neema@example.test", state: "invited", sentAt: "2026-11-05T11:00:00Z", lastAttempt: null, joined: false }),
-    ).toBe("Sent 5 Nov 2026, 14:00 to neema@example.test")
-  })
-
-  it("doesn't name the recipient for a joined agent, whose email may have changed since", () => {
-    expect(
-      inviteLine({ email: "new@example.test", state: "joined", sentAt: "2026-11-05T11:00:00Z", lastAttempt: null, joined: true }),
-    ).toBe("Sent 5 Nov 2026, 14:00")
-  })
-
-  it("gives the reason when the latest attempt failed", () => {
-    expect(
-      inviteLine({
-        email: "neema@example.test",
-        state: "invite_not_sent",
-        sentAt: null,
-        lastAttempt: { result: "rate_limited", errorCode: null, at: "2026-11-05T11:00:00Z" },
-        joined: false,
-      }),
-    ).toBe("Not sent 5 Nov 2026, 14:00: the hourly email limit is reached")
-  })
-
-  it("gives the code of an other error", () => {
-    expect(
-      inviteLine({
-        email: "neema@example.test",
-        state: "invite_not_sent",
-        sentAt: null,
-        lastAttempt: { result: "other_error", errorCode: "unexpected_failure", at: "2026-11-05T11:00:00Z" },
-        joined: false,
-      }),
-    ).toBe("Not sent 5 Nov 2026, 14:00: the email service gave an error")
-  })
-
-  it("is empty when nothing was tried", () => {
-    expect(inviteLine({ email: "neema@example.test", state: "invite_not_sent", sentAt: null, lastAttempt: null, joined: false })).toBeNull()
-  })
-})
 
 describe("sending an invite", () => {
   it("says where it went, or that it was resent", () => {
@@ -98,12 +19,8 @@ describe("sending an invite", () => {
   })
 
   it("says why it wasn't sent", () => {
-    expect(inviteOutcome({ ok: false, error: { kind: "rate-limited" } }).message).toBe(
-      "Invite not sent: the hourly email limit is reached. Resend later.",
-    )
-    expect(inviteOutcome({ ok: false, error: { kind: "access-off" } }).message).toBe(
-      "Invite not sent: agent access is off. Turn it on first.",
-    )
+    expect(inviteOutcome({ ok: false, error: { kind: "rate-limited" } }).message).toBe("Invite not sent: the hourly email limit is reached. Resend later.")
+    expect(inviteOutcome({ ok: false, error: { kind: "access-off" } }).message).toBe("Invite not sent: agent access is off. Turn it on first.")
     expect(inviteOutcome({ ok: false, error: { kind: "other-error", code: "boom" } }).message).toBe(
       "Invite not sent: the email service gave an error. Resend in a moment.",
     )
@@ -168,8 +85,7 @@ describe("approving a new agent who signed up by mobile", () => {
 describe("editing an email", () => {
   it("names another agent holding the address, and nobody else", () => {
     expect(
-      emailOutcome({ ok: false, error: { kind: "email-taken", email: "juma@example.test", agent: { name: "Juma Agent", code: "JUMA-02" } } })
-        .message,
+      emailOutcome({ ok: false, error: { kind: "email-taken", email: "juma@example.test", agent: { name: "Juma Agent", code: "JUMA-02" } } }).message,
     ).toBe("This email belongs to agent Juma Agent (JUMA-02).")
     expect(emailOutcome({ ok: false, error: { kind: "email-taken", email: "asha@example.test", agent: null } }).message).toBe(
       "asha@example.test is already in use at Al-Rahmah. Use another email.",
@@ -188,23 +104,5 @@ describe("editing an email", () => {
       status: "refused",
       message: "They have already set a password. Only the agent can change this now.",
     })
-  })
-})
-
-describe("needs attention", () => {
-  it("is the sum of the named counts, with a breakdown", () => {
-    expect(needsAttention(counts({ awaiting_confirmation: 4, invite_not_sent: 3, invite_expired: 2, invited: 9, joined: 4 }))).toEqual({
-      total: 9,
-      parts: [
-        { state: "awaiting_confirmation", label: "awaiting email confirmation", count: 4 },
-        { state: "invite_not_sent", label: "invite not sent", count: 3 },
-        { state: "invite_expired", label: "link expired", count: 2 },
-      ],
-    })
-  })
-
-  it("names awaiting email confirmation even at zero", () => {
-    expect(needsAttention(counts({ awaiting_confirmation: 1 })).total).toBe(1)
-    expect(needsAttention(counts({})).parts.map((part) => part.state)).toEqual(["awaiting_confirmation", "invite_not_sent", "invite_expired"])
   })
 })

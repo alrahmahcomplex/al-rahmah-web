@@ -6,7 +6,7 @@ import { createPortal } from "react-dom"
 
 import { Icon, type IconName } from "@/components/icons"
 
-import { ButtonLink, type ButtonSize } from "./button"
+import { Button, ButtonLink, type ButtonSize } from "./button"
 import "./folding-button.css"
 
 const FOLD_MS = 420
@@ -19,14 +19,16 @@ type Box = { x: number; y: number; w: number; h: number }
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
 
 export type FoldingButtonProps = {
-  href: string
   label: string
   // The icon before the label, and the folded button's only content.
   icon?: IconName
   size?: Exclude<ButtonSize, "wide">
   // Classes for the button's place, which keeps its room in the layout.
   className?: string
-}
+} & (
+  // A link to the page it starts, or what it does in place, such as opening a sheet (Add agent, #669).
+  { href: string; onClick?: never } | { href?: never; onClick: () => void }
+)
 
 /**
  * A page's main Go link (Home's Register students, #323; Applicants,
@@ -37,9 +39,9 @@ export type FoldingButtonProps = {
  * toolbar steps back by what the button would cover (folding-button.css, #666).
  * Under reduced motion it swaps without moving.
  */
-export function FoldingButton({ href, label, icon = "plus", size = "default", className }: FoldingButtonProps) {
+export function FoldingButton({ href, onClick, label, icon = "plus", size = "default", className }: FoldingButtonProps) {
   const placeRef = useRef<HTMLDivElement>(null)
-  const fabRef = useRef<HTMLAnchorElement>(null)
+  const fabRef = useRef<HTMLAnchorElement & HTMLButtonElement>(null)
   const [stage, setStage] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
@@ -138,16 +140,29 @@ export function FoldingButton({ href, label, icon = "plus", size = "default", cl
   return (
     <>
       <div ref={placeRef} className={className ? `kit-fold-place ${className}` : "kit-fold-place"}>
-        <ButtonLink href={href} icon={icon} size={size}>
-          {label}
-        </ButtonLink>
+        {href !== undefined ? (
+          <ButtonLink href={href} icon={icon} size={size}>
+            {label}
+          </ButtonLink>
+        ) : (
+          <Button icon={icon} size={size} onClick={onClick}>
+            {label}
+          </Button>
+        )}
       </div>
       {stage &&
         createPortal(
-          <Link ref={fabRef} href={href} className="kit-fab" data-size={size} aria-label={label} hidden>
-            <Icon name={icon} />
-            <span>{label}</span>
-          </Link>,
+          href !== undefined ? (
+            <Link ref={fabRef} href={href} className="kit-fab" data-size={size} aria-label={label} hidden>
+              <Icon name={icon} />
+              <span>{label}</span>
+            </Link>
+          ) : (
+            <button ref={fabRef} type="button" onClick={onClick} className="kit-fab" data-size={size} aria-label={label} hidden>
+              <Icon name={icon} />
+              <span>{label}</span>
+            </button>
+          ),
           stage,
         )}
     </>

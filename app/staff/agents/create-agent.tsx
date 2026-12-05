@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useCallback, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { Button, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
 import type { AgentCheck, AgentConflict } from "@/lib/services/marketing-agents"
 
 import { checkNewMarketingAgent, createMarketingAgent, type AgentDraftInput } from "./actions"
@@ -187,7 +187,8 @@ export function CreateAgent() {
 
   return (
     <>
-      <Button onClick={() => changeOpen(true)}>Add agent</Button>
+      {/* The page's main button: it folds into the round plus as the list scrolls (#669). */}
+      <FoldingButton onClick={() => changeOpen(true)} label="Add agent" size="small" />
       <Sheet open={open} onOpenChange={changeOpen} title={parts.title} hint={parts.hint} closeLabel="Close" foot={parts.foot}>
         {parts.body}
       </Sheet>

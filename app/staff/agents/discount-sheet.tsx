@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useOptimistic, useState, useTransition } from "react"
+import { useId, useState, useTransition } from "react"
 import { Button, Note as KitNote, Section, Sheet, toast } from "@/components/kit"
 
 import { readAgentDiscountImpact, saveAgentDiscount } from "./discount-actions"
@@ -31,68 +31,72 @@ export type DiscountAgent = {
   retired: boolean
 }
 
-// The Interview discount cell on an agent's row: the amount the code gives
-// and whether it is the standard or the agent's own, as a quiet button that
-// opens the agent's discount sheet. A save shows in the cell at once and
-// goes back if the database refuses it, with the reason in the sheet.
-export function AgentDiscount({ agent, standard, canManage }: { agent: DiscountAgent; standard: number; canManage: boolean }) {
-  const [open, setOpen] = useState(false)
-  // Each opening starts from the agent as the row shows them.
+// The agent's discount sheet, from Change in the Interview discount section
+// of the agent's sheet (#669): the amount the code gives and whether it is
+// the standard or the agent's own, with the form for roles that set amounts.
+export function AgentDiscountChange({
+  agent,
+  standard,
+  canManage,
+  open,
+  onOpenChange,
+}: {
+  agent: DiscountAgent
+  standard: number
+  canManage: boolean
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  // Each opening starts from the agent as the list shows them.
   const [opening, setOpening] = useState(0)
-  const [own, setOwn] = useOptimistic(agent.interviewDiscount)
+  const [wasOpen, setWasOpen] = useState(open)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-  const amount = own ?? standard
-
-  function changeOpen(next: boolean) {
-    if (pending) return
-    if (next) {
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
       setOpening((count) => count + 1)
       setRefusal(null)
     }
-    setOpen(next)
+  }
+
+  function changeOpen(next: boolean) {
+    if (pending) return
+    onOpenChange(next)
   }
 
   function save(next: number | null, reason: string) {
     setRefusal(null)
     startTransition(async () => {
-      setOwn(next)
       let outcome: DiscountOutcome
       try {
-        outcome = await saveAgentDiscount(agent.id, next, reason, { code: agent.code, standard })
+        outcome = await saveAgentDiscount(agent.id, next, reason, {
+          code: agent.code,
+          standard,
+        })
       } catch {
         outcome = { status: "refused", message: DISCOUNT_LOST }
       }
       if (outcome.status === "refused") return setRefusal(outcome.message)
-      setOpen(false)
+      onOpenChange(false)
       toast(outcome.message)
     })
   }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => changeOpen(true)}
-        aria-label={`Interview discount for ${agent.fullName}: ${tzs(amount)}, ${own === null ? "standard" : "own amount"}`}
-        className="ag-cellbtn"
-      >
-        <span className="ag-strong ag-num">{tzs(amount)}</span> <span className="ag-quiet">{own === null ? "standard" : "own amount"}</span>
-      </button>
-      <AgentDiscountSheet
-        key={opening}
-        open={open}
-        onOpenChange={changeOpen}
-        agent={agent}
-        own={own}
-        standard={standard}
-        editable={canManage && !agent.retired}
-        canManage={canManage}
-        pending={pending}
-        refusal={refusal}
-        onSave={save}
-      />
-    </>
+    <AgentDiscountSheet
+      key={opening}
+      open={open}
+      onOpenChange={changeOpen}
+      agent={agent}
+      own={agent.interviewDiscount}
+      standard={standard}
+      editable={canManage && !agent.retired}
+      canManage={canManage}
+      pending={pending}
+      refusal={refusal}
+      onSave={save}
+    />
   )
 }
 
@@ -207,8 +211,16 @@ function AgentDiscountSheet({
           value={kind}
           onChange={(value) => setKind(value === "own" ? "own" : "standard")}
           options={[
-            { value: "standard", title: `Standard, ${tzs(standard)} off`, line: "Follows the standard amount when it changes." },
-            { value: "own", title: "Own amount", line: "Set for this agent only." },
+            {
+              value: "standard",
+              title: `Standard, ${tzs(standard)} off`,
+              line: "Follows the standard amount when it changes.",
+            },
+            {
+              value: "own",
+              title: "Own amount",
+              line: "Set for this agent only.",
+            },
           ]}
         >
           {kind === "own" && (

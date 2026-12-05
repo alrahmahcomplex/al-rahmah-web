@@ -35,11 +35,6 @@ export function standardHelp(amount: number, agentsOnStandard: number): string {
   return `${feeBecomes(amount)} for ${plural(agentsOnStandard, "agent")} on the standard amount. The agent sign-up page quotes this figure.`
 }
 
-// "TZS 10,000 off · 3 approved agents on it"
-export function standardLine(agentsOnStandard: number): string {
-  return `· ${plural(agentsOnStandard, "approved agent")} on it`
-}
-
 // The fee-impact disclosure: "3 unpaid interview fees will change".
 export function impactSummary(count: number): string {
   return `${plural(count, "unpaid interview fee")} will change`

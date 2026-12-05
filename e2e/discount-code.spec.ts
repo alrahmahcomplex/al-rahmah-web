@@ -20,6 +20,7 @@ import {
   type Lang,
 } from "./discount-code"
 import { E2E_PORT } from "./server"
+import { agentRow } from "./agents-list"
 import { signInOnce } from "./log-in"
 
 // The Discount code page on a phone, against local Supabase with Turnstile's
@@ -139,10 +140,9 @@ test("the new agent arrives Pending on the Marketing Agents screen", async ({ pa
   await expect(page).toHaveURL(/\/staff$/)
 
   await page.goto("/staff/agents")
-  await page.getByLabel("Search agents").fill(code)
-  await page.getByRole("button", { name: "Search" }).click()
-  const row = page.getByRole("row", { name: new RegExp(who.name) })
-  await expect(row).toContainText(code)
+  await page.getByLabel("Search agents by name, code or mobile").fill(code)
+  const row = agentRow(page, code)
+  await expect(row).toContainText(who.name.toUpperCase())
   await expect(row).toContainText("Pending")
 })
 

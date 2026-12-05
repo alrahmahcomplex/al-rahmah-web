@@ -6,6 +6,7 @@ import { expect, test } from "./staff-test"
 import { createThrowawayStaff, secretClient, signedIn } from "../tests/support/db"
 import { MANAGER, SEEDED_AGENT, type FixtureStaff } from "../tests/support/fixtures"
 import { chooseLanguage } from "./discount-code"
+import { agentRow, findAgent, openAgent } from "./agents-list"
 import { logIn, signInOnce } from "./log-in"
 
 // Agent invites and the Discount code sign-in (#191) end to end: the Manager
@@ -75,20 +76,16 @@ async function waitForInvite(email: string): Promise<Email> {
   return (await invitesTo(email))[0]
 }
 
-function agentRow(page: Page, fullName: string) {
-  return page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: fullName, exact: true }) })
+// The agent's row and sheet on Marketing Agents (#669): Send invite sits in the sheet's Account section.
+async function openAgentsScreen(page: Page, agent: { fullName: string; code: string }) {
+  return openAgent(page, agent)
 }
 
-async function openAgentsScreen(page: Page, fullName: string) {
-  await page.goto(`/staff/agents?status=approved&q=${encodeURIComponent(fullName)}`)
-  await expect(agentRow(page, fullName)).toBeVisible()
-}
-
-async function sendInvite(page: Page, agent: { fullName: string; email: string }) {
-  await openAgentsScreen(page, agent.fullName)
-  const row = agentRow(page, agent.fullName)
-  await expect(row).toContainText("Invite not sent")
-  await row.getByRole("button", { name: `Send invite to ${agent.fullName}` }).click()
+async function sendInvite(page: Page, agent: { fullName: string; code: string; email: string }) {
+  await expect(await findAgent(page, agent)).toContainText("Not invited")
+  const sheet = await openAgentsScreen(page, agent)
+  await expect(sheet).toContainText("Invite not sent")
+  await sheet.getByRole("button", { name: `Send invite to ${agent.fullName.toUpperCase()}` }).click()
   await expect(page.getByText(`Invite sent to ${agent.email}.`)).toBeVisible()
   return waitForInvite(agent.email)
 }
@@ -113,8 +110,9 @@ test("the Manager sends the invite; the agent sets a password from the email and
   await signInStaff(page, MANAGER)
 
   const email = await sendInvite(page, agent)
-  await expect(agentRow(page, agent.fullName)).toContainText("Invite sent")
-  await expect(agentRow(page, agent.fullName)).not.toContainText(/deliver/i)
+  await page.keyboard.press("Escape")
+  await expect(agentRow(page, agent.code)).toContainText("Invite sent")
+  await expect(agentRow(page, agent.code)).not.toContainText(/deliver/i)
 
   expect(email.subject).toBe("Welcome to Al-Rahmah Admissions Portal - Setup your Account Today!")
   expect(email.link).toMatch(/^http:\/\/localhost:3100\/discount-code\/set-password\?token_hash=[^&]+&type=invite$/)
@@ -147,8 +145,7 @@ test("the Manager sends the invite; the agent sets a password from the email and
   await expect(agentPage.getByText(agent.code, { exact: true })).toBeVisible()
   await expect(agentPage.getByRole("heading", { name: "Umeidhinishwa!" })).toHaveCount(0)
 
-  await openAgentsScreen(page, agent.fullName)
-  await expect(agentRow(page, agent.fullName)).toContainText("Joined")
+  await expect(await findAgent(page, agent)).toContainText("Joined")
 })
 
 test("an agent signs in on the one sign-in page; wrong credentials point to the forgotten password", async ({ page }) => {

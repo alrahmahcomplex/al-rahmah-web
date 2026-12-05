@@ -155,7 +155,8 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-named[data-locked] > .kit-field:focus { border-color: var(--gf-indigo); }
 .kit-named[data-locked][data-words] > .kit-field { padding-right: 44px; }
 .kit-named[data-locked] > .gf-ic:first-child { opacity: 0.5; }
-.kit-named[data-locked] > label { opacity: 0.8; }
+/* The label sits on Chrome: the tint's quiet colour keeps it readable. */
+.kit-named[data-locked] > label { color: var(--gf-quiet-on-tint); }
 .kit-named > .gf-ic.kit-named-lock { left: auto; right: 18px; width: 16px; height: 16px; opacity: 0.55; }
 .kit-locked-why { margin: 0; padding-left: 20px; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); }
 /* Boxes in columns (owner 2 Dec 2026, the fee schedule): a heading for each column, the row's name at its start. */
@@ -626,6 +627,9 @@ html.rm .kit-bone { animation: none; }
 }
 .kit-sheet-hint { margin: 0; font-size: 14px; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-sheet-x { position: absolute; right: 14px; top: 16px; }
+/* A step inside the sheet: the round Back before the title, in the Close button's place. */
+.kit-sheet-head[data-back] { padding-right: 24px; }
+.kit-sheet-backrow { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .kit-sheet-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px;
   padding: 16px 24px 18px; scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent; outline: none;
@@ -642,6 +646,7 @@ html.rm .kit-bone { animation: none; }
 }
 @media (max-width: 719px) {
   .kit-sheet-head { padding: 20px 60px 12px 20px; }
+  .kit-sheet-head[data-back] { padding-right: 20px; }
   .kit-sheet-body { padding: 14px 20px 16px; }
   .kit-sheet-foot { padding-inline: 20px; }
 }
@@ -653,7 +658,8 @@ html.rm .kit-bone { animation: none; }
 .kit-inline .kit-sheet-hint { text-align: center; }
 
 /* ---------- menus and popovers ---------- */
-.kit-pop-pos { z-index: 50; }
+/* Above a sheet (61), so a sheet's More opens over it, as the popups do. */
+.kit-pop-pos { z-index: 65; }
 .kit-pop {
   width: min(340px, calc(100vw - 32px)); background: var(--gf-paper); color: var(--gf-ink); border: var(--gf-stroke) solid var(--gf-line); border-radius: 22px;
   box-shadow: var(--gf-lift); padding: 14px 16px 8px; outline: none; transform-origin: var(--transform-origin);

@@ -142,9 +142,9 @@ export function removedLine(removed: { removedAt: string; removedBy: string | nu
 // Creating an agent, and Recreate (#189).
 // ---------------------------------------------------------------------------
 
-// Where the Manager opens an agent's record: the list, searched for the code.
+// Where the Manager opens an agent's record: the list, searched for the code; a retired record among the Retired.
 export function agentRecordHref(code: string, retired = false): string {
-  return `/staff/agents?${new URLSearchParams({ status: retired ? "retired" : "all", q: code }).toString()}`
+  return `/staff/agents?${new URLSearchParams(retired ? { q: code, status: "retired" } : { q: code }).toString()}`
 }
 
 // "This number already belongs to [name], [code], [status]".

@@ -1,45 +1,44 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
 import { Button, Note, Sheet, toast } from "@/components/kit"
 
 import { sendMarketingAgentInviteBatch } from "./invite-batch-actions"
 import type { BatchActionOutcome } from "./invite-batch-outcome"
-import { agentsHref } from "./search-params"
 import "./agents.css"
 
-// Send invites on "Approved, no account yet" (#192). The dialog says what a
-// batch does and what today's budget allows; after it, the page shows the
-// batch's report, read from the database.
+// Send invites on the title line (#192; #669, spec #666 decision 14): one
+// batch to the Approved agents with an email and no invite yet, oldest
+// approval first, at most `batchLimit`. Its only result is a toast with the
+// counts; a failed invite shows as Invite failed in the Account column.
 export function SendInvites({
   importBatchId,
+  waiting,
   batchLimit,
   budget,
-  disabledReason,
+  blocked,
 }: {
-  // The import the screen shows, so the batch sends only to its agents.
+  // The import the list shows, so the batch sends only to its agents.
   importBatchId: string | null
+  // How many agents wait for an invite.
+  waiting: number
   batchLimit: number
-  // The line on today's budget.
-  budget: string
-  // Why no batch can be sent now, or null.
-  disabledReason: string | null
+  // "Today: 41 of 100 emails left.", or null when it couldn't be read.
+  budget: string | null
+  // Why no batch can be sent now (access off, no budget set), or null.
+  blocked: string | null
 }) {
-  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const count = Math.min(waiting, batchLimit)
+  const why = blocked ?? (count === 0 ? "Every Approved agent with an email has an invite." : null)
 
   function changeOpen(next: boolean) {
     if (pending) return
     setOpen(next)
     setRefusal(null)
-  }
-
-  function reportHref(batchId: string) {
-    return agentsHref({ status: "Approved", account: "no_account", importBatchId: importBatchId ?? undefined, batchId, page: 1 })
   }
 
   function send() {
@@ -49,43 +48,40 @@ export function SendInvites({
       try {
         outcome = await sendMarketingAgentInviteBatch(importBatchId)
       } catch {
-        // Cut off, perhaps at the time limit: the latest batch's report
-        // shows what was recorded.
-        setRefusal("The batch didn't answer before it stopped. Reload the page to see how far it got.")
-        router.refresh()
+        setRefusal("The batch didn't answer before it stopped. Reload the page to see each agent's account.")
         return
       }
       if (outcome.status === "refused") return setRefusal(outcome.message)
-      if (outcome.status === "stopped") toast(outcome.message, { tone: "bad" })
       setOpen(false)
-      router.push(reportHref(outcome.batchId))
+      toast(outcome.message, outcome.status === "stopped" ? { tone: "bad" } : undefined)
     })
   }
 
   return (
     <>
-      <Button variant="ghost" onClick={() => changeOpen(true)} disabled={disabledReason !== null}>
+      <Button variant="ghost" icon="mail" onClick={() => changeOpen(true)}>
         Send invites
       </Button>
-      {disabledReason && <p className="ag-hint">{disabledReason}</p>}
       <Sheet
         open={open}
         onOpenChange={changeOpen}
-        title={`Send invites${importBatchId ? " to this import's agents" : ""}`}
-        hint={`Sends invites one at a time to the agents waiting for one, oldest approval first. Anyone invited in the last 24 hours and anyone with no email is skipped. One batch sends at most ${batchLimit}, and stops at the hourly email limit or today's budget.`}
+        title={why ? "No invites to send" : `Send invites to ${count} ${count === 1 ? "agent" : "agents"}?`}
         closeLabel="Close"
         foot={
-          <>
-            <Button size="wide" onClick={send} disabled={pending}>
-              {pending ? "Sending…" : "Send invites"}
-            </Button>
-            <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} disabled={pending}>
-              Cancel
-            </Button>
-          </>
+          why ? undefined : (
+            <>
+              <Button size="wide" onClick={send} pending={pending}>
+                {pending ? "Sending…" : `Send ${count} ${count === 1 ? "invite" : "invites"}`}
+              </Button>
+              <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} disabled={pending}>
+                Cancel
+              </Button>
+            </>
+          )
         }
       >
-        <p className="ag-p">{budget}</p>
+        <p className="ag-p">{why ?? "Approved agents with an email and no invite yet."}</p>
+        {!why && budget && <p className="ag-p ag-quiet">{budget}</p>}
         {refusal && (
           <Note tone="bad" role="alert">
             {refusal}

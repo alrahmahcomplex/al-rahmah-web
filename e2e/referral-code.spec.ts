@@ -11,6 +11,7 @@ import { registerPendingAgent as makePendingAgent } from "../tests/support/agent
 import { secretClient, signedIn } from "../tests/support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
 import { openLeadHistoryAsSuperAdmin } from "./super-admin"
+import { findAgent, openAgent } from "./agents-list"
 import { signInOnce } from "./log-in"
 
 // The Referral code panel on the lead screen (#80): Admissions Staff editing
@@ -123,13 +124,12 @@ test.describe("the Referral code panel", () => {
     await expect(panel(page)).toContainText("Pending")
     await expect(fee(page)).toHaveText("TZS 50,000")
 
-    await page.goto(`/staff/agents?q=${encodeURIComponent(agent.code)}`)
-    const row = page.getByRole("row", { name: new RegExp(agent.fullName) })
-    // The Leads column: one lead carries the code.
-    await expect(row.getByRole("cell").nth(6)).toHaveText("1")
-    await row.getByRole("button", { name: `Approve ${agent.fullName}` }).click()
+    // The Applicants column: one lead carries the code.
+    await expect((await findAgent(page, agent)).getByRole("cell").last()).toHaveText("1")
+    const sheet = await openAgent(page, agent)
+    await sheet.getByRole("button", { name: "Approve", exact: true }).click()
     await page.getByRole("dialog", { name: /^Approve / }).getByRole("button", { name: `Approve ${agent.code}` }).click()
-    await expect(page.getByText(`${agent.fullName} (${agent.code}) is Approved.`)).toBeVisible()
+    await expect(page.getByText(`${agent.fullName.toUpperCase()} (${agent.code}) is Approved.`)).toBeVisible()
 
     await page.goto(`/staff/applicants/${lead}`)
     await expect(panel(page)).toContainText("Approved")

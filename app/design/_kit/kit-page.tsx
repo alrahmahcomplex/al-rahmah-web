@@ -727,6 +727,10 @@ function FoldingButtonCard() {
         While it is folded, a stuck list toolbar ends 8px before it only where they would meet. When the round button sits in the page’s side margin, as on a wide
         screen or with the sidebar folded, the toolbar keeps its full width. Measured again when the window or the sidebar changes size. On a phone nothing moves.
       </p>
+      <p className="kp-spec">
+        It takes a link (<code>href</code>) to the page it starts, or <code>onClick</code> when it does its job in place, as Add agent opens its sheet. Both look
+        and fold the same.
+      </p>
     </Card>
   )
 }

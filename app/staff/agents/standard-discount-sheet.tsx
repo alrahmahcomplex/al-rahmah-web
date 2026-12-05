@@ -1,46 +1,42 @@
 "use client"
 
 import { useId, useState, useTransition } from "react"
-import { Button, Card, Note, Sheet, TextLink, toast } from "@/components/kit"
+import { Button, Note, Sheet, toast } from "@/components/kit"
 
 import { readStandardDiscountImpact, saveStandardDiscount } from "./discount-actions"
 import { DiscountImpact, MoneyField, ReasonField, useImpact } from "./discount-fields"
-import {
-  AMOUNT_HINT,
-  DISCOUNT_LOST,
-  parseAmount,
-  REASON_MISSING,
-  standardHelp,
-  standardLine,
-  tzs,
-  type DiscountOutcome,
-} from "./discount-outcome"
+import { AMOUNT_HINT, DISCOUNT_LOST, parseAmount, REASON_MISSING, standardHelp, type DiscountOutcome } from "./discount-outcome"
 import "./agents.css"
 
-// The setting line above the Agents table: what every agent's code gives
-// unless the agent has an own amount, and how many Approved agents are on
-// it. Change, for roles that set discount amounts, opens the sheet.
-export function StandardDiscount({
+// Change the standard discount, from the top of the Discount column's filter
+// (#669, spec #666 decision 13), for roles that set discount amounts: what
+// every agent's code gives unless the agent has an own amount.
+export function StandardDiscountChange({
   amount,
   agentsOnStandard,
-  canManage,
+  open,
+  onOpenChange,
 }: {
   amount: number
   agentsOnStandard: number
-  canManage: boolean
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [opening, setOpening] = useState(0)
+  const [wasOpen, setWasOpen] = useState(open)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-
-  function changeOpen(next: boolean) {
-    if (pending) return
-    if (next) {
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
       setOpening((count) => count + 1)
       setRefusal(null)
     }
-    setOpen(next)
+  }
+
+  function changeOpen(next: boolean) {
+    if (pending) return
+    onOpenChange(next)
   }
 
   function save(next: number, reason: string) {
@@ -53,36 +49,22 @@ export function StandardDiscount({
         outcome = { status: "refused", message: DISCOUNT_LOST }
       }
       if (outcome.status === "refused") return setRefusal(outcome.message)
-      setOpen(false)
+      onOpenChange(false)
       toast(outcome.message)
     })
   }
 
   return (
-    <Card className="ag-standard">
-      <p>
-        <span className="ag-quiet">Standard discount</span>
-        &nbsp; <span className="ag-strong ag-num">{tzs(amount)} off</span>{" "}
-        <span className="ag-small ag-quiet">{standardLine(agentsOnStandard)}</span>
-      </p>
-      {canManage && (
-        <>
-          <TextLink onClick={() => changeOpen(true)} aria-label="Change the standard discount">
-            Change
-          </TextLink>
-          <StandardSheet
-            key={opening}
-            open={open}
-            onOpenChange={changeOpen}
-            amount={amount}
-            agentsOnStandard={agentsOnStandard}
-            pending={pending}
-            refusal={refusal}
-            onSave={save}
-          />
-        </>
-      )}
-    </Card>
+    <StandardSheet
+      key={opening}
+      open={open}
+      onOpenChange={changeOpen}
+      amount={amount}
+      agentsOnStandard={agentsOnStandard}
+      pending={pending}
+      refusal={refusal}
+      onSave={save}
+    />
   )
 }
 
@@ -109,9 +91,7 @@ function StandardSheet({
   const [errors, setErrors] = useState<{ amount?: string; reason?: string }>({})
   const typedAmount = parseAmount(typed)
   const changed = typedAmount !== amount
-  const impact = useImpact(changed && typedAmount !== null ? String(typedAmount) : null, () =>
-    readStandardDiscountImpact(typedAmount ?? amount),
-  )
+  const impact = useImpact(changed && typedAmount !== null ? String(typedAmount) : null, () => readStandardDiscountImpact(typedAmount ?? amount))
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()

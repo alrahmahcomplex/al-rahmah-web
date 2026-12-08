@@ -116,3 +116,19 @@ describe("tab storage", () => {
     expect(() => writeTabItem("draft", () => "x")).not.toThrow()
   })
 })
+
+describe("copyWithToast", () => {
+  it("says copied in green, or failed in red, and gives whether it copied", async () => {
+    const toast = vi.fn()
+    vi.doMock("@/components/kit/toast", () => ({ toast }))
+    const { copyWithToast } = await import("@/components/kit/copy-with-toast")
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    await expect(copyWithToast("abc", "Copied.", "Not copied.")).resolves.toBe(true)
+    expect(toast).toHaveBeenLastCalledWith("Copied.", { tone: "good" })
+    writeText.mockRejectedValueOnce(new Error("denied"))
+    await expect(copyWithToast("abc", "Copied.", "Not copied.")).resolves.toBe(false)
+    expect(toast).toHaveBeenLastCalledWith("Not copied.", { tone: "bad" })
+    vi.doUnmock("@/components/kit/toast")
+  })
+})

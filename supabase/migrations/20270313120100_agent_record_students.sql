@@ -8,9 +8,14 @@
 --   a code is never given to anyone else (retired_codes; Recreate reuses it
 --   only for the same person), so a retired record matches the leads whose
 --   code has the same discount_code_key, while no current record holds the
---   code. Once Recreate gives the code to a new record, the students follow
---   it there and the retired record lists none, as #184 and #187 settled.
---   Internal: no API role may call it.
+--   code and it is the record that retired last of those holding it
+--   (retired_agent_for_code, the rule agent_recreatable uses). Once Recreate
+--   gives the code to a new record, the students follow it there and the
+--   retired record lists none, as #184 and #187 settled; if that new record
+--   retires in turn, it alone keeps them. leads.referral_code is stored
+--   normalised, so a key has two spellings, ABC-123 and ABC123, and both use
+--   the referral_code index (as agent_code_carriers reads them). Internal: no
+--   API role may call it.
 -- - lead_count reads through it, so the list's Applicants column and the
 --   record page agree, retired records included. Its school filter and
 --   leads.view check are unchanged.
@@ -46,8 +51,8 @@ as $$
     from public.leads l
     where agent.retired_at is not null
       and not exists (select 1 from public.agent_for_code(agent.code))
-      and l.referral_code is not null
-      and public.discount_code_key(l.referral_code) = public.discount_code_key(agent.code)
+      and exists (select 1 from public.retired_agent_for_code(agent.code) r where r.id = agent.id)
+      and l.referral_code = any (array[agent.code, public.discount_code_key(agent.code)])
       and not l.current_student;
 $$;
 

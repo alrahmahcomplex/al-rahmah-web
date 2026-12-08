@@ -193,6 +193,33 @@ describe("agent_record_students", () => {
     expect(replacement.students.map((s) => s.id).sort()).toEqual([seeded.leads.primaryNow, seeded.leads.secondaryNow].sort())
   })
 
+  test("when the new record retires too, it alone keeps the students", async () => {
+    const { seeded, first, second, counts } = await inRolledBackTransaction(async (sql) => {
+      const seeded = await seed(sql)
+      const replacementId = randomUUID()
+      await sql.query("select public.record_agent_status_change($1, 'recreated', 'Test: recreated', $2)", [seeded.agentId, replacementId])
+      await sql.query(
+        "insert into public.marketing_agents (id, full_name, phone, code, status, approved_at, approved_by) values ($1, 'REKODI MPYA', $2, $3, 'Approved', now(), $4)",
+        [replacementId, `+2557${String(randomInt(0, 100_000_000)).padStart(8, "0")}`, seeded.code, SUPER_ADMIN.id],
+      )
+      await sql.query("select public.record_agent_status_change($1, 'retired', 'Test: retired', null)", [replacementId])
+      await actAsStaff(sql, SUPER_ADMIN.id)
+      const { rows } = await sql.query<{ id: string; n: string }>(
+        "select a.id, public.lead_count(a) as n from public.marketing_agents a where a.id = any ($1::uuid[])",
+        [[seeded.agentId, replacementId]],
+      )
+      return {
+        seeded,
+        first: await read(sql, seeded.agentId, thisYear),
+        second: await read(sql, replacementId, thisYear),
+        counts: Object.fromEntries(rows.map((r) => [r.id === seeded.agentId ? "first" : "second", Number(r.n)])),
+      }
+    })
+    expect(first.students).toEqual([])
+    expect(second.students.map((s) => s.id).sort()).toEqual([seeded.leads.primaryNow, seeded.leads.secondaryNow].sort())
+    expect(counts).toEqual({ first: 0, second: 4 })
+  })
+
   // Every staff role holds leads.view (20270307100100_school_split_on.sql),
   // so the session refused is an agent's.
   test("refuses an agent's session", async () => {

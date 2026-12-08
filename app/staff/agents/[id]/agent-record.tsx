@@ -10,7 +10,7 @@ import { ACCOUNT_TAG, STATUS_TONE, type AgentRow } from "../board"
 import { tzs } from "../discount-outcome"
 import { displayPhone } from "../phone-shown"
 import { AgentStudents } from "./agent-students"
-import type { StudentRow } from "./students-board"
+import { RECORD_STEPS, type StudentRow } from "./students-board"
 
 /**
  * An agent's record page (#670, spec #666 decisions 16–21, prototype
@@ -107,7 +107,7 @@ export function AgentRecord({
     <>
       <PageHeader
         title={agent.fullName}
-        back={{ fallback: "/staff/agents", label: "Back to Marketing Agents", within: "/staff" }}
+        back={{ fallback: "/staff/agents", label: "Back to Marketing Agents", within: "/staff", pageParams: RECORD_STEPS }}
         count={anyStudents ? yearCount : undefined}
         countLabel={`${yearCount} ${yearCount === 1 ? "student" : "students"} for ${year}`}
         tags={<Tag tone={STATUS_TONE[agent.tag]}>{agent.tag}</Tag>}

@@ -131,6 +131,9 @@ export function parseStudents(params: Params, rows: RowsPerPage = DEFAULT_ROWS):
   }
 }
 
+/** The address keys that are this page's own steps, which Back passes over to reach the page before the record. */
+export const RECORD_STEPS = ["year", "q", "applied", "name", "class", "status", "fee", "sort", "dir", "page", "rows", "open"] as const
+
 /** The year the address asks for, or undefined. */
 export function parseStudentsYear(params: Params): number | undefined {
   return parseYear(params.get("year") ?? undefined)

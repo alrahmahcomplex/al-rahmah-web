@@ -8,10 +8,12 @@ import {
   parseStudents,
   parseStudentsYear,
   passes,
+  RECORD_STEPS,
   sortStudents,
   type StudentRow,
   type StudentsState,
 } from "@/app/staff/agents/[id]/students-board"
+import { pageBefore } from "@/components/kit/use-came-from-app"
 import { searchTerms } from "@/lib/list-board"
 
 // The Students table on an agent's record page (#670, spec #666 decision 20):
@@ -113,5 +115,18 @@ describe("the address", () => {
     const params = new URLSearchParams("year=abc&sort=age&dir=up&applied=yesterday&open=nope&page=-3")
     expect(parseStudentsYear(params)).toBeUndefined()
     expect(parseStudents(params)).toEqual(state())
+  })
+})
+
+describe("Back", () => {
+  it("passes the record's own year and table steps to reach the list", () => {
+    const site = "https://portal.example.test"
+    const urls = [
+      `${site}/staff/agents?status=Approved`,
+      `${site}/staff/agents/${AGENT}`,
+      `${site}/staff/agents/${AGENT}?year=2026`,
+      `${site}/staff/agents/${AGENT}?year=2025&q=amina&open=1ead0000-0000-4000-8000-000000000001`,
+    ]
+    expect(pageBefore(urls, 3, RECORD_STEPS)).toEqual({ steps: 3, path: "/staff/agents" })
   })
 })

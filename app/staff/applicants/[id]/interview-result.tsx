@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, NamedField, Note } from "@/components/kit"
+import { Button, ChoiceTiles, NamedField, Note, useOpenWithToday } from "@/components/kit"
 import type { InterviewResult } from "@/lib/services/interviews"
 
 import { visitDateToday } from "./actions"
@@ -34,22 +34,13 @@ export type RecordedInterview = {
 // correction. The confirmation outlasts the refresh that follows a save.
 export function InterviewResultEditor({ leadId, interview }: { leadId: string; interview: RecordedInterview }) {
   // Today in Tanzania while the form is open, else null.
-  const [today, setToday] = useState<string | null>(null)
+  const { today, opening, unopened, open: openForm, close } = useOpenWithToday(visitDateToday)
   const [saved, setSaved] = useState<string | null>(null)
-  const [unopened, setUnopened] = useState(false)
-  const [opening, startOpening] = useTransition()
   const recorded = interview.result !== null
 
   function open() {
     setSaved(null)
-    setUnopened(false)
-    startOpening(async () => {
-      try {
-        setToday(await visitDateToday())
-      } catch {
-        setUnopened(true)
-      }
-    })
+    openForm()
   }
 
   if (today) {
@@ -59,7 +50,7 @@ export function InterviewResultEditor({ leadId, interview }: { leadId: string; i
         interview={interview}
         today={today}
         onDone={(message) => {
-          setToday(null)
+          close()
           setSaved(message)
         }}
       />

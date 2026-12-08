@@ -16,6 +16,7 @@ import {
   Section,
   Sheet,
   Tag,
+  useLastShown,
 } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
@@ -92,8 +93,7 @@ export function RolePane({
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [confirmation, setConfirmation] = useState<PendingConfirmation | null>(null)
   // The last confirmation asked, so the sheet keeps its words while it slides out.
-  const [asked, setAsked] = useState<PendingConfirmation | null>(null)
-  if (confirmation && confirmation !== asked) setAsked(confirmation)
+  const asked = useLastShown(confirmation)
   const [renaming, setRenaming] = useState(false)
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   // The access request whose decline is on its way.

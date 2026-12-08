@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 
-import { ButtonLink, KeyValueList, Note, Section, Sheet, SkeletonBlock, Tag, type KeyValueItem } from "@/components/kit"
+import { ButtonLink, type KeyValueItem, KeyValueList, Note, Section, Sheet, SkeletonBlock, Tag, useLastShown } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -39,8 +39,7 @@ export function InterviewSheet({
   onClose: () => void
 }) {
   // The row as it was last shown, so the sheet keeps its content while it closes.
-  const [shown, setShown] = useState<BoardRow | null>(row)
-  if (row && row !== shown) setShown(row)
+  const shown = useLastShown(row)
   const [outcome, setOutcome] = useState<{ id: string; value: SheetOutcome } | null>(null)
   const [, startLoading] = useTransition()
 

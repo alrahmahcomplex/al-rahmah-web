@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type MouseEvent } from "react"
 
 import { Icon } from "@/components/icons"
+import { prefersReducedMotion } from "@/components/kit"
 
 import type { ShellSectionGroup } from "../shell-types"
 
@@ -109,7 +110,7 @@ function ScrollSections({ id, pageHref, groups, onChoose }: { id: string; pageHr
     jumping.current = window.setTimeout(() => (jumping.current = 0), 800)
     mark(sectionId)
     history.replaceState(history.state, "", `#${sectionId}`)
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("rm")
+    const still = prefersReducedMotion()
     block.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" })
     block.focus({ preventScroll: true })
     onChoose?.()

@@ -2,9 +2,8 @@
 
 import { useEffect, useId, useRef, useState, useTransition, type RefObject } from "react"
 
-import { Button, Note, Sheet } from "@/components/kit"
+import { Button, Note, Sheet, useFreshOpen } from "@/components/kit"
 import { formatCount } from "@/lib/format"
-import { tanzaniaToday } from "@/lib/school-calendar"
 import {
   ADJUSTMENT_REASONS,
   RESTORE_REASON,
@@ -37,12 +36,6 @@ function parseAmount(typed: string): number {
   return plain === "" ? Number.NaN : Number(plain)
 }
 
-// The later of two YYYY-MM-DD dates: a browser clock running behind never
-// offers dates earlier than the server's today.
-function laterOf(a: string, b: string) {
-  return a > b ? a : b
-}
-
 // The types a payment may be adjusted to: a school-fee payment stays among
 // the school-fee types, and a Pre-Form One fee or a Fee waived payment keeps
 // its type.
@@ -70,15 +63,14 @@ export function AdjustPayment({
   today: string
 }) {
   const [open, setOpen] = useState(false)
-  const [openedOn, setOpenedOn] = useState(today)
+  // Today as of the opening, and a fresh form each time the sheet opens.
+  const { openedOn, opening, start: startFresh } = useFreshOpen(today)
   const [saved, setSaved] = useState<string | null>(null)
   // Kept here rather than in the form, so closing and reopening the dialog
   // after a lost response still retries with the same id, and the dialog
   // can't be closed while a Save is on its way.
   const sentRef = useRef<SentAdjustment | null>(null)
   const [saving, setSaving] = useState(false)
-  // A fresh form each time the sheet opens, as when it mounted on opening.
-  const [opening, setOpening] = useState(0)
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -87,8 +79,7 @@ export function AdjustPayment({
         size="small"
         onClick={() => {
           setSaved(null)
-          setOpenedOn(laterOf(today, tanzaniaToday()))
-          setOpening((count) => count + 1)
+          startFresh()
           setOpen(true)
         }}
       >

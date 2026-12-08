@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react"
 
-import { Button, Note, Tag } from "@/components/kit"
+import { Button, Note, Tag, useOpenWithToday } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -58,23 +58,14 @@ export function RecordPayment({
   warning?: string | null
   beside?: ReactNode
 }) {
-  const [today, setToday] = useState<string | null>(null)
+  const { today, opening, unopened, open: openForm, close } = useOpenWithToday(visitDateToday)
   const [saved, setSaved] = useState<string | null>(null)
   const [seatNote, setSeatNote] = useState<SeatNote | null>(null)
-  const [unopened, setUnopened] = useState(false)
-  const [opening, startOpening] = useTransition()
 
   function open() {
     setSaved(null)
     setSeatNote(null)
-    setUnopened(false)
-    startOpening(async () => {
-      try {
-        setToday(await visitDateToday())
-      } catch {
-        setUnopened(true)
-      }
-    })
+    openForm()
   }
 
   if (today) {
@@ -87,7 +78,7 @@ export function RecordPayment({
         note={note}
         warning={warning}
         onDone={(message, seat) => {
-          setToday(null)
+          close()
           setSaved(seat ? null : message)
           setSeatNote(seat ?? null)
         }}

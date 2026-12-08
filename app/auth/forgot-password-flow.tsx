@@ -1,7 +1,7 @@
 "use client"
 
 import { User } from "lucide-react"
-import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react"
+import { useActionState, useRef, useState, useTransition, type FormEvent } from "react"
 
 import { ACCOUNT_COPY } from "@/app/discount-code/account-copy"
 import { AccountMessageView, SignOutNotice } from "@/app/discount-code/account-message"
@@ -10,7 +10,9 @@ import { LINK_REQUEST_COPY, type LinkRequestStatus } from "@/app/discount-code/l
 import { AuthHeading } from "@/components/auth-card"
 import { AUTH_SUBMIT, IconField, PasswordField } from "@/components/auth-fields"
 import { ConfirmationNumber, NoticeBox, type ConfirmationNumberHandle, type ConfirmationResult } from "@/components/guided-form"
+import { useCountdown } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/turnstile-widget"
+import { formatSeconds } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { readSignInLogin } from "@/lib/phone"
@@ -154,7 +156,8 @@ function SmsStep({
   const [checking, setChecking] = useState(false)
   const [resendStatus, setResendStatus] = useState<SmsRequestStatus | null>(null)
   const [resending, startResend] = useTransition()
-  const left = useCountdown(sentAt)
+  // Seconds until "Tuma tena" opens, counted from the last send.
+  const left = useCountdown(sentAt, RESEND_SECONDS)
 
   async function check(code: string): Promise<ConfirmationResult> {
     setNote(null)
@@ -311,20 +314,6 @@ function messageText(language: Language, error: Exclude<SmsCheckError, "wrong-nu
     default:
       return LOGIN_COPY[language].messages[error].text
   }
-}
-
-// Seconds until "Tuma tena" opens, counted from the last send.
-function useCountdown(from: number): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return Math.min(RESEND_SECONDS, Math.max(0, Math.ceil((from + RESEND_SECONDS * 1000 - now) / 1000)))
-}
-
-function formatSeconds(total: number): string {
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`
 }
 
 function PasswordStep({ language, proven }: { language: Language; proven: string }) {

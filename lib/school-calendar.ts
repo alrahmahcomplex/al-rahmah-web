@@ -82,3 +82,9 @@ export function formatLongDate(date: string): string {
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((each) => each.type === type)?.value ?? ""
   return `${part("weekday")} ${part("day")} ${part("month")} ${part("year")}`
 }
+
+// The later of two YYYY-MM-DD days: a browser clock running behind never
+// offers days earlier than the server's today.
+export function laterDay(a: string, b: string): string {
+  return a > b ? a : b
+}

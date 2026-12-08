@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 
 import { ChangeLink, ContinuePill, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, type ProgressGroup } from "@/components/guided-form"
-import { ButtonLink, ChoiceTiles, DefaultTile, Field, FieldError, GuidedReveal, GuidedTask, Note, TextLink, toast } from "@/components/kit"
+import { answerAgain, ButtonLink, ChoiceTiles, DefaultTile, Field, FieldError, GuidedReveal, GuidedTask, Note, TextLink, toast } from "@/components/kit"
 
 // The guided form on a staff page (#321), played with the prototype's own
 // registration questions and words (version 13, "Register students"),
@@ -345,10 +345,7 @@ function pickStep(id: string, head: Head, label: string, value: string | undefin
 
 function PickQuestion({ name, title, options, layout, saved, onPick }: { name: string; title: string; options: string[]; layout: "two" | "four"; saved?: string; onPick: (v: string) => void }) {
   const [value, setValue] = useState<string | null>(saved ?? null)
-  const again = (e: MouseEvent) => {
-    const input = e.target as HTMLInputElement
-    if (input.type === "radio" && input.checked && input.value === saved) onPick(input.value)
-  }
+  const again = answerAgain(saved, onPick)
   return (
     <div onClick={again}>
       <ChoiceTiles

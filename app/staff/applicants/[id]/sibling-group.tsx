@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, KeyValueList, LoadingState, Note, Sheet, SiblingRows, Tag, toast, type SiblingRow } from "@/components/kit"
+import { Button, focusNextFrame, KeyValueList, LoadingState, Note, Sheet, type SiblingRow, SiblingRows, Tag, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -414,7 +414,7 @@ export function SiblingReviewSheet({
                 setRefusing(false)
                 setFailed(null)
                 why.clearMissing()
-                requestAnimationFrame(() => refuseRef.current?.focus())
+                focusNextFrame(refuseRef)
               }}
             >
               Back

@@ -2,9 +2,9 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, Note, Sheet } from "@/components/kit"
+import { Button, ChoiceTiles, Note, Sheet, useFreshOpen } from "@/components/kit"
 import { orLost } from "@/lib/save"
-import { tanzaniaToday } from "@/lib/school-calendar"
+import { laterDay, tanzaniaToday } from "@/lib/school-calendar"
 import { CONTACT_METHODS, type ContactStaff } from "@/lib/services/follow-ups"
 import { DECLINE_EXPLANATION_MAX, type DeclinedReason } from "@/lib/services/lead-closure"
 
@@ -51,16 +51,12 @@ export function FollowUpActions({
 }) {
   const [dialog, setDialog] = useState<"schedule" | "change" | "record" | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
-  // Today as of the dialog opening, so a page left open past midnight in
-  // Tanzania offers the same dates the database accepts.
-  const [openedOn, setOpenedOn] = useState(today)
-  // A fresh form each time a sheet opens, as when it mounted on opening.
-  const [opening, setOpening] = useState(0)
+  // Today as of the dialog opening, and a fresh form each time a sheet opens.
+  const { openedOn, opening, start } = useFreshOpen(today)
 
   function openDialog(which: "schedule" | "change" | "record") {
     setSaved(null)
-    setOpenedOn(laterOf(today, tanzaniaToday()))
-    setOpening((count) => count + 1)
+    start()
     setDialog(which)
   }
 
@@ -123,12 +119,6 @@ export function FollowUpActions({
       />
     </div>
   )
-}
-
-// The later of two YYYY-MM-DD dates: a browser clock running behind never
-// moves the dates offered earlier than the server's today.
-function laterOf(a: string, b: string) {
-  return a > b ? a : b
 }
 
 function useSave(onDone: (message: string) => void) {
@@ -416,7 +406,7 @@ function RecordForm({
         }
         // A page left open past midnight in Tanzania would offer a next date the
         // database now counts as today.
-        if (nextDueOn && nextDueOn <= laterOf(today, tanzaniaToday())) {
+        if (nextDueOn && nextDueOn <= laterDay(today, tanzaniaToday())) {
           refuse({ status: "refused", field: "next_due_on", message: "Pick a next date after today. If this page was open overnight, today has moved on." })
           return
         }

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useId, useRef, useState } from "react"
 
-import { Button, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { Button, focusNextFrame, KeyValueList, Note, Sheet, toast } from "@/components/kit"
 
 import { GRANT_EFFECT, REFUSE_EFFECT, RefuseReason, useDiscountDecision, useRefuseReason } from "../applicants/[id]/decide-discount"
 
@@ -57,7 +57,7 @@ export function ReviewDiscount(props: ReviewDiscountProps) {
     why.clearMissing()
     clearRefusal()
     // The Refuse request button is drawn again in this render.
-    requestAnimationFrame(() => refuseRef.current?.focus())
+    focusNextFrame(refuseRef)
   }
 
   function submitRefusal(event: React.FormEvent<HTMLFormElement>) {

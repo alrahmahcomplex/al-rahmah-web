@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
 
 import {
   CapitalsBox,
@@ -22,6 +22,7 @@ import {
   type StudentName,
 } from "@/components/guided-form"
 import {
+  answerAgain as again,
   Button,
   ChoiceTiles,
   ClassPicker,
@@ -97,14 +98,6 @@ const listLabels = (one: string, many: string) => ({
 })
 const REGION_LABELS = listLabels("region", "regions")
 const COUNTRY_LABELS = listLabels("country", "countries")
-
-/** A radio group that answers on a pick, and when the chosen option is pressed again after Change. */
-function again(saved: string | undefined, onPick: (v: string) => void) {
-  return (e: MouseEvent) => {
-    const input = e.target as HTMLInputElement
-    if (input.type === "radio" && input.checked && input.value === saved) onPick(input.value)
-  }
-}
 
 export function NameQuestion({ id, next, saved, onDone }: { id: string; next: boolean; saved?: StudentNameAnswer; onDone: (name: StudentNameAnswer) => void }) {
   const [name, setName] = useState<StudentName>(saved ?? EMPTY_STUDENT)

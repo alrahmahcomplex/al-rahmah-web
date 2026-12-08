@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useRef, useState, useTransition } from "react"
+import { useEffect, useRef, useState } from "react"
 
-import { Button, Note } from "@/components/kit"
+import { Button, Note, useOpenWithToday } from "@/components/kit"
 
 import { recordArrival, visitDateToday } from "./actions"
 import { DateField } from "./form-controls"
@@ -25,23 +25,14 @@ import { Field, Refusal, Saved, useCorrection } from "./lead-editors"
 // screen-reader users keep their place.
 export function RecordVisit({ leadId, offer }: { leadId: string; offer: "step" | "secondary" | null }) {
   // Today in Tanzania while the form is open, else null.
-  const [recording, setRecording] = useState<string | null>(null)
+  const { today: recording, opening, unopened, open: openForm, close } = useOpenWithToday(visitDateToday)
   const [saved, setSaved] = useState<string | null>(null)
-  const [unopened, setUnopened] = useState(false)
-  const [opening, startOpening] = useTransition()
   // Set by Cancel, so the button takes focus again as it comes back.
   const refocus = useRef(false)
 
   function open() {
     setSaved(null)
-    setUnopened(false)
-    startOpening(async () => {
-      try {
-        setRecording(await visitDateToday())
-      } catch {
-        setUnopened(true)
-      }
-    })
+    openForm()
   }
 
   if (recording) {
@@ -52,7 +43,7 @@ export function RecordVisit({ leadId, offer }: { leadId: string; offer: "step" |
         onDone={(message) => {
           // Only when a button comes back to take it.
           refocus.current = message === null && offer !== null
-          setRecording(null)
+          close()
           setSaved(message)
         }}
       />

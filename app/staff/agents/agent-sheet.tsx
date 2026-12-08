@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 
-import { Button, ButtonLink, KeyValueList, Note, Popover, PopoverClose, Section, Sheet, Tag, TextLink } from "@/components/kit"
+import { Button, ButtonLink, KeyValueList, Note, Popover, PopoverClose, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 import { tanzaniaDay, tanzaniaTime } from "@/lib/school-calendar"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
@@ -162,9 +162,7 @@ export function AgentSheet({
   deleteAfter?: string | null
 }) {
   // The sheet keeps the last agent while it slides out.
-  const [shown, setShown] = useState(agent)
-  if (agent && agent !== shown) setShown(agent)
-  const row = agent ?? shown
+  const row = useLastShown(agent)
   const [ownStep, setOwnStep] = useState<EditStep | null>(null)
   const step = stepAsked === undefined ? ownStep : stepAsked
   const setStep = onStepChange ?? setOwnStep

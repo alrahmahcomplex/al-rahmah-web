@@ -1,3 +1,5 @@
+import { readTabItem, removeTabItem, tabStorage, writeTabItem } from "@/lib/tab-storage"
+
 import { MOST_STUDENTS, type Answers } from "./model"
 
 // The Register students draft (#308, story 26): kept in the tab's
@@ -13,29 +15,13 @@ const REGISTER = "al-rahmah:register-students:"
 const CHECK_IN = "al-rahmah:check-in:"
 const keyFor = (staffId: string, family?: string) => (family === undefined ? `${REGISTER}${staffId}` : `${CHECK_IN}${staffId}:${family}`)
 
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage
-  } catch {
-    return null
-  }
-}
-
 /** `family`: check-in's draft, for this family only. */
 export function saveDraft(staffId: string, answers: Answers, family?: string) {
-  try {
-    storage()?.setItem(keyFor(staffId, family), JSON.stringify({ v: VERSION, answers, ...(family === undefined ? {} : { family }) }))
-  } catch {
-    // Full or blocked: the form carries on without a draft.
-  }
+  writeTabItem(keyFor(staffId, family), () => JSON.stringify({ v: VERSION, answers, ...(family === undefined ? {} : { family }) }))
 }
 
 export function clearDraft(staffId: string, family?: string) {
-  try {
-    storage()?.removeItem(keyFor(staffId, family))
-  } catch {
-    // Nothing to clear.
-  }
+  removeTabItem(keyFor(staffId, family))
 }
 
 /**
@@ -44,7 +30,7 @@ export function clearDraft(staffId: string, family?: string) {
  */
 function dropOtherDrafts(staffId: string) {
   try {
-    const store = storage()
+    const store = tabStorage()
     if (!store) return
     const mine = (key: string) => key === keyFor(staffId) || key.startsWith(`${CHECK_IN}${staffId}:`)
     const others: string[] = []
@@ -61,8 +47,7 @@ function dropOtherDrafts(staffId: string) {
 /** The stored answers, or null when there are none or they are not what this form wrote. Removes every other staff member's draft. */
 export function readDraft(staffId: string, family?: string): Answers | null {
   dropOtherDrafts(staffId)
-  try {
-    const raw = storage()?.getItem(keyFor(staffId, family))
+  return readTabItem(keyFor(staffId, family), (raw) => {
     if (!raw) return null
     const parsed = JSON.parse(raw) as { v?: unknown; answers?: Answers; family?: unknown }
     const a = parsed?.answers
@@ -71,7 +56,5 @@ export function readDraft(staffId: string, family?: string): Answers | null {
     if (!a.students.every((s) => s && Number.isInteger(s.key))) return null
     if (typeof a.custodians !== "object" || !Array.isArray(a.onFileAsks) || typeof a.onFile !== "object") return null
     return a
-  } catch {
-    return null
-  }
+  })
 }

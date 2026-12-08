@@ -3,7 +3,9 @@
 import { useState, useTransition, type ReactNode } from "react"
 
 import { Button, Note, Sheet } from "@/components/kit"
+import { copyText } from "@/lib/clipboard"
 import { spacedPhone } from "@/lib/format"
+import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
 
 import { sendResultByBeem, sendResultBySms, sendResultByWhatsApp } from "./result-release-actions"
@@ -115,16 +117,13 @@ export function SendResult({
   }
 
   function sendWhatsApp() {
-    const tab = window.open("", "_blank")
-    // WhatsApp gets no handle back on this page.
-    if (tab) tab.opener = null
+    const tab = openBlankTab()
     setOutcome(null)
     setSending("whatsapp")
     startTransition(async () => {
       const result = await orLost(() => sendResultByWhatsApp(leadId, interviewId, seenReleases), LOST_REQUEST)
       if (result.status === "released") {
-        const opened = tab !== null && !tab.closed
-        if (opened) tab.location.href = result.link
+        const opened = sendTab(tab, result.link)
         setOutcome({ status: "whatsapp", blockedLink: opened ? null : result.link })
       } else {
         tab?.close()
@@ -342,12 +341,7 @@ function CopyButton({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null)
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied("yes")
-    } catch {
-      setCopied("failed")
-    }
+    setCopied((await copyText(value)) ? "yes" : "failed")
   }
 
   return (

@@ -168,7 +168,3 @@ export function formatTanzaniaDate(isoDate: string, language: Language): string 
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y, m - 1, d)))
 }
-
-export function whatsAppHref(text: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(text)}`
-}

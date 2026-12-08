@@ -34,6 +34,12 @@ export function pickWhatsAppNumber(contact: { whatsapp?: string | null; phone?: 
   return null
 }
 
+// A wa.me link with the text typed in, where the sender picks the chat. No
+// length check, as its callers had none before it.
+export function whatsAppShareHref(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`
+}
+
 export type WhatsAppLinkError = "invalid_number" | "invalid_text" | "too_long"
 
 // A wa.me link with the text typed in. With digits (from pickWhatsAppNumber)

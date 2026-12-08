@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 import "./agents-parts.css"
 import "./kit.css"
-import { toast } from "./toast"
+import { copyWithToast } from "./copy-with-toast"
 
 export type CodeChipProps = {
   /** Monospace code shown in the chip (e.g. "ABC-123"). */
@@ -28,12 +28,7 @@ export type CodeChipProps = {
  */
 export function CopyButton({ value, label, copiedMessage, copyFailedMessage }: { value: string; label: string; copiedMessage: string; copyFailedMessage: string }) {
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      toast(copiedMessage, { tone: "good" })
-    } catch {
-      toast(copyFailedMessage, { tone: "bad" })
-    }
+    await copyWithToast(value, copiedMessage, copyFailedMessage)
   }
   return (
     <button type="button" className="kit-code-copy" aria-label={label} title={label} data-icon-host="" onClick={handleCopy}>

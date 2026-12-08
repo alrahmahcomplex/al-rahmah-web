@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, Checkbox, ChoiceTiles, Note, Select, Sheet, toast } from "@/components/kit"
+import { saveFile } from "@/lib/download"
 import { counted } from "@/lib/format"
 import type { ExportTier } from "@/lib/services/student-export"
 
@@ -117,11 +118,8 @@ export function ExportSheet({
         setRefusal(refused ?? EXPORT_LOST)
         return
       }
-      const link = document.createElement("a")
-      link.href = URL.createObjectURL(file)
-      link.download = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? "applicants.csv"
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+      const fileName = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? "applicants.csv"
+      saveFile(file, fileName, 60_000)
       const exported = Number(response.headers.get("X-Row-Count"))
       toast(`Exported ${counted(exported, "applicant")}. Recorded in the audit history.`)
       setOpen(false)

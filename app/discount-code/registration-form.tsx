@@ -30,6 +30,7 @@ import { rainConfetti } from "@/components/kit/confetti"
 import { FinishMark } from "@/components/kit/states"
 import { buttonVariants } from "@/components/ui/button"
 import { agentCodePrefix, agentFullName, agentRegistrationProblem, type AgentDraft, type AgentField } from "@/lib/agent-registration"
+import { copyText } from "@/lib/clipboard"
 import { discountCodeShareLink } from "@/lib/discount-code-share"
 import { tzs } from "@/lib/format"
 import type { Language } from "@/lib/language"
@@ -233,7 +234,6 @@ export function DiscountCodeForm({
     setProblem(shown)
     setOpen(FIELD_STEP[shown.field])
   }
-
 
   // The problem on this step or an earlier one, or null.
   function problemUpTo(step: Step): AgentField | null {
@@ -895,12 +895,7 @@ function Confirmation({
   const shareHref = discountCodeShareLink(copy.shareText(done.code, done.link, discountWords(done.discount)))
 
   async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(done.link)
-      setCopied("yes")
-    } catch {
-      setCopied("failed")
-    }
+    setCopied((await copyText(done.link)) ? "yes" : "failed")
   }
 
   return (

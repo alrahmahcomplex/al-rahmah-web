@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react"
 
 import { Button, Note } from "@/components/kit"
+import { copyText } from "@/lib/clipboard"
+import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
 
 import { sendInvitation } from "./group-invitation-actions"
@@ -30,16 +32,13 @@ export function SendGroupInvitation({ leadId, year, url }: Omit<Props, "message"
   const [pending, startTransition] = useTransition()
 
   function send() {
-    const tab = window.open("", "_blank")
-    // WhatsApp gets no handle back on this page.
-    if (tab) tab.opener = null
+    const tab = openBlankTab()
     setOutcome(null)
     setBlockedLink(null)
     startTransition(async () => {
       const result: InvitationOutcome = await orLost(() => sendInvitation(leadId, "link", year, url), LOST_REQUEST)
       if (result.status === "sent" && result.link) {
-        if (tab && !tab.closed) tab.location.href = result.link
-        else setBlockedLink(result.link)
+        if (!sendTab(tab, result.link)) setBlockedLink(result.link)
       } else {
         tab?.close()
       }
@@ -83,9 +82,7 @@ export function CopyGroupInvitation({ leadId, year, url, message }: Props) {
   function copy() {
     setOutcome(null)
     startTransition(async () => {
-      try {
-        await navigator.clipboard.writeText(message)
-      } catch {
+      if (!(await copyText(message))) {
         setOutcome(COPY_FAILED)
         return
       }

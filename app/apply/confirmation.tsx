@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, type RefObject } from "react"
 
 import { ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
+import { copyText } from "@/lib/clipboard"
 import { formatCount, tzs } from "@/lib/format"
+import { whatsAppShareHref } from "@/lib/whatsapp"
 
 import type { FormCopy } from "./copy"
 import "./apply.css"
@@ -89,7 +91,7 @@ export function Confirmation({
       )}
 
       <a
-        href={`https://wa.me/?text=${encodeURIComponent(copy.whatsappText(lines))}`}
+        href={whatsAppShareHref(copy.whatsappText(lines))}
         target="_blank"
         rel="noopener noreferrer"
         data-icon-host=""
@@ -136,12 +138,8 @@ function CopyButton({ copy, text }: { copy: FormCopy; text: string }) {
       aria-label={`${copy.copy} ${text}`}
       data-icon-host=""
       onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text)
-          setCopied(true)
-        } catch {
-          // No clipboard (an old in-app browser): the number stays on screen to write down.
-        }
+        // No clipboard (an old in-app browser): the number stays on screen to write down.
+        if (await copyText(text)) setCopied(true)
       }}
     >
       <Icon name="copy" size={16} />

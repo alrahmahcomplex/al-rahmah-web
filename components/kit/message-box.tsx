@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react"
 
 import { Icon } from "@/components/icons"
+import { copyText } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
 
 import "./agents-parts.css"
@@ -60,10 +61,9 @@ export function MessageBox({ id, value, onChange, copyLabel, copiedMessage, copy
   }, [value])
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
+    if (await copyText(value)) {
       toast(copiedMessage, { tone: "good" })
-    } catch {
+    } else {
       ref.current?.focus()
       ref.current?.select()
       toast(copyFailedMessage, { tone: "bad" })

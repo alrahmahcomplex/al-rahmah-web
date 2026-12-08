@@ -103,7 +103,3 @@ export function withLink(message: string, link: string): string {
   const kept = message.trimEnd()
   return kept === "" ? link : `${kept} ${link}`
 }
-
-export function whatsAppHref(text: string): string {
-  return `https://wa.me/?text=${encodeURIComponent(text)}`
-}

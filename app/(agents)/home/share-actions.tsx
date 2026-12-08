@@ -5,10 +5,11 @@ import { useFormStatus } from "react-dom"
 
 import { continueToStudents, spendWelcome } from "@/app/discount-code/students/actions"
 import { Icon } from "@/components/icons"
-import { Button, ChipButtons, FinishMark, Note, rainConfetti, toast } from "@/components/kit"
+import { Button, ChipButtons, copyWithToast, FinishMark, Note, rainConfetti } from "@/components/kit"
 import type { Language } from "@/lib/language"
+import { whatsAppShareHref } from "@/lib/whatsapp"
 
-import { DISCOUNT_COPY, STUDENTS_COPY, whatsAppHref } from "../copy"
+import { DISCOUNT_COPY, STUDENTS_COPY } from "../copy"
 
 export type MessageKind = "parent" | "group" | "short"
 
@@ -32,12 +33,7 @@ export function HomeMessagePicker({
   const text = messages[kind]
 
   async function copyValue(value: string, okMessage: string) {
-    try {
-      await navigator.clipboard.writeText(value)
-      toast(okMessage, { tone: "good" })
-    } catch {
-      toast(share.copyFailed, { tone: "bad" })
-    }
+    await copyWithToast(value, okMessage, share.copyFailed)
   }
 
   return (
@@ -51,7 +47,7 @@ export function HomeMessagePicker({
       <p className="ag-msg" aria-live="polite">
         {text}
       </p>
-      <a href={whatsAppHref(text)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-ghost kit-slim">
+      <a href={whatsAppShareHref(text)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-ghost kit-slim">
         <Icon name="chat" />
         <span>{share.share}</span>
       </a>
@@ -96,12 +92,7 @@ export function WaitingCodeView({
 
   async function copyLink() {
     if (!link) return
-    try {
-      await navigator.clipboard.writeText(link)
-      toast(share.copied, { tone: "good" })
-    } catch {
-      toast(share.copyFailed, { tone: "bad" })
-    }
+    await copyWithToast(link, share.copied, share.copyFailed)
   }
 
   return (
@@ -113,7 +104,7 @@ export function WaitingCodeView({
         <div className="ag-wt-col">
           <p className="ag-wt-lab">{share.linkLabel}</p>
           <p className="ag-link-box">{link}</p>
-          <a href={whatsAppHref(shareText)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go kit-wide">
+          <a href={whatsAppShareHref(shareText)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go kit-wide">
             <Icon name="chat" />
             <span>{share.share}</span>
           </a>

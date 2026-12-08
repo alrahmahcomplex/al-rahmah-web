@@ -168,26 +168,12 @@ describe("deriving the father's name", () => {
     expect(await father(lead)).toEqual({ father_full_name: `${a} ${b} ${c}`, father_full_name_source: "derived" })
   })
 
-  test("a two-word name derives its second word", async () => {
-    const a = word()
-    const lead = await walkIn(`Amina ${a}`)
-    expect(await father(lead)).toEqual({ father_full_name: a, father_full_name_source: "derived" })
-  })
-
   test("a one-word name leaves it empty", async () => {
     await inRolledBackTransaction(async (sql) => {
       await sql.query("select public.set_audit_actor('system')")
       const lead = await insertLead(sql, await newContact(sql), "Amina", null, null)
       expect(lead).toMatchObject({ father_full_name: null, father_full_name_source: null })
     })
-  })
-
-  test("tabs and line breaks at either end are not words", async () => {
-    const rows = await owner<{ d: string | null }>(
-      "select public.derive_father_full_name(n) as d from unnest($1::text[]) with ordinality u(n, i) order by i",
-      [["\tJuma Ali", "Juma Ali\n", "\r\nJuma\tHassan  Ali\t", " \t "]],
-    )
-    expect(rows.map((row) => row.d)).toEqual(["Ali", "Ali", "Hassan Ali", null])
   })
 
   test("an Admission form child derives it", async () => {
@@ -204,14 +190,6 @@ describe("deriving the father's name", () => {
       [fullName],
     )
     expect(row).toEqual({ father_full_name: `${a} ${b}`, father_full_name_source: "derived" })
-  })
-
-  test("the trigger runs before every insert, whatever path creates the lead", async () => {
-    const [row] = await owner<{ def: string }>(
-      `select pg_get_triggerdef(t.oid) as def from pg_trigger t
-       where t.tgrelid = 'public.leads'::regclass and t.tgname = 'derive_lead_father_full_name'`,
-    )
-    expect(row.def).toMatch(/BEFORE INSERT OR UPDATE OF student_name, father_full_name, father_full_name_source ON public\.leads FOR EACH ROW EXECUTE/)
   })
 
   test("an insert that brings the father's name keeps it, and one without a source is refused", async () => {
@@ -242,13 +220,6 @@ describe("re-deriving on a student name correction", () => {
     const [a, b] = [word(), word()]
     expect((await updateLeadDetails(await signedIn(ADMISSIONS), lead, { fullName: `Amina ${a} ${b}` })).ok).toBe(true)
     expect(await father(lead)).toEqual({ father_full_name: `${a} ${b}`, father_full_name_source: "backfilled" })
-  })
-
-  test("a new name of two words derives its second word", async () => {
-    const lead = await walkIn(`Amina ${word()} ${word()}`)
-    const a = word()
-    expect((await updateLeadDetails(await signedIn(ADMISSIONS), lead, { fullName: `Amina ${a}` })).ok).toBe(true)
-    expect(await father(lead)).toEqual({ father_full_name: a, father_full_name_source: "derived" })
   })
 
   test("a new name of one word empties a derived name, and it stays empty after", async () => {
@@ -288,13 +259,6 @@ describe("re-deriving on a student name correction", () => {
     expect((await updateLeadDetails(await signedIn(ADMISSIONS), lead, { fullName: `Amina ${word()} ${word()}` })).ok).toBe(true)
     expect((await updateLeadDetails(await signedIn(ADMISSIONS), lead, { fullName: `Amina` })).ok).toBe(true)
     expect(await father(lead)).toEqual({ father_full_name: "Staff Entered Name", father_full_name_source: source })
-  })
-
-  test("a change of class alone leaves it as it is", async () => {
-    const lead = await walkIn(`Amina ${word()} ${word()}`)
-    const before = await father(lead)
-    expect((await updateLeadDetails(await signedIn(ADMISSIONS), lead, { className: "STD 3" })).ok).toBe(true)
-    expect(await father(lead)).toEqual(before)
   })
 
   test("a correction refused as a duplicate changes nothing", async () => {

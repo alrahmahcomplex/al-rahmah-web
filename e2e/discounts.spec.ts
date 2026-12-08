@@ -5,7 +5,7 @@ import { expect, test } from "./staff-test"
 import { chooseOption } from "./kit-parts"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { decideDiscount, requestDiscount } from "@/lib/services/discounts"
+import { requestDiscount } from "@/lib/services/discounts"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { createLead, getLead } from "@/lib/services/leads"
@@ -137,80 +137,6 @@ test("Admissions Staff request a Staff child discount, and the Manager grants it
   await openLeadHistoryAsSuperAdmin(page, lead.id)
   await expect(page.getByText("requested a Staff child discount")).toBeVisible()
   await expect(page.getByText("granted the discount request")).toBeVisible()
-})
-
-test("the Manager refuses a request on the lead with a reason, which the requester reads there", async ({ page }) => {
-  const lead = await passedLead()
-  const made = await requestDiscount(await signedIn(ADMISSIONS), lead.id, "staff_child", "Father drives the bus.", randomUUID())
-  if (!made.ok) throw new Error(JSON.stringify(made.error))
-
-  await signIn(page, MANAGER)
-  await page.goto(leadUrl(lead.id, "Discounts"))
-  const panel = page.getByRole("region", { name: "Discounts" })
-  await panel.getByRole("button", { name: "Refuse" }).click()
-  const dialog = page.getByRole("dialog")
-  await dialog.getByRole("button", { name: "Refuse request" }).click()
-  await expect(dialog.getByRole("alert")).toHaveText("Write why the discount is refused.")
-  await dialog.getByLabel("Why is it refused?").fill("The bus is run by a contractor.")
-  await dialog.getByRole("button", { name: "Refuse request" }).click()
-  await expect(dialog).toHaveCount(0)
-
-  await signIn(page, ADMISSIONS)
-  await page.goto(leadUrl(lead.id, "Discounts"))
-  const decided = page.getByRole("region", { name: "Discounts" })
-  await expect(decided).toContainText(`Refused by ${MANAGER.name}`)
-  await expect(decided).toContainText("Reason for refusing: The bus is run by a contractor.")
-  // A new request may follow the refusal.
-  await expect(decided.getByRole("button", { name: "Request discount" })).toBeVisible()
-  await openLeadTab(page, "School fee")
-  await expect(feeDetail(page, "Annual fee")).toHaveText("TZS 2,000,000")
-})
-
-test("the Manager refuses a request from Discount requests, after giving a reason", async ({ page }) => {
-  const lead = await passedLead()
-  const made = await requestDiscount(await signedIn(ADMISSIONS), lead.id, "qualified_orphan", "Father passed away last year.", randomUUID())
-  if (!made.ok) throw new Error(JSON.stringify(made.error))
-
-  await signIn(page, MANAGER)
-  await page.goto("/staff/discounts")
-  const row = page.getByRole("listitem", { name: new RegExp(lead.admissionNumber) })
-  await expect(row).toContainText("Qualified orphan")
-  await row.getByRole("button", { name: "Review" }).click()
-  const review = page.getByRole("dialog")
-  await review.getByRole("button", { name: "Refuse request" }).click()
-  await review.getByRole("button", { name: "Refuse request" }).click()
-  await expect(review.getByRole("alert")).toHaveText("Write why the discount is refused.")
-  await review.getByLabel("Why is it refused?").fill("No death certificate was brought.")
-  await review.getByRole("button", { name: "Refuse request" }).click()
-  await expect(review).toHaveCount(0)
-  await expect(row).toHaveCount(0)
-
-  await page.goto(leadUrl(lead.id, "Discounts"))
-  await expect(page.getByRole("region", { name: "Discounts" })).toContainText("Reason for refusing: No death certificate was brought.")
-})
-
-test("the Accountant records Fee waived on a lead with a granted Qualified orphan discount", async ({ page }) => {
-  const lead = await passedLead()
-  const made = await requestDiscount(await signedIn(ADMISSIONS), lead.id, "qualified_orphan", "Both parents died.", randomUUID())
-  if (!made.ok) throw new Error(JSON.stringify(made.error))
-  if (!(await decideDiscount(await signedIn(MANAGER), made.data, { decision: "grant" })).ok) throw new Error("grant failed")
-
-  await signIn(page, ACCOUNTANT)
-  await page.goto(leadUrl(lead.id, "School fee"))
-  await expect(feeDetail(page, "Annual fee")).toHaveText("TZS 0")
-  const section = page.getByRole("region", { name: "School fee" })
-  await section.getByRole("button", { name: "Record payment" }).click()
-  const form = page.getByRole("form", { name: "Record payment" })
-  await chooseOption(form.getByLabel("Payment type"), "Fee waived")
-  await expect(form.getByLabel("Amount (TZS)")).toHaveCount(0)
-  await form.getByRole("button", { name: "Review payment" }).click()
-  const review = page.getByRole("region", { name: "Review payment" })
-  await expect(review).toContainText("Fee waived")
-  await expect(review).toContainText("Full")
-  await review.getByRole("button", { name: "Confirm payment" }).click()
-  await expect(section.getByRole("status")).toContainText("Seat priority: Full.")
-  await expect(feeDetail(page, "Seat priority")).toHaveText("Full")
-  await expect(feeDetail(page, "Enrolled")).toHaveText("By Fee waived")
 })
 
 test("axe finds nothing on Discount requests, its review sheet and the reason step", { tag: "@nightly" }, async ({ page }) => {

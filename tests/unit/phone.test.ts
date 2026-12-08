@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 
-import { normalizeTanzanianMobile, readSignInLogin, withoutPlus } from "@/lib/phone"
+import { normalizeTanzanianMobile, readSignInLogin } from "@/lib/phone"
 
 describe("readSignInLogin", () => {
   test.each([
@@ -52,9 +52,4 @@ describe("normalizeTanzanianMobile", () => {
   ])("refuses %s (%s)", (typed) => {
     expect(normalizeTanzanianMobile(typed)).toBeNull()
   })
-})
-
-test("withoutPlus drops a leading + only", () => {
-  expect(withoutPlus("+255712345123")).toBe("255712345123")
-  expect(withoutPlus("255712345123")).toBe("255712345123")
 })

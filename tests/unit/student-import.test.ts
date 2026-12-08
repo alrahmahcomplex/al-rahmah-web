@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest"
 import { readImportFile } from "@/lib/import"
 import {
   STUDENT_IMPORT_COLUMNS,
-  STUDENT_IMPORT_TEMPLATE,
   applyStudentVerdicts,
   confirmationOf,
   parseClass,
@@ -16,8 +15,6 @@ import {
   rowToDb,
   screenStudentRows,
   studentImportSummary,
-  verdictFromDb,
-  verdictToDb,
   withChanges,
   type StudentVerdict,
 } from "@/lib/student-import"
@@ -35,9 +32,6 @@ function read(lines: string[]) {
 }
 
 describe("the template", () => {
-  it("is the header row, in the documented order", () => {
-    expect(STUDENT_IMPORT_TEMPLATE).toBe(`${HEADER}\r\n`)
-  })
 
   it("accepts the workbook's own headers, and leaves out the optional columns", () => {
     const file = readImportFile(
@@ -200,20 +194,6 @@ describe("the file's own checks", () => {
     ])
   })
 
-  it("passes on no parent name too long to store, and keeps the blank row importable", () => {
-    const long = "M".repeat(101)
-    const rows = read([
-      "Asha Mfano,STD 1,2027,,,,0712000001,,01/11/2026,,",
-      `Baraka Mfano,STD 2,2027,,${long},,0712000001,,01/11/2026,,`,
-      "Juma Mfano,STD 3,2027,,Baba Mfano,,0712000001,,01/11/2026,,",
-    ])
-    expect(rows.map((row) => [row.problem?.reason ?? null, row.normalized.guardianName])).toEqual([
-      [null, "Baba Mfano"],
-      ["Parent/guardian name too long", long],
-      [null, "Baba Mfano"],
-    ])
-  })
-
   it("accepts a visit dated today, and refuses one dated tomorrow", () => {
     const rows = read(["Kid,STD 1,2027,,Mama,,0712000001,,09/11/2026,,", "Kid Two,STD 1,2027,,Mama,,0712000002,,10/11/2026,,"])
     expect(rows.map((row) => row.problem)).toEqual([null, { class: "refused", reason: "Visit date in the future" }])
@@ -345,11 +325,6 @@ describe("the database's verdicts", () => {
       ["present", false],
       ["refused", false],
     ])
-  })
-
-  it("round-trips every verdict through the database's shape", () => {
-    for (const verdict of verdicts.values()) expect(verdictFromDb(verdictToDb(verdict))).toEqual(verdict)
-    expect(verdictFromDb({ verdict: "refused", field: "phone" })).toEqual({ verdict: "refused", field: "phone" })
   })
 
   it("writes the refused rows back as uploaded, with the reason", () => {

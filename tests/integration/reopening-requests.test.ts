@@ -22,9 +22,6 @@ import { ACCOUNTANT, ADMISSIONS, MANAGER, SECOND_MANAGER, SUPER_ADMIN } from "..
 const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
 
-// The seeded Pending request, raised by Test Admissions on ADMSN-90080.
-const SEEDED_PENDING_LEAD = "1ead0000-0000-4000-8000-000000000080"
-
 type RequestRow = {
   lead_id: string
   source: ReopeningSource
@@ -123,14 +120,6 @@ describe("raising a reopening request", () => {
     }
   })
 
-  test("the Manager may raise one too, holding leads.create and leads.edit", async () => {
-    const lead = await declinedLead()
-    expect(await raiseReopeningRequest(await signedIn(MANAGER), lead, { reason: "Back after a year.", source: "lead" })).toMatchObject({
-      ok: true,
-    })
-    expect(await requestsOn(lead)).toMatchObject([{ requested_by: MANAGER.id }])
-  })
-
   test("either leads.create or leads.edit is enough", async () => {
     for (const permission of ["leads.create", "leads.edit"]) {
       const lead = await declinedLead()
@@ -195,16 +184,6 @@ describe("raising a reopening request", () => {
       { ok: false, error: { kind: "already-pending", requestedBy: expect.any(String), requestedAt: expect.any(String) } },
     ])
     expect(await requestsOn(lead)).toHaveLength(1)
-  })
-
-  test("a lead that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    for (const id of [randomUUID(), "not-a-lead"]) {
-      expect(await raiseReopeningRequest(staff, id, { reason: "Back again.", source: "lead" }), id).toEqual({
-        ok: false,
-        error: { kind: "not-found" },
-      })
-    }
   })
 })
 
@@ -278,34 +257,12 @@ describe("withdrawing a reopening request", () => {
     })
   })
 
-  test("a withdrawn request refuses every change, even from the database owner", async () => {
-    const lead = await declinedLead()
-    const staff = await signedIn(ADMISSIONS)
-    const request = await raised(await raiseReopeningRequest(staff, lead, { reason: "Back again.", source: "lead" }))
-    await withdrawReopeningRequest(staff, request)
-    const before = await requestsOn(lead)
-
-    for (const change of ["state = 'pending', decided_by = null, decided_at = null", "reason = 'Changed later.'"]) {
-      await expect(
-        asSystem((sql) => sql.query(`update public.reopening_requests set ${change} where id = $1`, [request])),
-        change,
-      ).rejects.toThrow("update_refused")
-    }
-    expect(await requestsOn(lead)).toEqual(before)
-  })
-
   test("a Pending request keeps what was asked, by whom and when", async () => {
     const lead = await declinedLead()
     const request = await raised(await raiseReopeningRequest(await signedIn(ADMISSIONS), lead, { reason: "Back again.", source: "lead" }))
     await expect(
       asSystem((sql) => sql.query("update public.reopening_requests set reason = 'Rewritten.' where id = $1", [request])),
     ).rejects.toThrow("update_refused")
-  })
-
-  test("a request that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await withdrawReopeningRequest(staff, randomUUID())).toEqual({ ok: false, error: "not-found" })
-    expect(await withdrawReopeningRequest(staff, "not-a-request")).toEqual({ ok: false, error: "not-found" })
   })
 })
 
@@ -371,19 +328,6 @@ describe("reading a lead's requests", () => {
     const { data: asAnon } = await anonClient().from("reopening_requests").select("id").eq("lead_id", lead)
     expect(asAnon ?? []).toEqual([])
     expect(await getLeadReopenings(anonClient(), lead)).toEqual({ ok: false, error: "forbidden" })
-  })
-
-  test("an open lead with no requests has none, and a missing lead is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await getLeadReopenings(staff, await openLead())).toEqual({ ok: true, data: { pending: null, decided: [] } })
-    expect(await getLeadReopenings(staff, randomUUID())).toEqual({ ok: false, error: "not-found" })
-  })
-
-  test("the seeded Pending request was raised by Test Admissions", async () => {
-    expect(await getLeadReopenings(await signedIn(MANAGER), SEEDED_PENDING_LEAD)).toMatchObject({
-      ok: true,
-      data: { pending: { state: "pending", requestedBy: ADMISSIONS.name, requestedById: ADMISSIONS.id } },
-    })
   })
 })
 

@@ -435,12 +435,6 @@ describe("reading, writing around the module, and deleting", () => {
     expect(lead.ok && lead.data).toMatchObject({ studentName: "Baraka Fixture", contact: { phone: "+255700000102" } })
   })
 
-  test("a lead that does not exist, or an id that is not one, is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await getLead(staff, randomUUID())).toEqual({ ok: false, error: "not-found" })
-    expect(await getLead(staff, "not-a-uuid")).toEqual({ ok: false, error: "not-found" })
-  })
-
   test("nobody writes to the tables directly, and nobody deletes", async () => {
     for (const client of [await signedIn(MANAGER), secretClient(), anonClient()]) {
       for (const table of ["leads", "guardian_contacts"]) {

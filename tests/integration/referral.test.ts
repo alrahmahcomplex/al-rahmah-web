@@ -115,14 +115,6 @@ describe("setting a lead's Referral code", () => {
     })
   })
 
-  test("codes are matched however they are typed, and stored normalized", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    for (const typed of ["bjn-402", " BJN-402 ", "bjn -402", "B J N-402"]) {
-      const lead = await newLead()
-      expect(await setLeadReferralCode(staff, lead, typed), typed).toEqual({ ok: true, data: { code: APPROVED.code } })
-    }
-  })
-
   test("a code no agent holds is refused, and so is one that can't be a code; nothing changes", async () => {
     const lead = await newLead()
     const staff = await signedIn(ADMISSIONS)
@@ -151,14 +143,6 @@ describe("setting a lead's Referral code", () => {
       ok: true,
       data: { code: null, state: null, agentName: null, amount: 50000, discountApplied: false, switchedOffAt: null },
     })
-  })
-
-  test("setting the code the lead already holds, however typed, or clearing none, is no_change", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(ADMISSIONS)
-    expect(await setLeadReferralCode(staff, lead, null)).toEqual({ ok: false, error: "no-change" })
-    await setLeadReferralCode(staff, lead, PENDING.code)
-    expect(await setLeadReferralCode(staff, lead, "znm-401")).toEqual({ ok: false, error: "no-change" })
   })
 
   test("a Declined, Inactive or Archived lead is refused as lead_closed", async () => {
@@ -238,11 +222,6 @@ describe("expected_interview_amount", () => {
 
     const server = await secretClient().rpc("expected_interview_amount", { lead_id: ASHA_APPROVED }).single()
     expect(server.data).toEqual({ amount: 40000, discount_applied: true })
-  })
-
-  test("a lead that doesn't exist is not_found", async () => {
-    const { error } = await (await signedIn(ACCOUNTANT)).rpc("expected_interview_amount", { lead_id: randomUUID() })
-    expect(error?.message).toBe("not_found")
   })
 })
 

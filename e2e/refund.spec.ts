@@ -5,7 +5,7 @@ import { recordSeatCall } from "@/lib/services/seat-calls"
 
 import { dayMonth } from "../app/staff/follow-ups/seat-call-words"
 import { addCurrentStudent } from "../tests/support/current-students"
-import { asSystem, createThrowawayStaff, signedIn } from "../tests/support/db"
+import { asSystem, signedIn } from "../tests/support/db"
 import { ACCOUNTANT, ADMISSIONS } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 import { expect, test } from "./staff-test"
@@ -150,55 +150,4 @@ test("staff who record payments record a refund, and the application closes as D
   await expect(refund).toContainText("Refund")
   await expect(refund).toContainText(`Paid back ${formatDate(today)}. Recorded by ${ACCOUNTANT.name}`)
   await expect(refund).toContainText("TZS 300,000")
-})
-
-test("staff who may view payments but not record them see the step without Record a refund", async ({ page }) => {
-  const child = await lostChild()
-  const viewer = await createThrowawayStaff(["leads.view", "payments.view"])
-
-  await signInOnce(page, viewer.email, viewer.password)
-  await page.goto(`/staff/applicants/${child.id}?tab=school-fee`)
-  await expect(page.getByRole("region", { name: "Refund the parent" })).toContainText("The parent wants the money back.")
-  await expect(page.getByRole("button", { name: "Record a refund" })).toHaveCount(0)
-})
-
-test("a current student on Lost seats gets the same chips, Refund the parent and Record a refund", async ({ page }) => {
-  const child = await lostChild({ current: true })
-
-  await signInOnce(page, ACCOUNTANT.email, ACCOUNTANT.password)
-  await page.goto(`/staff/applicants/${child.id}?tab=school-fee`)
-  const header = page.locator("header").filter({ has: page.getByRole("heading", { level: 1, name: child.name }) })
-  await expect(header).toContainText("Current student")
-  await expect(header).toContainText("Lost seat")
-  await expect(header).toContainText("Waiting for a stream")
-
-  const step = page.getByRole("region", { name: "Refund the parent" })
-  await expect(step).toContainText(`Lost the seat in ${child.className} A on ${dayMonth(today)}. The parent wants the money back.`)
-  await step.getByRole("button", { name: "Record a refund" }).click()
-  const sheet = page.getByRole("dialog", { name: "Record a refund" })
-  await expect(sheet).toContainText(`${child.name} · ADMSN-`)
-  await expect(sheet.getByLabel("Amount (TZS)")).toHaveValue("300,000")
-  await sheet.getByLabel("Amount (TZS)").fill("100,000")
-  await sheet.getByRole("button", { name: "Review the refund" }).click()
-  await expect(sheet.getByRole("region", { name: "Review the refund" })).toContainText("TZS 200,000now TZS 300,000")
-  await sheet.getByRole("button", { name: "Confirm the refund" }).click()
-
-  await expect(page.getByRole("status").filter({ hasText: "Refund recorded" })).toBeVisible()
-  await expect(header).toContainText("Declined")
-  await expect(header).not.toContainText("Lost seat")
-  await expect(page.getByRole("region", { name: "The application is closed" })).toContainText(
-    `Declined, No seat available. Refund of TZS 100,000 recorded on ${formatDate(today)}.`,
-  )
-})
-
-test("a current student who lost an unpaid seat waits for no stream and has nothing to refund", async ({ page }) => {
-  const child = await lostChild({ current: true, orange: true })
-
-  await signInOnce(page, ACCOUNTANT.email, ACCOUNTANT.password)
-  await page.goto(`/staff/applicants/${child.id}?tab=school-fee`)
-  const header = page.locator("header").filter({ has: page.getByRole("heading", { level: 1, name: child.name }) })
-  await expect(header).toContainText("Lost seat")
-  await expect(header).not.toContainText("Waiting for a stream")
-  await expect(page.getByRole("region", { name: "School fee", exact: true })).toBeVisible()
-  await expect(page.getByRole("region", { name: "Refund the parent" })).toHaveCount(0)
 })

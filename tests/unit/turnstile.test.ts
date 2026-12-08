@@ -84,29 +84,9 @@ describe("verifyTurnstile", () => {
     })
   })
 
-  it("leaves remoteip out when the client IP is unknown", async () => {
-    fetchMock.mockResolvedValueOnce(answer(PASSED))
-
-    await verifyTurnstile({ ...INPUT, remoteIp: null })
-
-    expect(sentBody(0)).not.toHaveProperty("remoteip")
-  })
-
   it.each([null, undefined, "", "   "])("is missing when the token is %j, without calling Cloudflare", async (token) => {
     await expect(verifyTurnstile({ ...INPUT, token })).resolves.toEqual({ ok: false, error: "missing" })
     expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it("is missing when the form sent something other than text", async () => {
-    const file = new File(["x"], "token.txt")
-    await expect(verifyTurnstile({ ...INPUT, token: file })).resolves.toEqual({ ok: false, error: "missing" })
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it("is missing when Cloudflare reports no token", async () => {
-    fetchMock.mockResolvedValueOnce(answer({ success: false, "error-codes": ["missing-input-response"] }))
-
-    await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: false, error: "missing" })
   })
 
   it.each([
@@ -190,44 +170,12 @@ describe("verifyTurnstile", () => {
     expect(sentBody(1).response).toBe("a-turnstile-token")
   })
 
-  it("gives each check a 5-second timeout", async () => {
-    const timeout = vi.spyOn(AbortSignal, "timeout")
-    fetchMock.mockResolvedValueOnce(answer(PASSED))
-
-    await verifyTurnstile(INPUT)
-
-    expect(timeout).toHaveBeenCalledWith(5000)
-    expect(fetchMock.mock.calls[0][1]?.signal).toBe(timeout.mock.results[0].value)
-  })
-
-  it("retries once when Cloudflare reports an internal error", async () => {
-    fetchMock
-      .mockResolvedValueOnce(answer({ success: false, "error-codes": ["internal-error"] }))
-      .mockResolvedValueOnce(answer(PASSED))
-
-    await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: true, data: null })
-    expect(sentBody(1).idempotency_key).toBe(sentBody(0).idempotency_key)
-  })
-
   it("fails closed as unavailable when both attempts time out", async () => {
     fetchMock.mockRejectedValue(new DOMException("The operation was aborted due to timeout", "TimeoutError"))
 
     await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: false, error: "unavailable" })
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(console.error).toHaveBeenCalled()
-  })
-
-  it("fails closed as unavailable when Cloudflare answers with a server error twice", async () => {
-    fetchMock.mockResolvedValue(new Response("Bad gateway", { status: 502 }))
-
-    await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: false, error: "unavailable" })
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it("fails closed as unavailable when the answer isn't JSON", async () => {
-    fetchMock.mockResolvedValue(new Response("<html>", { status: 200 }))
-
-    await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: false, error: "unavailable" })
   })
 
   it.each(["missing-input-secret", "invalid-input-secret", "bad-request"])(

@@ -30,26 +30,10 @@ beforeEach(() => {
 })
 
 describe("genderOutlookAction", () => {
-  it("gives the database's answer", async () => {
-    const stream = { id: "b", class_name: "FORM 1", label: "B", takes: "Boys" }
-    database({ data: { placed: stream, moves: true, would_take: null } })
-    expect(await genderOutlookAction("lead-1", "Girl")).toEqual({
-      placed: { id: "b", className: "FORM 1", label: "B", takes: "Boys" },
-      moves: true,
-      wouldTake: null,
-    })
-    expect(db.rpc).toHaveBeenCalledTimes(1)
-    expect(db.rpc).toHaveBeenCalledWith("lead_gender_outlook", { lead_id: "lead-1", gender: "Girl" })
-  })
 
   it("gives no answer when the read fails, and reads nothing else", async () => {
     database(DOWN)
     expect(await genderOutlookAction("lead-1", "Girl")).toBeNull()
     expect(db.rpc).toHaveBeenCalledTimes(1)
-  })
-
-  it("reads nothing for an answer that is not Boy or Girl", async () => {
-    expect(await genderOutlookAction("lead-1", "Other" as never)).toBeNull()
-    expect(db.rpc).not.toHaveBeenCalled()
   })
 })

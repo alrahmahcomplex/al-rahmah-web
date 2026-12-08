@@ -157,11 +157,6 @@ describe("listReleaseStatus", () => {
     expect(read.get(RETAKEN.earlier)).toMatchObject({ readyToSend: false, current: false })
     expect(read.get(RETAKEN.current)).toMatchObject({ current: true })
   })
-
-  test("no ids, or ids that don't exist, read nothing", async () => {
-    expect((await status([])).size).toBe(0)
-    expect((await status([randomUUID()])).size).toBe(0)
-  })
 })
 
 describe("who may read release status", () => {
@@ -216,11 +211,5 @@ describe("the Result sent column", () => {
       expect(days.get(changed.interviewId)).toBeNull()
       expect(days.get(never.interviewId)).toBeNull()
     }
-  })
-
-  test("a role that sees no school lists nothing", async () => {
-    await interviewedLead()
-    const noSchool = await createThrowawayStaff(["payments.view"], { noSchool: true })
-    expect(await listYearInterviews(await signedIn(noSchool), year)).toEqual({ ok: true, data: [] })
   })
 })

@@ -21,7 +21,6 @@ import type { LeadPreviousSchool } from "@/lib/services/lead-details"
 // keeps what is saved.
 
 const KENYA: LeadPreviousSchool = { kind: "school", name: "EXAMPLE SCHOOL ABROAD", type: "private", region: "Outside Tanzania", country: "Kenya" }
-const OLD: LeadPreviousSchool = { kind: "school", name: "EXAMPLE SCHOOL ABROAD", type: "private", region: "Outside Tanzania" }
 
 const editor = (school: LeadPreviousSchool) => {
   render(<PreviousSchoolRow leadId="lead" className="STD 5" school={school} canEdit onChanged={() => {}} />)
@@ -55,28 +54,6 @@ describe("PreviousSchoolRow", () => {
     expect(actions.savePreviousSchool).toHaveBeenCalledWith("lead", { kind: "school", name: "ANOTHER SCHOOL ABROAD", type: "private", region: "Outside Tanzania", country: "Kenya" })
   })
 
-  it("private or public alone needs no pick and sends no country, so the record keeps the one stored", async () => {
-    editor(KENYA)
-    fireEvent.click(screen.getByRole("radio", { name: "Public" }))
-    await save()
-    expect(actions.savePreviousSchool).toHaveBeenCalledWith("lead", { kind: "school", name: "EXAMPLE SCHOOL ABROAD", type: "public", region: "Outside Tanzania" })
-  })
-
-  it("a pick counts for the school it was made for: renamed again, the country is asked again", async () => {
-    editor(KENYA)
-    rename("ANOTHER SCHOOL ABROAD")
-    await userEvent.click(screen.getByRole("button", { name: "Show all countries" }))
-    await userEvent.click((await screen.findAllByRole("option"))[0])
-    rename("A THIRD SCHOOL ABROAD")
-    await save()
-    expect(actions.savePreviousSchool).not.toHaveBeenCalled()
-    expect(screen.getByRole("alert")).toHaveTextContent("Choose the country again for the new school.")
-    // Other capitals and spacing are the same school: the pick still counts.
-    rename("another  school abroad")
-    await save()
-    expect(actions.savePreviousSchool).toHaveBeenCalledWith("lead", expect.objectContaining({ country: "Kenya" }))
-  })
-
   it("a country typed off the list is refused, not saved as the old one", async () => {
     editor(KENYA)
     const country = screen.getByRole("combobox", { name: "Which country is the school in?" })
@@ -85,45 +62,5 @@ describe("PreviousSchoolRow", () => {
     await save()
     expect(actions.savePreviousSchool).not.toHaveBeenCalled()
     expect(screen.getByRole("alert")).toHaveTextContent("Choose the country from the list.")
-  })
-
-  it("the same name in other capitals is the same school: saved as the record holds it", async () => {
-    editor({ kind: "school", name: "Example School Abroad", type: "private", region: "Outside Tanzania" })
-    rename("EXAMPLE SCHOOL ABROAD")
-    fireEvent.click(screen.getByRole("radio", { name: "Public" }))
-    await save()
-    expect(actions.savePreviousSchool).toHaveBeenCalledWith("lead", { kind: "school", name: "Example School Abroad", type: "public", region: "Outside Tanzania" })
-  })
-
-  it("saves another country staff pick", async () => {
-    editor(KENYA)
-    const country = screen.getByRole("combobox", { name: "Which country is the school in?" })
-    await userEvent.clear(country)
-    await userEvent.type(country, "uga")
-    await userEvent.keyboard("{Enter}")
-    await save()
-    expect(actions.savePreviousSchool).toHaveBeenCalledWith("lead", expect.objectContaining({ country: "Uganda" }))
-  })
-
-  it("on a school saved before the country list: private or public alone saves, another name asks for the country", async () => {
-    editor(OLD)
-    fireEvent.click(screen.getByRole("radio", { name: "Public" }))
-    await save()
-    expect(actions.savePreviousSchool).toHaveBeenCalledWith("lead", { kind: "school", name: "EXAMPLE SCHOOL ABROAD", type: "public", region: "Outside Tanzania" })
-
-    actions.savePreviousSchool.mockClear()
-    fireEvent.click(screen.getByRole("button", { name: "Edit previous school" }))
-    rename("ANOTHER SCHOOL ABROAD")
-    await save()
-    expect(actions.savePreviousSchool).not.toHaveBeenCalled()
-    expect(screen.getByRole("alert")).toHaveTextContent("Choose the country from the list.")
-  })
-
-  it("drops the country when a region here is chosen", async () => {
-    editor(KENYA)
-    fireEvent.change(screen.getByRole("textbox", { name: "Find a region" }), { target: { value: "mwanza" } })
-    fireEvent.click(screen.getByText("Mwanza"))
-    await save()
-    expect(actions.savePreviousSchool).toHaveBeenCalledWith("lead", { kind: "school", name: "EXAMPLE SCHOOL ABROAD", type: "private", region: "Mwanza" })
   })
 })

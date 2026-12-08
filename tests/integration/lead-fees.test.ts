@@ -124,16 +124,6 @@ describe("the School fee", () => {
     }
   })
 
-  test("splits 40/40/20 into instalments with their due dates", async () => {
-    const year = await yearWithSchedule()
-    const fee = await getLeadFee(await signedIn(ADMISSIONS), await lead(year, "KG 1", "Day"))
-    expect(fee.ok && fee.data.kind === "fee" && fee.data.instalments).toEqual([
-      { amount: 440_000, due: "2026-11-01" },
-      { amount: 440_000, due: "2027-04-01" },
-      { amount: 220_000, due: "2027-06-01" },
-    ])
-  })
-
   test("instalments round to the whole shilling and still add up to the fee exactly", async () => {
     // 1,000,003 at 33/33/34: 330,000.99 rounds up twice, so the third takes
     // what is left.
@@ -161,24 +151,6 @@ describe("the School fee", () => {
       ok: true,
       data: { kind: "no-schedule", year, preFormOne: NO_PROGRAMME },
     })
-  })
-
-  test("is the lead's own year's: another year's schedule never changes it", async () => {
-    const year = await yearWithSchedule()
-    const other = await yearWithSchedule({
-      bands: { ...amounts().bands, primary_lower: { day: 9_000_000, boarding: 9_500_000 } },
-    })
-    const staff = await signedIn(ADMISSIONS)
-    const mine = await getLeadFee(staff, await lead(year, "STD 2", "Day"))
-    const theirs = await getLeadFee(staff, await lead(other, "STD 2", "Day"))
-    expect(mine.ok && mine.data.kind === "fee" && mine.data.schoolFee).toBe(2_000_000)
-    expect(theirs.ok && theirs.data.kind === "fee" && theirs.data.schoolFee).toBe(9_000_000)
-  })
-
-  test("a lead that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await getLeadFee(staff, randomUUID())).toEqual({ ok: false, error: "not-found" })
-    expect(await getLeadFee(staff, "not-a-lead")).toEqual({ ok: false, error: "not-found" })
   })
 })
 

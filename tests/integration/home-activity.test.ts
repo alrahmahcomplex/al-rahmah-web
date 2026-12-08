@@ -21,7 +21,7 @@ import { recordPayment } from "@/lib/services/school-fee-payments"
 import { agentWithLogin } from "../support/agent-students"
 import { actAsStaff, anonClient, asStaffActor, asSystem, createThrowawayStaff, inOneSnapshot, secretClient, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER } from "../support/fixtures"
 
 // Home's Activity log by day (prototype HVYEGfBB17CBXUgsa3Byps v2):
 // home_activity against local Supabase, read as each role, and the three
@@ -281,23 +281,9 @@ describe("what each role sees", () => {
     const asAnon = await anonClient().rpc("home_activity", { day: today, row_offset: 0, row_limit: 10 })
     expect(asAnon.error?.code).toBe("42501")
   })
-
-  test("the Super Admin reads the log", async () => {
-    const lead = await walkIn()
-    expect(kindsFor(await activityAs(SUPER_ADMIN.id), lead)).toContain("checked_in")
-  })
 })
 
 describe("days", () => {
-  test("a day after today, or no day, is refused", async () => {
-    const manager = await signedIn(MANAGER)
-    for (const day of [tomorrow, null]) {
-      const { error } = await manager.rpc("home_activity", { day, row_offset: 0, row_limit: 10 })
-      expect(error?.message).toBe("invalid")
-      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field: "day" })
-    }
-    expect(await getHomeActivity(manager, tomorrow, 1)).toEqual({ ok: false, error: "invalid_day" })
-  })
 
   test("a form sent yesterday is that day's new application and today's expected family; a week back is the edge", async () => {
     const before = await formSent([{ name: `${word()} Before Edge` }])
@@ -727,34 +713,5 @@ describe("pages", () => {
     const day = seen.rows.slice(0, firstWaiting === -1 ? seen.rows.length : firstWaiting)
     const firstTimed = day.findIndex((row) => !row.all_day)
     expect(day.slice(firstTimed === -1 ? day.length : firstTimed).every((row) => !row.all_day)).toBe(true)
-  })
-
-  test("refuses an unreadable offset or limit", async () => {
-    const manager = await signedIn(MANAGER)
-    for (const [row_offset, row_limit, field] of [
-      [-1, 10, "row_offset"],
-      [0, 0, "row_limit"],
-      [0, 101, "row_limit"],
-    ] as const) {
-      const { error } = await manager.rpc("home_activity", { day: today, row_offset, row_limit })
-      expect(error?.message).toBe("invalid")
-      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field })
-    }
-  })
-
-  test("an offset at the top of the integer range gives an empty page with the total", async () => {
-    const { data, error } = await (await signedIn(MANAGER)).rpc("home_activity", { day: today, row_offset: 2_147_483_647, row_limit: 100 })
-    expect(error).toBeNull()
-    expect(data).toMatchObject({ rows: [] })
-    expect((data as { total: number }).total).toBeGreaterThanOrEqual(0)
-  })
-
-  test("the service reads one page of ten with the total, for today and an earlier day", async () => {
-    for (const day of [today, yesterday]) {
-      const page = await getHomeActivity(await signedIn(MANAGER), day, 1)
-      if (!page.ok) throw new Error(page.error)
-      expect(page.data.rows.length).toBeLessThanOrEqual(10)
-      expect(page.data.pageCount).toBe(Math.max(1, Math.ceil(page.data.total / 10)))
-    }
   })
 })

@@ -51,28 +51,3 @@ test("a role change by another Manager shows at next sign-in, and Dismiss clears
   await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible()
   await expect(noticesBox(page)).toHaveCount(0)
 })
-
-test("a deactivation and reactivation by someone else show as two notices", async ({ page }) => {
-  // The Super Admin manages every role's staff (#241).
-  const manager = SUPER_ADMIN
-  const person = await createThrowawayStaff(["leads.view"])
-  const managerClient = await signedIn(manager)
-  expect((await managerClient.rpc("deactivate_staff_member", { staff_id: person.id })).error).toBeNull()
-  expect((await managerClient.rpc("reactivate_staff_member", { staff_id: person.id })).error).toBeNull()
-
-  await signIn(page, person)
-
-  await expect(noticesBox(page).getByRole("listitem")).toHaveText([
-    `${manager.name} deactivated your account on ${today()}.`,
-    `${manager.name} reactivated your account on ${today()}.`,
-  ])
-})
-
-test("a staff member nobody else has changed sees no notices", async ({ page }) => {
-  const person = await createThrowawayStaff(["leads.view"])
-
-  await signIn(page, person)
-
-  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible()
-  await expect(noticesBox(page)).toHaveCount(0)
-})

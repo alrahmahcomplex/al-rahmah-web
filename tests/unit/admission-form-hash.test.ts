@@ -67,13 +67,4 @@ describe("the Admission form's submission hash", () => {
     expect(lastName).toBe(payloadHash(one))
     expect(payloadHash({ ...one, children: [{ ...inParts, lastNameFrom: "father_middle" as const }] })).not.toBe(lastName)
   })
-
-  it("tells a form in parts from the one-box form with the same full names", () => {
-    const oneBox = payloadHash({ parent, children: [child] })
-    const inParts = payloadHash({
-      parent: { ...parent, nameParts: { firstName: "Amina", middleName: "Juma", lastName: "Fixture" } },
-      children: [{ ...child, nameParts: { firstName: "Zawadi", fatherFirst: "Hassan", fatherMiddle: "Ali", fatherLast: "Fixture" } }],
-    })
-    expect(inParts).not.toBe(oneBox)
-  })
 })

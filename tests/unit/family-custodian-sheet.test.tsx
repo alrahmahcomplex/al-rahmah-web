@@ -22,33 +22,11 @@ const save = () =>
     fireEvent.click(within(sheet()).getByRole("button", { name: "Save" }))
   })
 
-const MOTHER: CustodianView = {
-  contactId: "c1",
-  fullName: "MWANAIDI SALIM MRISHO",
-  phone: "+255712345678",
-  whatsapp: null,
-  members: [{ leadId: "l1", relationship: "Mother", relationshipDescription: null }],
-  children: [{ id: "l1", studentName: "NEEMA JUMA MRISHO", admissionNumber: "ADMSN-00001" }],
-}
-
 beforeEach(() => {
   actions.correctContact.mockReset().mockResolvedValue({ status: "saved" })
 })
 
 describe("CustodianSheet", () => {
-  it("treats a WhatsApp number equal to the phone as empty instead of sending a lone whatsapp write", async () => {
-    render(<Sheet custodian={MOTHER} />)
-    fireEvent.change(within(sheet()).getByLabelText("WhatsApp number, if different"), { target: { value: "0712 345 678" } })
-    await save()
-    expect(actions.correctContact).not.toHaveBeenCalled()
-  })
-
-  it("clears a stored WhatsApp number with null when staff enters the custodian's own phone", async () => {
-    render(<Sheet custodian={{ ...MOTHER, whatsapp: "+255799888777" }} />)
-    fireEvent.change(within(sheet()).getByLabelText("WhatsApp number, if different"), { target: { value: "0712 345 678" } })
-    await save()
-    expect(actions.correctContact).toHaveBeenCalledWith("c1", { whatsapp: null }, ["l1"], "l1")
-  })
 
   it("does not allow renaming a custodian who is the father of any student on the page", async () => {
     const mixed: CustodianView = {

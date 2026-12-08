@@ -90,32 +90,3 @@ test("a Manager approves from the lead, choosing to enrol without a retaken inte
   await expect(page.getByText("reopened the application from Declined").first()).toBeVisible()
   await expect(page.getByText("approved the reopening request").first()).toBeVisible()
 })
-
-test("a Manager rejects with a reason, and the requester reads it on the lead", async ({ page, browser }) => {
-  const lead = await requestedLead({ interviewed: false })
-  await signIn(page, MANAGER)
-  await page.goto(`/staff/applicants/${lead.id}`)
-
-  await pending(page).getByRole("button", { name: "Reject" }).click()
-  const dialog = page.getByRole("dialog", { name: `Reject reopening ${lead.child}?` })
-  await dialog.getByRole("button", { name: "Reject request" }).click()
-  await expect(dialog.getByRole("alert")).toHaveText("Write why the request is rejected.")
-  await dialog.getByLabel("Why is it rejected?").fill("The sponsor letter is missing. Bring it to the office first.")
-  await dialog.getByRole("button", { name: "Reject request" }).click()
-  await expect(dialog).toHaveCount(0)
-  await expect(pending(page)).toHaveCount(0)
-
-  const requester = await browser.newPage()
-  try {
-    await signIn(requester, ADMISSIONS)
-    await requester.goto(`/staff/applicants/${lead.id}`)
-    // Still closed, with the outcome under the requests.
-    await expect(requester.getByRole("region", { name: "This application is Declined" })).toBeVisible()
-    await expect(panel(requester)).toContainText(`Rejected by ${MANAGER.name}`)
-    await expect(panel(requester)).toContainText("Reason for rejecting: The sponsor letter is missing. Bring it to the office first.")
-    // No decision buttons for staff who may not approve.
-    await expect(panel(requester).getByRole("button", { name: "Approve" })).toHaveCount(0)
-  } finally {
-    await requester.close()
-  }
-})

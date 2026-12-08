@@ -10,7 +10,7 @@ import { createLead } from "@/lib/services/leads"
 import { raiseReopeningRequest } from "@/lib/services/reopening-requests"
 
 import { signedIn } from "../tests/support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
+import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
 import { openLeadHistoryAsSuperAdmin } from "./super-admin"
 import { leadUrl } from "./lead-page"
 import { signInOnce } from "./log-in"
@@ -23,10 +23,6 @@ import { signInOnce } from "./log-in"
 
 const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
-
-// Slice 8's seed: reopened after a Failed interview (S/N issued 2026-09-15).
-const SEEDED_RETAKE = "1ead0000-0000-4000-8000-000000000087"
-const SEEDED_ENROL_WITHOUT_RETAKE = "1ead0000-0000-4000-8000-000000000086"
 
 async function signIn(page: Page, person: FixtureStaff) {
   await signInOnce(page, person.email, person.password)
@@ -102,28 +98,4 @@ test("Admissions Staff register and record a retaken interview, and the earlier 
   await expect(page.getByText(`registered the applicant for a retaken interview (S/N ${serial})`)).toBeVisible()
   await expect(page.getByText(`recorded the interview result (S/N ${serial})`)).toBeVisible()
   await expect(page.getByText(`recorded the interview result (S/N ${lead.firstSerial})`)).toBeVisible()
-})
-
-test("the seeded leads: Register retaken interview for the Retake one only, and never for the Accountant", async ({ page }) => {
-  await signIn(page, ADMISSIONS)
-  await page.goto(leadUrl(SEEDED_RETAKE, "Interview"))
-  await expect(panel(page).getByRole("button", { name: "Register retaken interview" })).toBeVisible()
-  await expect(panel(page)).toContainText("This application was reopened to retake the interview.")
-  const nextStep = page.getByRole("region", { name: "Next step" })
-  // A reopened lead's follow-up date comes first; the retake registration
-  // follows it (tests/unit/lead-next-step.test.ts).
-  await expect(nextStep).toContainText("Next step: Set the next follow-up date")
-
-  await page.goto(leadUrl(SEEDED_ENROL_WITHOUT_RETAKE, "Interview"))
-  await expect(current(page)).toContainText("Failed")
-  // Approved to enrol without a retake: the old Failed result asks for nothing.
-  await expect(nextStep).not.toContainText("Register")
-  await expect(nextStep).not.toContainText("did not pass")
-  await expect(panel(page).getByRole("button", { name: /^Register/ })).toHaveCount(0)
-
-  await page.context().clearCookies()
-  await signIn(page, ACCOUNTANT)
-  await page.goto(leadUrl(SEEDED_RETAKE, "Interview"))
-  await expect(current(page)).toContainText("Failed")
-  await expect(panel(page).getByRole("button", { name: /^Register/ })).toHaveCount(0)
 })

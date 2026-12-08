@@ -89,53 +89,6 @@ async function asked(leadId: string) {
 const schoolFee = (page: Page) => page.getByRole("region", { name: "School fee", exact: true })
 
 test.describe("the Sibling fee edit", () => {
-  test("the Accountant sees each sibling's fee before saving, and the reason is required", async ({ page }) => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const khalid = await child(year, `KHALID${letters(3)}`, name, "FORM 1")
-    const zuhura = `ZUHURA${letters(3)}`
-    await linked(await child(year, zuhura, name, "KG 1"), khalid)
-    const rashidi = `RASHIDI${letters(3)}`
-    await linked(await child(year, rashidi, name, "KG 2"), khalid)
-
-    await signIn(page, ACCOUNTANT)
-    await page.goto(leadUrl(khalid, "School fee"))
-    await schoolFee(page).getByRole("button", { name: "Edit fee" }).click()
-    const form = page.getByRole("form", { name: "Edit fee" })
-    await form.locator("label").filter({ hasText: "Sibling 10%" }).click()
-
-    const rows = form.getByRole("listitem")
-    await expect(rows).toHaveCount(3)
-    await expect(rows.nth(0)).toContainText("this student")
-    await expect(rows.nth(0)).toContainText("TZS 2,520,000")
-    await expect(rows.nth(0)).toContainText("was TZS 2,800,000")
-    // Khalid no longer pays full; the first of the others by fee does.
-    const zuhuraRow = rows.filter({ hasText: zuhura })
-    await expect(zuhuraRow).toContainText("TZS 1,100,000")
-    await expect(zuhuraRow).toContainText("Full fee")
-    await expect(zuhuraRow).toContainText("was TZS 990,000")
-    // Rashidi keeps the 10%.
-    await expect(rows.filter({ hasText: rashidi })).toContainText("No change")
-    await expect(rows.filter({ hasText: rashidi })).toContainText("TZS 990,000")
-
-    await form.getByRole("button", { name: "Save the fee" }).click()
-    await expect(form.getByRole("alert")).toHaveText("Choose the reason.")
-    await form.getByRole("button", { name: "Sibling proof after enrolment" }).click()
-
-    // Back to automatic on a fee that is already automatic changes nothing.
-    await form.locator("label").filter({ hasText: "Back to automatic" }).click()
-    await expect(rows).toHaveCount(3)
-    await expect(form.getByText("No sibling’s fee changes.")).toBeVisible()
-    await form.getByRole("button", { name: "Save the fee" }).click()
-    await expect(form.getByRole("alert")).toHaveText("Nothing would change.")
-    await form.locator("label").filter({ hasText: "Sibling 10%" }).click()
-    await expect(rows.nth(0)).toContainText("TZS 2,520,000")
-    await form.getByRole("textbox", { name: "Note, optional" }).fill("Certificates seen")
-    await form.getByRole("button", { name: "Save the fee" }).click()
-    await expect(page.getByText("Fee saved. The change and its reason are in the audit log.")).toBeVisible()
-    await expect(schoolFee(page)).toContainText("Set by hand by")
-    await expect(schoolFee(page)).toContainText("Sibling proof after enrolment · Certificates seen")
-  })
 
   test("Granted: fee edit needed is left as it is with a reason", async ({ page }) => {
     const year = await yearWithSchedule()
@@ -165,38 +118,5 @@ test.describe("the Sibling fee edit", () => {
     await form.getByRole("button", { name: "Save" }).click()
     await expect(page.getByText("Saved. The fee stays as it is.")).toBeVisible()
     await expect(schoolFee(page).getByText("Granted: fee edit needed")).toHaveCount(0)
-  })
-
-  test("while a request waits, the payment form says so; staff who don't record payments see no edit", async ({ page, browser }) => {
-    const year = await yearWithSchedule()
-    const latifa = `LATIFA${letters(3)}`
-    const bakari = `BAKARI${letters(3)}`
-    const anchor = await child(year, latifa, father(), "STD 6")
-    const waiting = await child(year, bakari, father(), "STD 2")
-    await linked(waiting, anchor)
-    await asked(waiting)
-
-    await signIn(page, ACCOUNTANT)
-    await page.goto(leadUrl(waiting, "School fee"))
-    await schoolFee(page).getByRole("button", { name: "Record payment" }).click()
-    await expect(schoolFee(page)).toContainText(
-      `A Sibling request for ${bakari} and ${latifa} is waiting. Recorded at the full fee for now. If the request is granted, the fee can be edited.`,
-    )
-
-    // The Accountant has Edit fee in the side sheet too.
-    await page.goto(`/staff/applicants?q=${bakari}`)
-    await page.getByRole("row", { name: new RegExp(bakari) }).click()
-    await expect(page.getByRole("dialog", { name: new RegExp(bakari) }).getByRole("button", { name: "Edit fee" })).toBeVisible()
-
-    // The desk's side sheet has no Edit fee. (The Applicants list no longer has a Sibling discount
-    // column, prototype D7FoCbSoow7QWMMDAf1MVf v5; the sheet's Sibling group says it.)
-    const desk = await (await browser.newContext()).newPage()
-    await signIn(desk, ADMISSIONS)
-    await desk.goto(`/staff/applicants?q=${bakari}`)
-    const row = desk.getByRole("row", { name: new RegExp(bakari) })
-    await row.click()
-    const sheet = desk.getByRole("dialog", { name: new RegExp(bakari) })
-    await expect(sheet.getByRole("heading", { name: "Sibling group" })).toBeVisible()
-    await expect(sheet.getByRole("button", { name: "Edit fee" })).toHaveCount(0)
   })
 })

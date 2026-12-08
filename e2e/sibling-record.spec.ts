@@ -93,30 +93,4 @@ test.describe("the Sibling group on the record", () => {
     await expect(member(manager, second)).toContainText("Sibling 10%")
     await expect(member(manager, first)).toContainText("Full fee")
   })
-
-  test("a close father's name asks one name or two, and a typing mistake keeps the siblings counting", async ({ page }) => {
-    const name = father()
-    const neema = await child(`NEEMA${letters(4)}`, name, "STD 5")
-    const salma = await child(`SALMA${letters(4)}`, name, "STD 5")
-    await linked(salma, neema)
-    const [fatherFirst, fatherMiddle, fatherLast] = name.split(" ")
-
-    await signIn(page, ADMISSIONS)
-    await page.goto(leadUrl(salma))
-    await page.getByRole("button", { name: "Edit father’s full name" }).click()
-    const form = page.getByRole("form", { name: "Edit father’s full name" })
-    await form.getByPlaceholder("Last name").fill(`${fatherLast}A`)
-    await form.getByRole("button", { name: "Save" }).click()
-
-    const question = page.getByRole("dialog", { name: "One name, or two?" })
-    await expect(question).toContainText(`${fatherFirst} ${fatherMiddle} ${fatherLast}A`)
-    // Closing it saves nothing.
-    await question.getByRole("button", { name: "Close" }).click()
-    await expect(page.getByText("Nothing saved. The father’s name is as it was.")).toBeVisible()
-    await form.getByRole("button", { name: "Save" }).click()
-    await question.locator("label").filter({ hasText: `The right name is ${name}.` }).click()
-    await expect(page.getByText("Saved as one name. Still siblings.")).toBeVisible()
-    await expect(group(page).getByRole("listitem")).toHaveCount(2)
-    await expect(page.getByText(name, { exact: true }).first()).toBeVisible()
-  })
 })

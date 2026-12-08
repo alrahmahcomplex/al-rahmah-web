@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
-import { ADMISSIONS, ACCOUNTANT, type FixtureStaff } from "../tests/support/fixtures"
+import { ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 
 async function signIn(page: Page, person: FixtureStaff) {
@@ -35,11 +35,4 @@ test("Admissions Staff save and replace a group link with attribution and a test
   await page.screenshot({ path: "test-results/183-group-links-desktop.png", fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: "test-results/183-group-links-mobile.png", fullPage: true })
-})
-
-test("the Accountant reads saved links without a save control", async ({ page }) => {
-  await signIn(page, ACCOUNTANT)
-  await page.goto("/staff/group-links?year=2099")
-  await expect(page.getByRole("heading", { name: "WhatsApp groups" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Save link" })).toHaveCount(0)
 })

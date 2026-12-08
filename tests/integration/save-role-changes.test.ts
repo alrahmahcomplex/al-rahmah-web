@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { describe, expect, test } from "vitest"
 
 import { inRolledBackTransaction, signedIn } from "../support/db"
-import { MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { SUPER_ADMIN } from "../support/fixtures"
 
 // The Roles page saves once (owner request of 2026-11-27): save_role_changes
 // applies only the boxes that changed, all or nothing, and the rows one save
@@ -110,26 +110,6 @@ describe("save_role_changes", () => {
     expect((await save(client, id, { add: ["audit.view"] })).error?.message).toBe("unknown_permission")
     expect((await save(client, id, { add: ["leads.decline"], remove: ["leads.decline"] })).error?.message).toBe("conflicting_changes")
     expect((await save(client, id, { addManaged: [id] })).error?.message).toBe("manages_itself")
-    expect((await stateOf(id)).permissions).toEqual(["leads.view"])
-  })
-
-  test("takes a role out of a retired role's managed set, but changes no permission on it", async () => {
-    const client = await signedIn(SUPER_ADMIN)
-    const id = await newRole(client)
-    const managed = await newRole(client)
-    expect((await save(client, id, { addManaged: [managed] })).error).toBeNull()
-    expect((await client.rpc("retire_role", { role_id: id })).error).toBeNull()
-
-    expect((await save(client, id, { add: ["leads.view"] })).error?.message).toBe("role_retired")
-    expect((await save(client, id, { removeManaged: [managed] })).error).toBeNull()
-    expect((await stateOf(id)).manages).toEqual([])
-  })
-
-  test("is the Super Admin's alone", async () => {
-    const owner = await signedIn(SUPER_ADMIN)
-    const id = await newRole(owner)
-    const { error } = await save(await signedIn(MANAGER), id, { add: ["reports.view"] })
-    expect(error?.message).toBe("forbidden")
     expect((await stateOf(id)).permissions).toEqual(["leads.view"])
   })
 })

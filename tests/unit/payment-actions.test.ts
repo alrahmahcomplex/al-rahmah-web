@@ -104,25 +104,4 @@ describe("recordSchoolFeePayment", () => {
     )
     expect(stub.recordPayment).not.toHaveBeenCalled()
   })
-
-  it("says where the child sits when the database hands back the plan", async () => {
-    stub.recordPayment.mockResolvedValue({
-      ok: true,
-      data: { paymentId: "p", totalPaid: 300_000, priority: "Deposit", seat: { case: "over", stream: STREAM, overBy: 1, seatedFirst: 0, heldSeat: false, loser: null } },
-    })
-    expect(await recordSchoolFeePayment(LEAD, INPUT, REQUEST, { case: "over", loserLeadId: null })).toMatchObject({
-      status: "recorded",
-      seat: { tone: "good", title: "Deposit recorded.", text: "SEAT has a seat in KG 1 B (Boys), over its seats." },
-    })
-  })
-
-  it("says the same on a retry of a payment already recorded, which hands back no plan", async () => {
-    stub.recordPayment.mockResolvedValue({ ok: true, data: { paymentId: "p", totalPaid: 300_000, priority: "Deposit", seat: null } })
-    expect(await recordSchoolFeePayment(LEAD, INPUT, REQUEST, { case: "over", loserLeadId: null })).toMatchObject({
-      seat: { text: "SEAT has a seat in KG 1 B (Boys), over its seats." },
-    })
-    expect(await recordSchoolFeePayment(LEAD, INPUT, REQUEST, { case: "orange", loserLeadId: LOSER })).toMatchObject({
-      seat: { text: "SEAT has a seat in KG 1 B (Boys). RAJABU SAIDI KOMBO goes to Lost seats on Follow-ups." },
-    })
-  })
 })

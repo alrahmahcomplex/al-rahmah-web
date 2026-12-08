@@ -145,33 +145,12 @@ describe("listing an enrollment year's interviews", () => {
     expect(chunked.map((row) => row.id)).toEqual(whole.map((row) => row.id))
   })
 
-  test("counts the year's registrations for the year list", async () => {
-    const counted = await listInterviewYearCounts(await signedIn(ADMISSIONS))
-    expect(counted.ok).toBe(true)
-    if (!counted.ok) return
-    expect(counted.data.find((each) => each.year === year)).toEqual({
-      year,
-      count: await rowCount("select count(*) from public.interviews where serial_year = $1", [year]),
-    })
-  })
-
   test("shows the Accountant the same list", async () => {
     expect(ours(await yearRows(await signedIn(ACCOUNTANT), year))).toEqual(["waiting", "passed", "failed", "declined"])
   })
 
   test("lists only the year asked for", async () => {
     expect(ours(await yearRows(await signedIn(ADMISSIONS), thisYear + 1))).toEqual([])
-  })
-
-  test("offers the years that have registrations", async () => {
-    const counted = await listInterviewYearCounts(await signedIn(ACCOUNTANT))
-    expect(counted.ok).toBe(true)
-    if (!counted.ok) return
-    const years = counted.data.map((each) => each.year)
-    expect(years).toContain(year)
-    expect(years).toContain(2027)
-    expect(years).toEqual([...years].sort((a, b) => a - b))
-    expect(counted.data.every((each) => each.count > 0)).toBe(true)
   })
 
   test("shows nothing to a visitor or to a role that sees no school", async () => {

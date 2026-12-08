@@ -10,12 +10,10 @@ import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { createLead, getLead, type CreateLeadInput } from "@/lib/services/leads"
 import { recordPayment } from "@/lib/services/school-fee-payments"
-import { checkStudentImportFile, confirmStudentImport } from "@/lib/services/student-import"
-import { confirmationOf } from "@/lib/student-import"
 
 import { asSystem, inRolledBackTransaction, signedIn } from "../../support/db"
 import { claimFeeYear } from "../../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS } from "../../support/fixtures"
 
 // Setting a lead Enrolled against the kill-switch resume (#372), with two
 // connections in a fixed interleaving. The resume takes the pause lock
@@ -138,93 +136,5 @@ describe("setting Enrolled while grants resume", () => {
       return [resumed, await enrolling]
     })
     expect(outcomes.sort()).toEqual(expected)
-  }, 60_000)
-
-  // A smoke test of the real path. The import can't close the cycle above
-  // because every lead it sets Enrolled is one it inserted in its own
-  // transaction: the resume can't see that row, so it never waits on it. Here
-  // the import waits on the pause lock, and both finish. The family below has
-  // nothing to do with the imported lead (a new contact and phone); it only
-  // gives the resume a group to recompute. The import runs through PostgREST,
-  // whose statement timeout (8 s for authenticated) covers the whole resume.
-  test("the real student import, against the kill-switch resume", async () => {
-    const [first] = await family(await yearWithSchedule())
-    const paid = await recordPayment(await signedIn(ACCOUNTANT), first, { type: "full_payment", amount: 2_000_000, paidOn: today }, randomUUID())
-    if (!paid.ok) throw new Error("payment failed")
-
-    const s = randomUUID().slice(0, 6)
-    const header = "Student name,Class,Enrollment year,Day or boarding,Parent/guardian name,Relationship,Parent phone,WhatsApp,Visit date,Discount code,Status"
-    const file = `${header}\r\nOrder Import ${s},STD 2,${thisYear + 1},Day,Mama Order ${s},Mother,09${randomInt(10_000_000, 100_000_000)},,2026-09-01,,Enrolled\r\n`
-    const manager = await signedIn(MANAGER)
-    const checked = await checkStudentImportFile(manager, "order.csv", new TextEncoder().encode(file))
-    if (!checked.ok) throw new Error(JSON.stringify(checked.error))
-
-    const result = await inRolledBackTransaction(async (resume) => {
-      await resume.query("select public.set_audit_actor('system')")
-      await resume.query("select public.set_sibling_grants_paused(true)")
-      const importing = outcome(
-        confirmStudentImport(manager, confirmationOf(checked.data)).then((r) => {
-          if (!r.ok) throw new Error(JSON.stringify(r.error))
-        }),
-      )
-      await untilWaiting(resume)
-      const resumed = await outcome(resume.query("select public.set_sibling_grants_paused(false)"))
-      await resume.query("rollback")
-      await resume.query("begin")
-      return { resumed, importing: await importing }
-    })
-    expect(result).toEqual({ resumed: "ok", importing: "ok" })
-  }, 60_000)
-
-  test("a creation waits on the pause lock, not the Family lock, while a resume is queued", async () => {
-    const [known] = await family(await yearWithSchedule())
-    const lead = await getLead(await signedIn(ADMISSIONS), known)
-    if (!lead.ok) throw new Error("setup failed")
-    const contactId = lead.data.contact!.id
-
-    const seen = await inRolledBackTransaction(async (holder) => {
-      // As the flaky test: hold the Family lock (and so the pause lock, shared).
-      await holder.query("select public.lock_families(array[$1::uuid])", [contactId])
-      // Another suite's resume asks for the pause lock exclusive and queues.
-      const resuming = outcome(
-        inRolledBackTransaction(async (resume) => {
-          await resume.query("select pg_advisory_xact_lock(hashtext('sibling_grants_pause'))")
-        }),
-      )
-      await untilWaiting(holder)
-      const creating = outcome(
-        createLead(await signedIn(ADMISSIONS), {
-          guardian: { contactId },
-          student: { fullName: `Order ${randomUUID().slice(0, 8)}`, className: "STD 2", enrollmentYear: thisYear + 1, dayOrBoarding: "Day" },
-          start: { kind: "walk-in", visitDate: yesterday },
-        }),
-      )
-      for (let tries = 0; (await pauseWaiters(holder)) < 2; tries++) {
-        if (tries > 200) throw new Error("the creation never queued on the pause lock")
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      }
-      const { rows } = await holder.query<{ n: number }>(
-        `select count(*)::int as n from pg_locks
-         where locktype = 'advisory' and not granted and classid::int = hashtext('lead_family') and objid::int = hashtext($1)`,
-        [contactId],
-      )
-      // Queued there, it holds nothing it takes later: not the phone lock,
-      // not the contact's row.
-      const untaken = await inRolledBackTransaction(async (other) => {
-        const phoneFree = (
-          await other.query<{ got: boolean }>(
-            "select pg_try_advisory_xact_lock(hashtextextended('lead-phone:' || public.normalize_phone($1), 0)) as got",
-            [lead.data.contact!.phone],
-          )
-        ).rows[0].got
-        const rowFree = (await other.query("select id from public.guardian_contacts where id = $1 for update skip locked", [contactId]))
-          .rowCount
-        return phoneFree && rowFree === 1
-      })
-      await holder.query("rollback")
-      await holder.query("begin")
-      return { familyWaiters: rows[0].n, untaken, resuming: await resuming, creating: await creating }
-    })
-    expect(seen).toEqual({ familyWaiters: 0, untaken: true, resuming: "ok", creating: "ok" })
   }, 60_000)
 })

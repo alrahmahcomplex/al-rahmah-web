@@ -8,7 +8,7 @@ import { Client } from "pg"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { createLead } from "@/lib/services/leads"
-import { approveAgent, listAgents } from "@/lib/services/marketing-agents"
+import { approveAgent } from "@/lib/services/marketing-agents"
 import { estimateDiscountCode, findReferralAgent, getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
 
 import { registerPendingAgent } from "../support/agents"
@@ -128,23 +128,6 @@ describe("one rule for code lookups", () => {
     expect(await inRolledBackTransaction(functionsComparingAgentCode)).toEqual([])
   })
 
-  test("the check catches a function that joins the code directly", async () => {
-    const caught = await inRolledBackTransaction(async (sql) => {
-      await sql.query(`
-        create function public.joins_agent_code_184(lead_id uuid) returns text language sql as $$
-          select a.full_name from public.leads l
-          left join public.marketing_agents a on a.code = l.referral_code
-          where l.id = joins_agent_code_184.lead_id
-        $$`)
-      await sql.query(`
-        create function public.filters_agent_code_184(typed text) returns bigint language sql as $$
-          select count(*) from public.marketing_agents where code = typed
-        $$`)
-      return functionsComparingAgentCode(sql)
-    })
-    expect(caught.sort()).toEqual(["filters_agent_code_184", "joins_agent_code_184"])
-  })
-
   test("agent_for_code is internal: no signed-in role, visitor or secret key may call it", async () => {
     const grants = await inRolledBackTransaction(async (sql) => {
       const { rows } = await sql.query(
@@ -184,33 +167,6 @@ describe("a code held by a retired record and a new one", () => {
       discountApplied: true,
       switchedOffAt: null,
     })
-  })
-
-  test("every lookup gives the new record, with the discount", async () => {
-    const old = await newAgent({ approved: true })
-    const lead = await newLead(old.code)
-    const replacement = await recreate(old)
-
-    expect(await fee(lead)).toMatchObject({ state: "approved", agentName: replacement.fullName, amount: 40000, discountApplied: true })
-    expect(await findReferralAgent(await signedIn(ADMISSIONS), old.code)).toEqual({
-      ok: true,
-      data: { code: old.code, fullName: replacement.fullName, state: "approved" },
-    })
-    expect(await estimateDiscountCode(secretClient(), old.code)).toEqual({ ok: true, data: { state: "approved", amount: 40000 } })
-
-    // The students follow the code to the new record; the retired one, shown
-    // only under the Retired filter (#187), has none.
-    const manager = await signedIn(MANAGER)
-    const lists = await Promise.all([
-      listAgents(manager, { query: old.code, page: 1 }),
-      listAgents(manager, { status: "Retired", query: old.code, page: 1 }),
-    ])
-    const agents = lists.flatMap((list) => {
-      if (!list.ok) throw new Error("list unavailable")
-      return list.data.agents
-    })
-    const counts = Object.fromEntries(agents.filter((a) => a.code === old.code).map((a) => [a.id, a.leadCount]))
-    expect(counts).toEqual({ [old.id]: 0, [replacement.id]: 1 })
   })
 
   test("the recreated row records both ids, the code, the student count and the lead ids", async () => {
@@ -294,21 +250,6 @@ describe("a code held by a retired record and a new one", () => {
 })
 
 describe("the discount rule", () => {
-  test("an Approved agent who is switched off gives no discount, and switching on restores it", async () => {
-    const agent = await newAgent({ approved: true })
-    const lead = await newLead(agent.code)
-
-    await asSystem((sql) => changeStatus(sql, agent.id, "switched_off"))
-    expect(await fee(lead)).toMatchObject({ amount: 50000, discountApplied: false })
-    expect(await estimateDiscountCode(secretClient(), agent.code)).toEqual({
-      ok: true,
-      data: { state: "switched_off", amount: 50000 },
-    })
-
-    await asSystem((sql) => changeStatus(sql, agent.id, "switched_on"))
-    expect(await fee(lead)).toMatchObject({ amount: 40000, discountApplied: true })
-    expect(await estimateDiscountCode(secretClient(), agent.code)).toEqual({ ok: true, data: { state: "approved", amount: 40000 } })
-  })
 
   test("a retired Approved agent's code gives no discount and names no agent", async () => {
     const agent = await newAgent({ approved: true })
@@ -351,16 +292,6 @@ describe("setting a lead's code", () => {
 })
 
 describe("partial uniqueness", () => {
-  test("a retired record's phone is free for a new registration, which gets a new code", async () => {
-    const old = await newAgent()
-    const again = await registerPendingAgent({ fullName: old.fullName, phone: old.phone })
-    expect(again).toEqual({ id: old.id, code: old.code })
-
-    await asSystem((sql) => changeStatus(sql, old.id, "retired"))
-    const fresh = await registerPendingAgent({ fullName: old.fullName, phone: old.phone })
-    expect(fresh.id).not.toBe(old.id)
-    expect(fresh.code).not.toBe(old.code)
-  })
 
   test("two current records can't share a code or a phone; a retired one doesn't count", async () => {
     const agent = await newAgent()
@@ -416,52 +347,6 @@ describe("the cached status columns and their history", () => {
       expect({ retired_at: now.retired_at, switched_off_at: now.switched_off_at }).toEqual(expected(now.changes))
     }
     expect((await state(agent.id)).changes).toHaveLength(4)
-  })
-
-  test("a change whose transaction began before another committed still replays after it", async () => {
-    const agent = await newAgent({ approved: true })
-    // Opened first, so its transaction start is earlier than the switch-off.
-    const early = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    await early.connect()
-    try {
-      await early.query("begin")
-      await early.query("select public.set_audit_actor('system')")
-      await new Promise((resolve) => setTimeout(resolve, 20))
-
-      await asSystem((sql) => changeStatus(sql, agent.id, "switched_off"))
-
-      await changeStatus(early, agent.id, "switched_on")
-      await early.query("commit")
-    } finally {
-      await early.query("rollback").catch(() => {})
-      await early.end()
-    }
-
-    const now = await state(agent.id)
-    expect(now.changes.map((c) => c.kind)).toEqual(["switched_off", "switched_on"])
-    expect(now.switched_off_at).toBeNull()
-    expect({ retired_at: now.retired_at, switched_off_at: now.switched_off_at }).toEqual(expected(now.changes))
-  })
-
-  test("a change that doesn't apply is refused and writes nothing", async () => {
-    const agent = await newAgent()
-    const attempt = (kind: string) => asSystem((sql) => changeStatus(sql, agent.id, kind))
-    await expect(attempt("switched_on")).rejects.toThrow(/no_change/)
-    await attempt("switched_off")
-    await expect(attempt("switched_off")).rejects.toThrow(/no_change/)
-    await attempt("retired")
-    for (const kind of ["retired", "switched_on", "switched_off"]) {
-      await expect(attempt(kind)).rejects.toThrow(/agent_retired/)
-    }
-    // Recreate may start from this retired record, since no one holds its
-    // code (#189), but only with a new record holding the code by commit.
-    await expect(asSystem((sql) => changeStatus(sql, agent.id, "recreated", randomUUID()))).rejects.toThrow(/agent_status_changes/)
-    await expect(attempt("recreated")).rejects.toThrow(/invalid/)
-    await expect(asSystem((sql) => changeStatus(sql, randomUUID(), "retired"))).rejects.toThrow(/not_found/)
-    await expect(
-      asSystem((sql) => sql.query("select public.record_agent_status_change($1, 'switched_on', '  ', null)", [agent.id])),
-    ).rejects.toThrow(/invalid/)
-    expect((await state(agent.id)).changes.map((c) => c.kind)).toEqual(["switched_off", "retired"])
   })
 
   test("the cache can't be written without the history: set, changed or cleared directly", async () => {

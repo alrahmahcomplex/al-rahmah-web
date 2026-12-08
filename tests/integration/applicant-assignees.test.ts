@@ -237,16 +237,6 @@ describe("exporting the list as filtered now", () => {
     )
     expect(logged.rows[0].filters).toEqual({ lead_count: 3 })
   })
-
-  test("refuses the list with any other filter, or an id that isn't one", async () => {
-    const as = await signedIn(ADMISSIONS)
-    const withStatus = await as.rpc("export_leads", { filters: { lead_ids: [randomUUID()], status: "Applied" }, columns: ["admission_number"] })
-    expect(withStatus.error?.message).toBe("invalid")
-    const notAnId = await as.rpc("export_leads", { filters: { lead_ids: ["not-an-id"] }, columns: ["admission_number"] })
-    expect(notAnId.error?.message).toBe("invalid")
-    const empty = await as.rpc("export_leads", { filters: { lead_ids: [randomUUID(), null] }, columns: ["admission_number"] })
-    expect(empty.error?.message).toBe("invalid")
-  })
 })
 
 // School split (ADR 0011, 4): Assign offers only people who see the

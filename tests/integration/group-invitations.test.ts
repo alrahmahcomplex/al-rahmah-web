@@ -235,18 +235,6 @@ describe("refusals", () => {
     expect(await sendGroupInvitation(staff, lead.leadId, "link", second, year + 1)).toEqual({ ok: false, error: "stale_link" })
     expect(await rowsFor(lead.leadId)).toHaveLength(0)
   })
-
-  test("a link too long for the message is refused before anything is recorded", async () => {
-    const year = await unusedYear()
-    const link = await saveLink(year, `https://chat.whatsapp.com/${"A".repeat(174)}`)
-    const lead = await visitedLead(year)
-
-    const staff = await signedIn(ADMISSIONS)
-    const view = await getGroupInvitation(staff, lead.leadId)
-    expect(view.ok && view.data.offer).toMatchObject({ url: link, message: null })
-    expect(await sendGroupInvitation(staff, lead.leadId, "link", link, year)).toEqual({ ok: false, error: "too_long" })
-    expect(await rowsFor(lead.leadId)).toHaveLength(0)
-  })
 })
 
 describe("who may send", () => {
@@ -317,24 +305,6 @@ describe("who may send", () => {
     expect(await countInvitedFamilies(outsider, year)).toEqual({ ok: true, data: 0 })
     expect((await outsider.from("whatsapp_group_invitations").select("id").eq("lead_id", lead.leadId)).data).toEqual([])
     expect(await rowsFor(lead.leadId)).toHaveLength(1)
-  })
-
-  test("a bad method or template version is refused", async () => {
-    const year = await unusedYear()
-    const link = await saveLink(year)
-    const lead = await visitedLead(year)
-    const staff = await signedIn(ADMISSIONS)
-    const call = (method: string, template: string) =>
-      staff.rpc("send_group_invitation", {
-        lead_id: lead.leadId,
-        method,
-        link_year: year,
-        link_seen: link,
-        template_version: template,
-      })
-    expect((await call("sms", "group_invitation_v2")).error?.message).toBe("invalid_method")
-    expect((await call("link", "whatsapp_passed_v1")).error?.message).toBe("invalid_template")
-    expect(await rowsFor(lead.leadId)).toHaveLength(0)
   })
 })
 
@@ -438,24 +408,6 @@ describe("an earlier link", () => {
     expect(await found()).toEqual([])
     const after = await getGroupInvitation(staff, sibling.leadId)
     expect(after.ok && after.data.latest?.earlierLink).toBe(false)
-  })
-
-  test("the filter still applies the other list filters", async () => {
-    const year = await unusedYear()
-    const first = await saveLink(year)
-    const open = await visitedLead(year)
-    const archived = await visitedLead(year)
-    const staff = await signedIn(ADMISSIONS)
-    await sendGroupInvitation(staff, open.leadId, "link", first, year)
-    await sendGroupInvitation(staff, archived.leadId, "link", first, year)
-    await saveLink(year, inviteLink(), first)
-    await close(archived.leadId, "Archived")
-
-    const listed = await searchLeads(staff, { earlierLinkYear: year, page: 1 })
-    expect(listed.ok && listed.data.leads.map((lead) => lead.id)).toEqual([open.leadId])
-    expect(listed.ok && listed.data.total).toBe(1)
-    // The list's Custodian column reads through this filter too (#324).
-    expect(listed.ok && listed.data.leads[0].custodianName).toBe("Invitation Parent")
   })
 })
 

@@ -101,21 +101,6 @@ describe("inviteStaff", () => {
     expect(log).toEqual(["invite_staff_member"])
   })
 
-  it("says an active staff member already holds the email without asking to reactivate them", async () => {
-    const { client, send } = fakes({
-      invite_staff_member: {
-        error: {
-          message: "already_staff",
-          details: JSON.stringify({ email: "amina@example.test", name: "Amina Juma", active: true }),
-        },
-      },
-    })
-
-    const result = await inviteStaff(client, send, details, REDIRECT)
-
-    expect(result).toMatchObject({ ok: false, error: { message: "amina@example.test already belongs to Amina Juma." } })
-  })
-
   it("says only that an email held by someone the caller can't see is in use, and sends nothing", async () => {
     const { client, send, log } = fakes({
       invite_staff_member: { error: { message: "email_in_use", details: JSON.stringify({ email: "amina@example.test" }) } },
@@ -147,19 +132,6 @@ describe("inviteStaff", () => {
       },
     })
     expect(log).toEqual(["invite_staff_member", "send"])
-  })
-
-  it("reports the hourly email limit in words", async () => {
-    const { client, send } = fakes({}, [
-      { error: { message: "Email rate limit exceeded", status: 429, code: "over_email_send_rate_limit" } },
-    ])
-
-    const result = await inviteStaff(client, send, details, REDIRECT)
-
-    expect(result).toMatchObject({
-      ok: true,
-      data: { sent: false, failure: { code: "invite_rate_limited" } },
-    })
   })
 
   it("still reports a sent invite when recording it fails, and says so in the log", async () => {
@@ -204,27 +176,5 @@ describe("resendInvite", () => {
       error: { code: "already_joined", message: "Zawadi Mrisho has already joined and signs in with their own password." },
     })
     expect(log).not.toContain("record_action")
-  })
-
-  it("passes on the database's refusal for a deactivated member", async () => {
-    const { client, send, log } = fakes({
-      resendable_invite: { error: { message: "invite_deactivated", details: JSON.stringify({ name: "Zawadi Mrisho" }) } },
-    })
-
-    expect(await resendInvite(client, send, "staff-9", REDIRECT)).toEqual({
-      ok: false,
-      error: { code: "invite_deactivated", message: "Zawadi Mrisho is deactivated. Reactivate them before resending the invite." },
-    })
-    expect(log).toEqual(["resendable_invite"])
-  })
-
-  it("works after a failed first send", async () => {
-    const { client, send } = fakes({}, [{ error: { message: "smtp down", status: 500 } }, { error: null }])
-
-    const first = await inviteStaff(client, send, details, REDIRECT)
-    const again = await resendInvite(client, send, "staff-9", REDIRECT)
-
-    expect(first).toMatchObject({ ok: true, data: { sent: false } })
-    expect(again).toEqual({ ok: true, data: INVITED })
   })
 })

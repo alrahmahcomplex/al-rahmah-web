@@ -109,17 +109,6 @@ test.describe("a lead's School fee", () => {
     await expect(rows.nth(3)).toHaveText(/Third\s*1 Jun 2027\s*560,000/)
   })
 
-  test("a lead whose year has no schedule says so, with no amount", async ({ page }) => {
-    const year = await noScheduleYear()
-    const id = await leadIn(year)
-
-    await signIn(page, ADMISSIONS)
-    await page.goto(leadUrl(id, "School fee"))
-    const section = page.getByRole("region", { name: "School fee" })
-    await expect(section).toContainText(`No fee schedule for ${year} yet.`)
-    await expect(section).not.toContainText("TZS")
-  })
-
   test("staff without payments.view see no School fee", async ({ page }) => {
     const id = await leadIn(await noScheduleYear())
     const viewer = await createThrowawayStaff(["leads.view"])

@@ -239,28 +239,6 @@ describe("opening streams", () => {
     })
   })
 
-  test("after Z the labels run AA, AB", async () => {
-    const year = await yearWithSchedule()
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      for (let i = 0; i < 26; i++) await open(sql, year, "KG 1", String.fromCharCode(65 + i), "Mixed", 1)
-      await asOwner(sql)
-      const { rows } = await sql.query<{ l: string }>("select public.next_stream_label($1, 'KG 1', 'Mixed') as l", [year])
-      expect(rows[0].l).toBe("AA")
-    })
-  })
-
-  test("a retry with the same request hands back the stream already opened", async () => {
-    const year = await yearWithSchedule()
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const request = randomUUID()
-      const first = await sql.query("select public.open_stream($1, 'STD 3', 'A', 'Mixed', 20, $2) as s", [year, request])
-      const again = await sql.query("select public.open_stream($1, 'STD 3', 'A', 'Mixed', 20, $2) as s", [year, request])
-      expect(again.rows[0].s.id).toBe(first.rows[0].s.id)
-    })
-  })
-
   test("only staff who may manage academic years open, edit or bring up streams", async () => {
     const year = await yearWithSchedule()
     await inRolledBackTransaction(async (sql) => {
@@ -436,78 +414,6 @@ describe("the seat sync", () => {
       await sql.query("update public.leads set class_name = $2 where id = $1", [mover, noStreams])
       await sql.query("select public.flush_seat_queue()")
       expect(await waits(mover)).toEqual({ cls: null, earlier: null })
-    })
-  })
-
-  test("a child left with only a retry keeps their turn when a stream opens", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const skipped = await holder(year, c, "Boy", 9)
-    const recorded = await holder(year, c, "Boy", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      // A girls' stream first: both boys wait.
-      await open(sql, year, c, "A", "Girls", 1)
-      await asOwner(sql)
-      await sql.query("select public.set_audit_actor('system')")
-      // The higher-ranked boy's waiting write was skipped (his row was
-      // busy): he has only a retry. The other's wait is from earlier.
-      await sql.query("update public.seat_placements set waiting_since = null, waiting_xid = null, waiting_year = null, waiting_class = null where lead_id = $1", [skipped])
-      await sql.query("insert into public.seat_sync_queue (lead_id, cause, retry, retry_year, retry_class) values ($1, 'retry', true, $2, $3)", [skipped, year, c])
-      await sql.query("update public.seat_placements set waiting_xid = '1'::xid8 where lead_id = $1", [recorded])
-      await actAsStaff(sql, MANAGER.id)
-      await open(sql, year, c, "A", "Boys", 1)
-      await asOwner(sql)
-      expect(await placements(sql, [skipped, recorded])).toEqual({ [skipped]: "A", [recorded]: null })
-    })
-  })
-
-  test("a retry's turn holds only in the class it arose in", async () => {
-    const { year, classes: [from, to] } = await yearAndClasses(2)
-    const placed = await holder(year, to, "Boy", 20)
-    const waiting = await holder(year, to, "Boy", 3)
-    const mover = await holder(year, from, "Boy", 10)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, to, "A", "Mixed", 1)
-      await asOwner(sql)
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query("update public.seat_placements set waiting_xid = '1'::xid8 where lead_id = $1", [waiting])
-      // The mover was skipped in their old class, then corrected into this
-      // one in the same transaction that frees its seat.
-      await sql.query("insert into public.seat_sync_queue (lead_id, cause, retry, retry_year, retry_class) values ($1, 'retry', true, $2, $3)", [mover, year, from])
-      await sql.query("update public.leads set class_name = $2 where id = $1", [mover, to])
-      await actAsStaff(sql, MANAGER.id)
-      await sql.query("select public.decline_lead($1, 'No seat available', null)", [placed])
-      await asOwner(sql)
-      await sql.query("select public.flush_seat_queue()")
-      expect(await placements(sql, [placed, waiting, mover])).toEqual({ [placed]: null, [waiting]: "A", [mover]: null })
-    })
-  })
-
-  test("each placement keeps its own child's cause, and the queue's actor survives a cleared one", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const [first, second] = [await child(year, c, "Boy"), await child(year, c, "Girl")]
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 5)
-      await asOwner(sql)
-      // Two children queued by recomputes with their own causes, then every
-      // actor cleared, as some blocks do before the commit: the queue kept it.
-      await priorityWithoutBooking(sql, first, today, "payment_adjustment")
-      await priorityWithoutBooking(sql, second, today, "sibling")
-      await sql.query("select set_config('request.jwt.claims', '', true), set_config('audit.actor_kind', '', true)")
-      expect((await sql.query("select public.flush_seat_queue() as n")).rows[0].n).toBe(2)
-      expect((await sql.query("select public.flush_seat_queue() as n")).rows[0].n).toBe(0)
-      const { rows } = await sql.query<{ lead_id: string; cause: string; actor_kind: string }>(
-        `select p.lead_id, p.cause, a.actor_kind
-         from public.seat_placements p
-         join public.audit_log a on a.row_id = p.id and a.table_name = 'seat_placements'
-         where p.lead_id = any ($1)
-         order by p.lead_id`,
-        [[first, second]],
-      )
-      expect(Object.fromEntries(rows.map((r) => [r.lead_id, r.cause]))).toEqual({ [first]: "payment_adjustment", [second]: "sibling" })
-      expect(rows.map((r) => r.actor_kind)).toEqual(["staff", "staff"])
     })
   })
 

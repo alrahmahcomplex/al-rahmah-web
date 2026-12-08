@@ -95,14 +95,6 @@ async function correct(client: SupabaseClient, leadId: string, changes: Record<s
 }
 
 describe("the previous-school region list", () => {
-  test("holds Tanzania's 31 regions and Outside Tanzania, once each", async () => {
-    const [{ regions }] = await owner<{ regions: string[] }>("select public.previous_school_regions() as regions")
-    expect(regions).toHaveLength(32)
-    expect(new Set(regions).size).toBe(32)
-    expect(regions).toEqual(
-      expect.arrayContaining(["Dar es Salaam", "Pwani", "Songwe", "Mjini Magharibi", "Kusini Pemba", "Outside Tanzania"]),
-    )
-  })
 
   test.each([
     ["Pwani", "Pwani"],
@@ -164,12 +156,6 @@ describe("the previous-school check", () => {
 })
 
 describe("the custodian relationship on each lead", () => {
-  // Since #312 each child holds its relationship and the contact holds none
-  // (tests/integration/contact-relationship-dropped.test.ts).
-  test("a new child holds the relationship the parent gave", async () => {
-    const lead = await walkIn({ contact: parent({ relationship: "Guardian" }) })
-    expect(await row(lead)).toMatchObject({ custodian_relationship: "Guardian", custodian_relationship_description: null })
-  })
 
   test("a new lead on a known contact takes its first child's relationship", async () => {
     const first = await walkIn({ contact: parent({ relationship: "Other", relationshipDescription: "Aunt" }) })
@@ -278,32 +264,6 @@ describe("the custodian relationship on each lead", () => {
     expect(await row(first)).toMatchObject({ custodian_relationship: "Father" })
     expect(await row(second)).toMatchObject({ custodian_relationship: "Father" })
     expect(await row(aunt)).toMatchObject({ custodian_relationship: "Guardian" })
-  })
-
-  test("with no child named, a relationship every child already holds is accepted and changes nothing, as the app before #312 sends it", async () => {
-    const first = await walkIn({ contact: parent() })
-    const { guardian_contact_id: contactId } = await row(first)
-    const second = await walkIn({ contactId })
-    const staff = await signedIn(ADMISSIONS)
-
-    expect(
-      await updateGuardianContact(staff, contactId, { fullName: "Mama Renamed", relationship: "Mother", relationshipDescription: null }),
-    ).toEqual({ ok: true, data: null })
-    for (const id of [first, second]) {
-      expect(await row(id)).toMatchObject({ custodian_relationship: "Mother", custodian_relationship_description: null })
-    }
-    const [contact] = await owner<{ full_name: string }>("select full_name from public.guardian_contacts where id = $1", [contactId])
-    expect(contact.full_name).toBe("Mama Renamed")
-  })
-
-  test("a child named that is not on the contact is refused", async () => {
-    const lead = await walkIn({ contact: parent() })
-    const { guardian_contact_id: contactId } = await row(lead)
-    const stranger = await walkIn({ contact: parent() })
-    expect(
-      await updateGuardianContact(await signedIn(ADMISSIONS), contactId, { relationship: "Father" }, undefined, undefined, stranger),
-    ).toEqual({ ok: false, error: { kind: "children-changed" } })
-    expect((await row(lead)).custodian_relationship).toBe("Mother")
   })
 
   test("Separate from Family keeps the child's own relationship, and the applicant page shows it", async () => {

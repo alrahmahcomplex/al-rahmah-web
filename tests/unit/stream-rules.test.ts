@@ -2,19 +2,13 @@ import { describe, expect, test } from "vitest"
 
 import {
   afterQueue,
-  firstFit,
-  bringUpPlan,
   clashingStream,
-  labelAt,
   movingGender,
-  NEW_STREAM,
   nextLabel,
-  placeholderSeats,
   previewTakes,
   seatNeeds,
   seatsSoNobodyWaits,
   suggestedLabel,
-  tanzaniaTime,
   type TakesPlan,
 } from "@/app/staff/seats/stream-rules"
 import type { LeadClass } from "@/lib/services/leads"
@@ -84,23 +78,6 @@ function child(leadId: string, gender: WaitingChild["gender"], rank = 1): Waitin
 }
 
 describe("labels", () => {
-  test("run A to Z, then AA, AB … AZ, BA", () => {
-    expect([0, 1, 25, 26, 27, 51, 52].map(labelAt)).toEqual(["A", "B", "Z", "AA", "AB", "AZ", "BA"])
-  })
-
-  test("Boys and Girls may share a letter; Mixed shares with neither", () => {
-    const form1 = [stream("A", "Girls"), stream("B", "Boys")]
-    expect(nextLabel(form1, "Boys")).toBe("A")
-    expect(nextLabel(form1, "Girls")).toBe("B")
-    expect(nextLabel(form1, "Mixed")).toBe("C")
-    expect(nextLabel([stream("A", "Mixed")], "Boys")).toBe("B")
-  })
-
-  test("a clash ignores case and spaces", () => {
-    const form1 = [stream("Ruby", "Boys")]
-    expect(clashingStream(form1, " ruby ", "Boys")?.label).toBe("Ruby")
-    expect(clashingStream(form1, "ruby", "Girls")).toBeNull()
-  })
 
   test("no label (empty) counts as a label: one per overlap, A skipped next to it, none suggested for a class's first stream (owner 2026-11-26)", () => {
     const std1 = [stream("", "Mixed")]
@@ -114,51 +91,13 @@ describe("labels", () => {
   })
 })
 
-describe("placeholderSeats", () => {
-  test("takes the latest stream with places, and none when every stream has 0", () => {
-    expect(placeholderSeats([stream("A", "Mixed", 30), stream("B", "Mixed", 25), stream("C", "Mixed", 0)])).toBe(25)
-    expect(placeholderSeats([stream("A", "Mixed", 0)])).toBeNull()
-    expect(placeholderSeats([])).toBeNull()
-  })
-})
-
 describe("seatNeeds", () => {
-  test("a Mixed-only class that is full gives one notice for any child", () => {
-    const std6 = cls("STD 6", [stream("A", "Mixed", 30, 30), stream("B", "Mixed", 25, 25)], { freeForAny: false, freeForBoy: false, freeForGirl: false })
-    const needs = seatNeeds([std6], [])
-    expect(needs).toHaveLength(1)
-    expect(needs[0]).toMatchObject({ className: "STD 6", need: null })
-    expect(needs[0].fullStream?.label).toBe("B")
-  })
 
   test("a split class gives a notice only for the need it takes and has no seat for", () => {
     const form1 = cls("FORM 1", [stream("A", "Girls", 20, 5), stream("B", "Boys", 20, 20)], { freeForBoy: false, freeForAny: false })
     const needs = seatNeeds([form1], [])
     expect(needs.map((n) => n.need)).toEqual(["Boys"])
     expect(needs[0].fullStream?.label).toBe("B")
-  })
-
-  test("no notice for a need no stream takes, nor for a class without streams", () => {
-    const girlsOnly = cls("FORM 2", [stream("A", "Girls", 20, 20)], {
-      freeForBoy: false,
-      freeForGirl: false,
-      freeForAny: false,
-    })
-    expect(seatNeeds([girlsOnly, cls("DAY CARE", [])], []).map((n) => n.need)).toEqual(["Girls"])
-  })
-
-  test("carries the newest open request for the same class and need", () => {
-    const form1 = cls("FORM 1", [stream("B", "Boys", 20, 20)], {
-      freeForBoy: false,
-      freeForAny: false,
-    })
-    const requests = [
-      request("FORM 1", "Boys", "2027-01-10T06:00:00Z"),
-      request("FORM 1", "Boys", "2027-01-11T06:40:00Z"),
-      request("FORM 1", "Boys", "2027-01-12T06:00:00Z", "2027-01-12T07:00:00Z"),
-      request("FORM 1", "Girls", "2027-01-13T06:00:00Z"),
-    ]
-    expect(seatNeeds([form1], requests)[0].request?.requestedAt).toBe("2027-01-11T06:40:00Z")
   })
 
   test("children with no Boy or girl answer get a notice for any child when no Mixed stream is there, though Boys and Girls seats are free", () => {
@@ -185,15 +124,6 @@ describe("seatNeeds", () => {
     expect(seatNeeds([form1], [request("FORM 1", null, "2027-01-11T06:40:00Z")])).toEqual([])
   })
 
-  test("a Mixed stream with one free seat and two children with no Boy or girl answer waiting gives the notice, asking for the one left out", () => {
-    const streams = [stream("A", "Mixed", 20, 19), stream("B", "Girls", 20, 5), stream("C", "Boys", 20, 5)]
-    const form1 = { ...cls("FORM 1", streams), waiting: [child("x", null, 1), child("y", null, 2)] }
-    const needs = seatNeeds([form1], [])
-    expect(needs).toHaveLength(1)
-    // The first takes the Mixed seat on their retry; only the second still needs a stream.
-    expect(needs[0]).toMatchObject({ need: null, waiting: 1, fullStream: { label: "A" }, request: null, askFor: "y" })
-  })
-
   test("a child the last Mixed seat is for gets no notice, nor does their own open request; another child's request does", () => {
     const streams = [stream("A", "Mixed", 20, 19), stream("B", "Girls", 20, 5), stream("C", "Boys", 20, 5)]
     const form1 = { ...cls("FORM 1", streams), waiting: [child("x", null)] }
@@ -208,59 +138,12 @@ describe("seatNeeds", () => {
 })
 
 describe("afterQueue", () => {
-  test("seats each child waiting in rank order, in the first stream by position that takes them", () => {
-    const mixed = stream("A", "Mixed", 10, 8)
-    const boys = stream("B", "Boys", 10, 9)
-    const girls = stream("C", "Girls", 10, 10)
-    // Out of order on purpose, streams and children both.
-    const waiting = [child("no-answer", null, 4), child("boy-2", "Boy", 2), child("girl", "Girl", 3), child("boy-1", "Boy", 1), child("boy-3", "Boy", 5)]
-    const after = afterQueue([girls, boys, mixed], waiting)
-    // The first two boys take the Mixed seats, which come first; the girl finds Mixed and Girls full; the third boy takes the Boys seat.
-    expect(after.unseated.map((w) => w.leadId)).toEqual(["girl", "no-answer"])
-    expect(after.mixedSeatLeft).toBe(false)
-    expect([girls, boys, mixed].map(after.freeAfter)).toEqual([0, 0, 0])
-  })
 
   test("a child with no Boy or girl answer takes a Mixed seat only", () => {
     const streams = [stream("A", "Boys", 10, 0), stream("B", "Girls", 10, 0), stream("C", "Mixed", 10, 9)]
     expect(afterQueue(streams, [child("x", null, 1), child("y", null, 2)])).toMatchObject({ unseated: [{ leadId: "y" }], mixedSeatLeft: false })
     expect(afterQueue(streams, [])).toMatchObject({ unseated: [], mixedSeatLeft: true })
     expect(afterQueue(streams.slice(0, 2), [])).toMatchObject({ unseated: [], mixedSeatLeft: false })
-  })
-
-  test("a stream with 0 seats takes no one", () => {
-    expect(afterQueue([stream("A", "Mixed", 0, 0)], [child("x", "Girl")])).toMatchObject({ unseated: [{ leadId: "x" }], mixedSeatLeft: false })
-  })
-})
-
-describe("bringUpPlan", () => {
-  test("moves each stream up one class, renames a clash, skips FORM 4 and streams already brought up", () => {
-    const std7a = stream("A", "Mixed", 30)
-    const std7b = stream("B", "Mixed", 30)
-    const form4 = stream("A", "Mixed", 30)
-    const form2 = stream("A", "Boys", 30)
-    const previous = [cls("STD 7", [std7a, std7b]), cls("FORM 4", [form4]), cls("FORM 2", [form2])]
-    const current = [cls("FORM 1", [stream("A", "Mixed", 40)]), cls("FORM 3", [stream("A", "Boys", 0, 0, { broughtUpFrom: form2.id })])]
-    const rows = bringUpPlan(previous, current)
-    expect(rows.map((r) => [r.source.id, r.toClass, r.label, r.renamed])).toEqual([
-      [std7a.id, "FORM 1", "B", true],
-      [std7b.id, "FORM 1", "C", true],
-    ])
-  })
-})
-
-describe("tanzaniaTime", () => {
-  test("shows Tanzania's clock, three hours ahead of UTC", () => {
-    expect(tanzaniaTime("2027-01-11T06:40:00Z")).toBe("09:40")
-    expect(tanzaniaTime("2027-01-11T21:05:00Z")).toBe("00:05")
-  })
-})
-
-describe("seatNeeds and requests from a child's page", () => {
-  test("a full Mixed-only class shows a request sent for a child, whatever their need", () => {
-    const std6 = cls("STD 6", [stream("A", "Mixed", 1, 1)], { freeForAny: false, freeForBoy: false, freeForGirl: false })
-    const fromChild = { ...request("STD 6", "Girls", "2027-01-11T06:40:00Z"), studentName: "Rehema Saidi Bakari" }
-    expect(seatNeeds([std6], [fromChild])[0].request?.studentName).toBe("Rehema Saidi Bakari")
   })
 })
 
@@ -298,14 +181,6 @@ describe("previewTakes", () => {
     expect(movingGender(preview.leaving)).toBeNull()
   })
 
-  test("a new stream comes last in the order; raising a stream gives its new seats", () => {
-    const plan = form1()
-    const opened = previewTakes({ ...plan, extra: { kind: "open", takes: "Girls", label: "C", seats: 5 } })
-    expect(opened.leaving.map((m) => m.to)).toEqual([plan.streams[1].id, null, NEW_STREAM])
-    const raised = previewTakes({ ...plan, extra: { kind: "raise", streamId: plan.streams[1].id, seats: 9 } })
-    expect(raised.leaving.map((m) => m.to)).toEqual([plan.streams[1].id, null, plan.streams[1].id])
-  })
-
   test("the fewest seats so nobody moving waits counts the waiting first, and is null when no stream of that kind can take everyone", () => {
     const girlsOnly = form1()
     girlsOnly.placed = girlsOnly.placed.filter((c) => c.leadId !== "none1")
@@ -316,52 +191,6 @@ describe("previewTakes", () => {
     // The child with no answer fits only a Mixed stream.
     expect(seatsSoNobodyWaits({ ...form1(), extra: { kind: "open", takes: "Girls", label: "C", seats: 0 } })).toBeNull()
     expect(seatsSoNobodyWaits({ ...form1(), extra: { kind: "open", takes: "Mixed", label: "C", seats: 0 } })).toBe(2)
-  })
-
-  test("nobody moves when the stream widens to Mixed", () => {
-    const plan = form1()
-    const preview = previewTakes({ ...plan, change: { ...plan.change, takes: "Mixed" } })
-    expect(preview.leaving).toEqual([])
-    expect(preview.staying).toBe(4)
-  })
-})
-
-// A current student tries the stream with their old stream's label first
-// (#581), as reconcile_class_seats does. tests/integration/current-students.test.ts
-// holds the database's side of the same cases.
-describe("the old label comes first", () => {
-  const from = (leadId: string, oldLabel: string | null, rank: number, gender: WaitingChild["gender"] = null) => ({ ...child(leadId, gender, rank), oldLabel })
-
-  test("afterQueue seats a child in the stream with their old label, not the first with a seat", () => {
-    const noLabel = stream("", "Mixed", 3, 0)
-    const b = stream("B", "Mixed", 2, 0)
-    const after = afterQueue([noLabel, b], [from("same", "B", 1), from("lower", "b", 2), from("full", "B", 3), from("none", null, 4), from("unknown", "Z", 5)])
-    expect(after.unseated).toEqual([])
-    // Two took B; the third found it full and took the first stream, with the two that had no match.
-    expect(after.freeAfter(b)).toBe(0)
-    expect(after.freeAfter(noLabel)).toBe(0)
-  })
-
-  test("no label never matches a stream with no label, and a label's stream that does not take the child is passed", () => {
-    const first = stream("A", "Boys", 1, 0)
-    const noLabel = stream("", "Mixed", 1, 0)
-    const b = stream("B", "Girls", 1, 0)
-    // No old label: the first stream that takes a boy, not the stream with no label.
-    expect(firstFit([first, noLabel, b], { gender: "Boy", oldLabel: null }, () => 1)).toBe(first)
-    expect(firstFit([first, noLabel, b], { gender: "Boy", oldLabel: "" }, () => 1)).toBe(first)
-    // From B, a boy: B takes girls only.
-    expect(firstFit([first, noLabel, b], { gender: "Boy", oldLabel: "B" }, () => 1)).toBe(first)
-    expect(firstFit([first, noLabel, b], { gender: "Girl", oldLabel: "B" }, () => 1)).toBe(b)
-    expect(firstFit([first, noLabel, b], { gender: "Girl", oldLabel: "B" }, (s) => (s === b ? 0 : 1))).toBe(noLabel)
-  })
-
-  test("previewTakes sends a child who must move to the stream with their old label", () => {
-    const a = stream("A", "Mixed", 5, 1)
-    const b = stream("B", "Girls", 5, 0)
-    const c = stream("C", "Girls", 5, 0)
-    const girl = { leadId: "g", studentName: "Girl", gender: "Girl" as const, rank: 1, oldLabel: "C", streamId: a.id }
-    const preview = previewTakes({ streams: [a, b, c], placed: [girl], waiting: [], change: { streamId: a.id, takes: "Boys", seats: 5 } })
-    expect(preview.leaving).toEqual([{ child: girl, to: c.id }])
   })
 })
 

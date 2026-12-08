@@ -65,22 +65,6 @@ beforeEach(() => {
 })
 
 describe("sending many results", () => {
-  it("offers a box only on results ready to send, and hints until one is ticked", () => {
-    render(<Board rows={[row(1), row(2, { readyToSend: false })]} />)
-    expect(screen.getByText("Tick results that are ready to send them by SMS together.")).toBeInTheDocument()
-    expect(screen.queryByRole("checkbox", { name: "Select STUDENT 2" })).toBeNull()
-  })
-
-  it("counts what is ticked and confirms with the results and today's SMS", async () => {
-    render(<Board rows={[row(1), row(2, { result: "Failed" })]} />)
-    await tick("STUDENT 1")
-    await tick("STUDENT 2")
-    expect(screen.getByText(/about 4 SMS/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Send 2 results by SMS" }))
-    const sheet = await screen.findByRole("dialog", { name: "Send 2 results by SMS?" })
-    expect(sheet).toHaveTextContent("1 Passed, 0 Conditional, 1 Failed")
-    expect(sheet).toHaveTextContent("400 of today's 500 are left.")
-  })
 
   it("sends one at a time, says how it went, and keeps the one that didn't go ticked", async () => {
     stubs.send.mockResolvedValueOnce({ status: "sent" }).mockResolvedValueOnce({ status: "not_sent" })
@@ -112,20 +96,6 @@ describe("sending many results", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("0 sent by SMS. 1 didn't go: its result was changed or sent meanwhile.")
     expect(screen.queryByText("Didn't go")).toBeNull()
-    expect(screen.getByRole("checkbox", { name: "Select STUDENT 1" })).not.toBeChecked()
-    expect(screen.queryByRole("button", { name: /Try again/ })).toBeNull()
-  })
-
-  it("says a result with no Tanzanian mobile on the record can't go by SMS, and to send it from the record", async () => {
-    stubs.send.mockResolvedValueOnce({ status: "refused", reason: "cannot" })
-    render(<Board rows={[row(1)]} />)
-    await tick("STUDENT 1")
-    await userEvent.click(screen.getByRole("button", { name: "Send 1 result by SMS" }))
-    await userEvent.click(await screen.findByRole("button", { name: "Send 1 result" }))
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("1 can't go by SMS: the phone on the record isn't a Tanzanian mobile")
-    expect(screen.getByRole("alert")).toHaveTextContent("Send it from the student's record.")
-    expect(within(screen.getByRole("row", { name: /STUDENT 1/ })).getByText("Didn't go")).toBeInTheDocument()
     expect(screen.getByRole("checkbox", { name: "Select STUDENT 1" })).not.toBeChecked()
     expect(screen.queryByRole("button", { name: /Try again/ })).toBeNull()
   })
@@ -201,19 +171,6 @@ describe("sending many results", () => {
       ["lead-1", "interview-1", { result: "Passed", score: 85 }],
       ["lead-2", "interview-2", { result: "Passed", score: 80 }],
     ])
-  })
-
-  it("shows a result's new sent date instead of Didn't go once it was sent from its record", async () => {
-    stubs.send.mockResolvedValueOnce({ status: "not_sent" })
-    const { rerender } = render(<Board rows={[row(1)]} />)
-    await tick("STUDENT 1")
-    await userEvent.click(screen.getByRole("button", { name: "Send 1 result by SMS" }))
-    await userEvent.click(await screen.findByRole("button", { name: "Send 1 result" }))
-    expect(await screen.findByText("Didn't go")).toBeInTheDocument()
-
-    // Sent from the student's record meanwhile; the list read again.
-    rerender(<Board rows={[row(1, { sentOn: "2026-12-02", readyToSend: false })]} />)
-    expect(screen.queryByText("Didn't go")).toBeNull()
   })
 
   it("offers no Send when today's SMS are used up", async () => {

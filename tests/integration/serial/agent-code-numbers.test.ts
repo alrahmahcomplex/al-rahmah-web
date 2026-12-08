@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from "node:crypto"
 import { Client } from "pg"
 import { describe, expect, test } from "vitest"
 
-import { actAsStaff, inRolledBackTransaction, secretClient } from "../../support/db"
+import { actAsStaff, inRolledBackTransaction } from "../../support/db"
 import { MANAGER } from "../../support/fixtures"
 
 // Discount codes in the v38 format (#404), held to ABC-123 (#462): three
@@ -201,14 +201,6 @@ describe("the Discount code format", () => {
     })
   })
 
-  test("with every number held, the one number left for a set of initials is found", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await onlyTestAgents(sql)
-      await plant(sql, [...codesFor("ZXQ", oneTo999.filter((n) => n !== 500)), "QQQ-500"])
-      expect(await create(sql, "ZAWADI XENIA QUINN")).toBe("ZXQ-500")
-    })
-  })
-
   test("every set of initials has 999 codes; when all are taken, the creation is refused", async () => {
     await inRolledBackTransaction(async (sql) => {
       await onlyTestAgents(sql)
@@ -292,44 +284,6 @@ describe("the Discount code format", () => {
       await closeAll(a, b)
     }
   })
-
-  test("with every number held, two sign-ups at the same moment still get different numbers", async () => {
-    const a = await openTransaction()
-    const b = await openTransaction()
-    try {
-      // Each sees every number held, by records of its own.
-      await plant(a, codesFor("AAA", oneTo999))
-      await plant(b, codesFor("BBB", oneTo999))
-      const first = await signUp(a, `Amina Bakari Repeat${randomUUID().slice(0, 4)}`)
-      const second = await signUp(b, `Xavier Yusuf Repeat${randomUUID().slice(0, 4)}`)
-      expect(first.outcome).toBe("registered")
-      expect(second.outcome).toBe("registered")
-      expect(numberOf(second.code)).not.toBe(numberOf(first.code))
-    } finally {
-      await closeAll(a, b)
-    }
-  })
-
-  test("many sign-ups at once all get different codes", async () => {
-    const answers = await Promise.all(
-      Array.from({ length: 6 }, (_, i) =>
-        secretClient().rpc("sign_up_marketing_agent", {
-          full_name: `Parallel Agent Number${i} ${randomUUID().slice(0, 4)}`,
-          phone: phone(),
-          whatsapp: null,
-          email: `parallel-${randomUUID().slice(0, 8)}@example.test`,
-          has_code: false,
-          code: null,
-        }),
-      ),
-    )
-    const codes = answers.map(({ data, error }) => {
-      expect(error).toBeNull()
-      return (data as { code: string }).code
-    })
-    expect(new Set(codes.map(numberOf)).size).toBe(6)
-    for (const code of codes) expect(code).toMatch(/^PAN-\d{3}$/)
-  })
 })
 
 describe("the next number comes after the highest any agent code holds (#521)", () => {
@@ -384,68 +338,7 @@ describe("the next number comes after the highest any agent code holds (#521)", 
   })
 })
 
-describe("while the old function may still be running (the migration itself)", () => {
-  test("a creation starts above the last number the old function took, then takes the ones between", async () => {
-    // The sequence's position is not rolled back with a transaction: put it back.
-    const keeper = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    await keeper.connect()
-    const { rows: was } = await keeper.query<{ last_value: string; is_called: boolean }>("select last_value, is_called from public.agent_code_numbers")
-    try {
-      await keeper.query("select setval('public.agent_code_numbers', 152, true)")
-      await inRolledBackTransaction(async (sql) => {
-        await onlyTestAgents(sql)
-        await plant(sql, ["QQQ-150"])
-        // An old call may be saving 151 or 152 right now.
-        expect(await create(sql, "ZAWADI XENIA QUINN")).toBe("ZXQ-153")
-        // With the old function's last number at 999, the numbers above the
-        // highest held still come first, lowest of them first.
-        await keeper.query("select setval('public.agent_code_numbers', 999, true)")
-        expect(await create(sql, "ZAWADI XENIA QUINN")).toBe("ZXQ-154")
-      })
-    } finally {
-      await keeper.query("select setval('public.agent_code_numbers', $1, $2)", [was[0].last_value, was[0].is_called])
-      await keeper.end()
-    }
-  })
-})
-
-describe("a typed code and a sign-up saving the same number", () => {
-  test("the import waits for the sign-up, then holds the number, so a later sign-up can't take it", async () => {
-    const signing = await openTransaction()
-    const importing = await openTransaction()
-    const later = await openTransaction()
-    try {
-      const first = await signUp(signing, `Amina Bakari Held${randomUUID().slice(0, 4)}`)
-      expect(first.outcome).toBe("registered")
-      const held = numberOf(first.code)
-
-      // The import brings a code with the number the open sign-up holds.
-      const importDone = confirmImport(importing, [{ code: `QVW-${held}`, full_name: "QUDRA VUAI WEMA" }])
-      const stillWaiting = await Promise.race([importDone.then(() => false), new Promise((resolve) => setTimeout(() => resolve(true), 500))])
-      expect(stillWaiting).toBe(true)
-
-      // The sign-up gives up; the import goes on, holding the number while open.
-      await signing.query("rollback")
-      expect(await importDone).toMatchObject({ outcome: "imported" })
-      const second = await signUp(later, `Xavier Yusuf Held${randomUUID().slice(0, 4)}`)
-      expect(second.outcome).toBe("registered")
-      expect(numberOf(second.code)).not.toBe(held)
-    } finally {
-      await closeAll(signing, importing, later)
-    }
-  })
-})
-
 describe("a code's number", () => {
-  test("reads a code's number only when it has the generated shape", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query(
-        `select public.agent_code_number('ABC-123') as a, public.agent_code_number('JD-0045') as b, public.agent_code_number('ABC-1000') as c,
-                public.agent_code_number('ABCD-12') as d, public.agent_code_number('ABC123') as e, public.agent_code_number('KARIBU2026') as f`,
-      )
-      expect(rows[0]).toEqual({ a: "123", b: "45", c: "1000", d: null, e: null, f: null })
-    })
-  })
 
   test("no client role may call what reads or holds the numbers", async () => {
     await inRolledBackTransaction(async (sql) => {

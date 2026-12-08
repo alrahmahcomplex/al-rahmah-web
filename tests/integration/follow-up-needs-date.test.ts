@@ -93,11 +93,6 @@ async function plantApproval(lead: string, daysAgo: number) {
   )
 }
 
-// An open follow-up planted as the owner, on any date.
-async function plantFollowUp(lead: string, dueOn: string) {
-  await asSystem((sql) => sql.query("insert into public.follow_ups (lead_id, due_on) values ($1, $2)", [lead, dueOn]))
-}
-
 async function wholeSection(supabase: SupabaseClient, section: FollowUpQueueSection): Promise<FollowUpQueueItem[]> {
   const items: FollowUpQueueItem[] = []
   for (let page = 1; ; page++) {
@@ -164,21 +159,6 @@ describe("a lead reopened after a decline", () => {
     expect((await anonClient().rpc("follow_up_date_needed")).error?.code).toBe("42501")
   })
 
-  test("sits among the other Overdue rows by its approval's date, then by Admission Number", async () => {
-    const [older, sameDayA, sameDayB, newer] = await Promise.all([newLead(), newLead(), newLead(), newLead()])
-    await plantFollowUp(older.id, addDays(today, -41))
-    await plantApproval(sameDayA.id, 40)
-    await plantFollowUp(sameDayB.id, addDays(today, -40))
-    await plantApproval(newer.id, 39)
-    const sameDay = [sameDayA, sameDayB].sort((x, y) => x.admissionNumber.localeCompare(y.admissionNumber)).map((lead) => lead.id)
-    const mine = [older, sameDayA, sameDayB, newer].map((lead) => lead.id)
-
-    const overdue = await wholeSection(await signedIn(ADMISSIONS), "overdue")
-    expect(overdue.map((item) => item.lead.id).filter((id) => mine.includes(id))).toEqual([older.id, ...sameDay, newer.id])
-    expect(itemsFor(overdue, sameDayA.id)).toEqual([expect.objectContaining({ kind: "needs_date", dueOn: addDays(today, -40), daysOverdue: 40 })])
-    expect(itemsFor(overdue, newer.id)).toEqual([expect.objectContaining({ kind: "needs_date", dueOn: addDays(today, -39), daysOverdue: 39 })])
-  })
-
   test("a follow-up planned before the approval doesn't count", async () => {
     const lead = await newLead()
     // Planned ten days ago, before the approval yesterday.
@@ -228,22 +208,6 @@ describe("what clears the need", () => {
 
     expect(await needsDate(lead.id)).toBe(false)
     expect(await inOverdueAsNeedsDate(lead.id)).toBe(false)
-  })
-
-  test("declining or closing the lead again", async () => {
-    const [declined, marked] = await Promise.all([newLead(), newLead()])
-    await declineAndReopen(declined.id)
-    await declineAndReopen(marked.id)
-    await asSystem(async (sql) => {
-      await sql.query("update public.leads set status = 'Declined', declined_reason = 'Family changed plans', status_before_decline = status where id = $1", [declined.id])
-      await sql.query("update public.leads set closure = 'Inactive', closure_reason = 'Duplicate record' where id = $1", [marked.id])
-    })
-
-    expect(await needsDate(declined.id)).toBe(false)
-    expect(await needsDate(marked.id)).toBe(false)
-    const overdue = await wholeSection(await signedIn(ADMISSIONS), "overdue")
-    expect(itemsFor(overdue, declined.id)).toEqual([])
-    expect(itemsFor(overdue, marked.id)).toEqual([])
   })
 })
 

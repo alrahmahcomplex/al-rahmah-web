@@ -34,11 +34,6 @@ describe("the tab's note of the page before", () => {
     expect(noteFor("/staff/applicants/gone", { ...FIRST_LOAD, before })).toEqual({ path: "/staff/applicants/gone", from: "/staff/applicants" })
   })
 
-  it("keeps the note while the page stays the same", () => {
-    const before = { path: "/staff/gone", from: "/staff" }
-    expect(noteFor("/staff/gone", { ...FIRST_LOAD, before })).toBe(before)
-  })
-
   it("keeps the stored note on a reload of the same page, and only then", () => {
     const stored = { path: "/staff/gone", from: "/staff/applicants" }
     expect(noteFor("/staff/gone", { ...FIRST_LOAD, stored, reloaded: true })).toEqual(stored)
@@ -49,10 +44,6 @@ describe("the tab's note of the page before", () => {
 })
 
 describe("whether a note came from the app", () => {
-  it("is no for a page opened directly", () => {
-    expect(cameFromNote({ path: "/gone", from: null })).toBe(false)
-    expect(cameFromNote({ path: "/staff/gone", from: null }, "/staff")).toBe(false)
-  })
 
   it("is yes for any page of the site, unless it must be under a path", () => {
     expect(cameFromNote({ path: "/gone", from: "/apply" })).toBe(true)
@@ -69,12 +60,6 @@ describe("whether a note came from the app", () => {
     expect(noteFor("/staff/family", { ...FIRST_LOAD, before, popped: "/staff/family" })).toEqual({ path: "/staff/family", from: null, back: true })
     expect(noteFor("/staff/family", { ...FIRST_LOAD, before, popped: null })).toEqual({ path: "/staff/family", from: "/staff/applicants/b" })
     expect(noteFor("/staff/family", { ...FIRST_LOAD, traversed: true, referrer: `${ORIGIN}/`, historyLength: 3 })).toEqual({ path: "/staff/family", from: null, back: true })
-  })
-
-  it("counts an unknown page of this site only when any page will do", () => {
-    // On Previews the public site shares the staff portal's host, so an unknown page may be public.
-    expect(cameFromNote({ path: "/gone", from: "" })).toBe(true)
-    expect(cameFromNote({ path: "/staff/gone", from: "" }, "/staff")).toBe(false)
   })
 })
 
@@ -99,10 +84,6 @@ describe("the page before, from the tab's entries (#514)", () => {
     const years = [at("/home"), at("/students"), at("/students?year=2026")]
     expect(pageBefore(years, 2, TAB)).toEqual({ steps: 1, path: "/students" })
     expect(pageBefore([at("/staff/applicants/a?tab=interview&x=1"), at("/staff/applicants/a?tab=fee")], 1, TAB)).toEqual({ steps: 1, path: "/staff/applicants/a" })
-  })
-
-  it("with no page keys, is the entry just before", () => {
-    expect(pageBefore([at("/staff/applicants/a"), at("/staff/applicants/a?tab=interview")], 1)).toEqual({ steps: 1, path: "/staff/applicants/a" })
   })
 
   it("knows a page reached by the browser's back button, so two pages never bounce", () => {

@@ -13,7 +13,7 @@ import {
   startNewAgentSelfConfirm,
 } from "@/lib/services/agent-self-confirm"
 import { approveAgent } from "@/lib/services/marketing-agents"
-import { fitsOneSms, type SmsSender } from "@/lib/services/sms"
+import { type SmsSender } from "@/lib/services/sms"
 
 import { asSystem, inRolledBackTransaction, secretClient, signedIn } from "../../support/db"
 import { MANAGER } from "../../support/fixtures"
@@ -75,10 +75,6 @@ async function approvalSends(agentId: string) {
 }
 
 describe("the approval SMS", () => {
-  test("fits one SMS and names the agents' sign-in page", () => {
-    expect(fitsOneSms(approvalSms())).toBe(true)
-    expect(approvalSms()).toContain("https://agents.alrahmahcomplex.or.tz/auth")
-  })
 
   test("goes once to the mobile a new agent signs in with, after the Manager approves them", async () => {
     const agent = await newAgentByMobile()

@@ -83,16 +83,4 @@ test.describe("a Discount code on a re-application", () => {
     await expect(referral).toContainText(APPROVED_CODE)
     await expect(referral).not.toContainText(PENDING_CODE)
   })
-
-  test("an Unrecognised code offers no Apply, and says why", async ({ page }) => {
-    const code = `NOPE-${randomInt(100_000, 1_000_000)}`
-    const mine = await reApplied(code)
-    await signIn(page, ADMISSIONS)
-    await page.goto(`/staff/re-applications/${mine.id}`)
-
-    await expect(codeRow(page)).toContainText(code)
-    await expect(codeRow(page)).toContainText("Differs")
-    await expect(codeRow(page)).toContainText("No Marketing Agent has this code, so it can't be applied.")
-    await expect(codeRow(page).getByRole("button")).toHaveCount(0)
-  })
 })

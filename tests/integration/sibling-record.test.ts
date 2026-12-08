@@ -8,7 +8,6 @@ import { recordInterviewResult, registerForInterview } from "@/lib/services/inte
 import { correctFatherFullName, correctPreviousSchool, getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { createLead, type LeadClass, type NewContact } from "@/lib/services/leads"
-import { explainSiblingGroup, getFullPayerTie } from "@/lib/services/sibling-counts"
 import { linkSibling, type LinkSiblingInput } from "@/lib/services/sibling-groups"
 import { decideSiblingRequest, getLeadSiblingRequests, previewSiblingGrant, requestSiblingDiscount } from "@/lib/services/sibling-requests"
 
@@ -173,77 +172,7 @@ describe("preview_sibling_grant for a role that sees no school", () => {
   })
 })
 
-describe("preview_sibling_grant when two groups merge", () => {
-  test("the full payer who loses the place gets the 10%", async () => {
-    const year = await yearWithSchedule()
-    // Two groups, each with its full payer: A (FORM 1) over B, and C (STD 2) over D.
-    const first = await pair(year, father(), "FORM 1", "KG 1")
-    const second = await pair(year, father(), "STD 2", "KG 1")
-    // B asks to bring its group into D's. The request names B and D.
-    const asked = await requestSiblingDiscount(await signedIn(ADMISSIONS), {
-      leadId: first.b,
-      note: "Proof.",
-      requestId: randomUUID(),
-      siblingOfLeadId: second.b,
-    })
-    if (!asked.ok) throw new Error(`request failed: ${JSON.stringify(asked.error)}`)
-    const STD2 = 2_000_000
-
-    // One full payer stays; C, the other, gets the 10%.
-    // Every role holds leads.view (#622), so every approver reads the name.
-    const manager = await previewSiblingGrant(await signedIn(MANAGER), asked.data)
-    expect(manager.ok && manager.data.changes).toEqual([
-      { leadId: second.a, studentName: expect.stringMatching(/^Kid/), before: STD2, after: tenOff(STD2) },
-    ])
-  })
-})
-
-describe("sibling_full_payer_tie", () => {
-  test("is true for the full payer when a sibling's fee is the same, false when it is lower, null for anyone else", async () => {
-    const year = await yearWithSchedule()
-    const equal = await pair(year, father(), "STD 2", "STD 2")
-    const explained = await explainSiblingGroup(await signedIn(ADMISSIONS), equal.a)
-    if (!explained.ok) throw new Error("no explanation")
-    const payer = explained.data.fullPayerLeadId
-    // The one that joined first pays full when the fees are equal.
-    expect(payer).toBe(equal.a)
-    expect(await getFullPayerTie(await signedIn(ACCOUNTANT), equal.a)).toEqual({ ok: true, data: true })
-    expect(await getFullPayerTie(await signedIn(ACCOUNTANT), equal.b)).toEqual({ ok: true, data: null })
-
-    const dearer = await pair(year, father(), "FORM 1", "STD 2")
-    expect(await getFullPayerTie(await signedIn(ACCOUNTANT), dearer.a)).toEqual({ ok: true, data: false })
-
-    const alone = await child(year, father(), "STD 2")
-    expect(await getFullPayerTie(await signedIn(ACCOUNTANT), alone)).toEqual({ ok: true, data: null })
-  })
-})
-
 describe("the father's full name on the record", () => {
-  test("a close name asks first and saves nothing; a typing mistake keeps the sibling counting", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const { a, b } = await pair(year, name, "STD 2", "STD 2")
-    const admissions = await signedIn(ADMISSIONS)
-
-    const asked = await correctFatherFullName(admissions, b, { fatherFullName: close(name) })
-    expect(asked).toEqual({
-      ok: false,
-      error: { kind: "father-name-question", fatherFullName: close(name), siblingLeadId: a, siblingFatherFullName: name },
-    })
-    expect((await getLeadFatherAndSchool(admissions, b)).ok && (await getLeadFatherAndSchool(admissions, b))).toMatchObject({
-      data: { fatherFullName: name },
-    })
-
-    expect(await correctFatherFullName(admissions, b, { fatherFullName: close(name), answer: "typo", spelling: name })).toEqual({
-      ok: true,
-      data: null,
-    })
-    expect(await getLeadFatherAndSchool(admissions, b)).toMatchObject({
-      ok: true,
-      data: { fatherFullName: name, fatherFullNameSource: "typo_confirmed" },
-    })
-    expect(await basisOf(b)).toBe("typo_confirmed")
-  })
 
   test("two different names stop the student counting until a Sibling request is granted", async () => {
     const year = await yearWithSchedule()

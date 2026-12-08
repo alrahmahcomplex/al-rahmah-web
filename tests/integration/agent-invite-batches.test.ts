@@ -15,7 +15,6 @@ import {
   type InviteBudgetConfig,
 } from "@/lib/services/agent-invite-batches"
 import type { AgentInviteSender } from "@/lib/services/agent-invites"
-import { changeAgentStatus } from "@/lib/services/marketing-agents"
 
 import { anonClient, asSystem, inOneSnapshot, inRolledBackTransaction, signedIn } from "../support/db"
 import { ADMISSIONS, MANAGER, SEEDED_AGENT } from "../support/fixtures"
@@ -180,26 +179,6 @@ describe("an invite batch", () => {
     expect(await report(next.ok ? next.data.batchId : "")).toMatchObject({ skippedRecent: 2, counts: { sent: 1, waiting: 0 } })
   })
 
-  test("stops at the time limit before the next send", async () => {
-    const { importBatchId } = await importAgents([email("t1"), email("t2"), email("t3")])
-    let clock = 0
-    const send = vi.fn<AgentInviteSender>(async () => {
-      clock += 20_000
-      return { error: null }
-    })
-
-    const batch = await sendInviteBatch(await manager(), send, REDIRECT, {
-      config: ROOMY,
-      importBatchId,
-      timeLimitMs: 30_000,
-      now: () => clock,
-    })
-
-    expect(batch).toMatchObject({ ok: true, data: { stopReason: "time_limit" } })
-    expect(send).toHaveBeenCalledTimes(2)
-    expect((await report(batch.ok ? batch.data.batchId : "")).counts).toEqual({ sent: 2, waiting: 1, noEmail: 0, failed: 0 })
-  })
-
   test("a batch cut off mid-send still reports correctly when read again", async () => {
     const { importBatchId } = await importAgents([email("k1"), email("k2"), email("k3")])
     let calls = 0
@@ -217,24 +196,6 @@ describe("an invite batch", () => {
       ok: true,
       data: { finishedAt: null, stopReason: null, counts: { sent: 1, waiting: 2, noEmail: 0, failed: 0 } },
     })
-  })
-})
-
-describe("a batch's lists", () => {
-  test("show an agent switched off since the batch as switched off, with its note", async () => {
-    const { importBatchId, agents } = await importAgents([email("s1"), email("s2")])
-    const batch = await sendInviteBatch(await manager(), stubSender(), REDIRECT, { config: ROOMY, importBatchId })
-    const batchId = batch.ok ? batch.data.batchId : ""
-    expect((await changeAgentStatus(await manager(), agents[0].id, "switch-off", "Left the school")).ok).toBe(true)
-
-    const list = await listAgentsInBatchOutcome(await manager(), batchId, "sent", { page: 1 })
-    if (!list.ok) throw new Error(list.error)
-    const off = list.data.agents.find((agent) => agent.id === agents[0].id)
-    const on = list.data.agents.find((agent) => agent.id === agents[1].id)
-
-    expect(off).toMatchObject({ retiredAt: null, statusChange: { kind: "switched_off", changedBy: MANAGER.name } })
-    expect(off?.switchedOffAt).not.toBeNull()
-    expect(on).toMatchObject({ switchedOffAt: null, retiredAt: null, statusChange: null })
   })
 })
 

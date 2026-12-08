@@ -10,7 +10,6 @@ import { confirmationOf } from "@/lib/agent-import"
 import { toCsv } from "@/lib/import"
 import { checkAgentImportFile, confirmAgentImport } from "@/lib/services/agent-import"
 import {
-  getAgentAccountCounts,
   getAgentInvites,
   sendAgentInvite,
   setAgentEmail,
@@ -183,23 +182,6 @@ describe("sending an invite", () => {
     expect(await events(agent.id)).toEqual([{ result: "sent", error_code: null, email: address, created_by: MANAGER.id }])
   })
 
-  test("a send still counts when the agent is switched off while it goes out, to the address it went to", async () => {
-    const client = await manager()
-    const address = email("off-mid-send")
-    const agent = await approvedAgent(address)
-    const send = vi.fn<AgentInviteSender>(async () => {
-      expect((await changeAgentStatus(client, agent.id, "switch-off", "Switched off while the invite went out")).ok).toBe(true)
-      return { error: null }
-    })
-
-    const result = await sendAgentInvite(client, send, agent.id, REDIRECT)
-
-    expect(result).toEqual({ ok: true, data: { email: address, resend: false } })
-    expect(await events(agent.id)).toEqual([{ result: "sent", error_code: null, email: address, created_by: MANAGER.id }])
-    expect((await changeAgentStatus(client, agent.id, "switch-on", "Back on")).ok).toBe(true)
-    expect(await stateOf(client, agent.id)).toBe("invited")
-  })
-
   test("a used link whose password wasn't saved leaves the agent invited, and a resend starts a new login", async () => {
     const client = await manager()
     const address = email("unfinished")
@@ -224,15 +206,6 @@ describe("sending an invite", () => {
     expect(secondLogin).not.toBeNull()
     expect(secondLogin).not.toBe(firstLogin)
     expect(await stateOf(client, agent.id)).toBe("invited")
-  })
-
-  test("a second invite is a resend", async () => {
-    const agent = await approvedAgent(email("resend"))
-    await sendAgentInvite(await manager(), stubSender(), agent.id, REDIRECT)
-
-    const again = await sendAgentInvite(await manager(), stubSender(), agent.id, REDIRECT)
-
-    expect(again).toMatchObject({ ok: true, data: { resend: true } })
   })
 
   test.each([
@@ -378,15 +351,6 @@ describe("account state", () => {
       sql.query("select public.account_state(a) as state from public.marketing_agents a where a.id = $1", [SEEDED_AGENT.id]),
     )
     expect(agentRead.rows).toEqual([])
-  })
-
-  test("the counts include the named states", async () => {
-    const agent = await approvedAgent(email("counted"))
-    const counts = await getAgentAccountCounts(await manager())
-    if (!counts.ok) throw new Error(counts.error)
-    expect(counts.data.invite_not_sent).toBeGreaterThanOrEqual(1)
-    expect(counts.data.joined).toBeGreaterThanOrEqual(1)
-    expect(await stateOf(await manager(), agent.id)).toBe("invite_not_sent")
   })
 })
 

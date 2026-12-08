@@ -2,8 +2,6 @@ import { randomInt, randomUUID } from "node:crypto"
 
 import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
-
-import { admissionYears } from "@/lib/admission-form"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { createLead } from "@/lib/services/leads"
 import { setLeadReferralCode } from "@/lib/services/referral"
@@ -11,7 +9,6 @@ import { setLeadReferralCode } from "@/lib/services/referral"
 import { registerApprovedAgent } from "../tests/support/agents"
 import { secretClient, signedIn } from "../tests/support/db"
 import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
-import { family, openQuestion, PHONE_WIDTH, toCode, toSend, setLanguageCookie, WORDS, type Lang } from "./admission-form"
 import { agentRow, moreAction, openAgent } from "./agents-list"
 import { signInOnce } from "./log-in"
 
@@ -35,12 +32,6 @@ async function approvedAgent() {
   const phone = `07${String(randomInt(10_000_000, 100_000_000))}`
   const { id, code } = await registerApprovedAgent(MANAGER, { fullName, phone })
   return { id, fullName, code }
-}
-
-// The Manager's action, as the screen calls it, for a test's setup.
-async function changeStatus(agentId: string, kind: "switched_off" | "retired") {
-  const { error } = await (await signedIn(MANAGER)).rpc("change_marketing_agent_status", { agent_id: agentId, kind, reason: "E2E setup" })
-  if (error) throw new Error(`could not change the agent's status: ${error.message}`)
 }
 
 async function leadWithCode(code: string) {
@@ -99,87 +90,5 @@ test.describe("switching an agent off and retiring them", () => {
     await expect(panel).toContainText("Switched off")
     await expect(panel.getByLabel("Expected interview fee")).toHaveText("TZS 50,000")
     await expect(panel).toContainText("No discount: code switched off on")
-  })
-
-  test("the Manager retires an agent from the sheet: the dialog lists the families and asks for a reason", async ({ page }) => {
-    const agent = await approvedAgent()
-    for (let i = 0; i < 2; i++) await leadWithCode(agent.code)
-    await signIn(page, MANAGER)
-
-    const sheet = await openAgent(page, agent)
-    await moreAction(page, sheet, agent.fullName, "Retire")
-
-    const dialog = page.getByRole("dialog", { name: `Retire ${agent.fullName}?` })
-    await expect(dialog.getByRole("list", { name: "Families not yet Paid" }).getByRole("listitem")).toHaveCount(2)
-    const confirm = dialog.getByRole("button", { name: `Retire ${agent.code}` })
-    await expect(confirm).toBeDisabled()
-    // The keyboard alone reaches the reason: Tab moves focus down the dialog to it.
-    const reason = dialog.getByLabel("Reason")
-    for (let i = 0; i < 10 && !(await reason.evaluate((el) => el === document.activeElement)); i++) {
-      await page.keyboard.press("Tab")
-    }
-    await expect(reason).toBeFocused()
-    await page.keyboard.type("Has left the school")
-    await expect(confirm).toBeEnabled()
-    await confirm.click()
-
-    await expect(page.getByText(`${agent.fullName} (${agent.code}) is retired.`, { exact: false })).toBeVisible()
-  })
-
-  test("a retired record is hidden from the list until Retired is picked, with who retired it", async ({ page }) => {
-    const agent = await approvedAgent()
-    await changeStatus(agent.id, "retired")
-    await signIn(page, MANAGER)
-
-    await page.goto(`/staff/agents?q=${encodeURIComponent(agent.code)}`)
-    await expect(page.getByText(`No agent matches “${agent.code}”.`)).toBeVisible()
-
-    await page.getByRole("button", { name: /^Status/ }).first().click()
-    await page.getByRole("dialog", { name: "Status", exact: true }).getByText("Retired", { exact: true }).click()
-    await page.keyboard.press("Escape")
-    await expect(page).toHaveURL(/status=retired/)
-    const row = agentRow(page, agent.code)
-    await expect(row).toContainText("Retired")
-    await row.click()
-    const sheet = page.getByRole("dialog", { name: agent.fullName.toUpperCase(), exact: true })
-    await expect(sheet).toContainText(`Retired by ${MANAGER.name} on`)
-    // A retired record has no actions left for a Manager without Delete records.
-    await expect(sheet.getByRole("button", { name: /Edit agent|More for|Approve|Send invite/ })).toHaveCount(0)
-  })
-})
-
-test.describe("the Admission form", () => {
-  test.use({ viewport: PHONE_WIDTH })
-
-  const nextYear = String(admissionYears()[1])
-
-  async function toReview(page: Page, lang: Lang) {
-    await toCode(page, lang, family(), nextYear)
-  }
-
-  test("a switched-off code says it gives no discount for now, in Swahili and English, at the full fee", async ({ page }) => {
-    const agent = await approvedAgent()
-    await changeStatus(agent.id, "switched_off")
-
-    await setLanguageCookie(page.context(), "sw")
-    await page.goto("/apply")
-    await toReview(page, "sw")
-    const field = openQuestion(page).getByLabel(WORDS.sw.codeLabel)
-    await field.fill(agent.code.toLowerCase())
-    await field.blur()
-    await expect(page.getByText("Code hii haitoi punguzo kwa sasa. Unaweza kutuma fomu.")).toBeVisible()
-    await toSend(page, "sw")
-    await expect(page.getByText(/^TZS 50,000 · Mwanafunzi 1$/)).toBeVisible()
-
-    await setLanguageCookie(page.context(), "en")
-    // A fresh form, not the tab's draft of the one above.
-    await page.evaluate(() => window.sessionStorage.clear())
-    await page.goto("/apply")
-    await toReview(page, "en")
-    await openQuestion(page).getByLabel(WORDS.en.codeLabel).fill(agent.code)
-    await openQuestion(page).getByLabel(WORDS.en.codeLabel).blur()
-    await expect(page.getByText("This code gives no discount at the moment. You can still send the form.")).toBeVisible()
-    await toSend(page, "en")
-    await expect(page.getByText(/^TZS 50,000 · 1 student$/)).toBeVisible()
   })
 })

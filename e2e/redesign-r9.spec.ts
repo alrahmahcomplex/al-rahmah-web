@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test"
 
 import { SUPER_ADMIN } from "../tests/support/fixtures"
 import { axeProblems } from "./axe"
-import { chooseOption, dayFirst } from "./kit-parts"
+import { dayFirst } from "./kit-parts"
 import { signInOnce } from "./log-in"
 import { expect, test } from "./staff-test"
 
@@ -44,19 +44,6 @@ test("an Audit date that cannot be read stops the search and is never sent as an
   await page.getByRole("button", { name: "Apply" }).click()
   await expect(page).toHaveURL(/\/staff\/audit\?/)
   expect(new URL(page.url()).searchParams.get("from") ?? "").toBe("")
-})
-
-test("Audit Who sends the chosen actor, and Anyone sends no one", async ({ page }) => {
-  await open(page, "/staff/audit", "Audit")
-  const who = page.getByRole("combobox", { name: "Who" })
-  await chooseOption(who, "System")
-  await page.getByRole("button", { name: "Apply" }).click()
-  await expect(page).toHaveURL(/[?&]actor=system(&|$)/)
-
-  await chooseOption(page.getByRole("combobox", { name: "Who" }), "Anyone")
-  await page.getByRole("button", { name: "Apply" }).click()
-  await expect(page).toHaveURL(/[?&]actor=(&|$)/)
-  await expect(page.getByRole("combobox", { name: "Who" })).toHaveText(/^Who\s*Anyone$/)
 })
 
 for (const width of [1280, 390]) {

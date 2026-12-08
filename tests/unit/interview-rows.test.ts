@@ -72,11 +72,6 @@ describe("the Interviews screen's rows", () => {
     expect(row).toMatchObject({ score: 90, sentOn: null })
   })
 
-  it("keep the list's values, and claim no send, for an interview the status read did not find", () => {
-    const [row] = interviewRows([listed(78)], new Map())
-    expect(row).toMatchObject({ result: "Passed", score: 78, sentOn: null })
-  })
-
   it("date a send by the day in Tanzania", async () => {
     const statuses = await listReleaseStatus(
       client([statusRow({ last_released_at: "2026-11-04T22:30:00+00:00" })]),

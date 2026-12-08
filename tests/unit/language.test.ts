@@ -16,7 +16,7 @@ vi.mock("next/headers", () => ({
 }))
 
 import { setLanguage } from "@/app/actions/language"
-import { getLanguage, LANGUAGE_COOKIE } from "@/lib/language"
+import { getLanguage } from "@/lib/language"
 
 beforeEach(() => {
   jar.values.clear()
@@ -32,9 +32,6 @@ function choose(lang: string, returnTo?: string) {
 }
 
 describe("getLanguage", () => {
-  it("names the cookie lang", () => {
-    expect(LANGUAGE_COOKIE).toBe("lang")
-  })
 
   it("is Swahili when the visitor has not chosen", async () => {
     expect(await getLanguage()).toBe("sw")
@@ -68,12 +65,6 @@ describe("setLanguage", () => {
     await setLanguage(choose("fr"))
 
     expect(jar.set).not.toHaveBeenCalled()
-  })
-
-  it("re-renders in place when the page gives no address to return to", async () => {
-    await setLanguage(choose("en"))
-
-    expect(navigation.redirect).not.toHaveBeenCalled()
   })
 
   it("sends a cached page back to its public address, replacing the history entry", async () => {

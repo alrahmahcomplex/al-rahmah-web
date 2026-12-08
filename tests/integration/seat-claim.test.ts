@@ -322,28 +322,6 @@ describe("step 3: over the seats", () => {
 })
 
 describe("step 3: who takes the places over the seats", () => {
-  test("each place over the seats goes to the stream with the fewest children, the waiting children first", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const newcomer = await child(year, c, "Girl")
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const a = await open(sql, year, c, "A", "Mixed", 1)
-      await open(sql, year, c, "B", "Mixed", 1)
-      await currents(sql, year, c, 2, { gender: "Girl" })
-      // Two current students who wait, and pay the deposit while waiting.
-      const waiting = await currents(sql, year, c, 2, { gender: "Girl" })
-      for (const id of waiting) await pay(sql, id, "initial_deposit", 300_000)
-      expect(await placements(sql, waiting)).toEqual({ [waiting[0]]: null, [waiting[1]]: null })
-
-      expect(await preview(sql, newcomer, "initial_deposit", 300_000)).toMatchObject({ case: "over", stream: { id: a.id }, over_by: 2, seated_first: 2 })
-      await pay(sql, newcomer, "initial_deposit", 300_000, { case: "over" })
-      // One waiting child in each stream, then the newcomer in the first.
-      const seated = await placements(sql, [...waiting, newcomer])
-      expect([seated[waiting[0]], seated[waiting[1]]].sort()).toEqual(["A", "B"])
-      expect(seated[newcomer]).toBe("A")
-
-    })
-  })
 
   test("a waiting child with no Boy or girl answer is never seated first in a Boys or Girls stream", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)

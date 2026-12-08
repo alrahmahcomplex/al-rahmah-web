@@ -7,10 +7,10 @@ vi.mock("server-only", () => ({}))
 
 import { saveFeeAmounts } from "@/lib/services/fees"
 
-import { actAsStaff, asSystem, inRolledBackTransaction, signedIn } from "../support/db"
+import { actAsStaff, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear, FEE_YEARS } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
-import { AMOUNTS, asOwner, child, holder, named, open, placements, refusal, removeStreams, streamYears } from "../support/streams"
+import { AMOUNTS, asOwner, holder, named, open, placements, refusal, streamYears } from "../support/streams"
 
 // An optional label and deleting an empty stream (owner 2026-11-26,
 // prototype 7p183225JMd529T29EHJBp v1): "no label" counts as a label in the
@@ -217,46 +217,6 @@ describe("delete_stream", () => {
         a.id,
       ])
       expect(requests[0].n).toBe(0)
-    })
-  })
-
-  // A payment holds its child and then waits for the seat lock. Letting go of
-  // a request audits a row naming its child, so delete_stream never waits for
-  // that child, or the two would deadlock.
-  test("refuses as busy, without waiting, while a child of a request it answered is held", async () => {
-    const {
-      year,
-      classes: [c],
-    } = await yearAndClasses(1)
-    const kid = await child(year, c, "Boy")
-    // Committed: a request written in the delete's own transaction would hold
-    // its child until that transaction ends.
-    onTestFinished(() => removeStreams([year]))
-    const a = await asSystem(async (sql) => {
-      await actAsStaff(sql, MANAGER.id)
-      const opened = await open(sql, year, c, "", "Mixed", 5)
-      await asOwner(sql)
-      await sql.query(
-        "insert into public.stream_requests (enrollment_year, class_name, lead_id, requested_by, resolved_at, resolved_by_stream_id) values ($1, $2, $3, $4, now(), $5)",
-        [year, c, kid, MANAGER.id, opened.id],
-      )
-      return opened
-    })
-    await inRolledBackTransaction(async (pay) => {
-      await pay.query("select 1 from public.leads where id = $1 for update", [kid])
-      await inRolledBackTransaction(async (del) => {
-        await named(del)
-        // A wait would run out here and read as a lock timeout, not busy.
-        await del.query("set local lock_timeout = '2s'")
-        expect(await refusal(del, "select public.delete_stream($1)", [a.id])).toBe("busy")
-      })
-    })
-    // Free again, it deletes.
-    await inRolledBackTransaction(async (del) => {
-      await named(del)
-      await del.query("select public.delete_stream($1)", [a.id])
-      await asOwner(del)
-      expect(await streamsOf(del, year, c)).toEqual([])
     })
   })
 

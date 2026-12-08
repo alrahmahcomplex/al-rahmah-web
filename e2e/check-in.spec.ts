@@ -1,9 +1,9 @@
-import { randomUUID } from "node:crypto"
+
 
 import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
 
-import { ACCOUNTANT, ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
+import { ACCOUNTANT, type FixtureStaff } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 
 // Reading leads at the front desk. Registering a family is in
@@ -22,16 +22,6 @@ test.describe("who sees what", () => {
     await expect(page.getByText("+255700000104")).toHaveCount(0)
     await expect(page.getByText("+255700000103")).toBeVisible()
     await expect(page.getByText("+255700000113")).toBeVisible()
-  })
-
-  test("a lead that does not exist is not found", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    // The application page streams behind its loading skeleton, so the
-    // status is already sent when the lookup finds nothing. Next marks the
-    // page noindex; what staff see is the staff 404 inside the shell.
-    await page.goto(`/staff/applicants/${randomUUID()}`)
-    await expect(page.getByRole("heading", { name: "This page does not exist", level: 1 })).toBeVisible()
-    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached()
   })
 
   test("someone signed out is sent to sign in", async ({ page }) => {

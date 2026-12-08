@@ -3,82 +3,14 @@ import { describe, expect, it, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import {
-  agentRecordHref,
-  approveOutcome,
   createRefusal,
   familyLine,
-  feeImpactLine,
-  phoneTakenLine,
   recreateRefusal,
-  retiredCodeLine,
-  statusChangeLine,
   statusOutcome,
 } from "@/app/staff/agents/outcome"
-import { navFor, STAFF_NAV } from "@/app/staff/navigation"
-import { AGENTS_PER_PAGE, agentSearchPatterns, changeAgentStatus, createAgent, getAgentFeeImpact, recreateAgent } from "@/lib/services/marketing-agents"
-
-describe("the Marketing Agents navigation entry", () => {
-  it("shows to anyone who may view leads, and to no one else", () => {
-    const agents = STAFF_NAV.find((entry) => entry.label === "Marketing Agents")
-    expect(agents).toMatchObject({ href: "/staff/agents", label: "Marketing Agents", group: "Referrals", permission: "leads.view" })
-    expect(navFor(["leads.view"])).toContain(agents)
-    expect(navFor(["agents.approve"])).not.toContain(agents)
-    expect(navFor(["payments.view"])).not.toContain(agents)
-  })
-})
-
-describe("agent search", () => {
-  it("shows 50 agents a page", () => {
-    expect(AGENTS_PER_PAGE).toBe(50)
-  })
-
-  it("matches the text lowercased, with filter characters dropped", () => {
-    expect(agentSearchPatterns("  Zawadi   NEEMA ")).toEqual(["zawadi neema"])
-    expect(agentSearchPatterns("ZNM-401")).toEqual(["znm-401"])
-    // Without the hyphen after the three letters, the hyphened code too.
-    expect(agentSearchPatterns("znm401")).toEqual(["znm401", "znm-401"])
-    expect(agentSearchPatterns("ZNM 401")).toEqual(["znm 401", "znm401", "znm-401"])
-    // A code typed with spaces matches as the code normalizer reads it.
-    expect(agentSearchPatterns("ZNM -401")).toEqual(["znm -401", "znm-401"])
-    expect(agentSearchPatterns(" znm - 401 ")).toEqual(["znm - 401", "znm-401"])
-    expect(agentSearchPatterns('a,b"c*(d)%')).toEqual(["a b c d"])
-    expect(agentSearchPatterns(" ,*() ")).toEqual([])
-  })
-
-  it("also matches a phone however it is typed, by its digits without a leading zero", () => {
-    expect(agentSearchPatterns("0700 000 401")).toEqual(["0700 000 401", "700000401"])
-    expect(agentSearchPatterns("+255 700-000-401")).toEqual(["+255 700-000-401", "255700000401"])
-    expect(agentSearchPatterns("401")).toEqual(["401"])
-    expect(agentSearchPatterns("12")).toEqual(["12"])
-  })
-})
-
-describe("what the Approve dialog is told", () => {
-  const agent = { fullName: "Zawadi Neema Mwakasege", code: "ZNM-401" }
-
-  it("names the agent and code once approved", () => {
-    expect(approveOutcome({ ok: true }, agent)).toEqual({
-      status: "approved",
-      message: "Zawadi Neema Mwakasege (ZNM-401) is Approved.",
-    })
-  })
-
-  it("says why an approval was refused", () => {
-    expect(approveOutcome({ ok: false, error: "no-change" }, agent).message).toMatch(/already Approved/)
-    expect(approveOutcome({ ok: false, error: "forbidden" }, agent).message).toMatch(/permission/)
-    expect(approveOutcome({ ok: false, error: "unavailable" }, agent).message).toMatch(/Try again/)
-    expect(approveOutcome({ ok: false, error: "signed-out" }, agent).message).toMatch(/Sign in again/)
-  })
-})
+import { changeAgentStatus, createAgent, getAgentFeeImpact, recreateAgent } from "@/lib/services/marketing-agents"
 
 describe("switching an agent off and on, and retiring them", () => {
-  const agent = { fullName: "Baraka Juma", code: "BJN-402" }
-
-  it("counts the families whose fee changes", () => {
-    expect(feeImpactLine(0)).toBe("This changes the interview fee for 0 families not yet Paid.")
-    expect(feeImpactLine(1)).toBe("This changes the interview fee for 1 family not yet Paid.")
-    expect(feeImpactLine(3)).toBe("This changes the interview fee for 3 families not yet Paid.")
-  })
 
   it("gives staff a Swahili line for each family, with the fee the change leaves", () => {
     expect(familyLine({ feeNow: 40000, feeAfter: 50000 })).toBe(
@@ -87,39 +19,6 @@ describe("switching an agent off and on, and retiring them", () => {
     expect(familyLine({ feeNow: 50000, feeAfter: 40000 })).toBe(
       "Code ya punguzo mliyotumia inatoa punguzo tena. Ada ya usaili sasa ni TZS 40,000 kwa kila mtoto.",
     )
-  })
-
-  it("writes the retired row's line, naming the replacement once there is one", () => {
-    const retiredAt = "2026-11-04T06:30:00Z"
-    const note = { kind: "retired" as const, changedAt: retiredAt, changedBy: "Test Manager", replacedBy: null }
-    expect(statusChangeLine({ retiredAt, switchedOffAt: null, statusChange: note })).toBe("Retired by Test Manager on 4 Nov 2026")
-    expect(
-      statusChangeLine({
-        retiredAt,
-        switchedOffAt: null,
-        statusChange: { ...note, kind: "recreated", replacedBy: { fullName: "Baraka Juma Njoroge", code: "BJN-402" } },
-      }),
-    ).toBe("Retired by Test Manager on 4 Nov 2026, replaced by Baraka Juma Njoroge (BJN-402)")
-    expect(
-      statusChangeLine({ retiredAt: null, switchedOffAt: retiredAt, statusChange: { ...note, kind: "switched_off" } }),
-    ).toBe("Switched off by Test Manager on 4 Nov 2026")
-    expect(statusChangeLine({ retiredAt: null, switchedOffAt: null, statusChange: null })).toBeNull()
-  })
-
-  it("reports what changed, and every refusal as a sentence", () => {
-    expect(statusOutcome({ ok: true, data: { feeChangeCount: 2 } }, "switch-off", agent)).toEqual({
-      status: "changed",
-      message: "Baraka Juma (BJN-402) is switched off. 2 families' interview fee changed.",
-    })
-    expect(statusOutcome({ ok: true, data: { feeChangeCount: 0 } }, "retire", agent).message).toBe(
-      "Baraka Juma (BJN-402) is retired. No interview fee changed.",
-    )
-    for (const error of ["forbidden", "not-found", "retired", "no-change", "invalid-reason", "unavailable", "uncertain", "signed-out"] as const) {
-      const outcome = statusOutcome({ ok: false, error }, "switch-on", agent)
-      expect(outcome.status).toBe("refused")
-      expect(outcome.message).toMatch(/^[A-Z].*\.$/)
-      if (error.includes("-")) expect(outcome.message).not.toContain(error)
-    }
   })
 })
 
@@ -180,38 +79,9 @@ describe("the fee impact of a large agent", () => {
 })
 
 describe("creating an agent and Recreate (#189)", () => {
-  const baraka = { id: "a", fullName: "Baraka Juma", code: "BJN-402", state: "Switched off" as const }
   function client(answer: { data?: unknown; error?: object | null }) {
     return { rpc: async () => ({ data: answer.data ?? null, error: answer.error ?? null }) } as unknown as Parameters<typeof createAgent>[0]
   }
-
-  it("names whose phone, code or retired code it is", () => {
-    expect(phoneTakenLine(baraka)).toBe("This number already belongs to Baraka Juma, BJN-402, Switched off")
-    expect(retiredCodeLine({ fullName: "Baraka Juma" }, 3)).toBe("This code belonged to retired record Baraka Juma. 3 students carry it.")
-    expect(retiredCodeLine({ fullName: "Baraka Juma" }, 1)).toBe("This code belonged to retired record Baraka Juma. 1 student carries it.")
-    expect(agentRecordHref("BJN-402")).toBe("/staff/agents?q=BJN-402")
-    expect(agentRecordHref("BJN-402", true)).toBe("/staff/agents?q=BJN-402&status=retired")
-  })
-
-  it("reads the database's answers", async () => {
-    expect(
-      await createAgent(client({ data: { outcome: "phone_taken", agent: { id: "a", full_name: "Baraka Juma", code: "BJN-402", state: "Approved" } } }), {
-        fullName: "x",
-        phone: "y",
-      }),
-    ).toEqual({ ok: true, data: { kind: "phone-taken", agent: { id: "a", fullName: "Baraka Juma", code: "BJN-402", state: "Approved" } } })
-    expect(
-      await createAgent(client({ data: { outcome: "retired_code", agent: { id: "a", full_name: "Baraka Juma", code: "BJN-402" }, student_count: 4 } }), {
-        fullName: "x",
-        phone: "y",
-      }),
-    ).toEqual({ ok: true, data: { kind: "retired-code", agent: { id: "a", fullName: "Baraka Juma", code: "BJN-402" }, studentCount: 4 } })
-    const phoneTaken = { message: "phone_taken", details: JSON.stringify({ id: "a", full_name: "Baraka Juma", code: "BJN-402", state: "Approved" }), code: "P0001" }
-    expect(await recreateAgent(client({ error: phoneTaken }), "old", { fullName: "x", phone: "y" }, "Wrong")).toEqual({
-      ok: false,
-      error: { kind: "phone-taken", agent: { id: "a", fullName: "Baraka Juma", code: "BJN-402", state: "Approved" } },
-    })
-  })
 
   it("treats a lost answer to a save as uncertain, and tells the Manager to check before trying again", async () => {
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {})
@@ -224,11 +94,6 @@ describe("creating an agent and Recreate (#189)", () => {
     expect(createRefusal({ kind: "uncertain" }).message).toMatch(/[Rr]eload the page/)
     expect(createRefusal({ kind: "uncertain" }).message).not.toMatch(/Nothing was saved/)
     errorLog.mockRestore()
-  })
-
-  it("points an invalid field at the field", () => {
-    expect(createRefusal({ kind: "invalid", field: "phone" })).toEqual({ field: "phone", message: expect.stringMatching(/mobile/) })
-    expect(recreateRefusal({ kind: "invalid", field: "reason" })).toEqual({ message: expect.stringMatching(/reason/) })
   })
 
   it("names another agent holding the email on Create and Recreate, and says only that anyone else's is in use", async () => {

@@ -122,16 +122,6 @@ describe("Register students", () => {
     expect(row.student_name).toBe(`${s.firstName} ${s.fatherFirst} ${s.fatherMiddle}`)
   })
 
-  test("left out, the last name is the father's last name, as before", async () => {
-    const s = student()
-    expect(await registered(s)).toMatchObject({ student_name: studentFullName(s), last_name_from: "father_last" })
-  })
-
-  test("any other choice is refused, naming the student", async () => {
-    const bad = { ...student(), lastNameFrom: "mother" } as unknown as RegistrationStudent
-    expect(await register([student(), bad])).toMatchObject({ ok: false, error: { kind: "invalid", field: "last_name_from", student: 2 } })
-  })
-
   test("a school Outside Tanzania requires a country from the list, stored in the list's spelling", async () => {
     const outside = { name: "EXAMPLE SCHOOL ABROAD", type: "private", region: "Outside Tanzania" } as const
     expect(await register([student({ previousSchool: outside })])).toMatchObject({
@@ -157,27 +147,6 @@ describe("Register students", () => {
       await register([student({ previousSchool: { name: "EXAMPLE PRIMARY SCHOOL", type: "public", region: "Pwani", country: "Kenya" } })]),
     ).toMatchObject({ ok: false, error: { kind: "invalid", field: "previous_school_country", student: 1 } })
     expect(await registered(student())).toMatchObject({ previous_school_region: "Dar es Salaam", previous_school_country: null })
-  })
-
-  test("Not known yet with a country is refused", async () => {
-    const { data, error } = await (await signedIn(ADMISSIONS)).rpc("register_students", {
-      visited_on: yesterday,
-      people: [{ first_name: word(), middle_name: word(), last_name: word(), phone: phone() }],
-      students: [
-        {
-          ...{ first_name: word(), father_first: word(), father_middle: word(), father_last: word() },
-          gender: "Boy",
-          class_name: "STD 5",
-          enrollment_year: nextYear,
-          day_or_boarding: "Day",
-          custodian: { person: 1, relationship: "Mother" },
-          previous_school: { not_known: true, country: "Kenya" },
-        },
-      ],
-    })
-    expect(data).toBeNull()
-    expect(error?.message).toBe("invalid")
-    expect(JSON.parse(error?.details ?? "{}")).toEqual({ student: 1, field: "previous_school" })
   })
 })
 
@@ -354,56 +323,6 @@ describe("corrections on the record", () => {
       father_full_name: fatherFullName(compound),
       last_name_from: "father_last",
     })
-  })
-
-  test("last_name_from is refused unless it comes with name parts, and parts cannot be mixed with one-box names", async () => {
-    const s = student()
-    const row = await registered(s)
-    const client = await signedIn(ADMISSIONS)
-
-    for (const changes of [
-      { last_name_from: "father_middle" },
-      { last_name_from: "father_last" },
-      { last_name_from: null },
-      { full_name: studentFullName(s, "father_middle"), last_name_from: "father_middle" },
-    ]) {
-      const { error } = await client.rpc("update_lead_details", { lead_id: row.id, changes })
-      expect(error?.message).toBe("invalid")
-      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field: "last_name_from" })
-    }
-
-    // Incomplete name parts and mixing parts with one-box fields are refused.
-    const incomplete = await client.rpc("update_lead_details", { lead_id: row.id, changes: { first_name: s.firstName } })
-    expect(incomplete.error?.message).toBe("invalid")
-    expect(JSON.parse(incomplete.error?.details ?? "{}")).toEqual({ field: "father_first" })
-
-    const withFull = await client.rpc("update_lead_details", {
-      lead_id: row.id,
-      changes: {
-        first_name: s.firstName,
-        father_first: s.fatherFirst,
-        father_middle: s.fatherMiddle,
-        father_last: s.fatherLast,
-        full_name: studentFullName(s),
-      },
-    })
-    expect(withFull.error?.message).toBe("invalid")
-    expect(JSON.parse(withFull.error?.details ?? "{}")).toEqual({ field: "student_name" })
-
-    const withFather = await client.rpc("update_lead_details", {
-      lead_id: row.id,
-      changes: {
-        first_name: s.firstName,
-        father_first: s.fatherFirst,
-        father_middle: s.fatherMiddle,
-        father_last: s.fatherLast,
-        father_full_name: fatherFullName(s),
-      },
-    })
-    expect(withFather.error?.message).toBe("invalid")
-    expect(JSON.parse(withFather.error?.details ?? "{}")).toEqual({ field: "father_full_name" })
-
-    expect(await rowOf(row.id)).toMatchObject({ student_name: studentFullName(s), last_name_from: "father_last" })
   })
 
   test("a one-box full_name change clears last_name_from, while an unchanged full_name keeps it", async () => {

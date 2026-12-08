@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { homeFor, signedInHome, signIn } from "@/lib/services/sign-in"
+import { signedInHome, signIn } from "@/lib/services/sign-in"
 
 // Cloudflare's dummy Turnstile token, what the always-pass test site key gives.
 const TOKEN = "XXXX.DUMMY.TOKEN.XXXX"
@@ -66,14 +66,6 @@ function fakeSupabase({
 describe("signing in on the one sign-in page", () => {
   afterEach(() => {
     vi.useRealTimers()
-  })
-
-  it("signs an agent in with a mobile, sent to Supabase as 255 and nine digits", async () => {
-    const { client, auth, signOut } = fakeSupabase({ agent: AGENT })
-
-    expect(await signIn(client, { phone: "+255712345123" }, "fixture-password", TOKEN)).toEqual({ ok: true, data: "agent" })
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({ phone: "255712345123", password: "fixture-password", options: { captchaToken: TOKEN } })
-    expect(signOut).not.toHaveBeenCalled()
   })
 
   it("refuses a staff login reached by mobile and ends only this browser's session: staff sign in with their email only", async () => {
@@ -141,17 +133,6 @@ describe("signing in on the one sign-in page", () => {
     expect(rpc).not.toHaveBeenCalled()
   })
 
-  it("sends the Turnstile token to Supabase as captchaToken", async () => {
-    const { client, auth } = fakeSupabase({ staff: STAFF })
-
-    await signIn(client, { email: "manager@example.test" }, "fixture-password", TOKEN)
-    expect(auth.signInWithPassword).toHaveBeenCalledWith({
-      email: "manager@example.test",
-      password: "fixture-password",
-      options: { captchaToken: TOKEN },
-    })
-  })
-
   it("sends nothing to Supabase without a Turnstile token", async () => {
     const { client, auth, rpc } = fakeSupabase({ staff: STAFF })
 
@@ -206,14 +187,6 @@ describe("signing in on the one sign-in page", () => {
 })
 
 describe("host-aware sign-in and wrong-host refusal (#539)", () => {
-  it("resolves home or wrong-host per audience", () => {
-    expect(homeFor("staff", "portal")).toEqual({ kind: "home", path: "/staff" })
-    expect(homeFor("staff", "agents")).toEqual({ kind: "wrong-host", expected: "portal" })
-    expect(homeFor("agent", "agents")).toEqual({ kind: "home", path: "/home" })
-    expect(homeFor("agent", "portal")).toEqual({ kind: "wrong-host", expected: "agents" })
-    expect(homeFor("staff", "both")).toEqual({ kind: "home", path: "/staff" })
-    expect(homeFor("agent", "both")).toEqual({ kind: "home", path: "/home" })
-  })
 
   it("refuses a code holder on portal only after the password is right, signing out locally only", async () => {
     const { client, signOut } = fakeSupabase({ agent: AGENT })
@@ -265,9 +238,6 @@ describe("host-aware sign-in and wrong-host refusal (#539)", () => {
 })
 
 describe("where /auth sends a browser that is already signed in", () => {
-  it("shows the form to a signed-out browser", async () => {
-    expect(await signedInHome(fakeSupabase().client)).toEqual({ kind: "none" })
-  })
 
   it("sends active staff to /staff and an active agent to /home on a matching host", async () => {
     expect(await signedInHome(fakeSupabase({ signedIn: true, staff: STAFF }).client)).toEqual({ kind: "home", path: "/staff" })

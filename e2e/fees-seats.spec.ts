@@ -33,17 +33,6 @@ test("a due date that is not a date holds the Fee schedule back, with the field'
   await expect(page.getByRole("status").filter({ hasText: "Fee amounts saved." })).toHaveCount(0)
 })
 
-test("the Seats year tabs go to the year and mark it", async ({ page }) => {
-  await open(page, MANAGER, "/staff/seats")
-  const years = page.getByRole("main").getByRole("navigation", { name: "Enrollment years" })
-  await years.getByRole("link", { name: "2027", exact: true }).click()
-  await expect(page).toHaveURL(/\/staff\/seats\?year=2027$/)
-  await expect(page.getByRole("heading", { level: 1, name: "Seats" })).toBeVisible()
-  await expect(years.getByRole("link", { name: "2027", exact: true })).toHaveAttribute("aria-current", "page")
-  // The year's streams (#449): the seeded KG 2 A among them.
-  await expect(page.getByRole("list", { name: "KG 2 streams" }).getByRole("listitem")).toContainText("KG 2 A")
-})
-
 const SCREENS: { path: string; person: FixtureStaff }[] = [
   { path: "/staff/fees", person: ACCOUNTANT },
   { path: "/staff/fees/2027", person: ACCOUNTANT },

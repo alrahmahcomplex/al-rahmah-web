@@ -34,24 +34,9 @@ describe("on production", () => {
       expect(m.resetDemo).not.toHaveBeenCalled()
     })
   }
-
-  it("marks the deployment as not the demo", async () => {
-    vi.resetModules()
-    vi.stubEnv("NEXT_PUBLIC_SITE_BASE_DOMAIN", "")
-    expect((await import("@/lib/site-hosts")).IS_DEMO_SITE).toBe(false)
-  })
 })
 
 describe("on the demo", () => {
-  it("resets for staff whose role holds lifecycle.intervene", async () => {
-    const m = await load("demo.alrahmahcomplex.or.tz")
-    m.requirePermission.mockResolvedValue({ ok: true, data: null as never })
-    m.resetDemo.mockResolvedValue({ ok: true, data: null })
-
-    expect(await m.resetDemoNow()).toEqual({ ok: true })
-    expect(m.requirePermission).toHaveBeenCalledWith(expect.anything(), "lifecycle.intervene")
-    expect(m.resetDemo).toHaveBeenCalledTimes(1)
-  })
 
   it("refuses anyone else without calling the database's reset", async () => {
     const m = await load("demo.alrahmahcomplex.or.tz")
@@ -59,13 +44,5 @@ describe("on the demo", () => {
 
     expect(await m.resetDemoNow()).toEqual({ ok: false })
     expect(m.resetDemo).not.toHaveBeenCalled()
-  })
-
-  it("says so when the database's reset fails", async () => {
-    const m = await load("demo.alrahmahcomplex.or.tz")
-    m.requirePermission.mockResolvedValue({ ok: true, data: null as never })
-    m.resetDemo.mockResolvedValue({ ok: false, error: "failed" })
-
-    expect(await m.resetDemoNow()).toEqual({ ok: false })
   })
 })

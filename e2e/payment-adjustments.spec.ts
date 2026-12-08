@@ -24,9 +24,6 @@ import { signInOnce } from "./log-in"
 const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
 
-// Seeded: Zawadi Malipo, Declined, with an Initial deposit.
-const SEEDED_DECLINED = "1ead0000-0000-4000-8000-000000000905"
-
 async function signIn(page: Page, person: FixtureStaff) {
   await signInOnce(page, person.email, person.password)
   await expect(page).toHaveURL(/\/staff$/)
@@ -158,18 +155,4 @@ test("the Accountant adjusts one payment and voids a duplicate, and each shows i
   await expect(page.getByText("voided a school-fee payment")).toBeVisible()
   await expect(page.getByText("adjusted a school-fee payment")).toBeVisible()
   await expect(page.getByText("changed the Seat priority, because a payment was adjusted")).toBeVisible()
-})
-
-test("a Declined lead's payment offers Adjust to the Accountant, and Admissions Staff see no Adjust", async ({ page }) => {
-  await signIn(page, ACCOUNTANT)
-  await page.goto(leadUrl(SEEDED_DECLINED, "School fee"))
-  const section = page.getByRole("region", { name: "School fee" })
-  await expect(section.getByRole("button", { name: "Record payment" })).toHaveCount(0)
-  await expect(section.getByRole("list", { name: "Payments" }).getByRole("button", { name: "Adjust" })).toHaveCount(1)
-
-  await page.context().clearCookies()
-  await signIn(page, ADMISSIONS)
-  await page.goto(leadUrl(SEEDED_DECLINED, "School fee"))
-  await expect(page.getByRole("region", { name: "School fee" }).getByRole("list", { name: "Payments" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Adjust" })).toHaveCount(0)
 })

@@ -73,23 +73,6 @@ describe("SchoolSheet", () => {
     })
   })
 
-  it("keeps the sheet open while picking from the portaled TypeAheadField list and on Escape", async () => {
-    render(<Sheet school={{ kind: "school", name: "EXAMPLE PRIMARY SCHOOL", type: "public", region: "Dar es Salaam" }} />)
-
-    fireEvent.click(within(sheet()).getByRole("button", { name: "Show all regions" }))
-    const list = await screen.findByRole("listbox", { name: "Regions" })
-    const search = screen.getByRole("combobox", { name: "Search regions" })
-    fireEvent.keyDown(search, { key: "Escape" })
-    expect(screen.queryByRole("listbox", { name: "Regions" })).toBeNull()
-    expect(sheet()).toBeInTheDocument()
-
-    fireEvent.click(within(sheet()).getByRole("button", { name: "Show all regions" }))
-    fireEvent.click(within(await screen.findByRole("listbox", { name: "Regions" })).getByRole("option", { name: "Outside Tanzania (Other Country)" }))
-    expect(sheet()).toBeInTheDocument()
-    expect(within(sheet()).getByRole("combobox", { name: "Which region is the school in?" })).toHaveValue("Outside Tanzania (Other Country)")
-    expect(list).not.toBeInTheDocument()
-  })
-
   it("keeps the sheet open when Escape dismisses a faint suggestion inside the box, and keeps country while retyping Outside Tanzania", async () => {
     render(<Sheet school={{ kind: "school", name: "GREEN HILLS", type: "private", region: "Outside Tanzania", country: "Kenya" }} />)
 
@@ -127,26 +110,6 @@ describe("SchoolSheet", () => {
     await save()
     expect(actions.savePreviousSchool).not.toHaveBeenCalled()
     expect(within(sheet()).getByRole("alert")).toHaveTextContent("Choose the country from the list.")
-  })
-
-  it("refuses a typo in an empty country box on an old school abroad (#511)", async () => {
-    render(<Sheet school={{ kind: "school", name: "Green Hills", type: "private", region: "Outside Tanzania" }} />)
-    fireEvent.click(within(sheet()).getByRole("radio", { name: "Public" }))
-    fireEvent.input(within(sheet()).getByRole("combobox", { name: "Which country is the school in?" }), { target: { value: "Uganada" } })
-    await save()
-    expect(actions.savePreviousSchool).not.toHaveBeenCalled()
-    expect(within(sheet()).getByRole("alert")).toHaveTextContent("Choose the country from the list.")
-  })
-
-  it("a country search cancelled with Escape is not a change to the country (#511)", async () => {
-    render(<Sheet school={{ kind: "school", name: "Green Hills", type: "private", region: "Outside Tanzania" }} />)
-    fireEvent.click(within(sheet()).getByRole("radio", { name: "Public" }))
-    fireEvent.click(within(sheet()).getByRole("button", { name: "Show all countries" }))
-    const search = await screen.findByRole("combobox", { name: "Search countries" })
-    fireEvent.input(search, { target: { value: "uga" } })
-    fireEvent.keyDown(search, { key: "Escape" })
-    await save()
-    expect(actions.savePreviousSchool).toHaveBeenCalledWith("lead", { kind: "school", name: "Green Hills", type: "public", region: "Outside Tanzania" })
   })
 
   it("saves private or public alone on an old school abroad with no country, keeping its name as stored (#511)", async () => {

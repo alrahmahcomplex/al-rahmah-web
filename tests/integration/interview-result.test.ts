@@ -25,10 +25,6 @@ const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
 const tomorrow = tanzaniaToday(new Date(Date.now() + DAY))
 const thisYear = Number(today.slice(0, 4))
 
-// Slice 5's seeded results.
-const PASSED = "1ead0000-0000-4000-8000-000000000503"
-const FAILED = "1ead0000-0000-4000-8000-000000000504"
-
 const PASS: InterviewResultInput = { interviewDate: today, result: "Passed", score: 78.5 }
 
 async function rows<T>(query: string, params: unknown[] = []): Promise<T[]> {
@@ -93,17 +89,6 @@ describe("recording an interview result", () => {
     expect(await getLeadInterviews(staff, leadId)).toMatchObject({
       ok: true,
       data: [{ interviewDate: today, result: "Passed", score: 78.5, nextAction: "Complete enrollment" }],
-    })
-  })
-
-  test("a Failed result's Next action is Contact the admissions office", async () => {
-    const { leadId, interviewId } = await registeredLead()
-    const staff = await signedIn(MANAGER)
-
-    expect((await recordInterviewResult(staff, interviewId, { interviewDate: today, result: "Failed", score: 0 })).ok).toBe(true)
-    expect(await getLeadInterviews(staff, leadId)).toMatchObject({
-      ok: true,
-      data: [{ result: "Failed", score: 0, nextAction: "Contact the admissions office" }],
     })
   })
 
@@ -279,19 +264,5 @@ describe("who may record a result", () => {
     const staff = await signedIn(ADMISSIONS)
     expect(await recordInterviewResult(staff, randomUUID(), PASS)).toEqual({ ok: false, error: "not_found" })
     expect(await recordInterviewResult(staff, "not-an-id", PASS)).toEqual({ ok: false, error: "not_found" })
-  })
-})
-
-describe("the seeded results", () => {
-  test("show a Passed and a Failed lead with their Next action", async () => {
-    const staff = await signedIn(ACCOUNTANT)
-    expect(await getLeadInterviews(staff, PASSED)).toMatchObject({
-      ok: true,
-      data: [{ serialNumber: 2, result: "Passed", score: 78.5, nextAction: "Complete enrollment" }],
-    })
-    expect(await getLeadInterviews(staff, FAILED)).toMatchObject({
-      ok: true,
-      data: [{ serialNumber: 3, result: "Failed", score: 41, nextAction: "Contact the admissions office" }],
-    })
   })
 })

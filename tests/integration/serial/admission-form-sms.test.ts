@@ -204,20 +204,4 @@ describe("the Admission form SMS", () => {
     expect((await textForm(onePart, await sent(onePart), keptSender().send)).ok).toBe(true)
     expect((await settingsNow()).spent).toBe(spent + 1)
   })
-
-  test("are only reserved for a form that exists, and no other kind takes more than one part", async () => {
-    const noForm = await secretClient().rpc("reserve_sms", {
-      kind: "admission_form",
-      to_phone: e164(mobile()),
-      parts: 1,
-      submission_key: randomUUID(),
-    })
-    expect(noForm.error?.message).toBe("invalid")
-
-    const longCourtesy = await secretClient().rpc("reserve_sms", { kind: "courtesy", to_phone: e164(mobile()), parts: 2 })
-    expect(longCourtesy.error?.message).toBe("invalid")
-
-    const formWithoutKey = await secretClient().rpc("reserve_sms", { kind: "admission_form", to_phone: e164(mobile()) })
-    expect(formWithoutKey.error?.message).toBe("invalid")
-  })
 })

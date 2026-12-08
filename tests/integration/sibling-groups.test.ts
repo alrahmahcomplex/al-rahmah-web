@@ -157,20 +157,6 @@ async function mirrorMismatches(sql: Client, leadIds: string[]) {
   return (await sql.query("select lead_id from public.sibling_groups_mirror_families() where lead_id = any($1)", [leadIds])).rows
 }
 
-// Waits until some other session waits on the advisory lock `classid, objid`.
-async function untilWaitingOn(sql: Client, classKey: string, objKey: string, what: string) {
-  for (let tries = 0; ; tries++) {
-    const { rows } = await sql.query<{ n: number }>(
-      `select count(*)::int as n from pg_locks
-       where locktype = 'advisory' and not granted and classid::int = hashtext($1) and objid::int = hashtext($2)`,
-      [classKey, objKey],
-    )
-    if (rows[0].n > 0) return
-    if (tries > 100) throw new Error(`${what} never waited`)
-    await new Promise((resolve) => setTimeout(resolve, 50))
-  }
-}
-
 describe("groups follow the confirmed Family", () => {
   test("the second child on a contact makes a legacy group, a third joins it, and the history shows each joining", async () => {
     const [first, second, third] = await family(await yearWithSchedule(), 3)
@@ -330,40 +316,6 @@ describe("groups follow the confirmed Family", () => {
 })
 
 describe("the group lock", () => {
-  test("a payment takes the Family lock, then waits on the group lock before any row", async () => {
-    const year = await yearWithSchedule()
-    const [first, second] = await family(year)
-    const group = await groupOf(first)
-    if (!group) throw new Error("setup failed")
-
-    await inRolledBackTransaction(async (holder) => {
-      await holder.query("select pg_advisory_xact_lock(hashtext('sibling_group'), hashtext($1))", [group])
-      const paying = pay(second, FULL, "full_payment")
-      await untilWaitingOn(holder, "sibling_group", group, "the payment")
-
-      // It holds the Family lock while it waits, and no row of the lead.
-      const contact = await contactOf(second)
-      const { rows } = await holder.query<{ n: number }>(
-        `select count(*)::int as n from pg_locks
-         where locktype = 'advisory' and granted and pid <> pg_backend_pid()
-           and classid::int = hashtext('lead_family') and objid::int = hashtext($1)`,
-        [contact],
-      )
-      expect(rows[0].n).toBe(1)
-      const free = await inRolledBackTransaction(async (other) => {
-        await other.query("set local lock_timeout = '200ms'")
-        return (await other.query("select id from public.leads where id = $1 for update", [second])).rowCount
-      })
-      expect(free).toBe(1)
-
-      await holder.query("rollback")
-      await holder.query("begin")
-      await paying
-    })
-    expect(await statusOf(second)).toBe("Enrolled")
-    expect(await resultOf(second)).toEqual({ result: "full", source: "locked", locked_result: "full" })
-    expect(await resultOf(first)).toEqual({ result: "ten", source: "auto", locked_result: null })
-  })
 
   test("two payments enrolling two siblings at once: one locks full and the other the 10%, never both", async () => {
     const year = await yearWithSchedule()

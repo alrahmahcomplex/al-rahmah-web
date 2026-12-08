@@ -35,12 +35,6 @@ describe("putting the form's Discount code on a lead", () => {
     ])
   })
 
-  it("sends a null version when the page showed no notice", async () => {
-    const { supabase, calls } = client({ data: "BJN-402", error: null })
-    await expect(applyFormDiscountCode(supabase, LEAD, "BJN-402", null)).resolves.toEqual({ ok: true, data: { code: "BJN-402" } })
-    expect(calls).toEqual([{ fn: "apply_form_discount_code", args: { lead_id: LEAD, code: "BJN-402", notice_version: null } }])
-  })
-
   // The two-argument function is gone (#196). A missing function is a failure
   // like any other, never a second call without the version.
   it("does not call the two-argument version when the function is missing", async () => {

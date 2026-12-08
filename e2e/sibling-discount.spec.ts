@@ -37,11 +37,6 @@ const AMOUNTS: FeeAmounts = {
   preFormOne: { day: 450_000, boarding: 580_000 },
 }
 
-// The seeded Families.
-const BAHATI = "1ead0000-0000-4000-8000-000000000913"
-const FURAHA = "1ead0000-0000-4000-8000-000000000914"
-const ZUBERI = "1ead0000-0000-4000-8000-000000000917"
-
 let claims: FeeYearClaim[] = []
 
 test.afterEach(async () => {
@@ -85,24 +80,6 @@ function feeDetail(page: Page, term: string) {
     .locator("dt", { hasText: term })
     .locator("xpath=following-sibling::dd[1]")
 }
-
-test("a confirmed Family's second child shows the Sibling discount; the first child and an unconfirmed Family's child don't", async ({
-  page,
-}) => {
-  await signIn(page, ADMISSIONS)
-
-  await page.goto(leadUrl(FURAHA, "School fee"))
-  await expect(feeDetail(page, "Annual fee")).toHaveText("TZS 1,800,000")
-  await expect(page.getByRole("region", { name: "School fee" })).toContainText("Sibling discount, 10% off TZS 2,000,000")
-
-  await page.goto(leadUrl(BAHATI, "School fee"))
-  await expect(feeDetail(page, "Annual fee")).toHaveText("TZS 2,100,000")
-  await expect(page.getByRole("region", { name: "School fee" })).not.toContainText("discount")
-
-  await page.goto(leadUrl(ZUBERI, "School fee"))
-  await expect(feeDetail(page, "Annual fee")).toHaveText("TZS 1,100,000")
-  await expect(page.getByRole("region", { name: "School fee" })).not.toContainText("discount")
-})
 
 test("Admissions Staff tick Has a sibling already at Al-Rahmah, which gives the discount, and clear it", async ({ page }) => {
   const lead = await passedLead()

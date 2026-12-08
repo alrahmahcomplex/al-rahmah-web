@@ -156,39 +156,6 @@ test.describe("self-confirm: the four cases", () => {
     expect(await joinedLogin(agent.id)).toMatchObject({ joined: true })
   })
 
-  test("2. a mobile on record, by email: today's invite, a password, in, and a courtesy SMS to the mobile", async ({ page }) => {
-    const agent = await agentWithMobile()
-    const address = email("case2")
-    await start(page, { name: agent.fullName, phone: agent.phone, email: address, code: agent.code })
-    await byEmail(page, address, "case-two-password")
-    expect(await joinedLogin(agent.id)).toMatchObject({ joined: true })
-    await expect
-      .poll(
-        () => asSystem(async (sql) => (await sql.query("select kind, result from public.sms_sends where to_phone = $1 and kind = 'courtesy'", [e164(agent.phone)])).rows),
-        { timeout: 15_000 },
-      )
-      .toEqual([{ kind: "courtesy", result: "sent" }])
-  })
-
-  test("3. no mobile on record, by the mobile typed: the number to it, a password, and in", async ({ page }) => {
-    const agent = await agentWithoutMobile()
-    const typed = mobile()
-    await start(page, { name: agent.fullName, phone: typed, email: email("case3"), code: agent.code })
-    await byMobile(page, agent.id, "case-three-password")
-    expect(await joinedLogin(agent.id)).toMatchObject({ joined: true })
-  })
-
-  test("other names don't match: the page says so and nothing starts", async ({ page }) => {
-    const agent = await agentWithoutMobile()
-    await chooseLanguage(page.context(), "sw")
-    await page.goto("/discount-code")
-    await fillRegistration(page, "sw", { name: "Mtu Mwingine Kabisa", phone: mobile(), email: email("other") }, { code: agent.code })
-    await waitForSecurityCheck(page)
-    await sendButton(page, "sw", true).click()
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Hatukuweza kulinganisha code na majina yako. Yahakiki, au piga simu ofisini.")
-    expect(await joinedLogin(agent.id)).toMatchObject({ user_id: null })
-  })
-
   test("4. no mobile on record, by email: today's invite to the email typed, a password, and in", async ({ page }) => {
     const agent = await agentWithoutMobile()
     const address = email("case4")

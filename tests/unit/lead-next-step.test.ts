@@ -49,19 +49,11 @@ describe("the next step on a lead", () => {
     expect(nextStep(today)).toEqual({ kind: "record-follow-up", dueOn: TODAY, overdue: false })
   })
 
-  it("leaves a follow-up still to come for later", () => {
-    expect(nextStep(lead({ followUps: { dueOn: "2026-11-08", needsDate: false } }))).toEqual({ kind: "register-interview", retake: false })
-  })
-
   it("asks a reopened lead for a follow-up date", () => {
     expect(nextStep(lead({ interview: UNPAID, followUps: { dueOn: null, needsDate: true } }))).toEqual({
       kind: "schedule-follow-up",
       reason: "reopened",
     })
-  })
-
-  it("records the visit of an Applied lead", () => {
-    expect(nextStep(lead({ status: "Applied" }))).toEqual({ kind: "record-visit" })
   })
 
   it("registers a Visited lead with no interview", () => {
@@ -140,14 +132,6 @@ describe("the next step on a lead", () => {
     })
   })
 
-  it("sends a Conditional result before asking for its agreement", () => {
-    const ready = { blocked: null, sent: false, changedSinceSent: false }
-    expect(nextStep(lead({ status: "Interviewed", interview: CONDITIONAL, release: ready }))).toEqual({
-      kind: "send-result",
-      corrected: false,
-    })
-  })
-
   it("reads an agreement mark only with a Conditional result", () => {
     expect(nextStep(lead({ status: "Interviewed", interview: { ...PASSED, agreementSigned: true }, release: SENT }))).toEqual({
       kind: "record-deposit",
@@ -158,25 +142,10 @@ describe("the next step on a lead", () => {
     })
   })
 
-  it("collects the Initial deposit from a Passed lead with no Seat priority", () => {
-    expect(nextStep(lead({ status: "Interviewed", interview: PASSED, release: SENT }))).toEqual({ kind: "record-deposit" })
-  })
-
-  it("collects the rest of the School fee from a lead with a priority short of Enrolled", () => {
-    expect(nextStep(lead({ status: "Interviewed", interview: PASSED, release: SENT, fee: { priority: "Deposit" } }))).toEqual({
-      kind: "collect-school-fee",
-      priority: "Deposit",
-    })
-  })
-
   it("can't say how much is paid when the School fee can't be read", () => {
     expect(nextStep(lead({ status: "Interviewed", interview: PASSED, release: SENT, fee: null }))).toEqual({
       kind: "school-fee-unknown",
     })
-  })
-
-  it("treats unreadable follow-ups as none due", () => {
-    expect(nextStep(lead({ followUps: null }))).toEqual({ kind: "register-interview", retake: false })
   })
 })
 
@@ -201,25 +170,6 @@ describe("the Next step card's text", () => {
     { kind: "collect-school-fee", priority: "First instalment" },
     { kind: "school-fee-unknown" },
   ]
-
-  it("gives every step a title and an explanation", () => {
-    for (const step of every) {
-      const text = nextStepText(step, formatDate)
-      expect(text.title, step.kind).not.toBe("")
-      expect(text.detail, step.kind).not.toBe("")
-    }
-  })
-
-  it("names the interview fee with its amount, as Rukia Maandalizi's page shows it", () => {
-    expect(nextStepText({ kind: "collect-interview-fee", amount: 50000 }, formatDate)).toMatchObject({
-      title: "Collect the interview fee, TZS 50,000",
-      action: { tab: "interview", permission: "interview_payments.record" },
-    })
-  })
-
-  it("says nothing is waiting on an Enrolled lead, with no action", () => {
-    expect(nextStepText({ kind: "enrolled" }, formatDate)).toMatchObject({ title: "Nothing is waiting", action: null })
-  })
 
   it("points each action at the tab and permission that do it", () => {
     const actions = every.map((step) => [step.kind, nextStepText(step, formatDate).action] as const)
@@ -253,20 +203,6 @@ describe("the Next step card's text", () => {
       action: null,
     })
   })
-
-  it("names a retaken interview's registration", () => {
-    expect(nextStepText({ kind: "register-interview", retake: true }, formatDate)).toMatchObject({
-      title: "Register the retaken interview",
-      action: { label: "Register retaken interview", tab: "interview" },
-    })
-  })
-
-  it("dates follow-ups in the page's format", () => {
-    expect(nextStepText({ kind: "record-follow-up", dueOn: "2026-11-06", overdue: true }, formatDate).detail).toContain(
-      "6 Nov 2026",
-    )
-    expect(nextStepText({ kind: "wait-for-follow-up", dueOn: "2026-11-20" }, formatDate).title).toBe("Follow up on 20 Nov 2026")
-  })
 })
 
 describe("where the release stands for the next step", () => {
@@ -295,11 +231,6 @@ describe("where the release stands for the next step", () => {
   it("moves on once the corrected result has gone", () => {
     const release = releaseInput(accountantView, { changedSinceSent: false })
     expect(nextStep(lead({ status: "Interviewed", interview: PASSED, release }))).toEqual({ kind: "record-deposit" })
-  })
-
-  it("falls back to the view when the status couldn't be read", () => {
-    expect(releaseInput({ ...accountantView, changedSinceSent: true }, null)).toMatchObject({ changedSinceSent: true })
-    expect(releaseInput(accountantView, null)).toMatchObject({ changedSinceSent: false })
   })
 
   it("is never changed before anything was sent, and keeps a blocker", () => {

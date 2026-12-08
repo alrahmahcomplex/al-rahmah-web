@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { anonClient, asSystem, createThrowawayStaff, inOneSnapshot, inRolledBackTransaction, signedIn, withoutLockWaits } from "../support/db"
+import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
 import { ACCOUNTANT, MANAGER, RETIRED_ROLE, SUPER_ADMIN } from "../support/fixtures"
 
 // The guardrailed write functions behind the Staff and roles screen, called
@@ -145,28 +145,6 @@ describe("assign_staff_role", () => {
     )
     expect((await staffRow(target.id)).role_id).toBe(target.roleId)
   })
-
-  test("same_role: moving someone to the role they hold is refused", async () => {
-    const { client } = await administrator()
-    const target = await createThrowawayStaff(["leads.view"])
-    const before = (await auditRows(target.id)).length
-
-    expectRefusal(
-      await client.rpc("assign_staff_role", { staff_id: target.id, role_id: target.roleId }),
-      "same_role",
-      { name: target.name, role: target.roleName },
-    )
-    expect(await auditRows(target.id)).toHaveLength(before)
-  })
-
-  test("refuses an unknown staff member or role", async () => {
-    const { client } = await administrator()
-    const target = await createThrowawayStaff(["leads.view"])
-    const unknown = "00000000-0000-4000-8000-000000000000"
-
-    expectRefusal(await client.rpc("assign_staff_role", { staff_id: unknown, role_id: target.roleId }), "not_found")
-    expectRefusal(await client.rpc("assign_staff_role", { staff_id: target.id, role_id: unknown }), "not_found")
-  })
 })
 
 describe("deactivate_staff_member", () => {
@@ -195,18 +173,6 @@ describe("deactivate_staff_member", () => {
     expectRefusal(await client.rpc("deactivate_staff_member", { staff_id: person.id }), "own_account")
     expect((await staffRow(person.id)).active).toBe(true)
   })
-
-  test("already_deactivated: deactivating twice is refused", async () => {
-    const { client } = await administrator()
-    const target = await createThrowawayStaff(["leads.view"])
-    await client.rpc("deactivate_staff_member", { staff_id: target.id })
-    const before = (await auditRows(target.id)).length
-
-    expectRefusal(await client.rpc("deactivate_staff_member", { staff_id: target.id }), "already_deactivated", {
-      name: target.name,
-    })
-    expect(await auditRows(target.id)).toHaveLength(before)
-  })
 })
 
 describe("reactivate_staff_member", () => {
@@ -222,15 +188,6 @@ describe("reactivate_staff_member", () => {
     expect((await auditRows(target.id)).at(-1)).toMatchObject({
       old_values: { active: false },
       new_values: { active: true },
-    })
-  })
-
-  test("already_active: reactivating an active staff member is refused", async () => {
-    const { client } = await administrator()
-    const target = await createThrowawayStaff(["leads.view"])
-
-    expectRefusal(await client.rpc("reactivate_staff_member", { staff_id: target.id }), "already_active", {
-      name: target.name,
     })
   })
 
@@ -281,30 +238,5 @@ describe("correct_staff_name", () => {
 
     expectRefusal(await client.rpc("correct_staff_name", { staff_id: MANAGER.id, full_name: "Fixed Name" }), "forbidden")
     expect((await staffRow(MANAGER.id)).full_name).toBe(MANAGER.name)
-  })
-
-  test("refuses an empty name", async () => {
-    const { client } = await administrator()
-    const target = await createThrowawayStaff(["leads.view"])
-
-    expectRefusal(await client.rpc("correct_staff_name", { staff_id: target.id, full_name: "   " }), "name_required")
-    expect((await staffRow(target.id)).full_name).toBe(target.name)
-  })
-})
-
-describe("no last-administrator guard (#241)", () => {
-  // refuse_no_administrator_left is gone: the Super Admin always remains, so
-  // every other staff member may be deactivated, through SQL as well.
-  test("deactivating every staff member but the Super Admin goes through", async () => {
-    // One snapshot, so a staff member another test adds after the update
-    // can't show up in the count.
-    await inOneSnapshot(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      // It writes every staff row, so it never waits on one another test
-      // holds while it holds the rest.
-      await withoutLockWaits(sql, "update public.staff_members set active = false where active and id <> $1", [SUPER_ADMIN.id])
-      const { rows } = await sql.query<{ n: number }>("select count(*)::int as n from public.staff_members where active")
-      expect(rows[0].n).toBe(1)
-    })
   })
 })

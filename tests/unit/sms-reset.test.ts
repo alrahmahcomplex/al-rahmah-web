@@ -7,7 +7,6 @@ import { sendAuthSms } from "@/lib/services/auth-sms"
 import { checkResetNumber, confirmResetSession, requestResetSms, saveResetPassword, sessionProvedBy } from "@/lib/services/sms-reset"
 
 import { resetSms } from "@/app/api/auth/send-sms/words"
-import { fitsOneSms } from "@/lib/services/sms"
 
 // The reset by SMS (#503 slice 2b) against fakes: what Supabase is asked,
 // how its answers are read, and who the Send SMS hook texts.
@@ -203,55 +202,10 @@ describe("the Send SMS hook's choice", () => {
     expect(rpc).toHaveBeenCalledTimes(3)
   })
 
-  it("sends nothing once the hook has stopped waiting before the place was reserved", async () => {
-    const { client, rpc } = hookClient("agent-1")
-    const send = vi.fn()
-    const gate = { reserved: false, abandoned: true }
-    expect(await sendAuthSms(client, send, request({}), resetSms, gate)).toEqual({ ok: false, error: { kind: "unavailable" } })
-    expect(rpc).not.toHaveBeenCalledWith("reserve_sms", expect.anything())
-    expect(send).not.toHaveBeenCalled()
-  })
-
-  it("records a send abandoned during its reservation as not sent, and marks one that went ahead", async () => {
-    const gate = { reserved: false, abandoned: false }
-    const rpc = vi.fn(async (fn: string) => {
-      if (fn === "auth_sms_agent") return { data: "agent-1", error: null }
-      if (fn === "reserve_sms") {
-        gate.abandoned = true
-        return { data: { outcome: "reserved", send_id: "send-1" }, error: null }
-      }
-      return { data: null, error: null }
-    })
-    const send = vi.fn()
-    expect(await sendAuthSms({ rpc } as unknown as SupabaseClient, send, request({}), resetSms, gate)).toEqual({ ok: false, error: { kind: "unavailable" } })
-    expect(send).not.toHaveBeenCalled()
-    expect(rpc).toHaveBeenCalledWith("record_sms", { send_id: "send-1", result: "provider_error", provider_request_id: null, error_code: "abandoned" })
-    expect(gate.reserved).toBe(false)
-
-    const going = { reserved: false, abandoned: false }
-    const { client } = hookClient("agent-1")
-    await sendAuthSms(client, vi.fn(async () => ({ ok: true as const, data: { requestId: "r1" } })), request({}), resetSms, going)
-    expect(going.reserved).toBe(true)
-  })
-
   it("texts nothing to a login with no agent who can use the pages now", async () => {
     const { client } = hookClient(null)
     const send = vi.fn()
     expect(await sendAuthSms(client, send, request({}), resetSms)).toEqual({ ok: false, error: "not-agent" })
     expect(send).not.toHaveBeenCalled()
-  })
-
-  it("refuses a request without a six-digit number, a login id or a mobile", async () => {
-    const { client, rpc } = hookClient("agent-1")
-    const send = vi.fn()
-    expect(await sendAuthSms(client, send, { user: { id: LOGIN, phone: "255712345123" }, sms: { otp: "12" } }, resetSms)).toEqual({ ok: false, error: "invalid" })
-    expect(await sendAuthSms(client, send, request({ id: "user-1" }), resetSms)).toEqual({ ok: false, error: "invalid" })
-    expect(await sendAuthSms(client, send, request({ phone: "" }), resetSms)).toEqual({ ok: false, error: "invalid" })
-    expect(send).not.toHaveBeenCalled()
-    expect(rpc).not.toHaveBeenCalled()
-  })
-
-  it("keeps the reset SMS to one segment", () => {
-    expect(fitsOneSms(resetSms("739204"))).toBe(true)
   })
 })

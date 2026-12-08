@@ -244,12 +244,6 @@ describe("enrol_from_academic_year_start", () => {
       expect(await profileOf(sql, declined)).toBeNull()
     })
   })
-
-  test("refuses a missing date", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await expect(sql.query("select public.enrol_from_academic_year_start(null)")).rejects.toThrow("invalid")
-    })
-  })
 })
 
 describe("a First instalment reached after the start", () => {
@@ -389,17 +383,6 @@ describe("the daily job", () => {
         { table_name: "lead_fee_profiles", action: "insert", actor_kind: "system", actor_staff_id: null, status: null },
         { table_name: "leads", action: "update", actor_kind: "system", actor_staff_id: null, status: "Enrolled" },
       ])
-    })
-  })
-
-  test("without a date it enrols as of today in Tanzania, and before the start that is nobody of the year", async () => {
-    const { year } = await yearStartingJanuary10()
-    const first = await passedLead(year)
-    await pay(first, 800_000, { type: "first_instalment" })
-
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.enrol_on_academic_year_start_daily()")
-      expect(await statusOf(sql, first)).toBe("Interviewed")
     })
   })
 

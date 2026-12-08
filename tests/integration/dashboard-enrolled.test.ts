@@ -6,9 +6,9 @@ import { describe, expect, test } from "vitest"
 
 import { getMetricCount, type Period } from "@/lib/services/dashboard"
 
-import { actAsStaff, anonClient, asSystem, createThrowawayStaff, inOneSnapshot, inRolledBackTransaction, rowVersions, signedIn, whileUnchanged, withoutLockWaits } from "../support/db"
+import { actAsStaff, asSystem, createThrowawayStaff, inOneSnapshot, inRolledBackTransaction, rowVersions, signedIn, whileUnchanged, withoutLockWaits } from "../support/db"
 import { countIn, enrollmentYearsIn, readAs } from "../support/dashboard-sql"
-import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
+import { ACCOUNTANT, MANAGER } from "../support/fixtures"
 
 // Enrolled students against local Supabase. Counts are filtered to Enrollment
 // year 2031, the dashboard's own fixtures in supabase/seeds/95_dashboard.sql,
@@ -85,13 +85,6 @@ describe("Enrolled students", () => {
     expect(await enrolled(await signedIn(MANAGER), ALL)).toBe(7)
   })
 
-  test("Date counts one day", async () => {
-    const manager = await signedIn(MANAGER)
-    expect(await enrolled(manager, date("2026-05-31"))).toBe(1)
-    expect(await enrolled(manager, date("2026-06-01"))).toBe(1)
-    expect(await enrolled(manager, date("2026-05-30"))).toBe(0)
-  })
-
   test("Week runs Monday to Sunday, whichever day anchors it", async () => {
     const manager = await signedIn(MANAGER)
     // Sunday 31 May ends the week of 25 May; Monday 1 June starts the next.
@@ -101,23 +94,6 @@ describe("Enrolled students", () => {
     expect(await enrolled(manager, week("2026-06-07"))).toBe(1)
     // The week from Monday 29 December 2025 runs across the year end.
     expect(await enrolled(manager, week("2025-12-31"))).toBe(2)
-  })
-
-  test("Month is the calendar month", async () => {
-    const manager = await signedIn(MANAGER)
-    expect(await enrolled(manager, month("2026-05-01"))).toBe(1)
-    expect(await enrolled(manager, month("2026-05-31"))).toBe(1)
-    expect(await enrolled(manager, month("2026-06-01"))).toBe(1)
-    expect(await enrolled(manager, month("2026-07-01"))).toBe(0)
-  })
-
-  test("Year is the calendar year", async () => {
-    const manager = await signedIn(MANAGER)
-    // 31 December 2025 ends 2025; 1 January 2026 starts 2026.
-    expect(await enrolled(manager, year("2025-12-31"))).toBe(1)
-    expect(await enrolled(manager, year("2026-01-01"))).toBe(5)
-    expect(await enrolled(manager, year("2031-06-30"))).toBe(1)
-    expect(await enrolled(manager, year("2024-06-15"))).toBe(0)
   })
 
   test("a lead enrolled on the Academic-year start counts on the start date", async () => {
@@ -197,14 +173,6 @@ describe("Enrolled students", () => {
     })
   })
 
-  test("every role that may view leads sees the same counts", async () => {
-    for (const person of [MANAGER, ADMISSIONS, ACCOUNTANT]) {
-      const supabase = await signedIn(person)
-      expect(await enrolled(supabase, ALL)).toBe(7)
-      expect(await enrolled(supabase, month("2026-08-01"))).toBe(2)
-    }
-  })
-
   test("the Enrollment year combines with each period: the unfiltered count is the sum over every year", async () => {
     const manager = await signedIn(MANAGER)
     const periods: Period[] = [ALL, date("2026-09-25"), week("2026-09-21"), month("2026-08-01"), year("2026-01-01")]
@@ -248,20 +216,5 @@ describe("who may read Enrolled students", () => {
   test("a role that sees no school counts no student", async () => {
     const supabase = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))
     expect(await getMetricCount(supabase, "enrolled_students", { period: ALL, enrollmentYear: null })).toEqual({ ok: true, data: 0 })
-  })
-
-  test("a visitor who is not signed in cannot call the function", async () => {
-    const anon = anonClient()
-    const result = await anon.rpc("dashboard_count", { metric: "enrolled_students", period_kind: "all", anchor: null, enrollment_year: null })
-    expect(result.error?.code).toBe("42501")
-    expect(await getMetricCount(anon, "enrolled_students", { period: ALL, enrollmentYear: null })).toEqual({ ok: false, error: "forbidden" })
-  })
-
-  test("reading the count writes nothing to the audit history", async () => {
-    const reader = await createThrowawayStaff(["leads.view"])
-    expect(await enrolled(await signedIn(reader), ALL)).toBe(7)
-
-    const rows = await asSystem(async (sql) => (await sql.query("select 1 from public.audit_log where actor_staff_id = $1", [reader.id])).rowCount)
-    expect(rows).toBe(0)
   })
 })

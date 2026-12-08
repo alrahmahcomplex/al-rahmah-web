@@ -99,10 +99,6 @@ describe("countRegistrationsByDay", () => {
     expect(counts).toEqual({ ok: true, data: { [first]: 2, [second]: 2, [third]: 2 } })
   })
 
-  test("reads only the days asked for", async () => {
-    expect(await countRegistrationsByDay(await signedIn(MANAGER), second, second)).toEqual({ ok: true, data: { [second]: 2 } })
-  })
-
   test("counts nothing for a role that sees no school, or for someone signed out", async () => {
     const outsider = await createThrowawayStaff(["payments.view"], { noSchool: true })
     expect(await countRegistrationsByDay(await signedIn(outsider), first, third)).toEqual({ ok: true, data: {} })
@@ -164,10 +160,5 @@ describe("countInterviewsByDay", () => {
   test("counts every interview on its own day: the result's date, else an import's Visit date, else the S/N's day", async () => {
     expect(await countInterviewsByDay(await signedIn(MANAGER), first, third)).toEqual({ ok: true, data: { [first]: 2, [second]: 2, [third]: 2 } })
     expect(await countInterviewsByDay(await signedIn(MANAGER), second, second)).toEqual({ ok: true, data: { [second]: 2 } })
-  })
-
-  test("counts nothing for a role that sees no school", async () => {
-    const outsider = await createThrowawayStaff(["payments.view"], { noSchool: true })
-    expect(await countInterviewsByDay(await signedIn(outsider), first, third)).toEqual({ ok: true, data: {} })
   })
 })

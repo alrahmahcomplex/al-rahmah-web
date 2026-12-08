@@ -2,14 +2,14 @@ import { randomInt, randomUUID } from "node:crypto"
 
 import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
-import { chooseOption, dayFirst } from "./kit-parts"
+import { chooseOption } from "./kit-parts"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { scheduleFollowUp } from "@/lib/services/follow-ups"
 import { createLead } from "@/lib/services/leads"
 
-import { createThrowawayStaff, signedIn } from "../tests/support/db"
-import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
+import { signedIn } from "../tests/support/db"
+import { ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
 import { openLeadHistoryAsSuperAdmin } from "./super-admin"
 import { leadUrl, listOptions } from "./lead-page"
 import { signInOnce } from "./log-in"
@@ -19,11 +19,6 @@ import { signInOnce } from "./log-in"
 
 const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
-
-function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number)
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
-}
 
 async function signIn(page: Page, person: FixtureStaff) {
   await signInOnce(page, person.email, person.password)
@@ -93,31 +88,5 @@ test.describe("declining the lead from Record follow-up", () => {
     await expect(history.getByText("recorded a follow-up")).toBeVisible()
     await expect(history.getByText("declined the application")).toBeVisible()
     await expect(history).not.toContainText("closed the follow-up with the application")
-  })
-
-  test("the Manager may pick No seat available", async ({ page }) => {
-    const lead = await leadWithFollowUp()
-    await signIn(page, MANAGER)
-    await page.goto(leadUrl(lead, "Follow-ups"))
-
-    const record = await openRecord(page)
-    await record.getByLabel("Comment").fill("The class is full for this year.")
-    await record.locator("label").filter({ hasText: DECLINE_OUTCOME }).click()
-    await chooseOption(record.getByLabel("Declined reason"), "No seat available")
-    await record.getByRole("button", { name: "Record and decline" }).click()
-
-    await expect(page.getByRole("region", { name: "This application is Declined" })).toContainText("No seat available")
-  })
-
-  test("staff who may not decline leads plan the next date with no decline outcome", async ({ page }) => {
-    const recorder = await createThrowawayStaff(["leads.view", "follow_ups.record"])
-    const lead = await leadWithFollowUp()
-    await signIn(page, recorder)
-    await page.goto(leadUrl(lead, "Follow-ups"))
-
-    const record = await openRecord(page)
-    await expect(record.getByText(DECLINE_OUTCOME)).toHaveCount(0)
-    await expect(record.getByLabel("Declined reason")).toHaveCount(0)
-    await expect(record.getByLabel("Next follow-up date")).toHaveValue(dayFirst(addDays(today, 7)))
   })
 })

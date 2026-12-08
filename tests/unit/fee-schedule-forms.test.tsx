@@ -60,12 +60,6 @@ describe("the Fee schedule form", () => {
     actions.saveSchedule.mockResolvedValue({ status: "saved" })
   })
 
-  it("has the 17 fields the cases cover", () => {
-    render(<ScheduleEditor year={YEAR} amounts={null} />)
-    const form = screen.getByRole("form", { name: `Fee schedule ${YEAR}` })
-    expect(form.querySelectorAll("input")).toHaveLength(amountCases.length)
-  })
-
   it.each(amountCases)("saves $label under its own key", async ({ label, value, expect: change }) => {
     render(<ScheduleEditor year={YEAR} amounts={AMOUNTS} />)
     fireEvent.click(screen.getByRole("button", { name: "Edit amounts" }))

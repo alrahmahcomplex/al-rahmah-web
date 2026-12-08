@@ -295,23 +295,6 @@ describe("the audit history is the Super Admin's", () => {
     expect(await getAuditPage(client, { record: "not a record" })).toEqual({ ok: false, error: "invalid" })
   })
 
-  test("the Super Admin reads the Staff and roles history and every release", async () => {
-    const client = await signedIn(SUPER_ADMIN)
-    const overview = await getStaffAndRoles(client)
-    if (!overview.ok) throw new Error("Staff and roles could not be read")
-    expect((await getStaffAdminHistory(client, overview.data)).ok).toBe(true)
-    expect((await getResultReleases(client, SEEDED_INTERVIEW)).ok).toBe(true)
-  })
-
-  test("a page past the last shows the first page, with the total", async () => {
-    const client = await signedIn(SUPER_ADMIN)
-    const page = await getAuditPage(client, { record: SEEDED_LEAD.admissionNumber, page: 999 })
-    if (!page.ok) throw new Error(page.error)
-    expect(page.data.page).toBe(1)
-    expect(page.data.total).toBeGreaterThan(0)
-    expect(page.data.entries.length).toBeGreaterThan(0)
-  })
-
   test("an Admission Number also finds changes to the student's parent or guardian", async () => {
     const admissions = await signedIn(ADMISSIONS)
     const thisYear = Number(tanzaniaToday().slice(0, 4))

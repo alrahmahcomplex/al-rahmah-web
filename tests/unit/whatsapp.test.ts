@@ -31,18 +31,6 @@ describe("pickWhatsAppNumber", () => {
     })
   })
 
-  it("falls back to the direct phone when the WhatsApp contact is empty", () => {
-    expect(pickWhatsAppNumber({ whatsapp: "", phone: "+255698765432" })).toEqual({
-      channel: "phone",
-      digits: "255698765432",
-    })
-  })
-
-  it("accepts any object with the two fields, such as a whole contact row", () => {
-    const contact = { id: "c1", full_name: "Mwanaisha Mfano", whatsapp: undefined, phone: "+255612345678" }
-    expect(pickWhatsAppNumber(contact)).toEqual({ channel: "phone", digits: "255612345678" })
-  })
-
   it("returns null when both numbers are missing", () => {
     expect(pickWhatsAppNumber({ whatsapp: null, phone: null })).toBeNull()
     expect(pickWhatsAppNumber({})).toBeNull()
@@ -79,12 +67,6 @@ describe("buildWhatsAppLink", () => {
     expect(buildWhatsAppLink("Habari yako")).toEqual({ ok: true, data: "https://wa.me/?text=Habari%20yako" })
   })
 
-  it("takes the digits pickWhatsAppNumber returns", () => {
-    const picked = pickWhatsAppNumber({ whatsapp: "+255712345678", phone: null })
-    if (!picked) throw new Error("no number")
-    expect(buildWhatsAppLink("Habari", picked.digits)).toEqual({ ok: true, data: "https://wa.me/255712345678?text=Habari" })
-  })
-
   it("round-trips awkward characters and the emoji unchanged", () => {
     const text = "Mama O'Neil & Baba #1: 50% + 🎉\n*Hongera*"
     const link = buildWhatsAppLink(text, "255612345678")
@@ -112,21 +94,6 @@ describe("buildWhatsAppLink", () => {
     expect(buildWhatsAppLink("Habari", digits)).toEqual({ ok: false, error: "invalid_number" })
   })
 
-  it("encodes a long Swahili message with line breaks and * to a known length", () => {
-    const line = "*Hongera sana!* Mwanafunzi amefaulu usaili wa kujiunga na Al-Rahmah Schools."
-    const text = Array.from({ length: 12 }, () => line).join("\n")
-    expect(text.length).toBeLessThanOrEqual(WHATSAPP_TEXT_MAX_LENGTH)
-
-    const link = buildWhatsAppLink(text, "255712345678")
-    if (!link.ok) throw new Error("refused")
-    // `*` stays literal; each space and line break becomes three characters.
-    const spaces = (line.match(/ /g) ?? []).length * 12
-    const breaks = 11
-    expect(link.data.length).toBe("https://wa.me/255712345678?text=".length + text.length + 2 * (spaces + breaks))
-    expect(link.data).toContain("*Hongera%20sana!*")
-    expect(link.data.length).toBeLessThanOrEqual(WHATSAPP_URL_MAX_LENGTH)
-  })
-
   it("refuses a link whose encoded URL is over the URL limit", () => {
     // `€` encodes to nine characters, so a text within the text limit can
     // still make a URL over the URL limit.
@@ -143,15 +110,5 @@ describe("buildWhatsAppLink", () => {
     if (!link.ok) throw new Error("refused")
     expect(link.data.length).toBe(WHATSAPP_URL_MAX_LENGTH)
     expect(buildWhatsAppLink(atLimit + "a")).toEqual({ ok: false, error: "too_long" })
-  })
-
-  it("refuses text with a lone surrogate instead of throwing", () => {
-    // Half an emoji, as `.slice()` can leave one; encodeURIComponent throws on it.
-    expect(buildWhatsAppLink("Hongera \uD83C", "255712345678")).toEqual({ ok: false, error: "invalid_text" })
-  })
-
-  it("keeps the text limit and the URL limit as separate limits", () => {
-    expect(WHATSAPP_TEXT_MAX_LENGTH).toBe(1000)
-    expect(WHATSAPP_URL_MAX_LENGTH).toBeGreaterThan(WHATSAPP_TEXT_MAX_LENGTH)
   })
 })

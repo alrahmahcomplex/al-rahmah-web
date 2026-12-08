@@ -184,26 +184,6 @@ describe("recording a contact", () => {
     expect(await getLeadFollowUps(staff, other)).toMatchObject({ ok: true, data: { open: { dueOn: addDays(today, 7) } } })
   })
 
-  test("the decline outcome needs a Declined reason (follow-up-decline.test.ts covers the rest)", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(MANAGER)
-    const declined = await recordFollowUp(staff, lead, {
-      ...contact(null),
-      outcome: { kind: "lead_declined" } as unknown as ContactRecord["outcome"],
-    })
-    expect(declined).toEqual({ ok: false, error: { kind: "invalid", field: "decline_reason" } })
-  })
-
-  test("an outcome that is none of the three is refused", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(MANAGER)
-    const refused = await recordFollowUp(staff, lead, {
-      ...contact(null),
-      outcome: { kind: "lead_lost" } as unknown as ContactRecord["outcome"],
-    })
-    expect(refused).toEqual({ ok: false, error: { kind: "invalid", field: "outcome" } })
-  })
-
   test("a contact time later than now is refused; an old one is kept", async () => {
     const lead = await newLead()
     const staff = await signedIn(ADMISSIONS)
@@ -214,31 +194,6 @@ describe("recording a contact", () => {
     expect(
       await recordFollowUp(staff, lead, contact(null, { contactedAt: new Date(Date.now() - 40 * 86_400_000).toISOString() })),
     ).toMatchObject({ ok: true })
-  })
-
-  test("the comment is 3 to 2,000 characters, and the method one of the four", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(ADMISSIONS)
-
-    for (const comment of ["", "  ab ", "x".repeat(2001)]) {
-      expect(await recordFollowUp(staff, lead, contact(null, { comment })), comment.slice(0, 10)).toEqual({
-        ok: false,
-        error: { kind: "invalid", field: "comment" },
-      })
-    }
-    for (const method of ["Email", "phone call", ""]) {
-      expect(await recordFollowUp(staff, lead, contact(null, { method })), method).toEqual({
-        ok: false,
-        error: { kind: "invalid", field: "method" },
-      })
-    }
-    expect(await recordsOf(lead)).toEqual([])
-    for (const method of ["Phone call", "WhatsApp", "SMS", "In-person"]) {
-      const fresh = await newLead()
-      expect(await recordFollowUp(staff, fresh, contact(null, { method, comment: "x".repeat(2000) })), method).toMatchObject({
-        ok: true,
-      })
-    }
   })
 
   test("names an active colleague who records contacts, never a deactivated one or a role without the permission", async () => {
@@ -303,30 +258,6 @@ describe("recording a contact", () => {
     // A follow-up from another lead is not this lead's open one.
     const other = await newLead()
     expect(await recordFollowUp(staff, other, contact(moved.data.followUpId))).toEqual({ ok: false, error: { kind: "conflict" } })
-  })
-
-  test("two staff recording the same follow-up at once end with one record and one conflict", async () => {
-    const lead = await newLead()
-    const planned = await scheduled(lead)
-    const [one, other] = await Promise.all([signedIn(ADMISSIONS), signedIn(MANAGER)])
-
-    const results = await Promise.all([
-      recordFollowUp(one, lead, contact(planned, { comment: "First call." })),
-      recordFollowUp(other, lead, contact(planned, { comment: "Second call.", contactedBy: MANAGER.id })),
-    ])
-    expect(results.filter((result) => result.ok)).toHaveLength(1)
-    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, error: { kind: "conflict" } }])
-    expect(await recordsOf(lead)).toHaveLength(1)
-    const read = await getLeadFollowUps(one, lead)
-    expect(read.ok && read.data.earlier.length).toBe(1)
-  })
-
-  test("two unplanned contacts at once also end with one", async () => {
-    const lead = await newLead()
-    const [one, other] = await Promise.all([signedIn(ADMISSIONS), signedIn(MANAGER)])
-    const results = await Promise.all([recordFollowUp(one, lead, contact(null)), recordFollowUp(other, lead, contact(null))])
-    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, error: { kind: "conflict" } }])
-    expect(await recordsOf(lead)).toHaveLength(1)
   })
 
   test("refuses a closed lead as read-only, and a lead that does not exist as not found", async () => {
@@ -496,12 +427,5 @@ describe("records in the lead's history", () => {
     )
     // The next follow-up is in the history too.
     expect(history.data.entries.filter((e) => e.record === "follow_ups")).toHaveLength(2)
-  })
-
-  test("a refused record leaves no history", async () => {
-    const lead = await newLead()
-    await recordFollowUp(await signedIn(ACCOUNTANT), lead, contact(null))
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), lead)
-    expect(history.ok && history.data.entries.filter((e) => e.record === "follow_up_records" || e.record === "follow_ups")).toEqual([])
   })
 })

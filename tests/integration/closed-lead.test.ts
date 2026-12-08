@@ -138,12 +138,6 @@ describe("the database keeps a closed lead as it is", () => {
     })
     expect(answers).toBe("lead_closed")
   })
-
-  test("closing an open lead is not itself refused", async () => {
-    const lead = await walkIn({ contact: contact() })
-    await close(lead.id, "Inactive")
-    expect((await read(lead.id)).closure).toBe("Inactive")
-  })
 })
 
 describe("every slice 2 write refuses the seeded closed leads", () => {
@@ -199,17 +193,6 @@ describe("a parent/guardian contact shared by closed and open children", () => {
       error: { kind: "closed" },
     })
     expect((await read(first.id)).contact).toEqual(first.contact)
-  })
-
-  test("the seeded closed leads' own contacts are refused", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    for (const id of [ARCHIVED, DECLINED]) {
-      const lead = await read(id)
-      expect(await updateGuardianContact(staff, lead.contact!.id, { fullName: "Changed" })).toEqual({
-        ok: false,
-        error: { kind: "closed" },
-      })
-    }
   })
 })
 

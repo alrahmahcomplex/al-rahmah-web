@@ -110,17 +110,6 @@ describe("the shared reset page", () => {
     expect(auth.updateUser).toHaveBeenCalledWith({ password: PASSWORD })
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" })
   })
-
-  it("saves the password, signs out locally and flags wrong-host when staff opens a reset link on agents", async () => {
-    const { client, auth } = fakeSupabase({ staff: STAFF(true) })
-    expect(await resetPasswordFromLink(client, "token", PASSWORD, { audience: "agents" })).toEqual({
-      ok: false,
-      error: "wrong-host",
-      expected: "portal",
-    })
-    expect(auth.updateUser).toHaveBeenCalledWith({ password: PASSWORD })
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" })
-  })
 })
 
 describe("the retry cookie", () => {

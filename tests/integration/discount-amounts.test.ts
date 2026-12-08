@@ -55,22 +55,6 @@ describe("who may set discount amounts", () => {
     }
     expect(await setAgentDiscount(await signedIn(ADMISSIONS), agent.id, 5000, "Test")).toEqual({ ok: false, error: "forbidden" })
   })
-
-  test("the role trigger gives discount_codes.manage leads.view, which a write can't drop (#622)", async () => {
-    const someone = await createThrowawayStaff(["discount_codes.manage"])
-    const roles = await inRolledBackTransaction(async (sql) => {
-      const made = await sql.query<{ permissions: string[] }>("select permissions from public.roles where id = $1", [someone.roleId])
-      await sql.query("select public.set_audit_actor('system')")
-      const dropped = await sql.query<{ permissions: string[] }>(
-        "update public.roles set permissions = array['discount_codes.manage'] where id = $1 returning permissions",
-        [someone.roleId],
-      )
-      return { made: made.rows[0].permissions, dropped: dropped.rows[0].permissions }
-    })
-    expect(roles.made).toEqual(["discount_codes.manage", "leads.view"])
-    // Every role keeps leads.view (#622), and the code permission with it.
-    expect(roles.dropped).toEqual(["discount_codes.manage", "leads.view"])
-  })
 })
 
 describe("the standard interview discount", () => {

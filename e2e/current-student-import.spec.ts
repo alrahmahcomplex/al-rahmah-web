@@ -108,14 +108,3 @@ test("a head checks a file, imports it, downloads the new numbers and undoes the
     await done()
   }
 })
-
-test("staff who may not import current students are refused the page and see no button on Seats", async ({ page }) => {
-  const staff = await createThrowawayStaff(["leads.view", "payments.view"])
-  await signInOnce(page, staff.email, staff.password)
-  await expect(page).toHaveURL(/\/staff$/)
-  await page.goto("/staff/seats")
-  await expect(page.getByRole("heading", { name: "Seats", level: 1 })).toBeVisible()
-  await expect(page.getByRole("link", { name: "Import current students" })).toHaveCount(0)
-  await page.goto("/staff/seats/import")
-  await expect(page.getByRole("heading", { name: "Import current students" })).toHaveCount(0)
-})

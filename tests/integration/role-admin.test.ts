@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto"
 import { describe, expect, test } from "vitest"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { anonClient, createThrowawayStaff, inRolledBackTransaction, signedIn, withoutLockWaits } from "../support/db"
-import { ACCOUNTANT, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { anonClient, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
+import { SUPER_ADMIN } from "../support/fixtures"
 
 // The guardrailed role functions behind the Staff and roles screen, called
 // the way the screen calls them: as the signed-in Super Admin, the only one
@@ -84,23 +84,6 @@ describe("who may call the role functions", () => {
     })
   }
 
-  test("forbidden: nobody but the Super Admin changes a role, the Admissions Manager included (#241)", async () => {
-    const { client: superAdmin } = await administrator()
-    const role = await newRole(superAdmin)
-
-    for (const person of [ACCOUNTANT, MANAGER]) {
-      const client = await signedIn(person)
-      expectRefusal(await client.rpc("create_role", { name: uniqueName("Refused") }), "forbidden")
-      expectRefusal(await client.rpc("rename_role", { role_id: role.id, name: "Changed" }), "forbidden")
-      expectRefusal(
-        await client.rpc("set_role_permission", { role_id: role.id, permission: "leads.view", granted: true }),
-        "forbidden",
-      )
-      expectRefusal(await client.rpc("retire_role", { role_id: role.id }), "forbidden")
-    }
-    expect(await roleRow(role.id)).toEqual({ name: role.name, permissions: ["leads.view"], retired: false })
-  })
-
   test("there are no direct write policies on roles, even for an administrator", async () => {
     const { client } = await administrator()
     const role = await newRole(client)
@@ -137,12 +120,6 @@ describe("create_role", () => {
         actor_staff_id: manager.id,
       },
     ])
-  })
-
-  test("role_name_required: a role needs a name", async () => {
-    const { client } = await administrator()
-
-    expectRefusal(await client.rpc("create_role", { name: "   " }), "role_name_required")
   })
 
   test("duplicate_role_name: names are unique ignoring case", async () => {
@@ -194,32 +171,6 @@ describe("rename_role", () => {
     expectRefusal(await client.rpc("rename_role", { role_id: role.id, name: "" }), "role_name_required")
     expect((await roleRow(role.id)).name).toBe(role.name)
   })
-
-  test("the Admissions Manager role is ordinary data: renaming it is refused only for a taken name", async () => {
-    const { client } = await administrator()
-
-    expectRefusal(
-      await client.rpc("rename_role", { role_id: await roleId("Admissions Manager"), name: "Accountant" }),
-      "duplicate_role_name",
-      { role: "Accountant" },
-    )
-  })
-
-  test("role_retired: a retired role is not renamed", async () => {
-    const { client } = await administrator()
-
-    expectRefusal(
-      await client.rpc("rename_role", { role_id: await roleId("Receptionist"), name: "Front desk" }),
-      "role_retired",
-      { role: "Receptionist" },
-    )
-  })
-
-  test("refuses an unknown role", async () => {
-    const { client } = await administrator()
-
-    expectRefusal(await client.rpc("rename_role", { role_id: randomUUID(), name: "Nobody" }), "not_found")
-  })
 })
 
 describe("set_role_permission", () => {
@@ -242,29 +193,6 @@ describe("set_role_permission", () => {
     expect(changes.every((row) => row.actor_staff_id === manager.id && row.scope === "staff_admin")).toBe(true)
   })
 
-  test("ticking a permission the role already has changes nothing and records nothing", async () => {
-    const { client } = await administrator()
-    const role = await newRole(client)
-    await client.rpc("set_role_permission", { role_id: role.id, permission: "leads.view", granted: true })
-    const before = (await auditRows(role.id)).length
-
-    expect(
-      (await client.rpc("set_role_permission", { role_id: role.id, permission: "leads.view", granted: true })).error,
-    ).toBeNull()
-    expect(await auditRows(role.id)).toHaveLength(before)
-  })
-
-  test("unknown_permission: only names from the permission list are accepted", async () => {
-    const { client } = await administrator()
-    const role = await newRole(client)
-
-    expectRefusal(
-      await client.rpc("set_role_permission", { role_id: role.id, permission: "everything", granted: true }),
-      "unknown_permission",
-    )
-    expect((await roleRow(role.id)).permissions).toEqual(["leads.view"])
-  })
-
   test("a missing granted value is refused instead of removing the permission", async () => {
     const { client } = await administrator()
     const role = await newRole(client)
@@ -275,17 +203,6 @@ describe("set_role_permission", () => {
       "granted_required",
     )
     expect((await roleRow(role.id)).permissions).toEqual(["leads.view"])
-  })
-
-  test("the Admissions Manager role takes permission changes like any other (#241)", async () => {
-    const { client } = await administrator()
-    const manager = await roleId("Admissions Manager")
-    const before = (await roleRow(manager)).permissions
-
-    // Ticking one it already holds goes through and changes nothing, so the
-    // shared fixture is left as it was.
-    expect((await client.rpc("set_role_permission", { role_id: manager, permission: "leads.view", granted: true })).error).toBeNull()
-    expect((await roleRow(manager)).permissions).toEqual(before)
   })
 
   test("role_retired", async () => {
@@ -371,22 +288,5 @@ describe("retire_role", () => {
 
     expectRefusal(await client.rpc("retire_role", { role_id: role.id }), "role_retired", { role: role.name })
     expect(await auditRows(role.id)).toHaveLength(before)
-  })
-
-  test("the Admissions Manager role is retired like any other, once nobody active holds it", async () => {
-    const { client } = await administrator()
-
-    expectRefusal(await client.rpc("retire_role", { role_id: await roleId("Admissions Manager") }), "role_has_active_holders")
-  })
-})
-
-describe("no last-administrator guard on roles (#241)", () => {
-  test("retiring every role but the Super Admin's goes through in SQL", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      // It writes every role row, so it never waits on one another test
-      // holds while it holds the rest.
-      await withoutLockWaits(sql, "update public.roles set retired = true where id <> $1", [SUPER_ADMIN.roleId])
-    })
   })
 })

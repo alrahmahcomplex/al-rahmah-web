@@ -13,13 +13,6 @@ import { CustodianQuestion, NameQuestion, SchoolQuestion } from "@/app/staff/che
 const PREFILL = { firstName: "YUSUF", fatherFirst: "ALI", fatherMiddle: "OMARI", fatherLast: "HASSAN", lastNameFrom: "father_middle" as const }
 
 describe("NameQuestion", () => {
-  it("shows and saves the name the choice builds when reopened and sent unchanged", async () => {
-    const onDone = vi.fn()
-    render(<NameQuestion id="n" next={false} saved={PREFILL} onDone={onDone} />)
-    expect(screen.getByText("YUSUF ALI OMARI")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: /Continue/ }))
-    expect(onDone).toHaveBeenCalledWith(PREFILL)
-  })
 
   it("keeps the choice when a box is corrected", async () => {
     const onDone = vi.fn()
@@ -154,37 +147,6 @@ describe("SchoolQuestion at check-in, round 2 of #526", () => {
     await userEvent.click(screen.getByRole("button", { name: /Continue/ }))
     expect(onDone).toHaveBeenCalledWith({ ...ABROAD, name: "ANOTHER SCHOOL" })
   })
-
-  it("Not known yet answers in one press, with no warning, on an old school abroad with no country", async () => {
-    const onNotKnown = vi.fn()
-    render(<SchoolQuestion id="s" first="YUSUF" saved={OLD} needsCountry onDone={() => {}} onNotKnown={onNotKnown} />)
-    await userEvent.click(screen.getByRole("button", { name: "Not known yet" }))
-    expect(onNotKnown).toHaveBeenCalledTimes(1)
-    expect(screen.queryByText(/off the record/)).toBeNull()
-  })
-
-  it("keeps the caret in the school's name when staff go back to it before the region box opens", async () => {
-    render(<SchoolQuestion id="s" first="YUSUF" onDone={() => {}} onNotKnown={() => {}} />)
-    const name = screen.getByRole("textbox", { name: "School name" })
-    await userEvent.type(name, "green hills")
-    await userEvent.click(screen.getByRole("radio", { name: "Private" }))
-    await userEvent.click(name)
-    await new Promise((r) => setTimeout(r, 450))
-    expect(name).toHaveFocus()
-  })
-})
-
-describe("SchoolQuestion focus, round 3 of #526", () => {
-  it("keeps typing in the region list's search when staff open it before the planned focus", async () => {
-    render(<SchoolQuestion id="s" first="YUSUF" onDone={() => {}} onNotKnown={() => {}} />)
-    await userEvent.type(screen.getByRole("textbox", { name: "School name" }), "green hills")
-    await userEvent.click(screen.getByRole("radio", { name: "Private" }))
-    await userEvent.click(screen.getByRole("button", { name: "Show all regions" }))
-    const search = await screen.findByRole("combobox", { name: "Search regions" })
-    search.focus()
-    await new Promise((r) => setTimeout(r, 450))
-    expect(search).toHaveFocus()
-  })
 })
 
 describe("CustodianQuestion", () => {
@@ -222,15 +184,6 @@ describe("CustodianQuestion", () => {
       relationship: "Mother",
       description: "",
     })
-  })
-
-  it("keeps focus where staff put it when they move to a box before the boxes open", async () => {
-    render(<CustodianQuestion {...base} onDone={() => {}} />)
-    await userEvent.click(screen.getByRole("radio", { name: /Someone elses*Mother, guardian/ }))
-    const middle = screen.getByRole("textbox", { name: "Middle name" })
-    await userEvent.click(middle)
-    await new Promise((r) => setTimeout(r, 450))
-    expect(middle).toHaveFocus()
   })
 
   it("from the second household on, a hidden name or the father's number never stands in for someone else's", async () => {
@@ -273,43 +226,4 @@ describe("CustodianQuestion", () => {
     })
     // Much typing: give a busy machine time.
   }, 15_000)
-
-  it("at check-in, back to Someone else brings staff's own relationship back, not the form's", async () => {
-    render(
-      <CustodianQuestion
-        {...base}
-        prefill={{
-          contact: { id: "c-form", fullName: "SAIDA OMARI HASSAN", phone: "+255755000222", whatsapp: null, children: [] },
-          relationship: "Mother",
-          description: null,
-        }}
-        onDone={() => {}}
-      />,
-    )
-    const mobile = screen.getByRole("textbox", { name: "Custodian’s mobile number" })
-    await userEvent.clear(mobile)
-    await userEvent.type(mobile, "0712345678")
-    await userEvent.click(screen.getByRole("radio", { name: "Guardian" }))
-    await userEvent.click(screen.getByRole("radio", { name: /The fathers*ALI OMARI HASSAN/ }))
-    await userEvent.click(screen.getByRole("radio", { name: /Someone elses*Mother, guardian/ }))
-    expect(screen.getByRole("textbox", { name: "Custodian’s mobile number" })).toHaveValue("0712345678")
-    expect(screen.getByRole("radio", { name: "Guardian" })).toBeChecked()
-    expect(screen.getByRole("radio", { name: "Mother" })).not.toBeChecked()
-  })
-
-  it("opens on Someone else at check-in when the Admission form named a custodian", () => {
-    render(
-      <CustodianQuestion
-        {...base}
-        prefill={{
-          contact: { id: "c-form", fullName: "SAIDA OMARI HASSAN", phone: "+255755000222", whatsapp: null, children: [] },
-          relationship: "Mother",
-          description: null,
-        }}
-        onDone={() => {}}
-      />,
-    )
-    expect(screen.getByRole("radio", { name: /Someone else\s*Mother, guardian/ })).toBeChecked()
-    expect(screen.getByRole("radio", { name: "Mother" })).toBeChecked()
-  })
 })

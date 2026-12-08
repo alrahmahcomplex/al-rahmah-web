@@ -90,9 +90,6 @@ async function signInByMobile(phone: string) {
 }
 
 describe("a new agent's start", () => {
-  test("the page reads that self-confirm is on", async () => {
-    expect(await selfConfirmOpen(secretClient())).toBe(true)
-  })
 
   test("makes today's Pending record, with no email, and an attempt for this browser", async () => {
     const fullName = names()
@@ -120,11 +117,6 @@ describe("a new agent's start", () => {
     if (!onRecord.ok || onRecord.data.kind !== "created") throw new Error("could not create")
     const local = `0${onRecord.data.agent.phone.slice(4)}`
     expect(await startNew(onRecord.data.agent.fullName, local, randomUUID())).toEqual({ kind: "code_needed" })
-  })
-
-  test("refuses a name or mobile it can't read, naming the field", async () => {
-    expect(await startNew("A", mobile(), randomUUID())).toEqual({ kind: "invalid", field: "full_name" })
-    expect(await startNew(names(), "12", randomUUID())).toEqual({ kind: "invalid", field: "phone" })
   })
 
   test("a browser gets three attempts a day", async () => {

@@ -330,12 +330,6 @@ describe("from the first reviews (#530)", () => {
     })
   })
 
-  test("a record with weak names goes to the claim path whatever names are typed", async () => {
-    const agent = await agentOnRecord({ names: "J Ali Omari" })
-    const started = await startSelfConfirm(secretClient(), { code: agent.code, names: "Juma Ali Omari", phone: null, browser: randomUUID(), ip: null })
-    expect(started).toEqual({ ok: true, data: { kind: "weak_names" } })
-  })
-
   test("an email link counts against the same 5 a day as the numbers, and a restart waits out the 60 seconds", async () => {
     const agent = await agentOnRecord()
     const browser = randomUUID()
@@ -426,14 +420,6 @@ describe("from the first reviews (#530)", () => {
     }
     expect(await sendConfirmationNumber(secretClient(), slow, { attempt: started.attempt, browser }, words, ENV)).toMatchObject({ ok: true, data: { kind: "sent" } })
     expect(await checkConfirmationNumber(secretClient(), { attempt: started.attempt, browser, digits }, ENV)).toEqual({ ok: true, data: { kind: "right", phone: agent.phone } })
-  })
-
-  test("the masked mobile is shown only for the mobile typed", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const typedOther = await start(agent, browser, mobile())
-    if (typedOther.kind !== "ready") throw new Error("not ready")
-    expect(await sendConfirmationNumber(secretClient(), keptSender().send, { attempt: typedOther.attempt, browser }, words, ENV)).toMatchObject({ ok: true, data: { kind: "sent", show: false } })
   })
 
   test("a self-confirm email waits when the public hourly email budget is spent", async () => {

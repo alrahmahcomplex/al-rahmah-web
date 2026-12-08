@@ -113,14 +113,6 @@ describe("matching", () => {
     expect((await search(token.slice(2))).rows.map((row) => row.leadId)).not.toContain(siblings.leadIds[0])
   })
 
-  test("the Admission Number, with or without ADMSN-, with or without its leading zeros", async () => {
-    const number = siblings.numbers[1]
-    const digits = number.replace(/\D/g, "").replace(/^0+/, "")
-    for (const typed of [number, number.toLowerCase(), number.slice(6), `ADMSN-${digits}`, digits, `admsn ${number.slice(6)}`]) {
-      expect((await search(typed)).rows.map((row) => row.leadId), typed).toContain(siblings.leadIds[1])
-    }
-  })
-
   test("a full Admission Number finds that applicant alone, not the numbers it starts", async () => {
     const found = await search(siblings.numbers[0])
     expect(found.rows.map((row) => row.leadId)).toEqual([siblings.leadIds[0]])

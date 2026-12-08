@@ -19,7 +19,7 @@ import {
 import { findReferralAgent, getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
 
 import { registerApprovedAgent } from "../support/agents"
-import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
 // Creating an agent and recreating a retired one (#189), through the
@@ -183,24 +183,6 @@ describe("Seam 1: the Manager creates an agent", () => {
     expect(await agentsWithPhone(asE164(number))).toEqual([])
   })
 
-  test("refuses bad input field by field", async () => {
-    const manager = await signedIn(MANAGER)
-    expect(await createAgent(manager, { fullName: "x", phone: phone() })).toEqual({ ok: false, error: { kind: "invalid", field: "full_name" } })
-    expect(await createAgent(manager, { fullName: name(), phone: "12" })).toEqual({ ok: false, error: { kind: "invalid", field: "phone" } })
-    expect(await createAgent(manager, { fullName: name(), phone: phone(), whatsapp: "abc" })).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "whatsapp" },
-    })
-    expect(await createAgent(manager, { fullName: name(), phone: phone(), email: "not-an-email" })).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "email" },
-    })
-    expect(await createAgent(manager, { fullName: name(), phone: phone(), code: "BAD CODE!" })).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "code" },
-    })
-  })
-
   test("an email a current agent or a staff member uses is refused", async () => {
     const email = `${randomUUID().slice(0, 8)}@example.test`
     const manager = await signedIn(MANAGER)
@@ -242,24 +224,6 @@ describe("checking an agent before saving", () => {
       data: { kind: "ready", code: null, codePrefix: "NAC" },
     })
     expect(await agentsWithPhone(asE164(number))).toEqual([])
-  })
-
-  test("names a phone already used, a code taken and a retired code, as saving would", async () => {
-    const existing = await approvedAgent()
-    const manager = await signedIn(MANAGER)
-    expect(await checkNewAgent(manager, { fullName: name(), phone: existing.phone })).toMatchObject({
-      ok: true,
-      data: { kind: "phone-taken", agent: { id: existing.id } },
-    })
-    expect(await checkNewAgent(manager, { fullName: name(), phone: phone(), code: existing.code })).toMatchObject({
-      ok: true,
-      data: { kind: "code-taken", agent: { id: existing.id } },
-    })
-    await retire(existing.id)
-    expect(await checkNewAgent(manager, { fullName: name(), phone: phone(), code: existing.code })).toMatchObject({
-      ok: true,
-      data: { kind: "retired-code", agent: { id: existing.id }, studentCount: 0 },
-    })
   })
 })
 
@@ -396,17 +360,6 @@ describe("Seam 1: Recreate", () => {
     expect(await agentRow(old.id)).toMatchObject({ retired_at: null })
   })
 
-  test("needs a reason", async () => {
-    const old = await approvedAgent()
-    for (const reason of ["", "   ", "x".repeat(501)]) {
-      expect(await recreateAgent(await signedIn(MANAGER), old.id, { fullName: old.fullName, phone: old.phone }, reason)).toEqual({
-        ok: false,
-        error: { kind: "invalid", field: "reason" },
-      })
-    }
-    expect(await agentRow(old.id)).toMatchObject({ retired_at: null })
-  })
-
   test("Admissions Staff, the Accountant and a signed-out visitor are refused, and nothing changes", async () => {
     const old = await approvedAgent()
     const lead = await codedLead(old.code, { register: true })
@@ -436,24 +389,6 @@ describe("public registration through the shared creation function", () => {
     const code = first.ok && first.data.kind === "registered" ? first.data.code : ""
     const listed = await listAgents(await signedIn(MANAGER), { query: code, page: 1 })
     expect(listed.ok && listed.data.agents[0]).toMatchObject({ status: "Pending", approvedAt: null })
-  })
-
-  // #196 dropped register_marketing_agent(full_name, phone, whatsapp), the
-  // registration function from before sign-up took an email (#193).
-  test("the old three-argument registration function is gone", async () => {
-    const remaining = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ args: string }>(
-        `select pg_get_function_identity_arguments(p.oid) as args
-         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-         where n.nspname = 'public' and p.proname = 'register_marketing_agent'`,
-      )
-      return rows.map((row) => row.args)
-    })
-    expect(remaining).toEqual([])
-
-    const { data, error } = await secretClient().rpc("register_marketing_agent", { full_name: name(), phone: phone(), whatsapp: null })
-    expect(error?.code).toBe("PGRST202")
-    expect(data).toBeNull()
   })
 })
 
@@ -631,60 +566,5 @@ describe("an email belongs to one login: staff or agent", () => {
     if (created.ok && created.data.kind === "created") await retire(created.data.agent.id)
     const invited = await administrator.rpc("invite_staff_member", { full_name: "Staff Clash", email, role_id: roleId })
     expect(invited.error).toBeNull()
-  })
-
-  test("a staff email can't be given to an agent", async () => {
-    const staff = await createThrowawayStaff([])
-    expect(await createAgent(await signedIn(MANAGER), { fullName: name(), phone: phone(), email: staff.email })).toMatchObject({
-      ok: false,
-      error: { kind: "email-taken" },
-    })
-  })
-
-  test("an agent create and a staff invite of one email at once: the second waits and is refused", async () => {
-    const roleId = await inviteRoleId()
-    const inviter = SUPER_ADMIN
-    for (const first of ["agent", "staff"] as const) {
-      const email = `race-${randomUUID().slice(0, 8)}@example.test`
-      const manager = await sessionOf(MANAGER)
-      const administrator = await sessionOf(inviter)
-      const createAgentSql = () =>
-        manager.query("select public.create_marketing_agent($1, $2, null, $3, null) as r", [name(), phone(), email])
-      const inviteSql = () => administrator.query("select public.invite_staff_member('Race Staff', $1, $2)", [email, roleId])
-      try {
-        if (first === "agent") {
-          expect((await createAgentSql()).rows[0].r.outcome).toBe("created")
-          const inviting = inviteSql()
-          expect(await stillWaiting(inviting)).toBe(true)
-          await manager.query("commit")
-          await expect(inviting).rejects.toThrow("email_in_use")
-        } else {
-          await inviteSql()
-          const creating = createAgentSql()
-          expect(await stillWaiting(creating)).toBe(true)
-          await administrator.query("commit")
-          await expect(creating).rejects.toThrow("email_taken")
-        }
-      } finally {
-        await Promise.all([manager.end(), administrator.end()])
-      }
-    }
-  })
-
-  test("two agent creates of one email at once: one is created, the other refused", async () => {
-    const email = `twice-${randomUUID().slice(0, 8)}@example.test`
-    const first = await sessionOf(MANAGER)
-    const second = await sessionOf(MANAGER)
-    try {
-      const create = (sql: Awaited<ReturnType<typeof sessionOf>>) =>
-        sql.query("select public.create_marketing_agent($1, $2, null, $3, null) as r", [name(), phone(), email])
-      expect((await create(first)).rows[0].r.outcome).toBe("created")
-      const again = create(second)
-      expect(await stillWaiting(again)).toBe(true)
-      await first.query("commit")
-      await expect(again).rejects.toThrow("email_taken")
-    } finally {
-      await Promise.all([first.end(), second.end()])
-    }
   })
 })

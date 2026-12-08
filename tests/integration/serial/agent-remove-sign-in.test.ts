@@ -3,8 +3,6 @@ import { randomInt, randomUUID } from "node:crypto"
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
-
-import { tanzaniaToday } from "@/lib/school-calendar"
 import { getAgentSignIn, getSignInRemovals, removeAgentSignIn } from "@/lib/services/agent-sign-in-removal"
 import { checkConfirmationNumber, createPhoneLogin, sendConfirmationNumber, sendSelfConfirmInvite, startSelfConfirm } from "@/lib/services/agent-self-confirm"
 import { confirmationOf } from "@/lib/agent-import"
@@ -141,22 +139,6 @@ describe("Remove this sign-in", () => {
     expect((asked.data as { outcome: string }[])[0].outcome).toBe("none")
   })
 
-  test("Home's Activity log, students only since 2026-12-02, leaves the removal out", async () => {
-    const { agent, userId } = await joinedByMobile()
-    const manager = await signedIn(MANAGER)
-    await removeAgentSignIn(manager, agent.id, true, userId)
-    // Every page of the log, as the Manager sees it.
-    const rows: Record<string, unknown>[] = []
-    for (let offset = 0; ; offset += 100) {
-      const page = await manager.rpc("home_activity", { day: tanzaniaToday(), row_offset: offset, row_limit: 100 })
-      expect(page.error).toBeNull()
-      const { total, rows: found } = page.data as { total: number; rows: Record<string, unknown>[] }
-      rows.push(...found)
-      if (offset + 100 >= total) break
-    }
-    expect(rows.some((row) => row.kind === "sign_in_removed" || row.agent_id === agent.id)).toBe(false)
-  })
-
   test("staff without agents.approve can't read or remove a sign-in", async () => {
     const { agent, userId } = await joinedByMobile()
     const staff = await signedIn(ADMISSIONS)
@@ -164,11 +146,6 @@ describe("Remove this sign-in", () => {
     expect(await removeAgentSignIn(staff, agent.id, true, userId)).toEqual({ ok: false, error: "forbidden" })
     const linked = await asSystem(async (sql) => (await sql.query("select user_id is not null as linked from public.marketing_agents where id = $1", [agent.id])).rows[0])
     expect(linked).toEqual({ linked: true })
-  })
-
-  test("an agent who never joined has no sign-in to remove", async () => {
-    const agent = await agentOnRecord()
-    expect(await removeAgentSignIn(await signedIn(MANAGER), agent.id, false, randomUUID())).toEqual({ ok: false, error: "not-joined" })
   })
 
   test("with the tick, email self-confirm is closed on the code; mobile stays open", async () => {

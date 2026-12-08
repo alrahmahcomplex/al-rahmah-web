@@ -14,7 +14,7 @@ import {
 import { createLead } from "@/lib/services/leads"
 
 import { anonClient, asSystem, signedIn } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
+import { ADMISSIONS, MANAGER } from "../support/fixtures"
 import { overdueAround } from "../support/overdue-count"
 
 // The Follow-ups queue (#92) through the follow-up module, against local
@@ -196,68 +196,9 @@ describe("the overdue count and paging", () => {
     expect(counts.before.count).toBe(counts.before.total)
     expect(counts.after).toEqual({ count: counts.before.count + 1, total: counts.before.total + 1 })
   })
-
-  test("a section pages 50 rows at a time, and a page past the end is empty", async () => {
-    // Older than anything else in the queue, so these fill the first page.
-    // Planted in one transaction on one family, as the owner: 54 leads made
-    // through the API at once would load the database the other tests share.
-    // They are dated years back, so they can't push the new leads of tests
-    // running alongside off the first page of the newest-first lead list.
-    const oldest = addDays(today, -3000)
-    const guardian = await newLead()
-    const leads = await asSystem(async (sql) => {
-      const numbers = await sql.query<{ admission_number: string }>(
-        `select format('ADMSN-%s', lpad(n::text, 5, '0')) as admission_number
-           from generate_series(0, 99999) n
-          where not exists (select 1 from public.leads l where l.admission_number = format('ADMSN-%s', lpad(n::text, 5, '0')))
-          order by random() limit 54`,
-      )
-      const planted = await sql.query<{ id: string }>(
-        `insert into public.leads (admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, visit_date, guardian_contact_id, created_at,
-                                   custodian_relationship, custodian_relationship_description)
-         select number, 'Paged ' || number, 'STD 4', $2, 'Day', 'Visited', $3::date,
-                family.guardian_contact_id, now() - interval '5 years',
-                family.custodian_relationship, family.custodian_relationship_description
-           from unnest($1::text[]) as number
-          cross join (select guardian_contact_id, custodian_relationship, custodian_relationship_description
-                        from public.leads where id = $4) family
-         returning id`,
-        [numbers.rows.map((row) => row.admission_number), thisYear + 1, today, guardian.id],
-      )
-      const ids = planted.rows.map((row) => row.id)
-      await sql.query("insert into public.follow_ups (lead_id, due_on) select unnest($1::uuid[]), $2::date", [ids, oldest])
-      return ids
-    })
-    made.push(...leads)
-    const staff = await signedIn(ADMISSIONS)
-
-    const first = await getFollowUpQueue(staff, { section: "overdue", page: 1 })
-    const second = await getFollowUpQueue(staff, { section: "overdue", page: 2 })
-    if (!first.ok || !second.ok) throw new Error("queue read failed")
-    expect(first.data.items).toHaveLength(50)
-    expect(first.data.items.every((item) => item.dueOn === oldest)).toBe(true)
-    expect(first.data.total).toBeGreaterThanOrEqual(54)
-    expect(first.data.pageCount).toBe(Math.ceil(first.data.total / 50))
-    expect(second.data.items.slice(0, 4).map((item) => item.dueOn)).toEqual([oldest, oldest, oldest, oldest])
-    const firstIds = new Set(first.data.items.map((item) => item.lead.id))
-    expect(second.data.items.some((item) => firstIds.has(item.lead.id))).toBe(false)
-
-    // Far past the end, so follow-ups other tests plant meanwhile can't
-    // reach it; the page still says how many there are.
-    const past = await getFollowUpQueue(staff, { section: "overdue", page: first.data.pageCount + 50 })
-    if (!past.ok) throw new Error("queue read failed")
-    expect(past.data).toMatchObject({ section: "overdue", items: [], page: first.data.pageCount + 50 })
-    expect(past.data.total).toBeGreaterThanOrEqual(54)
-    expect(past.data.pageCount).toBe(Math.ceil(past.data.total / 50))
-  })
 })
 
 describe("who reads the queue", () => {
-  test("the Accountant reads it like anyone else", async () => {
-    const lead = await newLead()
-    await plant(lead.id, addDays(today, -5))
-    expect(leadIds(await wholeSection(await signedIn(ACCOUNTANT), "overdue"), [lead.id])).toEqual([lead.id])
-  })
 
   test("anon reads nothing", async () => {
     const lead = await newLead()

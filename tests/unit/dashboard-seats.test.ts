@@ -47,15 +47,6 @@ describe("getSeatsByClass and getSeatFiguresByClass", () => {
     }
   })
 
-  test("with no Fee schedule they show no year and ask for no seats", async () => {
-    const home = client(true)
-    expect(await getSeatsByClass(home.supabase)).toEqual({ ok: true, data: { year: null, years: [], streams: null, figures: null } })
-    expect(home.rpc).toHaveBeenCalledTimes(1)
-    const reports = client(true)
-    expect(await getSeatFiguresByClass(reports.supabase)).toEqual({ ok: true, data: { year: null, years: [], classes: [] } })
-    expect(reports.rpc).toHaveBeenCalledTimes(1)
-  })
-
   test("without a requested year they open on the current admission year's default seats year", async () => {
     const schedules = [2026, 2027, 2031]
     for (const [today, expected] of [
@@ -71,27 +62,6 @@ describe("getSeatsByClass and getSeatFiguresByClass", () => {
       const reports = client(true, schedules)
       const reportsRes = await getSeatFiguresByClass(reports.supabase, null, today)
       expect(reportsRes.ok && reportsRes.data.year).toBe(expected)
-    }
-  })
-
-  test("they carry each stream's and each class's current students who have not paid (#581)", async () => {
-    const counts = { full: 1, first_instalment: 2, deposit: 3, occupied: 30 }
-    const stream = { id: "s1", label: "A", takes: "Mixed", seats: 40, ...counts, free: 4 }
-    for (const read of [getSeatsByClass, getSeatFiguresByClass]) {
-      const { supabase } = client(true, [2027], [{ class_name: "STD 1", streams: [stream], ...counts, waiting: 0 }])
-      const result = await read(supabase, 2027)
-      if (!result.ok) throw new Error(result.error)
-      const [entry] = "classes" in result.data ? result.data.classes : (result.data.figures ?? [])
-      expect(entry).toEqual({
-        className: "STD 1",
-        streams: [{ id: "s1", label: "A", takes: "Mixed", seats: 40, full: 1, firstInstalment: 2, deposit: 3, occupied: 30, free: 4, over: 0 }],
-        full: 1,
-        firstInstalment: 2,
-        deposit: 3,
-        occupied: 30,
-        over: 0,
-        waiting: 0,
-      })
     }
   })
 

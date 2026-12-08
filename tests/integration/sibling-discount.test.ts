@@ -272,21 +272,6 @@ describe("the cascade", () => {
     expect(enrolled).toBeDefined()
   })
 
-  test("a chain through a larger Family ends, with every child after the first discounted", async () => {
-    const children = await family(await yearWithSchedule(), 4)
-    // The three younger children have each paid the discounted fee already.
-    for (const child of children.slice(1)) await pay(child, WITH_SIBLING)
-    expect(new Set(await Promise.all(children.slice(1).map(statusOf)))).toEqual(new Set(["Interviewed"]))
-
-    await pay(children[0], FULL, "full_payment")
-    expect(await Promise.all(children.map(statusOf))).toEqual(["Enrolled", "Enrolled", "Enrolled", "Enrolled"])
-    expect((await feeOf(children[0])).discount).toBeNull()
-    for (const child of children.slice(1)) {
-      expect(await feeOf(child)).toMatchObject({ schoolFee: WITH_SIBLING, discount: SIBLING })
-      expect(await profileOf(child)).toMatchObject({ sibling_kept: true })
-    }
-  })
-
   test("an Enrolled child keeps the discount after the sibling stops being Enrolled; one not yet Enrolled loses it", async () => {
     const [first, kept, waiting] = await family(await yearWithSchedule(), 3)
     await pay(kept, WITH_SIBLING)

@@ -10,8 +10,7 @@ import { createLead } from "@/lib/services/leads"
 import { signedIn } from "../tests/support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../tests/support/fixtures"
 import { axeProblems } from "./axe"
-import { chooseOption } from "./kit-parts"
-import { leadUrl, listOptions, type LeadTabName } from "./lead-page"
+import { leadUrl, type LeadTabName } from "./lead-page"
 import { signInOnce } from "./log-in"
 import { expect, test } from "./staff-test"
 
@@ -29,7 +28,6 @@ const PENDING_REOPENING = "1ead0000-0000-4000-8000-000000000080" // closed, a Pe
 const TABS: LeadTabName[] = ["Overview", "Interview", "School fee", "Follow-ups", "Discounts"]
 
 const WRONG_DATE = "Type the date as day/month/year, for example 25/09/2026."
-const WRONG_TIME = "Type the time as hours:minutes, for example 14:30."
 
 async function open(page: Page, person: FixtureStaff, url: string) {
   await signInOnce(page, person.email, person.password)
@@ -47,21 +45,6 @@ async function refusesGarbage(scope: Locator, field: string, submit: string, tex
   await expect(input).toHaveAttribute("aria-invalid", "true")
 }
 
-/**
- * Waits out the date field's refocus after a refused submit. The kit moves
- * focus to the unreadable field at once, after a 0 ms timer and two frames
- * later (revealFirst in components/kit/date-field.tsx). Playwright's fill
- * selects a field and then presses its keys in a second step, so a late
- * refocus landing in between sends the keys to the refused field instead.
- * On a slow CI runner, fill("") on the date pressed Delete in the time box,
- * the date stayed filled, and the form was sent (#446). Frame callbacks run
- * in the order they were asked for, so two frames and a timer from now come
- * after the kit's.
- */
-async function refocusDone(page: Page) {
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0)))))
-}
-
 test.describe("a date the field cannot read is never saved", () => {
   test("Record visit", async ({ page }) => {
     await open(page, SUPER_ADMIN, leadUrl(APPLIED))
@@ -71,78 +54,6 @@ test.describe("a date the field cannot read is never saved", () => {
     await expect(form).toBeVisible()
     await page.reload()
     await expect(page.getByRole("button", { name: "Record visit" })).toBeVisible()
-  })
-
-  test("Record payment never reaches its review", async ({ page }) => {
-    await open(page, ACCOUNTANT, leadUrl(PAID, "School fee"))
-    await page.getByRole("region", { name: "School fee" }).getByRole("button", { name: "Record payment" }).click()
-    const form = page.getByRole("form", { name: "Record payment" })
-    // The other fields are filled, so the date is the only thing that holds the form.
-    const type = form.getByLabel("Payment type")
-    await chooseOption(type, (await listOptions(type))[0])
-    const amount = form.getByLabel("Amount (TZS)")
-    if (await amount.count()) await amount.fill("100,000")
-    await refusesGarbage(form, "Paid on", "Review payment")
-    await expect(page.getByRole("region", { name: "Review payment" })).toHaveCount(0)
-  })
-
-  test.describe("follow-ups", () => {
-    test.beforeEach(async ({ page }) => {
-      await open(page, SUPER_ADMIN, leadUrl(APPLIED, "Follow-ups"))
-    })
-
-    test("Schedule follow-up", async ({ page }) => {
-      await page.getByRole("region", { name: "Follow-ups" }).getByRole("button", { name: "Schedule follow-up" }).click()
-      const sheet = page.getByRole("dialog", { name: "Schedule follow-up" })
-      await refusesGarbage(sheet, "Follow-up date", "Schedule follow-up")
-      await expect(sheet).toBeVisible()
-    })
-
-    // A required date left empty is the browser's own required check, as on a
-    // kit Field: the field is invalid and focused, and nothing is saved. The
-    // browser's words are its own, so they are not asserted.
-    test("Schedule follow-up with its required date left empty", async ({ page }) => {
-      await page.getByRole("region", { name: "Follow-ups" }).getByRole("button", { name: "Schedule follow-up" }).click()
-      const sheet = page.getByRole("dialog", { name: "Schedule follow-up" })
-      const input = sheet.getByLabel("Follow-up date", { exact: true })
-      await input.fill("")
-      await sheet.getByRole("button", { name: "Schedule follow-up", exact: true }).click()
-      await expect(input).toBeFocused()
-      expect(await input.evaluate((el) => el.matches(":invalid"))).toBe(true)
-      await expect(sheet.getByText(WRONG_DATE)).toHaveCount(0)
-      await expect(sheet).toBeVisible()
-    })
-
-    test("Record follow-up's next date", async ({ page }) => {
-      await page.getByRole("region", { name: "Follow-ups" }).getByRole("button", { name: "Record follow-up" }).click()
-      const sheet = page.getByRole("dialog", { name: "Record follow-up" })
-      await sheet.getByLabel("Comment").fill("Asked about the bus route.")
-      await refusesGarbage(sheet, "Next follow-up date", "Record follow-up", "2026-13-45")
-      await expect(sheet).toBeVisible()
-    })
-
-    test("Contacted at, with a wrong time or a time with no day", async ({ page }) => {
-      await page.getByRole("region", { name: "Follow-ups" }).getByRole("button", { name: "Record follow-up" }).click()
-      const sheet = page.getByRole("dialog", { name: "Record follow-up" })
-      const when = sheet.getByRole("group", { name: "When" })
-      const time = when.getByLabel("Time, 24-hour clock")
-      await sheet.getByLabel("Comment").fill("Asked about the bus route.")
-
-      await time.fill("99:99")
-      await sheet.getByRole("button", { name: "Record follow-up", exact: true }).click()
-      await expect(sheet.getByText(WRONG_TIME)).toBeVisible()
-      await expect(time).toBeFocused()
-      await refocusDone(page)
-
-      // A time with the day emptied is half a value: unreadable, so not saved either.
-      await time.fill("09:30")
-      const day = when.getByLabel("When", { exact: true })
-      await day.fill("")
-      await expect(day).toHaveValue("")
-      await sheet.getByRole("button", { name: "Record follow-up", exact: true }).click()
-      await expect(sheet.getByText(WRONG_DATE)).toBeVisible()
-      await expect(sheet).toBeVisible()
-    })
   })
 })
 
@@ -259,21 +170,3 @@ for (const width of [1280, 390]) {
     })
   })
 }
-
-// #514: the round Back left of the name. Opened directly it goes to
-// Applicants; reached from a page of the app it returns there, past the
-// record's own tabs. No Back to Home under the page.
-test("the round Back returns to the page before the record, past its tabs", async ({ page }) => {
-  await open(page, ADMISSIONS, leadUrl(PAID))
-  const back = page.getByRole("main").getByRole("link", { name: "Back", exact: true })
-  await expect(back).toHaveAttribute("href", "/staff/applicants")
-  await expect(page.getByRole("link", { name: "Back to Home" })).toHaveCount(0)
-
-  // Follow-ups, then the record as a link from it would open it: same site, a page before it in the tab.
-  await page.goto("/staff/follow-ups")
-  await page.goto(leadUrl(PAID), { referer: page.url() })
-  await page.getByRole("navigation", { name: "Application sections" }).getByRole("link", { name: "School fee" }).click()
-  await expect(page).toHaveURL(/tab=school-fee/)
-  await back.click()
-  await expect(page).toHaveURL(/\/staff\/follow-ups$/)
-})

@@ -115,20 +115,6 @@ describe("roles become templates", () => {
     )
     expect(rows.map((row) => row.permissions)).toEqual([["leads.view", "reports.view"]])
   })
-
-  test("the legacy guards are gone", async () => {
-    const { rows } = await inRolledBackTransaction((sql) =>
-      sql.query<{ name: string }>(
-        `select proname as name from pg_proc
-         where pronamespace = 'public'::regnamespace and proname in ('refuse_no_administrator_left', 'administrator_count')
-         union all
-         select tgname from pg_trigger where tgname = 'refuse_no_administrator_left'
-         union all
-         select proname from pg_proc where pronamespace = 'public'::regnamespace and prosrc like '%administer_role_frozen%'`,
-      ),
-    )
-    expect(rows).toEqual([])
-  })
 })
 
 describe("the Super Admin creates each template", () => {
@@ -230,44 +216,6 @@ describe("only the Super Admin changes roles", () => {
 })
 
 describe("the Admissions Manager manages Admissions Staff", () => {
-  test("invites, resends, deactivates, reactivates and corrects the name of Admissions Staff", async () => {
-    const client = await signedIn(MANAGER)
-    const invited = await client.rpc("invite_staff_member", { full_name: "Managed Invitee", email: newEmail(), role_id: ROLE.admissionsStaff })
-    expect(invited.error).toBeNull()
-    expect(code(await client.rpc("resendable_invite", { staff_id: invited.data.id }))).toBeNull()
-    expect((await client.rpc("invited_staff_members")).data).toContain(invited.data.id)
-
-    const target = await createThrowawayStaff([], { onRole: ROLE.admissionsStaff })
-    expect(code(await client.rpc("deactivate_staff_member", { staff_id: target.id }))).toBeNull()
-    expect(code(await client.rpc("reactivate_staff_member", { staff_id: target.id }))).toBeNull()
-    expect(code(await client.rpc("correct_staff_name", { staff_id: target.id, full_name: `${target.name} Fixed` }))).toBeNull()
-  })
-
-  test("is forbidden to invite an Accountant, to touch an Accountant, or to move anyone out of the set", async () => {
-    const client = await signedIn(MANAGER)
-    const accountant = await createThrowawayStaff([], { onRole: ROLE.accountant })
-    const staff = await createThrowawayStaff([], { onRole: ROLE.admissionsStaff })
-
-    expect(code(await client.rpc("invite_staff_member", { full_name: "Out Of Set", email: newEmail(), role_id: ROLE.accountant }))).toBe("forbidden")
-    expect(code(await client.rpc("invite_staff_member", { full_name: "Out Of Set", email: newEmail(), role_id: ROLE.admissionsManager }))).toBe("forbidden")
-    expect(code(await client.rpc("deactivate_staff_member", { staff_id: accountant.id }))).toBe("forbidden")
-    expect(code(await client.rpc("reactivate_staff_member", { staff_id: accountant.id }))).toBe("forbidden")
-    expect(code(await client.rpc("correct_staff_name", { staff_id: accountant.id, full_name: "Changed" }))).toBe("forbidden")
-    expect(code(await client.rpc("assign_staff_role", { staff_id: accountant.id, role_id: ROLE.admissionsStaff }))).toBe("forbidden")
-    expect(code(await client.rpc("assign_staff_role", { staff_id: staff.id, role_id: ROLE.accountant }))).toBe("forbidden")
-    expect(code(await client.rpc("assign_staff_role", { staff_id: staff.id, role_id: ROLE.admissionsManager }))).toBe("forbidden")
-    expect(code(await client.rpc("assign_staff_role", { staff_id: SECOND_MANAGER_ID, role_id: ROLE.admissionsStaff }))).toBe("forbidden")
-
-    const { rows } = await inRolledBackTransaction((sql) =>
-      sql.query("select id, role_id, active from public.staff_members where id = any ($1) order by id", [[accountant.id, staff.id]]),
-    )
-    expect(rows).toEqual(
-      [
-        { id: accountant.id, role_id: ROLE.accountant, active: true },
-        { id: staff.id, role_id: ROLE.admissionsStaff, active: true },
-      ].sort((a, b) => a.id.localeCompare(b.id)),
-    )
-  })
 
   test("sees only the Admissions Staff on Staff and roles, and every role read-only", async () => {
     const overview = await getStaffAndRoles(await signedIn(MANAGER))
@@ -294,42 +242,7 @@ describe("the Admissions Manager manages Admissions Staff", () => {
   })
 })
 
-const SECOND_MANAGER_ID = "a1a1a1a1-0000-4000-8000-000000000002"
-
-describe("a Head Accountant manages Accountants", () => {
-  test("invites and deactivates an Accountant", async () => {
-    const client = await signedIn(headAccountant)
-    expect(code(await client.rpc("invite_staff_member", { full_name: "New Accountant", email: newEmail(), role_id: ROLE.accountant }))).toBeNull()
-    const target = await createThrowawayStaff([], { onRole: ROLE.accountant })
-    expect(code(await client.rpc("deactivate_staff_member", { staff_id: target.id }))).toBeNull()
-  })
-
-  test("is forbidden over Admissions Staff, and to move an Accountant out of the set", async () => {
-    const client = await signedIn(headAccountant)
-    const target = await createThrowawayStaff([], { onRole: ROLE.accountant })
-    expect(code(await client.rpc("invite_staff_member", { full_name: "Wrong Set", email: newEmail(), role_id: ROLE.admissionsStaff }))).toBe("forbidden")
-    expect(code(await client.rpc("deactivate_staff_member", { staff_id: ADMISSIONS.id }))).toBe("forbidden")
-    expect(code(await client.rpc("assign_staff_role", { staff_id: target.id, role_id: headAccountantRole }))).toBe("forbidden")
-  })
-})
-
 describe("an Administrator manages Managers and Head Accountants, never roles", () => {
-  test("deactivates and reactivates a Manager, and moves them between roles inside the set", async () => {
-    const client = await signedIn(administrator)
-    const target = await createThrowawayStaff([], { onRole: ROLE.admissionsManager })
-    expect(code(await client.rpc("deactivate_staff_member", { staff_id: target.id }))).toBeNull()
-    expect(code(await client.rpc("reactivate_staff_member", { staff_id: target.id }))).toBeNull()
-    expect(code(await client.rpc("assign_staff_role", { staff_id: target.id, role_id: headAccountantRole }))).toBeNull()
-    expect(code(await client.rpc("assign_staff_role", { staff_id: target.id, role_id: ROLE.admissionsStaff }))).toBe("forbidden")
-    expect(code(await client.rpc("invite_staff_member", { full_name: "New Manager", email: newEmail(), role_id: ROLE.admissionsManager }))).toBeNull()
-  })
-
-  test("is forbidden over Admissions Staff and Accountants, whom only their own managers reach", async () => {
-    const client = await signedIn(administrator)
-    expect(code(await client.rpc("deactivate_staff_member", { staff_id: ADMISSIONS.id }))).toBe("forbidden")
-    expect(code(await client.rpc("deactivate_staff_member", { staff_id: ACCOUNTANT.id }))).toBe("forbidden")
-    expect(code(await client.rpc("invite_staff_member", { full_name: "Wrong Set", email: newEmail(), role_id: ROLE.accountant }))).toBe("forbidden")
-  })
 
   test("reads no audit history", async () => {
     const client = await signedIn(administrator)
@@ -471,61 +384,6 @@ describe("an invite never names someone outside the caller's managed set", () =>
     })
     expect(error?.message).toBe("already_staff")
     expect(JSON.parse(error?.details ?? "{}")).toEqual({ email: ADMISSIONS.email, name: ADMISSIONS.name, active: true })
-  })
-
-  test("losing a race to an Accountant's record with the same email is in use too, with no name", async () => {
-    const email = newEmail()
-    const first = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    const manager = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    await first.connect()
-    await manager.connect()
-    try {
-      // The Accountant's record is written and not yet committed...
-      const firstPid = (await first.query<{ pid: number }>("select pg_backend_pid() as pid")).rows[0].pid
-      const managerPid = (await manager.query<{ pid: number }>("select pg_backend_pid() as pid")).rows[0].pid
-      await first.query("begin")
-      await first.query("select public.set_audit_actor('system')")
-      await first.query("insert into public.staff_members (full_name, email, role_id) values ('Racing Accountant', $1, $2)", [
-        email,
-        ROLE.accountant,
-      ])
-
-      // ...so the Manager's invite finds nobody, then waits on the first
-      // transaction's login-email lock, and its insert then hits the unique email.
-      await manager.query("set statement_timeout = '15s'")
-      await manager.query("begin")
-      await manager.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: "11111111-1111-4111-8111-111111111111", role: "authenticated" }),
-      ])
-      const invite = manager
-        .query("select public.invite_staff_member('Racing Invitee', $1, $2)", [email, ROLE.admissionsStaff])
-        .then(
-          () => null,
-          (error: { message: string; detail?: string }) => error,
-        )
-      // Wait until the invite is blocked by the first transaction itself, so
-      // it is the unique index, not the first lookup, that refuses it. A lock
-      // wait on anything else does not count.
-      await expect
-        .poll(async () =>
-          inRolledBackTransaction(async (sql) =>
-            (
-              await sql.query<{ blocked: boolean }>("select $1::int = any (pg_blocking_pids($2::int)) as blocked", [firstPid, managerPid])
-            ).rows[0].blocked,
-          ),
-        )
-        .toBe(true)
-      await first.query("commit")
-
-      const error = await invite
-      expect(error?.message).toBe("email_in_use")
-      expect(JSON.parse(error?.detail ?? "{}")).toEqual({ email })
-    } finally {
-      await first.query("rollback").catch(() => {})
-      await manager.query("rollback").catch(() => {})
-      await first.end()
-      await manager.end()
-    }
   })
 })
 

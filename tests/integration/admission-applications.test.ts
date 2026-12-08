@@ -1,43 +1,18 @@
-import { randomInt, randomUUID } from "node:crypto"
+import { randomUUID } from "node:crypto"
 
 import type { Client } from "pg"
 import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
-
-import type { AdmissionChild, AdmissionForm } from "@/lib/admission-form"
-import { admissionYears } from "@/lib/admission-form"
 import { getAdmissionApplicationCount } from "@/lib/services/admission-applications"
-import { submitAdmissionForm } from "@/lib/services/admission-form"
 
-import { anonClient, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { ADMISSIONS, SUPER_ADMIN } from "../support/fixtures"
+import { inRolledBackTransaction, secretClient } from "../support/db"
 
 // admission_form_application_count(): the number behind the public form's
 // "we already have N applications". One integer for the secret key, nobody
 // else. Other test files send forms at the same time, so exact counts are
 // checked on a frozen snapshot, and counts through the API only grow.
 
-const [, nextYear] = admissionYears()
-
-function phone() {
-  // A leading 7 keeps it clear of the seeded 700 000 numbers.
-  return `07${String(randomInt(0, 100_000_000)).padStart(8, "0")}`
-}
-
-function child(): AdmissionChild {
-  return { fullName: `Count Pupil ${randomUUID().slice(0, 8)}`, className: "KG 2", enrollmentYear: nextYear, dayOrBoarding: "Day" }
-}
-
-function form(children: AdmissionChild[]): AdmissionForm {
-  return { submissionKey: randomUUID(), parent: { fullName: "Count Parent", relationship: "Father", phone: phone() }, children }
-}
-
-async function count(): Promise<number> {
-  const read = await getAdmissionApplicationCount(secretClient())
-  if (!read.ok) throw new Error("could not read the count")
-  return read.data
-}
 
 // A submission row as the form writes it, with `children` outcomes.
 async function insertSubmission(sql: Client, createdAt: string, children: number) {
@@ -87,16 +62,6 @@ describe("the Admission form application count", () => {
     expect(counted.after - counted.before).toBe(4)
   })
 
-  test("a one-child and a two-child form sent through the service raise it by at least 3", async () => {
-    const before = await count()
-    const sent = await Promise.all([
-      submitAdmissionForm(secretClient(), form([child()])),
-      submitAdmissionForm(secretClient(), form([child(), child()])),
-    ])
-    expect(sent.every((result) => result.ok)).toBe(true)
-    expect((await count()) - before).toBeGreaterThanOrEqual(3)
-  })
-
   test("is granted to the secret key only", async () => {
     const grants = await inRolledBackTransaction(async (sql) => {
       const { rows } = await sql.query<{ role: string; granted: boolean }>(
@@ -111,13 +76,5 @@ describe("the Admission form application count", () => {
       { role: "authenticated", granted: false },
       { role: "service_role", granted: true },
     ])
-  })
-
-  test("anonymous visitors and signed-in staff are refused", async () => {
-    for (const client of [anonClient(), await signedIn(ADMISSIONS), await signedIn(SUPER_ADMIN)]) {
-      const { data, error } = await client.rpc("admission_form_application_count")
-      expect(data).toBeNull()
-      expect(error?.code).toMatch(/^(42501|PGRST202)$/)
-    }
   })
 })

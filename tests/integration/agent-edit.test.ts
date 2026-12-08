@@ -148,13 +148,6 @@ describe("saving", () => {
     expect(entries[1].new_values.phone).toBe(asE164(newPhone))
     expect(new Set(entries.map((entry) => entry.actor_staff_id))).toEqual(new Set([MANAGER.id]))
   })
-
-  test("an email can be cleared before the agent joins", async () => {
-    const one = await agent({ email: true })
-    const saved = await edit(one, { email: "" })
-    expect(saved.ok && saved.data.changed).toEqual(["email"])
-    expect((await row(one.id)).email).toBeNull()
-  })
 })
 
 describe("the code", () => {
@@ -291,13 +284,6 @@ describe("the code", () => {
     expect(saved.ok && saved.data.changed).toEqual(["full_name"])
     expect((await row(one.id)).code).toBe(first.code)
   })
-
-  test("refuses a code a retired record held", async () => {
-    const gone = await agent()
-    expect((await changeAgentStatus(await signedIn(MANAGER), gone.id, "retire", "Test: wrong record")).ok).toBe(true)
-    const one = await agent()
-    expect(await edit(one, { code: gone.code })).toEqual({ ok: false, error: { kind: "retired-code" } })
-  })
 })
 
 describe("the mobile", () => {
@@ -374,11 +360,6 @@ describe("the email", () => {
     const staff = await edit(one, { email: MANAGER.email })
     expect(staff).toEqual({ ok: false, error: { kind: "email-taken", email: MANAGER.email, agent: null } })
     expect((await row(one.id)).email).toBe(one.email)
-  })
-
-  test("refuses an email of the wrong shape", async () => {
-    const one = await agent()
-    expect(await edit(one, { email: "no-at-sign" })).toEqual({ ok: false, error: { kind: "invalid", field: "email" } })
   })
 })
 

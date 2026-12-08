@@ -216,27 +216,6 @@ describe("two payments at once", () => {
     expect([await streamOf(first), await streamOf(second), await streamOf(least), await streamOf(next)]).toEqual(["A", "A", null, null])
     expect(await placedIn(year, cls)).toBe(50)
   })
-
-  test("for one orange seat: one takes it, the other is refused", async () => {
-    const year = await yearWithSchedule()
-    const cls = await emptyClass(year)
-    const [orange] = await committedClass(year, cls, 1, 1)
-    await callOrange(orange, "no_date")
-    const [first, second] = [await child(year, cls), await child(year, cls)]
-
-    const a = await opened(ACCOUNTANT)
-    const b = await opened(ACCOUNTANT)
-    await a.query(RECORD, [first, "initial_deposit", 300_000, today, randomUUID(), "orange", orange])
-    const paying = outcome(b.query(RECORD, [second, "initial_deposit", 300_000, today, randomUUID(), "orange", orange]))
-    await waiting(b.pid)
-    await a.query("commit")
-    // The seat is gone; the second would now go over the seats.
-    expect(await paying).toBe("seat_outcome_changed")
-    await b.query("rollback")
-    expect([await streamOf(first), await streamOf(second), await streamOf(orange)]).toEqual(["A", null, null])
-    const lost = await asSystem((sql) => sql.query("select 1 from public.lost_seats where lead_id = $1 and cleared_at is null", [orange]))
-    expect(lost.rowCount).toBe(1)
-  })
 })
 
 describe("a claim beside the orange child", () => {

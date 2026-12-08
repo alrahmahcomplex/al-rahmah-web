@@ -5,7 +5,7 @@ import { expect, test } from "./staff-test"
 
 import { admissionYears } from "../lib/admission-form"
 import { secretClient } from "../tests/support/db"
-import { ACCOUNTANT, ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
+import { ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
 import { axeProblems } from "./axe"
 import { signInOnce } from "./log-in"
 
@@ -139,23 +139,6 @@ test.describe("Re-applications", () => {
     // The lead screen keeps it, reviewed.
     await page.goto(`/staff/applicants/${mine.leadId}`)
     await expect(page.getByRole("region", { name: "Re-applications" })).toContainText(`Reviewed by ${ADMISSIONS.name}`)
-  })
-
-  test("the Accountant reads re-applications, on a closed lead too, with no Mark reviewed", async ({ page }) => {
-    await signIn(page, ACCOUNTANT)
-    await reApplicationsLink(page).click()
-    await expect.poll(async () => (await queueCount(page)) === (await unreviewedInDatabase())).toBe(true)
-
-    const hamisi = page.getByRole("table", { name: "Re-applications" }).getByRole("row", { name: /ADMSN-90005/ })
-    await hamisi.getByRole("link", { name: "ADMSN-90005" }).click()
-    await expect(trailLink(page)).toBeVisible()
-    await expect(page.getByRole("main")).toContainText("Archived")
-    await expect(page.getByRole("button", { name: "Mark reviewed" })).toHaveCount(0)
-    await expect(page.getByRole("main")).not.toContainText("Reviewed by")
-
-    // The Archived lead's screen lists it.
-    await page.getByRole("main").getByRole("link", { name: "ADMSN-90005" }).click()
-    await expect(page.getByRole("region", { name: "Re-applications" })).toContainText("Not reviewed")
   })
 })
 

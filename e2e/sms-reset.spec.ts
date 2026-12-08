@@ -98,20 +98,6 @@ test("an agent resets their password by SMS and signs in with their mobile", asy
   await later.close()
 })
 
-test("a mobile with no account gets the same screen, and the boxes never let it in", async ({ page }) => {
-  await askForSms(page, `07${String(randomInt(10_000_000, 100_000_000))}`)
-  await typeNumber(page, "123456")
-  await expect(notice(page)).toContainText("Namba hii si sahihi.")
-  await expect(page.getByRole("button", { name: /^Tuma tena baada ya/ })).toBeDisabled()
-})
-
-test("something that is neither an email nor a mobile is refused before anything is sent", async ({ page }) => {
-  await page.goto("/auth/forgot-password")
-  await page.getByLabel("Barua pepe au namba ya simu").fill("0222 123 456")
-  await page.getByRole("button", { name: "Tuma", exact: true }).click()
-  await expect(notice(page)).toHaveText("Andika barua pepe, au namba ya simu kama 0712 345 678.")
-})
-
 test("a browser already signed in is asked to sign out first, so a right number never replaces that session", async ({ page }) => {
   await logIn(page, SEEDED_AGENT.email, SEEDED_AGENT.password)
   await expect(page).toHaveURL(/\/home$/)

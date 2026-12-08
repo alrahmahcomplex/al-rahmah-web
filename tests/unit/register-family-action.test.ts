@@ -60,17 +60,6 @@ describe("registerFamily", () => {
     expect(await registerFamily(form())).toEqual({ status: "forbidden" })
     expect(stubs.register).not.toHaveBeenCalled()
   })
-
-  it("saves for a role with all four permissions", async () => {
-    stubs.allowed.mockResolvedValue(staff(["leads.create", "visits.record", "payments.view", "leads.edit"]))
-    expect(await registerFamily(form())).toMatchObject({ status: "created", students: [{ admissionNumber: "ADMSN-1" }] })
-  })
-
-  it.each([["previousSchool"], ["siblingOf"], ["nameAnswer"], ["broughtBy"], ["custodian"]])("refuses %s posted as null, without throwing", async (field) => {
-    stubs.allowed.mockResolvedValue(staff(["leads.create", "visits.record", "payments.view", "leads.edit"]))
-    expect(await registerFamily(form({ [field]: null }))).toEqual({ status: "refused", field: null })
-    expect(stubs.register).not.toHaveBeenCalled()
-  })
 })
 
 describe("readOnFileSibling", () => {

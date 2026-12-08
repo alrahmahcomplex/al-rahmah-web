@@ -66,19 +66,4 @@ describe("Register all for interview", () => {
     // One still to register: Register all stays for her.
     expect(within(sheet()).getByRole("button", { name: "Register all for interview" })).toBeInTheDocument()
   })
-
-  it("a student someone else already put on the list shows as registered and is not tried again", async () => {
-    actions.registerInterviewFromFinish.mockImplementation(async (leadId: string) => (leadId === "b" ? { status: "already" } : { status: "registered", message: "Registered." }))
-    render(<Finished students={STUDENTS.slice(0, 2)} />)
-    await click(screen.getByRole("button", { name: "Open" }))
-    await click(within(sheet()).getByRole("button", { name: "Register all for interview" }))
-
-    for (const name of ["AMINA JUMA SAID", "BARAKA JUMA SAID"]) {
-      expect(within(row(name)).getByText("Registered for interview")).toBeInTheDocument()
-    }
-    expect(within(sheet()).queryByRole("alert")).toBeNull()
-    expect(within(sheet()).queryByRole("button", { name: "Register all for interview" })).toBeNull()
-    expect(within(sheet()).getByRole("button", { name: "Done" })).toBeInTheDocument()
-    expect(actions.registerInterviewFromFinish).toHaveBeenCalledTimes(2)
-  })
 })

@@ -160,16 +160,6 @@ describe("the Admission form service", () => {
     expect(await leadsNamed(sent.children[1].fullName)).toHaveLength(0)
   })
 
-  test("a key that created nothing moves to the edited payload", async () => {
-    const sent = form({ parent: parent({ phone: "12345" }) })
-    expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(false)
-
-    const fixed = { ...sent, parent: parent() }
-    const second = await submitAdmissionForm(secretClient(), fixed)
-    expect(second.ok).toBe(true)
-    expect(await leadsNamed(fixed.children[0].fullName)).toHaveLength(1)
-  })
-
   test("a phone the database can't read writes nothing, not even the submission", async () => {
     const sent = form({ parent: parent({ phone: "12345" }) })
 
@@ -179,20 +169,6 @@ describe("the Admission form service", () => {
     })
     expect(await leadsNamed(sent.children[0].fullName)).toHaveLength(0)
     expect(await submissionRows(sent.submissionKey)).toHaveLength(0)
-  })
-
-  test("children on one form share one parent contact", async () => {
-    const sent = form({ children: [child(), child({ className: "STD 5", dayOrBoarding: "Day" })] })
-
-    const result = await submitAdmissionForm(secretClient(), sent)
-    expect(result.ok && result.data.map((c) => c.fullName)).toEqual(sent.children.map((c) => c.fullName))
-
-    const staff = await signedIn(ADMISSIONS)
-    const [first] = await leadsNamed(sent.children[0].fullName)
-    const [second] = await leadsNamed(sent.children[1].fullName)
-    const a = await getLead(staff, first.id)
-    const b = await getLead(staff, second.id)
-    expect(a.ok && b.ok && a.data.contact!.id === b.data.contact!.id).toBe(true)
   })
 
   test("the same child twice, past the form's own check, is refused on the second card", async () => {

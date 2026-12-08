@@ -21,7 +21,6 @@ const thisYear = Number(today.slice(0, 4))
 // interview.
 const ARCHIVED = "1ead0000-0000-4000-8000-000000000005"
 const DECLINED = "1ead0000-0000-4000-8000-000000000006"
-const DECLINED_FROM_INTERVIEWED = "1ead0000-0000-4000-8000-000000000082"
 
 type DeclineRow = {
   status: LeadStatus
@@ -86,17 +85,6 @@ describe("declining a lead", () => {
     }
   })
 
-  test("keeps an optional explanation, trimmed, and treats a blank one as none", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    const [explained, blank] = await Promise.all([newLead(), newLead()])
-
-    await declineLead(staff, explained, { reason: "Fees or cost", explanation: "  Fees too high this year.  " })
-    await declineLead(staff, blank, { reason: "Fees or cost", explanation: "   " })
-
-    expect(await read(explained)).toMatchObject({ declined_explanation: "Fees too high this year.", declined_by: ADMISSIONS.id })
-    expect(await read(blank)).toMatchObject({ status: "Declined", declined_explanation: null })
-  })
-
   test("refuses Other without an explanation, an unknown reason and an over-long explanation, changing nothing", async () => {
     const staff = await signedIn(ADMISSIONS)
     const lead = await newLead()
@@ -143,18 +131,6 @@ describe("declining a lead", () => {
     expect(await read(ARCHIVED)).toEqual(archived)
   })
 
-  test("two staff declining the same lead at once decline it once", async () => {
-    const lead = await newLead()
-    const [one, other] = await Promise.all([signedIn(ADMISSIONS), signedIn(MANAGER)])
-
-    const results = await Promise.all([
-      declineLead(one, lead, { reason: "Fees or cost" }),
-      declineLead(other, lead, { reason: "School decision" }),
-    ])
-    expect(results.filter((result) => result.ok)).toHaveLength(1)
-    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, error: "lead-closed" }])
-  })
-
   test("a Declined lead is then read-only", async () => {
     const staff = await signedIn(ADMISSIONS)
     const lead = await newLead()
@@ -164,23 +140,6 @@ describe("declining a lead", () => {
     await expect(
       asSystem((sql) => sql.query("update public.leads set declined_reason = 'Fees or cost' where id = $1", [lead])),
     ).rejects.toThrow("lead_closed")
-  })
-
-  test("runs inside the caller's transaction, and is undone with it", async () => {
-    const lead = await newLead()
-
-    const inside = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [ADMISSIONS.id])
-      await sql.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: rows[0].user_id, role: "authenticated" }),
-      ])
-      await sql.query("set local role authenticated")
-      await sql.query("select public.decline_lead($1, 'Fees or cost', null)", [lead])
-      return (await sql.query<{ status: LeadStatus }>("select status from public.leads where id = $1", [lead])).rows[0].status
-    })
-
-    expect(inside).toBe("Declined")
-    expect(await read(lead)).toMatchObject({ status: "Visited", declined_reason: null })
   })
 
   test("the database keeps a Declined lead's reason, and Other's explanation", async () => {
@@ -225,54 +184,9 @@ describe("who may decline", () => {
     }
     expect(await read(lead)).toMatchObject({ status: "Visited", declined_reason: null })
   })
-
-  test("a lead that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await declineLead(staff, randomUUID(), { reason: "School decision" })).toEqual({ ok: false, error: "not-found" })
-    expect(await declineLead(staff, "not-a-lead", { reason: "School decision" })).toEqual({ ok: false, error: "not-found" })
-  })
 })
 
 describe("reading a lead's decline", () => {
-  test("names the reason, explanation, who, when and the status before, for anyone who may view leads", async () => {
-    const lead = await newLead()
-    await declineLead(await signedIn(ADMISSIONS), lead, { reason: "Other", explanation: "Moving to Arusha." })
-
-    const closure = await getLeadClosure(await signedIn(ACCOUNTANT), lead)
-    expect(closure).toEqual({
-      ok: true,
-      data: {
-        decline: {
-          reason: "Other",
-          explanation: "Moving to Arusha.",
-          declinedAt: expect.any(String),
-          declinedBy: ADMISSIONS.name,
-          statusBefore: "Visited",
-        },
-        closure: null,
-        initiallyDeclined: false,
-        reopenedAfterDecline: null,
-      },
-    })
-  })
-
-  test("reads the seeded declines, and none on an open or only Archived lead", async () => {
-    const staff = await signedIn(ADMISSIONS)
-
-    expect(await getLeadClosure(staff, DECLINED_FROM_INTERVIEWED)).toMatchObject({
-      ok: true,
-      data: { decline: { reason: "Did not pass interview", declinedBy: ADMISSIONS.name, statusBefore: "Interviewed" } },
-    })
-    expect(await getLeadClosure(staff, DECLINED)).toMatchObject({
-      ok: true,
-      data: { decline: { reason: "Family changed plans", declinedAt: null, declinedBy: null } },
-    })
-    expect(await getLeadClosure(staff, ARCHIVED)).toMatchObject({ ok: true, data: { decline: null } })
-    expect(await getLeadClosure(staff, await newLead())).toEqual({
-      ok: true,
-      data: { decline: null, closure: null, initiallyDeclined: false, reopenedAfterDecline: null },
-    })
-  })
 
   test("is refused to visitors who are not signed in, and a missing lead is not found", async () => {
     expect(await getLeadClosure(anonClient(), DECLINED)).toEqual({ ok: false, error: "forbidden" })

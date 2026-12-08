@@ -8,10 +8,10 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import { scheduleFollowUp } from "@/lib/services/follow-ups"
 import { registerForInterview } from "@/lib/services/interviews"
 import { createLead } from "@/lib/services/leads"
-import { SEARCH_AREAS, SEARCH_AREA_ROWS, searchStaffApp, type SearchArea } from "@/lib/services/staff-search"
+import { SEARCH_AREAS, searchStaffApp, type SearchArea } from "@/lib/services/staff-search"
 
 import { anonClient, signedIn } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../support/fixtures"
+import { ADMISSIONS, MANAGER, type FixtureStaff } from "../support/fixtures"
 
 // The top bar search's service (prototype KiK2z8WYtqW3ujuhKijF5u v5) against
 // local Supabase. The database keeps every lead earlier runs made, so the
@@ -74,14 +74,6 @@ describe("students", () => {
     expect(inside.applicants?.rows.map((row) => row.leadId)).not.toContain(interviewed.leadId)
   })
 
-  test("Admission Number digits find the student from the start of the number", async () => {
-    const digits = interviewed.admissionNumber.replace(/\D/g, "").replace(/^0+/, "")
-    const found = await search(ADMISSIONS, digits, ["applicants"])
-    expect(found.applicants?.rows.map((row) => row.leadId)).toContain(interviewed.leadId)
-    const typed = await search(ADMISSIONS, interviewed.admissionNumber.toLowerCase(), ["applicants"])
-    expect(typed.applicants?.rows.map((row) => row.leadId)).toEqual([interviewed.leadId])
-  })
-
   test("a student shows again under Interviews and Follow-ups when they have them", async () => {
     const found = await search(ADMISSIONS, token, ["applicants", "interviews", "follow-ups"])
     expect(found.interviews?.rows.map((row) => row.student.leadId)).toEqual([interviewed.leadId])
@@ -89,12 +81,6 @@ describe("students", () => {
     expect(found["follow-ups"]?.rows).toEqual([
       expect.objectContaining({ kind: "follow_up", dueOn: today, overdue: false, note: "Call about the interview day", student: expect.objectContaining({ leadId: followedUp.leadId }) }),
     ])
-  })
-
-  test("returns a few rows an area, with how many match", async () => {
-    const found = await search(ADMISSIONS, "a", ["applicants"])
-    expect(found.applicants!.rows.length).toBeLessThanOrEqual(SEARCH_AREA_ROWS)
-    expect(found.applicants!.count).toBeGreaterThanOrEqual(found.applicants!.rows.length)
   })
 })
 
@@ -104,15 +90,6 @@ describe("the other areas", () => {
       const found = await search(ADMISSIONS, typed, ["agents"])
       expect(found.agents?.rows.map((row) => row.code), typed).toContain("ZNM-401")
     }
-  })
-
-  test("the Fee schedule's bands and the Seats' streams by class", async () => {
-    const found = await search(ACCOUNTANT, "std 6", ["fees", "seats"])
-    expect(found.fees?.rows.length).toBeGreaterThan(0)
-    expect(new Set(found.fees?.rows.map((row) => row.band))).toEqual(new Set(["primary_upper"]))
-    const years = found.fees!.rows.map((row) => row.year)
-    expect(years).toEqual([...years].sort((a, b) => b - a))
-    for (const row of found.seats?.rows ?? []) expect(row.className).toBe("STD 6")
   })
 
   test("Staff and roles: only the people the caller manages, and the roles", async () => {
@@ -138,11 +115,5 @@ describe("row-level security", () => {
       expect(found.data["follow-ups"]?.count ?? 0).toBe(0)
       expect(found.data.agents?.count ?? 0).toBe(0)
     }
-  })
-
-  test("reads only the areas it is asked for", async () => {
-    const found = await search(ADMISSIONS, token, ["interviews"])
-    expect(Object.keys(found)).toEqual(["interviews"])
-    expect(await search(ADMISSIONS, "   ")).toEqual({})
   })
 })

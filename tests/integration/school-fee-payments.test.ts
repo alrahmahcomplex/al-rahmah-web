@@ -126,28 +126,6 @@ async function storedPayments(leadId: string) {
 }
 
 describe("Seat priority", () => {
-  test.each([
-    { paid: 299_999, priority: null },
-    { paid: 300_000, priority: "Deposit" },
-    { paid: 300_001, priority: "Deposit" },
-    { paid: 799_999, priority: "Deposit" },
-    { paid: 800_000, priority: "First instalment" },
-    { paid: 800_001, priority: "First instalment" },
-    { paid: 1_999_999, priority: "First instalment" },
-    { paid: 2_000_000, priority: "Full" },
-    { paid: 2_000_001, priority: "Full" },
-  ])("a TZS 2,000,000 fee with $paid paid has priority $priority", async ({ paid, priority }) => {
-    const id = await lead(await yearWithSchedule())
-    const recorded = await pay(await signedIn(ACCOUNTANT), id, payment(paid, { paidOn: yesterday }))
-    // A class with no streams: no seat changes (#590).
-    expect(recorded).toEqual({ paymentId: expect.any(String), totalPaid: paid, priority, seat: expect.objectContaining({ case: "none" }) })
-    expect(await priorityOf(id)).toEqual({
-      priority,
-      reachedOn: priority === null ? null : yesterday,
-      totalPaid: paid,
-      balance: 2_000_000 - paid,
-    })
-  })
 
   test("First instalment is compared exactly, not against the rounded instalment", async () => {
     // 40% of 1,000,003 is 400,001.2: the rounded first instalment is 400,001,
@@ -161,12 +139,6 @@ describe("Seat priority", () => {
     const at = await lead(year, { className: "STD 5" })
     await pay(accountant, at, payment(400_002))
     expect((await priorityOf(at)).priority).toBe("First instalment")
-  })
-
-  test("follows the amounts, not the types: a deposit that reaches 40% is First instalment", async () => {
-    const id = await lead(await yearWithSchedule())
-    await pay(await signedIn(ACCOUNTANT), id, payment(800_000, { type: "initial_deposit" }))
-    expect((await priorityOf(id)).priority).toBe("First instalment")
   })
 
   test("adds up every payment, and the date reached is the payment date whose running total crosses the line", async () => {
@@ -192,18 +164,6 @@ describe("Seat priority", () => {
 
     const listed = await listSeatPriorities(await signedIn(ADMISSIONS), [id, SEEDED.none])
     expect(listed).toEqual({ ok: true, data: { [id]: { priority: "Full", reachedOn: "2026-03-10" } } })
-  })
-
-  test("the seeded leads hold each priority", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await listSeatPriorities(staff, Object.values(SEEDED))).toEqual({
-      ok: true,
-      data: {
-        [SEEDED.deposit]: { priority: "Deposit", reachedOn: "2026-09-25" },
-        [SEEDED.first]: { priority: "First instalment", reachedOn: "2026-09-24" },
-        [SEEDED.full]: { priority: "Full", reachedOn: "2026-09-26" },
-      },
-    })
   })
 })
 

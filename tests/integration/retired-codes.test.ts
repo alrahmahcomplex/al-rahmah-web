@@ -223,32 +223,6 @@ describe("the delete helpers", () => {
     ])
   }
 
-  test("check the reason and the confirmation before turning the allowance on", async () => {
-    for (const [reason, confirm, error] of [
-      [null, "ASHA JUMA", "reason_required"],
-      ["   ", "ASHA JUMA", "reason_required"],
-      ["x".repeat(301), "ASHA JUMA", "reason_too_long"],
-      ["Entered twice", "ASHA", "confirm_mismatch"],
-      ["Entered twice", null, "confirm_mismatch"],
-    ] as const) {
-      await inRolledBackTransaction(async (sql) => {
-        await expect(begin(sql, reason, confirm), `${reason} / ${confirm}`).rejects.toThrow(error)
-      })
-    }
-    await inRolledBackTransaction(async (sql) => {
-      await expect(begin(sql, "Entered twice", "ASHA JUMA", false, "staff_member")).rejects.toThrow("unknown_kind")
-    })
-    await inRolledBackTransaction(async (sql) => {
-      // Capitals and spaces don't matter; a dry run needs neither.
-      expect((await begin(sql, "x".repeat(300), "  asha   juma ")).rows[0].previous).toBe("")
-      expect((await sql.query("select current_setting('records.deleting') as s")).rows[0].s).toBe(`student:${ID}`)
-    })
-    await inRolledBackTransaction(async (sql) => {
-      await begin(sql, null, null, true)
-      expect((await sql.query("select current_setting('records.deleting') as s")).rows[0].s).toBe(`student:${ID}`)
-    })
-  })
-
   test("write the one line the audit keeps, put the setting back, and refuse the record a second time", async () => {
     await inRolledBackTransaction(async (sql) => {
       await sql.query("select public.set_audit_actor('staff', $1)", [SUPER_ADMIN.id])

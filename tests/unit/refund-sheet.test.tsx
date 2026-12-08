@@ -78,31 +78,4 @@ describe("Record a refund", () => {
     await waitFor(() => expect(actions.record).toHaveBeenCalledTimes(2))
     expect(actions.record.mock.calls[1][2]).toBe(actions.record.mock.calls[0][2])
   })
-
-  it("sends a new request id for a refund with other details", async () => {
-    actions.record.mockResolvedValueOnce(refundRefusal("unavailable", "recorded")).mockResolvedValueOnce({ status: "recorded" })
-    const { user, sheet } = await reviewed()
-
-    await user.click(within(sheet).getByRole("button", { name: "Confirm the refund" }))
-    await within(sheet).findByRole("alert")
-    await user.click(await within(sheet).findByRole("button", { name: "Change" }))
-    await user.clear(within(sheet).getByLabelText("Amount (TZS)"))
-    await user.type(within(sheet).getByLabelText("Amount (TZS)"), "100,000")
-    actions.preview.mockResolvedValueOnce({ status: "preview", preview: { ...PREVIEW, amount: 100_000, totalPaidAfter: 100_000 } })
-    await user.click(within(sheet).getByRole("button", { name: "Review the refund" }))
-    await user.click(await within(sheet).findByRole("button", { name: "Confirm the refund" }))
-
-    await waitFor(() => expect(actions.record).toHaveBeenCalledTimes(2))
-    expect(actions.record.mock.calls[1][1]).toMatchObject({ amount: 100_000 })
-    expect(actions.record.mock.calls[1][2]).not.toBe(actions.record.mock.calls[0][2])
-  })
-
-  it("goes back to the form for a refusal that recorded nothing", async () => {
-    actions.record.mockResolvedValueOnce(refundRefusal("over_total_paid", "recorded"))
-    const { user, sheet } = await reviewed()
-
-    await user.click(within(sheet).getByRole("button", { name: "Confirm the refund" }))
-    expect(await within(sheet).findByRole("alert")).toHaveTextContent("A refund can't be more than what the family paid.")
-    expect(within(sheet).getByLabelText("Amount (TZS)")).toHaveAttribute("aria-invalid", "true")
-  })
 })

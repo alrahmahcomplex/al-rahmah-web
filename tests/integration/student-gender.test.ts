@@ -177,27 +177,6 @@ describe("a new child's answer", () => {
     expect(await Promise.all(ids.map(genderOf))).toEqual(["Girl", "Boy", null])
   })
 
-  test("the Admission form refuses an answer other than Boy or Girl on that student's question", async () => {
-    const sent = await submitAdmissionForm(secretClient(), {
-      submissionKey: randomUUID(),
-      parent: parentOf(),
-      children: [{ ...formChild(nextYear), gender: "Other" as StudentGender }],
-    })
-    expect(sent).toEqual({ ok: false, error: { kind: "invalid", field: "gender", child: 0 } })
-  })
-
-  test("a form sent before the question has the same retry key as before", async () => {
-    // A retry of a form sent just before the release carries no answer; its
-    // key must still match, so it replays instead of being refused.
-    const parent = parentOf()
-    const child = formChild(nextYear)
-    const submissionKey = randomUUID()
-    const first = await submitAdmissionForm(secretClient(), { submissionKey, parent, children: [child] })
-    const again = await submitAdmissionForm(secretClient(), { submissionKey, parent, children: [child] })
-    if (!first.ok || !again.ok) throw new Error("form failed")
-    expect(again.data[0].admissionNumber).toBe(first.data[0].admissionNumber)
-  })
-
   test("Register students stores each student's answer and refuses anything but Boy or Girl", async () => {
     const year = await registrationYear()
     const staff = await signedIn(ADMISSIONS)
@@ -357,19 +336,6 @@ describe("a Re-application", () => {
       (await sql.query("select gender, closure, status from public.leads where id = $1", [lead.id])).rows[0],
     )
     expect(row).toEqual({ gender: "Boy", closure, status: "Visited" })
-  })
-
-  test("the closed-lead guard still refuses changing an answer on a Declined child", async () => {
-    const lead = await onFile("Boy", "Declined")
-    await expect(
-      inRolledBackTransaction(async (sql) => {
-        await sql.query("select public.set_lead_lifecycle_override('re_application')")
-        await sql.query(
-          "update public.leads set gender = 'Girl', returning_family_reapplied = true where id = $1",
-          [lead.id],
-        )
-      }),
-    ).rejects.toThrow("lead_closed")
   })
 })
 

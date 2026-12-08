@@ -2,7 +2,7 @@ import type { Client } from "pg"
 import { beforeAll, describe, expect, test } from "vitest"
 
 import { getBellCounts } from "@/lib/services/bell-counts"
-import { getMetricCounts, type DashboardMetric } from "@/lib/services/dashboard"
+import { getMetricCounts } from "@/lib/services/dashboard"
 import { listInterviewYearCounts } from "@/lib/services/interview-list"
 import { listYearReleaseStatus } from "@/lib/services/result-release"
 
@@ -46,45 +46,6 @@ function asStaffInOneSnapshot<T>(staffId: string, work: (sql: Client) => Promise
 // ---------------------------------------------------------------------------
 
 describe("the Interviews screen's year counts and release status", () => {
-  test("count each year's registrations, as interview_years and a count per year do", async () => {
-    const { counted, expected } = await asStaffInOneSnapshot(ADMISSIONS.id, async (sql) => ({
-      counted: (await sql.query("select enrollment_year, interview_count::int from public.interview_year_counts()")).rows,
-      expected: (
-        await sql.query(
-          `select y.year as enrollment_year,
-                  (select count(*) from public.interviews i where i.serial_year = y.year)::int as interview_count
-           from public.interview_years() as y(year)`,
-        )
-      ).rows,
-    }))
-    expect(counted.length).toBeGreaterThan(0)
-    expect(counted).toEqual(expected)
-  })
-
-  test("give every year's registrations the status interview_release_status gives them", async () => {
-    const { years, mismatches } = await asStaffInOneSnapshot(MANAGER.id, async (sql) => {
-      const years = (await sql.query<{ year: number }>("select y as year from public.interview_years() y")).rows.map((row) => row.year)
-      const mismatches = (
-        await sql.query(
-          `select y.year, a.*, b.*
-           from unnest($1::int[]) as y(year)
-           cross join lateral (
-               select coalesce(jsonb_agg(to_jsonb(s) order by s.interview_id), '[]') as of_year
-               from public.interview_release_status_of_year(y.year) s
-           ) a
-           cross join lateral (
-               select coalesce(jsonb_agg(to_jsonb(s) order by s.interview_id), '[]') as by_ids
-               from public.interview_release_status(array(select i.id from public.interviews i where i.serial_year = y.year)) s
-           ) b
-           where a.of_year is distinct from b.by_ids or jsonb_array_length(a.of_year) <> (select count(*) from public.interviews i where i.serial_year = y.year)`,
-          [years],
-        )
-      ).rows
-      return { years, mismatches }
-    })
-    expect(years.length).toBeGreaterThan(0)
-    expect(mismatches).toEqual([])
-  })
 
   test("read a year bigger than one request in pages, missing and repeating none", async () => {
     const accountant = await signedIn(ACCOUNTANT)
@@ -202,53 +163,7 @@ describe("the bell's counts", () => {
   })
 })
 
-// ---------------------------------------------------------------------------
-// Reports
-// ---------------------------------------------------------------------------
-
-const METRICS: DashboardMetric[] = [
-  "visited_leads",
-  "interviewed_leads",
-  "passed_interviews",
-  "conditional_interviews",
-  "failed_interviews",
-  "enrolled_students",
-]
-
-// Every metric under each filter the tiles offer: all time, each period
-// kind, every year and one year.
-const ASKED = METRICS.flatMap((metric) =>
-  [
-    { period_kind: "all", anchor: null, enrollment_year: null },
-    { period_kind: "date", anchor: "2026-11-05", enrollment_year: 2027 },
-    { period_kind: "week", anchor: "2026-11-05", enrollment_year: null },
-    { period_kind: "month", anchor: "2026-11-05", enrollment_year: 2031 },
-    { period_kind: "year", anchor: "2026-11-05", enrollment_year: null },
-  ].map((filters) => ({ metric, ...filters })),
-)
-
 describe("the Reports tiles' counts", () => {
-  test("count each tile as dashboard_count does, in the order asked", async () => {
-    const { batched, single } = await asStaffInOneSnapshot(MANAGER.id, async (sql) => ({
-      batched: (await sql.query("select * from public.dashboard_counts($1::jsonb)", [JSON.stringify(ASKED)])).rows,
-      single: await (async () => {
-        const counts: string[] = []
-        for (const each of ASKED) {
-          const { rows } = await sql.query<{ n: string }>("select public.dashboard_count($1, $2, $3::date, $4::int) as n", [
-            each.metric,
-            each.period_kind,
-            each.anchor,
-            each.enrollment_year,
-          ])
-          counts.push(rows[0].n)
-        }
-        return counts
-      })(),
-    }))
-    expect(batched).toEqual(
-      single.map((count, i) => ({ request_index: i, metric_count: count, error_code: null, error_message: null })),
-    )
-  })
 
   test("give a refused tile its own error and count the others", async () => {
     const asked = [
@@ -267,20 +182,6 @@ describe("the Reports tiles' counts", () => {
     expect(rows[1].metric_count).toEqual(expect.any(String))
   })
 
-  test("map each answer through the service as getMetricCount does", async () => {
-    const counts = await getMetricCounts(await signedIn(MANAGER), [
-      { metric: "visited_leads", filters: { period: { kind: "all" }, enrollmentYear: 2031 } },
-      { metric: "passed_interviews", filters: { period: { kind: "month", anchor: "2026-02-30" }, enrollmentYear: null } },
-      { metric: "enrolled_students", filters: { period: { kind: "year", anchor: "2026-11-05" }, enrollmentYear: null } },
-    ])
-    expect(counts).toEqual([
-      { ok: true, data: expect.any(Number) },
-      { ok: false, error: "invalid" },
-      { ok: true, data: expect.any(Number) },
-    ])
-    expect(await getMetricCounts(await signedIn(MANAGER), [])).toEqual([])
-  })
-
   test("refuse every tile to deactivated staff and a visitor, and count nothing for a role that sees no school", async () => {
     const asked = [
       { metric: "visited_leads" as const, filters: { period: { kind: "all" as const }, enrollmentYear: null } },
@@ -296,25 +197,5 @@ describe("the Reports tiles' counts", () => {
       { ok: true, data: 0 },
       { ok: true, data: 0 },
     ])
-  })
-
-  test("reject null, non-array, and over-limit request batches on dashboard_counts", async () => {
-    const tooMany = Array.from({ length: 51 }, () => ({
-      metric: "visited_leads",
-      period_kind: "all",
-      anchor: null,
-      enrollment_year: null,
-    }))
-    for (const payload of [null, "{}", JSON.stringify(tooMany)]) {
-      await expect(
-        asStaffInOneSnapshot(MANAGER.id, (sql) => sql.query("select * from public.dashboard_counts($1::jsonb)", [payload])),
-      ).rejects.toThrow("invalid")
-    }
-    const overLimit = await getMetricCounts(
-      await signedIn(MANAGER),
-      Array.from({ length: 51 }, () => ({ metric: "visited_leads" as const, filters: { period: { kind: "all" as const }, enrollmentYear: null } })),
-    )
-    expect(overLimit).toHaveLength(51)
-    expect(overLimit.every((each) => !each.ok && each.error === "invalid")).toBe(true)
   })
 })

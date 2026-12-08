@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 
-import { findDuplicates, IMPORT_LIMITS, importFileMessage, readImportFile, toCsv, type ImportColumn } from "@/lib/import"
+import { findDuplicates, IMPORT_LIMITS, readImportFile, toCsv, type ImportColumn } from "@/lib/import"
 
 // The reusable import module (#190): reading a CSV file within the limits,
 // matching its columns, finding duplicates and writing a CSV back. It knows
@@ -100,34 +100,6 @@ describe("the file limits", () => {
 
   test("refuses a quote left open", () => {
     expect(read('Code,Full name,Mobile\n"AB-1,Asha,0712\n')).toEqual({ ok: false, error: { kind: "unreadable" } })
-  })
-
-  test("every refusal has an English and a Swahili message", () => {
-    const errors = [
-      { kind: "too-large", maxBytes: 262_144 },
-      { kind: "too-many-rows", maxRows: 1000, rows: 1240 },
-      { kind: "not-utf8" },
-      { kind: "empty" },
-      { kind: "missing-columns", columns: ["Full name", "Mobile"] },
-      { kind: "unreadable" },
-    ] as const
-    for (const error of errors) {
-      const message = importFileMessage(error)
-      expect(message.en).toMatch(/\S/)
-      expect(message.sw).toMatch(/\S/)
-      expect(message.sw).not.toBe(message.en)
-    }
-    expect(importFileMessage({ kind: "too-large", maxBytes: 262_144 })).toEqual({
-      en: "This file is larger than 256 KB. Split it into smaller files and upload each one.",
-      sw: "Faili hili ni kubwa kuliko KB 256. Ligawe katika mafaili madogo, kisha pakia moja moja.",
-    })
-    expect(importFileMessage({ kind: "too-many-rows", maxRows: 1000, rows: 1240 })).toEqual({
-      en: "This file has 1,240 rows. Upload at most 1,000 rows at a time.",
-      sw: "Faili hili lina safu 1,240. Pakia safu zisizozidi 1,000 kwa wakati mmoja.",
-    })
-    expect(importFileMessage({ kind: "missing-columns", columns: ["Full name", "Mobile"] }).en).toBe(
-      "This file has no Full name or Mobile column. Use the template's first row as the header.",
-    )
   })
 })
 

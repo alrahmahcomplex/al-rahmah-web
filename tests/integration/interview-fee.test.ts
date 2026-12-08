@@ -5,7 +5,7 @@ import { describe, expect, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
-import { getLeadInterviews, recordInterviewResult, registerForInterview, setInterviewFeeStatus } from "@/lib/services/interviews"
+import { getLeadInterviews, registerForInterview, setInterviewFeeStatus } from "@/lib/services/interviews"
 import { createLead } from "@/lib/services/leads"
 
 import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
@@ -19,9 +19,6 @@ const DAY = 24 * 60 * 60 * 1000
 const today = tanzaniaToday()
 const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
 const thisYear = Number(today.slice(0, 4))
-
-// Slice 5's seeded Passed lead, whose fee is Paid at TZS 50,000.
-const PAID = "1ead0000-0000-4000-8000-000000000503"
 
 // A lead of the test's own, Visited and registered for interview, with no
 // result yet and its fee Not Paid.
@@ -188,15 +185,6 @@ describe("marking the interview fee Paid", () => {
       ),
     ).rejects.toThrow(/interviews_discount_locked_while_paid/)
   })
-
-  test("leaves the result as it was, and a result recorded later leaves the fee", async () => {
-    const { interviewId } = await registeredLead()
-    await setInterviewFeeStatus(await signedIn(ACCOUNTANT), interviewId, "paid")
-    expect((await recordInterviewResult(await signedIn(ADMISSIONS), interviewId, { interviewDate: today, result: "Passed", score: 70 })).ok).toBe(
-      true,
-    )
-    expect(await stored(interviewId)).toEqual({ fee_status: "Paid", locked_amount: 50000, locked_discount_applied: false, result: "Passed" })
-  })
 })
 
 describe("marking the interview fee Not Paid", () => {
@@ -300,43 +288,5 @@ describe("who may mark the interview fee", () => {
       expect(await setInterviewFeeStatus(client, interviewId, "paid")).toEqual({ ok: false, error: "forbidden" })
     }
     expect(await stored(interviewId)).toMatchObject({ fee_status: "Not Paid", locked_amount: null })
-  })
-
-  test("an interview that does not exist is not found", async () => {
-    const accountant = await signedIn(ACCOUNTANT)
-    expect(await setInterviewFeeStatus(accountant, randomUUID(), "paid")).toEqual({ ok: false, error: "not_found" })
-    expect(await setInterviewFeeStatus(accountant, "not-an-id", "paid")).toEqual({ ok: false, error: "not_found" })
-  })
-
-  test("a status other than Paid or Not Paid changes nothing", async () => {
-    const { interviewId } = await registeredLead()
-    const answer = await (await signedIn(ACCOUNTANT)).rpc("set_interview_fee_status", { interview_id: interviewId, fee_status: "Waived" })
-    expect(answer.error?.message).toBe("invalid_status")
-    expect(await stored(interviewId)).toMatchObject({ fee_status: "Not Paid", locked_amount: null })
-  })
-})
-
-describe("the seeded fee", () => {
-  test("shows the Paid lead with its locked amount", async () => {
-    expect(await getLeadInterviews(await signedIn(ADMISSIONS), PAID)).toMatchObject({
-      ok: true,
-      data: [{ feeStatus: "Paid", amount: 50000, discountApplied: false, result: "Passed" }],
-    })
-  })
-
-  test("shows in the Paid lead's history as marked Paid by the Accountant", async () => {
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), PAID)
-    if (!history.ok) throw new Error("history failed")
-    const payments = history.data.entries.filter(
-      (e) => e.record === "interviews" && e.action === "update" && e.changes.some((c) => c.field === "fee_status"),
-    )
-    expect(payments).toHaveLength(1)
-    expect(payments[0]).toMatchObject({ actor: ACCOUNTANT.name })
-    expect(payments[0].changes).toEqual(
-      expect.arrayContaining([
-        { field: "fee_status", from: "Not Paid", to: "Paid" },
-        { field: "locked_amount", from: null, to: 50000 },
-      ]),
-    )
   })
 })

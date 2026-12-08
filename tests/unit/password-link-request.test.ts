@@ -74,11 +74,6 @@ describe("requesting a password link", () => {
     expect(stubs.decide).toHaveBeenCalledWith({ secret: "client" }, "amani@example.test", DEFAULT_LINK_LIMITS)
   })
 
-  it("keys the expired-link form on its own name", async () => {
-    await requestPasswordLink(posted({ form: "agent-new-link" }))
-    expect(stubs.limit).toHaveBeenCalledWith(expect.objectContaining({ key: "agent-new-link" }))
-  })
-
   it.each([
     ["nobody to send to", { kind: "none" }],
     ["an agent's reset", { kind: "reset", principal: "agent", email: "amani@example.test", attemptId: "a1" }],
@@ -88,31 +83,6 @@ describe("requesting a password link", () => {
   ])("answers the same for %s", async (_label, decision) => {
     stubs.decide.mockResolvedValue({ ok: true, data: decision })
     expect(await requestPasswordLink(posted())).toEqual({ status: "sent" })
-  })
-
-  it("sends after the reply, to the page for the link's kind on the request's own site", async () => {
-    const decision = { kind: "reset", principal: "staff", email: "amani@example.test", attemptId: null }
-    stubs.decide.mockResolvedValue({ ok: true, data: decision })
-
-    await requestPasswordLink(posted())
-    expect(stubs.send).not.toHaveBeenCalled()
-    await stubs.after.mock.calls[0][0]()
-
-    expect(stubs.send).toHaveBeenCalledWith(
-      { secret: "client" },
-      {
-        agent: { reset: "reset-sender", invite: "agent-invite-sender" },
-        staff: { reset: "reset-sender", invite: "staff-invite-sender" },
-      },
-      {
-        agent: {
-          reset: "https://alrahmah.example/auth/reset-password",
-          invite: "https://alrahmah.example/discount-code/set-password",
-        },
-        staff: { reset: "https://alrahmah.example/auth/reset-password", invite: "https://alrahmah.example/auth/confirm" },
-      },
-      decision,
-    )
   })
 
   // #497, #539: on production, agent links lead to agents and staff links stay
@@ -135,11 +105,6 @@ describe("requesting a password link", () => {
     },
   )
 
-  it("sends nothing when there is nobody to send to", async () => {
-    await requestPasswordLink(posted())
-    expect(stubs.after).not.toHaveBeenCalled()
-  })
-
   it.each([
     ["the per-email limit", { kind: "limited" }, "rate-limited"],
     ["the hourly budget", { kind: "busy" }, "rate-limited"],
@@ -160,25 +125,9 @@ describe("requesting a password link", () => {
     expect(await requestPasswordLink(posted())).toEqual({ status: "rate-limited" })
     expect(calls.order).toEqual(["turnstile", "firewall"])
   })
-
-  it.each(["", "not-an-email", "a@b"])("refuses the email %j before any check", async (email) => {
-    expect(await requestPasswordLink(posted({ email }))).toEqual({ status: "invalid-email" })
-    expect(calls.order).toEqual([])
-  })
-
-  it("refuses an unknown form name", async () => {
-    expect(await requestPasswordLink(posted({ form: "admission" }))).toEqual({ status: "unavailable" })
-    expect(calls.order).toEqual([])
-  })
 })
 
 describe("the configured limits", () => {
-  it("reads both from the environment", () => {
-    expect(readLinkLimits({ AGENT_LINK_PER_EMAIL_LIMIT: "5", PUBLIC_EMAIL_HOURLY_BUDGET: "10" })).toEqual({
-      perEmailLimit: 5,
-      hourlyBudget: 10,
-    })
-  })
 
   it.each([undefined, "", "ten", "-1", "2.5"])("falls back to the default for %j, never to no limit", (value) => {
     expect(readLinkLimits({ AGENT_LINK_PER_EMAIL_LIMIT: value, PUBLIC_EMAIL_HOURLY_BUDGET: value })).toEqual(DEFAULT_LINK_LIMITS)

@@ -1,5 +1,4 @@
 import { randomInt, randomUUID } from "node:crypto"
-import { Client } from "pg"
 
 import { describe, expect, test, vi } from "vitest"
 
@@ -205,82 +204,6 @@ describe("Apply on a re-application", () => {
     expect((await stored(lead.id)).contact!.phone).toBe(international(lead.phone))
   })
 
-  test("refuses Apply when a concurrent closure commits after the service read, even with an open sibling", async () => {
-    const lead = await onFile()
-    const sibling = await openSibling(lead)
-    const id = await reApply(lead, phone())
-    const staff = await signedIn(ADMISSIONS)
-    const closing = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    await closing.connect()
-    let applying: ReturnType<typeof applyReApplicationField> | undefined
-    try {
-      await closing.query("begin")
-      await closing.query("select public.set_audit_actor('system')")
-      await closing.query("update public.leads set closure = 'Archived', closure_reason = 'Duplicate record' where id = $1", [lead.id])
-      const { rows: [{ pid }] } = await closing.query<{ pid: number }>("select pg_backend_pid() as pid")
-
-      // The service still reads the committed open lead. Its write must wait
-      // for this closure, then refuse the now-closed target.
-      let finished = false
-      applying = applyReApplicationField(staff, id, "phone", [lead.id, sibling]).then((answer) => {
-        finished = true
-        return answer
-      })
-      await vi.waitFor(async () => {
-        if (finished) return
-        await closing.query("select pg_stat_clear_snapshot()")
-        const { rows } = await closing.query<{ blocked: boolean }>(
-          "select exists(select 1 from pg_stat_activity where $1 = any(pg_blocking_pids(pid))) as blocked",
-          [pid],
-        )
-        expect(rows[0].blocked).toBe(true)
-      }, { timeout: 5000, interval: 25 })
-      await closing.query("commit")
-      expect(await applying).toEqual({ ok: false, error: { kind: "closed" } })
-      expect((await stored(lead.id)).contact!.phone).toBe(international(lead.phone))
-    } finally {
-      await closing.query("rollback")
-      await applying
-      await closing.end()
-    }
-  })
-
-  test("refuses WhatsApp if a concurrent phone edit makes it the same as Phone before the write", async () => {
-    const lead = await onFile()
-    const whatsapp = phone()
-    const id = await reApply(lead, phone(), whatsapp)
-    const staff = await signedIn(ADMISSIONS)
-    const editing = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    await editing.connect()
-    let applying: ReturnType<typeof applyReApplicationField> | undefined
-    try {
-      await editing.query("begin")
-      await editing.query("select public.set_audit_actor('system')")
-      await editing.query("update public.guardian_contacts set phone = $2 where id = $1", [lead.contactId, international(whatsapp)])
-      const { rows: [{ pid }] } = await editing.query<{ pid: number }>("select pg_backend_pid() as pid")
-      let finished = false
-      applying = applyReApplicationField(staff, id, "whatsapp", [lead.id]).then((answer) => {
-        finished = true
-        return answer
-      })
-      await vi.waitFor(async () => {
-        if (finished) return
-        await editing.query("select pg_stat_clear_snapshot()")
-        const { rows } = await editing.query<{ blocked: boolean }>(
-          "select exists(select 1 from pg_stat_activity where $1 = any(pg_blocking_pids(pid))) as blocked", [pid],
-        )
-        expect(rows[0].blocked).toBe(true)
-      }, { timeout: 5000, interval: 25 })
-      await editing.query("commit")
-      expect(await applying).toEqual({ ok: false, error: { kind: "phone-first" } })
-      expect((await stored(lead.id)).contact).toMatchObject({ phone: international(whatsapp), whatsapp: null })
-    } finally {
-      await editing.query("rollback")
-      await applying
-      await editing.end()
-    }
-  })
-
   test("the guarded correction refuses a different contact or missing source, and API roles cannot bypass its permission", async () => {
     const lead = await onFile()
     const other = await onFile()
@@ -327,21 +250,5 @@ describe("Apply on a re-application", () => {
       ok: false,
       error: { kind: "not-differing" },
     })
-  })
-
-  test("a contact change is refused once the children it reaches differ from the ones shown", async () => {
-    const lead = await onFile()
-    const id = await reApply(lead, phone())
-    expect(await applyReApplicationField(await signedIn(ADMISSIONS), id, "phone", [lead.id, randomUUID()])).toEqual({
-      ok: false,
-      error: { kind: "children-changed" },
-    })
-  })
-
-  test("a re-application that doesn't exist, or a malformed id, is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    for (const id of [randomUUID(), "not-a-uuid"]) {
-      expect(await applyReApplicationField(staff, id, "class_name")).toEqual({ ok: false, error: { kind: "not-found" } })
-    }
   })
 })

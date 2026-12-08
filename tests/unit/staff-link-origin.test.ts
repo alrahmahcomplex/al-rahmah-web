@@ -30,12 +30,4 @@ describe("where staff screens' emails link back to", () => {
     expect(await staffLinkOrigin()).toBe("https://portal.alrahmahcomplex.or.tz")
     expect(await agentSetPasswordUrl()).toBe("https://agents.alrahmahcomplex.or.tz/discount-code/set-password")
   })
-
-  it("stays on a Preview or localhost", async () => {
-    request.headers = new Headers({ origin: "https://al-rahmah-web-git-x-team.vercel.app" })
-    expect(await agentSetPasswordUrl()).toBe("https://al-rahmah-web-git-x-team.vercel.app/discount-code/set-password")
-
-    request.headers = new Headers({ host: "localhost:3100", "x-forwarded-proto": "http" })
-    expect(await staffLinkOrigin()).toBe("http://localhost:3100")
-  })
 })

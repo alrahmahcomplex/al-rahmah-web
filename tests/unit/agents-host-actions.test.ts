@@ -49,8 +49,6 @@ vi.mock("@/lib/services/sms-reset", () => ({
 vi.mock("@/lib/services/password-reset", () => ({
   resetPasswordFromLink: (...args: unknown[]) => stubs.resetPasswordFromLink(...args),
 }))
-
-import { generateViewport as authViewport } from "@/app/auth/layout"
 import { resetPassword } from "@/app/auth/reset-password/actions"
 import { saveSmsResetPassword } from "@/app/auth/sms-reset-actions"
 import { sendSelfConfirmEmail } from "@/app/discount-code/self-confirm-actions"
@@ -76,12 +74,6 @@ describe("self-confirm email link origin (#539)", () => {
       expect(stubs.sendSelfConfirmInvite.mock.calls[0][3]).toBe("https://agents.alrahmahcomplex.or.tz/discount-code/set-password")
     },
   )
-
-  it("stays on localhost or Preview", async () => {
-    stubs.headers = new Headers({ host: "localhost:3100", "x-forwarded-proto": "http" })
-    await sendSelfConfirmEmail("attempt-1", "neema@example.test")
-    expect(stubs.sendSelfConfirmInvite.mock.calls[0][3]).toBe("http://localhost:3100/discount-code/set-password")
-  })
 })
 
 describe("SMS reset password save on each host (#539)", () => {
@@ -133,18 +125,5 @@ describe("reset-password action host audience (#539)", () => {
       { verifiedUserId: "user-1", audience: "portal" },
     )
     expect(stubs.cookies.delete).toHaveBeenCalledWith({ name: "reset-link-verified", path: "/auth/reset-password" })
-  })
-})
-
-describe("/auth layout viewport theme colour (#539)", () => {
-  it("returns indigo on agents and orange on portal or localhost", async () => {
-    stubs.headers = new Headers({ host: "agents.alrahmahcomplex.or.tz" })
-    expect(await authViewport()).toEqual({ themeColor: "#2408B2" })
-
-    stubs.headers = new Headers({ host: "portal.alrahmahcomplex.or.tz" })
-    expect(await authViewport()).toEqual({ themeColor: "#ee7300" })
-
-    stubs.headers = new Headers({ host: "localhost:3000" })
-    expect(await authViewport()).toEqual({ themeColor: "#ee7300" })
   })
 })

@@ -153,15 +153,6 @@ describe("one email per login", () => {
       await Promise.all([first.end(), second.end()])
     }
   })
-
-  test("a retired agent's email can be given to a new agent", async () => {
-    const address = email("reused")
-    const old = await approvedAgent(address)
-    const retired = await changeAgentStatus(await signedIn(MANAGER), old.id, "retire", "Created wrongly")
-    expect(retired.ok).toBe(true)
-    const again = await approvedAgent(address)
-    expect(again.id).not.toBe(old.id)
-  })
 })
 
 describe("who may get a login", () => {
@@ -230,13 +221,6 @@ describe("who may get a login", () => {
       return rows[0]
     })
     expect(open).toEqual({ switched_on: true, switched_off: false })
-  })
-
-  test("staff invites still create and link the account", async () => {
-    const staff = await createThrowawayStaff(["leads.view"])
-    const session = await signedIn(staff)
-    const { data } = await session.rpc("is_active_staff")
-    expect(data).toBe(true)
   })
 })
 

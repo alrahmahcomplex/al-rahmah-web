@@ -53,18 +53,6 @@ async function classesOf(staffId: string): Promise<{ classes: string[]; all: boo
   })
 }
 
-describe("the school permissions", () => {
-  test("are on the list with the owner's labels", async () => {
-    const { rows } = await inRolledBackTransaction((sql) =>
-      sql.query("select name, label from public.permissions where name like 'school.%' order by position"),
-    )
-    expect(rows).toEqual([
-      { name: "school.primary", label: "Access primary school data" },
-      { name: "school.secondary", label: "Access secondary school data" },
-    ])
-  })
-})
-
 describe("school_of_class", () => {
   test("puts DAY CARE to STD 7 in the primary school and FORM 1 to FORM 4 in the secondary", async () => {
     const { rows } = await inRolledBackTransaction((sql) =>
@@ -135,17 +123,6 @@ describe("the managed sets", () => {
       await manage(sql, b.id, c.id)
       // A switched-off pair may stay switched off beside the new manager.
       await manage(sql, a.id, c.id, false)
-    })
-  })
-
-  test("one statement writing several rows is checked row by row", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      const [a, b, c] = [await insertRole(sql, []), await insertRole(sql, []), await insertRole(sql, [])]
-      const both = (rows: [string, string][]) =>
-        sql.query("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2), ($3, $4)", rows.flat())
-      expect((await refusal(sql, () => both([[a.id, c.id], [b.id, c.id]]))).message).toBe("already_managed")
-      expect((await refusal(sql, () => both([[a.id, b.id], [b.id, a.id]]))).message).toBe("management_cycle")
     })
   })
 

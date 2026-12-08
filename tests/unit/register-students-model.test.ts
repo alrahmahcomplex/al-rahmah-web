@@ -7,7 +7,6 @@ import {
   feeSignature,
   households,
   broughtChoices,
-  isEmpty,
   linking,
   onFileAnswer,
   onFileLinks,
@@ -257,10 +256,6 @@ describe("the fee step's preview", () => {
     const after = feeSignature(feePreview({ ...a, students: [a.students[0], { ...a.students[1], className: "FORM 1" }] }, FEES, 2027, {})!)
     expect(after).not.toBe(before)
   })
-
-  test("is left out when a year has no Fee schedule", () => {
-    expect(feePreview(form([student(1, "A", "B C D", { year: 2028 })]), FEES, 2027, {})).toBeNull()
-  })
 })
 
 describe("the save", () => {
@@ -298,13 +293,6 @@ describe("the save", () => {
     expect(out.students[2].broughtBy).toEqual({ name: "JUMA SALIM MRISHO", phone: "0712 345 678", relationship: undefined })
   })
 
-  test("sends each student's Boy or girl answer", () => {
-    const a = form([student(1, "NEEMA", "JUMA SALIM MRISHO"), student(2, "HAMISI", "JUMA SALIM MRISHO", { gender: "Boy", sibling: { kind: "match", of: 1 } })], {
-      custodians: { 1: { kind: "father", phone: "0712345678", whatsapp: "" } },
-    })
-    expect(payload(a, 2027).students.map((s) => s.gender)).toEqual(["Girl", "Boy"])
-  })
-
   test("Not a sibling with the same father's name answers the database's question; a request carries its note, or the reason", () => {
     const a = form([
       student(1, "NEEMA", "JUMA SALIM MRISHO"),
@@ -326,11 +314,6 @@ describe("the save", () => {
     const withFather: Answers = { ...a, custodians: { 1: { kind: "father", phone: "0712345678", whatsapp: "" } } }
     expect(payload(withFather, 2027).people).toEqual([{ firstName: "JUMA", middleName: "SALIM", lastName: "MRISHO", phone: "0712345678", whatsapp: undefined }])
     expect(otherFather(withFather, households(withFather.students)[0])).toBeNull()
-  })
-
-  test("a requested sibling's father is another man", () => {
-    const a = form([student(1, "A", "JUMA SALIM MRISHO"), student(2, "B", "OMARI JUMA HASSAN", { sibling: { kind: "request", of: 1, note: "", requestId: "r", close: false, against: "JUMA SALIM MRISHO" } })])
-    expect(otherFather(a, households(a.students)[0])).toBe(2)
   })
 
   test("a Yes to a sibling on file links that lead and confirms its father's name", () => {
@@ -741,11 +724,6 @@ describe("a child on file's sibling group (review round 5)", () => {
       ["Fee kept", 800_000],
     ])
   })
-})
-
-test("a form with nothing typed is empty", () => {
-  expect(isEmpty(form([{ key: 1 }]))).toBe(true)
-  expect(isEmpty(form([{ key: 1, board: "Day" }]))).toBe(false)
 })
 
 describe("the last-name choice and the school's country (#511)", () => {

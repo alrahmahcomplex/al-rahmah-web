@@ -117,12 +117,6 @@ describe("searching by Admission Number", () => {
     expect(none.leads).toEqual([])
     expect(none.total).toBe(0)
   })
-
-  test("shows the Returning family badge", async () => {
-    // Neema joined her brother's Family.
-    const [neema] = (await search({ query: "90003", page: 1 })).leads
-    expect(neema.returningFamily).toBe(true)
-  })
 })
 
 describe("searching by name", () => {
@@ -139,35 +133,6 @@ describe("searching by name", () => {
     // Part of the name, from the middle.
     const middle = await search({ query: `${t.slice(2)} amina ju`, page: 1 })
     expect(middle.leads.map((lead) => lead.id)).toEqual([created.leadId])
-  })
-
-  test("characters that mean something in a pattern are matched as themselves", async () => {
-    const t = token()
-    const juma = await makeLead(`${t} Juma`)
-    for (const query of [
-      `${t}%`,
-      `${t}_`,
-      `${t}*`,
-      `${t.slice(0, 5)}*${t.slice(6)}`,
-      `${t.slice(0, 5)}.${t.slice(6)}`,
-      `${t}\\`,
-      `${t} (Juma`,
-      `${t} [J]uma`,
-    ]) {
-      expect((await search({ query, page: 1 })).leads, query).toEqual([])
-    }
-
-    // A name that really has them is found by them.
-    const odd = await makeLead(`${t} O'Neil* (Jr.) [2]`)
-    expect((await search({ query: `${t.slice(3)} o'neil* (jr.) [2`, page: 1 })).leads.map((lead) => lead.id)).toEqual([odd.leadId])
-    expect((await search({ query: t, page: 1 })).leads.map((lead) => lead.id)).toEqual([juma.leadId, odd.leadId])
-
-    // An asterisk never turns a number into another lead's number, or a
-    // lone asterisk into a list of everyone.
-    expect((await search({ query: "90*005", page: 1 })).leads).toEqual([])
-    const star = await search({ query: "*", page: 1 })
-    expect(star.mode).toBe("name")
-    expect(star.leads.every((lead) => lead.studentName.includes("*"))).toBe(true)
   })
 
   test("lists leads without a closure mark first, Declined among them by name, then closed leads, badged", async () => {

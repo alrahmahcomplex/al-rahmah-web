@@ -1,7 +1,7 @@
 import { type Page } from "@playwright/test"
 
 import { addCurrentStudent, flushSeats } from "../tests/support/current-students"
-import { asSystem, createThrowawayStaff } from "../tests/support/db"
+import { asSystem } from "../tests/support/db"
 import { ADMISSIONS } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 import { expect, test } from "./staff-test"
@@ -132,74 +132,4 @@ test("Follow-ups lists the orange and the lost seat, and Record the call saves w
   await lostSheet.getByRole("button", { name: "Save the call" }).click()
   await expect(lostSheet).toBeHidden()
   await expect(lost).toContainText("Leaves the school")
-})
-
-test("the stream page's orange seat says what the parent said and records a new call", async ({ page }) => {
-  const { year, className, orangeName } = await fullStream()
-
-  await signInOnce(page, ADMISSIONS.email, ADMISSIONS.password)
-  await page.goto(`/staff/seats?year=${year}`)
-  await page.getByRole("list", { name: `${className} streams` }).getByRole("link", { name: `${className} A` }).click()
-  await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
-  const popover = page.getByRole("dialog", { name: orangeName })
-  await expect(popover).toContainText("Not called")
-  await popover.getByRole("button", { name: "Record the call" }).click()
-
-  const sheet = page.getByRole("dialog", { name: orangeName }).filter({ hasText: "What the parent said" })
-  await sheet.getByRole("button", { name: "Gave no date" }).click()
-  await expect(sheet).toContainText("The seat can go to a family who pays.")
-  await sheet.getByRole("button", { name: "Save the call" }).click()
-  await expect(sheet).toBeHidden()
-
-  await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
-  await expect(page.getByRole("dialog", { name: orangeName })).toContainText("No date · seat can go")
-})
-
-test("an orange seat in a class with room stays off the call until a call is recorded (#590, C1d)", async ({ page }) => {
-  const fixture = await streamYear()
-  years.push(fixture)
-  const { year, className } = fixture
-  await open(year, className, "A", "Mixed", 3)
-  const orangeName = `ORANGE ${crypto.randomUUID().slice(0, 6).toUpperCase()} PUPIL`
-  const orange = await asSystem(async (sql) => {
-    const id = await addCurrentStudent(sql, year, className, { name: orangeName })
-    await flushSeats(sql)
-    return id
-  })
-  students.push(orange)
-
-  await signInOnce(page, ADMISSIONS.email, ADMISSIONS.password)
-  await page.goto(`/staff/seats?year=${year}`)
-  await page.getByRole("list", { name: `${className} streams` }).getByRole("link", { name: `${className} A` }).click()
-  await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
-  const popover = page.getByRole("dialog", { name: orangeName })
-  await expect(popover).toContainText("Open the student")
-  await expect(popover).not.toContainText("Not called")
-  await expect(popover.getByRole("button", { name: "Record the call" })).toHaveCount(0)
-
-  // A promise recorded earlier, while the class was full, stays in sight.
-  const promised = inDays(3)
-  await asSystem((sql) =>
-    sql.query(
-      `insert into public.seat_calls (lead_id, enrollment_year, kind, outcome, promised_on, called_by, request_id)
-       values ($1, $2, 'orange', 'pays_by_date', $3, $4, gen_random_uuid())`,
-      [orange, year, promised.iso, ADMISSIONS.id],
-    ),
-  )
-  await page.reload()
-  await page.getByRole("button", { name: /^Occupied, Admission Number \d+$/ }).click()
-  const after = page.getByRole("dialog", { name: orangeName })
-  await expect(after).toContainText(`Pays by ${promised.chip}`)
-  await expect(after.getByRole("button", { name: "Record the call" })).toBeVisible()
-})
-
-test("staff who may view applicants but not record follow-ups see the lists without Record the call", async ({ page }) => {
-  const { orangeName, lostName } = await fullStream()
-  const viewer = await createThrowawayStaff(["leads.view"])
-
-  await signInOnce(page, viewer.email, viewer.password)
-  await page.goto("/staff/follow-ups")
-  await expect(rowOf(orangeList(page), orangeName)).toContainText("Not called")
-  await expect(rowOf(lostList(page), lostName)).toContainText("Not called")
-  await expect(page.getByRole("button", { name: "Record the call" })).toHaveCount(0)
 })

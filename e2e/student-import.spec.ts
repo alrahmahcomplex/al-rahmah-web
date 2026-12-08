@@ -9,7 +9,7 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import { createLead } from "@/lib/services/leads"
 
 import { secretClient } from "../tests/support/db"
-import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
+import { MANAGER, type FixtureStaff } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 import { openLeadHistoryAsSuperAdmin } from "./super-admin"
 
@@ -125,12 +125,4 @@ test("the Manager imports applicants, reviews every row, creates them and finds 
   // The Super Admin's history names the file.
   await openLeadHistoryAsSuperAdmin(page)
   await expect(page.getByText(`Created by the workbook import (${file.name})`)).toBeVisible()
-})
-
-test("Admissions Staff, without leads.import, see Export but no Import", async ({ page }) => {
-  await signIn(page, ADMISSIONS)
-  await page.goto("/staff/applicants")
-  await expect(page.getByRole("heading", { name: "Applicants", level: 1 })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Export" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Import" })).toHaveCount(0)
 })

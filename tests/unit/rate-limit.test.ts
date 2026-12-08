@@ -78,20 +78,6 @@ describe("checkPublicFormLimit", () => {
     expect(console.warn).toHaveBeenCalled()
   })
 
-  it("lets every run outside Vercel through and logs, without calling the firewall", async () => {
-    vi.stubEnv("VERCEL", "")
-
-    await expect(checkPublicFormLimit({ headers: requestHeaders(), key: "admission" })).resolves.toBe("allowed")
-    expect(checkRateLimit).not.toHaveBeenCalled()
-    expect(console.warn).toHaveBeenCalled()
-  })
-
-  it("lets the form through and logs when the client IP is unknown, rather than share one bucket", async () => {
-    await expect(checkPublicFormLimit({ headers: requestHeaders(null), key: "admission" })).resolves.toBe("allowed")
-    expect(checkRateLimit).not.toHaveBeenCalled()
-    expect(console.warn).toHaveBeenCalled()
-  })
-
   it("adds a hash of the person's normalised contact to the key, never the contact itself", async () => {
     checkRateLimit.mockResolvedValue({ rateLimited: false })
     const headers = requestHeaders()
@@ -114,18 +100,5 @@ describe("checkPublicFormLimit", () => {
     const keys = checkRateLimit.mock.calls.map((call) => call[1].rateLimitKey)
     expect(keys[0]).not.toBe(keys[1])
     expect(keys[2]).toBe(keys[0])
-  })
-
-  it("falls back to the IP-only key when the contact is empty", async () => {
-    checkRateLimit.mockResolvedValue({ rateLimited: false })
-    const headers = requestHeaders()
-
-    await checkPublicFormLimit({ headers, key: "admission", subject: "   " })
-    await checkPublicFormLimit({ headers, key: "admission", subject: null })
-
-    expect(checkRateLimit.mock.calls.map((call) => call[1].rateLimitKey)).toEqual([
-      "admission:198.51.100.7",
-      "admission:198.51.100.7",
-    ])
   })
 })

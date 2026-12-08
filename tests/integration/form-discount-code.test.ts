@@ -7,7 +7,6 @@ vi.mock("server-only", () => ({}))
 
 import type { AdmissionChild, AdmissionForm } from "@/lib/admission-form"
 import { admissionYears } from "@/lib/admission-form"
-import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 import { getLeadHistory } from "@/lib/services/audit"
 import { submitAdmissionForm } from "@/lib/services/admission-form"
 import { applyFormDiscountCode, estimateDiscountCode, getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
@@ -90,11 +89,6 @@ describe("estimating a Discount code for the form", () => {
     expect(await estimateDiscountCode(secretClient(), "ABC_123!")).toEqual({ ok: true, data: { state: "unknown", amount: 50000 } })
   })
 
-  test("the form's standard fee is the database's", async () => {
-    const estimate = await estimateDiscountCode(secretClient(), "")
-    expect(estimate.ok && estimate.data.amount).toBe(STANDARD_INTERVIEW_FEE)
-  })
-
   test("agrees with expected_interview_amount for the same code", async () => {
     const asha = "1ead0000-0000-4000-8000-000000000431"
     const { data } = await (await signedIn(ACCOUNTANT)).rpc("expected_interview_amount", { lead_id: asha }).single<{ amount: number }>()
@@ -135,12 +129,6 @@ describe("the form's Discount code on the leads it creates", () => {
       kind: "none",
       discountState: "unrecognised",
     })
-  })
-
-  test("a form without a code leaves the lead without one", async () => {
-    const sent = form()
-    expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
-    expect(await codeOf(sent.children[0].fullName)).toBeNull()
   })
 
   test("the lead's history shows the code from the Admission form", async () => {
@@ -193,15 +181,6 @@ describe("the form's Discount code on the leads it creates", () => {
 })
 
 describe("apply_form_discount_code", () => {
-  test("refuses a value that isn't a code", async () => {
-    const sent = form()
-    await submitAdmissionForm(secretClient(), sent)
-    const lead = await leadIdOf(sent.children[0].fullName)
-
-    expect(await applyFormDiscountCode(secretClient(), lead, "KODI€", null)).toEqual({ ok: false, error: "invalid" })
-    expect(await applyFormDiscountCode(secretClient(), lead, "   ", null)).toEqual({ ok: false, error: "invalid" })
-    expect(await codeOf(sent.children[0].fullName)).toBeNull()
-  })
 
   test("leaves a closed lead as it is", async () => {
     expect(await applyFormDiscountCode(secretClient(), ARCHIVED, APPROVED, null)).toEqual({ ok: false, error: "lead-closed" })

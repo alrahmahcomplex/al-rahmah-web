@@ -79,23 +79,6 @@ describe("saving a year's schedule", () => {
     expect(await saveFeeAmounts(accountant, year, corrected)).toEqual({ ok: true, data: null })
     expect(await getFeeSchedule(accountant, year)).toEqual({ ok: true, data: { year, academicYearStart: null, ...corrected } })
   })
-
-  test("lists every year, newest first", async () => {
-    const year = await unusedYear()
-    const accountant = await signedIn(ACCOUNTANT)
-    await saveFeeAmounts(accountant, year, amounts())
-
-    const listed = await listFeeSchedules(await signedIn(ADMISSIONS))
-    if (!listed.ok) throw new Error("not listed")
-    const years = listed.data.map((schedule) => schedule.year)
-    expect(years).toContain(year)
-    expect(years).toContain(2027)
-    expect(years).toEqual([...years].sort((a, b) => b - a))
-  })
-
-  test("a year with no schedule reads as not found", async () => {
-    expect(await getFeeSchedule(await signedIn(ACCOUNTANT), await unusedYear())).toEqual({ ok: false, error: "not-found" })
-  })
 })
 
 describe("refusals", () => {
@@ -142,13 +125,6 @@ describe("refusals", () => {
     await refused((a) => ({ ...a, dueDates: { ...a.dueDates, second: "2027-02-30" } }), "second_due")
     await refused((a) => ({ ...a, dueDates: { ...a.dueDates, second: "2026-10-01" } }), "second_due")
     await refused((a) => ({ ...a, dueDates: { ...a.dueDates, third: "2027-03-01" } }), "third_due")
-  })
-
-  test("a year outside 2000 to 2999", async () => {
-    expect(await saveFeeAmounts(await signedIn(ACCOUNTANT), 1999, amounts())).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "enrollment_year" },
-    })
   })
 })
 

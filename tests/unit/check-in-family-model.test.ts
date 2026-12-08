@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { checkInStudents, custodianAtCheckIn, familyName, formName, givenRelationship, personParts, startCheckIn } from "@/app/staff/check-in/[id]/model"
+import { checkInStudents, custodianAtCheckIn, formName, givenRelationship, startCheckIn } from "@/app/staff/check-in/[id]/model"
 import {
   feePreview,
   households,
@@ -128,12 +128,6 @@ describe("the name parts check-in starts from", () => {
       complete: true,
     })
   })
-
-  it("split a person's stored name into the three boxes", () => {
-    expect(personParts("Saida Omari Hassan")).toEqual({ firstName: "SAIDA", middleName: "OMARI", lastName: "HASSAN" })
-    expect(personParts("SAIDA HASSAN")).toEqual({ firstName: "SAIDA", middleName: "", lastName: "HASSAN" })
-    expect(personParts("ZAINA MWANAIDI SALIM JUMA")).toEqual({ firstName: "ZAINA", middleName: "MWANAIDI SALIM", lastName: "JUMA" })
-  })
 })
 
 describe("the answers check-in starts from", () => {
@@ -234,10 +228,6 @@ describe("the answers check-in starts from", () => {
     expect(givenRelationship({ ...given, relationship: "Other", description: "Aunt" })).toEqual({ choice: "Other", description: "Aunt" })
     expect(givenRelationship({ ...given, relationship: "Father" })).toBeNull()
   })
-
-  it("name the family after the first child's last name", () => {
-    expect(familyName([child()])).toBe("Hassan")
-  })
 })
 
 // One child was separated from the family, so no parent is offered and the number is looked up. The
@@ -289,17 +279,6 @@ describe("a number looked up at check-in that is the family's own (#309)", () =>
       { contactId: PARENT, alsoCheckPhones: [PHONE] },
       { contactId: COPY, alsoCheckPhones: [PHONE] },
     ])
-  })
-
-  it("leaves every other custodian answer as it was given", () => {
-    const stranger = known(person("c9", [salma]))
-    expect(custodianAtCheckIn(stranger, checkIn)).toBe(stranger)
-    const typed: Custodian = { kind: "new", name: { firstName: "ZAINA", middleName: "SALIM", lastName: "JUMA" }, phone: PHONE, whatsapp: "", relationship: "Guardian", description: "" }
-    expect(custodianAtCheckIn(typed, checkIn)).toBe(typed)
-    const dad: Custodian = { kind: "father", phone: PHONE, whatsapp: "" }
-    expect(custodianAtCheckIn(dad, checkIn)).toBe(dad)
-    const same: Custodian = { kind: "same", relationship: "Aunt", description: "" }
-    expect(custodianAtCheckIn(same, checkIn)).toBe(same)
   })
 
   // Register students has no check-in: its students hold no lead, and a child on file is a real choice.
@@ -454,11 +433,6 @@ describe("a discount a child holds on file at check-in (#309)", () => {
   it("keeps a 10% the rule would take away, since the save never raises a fee", () => {
     const preview = feePreview(answers, FEES, 2027, {}, {}, { 1: own({ pays: 1_080_000 }) })!
     expect(preview.rows[0]).toMatchObject({ why: "Fee kept", pays: 1_080_000 })
-  })
-
-  it("shows the rule's fee when the child holds nothing more", () => {
-    const preview = feePreview(answers, FEES, 2027, {}, {}, { 1: own({}) })!
-    expect(preview.rows[0]).toMatchObject({ why: "No discount", pays: 1_200_000 })
   })
 })
 

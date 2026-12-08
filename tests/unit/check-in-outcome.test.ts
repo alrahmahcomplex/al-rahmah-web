@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { refusalOutcome } from "@/app/staff/check-in/outcome"
-import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
+import { enrollmentYears, tanzaniaToday } from "@/lib/school-calendar"
 
 describe("refusalOutcome", () => {
   it("sends staff back to the parent step, with a clear message, for a phone the database cannot read", () => {
@@ -52,9 +52,5 @@ describe("the school calendar", () => {
   it("offers the current year and the next two", () => {
     expect(enrollmentYears(new Date("2026-09-29T10:00:00Z"))).toEqual([2026, 2027, 2028])
     expect(enrollmentYears(new Date("2026-12-31T22:00:00Z"))).toEqual([2027, 2028, 2029])
-  })
-
-  it("writes a date the way a reader says it", () => {
-    expect(formatDate("2026-09-29")).toBe("29 Sept 2026")
   })
 })

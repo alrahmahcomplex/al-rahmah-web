@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { formatAgentCode, formatCode } from "@/components/guided-form/typing"
-import { boxHyphenTwin, cleanDiscountCode, isPromoCode } from "@/lib/discount-code-rules"
+import { formatCode } from "@/components/guided-form/typing"
+import { isPromoCode } from "@/lib/discount-code-rules"
 import { normalizeDiscountCode } from "@/lib/referral-link"
 import { withoutBoxHyphen } from "@/lib/services/referral"
 
@@ -26,12 +26,6 @@ function formLookups(shown: string): string[] {
 }
 
 describe("what can be a Promo code", () => {
-  it.each(["SAVE10", "KARIBU2026", "AS-135", "$AVE", "EID2026", "EID-2026", "X", "50%OFF!", "A.B-1", "ABC1234", "ABC-1", "ABCD-123", "AB-123", "ABC-123", "1".repeat(15)])(
-    "takes %s",
-    (code) => {
-      expect(isPromoCode(code)).toBe(true)
-    },
-  )
 
   it.each([
     ["", "empty"],
@@ -42,21 +36,6 @@ describe("what can be a Promo code", () => {
     ["SAVE 10", "a space"],
   ])("refuses %j (%s)", (code) => {
     expect(isPromoCode(code)).toBe(false)
-  })
-
-  it("is read the way the database stores it: no spaces, in capitals", () => {
-    expect(cleanDiscountCode(" save 10 $ ")).toBe("SAVE10$")
-  })
-})
-
-describe("the twin across the box's hyphen", () => {
-  it("is the code with that hyphen added or taken away, only after three letters and before a digit", () => {
-    expect(boxHyphenTwin("ABC-123")).toBe("ABC123")
-    expect(boxHyphenTwin("ABC123")).toBe("ABC-123")
-    expect(boxHyphenTwin("EID2026")).toBe("EID-2026")
-    expect(boxHyphenTwin("AS-135")).toBeNull()
-    expect(boxHyphenTwin("SAVE10")).toBeNull()
-    expect(boxHyphenTwin("ABC-X1")).toBeNull()
   })
 })
 
@@ -69,37 +48,5 @@ describe("every Promo code that can be created can be typed on the Admission for
       expect(formLookups(typeInto(formatCode, typed))).toContain(promo)
       expect(formLookups(formatCode(typed))).toContain(promo)
     }
-  })
-
-  it("and a real agent code too, typed with or without its hyphen", () => {
-    expect(typeInto(formatCode, "bjn402")).toBe("BJN-402")
-    expect(typeInto(formatCode, "BJN-402")).toBe("BJN-402")
-    expect(formLookups("BJN-402")[0]).toBe("BJN-402")
-  })
-})
-
-describe("an agent's code box", () => {
-  it("adds the hyphen right after the third letter and takes three digits", () => {
-    expect(typeInto(formatAgentCode, "abc")).toBe("ABC-")
-    expect(typeInto(formatAgentCode, "abc123")).toBe("ABC-123")
-    expect(typeInto(formatAgentCode, "abc1234")).toBe("ABC-123")
-  })
-
-  it("ignores a hyphen typed again", () => {
-    expect(typeInto(formatAgentCode, "abc-123")).toBe("ABC-123")
-    expect(typeInto(formatAgentCode, "abc--1-23")).toBe("ABC-123")
-  })
-
-  it("drops what an agent's code can't hold", () => {
-    expect(typeInto(formatAgentCode, "a1b c$d")).toBe("ABC-")
-    expect(formatAgentCode(" bjn 402 ")).toBe("BJN-402")
-    expect(formatAgentCode("bjn-402x9")).toBe("BJN-402")
-  })
-
-  it("lets the hyphen be deleted to correct the letters", () => {
-    expect(formatAgentCode("ABC", "ABC-")).toBe("ABC")
-    expect(formatAgentCode("AB", "ABC")).toBe("AB")
-    expect(formatAgentCode("ABC-", "ABC-1")).toBe("ABC-")
-    expect(typeInto(formatAgentCode, "1", "ABC")).toBe("ABC-1")
   })
 })

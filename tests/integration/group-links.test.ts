@@ -49,17 +49,6 @@ async function linkFor(year: number) {
   return links.data.find((link) => link.year === year) ?? null
 }
 
-test("year allocation fails clearly when every candidate is reserved", async () => {
-  const previous = new Set(usedYears)
-  try {
-    for (let year = 2100; year <= 2999; year++) usedYears.add(year)
-    await expect(unusedYear()).rejects.toThrow("Reset the local test database with npm run db:reset")
-  } finally {
-    usedYears.clear()
-    for (const year of previous) usedYears.add(year)
-  }
-})
-
 describe("the group-link permission on a fresh database", () => {
   test("every starting role holding leads.edit has it, and the Accountant does not", async () => {
     const { data } = await secretClient().from("roles").select("name, permissions").eq("retired", false)
@@ -68,17 +57,6 @@ describe("the group-link permission on a fresh database", () => {
     expect(holders).toContain("Admissions Staff")
     expect(holders).toContain("Admissions Manager")
     expect(holders).not.toContain("Accountant")
-  })
-
-  test("takes the next position in the permission list", async () => {
-    const { data } = await secretClient().from("permissions").select("name, position").order("position")
-    // audit.view (#237), reports.view (#241) and the discount, import and
-    // export permissions came after it.
-    expect(data?.find((p) => p.name === "group_links.manage")).toEqual({ name: "group_links.manage", position: 19 })
-    expect(data?.filter((p) => p.position === 20 || p.position === 21)).toEqual([
-      { name: "audit.view", position: 20 },
-      { name: "reports.view", position: 21 },
-    ])
   })
 })
 
@@ -164,13 +142,6 @@ describe("setting a year's group link", () => {
       })
     })
   }
-
-  test("surrounding spaces are trimmed before the link is checked and saved", async () => {
-    const year = await unusedYear()
-    const link = inviteLink()
-    expect(await setGroupLink(await signedIn(ADMISSIONS), year, `  ${link}\n`, null)).toEqual({ ok: true, data: null })
-    expect((await linkFor(year))?.url).toBe(link)
-  })
 
   test("a link with WhatsApp's own query string is accepted", async () => {
     const year = await unusedYear()

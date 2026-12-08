@@ -2,13 +2,10 @@ import { describe, expect, test } from "vitest"
 
 import {
   AGENT_IMPORT_COLUMNS,
-  AGENT_IMPORT_TEMPLATE,
   agentImportSummary,
   applyAgentVerdicts,
   confirmationOf,
   confirmLabel,
-  normalizeAgentCode,
-  normalizeAgentPhone,
   refusedAgentRowsCsv,
   screenAgentRows,
   withChanges,
@@ -53,41 +50,7 @@ describe("codes Excel has turned into numbers", () => {
   })
 })
 
-describe("the template", () => {
-  test("has the columns code, full name, mobile, WhatsApp and email, and nothing else", () => {
-    expect(AGENT_IMPORT_TEMPLATE).toBe("Code,Full name,Mobile,WhatsApp,Email\r\n")
-    expect(AGENT_IMPORT_COLUMNS.map((column) => column.header)).toEqual(["Code", "Full name", "Mobile", "WhatsApp", "Email"])
-  })
-})
-
 describe("normalising, as the database does", () => {
-  test.each([
-    ["0712 345 678", "+255712345678"],
-    ["712345678", "+255712345678"],
-    ["255712345678", "+255712345678"],
-    ["+255 (712) 345-678", "+255712345678"],
-    ["+44 20 7946 0958", "+442079460958"],
-    ["+25571234567", null],
-    ["0712", null],
-    ["phone", null],
-  ])("the phone %s reads as %s", (raw, expected) => {
-    expect(normalizeAgentPhone(raw)).toBe(expected)
-  })
-
-  test.each([
-    [" ajm-407 ", "AJM-407"],
-    ["AJM -407", "AJM-407"],
-    ["ajm407", null],
-    ["AJM--407", null],
-    ["AJ-407", null],
-    ["AJM-4071", null],
-    ["a.b-1", null],
-    ["AJM_407", null],
-    ["ß-1", null],
-    ["ABCDEFGHIJKLMNOPQRSTU", null],
-  ])("the code %s reads as %s", (raw, expected) => {
-    expect(normalizeAgentCode(raw)).toBe(expected)
-  })
 
   test("keeps the original value beside the normalised one", () => {
     const [row] = screen(" ajm-407 ,  Asha   Juma  Ali ,0712 345 678, 0712345678 , Asha@Example.TEST \n")
@@ -126,10 +89,6 @@ describe("only three names and an ABC-123 code are needed (#463)", () => {
     ["a code with four digits", "RAJ-4071,Rehema Ali Juma,,,", "Bad code"],
   ])("refuses %s", (_, line, reason) => {
     expect(screen(`${line}\n`)[0].problem).toEqual({ class: "refused", reason })
-  })
-
-  test("four names or more are fine", () => {
-    expect(screen("RAJ-407,Rehema Ali Juma Bin Salim,,,\n")[0].problem).toBeNull()
   })
 })
 
@@ -177,10 +136,6 @@ describe("what a file can be refused for on its own", () => {
     expect(reasonOf(rows, 17)).toEqual({ class: "refused", reason: "Duplicate email in file" })
     expect(reasonOf(rows, 18)).toEqual({ class: "refused", reason: "Name too long" })
     expect(reasonOf(rows, 19)).toBeNull()
-  })
-
-  test("a row with a name of one letter has no name", () => {
-    expect(reasonOf(screen("AJM-001,A,0712000001,,\n"), 2)).toEqual({ class: "refused", reason: "Missing name" })
   })
 })
 

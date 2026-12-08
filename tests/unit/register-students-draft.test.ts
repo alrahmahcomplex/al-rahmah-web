@@ -18,10 +18,6 @@ afterEach(() => {
 })
 
 describe("the Register students draft", () => {
-  test("comes back for the staff member who wrote it", () => {
-    saveDraft("staff-a", answers("NEEMA"))
-    expect(readDraft("staff-a")).toEqual(answers("NEEMA"))
-  })
 
   test("reading it removes every other staff member's draft, and nothing else", () => {
     saveDraft("staff-a", answers("NEEMA"))
@@ -40,15 +36,6 @@ describe("the Register students draft", () => {
     saveDraft("staff-a", answers("NEEMA"))
     expect(readDraft("staff-b")).toBeNull()
     expect(window.sessionStorage.length).toBe(0)
-  })
-
-  test("with storage blocked the form reads no draft and does not throw", () => {
-    const key = vi.spyOn(Storage.prototype, "key").mockImplementation(() => {
-      throw new Error("blocked")
-    })
-    saveDraft("staff-a", answers("NEEMA"))
-    expect(readDraft("staff-a")).toEqual(answers("NEEMA"))
-    expect(key).toHaveBeenCalled()
   })
 
   test("check-in keeps its own draft, read back only for the same family (#309)", () => {

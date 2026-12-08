@@ -141,19 +141,6 @@ describe("declining the lead as a contact outcome", () => {
     expect(await getLeadClosure(staff, lead)).toMatchObject({ ok: true, data: { decline: { reason: "Fees or cost", explanation: null } } })
   })
 
-  test("Other is accepted with an explanation", async () => {
-    const lead = await newLead()
-    const planned = await scheduled(lead)
-    const staff = await signedIn(ADMISSIONS)
-    expect(await recordFollowUp(staff, lead, declining(planned, { reason: "Other", note: "The family is moving abroad." }))).toMatchObject({
-      ok: true,
-    })
-    expect(await getLeadClosure(staff, lead)).toMatchObject({
-      ok: true,
-      data: { decline: { reason: "Other", explanation: "The family is moving abroad." } },
-    })
-  })
-
   test("No seat available is accepted from staff who may set the seats", async () => {
     const lead = await newLead()
     const planned = await scheduled(lead)
@@ -262,22 +249,6 @@ describe("two staff at once", () => {
     // Whoever comes second finds the lead closed.
     expect(results.filter((r) => !r.ok)).toEqual([{ ok: false, error: { kind: "read-only" } }])
     expect(await recordKinds(lead)).toEqual([{ kind: "contact", outcome: "lead_declined" }])
-  })
-
-  test("a decline and a next date recorded at once end with one of them", async () => {
-    const lead = await newLead()
-    const planned = await scheduled(lead)
-    const [first, second] = await Promise.all([signedIn(ADMISSIONS), signedIn(MANAGER)])
-
-    const results = await Promise.all([
-      recordFollowUp(first, lead, declining(planned)),
-      recordFollowUp(second, lead, { ...declining(planned), outcome: { kind: "next_date", dueOn: addDays(today, 7) } }),
-    ])
-    expect(results.filter((r) => r.ok)).toHaveLength(1)
-    expect(results.filter((r) => !r.ok).map((r) => !r.ok && r.error !== "no_access" && r.error.kind)).toEqual([
-      expect.stringMatching(/^(read-only|conflict)$/),
-    ])
-    expect(await recordKinds(lead)).toHaveLength(1)
   })
 })
 

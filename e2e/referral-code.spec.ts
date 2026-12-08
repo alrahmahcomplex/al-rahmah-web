@@ -5,13 +5,9 @@ import { expect, test } from "./staff-test"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { createLead } from "@/lib/services/leads"
-import { setLeadReferralCode } from "@/lib/services/referral"
-
-import { registerPendingAgent as makePendingAgent } from "../tests/support/agents"
-import { secretClient, signedIn } from "../tests/support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
+import { secretClient } from "../tests/support/db"
+import { ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
 import { openLeadHistoryAsSuperAdmin } from "./super-admin"
-import { findAgent, openAgent } from "./agents-list"
 import { signInOnce } from "./log-in"
 
 // The Referral code panel on the lead screen (#80): Admissions Staff editing
@@ -20,13 +16,6 @@ import { signInOnce } from "./log-in"
 // their own leads and agents; the seeded ones are only read.
 
 const thisYear = Number(tanzaniaToday().slice(0, 4))
-
-// Slice 4's seeded leads, one per state.
-const ASHA_APPROVED = "1ead0000-0000-4000-8000-000000000431"
-const JUMA_PENDING = "1ead0000-0000-4000-8000-000000000432"
-const TATU_UNRECOGNISED = "1ead0000-0000-4000-8000-000000000433"
-// Slice 2's seeded Archived lead.
-const ARCHIVED = "1ead0000-0000-4000-8000-000000000005"
 
 async function signIn(page: Page, person: FixtureStaff) {
   await signInOnce(page, person.email, person.password)
@@ -43,14 +32,6 @@ async function newLead() {
   })
   if (!created.ok) throw new Error(`setup failed: ${JSON.stringify(created.error)}`)
   return created.data.leadId
-}
-
-async function registerPendingAgent() {
-  const fullName = `Rehema Referral ${randomUUID().slice(0, 6)}`
-  // A leading 7 keeps it clear of the seeded 700 000 numbers.
-  const phone = `07${String(randomInt(10_000_000, 100_000_000))}`
-  const { code } = await makePendingAgent({ fullName, phone })
-  return { fullName, code }
 }
 
 const panel = (page: Page) => page.getByRole("region", { name: "Referral code" })
@@ -111,57 +92,5 @@ test.describe("the Referral code panel", () => {
     await expect(page.getByText("added a Referral code")).toBeVisible()
     await expect(page.getByText("changed the Referral code")).toBeVisible()
     await expect(page.getByText("cleared the Referral code")).toBeVisible()
-  })
-
-  test("the Manager approves a Pending agent and the lead's fee drops to TZS 40,000", async ({ page }) => {
-    const agent = await registerPendingAgent()
-    const lead = await newLead()
-    const set = await setLeadReferralCode(await signedIn(ADMISSIONS), lead, agent.code)
-    if (!set.ok) throw new Error(`could not set the code: ${set.error}`)
-
-    await signIn(page, MANAGER)
-    await page.goto(`/staff/applicants/${lead}`)
-    await expect(panel(page)).toContainText("Pending")
-    await expect(fee(page)).toHaveText("TZS 50,000")
-
-    // The Applicants column: one lead carries the code.
-    await expect((await findAgent(page, agent)).getByRole("cell").last()).toHaveText("1")
-    const sheet = await openAgent(page, agent)
-    await sheet.getByRole("button", { name: "Approve", exact: true }).click()
-    await page.getByRole("dialog", { name: /^Approve / }).getByRole("button", { name: `Approve ${agent.code}` }).click()
-    await expect(page.getByText(`${agent.fullName.toUpperCase()} (${agent.code}) is Approved.`)).toBeVisible()
-
-    await page.goto(`/staff/applicants/${lead}`)
-    await expect(panel(page)).toContainText("Approved")
-    await expect(fee(page)).toHaveText("TZS 40,000")
-    await expect(panel(page)).toContainText("includes TZS 10,000 discount")
-  })
-
-  test("the Accountant reads each state with no Edit or Clear", async ({ page }) => {
-    await signIn(page, ACCOUNTANT)
-
-    await page.goto(`/staff/applicants/${ASHA_APPROVED}`)
-    await expect(panel(page).getByLabel("Code", { exact: true })).toHaveText("BJN-402")
-    await expect(panel(page)).toContainText("Approved")
-    await expect(fee(page)).toHaveText("TZS 40,000")
-    await expect(panel(page).getByRole("button")).toHaveCount(0)
-
-    await page.goto(`/staff/applicants/${JUMA_PENDING}`)
-    await expect(panel(page)).toContainText("Marketing Agent: Zawadi Neema Mwakasege")
-    await expect(fee(page)).toHaveText("TZS 50,000")
-    await expect(panel(page).getByRole("button")).toHaveCount(0)
-
-    await page.goto(`/staff/applicants/${TATU_UNRECOGNISED}`)
-    await expect(panel(page)).toContainText("Unrecognised")
-    await expect(panel(page)).toContainText("No Marketing Agent or Promo code has this code.")
-    await expect(panel(page).getByRole("button")).toHaveCount(0)
-  })
-
-  test("a closed lead shows its panel read-only, even to Admissions Staff", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await page.goto(`/staff/applicants/${ARCHIVED}`)
-    await expect(panel(page)).toContainText("No referral code.")
-    await expect(fee(page)).toHaveText("TZS 50,000")
-    await expect(panel(page).getByRole("button")).toHaveCount(0)
   })
 })

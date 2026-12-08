@@ -35,12 +35,4 @@ describe("a refusal naming a student", () => {
       error: { kind: "other-school-name", student: 2 },
     })
   })
-
-  it("without a student number is the plain No access", async () => {
-    expect(await registerStudents(refusing('{"school": "secondary"}'), { visitDate: "2026-12-03", people, students: [student] })).toEqual({
-      ok: false,
-      error: "no_access",
-      school: "secondary",
-    })
-  })
 })

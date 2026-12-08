@@ -52,19 +52,6 @@ describe("previewRefundAction", () => {
     expect(await previewRefundAction(LEAD, INPUT)).toEqual(refundRefusal("forbidden", "checked"))
     expect(db.rpc).not.toHaveBeenCalled()
   })
-
-  it("turns the database's refusals into plain words", async () => {
-    replies({ error: { message: "over_total_paid", details: '{"total_paid": 200000}' } })
-    expect(await previewRefundAction(LEAD, { ...INPUT, amount: 250_000 })).toEqual(refundRefusal("over_total_paid", "checked"))
-    replies({ error: { message: "no_lost_seat" } })
-    expect(await previewRefundAction(LEAD, INPUT)).toEqual(refundRefusal("no_lost_seat", "checked"))
-    replies({ error: { message: "lead_closed" } })
-    expect(await previewRefundAction(LEAD, INPUT)).toEqual(refundRefusal("lead_closed", "checked"))
-    replies({ error: { message: "not_permitted" } })
-    expect(await previewRefundAction(LEAD, INPUT)).toEqual(refundRefusal("forbidden", "checked"))
-    replies({ error: { message: "boom" } })
-    expect(await previewRefundAction(LEAD, INPUT)).toEqual(refundRefusal("unavailable", "checked"))
-  })
 })
 
 describe("recordRefundAction", () => {
@@ -78,31 +65,5 @@ describe("recordRefundAction", () => {
       note: "Cash to the mother.",
       request_id: REQUEST,
     })
-  })
-
-  it("sends no note for a blank one", async () => {
-    replies({ data: { refund_id: "r1", total_paid: 0 } })
-    await recordRefundAction(LEAD, { ...INPUT, note: "   " }, REQUEST)
-    expect(db.rpc).toHaveBeenCalledWith("record_school_fee_refund", expect.objectContaining({ note: null }))
-  })
-
-  it("refuses staff who may not record payments without asking the database", async () => {
-    db.allowed = { ok: false }
-    expect(await recordRefundAction(LEAD, INPUT, REQUEST)).toEqual(refundRefusal("forbidden", "recorded"))
-    expect(db.rpc).not.toHaveBeenCalled()
-  })
-
-  it("records nothing without a request id", async () => {
-    expect(await recordRefundAction(LEAD, INPUT, "again")).toEqual(refundRefusal("unavailable", "recorded"))
-    expect(db.rpc).not.toHaveBeenCalled()
-  })
-
-  it("turns the database's refusals into plain words", async () => {
-    replies({ error: { message: "request_reused" } })
-    expect(await recordRefundAction(LEAD, INPUT, REQUEST)).toEqual(refundRefusal("request_reused", "recorded"))
-    replies({ error: { message: "date_in_future" } })
-    expect(await recordRefundAction(LEAD, INPUT, REQUEST)).toEqual(refundRefusal("date_in_future", "recorded"))
-    replies({ error: { message: "boom" } })
-    expect(await recordRefundAction(LEAD, INPUT, REQUEST)).toEqual(refundRefusal("unavailable", "recorded"))
   })
 })

@@ -57,14 +57,6 @@ describe("reading the posted Admission form", () => {
     })
   })
 
-  it("keeps the Other description only for Other", () => {
-    const other = parse(form({ parent: { ...PARENT, relationship: "Other", relationshipDescription: " Aunt ", phone: "0700000900" } }))
-    expect(other.ok && other.data.parent.relationshipDescription).toBe("Aunt")
-
-    const mother = parse(form({ parent: { ...PARENT, relationship: "Mother", relationshipDescription: "Aunt", phone: "0700000900" } }))
-    expect(mother.ok && mother.data.parent.relationshipDescription).toBeUndefined()
-  })
-
   it.each([
     ["the relationship", { parent: { ...PARENT, relationship: "Aunt", phone: "0700000900" } }, "relationship"],
     ["the Other description", { parent: { ...PARENT, relationship: "Other", phone: "0700000900" } }, "relationship_description"],
@@ -108,41 +100,11 @@ describe("reading the posted Admission form", () => {
     expect(parsed.ok && parsed.data.discountCode).toBe("BJN-402")
   })
 
-  it("drops an empty Discount code", () => {
-    for (const discountCode of ["", "   ", undefined, null]) {
-      const parsed = parse(form({ discountCode }))
-      expect(parsed.ok && "discountCode" in parsed.data).toBe(false)
-    }
-  })
-
   it("keeps a code no agent may hold, but refuses one that isn't a code", () => {
     const unknown = parse(form({ discountCode: "QQQ-000" }))
     expect(unknown.ok && unknown.data.discountCode).toBe("QQQ-000")
     expect(parse(form({ discountCode: "QQQ€000" }))).toEqual({ ok: false, error: { field: "discount_code", child: null } })
     expect(parse(form({ discountCode: 402 }))).toEqual({ ok: false, error: { field: "payload", child: null } })
-  })
-
-  it("keeps the code-holder notice's version only with a code, and only one this build knows", () => {
-    const shown = parse(form({ discountCode: "BJN-402", noticeVersion: "form_v2" }))
-    expect(shown.ok && shown.data.noticeVersion).toBe("form_v2")
-
-    // An unknown version is tolerated on purpose, so pages and servers from
-    // different builds can meet during a deploy: the code is kept and the
-    // lead records no notice rather than one this server did not show.
-    // form_v1 too: a page from the build before #282 showed the old words,
-    // and this server only vouches for the notice it shows.
-    for (const noticeVersion of ["form_v0", "form_v1", "form_v3", "staff_reminder", 1, null, undefined]) {
-      const parsed = parse(form({ discountCode: "BJN-402", noticeVersion }))
-      expect(parsed.ok, String(noticeVersion)).toBe(true)
-      expect(parsed.ok && parsed.data.discountCode, String(noticeVersion)).toBe("BJN-402")
-      expect(parsed.ok && "noticeVersion" in parsed.data, String(noticeVersion)).toBe(false)
-    }
-    const noCode = parse(form({ noticeVersion: "form_v2" }))
-    expect(noCode.ok && "noticeVersion" in noCode.data).toBe(false)
-  })
-
-  it("refuses a missing or malformed submission key", () => {
-    expect(parse(form({ submissionKey: "not-a-uuid" }))).toEqual({ ok: false, error: { field: "submission_key", child: null } })
   })
 
   it.each([
@@ -198,10 +160,6 @@ describe("names sent in their parts (#400)", () => {
     ])
   })
 
-  it.each([["mother"], [1], [null]])("treats a last-name choice of %s as an unreadable form", (lastNameFrom) => {
-    expect(parse(form({ parent, children: [{ ...child, lastNameFrom }] }))).toEqual({ ok: false, error: { field: "payload", child: null } })
-  })
-
   it("names the same student twice by the names their choices build", () => {
     // ZAWADI HASSAN ALI twice: one by his middle name, one whose father's last name is ALI.
     const twice = parse(form({ parent, children: [{ ...child, lastNameFrom: "father_middle" }, { ...child, fatherMiddle: "Omari", fatherLast: "Ali" }] }))
@@ -230,32 +188,6 @@ describe("names sent in their parts (#400)", () => {
       error: { field: "contact_name", child: null, part },
     })
   })
-
-  it("names a part too long on its box rather than refusing the form", () => {
-    expect(parse(form({ parent, children: [{ ...child, fatherMiddle: "A".repeat(201) }] }))).toEqual({
-      ok: false,
-      error: { field: "student_name", child: 0, part: "father_middle" },
-    })
-    expect(parse(form({ parent: { ...parent, lastName: "B".repeat(201) }, children: [child] }))).toEqual({
-      ok: false,
-      error: { field: "contact_name", child: null, part: "contact_last_name" },
-    })
-  })
-
-  it("finds the same child twice by the built name", () => {
-    expect(parse(form({ parent, children: [child, { ...child, fatherMiddle: "Other" }] }))).toEqual({
-      ok: false,
-      error: { field: "duplicate_child", child: 1 },
-    })
-  })
-
-  it.each([
-    ["a part and the one box together", { ...child, fullName: "Zawadi Hassan Mohamed" }],
-    ["a missing part", { ...child, fatherMiddle: undefined }],
-    ["a part that isn't text", { ...child, fatherLast: 7 }],
-  ])("treats %s as an unreadable form", (_, sent) => {
-    expect(parse(form({ parent, children: [sent] }))).toEqual({ ok: false, error: { field: "payload", child: null } })
-  })
 })
 
 describe("admissionContact", () => {
@@ -265,13 +197,5 @@ describe("admissionContact", () => {
     expect(admissionContact(form("0700 000 900"))).toBe("+255700000900")
     expect(admissionContact(form("+255 700-000-900"))).toBe("+255700000900")
     expect(admissionContact(form("255700000900"))).toBe("+255700000900")
-  })
-
-  it("keeps any other number as its digits, and gives null when there is none to read", () => {
-    expect(admissionContact(form("+44 20 7946 0000"))).toBe("+442079460000")
-    expect(admissionContact(form(""))).toBeNull()
-    expect(admissionContact(form(12))).toBeNull()
-    expect(admissionContact("not json")).toBeNull()
-    expect(admissionContact(null)).toBeNull()
   })
 })

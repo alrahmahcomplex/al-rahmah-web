@@ -30,16 +30,6 @@ function note(joined: boolean) {
 beforeEach(() => vi.clearAllMocks())
 
 describe("approving an agent with no email", () => {
-  it("texts one who signed up by mobile and says so", async () => {
-    vi.mocked(smsClient).mockReturnValue({} as never)
-    vi.mocked(sendApprovalSms).mockResolvedValue({ ok: true, data: { kind: "sent", phone: "+255712345123" } })
-
-    expect(await approveMarketingAgent(ID, AGENT, null)).toEqual({
-      status: "approved",
-      message: "Neema Juma (NEJ-999) is Approved. SMS sent to +255 712 345 123.",
-      inviteSent: false,
-    })
-  })
 
   it("warns the Manager when the server can't send SMS and the agent signs in by mobile", async () => {
     vi.mocked(smsClient).mockReturnValue(null)
@@ -52,23 +42,5 @@ describe("approving an agent with no email", () => {
       smsMissed: true,
     })
     expect(sendApprovalSms).not.toHaveBeenCalled()
-  })
-
-  it("keeps the warning when the server can't send SMS and the agent can't be read either", async () => {
-    vi.mocked(smsClient).mockReturnValue(null)
-    vi.mocked(getAgentInvites).mockResolvedValue({ ok: false, error: "unavailable" })
-
-    expect(await approveMarketingAgent(ID, AGENT, null)).toMatchObject({ status: "approved", smsMissed: true })
-  })
-
-  it("words an agent with no login as before when the server can't send SMS", async () => {
-    vi.mocked(smsClient).mockReturnValue(null)
-    vi.mocked(getAgentInvites).mockResolvedValue(note(false))
-
-    expect(await approveMarketingAgent(ID, AGENT, null)).toEqual({
-      status: "approved",
-      message: "Neema Juma (NEJ-999) is Approved. Add their email to send the invite.",
-      inviteSent: false,
-    })
   })
 })

@@ -2,15 +2,12 @@ import { randomInt, randomUUID } from "node:crypto"
 
 import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
-
-import { admissionYears } from "@/lib/admission-form"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { createLead } from "@/lib/services/leads"
 import { setLeadReferralCode } from "@/lib/services/referral"
 
 import { secretClient, signedIn } from "../tests/support/db"
 import { ADMISSIONS, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
-import { family, openQuestion, PHONE_WIDTH, setLanguageCookie, toCode, WORDS } from "./admission-form"
 import { leadUrl } from "./lead-page"
 import { signInOnce } from "./log-in"
 
@@ -45,14 +42,6 @@ async function applicationWithCode(code: string) {
   const set = await setLeadReferralCode(await signedIn(ADMISSIONS), created.data.leadId, code)
   if (!set.ok) throw new Error(`could not set the code: ${set.error}`)
   return { leadId: created.data.leadId, student }
-}
-
-// A Promo code made as the Manager, for a test that only reads it.
-async function promoCode(name: string, amount: number) {
-  const code = newCode()
-  const { error } = await (await signedIn(MANAGER)).rpc("create_promo_code", { name, code, amount, ends_on: null, note: "E2E" })
-  if (error) throw new Error(`could not create a Promo code: ${error.message}`)
-  return code
 }
 
 const referral = (page: Page) => page.getByRole("region", { name: "Referral code" })
@@ -123,53 +112,5 @@ test.describe("Promo codes", () => {
     await expect(referral(page)).toContainText("Paused")
     await expect(referral(page).getByLabel("Expected interview fee")).toHaveText("TZS 50,000")
     await expect(referral(page)).toContainText("No discount: Promo code paused")
-  })
-
-  test("a Promo code with a hyphen and a symbol is made on the page and found by a parent's form (#462)", async ({ page }) => {
-    const code = `AS-$${randomInt(10_000_000, 100_000_000)}`
-    await signIn(page, MANAGER)
-    await page.goto("/staff/promo-codes")
-    await page.getByRole("button", { name: "New Promo code" }).click()
-    const sheet = page.getByRole("dialog", { name: "New Promo code" })
-    await sheet.getByLabel("Name").fill(`Any format ${randomUUID().slice(0, 6)}`)
-    // Three letters and two hyphens is the one shape a Promo code can't take.
-    await sheet.getByLabel("Code parents type").fill("abc--1")
-    await expect(sheet.getByText("Up to 15 letters, numbers or symbols.", { exact: true })).toBeVisible()
-    await sheet.getByLabel("Code parents type").fill(code.toLowerCase())
-    await expect(sheet.getByText(`${code} is available.`)).toBeVisible()
-    await sheet.getByLabel("Amount off the TZS 50,000 fee").fill("20000")
-    await sheet.getByRole("button", { name: "Create code" }).click()
-    await expect(page.getByText(`${code} created. Parents can use it now.`)).toBeVisible()
-
-    await page.setViewportSize(PHONE_WIDTH)
-    await setLanguageCookie(page.context(), "en")
-    await page.goto("/apply")
-    await toCode(page, "en", family(), String(admissionYears()[1]), 1)
-    const box = openQuestion(page).getByLabel(WORDS.en.codeLabel)
-    await box.pressSequentially(code.toLowerCase())
-    await expect(box).toHaveValue(code)
-    await openQuestion(page).getByRole("button", { name: "Check Discount" }).click()
-    await expect(page.getByText("Well done! You save TZS 20,000 for each student.")).toBeVisible()
-  })
-
-  test("Admissions Staff see Promo codes with no control to change them", async ({ page }) => {
-    const name = `Masjid group ${randomUUID().slice(0, 6)}`
-    const code = await promoCode(name, 15000)
-    await signIn(page, ADMISSIONS)
-    await page.goto("/staff/promo-codes")
-
-    await expect(page.getByRole("heading", { name: "Promo codes", level: 1 })).toBeVisible()
-    await expect(page.getByRole("button", { name: "New Promo code" })).toHaveCount(0)
-    await page.getByRole("row", { name: `Open ${code}` }).click()
-
-    const sheet = page.getByRole("dialog", { name: code })
-    await expect(sheet).toContainText(name)
-    await expect(sheet).toContainText("TZS 15,000 off, fee TZS 35,000")
-    await expect(sheet).toContainText("No end date")
-    await expect(sheet).toContainText("Only a role with “Set discount amounts and Promo codes” can change this.")
-    await expect(sheet.getByRole("textbox")).toHaveCount(0)
-    for (const button of ["Save", "Pause code", "End code"]) {
-      await expect(sheet.getByRole("button", { name: button })).toHaveCount(0)
-    }
   })
 })

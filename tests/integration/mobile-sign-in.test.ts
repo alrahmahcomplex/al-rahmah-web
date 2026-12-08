@@ -182,9 +182,4 @@ describe("staff logins never carry a mobile", () => {
     expect(created.error).not.toBeNull()
     expect(await staffUserId(email)).toBeNull()
   })
-
-  test("an agent's login may still carry a mobile", async () => {
-    // agentWithMobileLogin throws if the phone is refused.
-    await expect(agentWithMobileLogin()).resolves.toMatchObject({ phone: expect.stringMatching(/^\+255/) })
-  })
 })

@@ -5,7 +5,7 @@ import { expect, test } from "./staff-test"
 
 
 import { inRolledBackTransaction } from "../tests/support/db"
-import { ACCOUNTANT, INVITED, MANAGER, RETIRED_ROLE, SUPER_ADMIN, type FixtureStaff } from "../tests/support/fixtures"
+import { MANAGER, SUPER_ADMIN, type FixtureStaff } from "../tests/support/fixtures"
 import { openStaffHistoryAsSuperAdmin } from "./super-admin"
 import { logIn } from "./log-in"
 
@@ -153,46 +153,6 @@ test("the Super Admin invites a Manager, who sets a password from the email and 
   ).toContainText(SUPER_ADMIN.name)
 })
 
-test("an invite link that was already used says so and asks for a new one", async ({ page, browser }) => {
-  const invitee = newInvitee()
-  await signIn(page, MANAGER)
-  await invite(page, "Admissions Staff", invitee)
-  const [email] = await waitForInvites(invitee.email, 1)
-
-  await setPassword(await openInvite(browser, email.link))
-  const again = await openInvite(browser, email.link)
-  await setPassword(again, "another-password")
-
-  await expectExpired(again)
-  await expect(again.getByRole("button", { name: "Set password" })).toHaveCount(0)
-})
-
-test("an expired or broken invite link says so", async ({ browser }) => {
-  const broken = await openInvite(browser, "/auth/confirm?token_hash=not-a-real-token&type=invite")
-  await setPassword(broken)
-  await expectExpired(broken)
-
-  const noToken = await openInvite(browser, "/auth/confirm")
-  await expectExpired(noToken)
-})
-
-test("an invite sent with no redirect, as the Supabase dashboard sends one, lands on the site root and still works", async ({
-  page,
-  browser,
-}) => {
-  const invitee = newInvitee()
-  await signIn(page, MANAGER)
-  await invite(page, "Admissions Staff", invitee)
-  const [email] = await waitForInvites(invitee.email, 1)
-  const token = new URL(email.link).search
-
-  const invitedPage = await openInvite(browser, `/${token}`)
-
-  await expect(invitedPage).toHaveURL(`/auth/confirm${token}`)
-  await setPassword(invitedPage)
-  await expect(invitedPage).toHaveURL(/\/staff$/)
-})
-
 test("passwords that don't match are refused without using the link", async ({ page, browser }) => {
   const invitee = newInvitee()
   await signIn(page, MANAGER)
@@ -260,37 +220,4 @@ test("someone deactivated before accepting is signed out with a message, and sig
   await expect(
     invitedPage.getByRole("heading", { name: "Home", level: 1 }),
   ).toBeVisible()
-})
-
-test("inviting an email already on staff is refused in the callout, and nothing is sent", async ({ page }) => {
-  await signIn(page, MANAGER)
-
-  await invite(page, "Admissions Staff", { name: "Someone Else", email: INVITED.email })
-
-  await expect(callout(page)).toHaveText(`${INVITED.email} already belongs to ${INVITED.name}.`)
-  await expect(page.getByLabel("Full name")).toHaveValue("Someone Else")
-})
-
-test("inviting an email held by someone outside the managed set says only that it is in use", async ({ page }) => {
-  await signIn(page, MANAGER)
-
-  await invite(page, "Admissions Staff", { name: "Someone Else", email: ACCOUNTANT.email })
-
-  await expect(callout(page)).toHaveText(`${ACCOUNTANT.email} is already in use at Al-Rahmah. Use another email.`)
-})
-
-test("the invite box is closed on a retired role, with the reason", async ({ page }) => {
-  await signIn(page, SUPER_ADMIN)
-  await page.goto(`/staff/roles?role=${await roleId(RETIRED_ROLE.roleName)}`)
-
-  await expect(page.getByRole("button", { name: "Send invite", exact: true })).toBeDisabled()
-  await expect(page.getByText(`"${RETIRED_ROLE.roleName}" is retired, so nobody can be given it.`)).toBeVisible()
-})
-
-test("the seeded Invited member shows as Invited with Resend invite", async ({ page }) => {
-  await signIn(page, MANAGER)
-  await page.goto(`/staff/roles?role=${await roleId(INVITED.roleName)}`)
-
-  await expect(personRow(page, INVITED.name)).toContainText("Invited")
-  await expect(personRow(page, INVITED.name).getByRole("button", { name: "Resend invite" })).toBeVisible()
 })

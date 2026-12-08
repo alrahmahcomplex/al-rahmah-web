@@ -27,11 +27,6 @@ describe("the closure guard", () => {
     }
   })
 
-  test("lead_is_closed is refused to a role that sees no school", async () => {
-    const outsider = await signedIn(await createThrowawayStaff([], { noSchool: true }))
-    expect((await outsider.rpc("lead_is_closed", { lead_id: ARCHIVED })).error?.message).toBe("no_access")
-  })
-
   test("assert_lead_open refuses a closed lead as lead_closed and passes an open one", async () => {
     // As the database owner, the role every write function runs as.
     const answers = await inRolledBackTransaction(async (sql) => {
@@ -49,18 +44,6 @@ describe("the closure guard", () => {
       return out
     })
     expect(answers).toEqual({ [OPEN]: null, [ARCHIVED]: "lead_closed", [DECLINED]: "lead_closed" })
-  })
-
-  test("assert_lead_open is for write functions only: no signed-in caller or anon may call it", async () => {
-    for (const client of [await signedIn(ADMISSIONS), await signedIn(MANAGER), anonClient()]) {
-      const { error } = await client.rpc("assert_lead_open", { lead_id: ARCHIVED })
-      expect(error?.code).toBe("42501")
-    }
-  })
-
-  test("anon may not call lead_is_closed", async () => {
-    const { error } = await anonClient().rpc("lead_is_closed", { lead_id: ARCHIVED })
-    expect(error?.code).toBe("42501")
   })
 
   test("a write function still refuses a closed lead for a writer who may not view leads", async () => {

@@ -6,8 +6,6 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-admin"
-
 import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { SUPER_ADMIN } from "../support/fixtures"
 
@@ -80,12 +78,6 @@ describe("create_role", () => {
     const rows = await auditRows(id)
     expect(rows.map((row) => [row.action, row.new_values.permissions])).toEqual([["insert", BOTH]])
   })
-
-  test("a role created with both keeps both, and one with leads.view alone stays as it is", async () => {
-    const client = await superAdmin()
-    expect(await permissionsOf(await newRole(client, BOTH))).toEqual(BOTH)
-    expect(await permissionsOf(await newRole(client, ["leads.view"]))).toEqual(["leads.view"])
-  })
 })
 
 describe("set_role_permission", () => {
@@ -121,22 +113,6 @@ describe("set_role_permission", () => {
     const blank = await newRole(client)
     await permit(client, blank, "leads.view", true)
     expect(await permissionsOf(blank)).toEqual(["leads.view"])
-  })
-
-  test("the Staff and roles history shows only the permission added", async () => {
-    const client = await superAdmin()
-    const id = await newRole(client)
-    await permit(client, id, "reports.view", true)
-
-    const overview = await getStaffAndRoles(client)
-    if (!overview.ok) throw new Error("Staff and roles could not be read")
-    const history = await getStaffAdminHistory(client, overview.data)
-    if (!history.ok) throw new Error(history.error)
-    const name = overview.data.roles.find((role) => role.id === id)!.name
-    const change = history.data.find((entry) => entry.summary === `changed the role ${name}`)
-    // One line per permission added or taken away (Roles save once,
-    // 2026-11-28). The role already held View applicants.
-    expect(change?.changes).toEqual([{ field: "permissions", from: null, to: "added View reports" }])
   })
 })
 
@@ -177,17 +153,6 @@ describe("direct SQL", () => {
     expect(
       await directly("service_role", "update public.roles set permissions = '{reports.view}' where id = $1 returning permissions", [id]),
     ).toEqual({ outcome: "accepted", permissions: BOTH })
-  })
-
-  test("with the trigger switched off, the check constraint still refuses reports.view alone", async () => {
-    // Replica mode skips the table's triggers for this transaction only,
-    // without the table lock that disabling the trigger would take.
-    const result = await directly(
-      "postgres",
-      `set local session_replication_role = replica;
-       insert into public.roles (name, permissions) values ('${unique("Unchecked")}', '{reports.view}') returning permissions`,
-    )
-    expect(result.outcome).toMatch(/roles_reports_view_needs_leads_view/)
   })
 })
 

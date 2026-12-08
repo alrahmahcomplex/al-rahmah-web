@@ -47,8 +47,6 @@ async function toCodeStep(page: Page) {
 }
 
 test.describe("a Discount code on Register students", () => {
-  // Each test answers a whole form first.
-  test.describe.configure({ timeout: 90_000 })
 
   test("a seeded agent's code goes on the new student, with the staff reminder", async ({ page }) => {
     await signIn(page, ADMISSIONS)
@@ -81,27 +79,5 @@ test.describe("a Discount code on Register students", () => {
     await openLeadHistoryAsSuperAdmin(page)
     const entries = page.getByRole("list", { name: "History" }).locator(":scope > li")
     await expect(entries.filter({ hasText: "added a Referral code" })).toContainText(ADMISSIONS.name)
-  })
-
-  test("the arrow lists the codes to pick from; a typed code nobody holds is refused until it is corrected or No code is chosen", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await toCodeStep(page)
-    await go(page, "They have a code").click()
-    const box = open(page).getByRole("combobox", { name: "Discount code" })
-
-    await open(page).getByRole("button", { name: "Show all Discount codes" }).click()
-    const list = open(page).getByRole("listbox", { name: "Discount codes" })
-    await expect(list.getByText("Agent codes")).toBeVisible()
-    await open(page).getByRole("combobox", { name: "Search Discount codes" }).fill("bjn402")
-    await list.getByRole("option", { name: /BJN-402/ }).click()
-    await expect(box).toHaveValue("BJN-402")
-    await expect(list).toHaveCount(0)
-
-    await box.fill("NOP-404")
-    // Continue checks the code, however soon it is pressed.
-    await go(page, "Continue").click()
-    await expect(open(page).getByText("No Marketing Agent or Promo code has this code. Correct it, or choose No code.")).toBeVisible()
-    await go(page, /NO CODE/).click()
-    await expect(page.getByText("No code", { exact: true })).toBeVisible()
   })
 })

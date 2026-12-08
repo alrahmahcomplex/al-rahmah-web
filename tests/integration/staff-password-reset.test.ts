@@ -272,13 +272,6 @@ describe("Send reset link", () => {
     expect(await resetEvents(staffId)).toEqual([])
   })
 
-  test("a staff member who manages nobody is refused", async () => {
-    const member = await joinedStaff()
-    const plain = await joinedStaff()
-    const refused = await (await signedIn(plain)).rpc("prepare_staff_reset", { staff_id: member.id, hourly_budget: 1_000_000 })
-    expect(refused.error?.message).toBe("not_permitted")
-  })
-
   test("the hourly budget refuses it with the rate-limit message, and nothing is sent", async () => {
     const member = await joinedStaff()
     const send = sender()

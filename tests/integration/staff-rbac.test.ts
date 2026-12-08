@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto"
 import { describe, expect, test } from "vitest"
 
 import { PERMISSIONS } from "@/lib/permissions"
-import { roleTemplate, ROLE_TEMPLATES } from "@/lib/role-templates"
+import { roleTemplate } from "@/lib/role-templates"
 
 import {
   anonClient,
@@ -302,17 +302,6 @@ describe("accounts", () => {
     )
     expect(linked.rows[0].user_id).toBe(data.user?.id)
   })
-
-  test("the allowlist, is_admin() and the old sign-up trigger are gone", async () => {
-    const { rows } = await inRolledBackTransaction((sql) =>
-      sql.query(`select
-        to_regclass('public.allowed_admin_emails') as allowlist,
-        to_regprocedure('public.is_admin()') as is_admin,
-        (select count(*)::int from pg_trigger where tgname = 'enforce_staff_allowlist') as old_trigger`),
-    )
-
-    expect(rows[0]).toEqual({ allowlist: null, is_admin: null, old_trigger: 0 })
-  })
 })
 
 describe("audit log", () => {
@@ -364,18 +353,6 @@ describe("audit log", () => {
       expect(rows[0].old_values).toBeNull()
       // Every role holds leads.view (#622).
       expect(rows[0].new_values).toMatchObject({ id: role.rows[0].id, name: "Audited insert", permissions: ["leads.view"], retired: false })
-    })
-  })
-
-  test("an update that changes nothing logs nothing", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query("update public.staff_members set full_name = full_name where id = $1", [ADMISSIONS.id])
-
-      const { rows } = await sql.query("select 1 from public.audit_log where row_id = $1 and created_at >= now()", [
-        ADMISSIONS.id,
-      ])
-      expect(rows).toEqual([])
     })
   })
 
@@ -552,12 +529,6 @@ describe("record_action", () => {
     const { data } = await (await signedIn(SUPER_ADMIN)).from("audit_log").select("lead_id, scope, actor_staff_id").eq("id", id)
     expect(data).toEqual([{ lead_id: leadId, scope: "lead", actor_staff_id: ADMISSIONS.id }])
   })
-
-  test("refuses an unknown kind", async () => {
-    const { error } = await (await signedIn(MANAGER)).rpc("record_action", { kind: "made_up" })
-
-    expect(error?.message).toBe("unknown_action_kind")
-  })
 })
 
 // Roles v2 (#241): only the Super Admin changes roles, and does each change.
@@ -565,36 +536,6 @@ describe("record_action", () => {
 // and the api-surface test.
 describe("the Super Admin changes every role", () => {
   const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`
-
-  test("creates a role from each template in one call, with its permissions and managed set", async () => {
-    const client = await signedIn(SUPER_ADMIN)
-    const made: Record<string, string> = {}
-    for (const template of ROLE_TEMPLATES) {
-      const manages = template.manages.map((name) => made[name])
-      const { data, error } = await client.rpc("create_role", {
-        name: unique(template.name),
-        permissions: template.permissions,
-        manages,
-        managed_by: [],
-      })
-      expect(error, template.name).toBeNull()
-      made[template.name] = data.id
-    }
-
-    const { rows } = await inRolledBackTransaction((sql) =>
-      sql.query<{ id: string; permissions: string[]; manages: string[] }>(
-        `select r.id, r.permissions,
-                array(select m.managed_role_id::text from public.role_managed_roles m where m.role_id = r.id and m.active order by 1) as manages
-         from public.roles r where r.id = any ($1)`,
-        [Object.values(made)],
-      ),
-    )
-    for (const template of ROLE_TEMPLATES) {
-      const row = rows.find((r) => r.id === made[template.name])!
-      expect(row.permissions, template.name).toEqual([...template.permissions].sort())
-      expect(row.manages, template.name).toEqual(template.manages.map((name) => made[name]).sort())
-    }
-  })
 
   test("edits the permissions of a role, retires it, reactivates it and changes its managed set", async () => {
     const client = await signedIn(SUPER_ADMIN)

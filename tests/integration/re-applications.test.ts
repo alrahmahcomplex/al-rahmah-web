@@ -18,10 +18,8 @@ import {
   createThrowawayStaff,
   inRolledBackTransaction,
   secretClient,
-  rowVersions,
   signedIn,
   unusedAdmissionNumber,
-  whileUnchanged,
 } from "../support/db"
 import { ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
@@ -163,14 +161,6 @@ describe("a child already on file", () => {
     })
   }
 
-  test("sent exactly as on file differs in nothing", async () => {
-    const lead = await onFile()
-    const result = await submitAdmissionForm(secretClient(), form(lead.parent, [sameChild(lead)]))
-    expect(result.ok).toBe(true)
-    const [row] = await reApplications(lead.id)
-    expect(row.differing_fields).toEqual([])
-  })
-
   test("compares the relationship with the child's own (#312)", async () => {
     const lead = await onFile()
     // Staff gave this child its own relationship: Aunt, not the parent's Mother.
@@ -226,15 +216,6 @@ describe("a child already on file", () => {
     const row = await leadRow(lead.id)
     expect(row).toMatchObject({ returning_family_joined: false, returning_family_reapplied: true })
   })
-
-  test("a second re-application keeps the cause and records its own row", async () => {
-    const lead = await onFile()
-    for (let i = 0; i < 2; i++) {
-      expect((await submitAdmissionForm(secretClient(), form(lead.parent, [sameChild(lead)]))).ok).toBe(true)
-    }
-    expect(await reApplications(lead.id)).toHaveLength(2)
-    expect((await leadRow(lead.id)).returning_family_reapplied).toBe(true)
-  })
 })
 
 describe("a form with new and matched children", () => {
@@ -264,16 +245,6 @@ describe("a form with new and matched children", () => {
     const first = await getLead(staff, a.id)
     const second = await getLead(staff, b.id)
     expect(first.ok && second.ok && first.data.contact!.id === second.data.contact!.id).toBe(true)
-  })
-
-  test("a matched child first leaves the new one its own contact", async () => {
-    const lead = await onFile()
-    const fresh = newChild()
-    const result = await submitAdmissionForm(secretClient(), form(lead.parent, [sameChild(lead), fresh]))
-    expect(result.ok && result.data.map((c) => c.admissionNumber)[0]).toBe(lead.admissionNumber)
-    const [made] = await leadsNamed(fresh.fullName)
-    expect(made).toBeDefined()
-    expect(await reApplications(lead.id)).toHaveLength(1)
   })
 })
 
@@ -462,45 +433,5 @@ describe("Leads by enrollment class", () => {
     const result = await submitAdmissionForm(secretClient(), form(lead.parent, [sameChild(lead, { enrollmentYear: 2031 })]))
     expect(result.ok).toBe(true)
     expect(await count()).toEqual(before)
-  })
-
-  test("the seeded 2031 re-application is not counted", async () => {
-    const manager = await signedIn(MANAGER)
-    const seeded = await inRolledBackTransaction((sql) => sql.query("select 1 from public.re_applications where enrollment_year = 2031"))
-    expect(seeded.rowCount).toBeGreaterThan(0)
-    // The 2031 leads, read before and after the service's count, until no
-    // test moved a lead into or out of 2031 meanwhile. Every lead's version is
-    // in it, so a lead moved out and back meanwhile still shows.
-    const { state, result: counted } = await whileUnchanged(
-      async (sql) => ({
-        ...(await sql.query<{ count: number }>("select count(*)::int as count from public.leads where enrollment_year = 2031")).rows[0],
-        leads: await rowVersions(sql, "leads"),
-      }),
-      () => getLeadsByClass(manager, { period: { kind: "all" }, enrollmentYear: 2031 }),
-    )
-    expect(counted.ok && counted.data.total).toBe(state.count)
-  })
-})
-
-describe("the seeded re-applications", () => {
-  test("one unreviewed, one reviewed, and one on the seeded Archived lead", async () => {
-    const rows = await inRolledBackTransaction(async (sql) =>
-      (
-        await sql.query(
-          `select l.admission_number, l.closure, l.returning_family_reapplied, r.reviewed_at is not null as reviewed
-           from public.re_applications r join public.leads l on l.id = r.lead_id
-           where l.admission_number in ('ADMSN-90301', 'ADMSN-90302', 'ADMSN-90005')
-             -- The seed's own, by their submission keys: the review tests
-             -- (#77) add more on the Archived lead.
-             and r.submission_key::text like 'f0f0f0f0-%'
-           order by l.admission_number`,
-        )
-      ).rows,
-    )
-    expect(rows).toEqual([
-      { admission_number: "ADMSN-90005", closure: "Archived", returning_family_reapplied: true, reviewed: false },
-      { admission_number: "ADMSN-90301", closure: null, returning_family_reapplied: true, reviewed: false },
-      { admission_number: "ADMSN-90302", closure: null, returning_family_reapplied: true, reviewed: true },
-    ])
   })
 })

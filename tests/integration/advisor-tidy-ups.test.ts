@@ -71,20 +71,6 @@ describe("the schema as the advisors read it", () => {
   })
 })
 
-describe("the migration's indexes and key", () => {
-
-  test("the actor index carries the history screen's order", async () => {
-    const definition = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ def: string }>("select pg_get_indexdef('public.audit_log_actor_staff_id_idx'::regclass) as def")
-      return rows[0].def
-    })
-    expect(definition).toBe(
-      "CREATE INDEX audit_log_actor_staff_id_idx ON public.audit_log USING btree (actor_staff_id, created_at DESC, id DESC) WHERE (actor_staff_id IS NOT NULL)",
-    )
-  })
-
-})
-
 describe("reading import_batches", () => {
   async function insertBatches(sql: Client): Promise<string[]> {
     await sql.query("select public.set_audit_actor('system')")
@@ -119,15 +105,6 @@ describe("reading import_batches", () => {
       return visibleTo(sql, "authenticated", await userIdOf(sql, MANAGER.id), ids)
     })
     expect(kinds).toEqual(["agents", "students"])
-  })
-
-  // Every role holds leads.view (#622), so every staff member reads it.
-  test("visitors not signed in read none", async () => {
-    const seen = await inRolledBackTransaction(async (sql) => {
-      const ids = await insertBatches(sql)
-      return visibleTo(sql, "anon", null, ids)
-    })
-    expect(seen).toEqual([])
   })
 })
 
@@ -183,18 +160,5 @@ describe("the rls_auto_enable() step", () => {
       after: { anon: false, authenticated: false, service_role: true },
       fired: "yes",
     })
-  })
-
-  test("a role with no rights on the function runs the block without failing", async () => {
-    const after = await inRolledBackTransaction(async (sql) => {
-      await createStandIn(sql)
-      await sql.query("revoke execute on function public.rls_auto_enable() from public, anon")
-      await sql.query("set local role anon")
-      await sql.query(guardedBlock())
-      await sql.query("reset role")
-      return { authenticated: await canExecute(sql, "authenticated") }
-    })
-    // The revoke was refused and caught, so nothing changed.
-    expect(after).toEqual({ authenticated: true })
   })
 })

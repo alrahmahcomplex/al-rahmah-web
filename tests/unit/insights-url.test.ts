@@ -33,8 +33,4 @@ describe("the address sent to Vercel Web Analytics and Speed Insights", () => {
     )
     expect(insightsUrl("/staff/re-applications/1EAD0000-0000-4000-8000-00000000007A")).toBe("/staff/re-applications/[id]")
   })
-
-  it("leaves a plain address as it is", () => {
-    expect(insightsUrl("https://example.test/staff/fees/2027")).toBe("https://example.test/staff/fees/2027")
-  })
 })

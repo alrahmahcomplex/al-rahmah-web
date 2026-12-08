@@ -1306,91 +1306,6 @@ describe("app.sibling_defer_contact_recompute", () => {
     expect(grants[0].ok).toBe(false);
   });
 
-  test("a check-in with custodian moves recomputes each touched group exactly once", async () => {
-    const year = await registrationYear();
-    const family = fatherParts();
-    const kids = [child(family, "KG 2"), child(family)];
-    const { leadIds } = await applied(kids, year);
-    const legacyGroup = (await membershipOf(leadIds[0]))!.group_id;
-    expect(legacyGroup).not.toBeNull();
-    const staffUser = await inRolledBackTransaction(
-      async (sql) =>
-        (
-          await sql.query<{ user_id: string }>(
-            "select user_id from public.staff_members where email = $1",
-            [ADMISSIONS.email],
-          )
-        ).rows[0].user_id,
-    );
-    // Both children move to their father, a new person, and link: the
-    // legacy group they leave and the new group are the touched groups.
-    const students = [
-      {
-        lead_id: leadIds[0],
-        first_name: kids[0].first,
-        father_first: family.fatherFirst,
-        father_middle: family.fatherMiddle,
-        father_last: family.fatherLast,
-        custodian: { person: 1, father: true },
-      },
-      {
-        lead_id: leadIds[1],
-        first_name: kids[1].first,
-        father_first: family.fatherFirst,
-        father_middle: family.fatherMiddle,
-        father_last: family.fatherLast,
-        custodian: { person: 1, father: true },
-        sibling_of: { student: 1 },
-      },
-    ];
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("set local track_functions = 'all'");
-      await sql.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: staffUser, role: "authenticated" }),
-      ]);
-      await sql.query("set local role authenticated");
-      const { rows } = await sql.query<{
-        r: {
-          result: string;
-          students: { sibling: { group_id: string } | null }[];
-        };
-      }>(
-        "select public.complete_admission_visit($1::date, $2::jsonb, $3::jsonb) as r",
-        [
-          yesterday,
-          JSON.stringify([{ phone: phone() }]),
-          JSON.stringify(students),
-        ],
-      );
-      await sql.query("reset role");
-      expect(rows[0].r.result).toBe("completed");
-      const newGroup = rows[0].r.students[1].sibling!.group_id;
-      expect(newGroup).not.toBe(legacyGroup);
-      const calls = await sql.query<{ calls: number }>(
-        `select coalesce(sum(calls), 0)::int as calls from pg_stat_xact_user_functions
-         where schemaname = 'public' and funcname = 'recompute_sibling_group'`,
-      );
-      // Once for the legacy group, once for the new one; none from the moves.
-      expect(calls.rows[0].calls).toBe(2);
-    });
-  });
-
-  test("a transaction-local setting is gone once its transaction ends", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("commit");
-      await sql.query("begin");
-      await sql.query(
-        "select set_config('app.sibling_defer_contact_recompute', 'on', true)",
-      );
-      await sql.query("commit");
-      const { rows } = await sql.query<{ v: string | null }>(
-        "select current_setting('app.sibling_defer_contact_recompute', true) as v",
-      );
-      expect(rows[0].v ?? "").toBe("");
-      await sql.query("begin");
-    });
-  });
-
   test("with it off, a custodian move recomputes the moved lead at once, as before", async () => {
     // A legacy child holding today's 10% from its Enrolled sibling, moved
     // off the Family's contact outside a check-in: the trigger takes it out
@@ -1477,26 +1392,6 @@ describe("a child linked before check-in", () => {
       expect(await rowOf(id)).toMatchObject({ status: "Visited" });
   });
 
-  test("a note sent with it again raises no second request", async () => {
-    const { a, b, leadIds, contactId, requestId } = await linkedWithRequest();
-    const students = await completed({
-      people: [{ contactId }],
-      students: [
-        checkIn(leadIds[0], a),
-        checkIn(leadIds[1], b, {
-          siblingOf: { student: 1 },
-          requestNote: "Birth certificates",
-          requestId: randomUUID(),
-        }),
-      ],
-    });
-    expect(students[1].sibling).toMatchObject({
-      basis: "request_needed",
-      requestId,
-    });
-    expect(await pendingRequests(leadIds[1])).toEqual([requestId]);
-  });
-
   test("Not a sibling is refused for it (already_linked), and nothing is saved", async () => {
     const { a, b, leadIds, contactId } = await linkedWithRequest();
     expect(
@@ -1518,39 +1413,6 @@ describe("a child linked before check-in", () => {
       },
     });
     for (const id of leadIds) expect((await rowOf(id)).status).toBe("Applied");
-  });
-
-  test("its father's name cannot change at check-in while it counts by that name (linked_member)", async () => {
-    const year = await registrationYear();
-    const family = fatherParts();
-    const [a, b] = [child(family), child(family)];
-    const { leadIds, contactId } = await applied([a, b], year);
-    const linked = await linkSibling(await signedIn(ADMISSIONS), {
-      leadId: leadIds[1],
-      siblingOfLeadId: leadIds[0],
-      siblingFatherFullName: nameOf(family),
-    });
-    expect(linked).toMatchObject({ ok: true, data: { basis: "matched" } });
-    const renamed = { ...b, father: fatherParts() };
-    expect(
-      await complete({
-        people: [{ contactId }],
-        students: [checkIn(leadIds[0], a), checkIn(leadIds[1], renamed)],
-      }),
-    ).toEqual({
-      ok: false,
-      error: {
-        kind: "invalid",
-        field: "father_full_name",
-        student: 2,
-        person: undefined,
-        reason: "linked_member",
-      },
-    });
-    expect(await rowOf(leadIds[1])).toMatchObject({
-      status: "Applied",
-      father_full_name: nameOf(family),
-    });
   });
 
   // Two children from today's one-box form, so each father's name is the

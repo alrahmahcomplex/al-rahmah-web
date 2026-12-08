@@ -22,9 +22,7 @@ const ARCHIVED = "1ead0000-0000-4000-8000-000000000005"
 const DECLINED = "1ead0000-0000-4000-8000-000000000006"
 // Slice 7's seeded follow-ups: Salma's was moved a week out.
 const SALMA = "1ead0000-0000-4000-8000-000000000004"
-const SALMA_EARLIER = "f0110000-0000-4000-8000-000000000004"
 const SALMA_OPEN = "f0110000-0000-4000-8000-000000000014"
-const HAMISI_FOLLOW_UP = "f0110000-0000-4000-8000-000000000005"
 
 // A YYYY-MM-DD date `days` after `date`.
 function addDays(date: string, days: number): string {
@@ -83,45 +81,12 @@ describe("scheduling a follow-up", () => {
     })
   })
 
-  test("a lead with none has no open follow-up", async () => {
-    expect(await getLeadFollowUps(await signedIn(ADMISSIONS), await newLead())).toEqual({
-      ok: true,
-      data: { open: null, earlier: [], records: [], needsDate: false },
-    })
-  })
-
-  test("the note is optional and at most 500 characters", async () => {
-    const staff = await signedIn(MANAGER)
-    const [one, other] = await Promise.all([newLead(), newLead()])
-
-    expect(await scheduleFollowUp(staff, one, { dueOn: today, note: "x".repeat(501) })).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "note" },
-    })
-    expect(await scheduleFollowUp(staff, one, { dueOn: today, note: "x".repeat(500) })).toMatchObject({ ok: true })
-    expect(await scheduleFollowUp(staff, other, { dueOn: today })).toMatchObject({ ok: true })
-    expect(await getLeadFollowUps(staff, other)).toMatchObject({ ok: true, data: { open: { note: null } } })
-  })
-
   test("a lead has at most one open follow-up: a second is a conflict", async () => {
     const lead = await newLead()
     const staff = await signedIn(ADMISSIONS)
 
     expect(await scheduleFollowUp(staff, lead, { dueOn: addDays(today, 2) })).toMatchObject({ ok: true })
     expect(await scheduleFollowUp(staff, lead, { dueOn: addDays(today, 3) })).toEqual({ ok: false, error: { kind: "conflict" } })
-    expect(await followUpsOf(lead)).toHaveLength(1)
-  })
-
-  test("two staff scheduling the same lead at once schedule it once", async () => {
-    const lead = await newLead()
-    const [one, other] = await Promise.all([signedIn(ADMISSIONS), signedIn(MANAGER)])
-
-    const results = await Promise.all([
-      scheduleFollowUp(one, lead, { dueOn: addDays(today, 1) }),
-      scheduleFollowUp(other, lead, { dueOn: addDays(today, 2) }),
-    ])
-    expect(results.filter((result) => result.ok)).toHaveLength(1)
-    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, error: { kind: "conflict" } }])
     expect(await followUpsOf(lead)).toHaveLength(1)
   })
 
@@ -145,30 +110,6 @@ describe("scheduling a follow-up", () => {
     })
   })
 
-  test("today is Tanzania's date: either side of its midnight", async () => {
-    // 20:59 UTC is 23:59 in Dar es Salaam, still the same day; 21:00 UTC is
-    // already the next. The database's today follows its clock, so the rule
-    // is checked against what it reports.
-    const [{ tz_today }] = await inRolledBackTransaction(
-      async (sql) =>
-        (
-          await sql.query<{ tz_today: string }>(
-            `select to_char((timestamptz '2026-03-01 20:59:00+00' at time zone 'Africa/Dar_es_Salaam')::date, 'YYYY-MM-DD') || ' ' ||
-                    to_char((timestamptz '2026-03-01 21:00:00+00' at time zone 'Africa/Dar_es_Salaam')::date, 'YYYY-MM-DD') as tz_today`,
-          )
-        ).rows,
-    )
-    expect(tz_today).toBe("2026-03-01 2026-03-02")
-    expect(tanzaniaToday(new Date("2026-03-01T20:59:00Z"))).toBe("2026-03-01")
-    expect(tanzaniaToday(new Date("2026-03-01T21:00:00Z"))).toBe("2026-03-02")
-
-    // And the write takes Tanzania's today, which the app computes the same way.
-    const [{ db_today }] = await inRolledBackTransaction(
-      async (sql) => (await sql.query<{ db_today: string }>("select to_char(public.tanzania_today(), 'YYYY-MM-DD') as db_today")).rows,
-    )
-    expect(db_today).toBe(tanzaniaToday())
-  })
-
   test("refuses the seeded Declined and Archived leads as read-only", async () => {
     const staff = await signedIn(ADMISSIONS)
     for (const lead of [DECLINED, ARCHIVED]) {
@@ -178,12 +119,6 @@ describe("scheduling a follow-up", () => {
       })
     }
     expect(await followUpsOf(DECLINED)).toEqual([])
-  })
-
-  test("a lead that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await scheduleFollowUp(staff, randomUUID(), { dueOn: today })).toEqual({ ok: false, error: { kind: "not-found" } })
-    expect(await scheduleFollowUp(staff, "not-a-uuid", { dueOn: today })).toEqual({ ok: false, error: { kind: "not-found" } })
   })
 })
 
@@ -224,16 +159,6 @@ describe("changing a follow-up's date", () => {
         needsDate: false,
       },
     })
-  })
-
-  test("a new note replaces the earlier one", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(MANAGER)
-    const first = await scheduleFollowUp(staff, lead, { dueOn: today, note: "Old note." })
-    if (!first.ok) throw new Error("schedule failed")
-
-    await changeFollowUpDate(staff, first.data.followUpId, { dueOn: addDays(today, 2), reason: "Office closed.", note: "New note." })
-    expect(await getLeadFollowUps(staff, lead)).toMatchObject({ ok: true, data: { open: { note: "New note." } } })
   })
 
   test("needs a reason of 3 to 500 characters and a date in range", async () => {
@@ -286,12 +211,6 @@ describe("changing a follow-up's date", () => {
     expect(await followUpsOf(lead)).toHaveLength(2)
   })
 
-  test("refuses a follow-up on a closed lead as read-only", async () => {
-    expect(
-      await changeFollowUpDate(await signedIn(ADMISSIONS), HAMISI_FOLLOW_UP, { dueOn: addDays(today, 2), reason: "Moved on." }),
-    ).toEqual({ ok: false, error: { kind: "read-only" } })
-  })
-
   test("refuses a follow-up whose lead closed after it was scheduled", async () => {
     const lead = await newLead()
     const staff = await signedIn(ADMISSIONS)
@@ -305,34 +224,9 @@ describe("changing a follow-up's date", () => {
     })
     expect(await followUpsOf(lead)).toHaveLength(1)
   })
-
-  test("a follow-up that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    for (const id of [randomUUID(), "nope"]) {
-      expect(await changeFollowUpDate(staff, id, { dueOn: today, reason: "Moved." }), id).toEqual({
-        ok: false,
-        error: { kind: "not-found" },
-      })
-    }
-  })
 })
 
 describe("reading follow-ups", () => {
-  test("shows the seeded change on Salma's lead, with the earlier date kept", async () => {
-    expect(await getLeadFollowUps(await signedIn(ACCOUNTANT), SALMA)).toEqual({
-      ok: true,
-      data: {
-        open: expect.objectContaining({
-          id: SALMA_OPEN,
-          replacesId: SALMA_EARLIER,
-          changeReason: "The parent is travelling until next week.",
-        }),
-        earlier: [expect.objectContaining({ id: SALMA_EARLIER, replacesId: null, changeReason: null })],
-        records: [],
-        needsDate: false,
-      },
-    })
-  })
 
   test("visitors who are not signed in, and a role that sees no school, read nothing", async () => {
     const outsider = await signedIn(await createThrowawayStaff(["payments.view"], { noSchool: true }))

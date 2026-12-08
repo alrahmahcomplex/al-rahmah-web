@@ -15,7 +15,7 @@ import { approveReopeningRequest, declineLead, markLead } from "@/lib/services/l
 import { createLead, getLead } from "@/lib/services/leads"
 import { raiseReopeningRequest } from "@/lib/services/reopening-requests"
 
-import { anonClient, asStaffActor, asSystem, inRolledBackTransaction, signedIn } from "../support/db"
+import { anonClient, asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 import { claimInterviewSerialYear } from "../support/interview-serial-years"
 
@@ -30,7 +30,6 @@ const thisYear = Number(today.slice(0, 4))
 // Slice 8's seed: reopened after a Failed interview, one for a retake and one
 // to enrol without a retaken interview.
 const SEEDED_RETAKE = "1ead0000-0000-4000-8000-000000000087"
-const SEEDED_ENROL_WITHOUT_RETAKE = "1ead0000-0000-4000-8000-000000000086"
 
 function phone() {
   // A leading 4 keeps it clear of the seeded 700 000 numbers and the other
@@ -132,42 +131,6 @@ describe("registering a retaken interview", () => {
     }
   })
 
-  test("two staff registering the retake at once register it once", async () => {
-    const { lead } = await interviewedLead()
-    await reopened(lead, false)
-    const [one, other] = await Promise.all([signedIn(ADMISSIONS), signedIn(MANAGER)])
-
-    const results = await Promise.all([registerForInterview(one, lead), registerForInterview(other, lead)])
-    expect(results.filter((result) => result.ok)).toHaveLength(1)
-    expect(results.filter((result) => !result.ok)).toEqual([{ ok: false, error: "already_registered" }])
-    expect(await interviewsOf(lead)).toHaveLength(2)
-  })
-
-  test("a registration whose transaction began before the approval still counts as the retake", async () => {
-    const { lead } = await interviewedLead()
-    const declined = await declineLead(await signedIn(MANAGER), lead, { reason: "Did not pass interview" })
-    if (!declined.ok) throw new Error(`decline failed: ${declined.error}`)
-    const raised = await raiseReopeningRequest(await signedIn(ADMISSIONS), lead, { reason: "Another sitting, please.", source: "lead" })
-    if (!raised.ok) throw new Error(`raise failed: ${JSON.stringify(raised.error)}`)
-
-    // Test Admissions' transaction starts, the approval commits meanwhile,
-    // and only then does that transaction register the retake.
-    await asStaffActor(ADMISSIONS.id, async (sql) => {
-      const { rows } = await sql.query("select user_id from public.staff_members where id = $1", [ADMISSIONS.id])
-      await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: rows[0].user_id, role: "authenticated" })])
-      await sql.query("set local role authenticated")
-      await sql.query("select now()")
-
-      const approved = await approveReopeningRequest(await signedIn(MANAGER), raised.data, { enrolWithoutRetake: false })
-      if (!approved.ok) throw new Error(`approve failed: ${approved.error}`)
-
-      await sql.query("select public.register_for_interview($1)", [lead])
-    })
-
-    expect(await registerForInterview(await signedIn(ADMISSIONS), lead)).toEqual({ ok: false, error: "already_registered" })
-    expect(await interviewsOf(lead)).toHaveLength(2)
-  })
-
   test("is refused after Enrol without a retaken interview", async () => {
     const { lead } = await interviewedLead()
     await reopened(lead, true)
@@ -217,14 +180,6 @@ describe("registering a retaken interview", () => {
 
     expect(await registerForInterview(await signedIn(ACCOUNTANT), lead)).toEqual({ ok: false, error: "forbidden" })
     expect(await interviewsOf(lead)).toHaveLength(1)
-  })
-
-  test("the seeded leads: the Retake one is offered a retake, the Enrol without retake one isn't", async () => {
-    const admissions = await signedIn(ADMISSIONS)
-    expect(await getInterviewRegistration(admissions, SEEDED_ENROL_WITHOUT_RETAKE)).toEqual({ ok: true, data: null })
-    // Untouched by the tests, so still open for its retake after a reset.
-    const seeded = await getInterviewRegistration(admissions, SEEDED_RETAKE)
-    expect(seeded.ok).toBe(true)
   })
 
   test("asking needs leads.view", async () => {

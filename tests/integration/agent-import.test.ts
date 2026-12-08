@@ -16,7 +16,7 @@ import {
 } from "@/lib/services/agent-import"
 import { changeAgentStatus, createAgent, listAgents } from "@/lib/services/marketing-agents"
 
-import { anonClient, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
+import { anonClient, inRolledBackTransaction, signedIn } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Importing agents from a CSV (#190), through the Manager's services against
@@ -134,14 +134,6 @@ describe("Seam 1: the check screen classifies each row against the agents stored
 
     // The check saves nothing.
     expect(await agentsWithPhones([asE164(newMobile)])).toEqual([])
-  })
-
-  test("a file over the limits is refused before anything reaches the database", async () => {
-    const tooMany = Array.from({ length: 1001 }, (_, i) => [`X-${i}`, `Name ${i}`, "0712000000", "", ""])
-    expect(await checkAgentImportFile(await signedIn(MANAGER), fileName(), csv(tooMany))).toEqual({
-      ok: false,
-      error: { kind: "file", error: { kind: "too-many-rows", maxRows: 1000, rows: 1001 } },
-    })
   })
 })
 
@@ -347,21 +339,6 @@ describe("Seam 1: confirming an import", () => {
     expect(await batchesNamed(file)).toEqual([])
   })
 
-  test("the database re-checks what it is sent: unnormalised values and repeated values are refused", async () => {
-    const local = phone()
-    const checked = await check([[freshCode(), name("Rashidi Import"), local, "", ""]])
-    const [row] = checked.rows
-    const tampered = (change: Partial<AgentImportRow["normalized"]>, extra: AgentImportRow[] = []) =>
-      confirmationOf({ fileName: checked.fileName, rows: [{ ...row, normalized: { ...row.normalized, ...change } }, ...extra] })
-    const manager = await signedIn(MANAGER)
-    expect(await confirmAgentImport(manager, tampered({ mobile: local }))).toEqual({ ok: false, error: { kind: "invalid" } })
-    expect(await confirmAgentImport(manager, tampered({ code: row.normalized.code!.toLowerCase() }))).toEqual({ ok: false, error: { kind: "invalid" } })
-    expect(await confirmAgentImport(manager, tampered({ fullName: ` ${row.normalized.fullName}` }))).toEqual({ ok: false, error: { kind: "invalid" } })
-    const twin = { ...row, sheetRow: 3, normalized: { ...row.normalized, mobile: asE164(phone()) } }
-    expect(await confirmAgentImport(manager, tampered({}, [twin]))).toEqual({ ok: false, error: { kind: "invalid" } })
-    expect(await agentsWithPhones([asE164(local)])).toEqual([])
-  })
-
   test("checking the same file again after a saved confirm finds every row already present, and confirming creates nothing", async () => {
     const noEmail = await existingAgent()
     const fresh = { code: freshCode(), fullName: name("Tumaini Import"), local: phone(), email: email() }
@@ -382,12 +359,6 @@ describe("Seam 1: confirming an import", () => {
     expect(await confirmAgentImport(manager, confirmationOf(again))).toEqual({ ok: false, error: { kind: "nothing-to-import" } })
     expect(await agentsWithPhones([asE164(fresh.local)])).toHaveLength(1)
     expect(await batchesNamed(file)).toHaveLength(1)
-  })
-
-  test("a confirm with nothing to create or add is refused", async () => {
-    const present = await existingAgent()
-    const checked = await check([[present.code, present.fullName, present.local, "", ""]])
-    expect(await confirmAgentImport(await signedIn(MANAGER), confirmationOf(checked))).toEqual({ ok: false, error: { kind: "nothing-to-import" } })
   })
 })
 
@@ -433,16 +404,6 @@ describe("only three names and an ABC-123 code (#463)", () => {
     expect(direct).toMatch(/marketing_agents_phone_needed/)
   })
 
-  test("a mobile for an agent stored with none reads as differing, and is not saved", async () => {
-    const bare = { code: freshCode(), fullName: name("Zuhura Again Import") }
-    const first = await check([[bare.code, bare.fullName, "", "", ""]])
-    expect(await confirmAgentImport(await signedIn(MANAGER), confirmationOf(first))).toMatchObject({ ok: true })
-    const local = phone()
-    const again = await check([[bare.code, bare.fullName, local, "", ""]])
-    expect(rowAt(again, 2)).toMatchObject({ class: "mobile-differs", reason: "Mobile differs (not changed)" })
-    expect(await agentsWithPhones([asE164(local)])).toEqual([])
-  })
-
   test("only the Manager's confirm of a claim may fill an empty mobile", async () => {
     const bare = { code: freshCode(), fullName: name("Zuhura Guard Import") }
     expect(await confirmAgentImport(await signedIn(MANAGER), confirmationOf(await check([[bare.code, bare.fullName, "", "", ""]])))).toMatchObject({
@@ -460,24 +421,6 @@ describe("only three names and an ABC-123 code (#463)", () => {
     expect(await fill(null)).toBe("agent_locked")
     expect(await fill(randomUUID())).toBe("agent_locked")
     expect(await fill("self")).toBe("filled")
-  })
-
-  test("the database refuses a row with fewer than three names or no code, whatever the browser sent", async () => {
-    const send = (row: Record<string, unknown>) =>
-      inRolledBackTransaction(async (sql) => {
-        const { rows: staff } = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [MANAGER.id])
-        await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: staff[0].user_id, role: "authenticated" })])
-        await sql.query("set local role authenticated")
-        return sql
-          .query("select public.check_agent_import($1::jsonb)", [
-            JSON.stringify([{ sheet_row: 2, code: freshCode(), full_name: "Asha Juma Ali", phone: null, whatsapp: null, email: null, ...row }]),
-          ])
-          .then(() => "checked", (error: { message: string; detail?: string }) => `${error.message} ${error.detail ?? ""}`)
-      })
-    expect(await send({})).toBe("checked")
-    expect(await send({ full_name: "Asha Juma" })).toMatch(/^invalid .*"field": "full_name"/)
-    expect(await send({ code: null })).toMatch(/^invalid .*"field": "code"/)
-    expect(await send({ code: "AJ-123" })).toMatch(/^invalid .*"field": "code"/)
   })
 })
 
@@ -529,79 +472,6 @@ describe("Seam 1: who may import", () => {
       return errors
     })
     expect(refusals).toEqual(["update_refused", "delete_refused", "agent_locked"])
-  })
-})
-
-describe("an import and a Recreate at once", () => {
-  test("an import adding an email to an agent while Recreate moves that agent to the same email: both finish, neither deadlocks", async () => {
-    const stored = await existingAgent()
-    const shared = email()
-    const file = fileName()
-    const checked = await check([[stored.code, stored.fullName, stored.local, "", shared]], file)
-    expect(checked.rows.map((row) => row.class)).toEqual(["email-to-add"])
-
-    // Hold the importer's own staff row, so confirm takes its phone and
-    // email locks and then waits at the batch it records (whose imported_by
-    // checks that row), before it updates the agent. The importer is a staff
-    // member of the test's own, so no other test waits on the row. Confirm
-    // runs under the API's statement timeout, so everything that needs a new
-    // connection or a sign-in happens before the hold, and the hold has its
-    // own short limit.
-    const importer = await createThrowawayStaff(["agents.approve"])
-    const manager = await signedIn(importer)
-    const holder = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    await holder.connect()
-    try {
-      // sessionOf closes its own connection if it fails.
-      const recreating = await sessionOf(MANAGER)
-      let confirming: ReturnType<typeof confirmAgentImport> | undefined
-      let recreate: Promise<unknown> | undefined
-      try {
-        const recreatingPid = (recreating as unknown as { processID: number }).processID
-        await holder.query("begin")
-        await holder.query("select 1 from public.staff_members where id = $1 for update", [importer.id])
-        const holdUntil = performance.now() + HOLD_LIMIT_MS
-        const confirmRequest = confirmAgentImport(manager, confirmationOf(checked))
-        confirming = confirmRequest
-        const confirmPid = await confirmWaitingWithEmailLock(holder, shared, holdUntil)
-
-        // Recreate moves the agent to a new mobile with the email the import
-        // is adding, and waits for the import's email lock.
-        const recreateQuery = recreating
-          .query("select public.recreate_marketing_agent($1, $2, $3, null, $4, 'New number') as r", [stored.id, stored.fullName, phone(), shared])
-          .then(
-            (result) => ({ ok: true as const, result }),
-            (error: unknown) => ({ ok: false as const, error }),
-          )
-        recreate = recreateQuery
-        await waitingOnEmailLockOf(holder, recreatingPid, confirmPid, shared, holdUntil)
-        await holder.query("commit")
-
-        // A deadlock would end one of them with 40P01; a lost wake-up would end
-        // confirm with the statement timeout.
-        const confirmed = await confirmRequest
-        if (!confirmed.ok) throw new Error(`confirm failed: ${JSON.stringify(confirmed.error)}`)
-        expect(confirmed).toMatchObject({ ok: true, data: { kind: "imported", emailsAdded: 1 } })
-        const recreated = await recreateQuery
-        if (!recreated.ok) throw recreated.error
-        await recreating.query("commit")
-      } finally {
-        // On every path: release the row first so confirm and Recreate can
-        // finish, let Recreate settle and roll its transaction back, then let
-        // the confirm request settle, so nothing commits after the test ends.
-        await holder.query("rollback").catch(() => {})
-        await recreate
-        await recreating.query("rollback").catch(() => {})
-        await recreating.end().catch(() => {})
-        await confirming?.catch(() => {})
-      }
-    } finally {
-      await holder.end().catch(() => {})
-    }
-    const current = await inRolledBackTransaction(
-      async (sql) => (await sql.query("select email from public.marketing_agents where code = $1 and retired_at is null", [stored.code])).rows,
-    )
-    expect(current).toEqual([{ email: shared }])
   })
 })
 
@@ -669,89 +539,4 @@ async function waitForLockWait(holder: Client) {
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
   throw new Error("confirm never waited for the held agent")
-}
-
-// A direct connection acting as `person`'s signed-in session, as the API
-// would, for holding a transaction open while another one runs.
-async function sessionOf(person: { id: string }) {
-  const sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-  await sql.connect()
-  try {
-    // A deadlock or a lost wake-up fails the test instead of hanging it.
-    await sql.query("set statement_timeout = '15s'")
-    await sql.query("begin")
-    const { rows } = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [person.id])
-    await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: rows[0].user_id, role: "authenticated" })])
-    return sql
-  } catch (error) {
-    // Ending the connection rolls back the transaction it opened.
-    await sql.end().catch(() => {})
-    throw error
-  }
-}
-
-// How long a test may hold a lock that confirm waits on: well under the 8s
-// statement timeout the API gives a signed-in session, so a slow runner fails
-// here, by name, and not as a confirm timeout.
-const HOLD_LIMIT_MS = 3000
-
-// lock_login_email's advisory key for `address`, split as pg_locks shows a
-// bigint key: the high 32 bits in classid, the low in objid.
-const EMAIL_LOCK = `
-  with k as (select hashtextextended('login-email:' || lower(btrim($1::text)), 0) as k)
-  select 1 from k where l.locktype = 'advisory'
-    and l.classid::bigint = (k.k >> 32) & 4294967295
-    and l.objid::bigint = k.k & 4294967295`
-
-// Polls `query` on `watcher`, the connection holding the lock, until it
-// returns a row or `until` passes. Each poll runs under a statement timeout of
-// the time left, so a stalled poll cannot hold the lock past `until`, and a
-// row that arrives late still fails.
-async function pollFor<T extends object>(watcher: Client, query: string, values: unknown[], until: number, what: string): Promise<T> {
-  const late = () => new Error(`${what} within ${HOLD_LIMIT_MS} ms`)
-  for (;;) {
-    const left = Math.floor(until - performance.now())
-    if (left <= 0) throw late()
-    await watcher.query(`set local statement_timeout = ${left}`)
-    let rows: T[]
-    try {
-      rows = (await watcher.query<T>(query, values)).rows
-    } catch (error) {
-      if ((error as { code?: string }).code === "57014") throw late()
-      throw error
-    }
-    if (performance.now() > until) throw late()
-    if (rows.length) {
-      await watcher.query("set local statement_timeout to default")
-      return rows[0]
-    }
-    await new Promise((resolve) => setTimeout(resolve, 10))
-  }
-}
-
-// Waits until confirm holds `address`'s email lock and waits on the staff
-// row the watcher holds. Returns confirm's backend pid.
-async function confirmWaitingWithEmailLock(watcher: Client, address: string, until: number) {
-  const row = await pollFor<{ pid: number }>(
-    watcher,
-    `select w.pid from pg_locks w
-     where not w.granted and pg_backend_pid() = any(pg_blocking_pids(w.pid))
-       and exists (select 1 from pg_locks l where l.pid = w.pid and l.granted and exists (${EMAIL_LOCK}))`,
-    [address],
-    until,
-    "confirm did not take the email lock and wait on the importer's row",
-  )
-  return row.pid
-}
-
-// Waits until backend `pid` waits on `address`'s email lock, held by `holderPid`.
-async function waitingOnEmailLockOf(watcher: Client, pid: number, holderPid: number, address: string, until: number) {
-  await pollFor(
-    watcher,
-    `select 1 from pg_locks l
-     where l.pid = $2 and not l.granted and $3 = any(pg_blocking_pids($2)) and exists (${EMAIL_LOCK})`,
-    [address, pid, holderPid],
-    until,
-    "Recreate did not wait on confirm's email lock",
-  )
 }

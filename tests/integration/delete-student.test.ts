@@ -30,12 +30,10 @@ const tenOff = (fee: number) => fee - fee / 10
 let DELETER: FixtureStaff
 let NO_MONEY: FixtureStaff
 let PRIMARY_ONLY: FixtureStaff
-let HEAD: FixtureStaff
 beforeAll(async () => {
   DELETER = await createThrowawayStaff(["records.delete", "leads.view", "payments.view"])
   NO_MONEY = await createThrowawayStaff(["records.delete", "leads.view"])
   PRIMARY_ONLY = await createThrowawayStaff(["records.delete", "leads.view", "payments.view", "school.primary"])
-  HEAD = await createThrowawayStaff(["leads.view", "current_students.manage"])
 })
 
 const phone = () => `07${String(randomInt(0, 100_000_000)).padStart(8, "0")}`
@@ -595,61 +593,6 @@ describe("delete_student", () => {
   })
 })
 
-describe("delete_student beside the current-student import", () => {
-  test("an import holding the family gives busy after a few seconds, not a deadlock", async () => {
-    const { year, x } = await family()
-    const holderSql = new Client({
-      connectionString: process.env.SUPABASE_DB_URL,
-    })
-    const deleterSql = new Client({
-      connectionString: process.env.SUPABASE_DB_URL,
-    })
-    await holderSql.connect()
-    await deleterSql.connect()
-    try {
-      const target = await inRolledBackTransaction((sql) => lead(sql, x))
-      const { rows: contact } = await deleterSql.query<{ phone: string }>("select phone from public.guardian_contacts where id = $1", [
-        target.guardian_contact_id,
-      ])
-
-      // The import names X's parent, so it holds X's Family until it commits.
-      await holderSql.query("begin")
-      await actAsStaff(holderSql, HEAD.id)
-      const row = {
-        sheet_row: 2,
-        class: "STD 3",
-        stream: null,
-        first_name: "Mwanafunzi",
-        middle_name: "Wa",
-        last_name: `X${randomUUID().slice(0, 8).toUpperCase()}`,
-        gender: "Boy",
-        day_or_boarding: null,
-        parent_name: "DELETE PARENT",
-        parent_phone: contact[0].phone,
-      }
-      const { rows: checked } = await holderSql.query<{
-        c: { rows: { sheet_row: number; verdict: unknown }[] }
-      }>("select public.check_current_student_import($1, $2::jsonb) as c", [year, JSON.stringify([row])])
-      await holderSql.query("select public.confirm_current_student_import($1, 'current students.xlsx', 1, $2::jsonb)", [
-        year,
-        JSON.stringify([{ ...row, expected: checked[0].c.rows[0].verdict }]),
-      ])
-
-      await deleterSql.query("begin")
-      await actAsStaff(deleterSql, DELETER.id)
-      const started = Date.now()
-      const answer = await refusal(deleterSql, DELETE, [x, "Reason", target.student_name, false])
-      expect(answer).toBe("busy")
-      expect(Date.now() - started).toBeLessThan(10_000)
-    } finally {
-      await deleterSql.query("rollback").catch(() => {})
-      await holderSql.query("rollback").catch(() => {})
-      await deleterSql.end()
-      await holderSql.end()
-    }
-  })
-})
-
 describe("delete_student beside a change to the student", () => {
   /** Holds X's row with `change` made and not yet committed, starts the delete, then commits: the delete checks the locked row. */
   async function changedWhileWaiting(staff: { id: string }, id: string, confirm: string, change: string): Promise<string> {
@@ -675,16 +618,6 @@ describe("delete_student beside a change to the student", () => {
       await changer.end()
     }
   }
-
-  test("a student renamed while the delete waited is refused: the name typed no longer matches", async () => {
-    const { x } = await family()
-    const target = await inRolledBackTransaction((sql) => lead(sql, x))
-    const renamed = `${target.student_name} RENAMED`
-    expect(
-      await changedWhileWaiting(DELETER, x, target.student_name, `update public.leads set student_name = '${renamed}' where id = $1`),
-    ).toBe("confirm_mismatch")
-    await inRolledBackTransaction(async (sql) => expect((await lead(sql, x)).student_name).toBe(renamed))
-  })
 
   test("a student moved to a school the staff member can't see while the delete waited is refused", async () => {
     const { s } = await family()

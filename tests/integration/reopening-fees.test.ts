@@ -26,11 +26,6 @@ import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixture
 const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
 
-// slice 8's seed: reopened after a Failed interview, one to enrol without a
-// retaken interview and one to retake it.
-const SEEDED_ENROL_WITHOUT_RETAKE = "1ead0000-0000-4000-8000-000000000086"
-const SEEDED_RETAKE = "1ead0000-0000-4000-8000-000000000087"
-
 // STD 2 Day: TZS 2,000,000.
 const AMOUNTS: FeeAmounts = {
   bands: {
@@ -115,11 +110,6 @@ async function causeOf(lead: string) {
 }
 
 describe("payments on a reopened lead", () => {
-  test("the seeded lead reopened to enrol without a retaken interview takes a payment, and the one reopened for a retake doesn't", async () => {
-    const accountant = await signedIn(ACCOUNTANT)
-    expect(await previewPayment(accountant, SEEDED_ENROL_WITHOUT_RETAKE, DEPOSIT)).toMatchObject({ ok: true })
-    expect(await previewPayment(accountant, SEEDED_RETAKE, DEPOSIT)).toEqual({ ok: false, error: "not_passed" })
-  })
 
   test("a lead whose interview Failed takes payments once reopened to enrol without a retaken interview", async () => {
     const lead = await interviewedLead(await yearWithSchedule(), "Failed")

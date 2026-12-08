@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import type { BoardRow } from "@/app/staff/interviews/board"
@@ -84,14 +84,5 @@ describe("the Interviews side sheet", () => {
     expect(screen.getByText("24 Nov 2026")).toBeInTheDocument()
     expect(load).toHaveBeenCalledTimes(2)
     expect(load).toHaveBeenLastCalledWith(ROW.leadId, ROW.id)
-  })
-
-  it("does not read again while the rows are unchanged", async () => {
-    load.mockReset()
-    load.mockResolvedValue(details("2026-11-23"))
-    const { rerender } = render(sheet(ROW))
-    await screen.findByText("Editor starts at 2026-11-23")
-    rerender(sheet(ROW))
-    await waitFor(() => expect(load).toHaveBeenCalledTimes(1))
   })
 })

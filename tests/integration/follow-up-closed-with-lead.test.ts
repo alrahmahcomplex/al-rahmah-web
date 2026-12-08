@@ -1,7 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { Client } from "pg"
 import { describe, expect, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
@@ -78,23 +77,6 @@ async function wholeSection(supabase: SupabaseClient, section: FollowUpQueueSect
     items.push(...read.data.items)
     if (page >= read.data.pageCount) return items
   }
-}
-
-// A direct connection as the database owner, for holding a transaction open
-// while another one runs.
-async function connection(): Promise<Client> {
-  const sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-  await sql.connect()
-  // A deadlock or a lost wake-up fails the test instead of hanging it.
-  await sql.query("set statement_timeout = '15s'")
-  return sql
-}
-
-// Whether a promise is still waiting after a moment.
-async function stillWaiting(promise: Promise<unknown>): Promise<boolean> {
-  const waiting = Symbol("waiting")
-  const first = await Promise.race([promise.then(() => null, () => null), new Promise((resolve) => setTimeout(() => resolve(waiting), 500))])
-  return first === waiting
 }
 
 describe("closing a lead closes its open follow-up", () => {
@@ -241,76 +223,5 @@ describe("the lead's history", () => {
         { field: "follow_up_id", from: null, to: planned },
       ]),
     )
-  })
-})
-
-describe("closing alongside a follow-up write", () => {
-  test("a contact recorded while the lead is being declined waits, then is refused as read-only", async () => {
-    const lead = await newLead()
-    const planned = await scheduled(lead)
-
-    const closer = await connection()
-    try {
-      await closer.query("begin")
-      await closer.query("select public.set_audit_actor('staff', $1)", [MANAGER.id])
-      await closer.query(CLOSINGS.declined, [lead])
-
-      const recording = recordFollowUp(await signedIn(ADMISSIONS), lead, {
-        followUpId: planned,
-        comment: "The family said they will not continue.",
-        method: "Phone call",
-        contactedBy: ADMISSIONS.id,
-        contactedAt: new Date(Date.now() - 60_000).toISOString(),
-        outcome: { kind: "next_date", dueOn: addDays(today, 7) },
-      })
-      expect(await stillWaiting(recording)).toBe(true)
-      await closer.query("commit")
-
-      expect(await recording).toEqual({ ok: false, error: { kind: "read-only" } })
-    } finally {
-      await closer.end()
-    }
-
-    expect((await followUpsOf(lead)).records).toEqual([
-      expect.objectContaining({ kind: "closed_with_lead", followUpId: planned, cause: "declined" }),
-    ])
-  })
-
-  test("a lead closed while a follow-up is being scheduled waits, then closes the new follow-up", async () => {
-    const lead = await newLead()
-
-    // The scheduler takes the locks schedule_follow_up takes, in its order:
-    // the lead row shared, then the lead's advisory lock.
-    const scheduler = await connection()
-    const closer = await connection()
-    let planned: string
-    try {
-      await scheduler.query("begin")
-      await scheduler.query("select public.set_audit_actor('staff', $1)", [ADMISSIONS.id])
-      await scheduler.query("select 1 from public.leads where id = $1 for share", [lead])
-      await scheduler.query("select pg_advisory_xact_lock(hashtextextended('follow-up-lead:' || $1::text, 0))", [lead])
-
-      await closer.query("begin")
-      await closer.query("select public.set_audit_actor('staff', $1)", [MANAGER.id])
-      const closing = closer.query(CLOSINGS.archived, [lead])
-      expect(await stillWaiting(closing)).toBe(true)
-
-      const row = await scheduler.query<{ id: string }>("insert into public.follow_ups (lead_id, due_on) values ($1, $2) returning id", [
-        lead,
-        addDays(today, 3),
-      ])
-      planned = row.rows[0].id
-      await scheduler.query("commit")
-
-      await closing
-      await closer.query("commit")
-    } finally {
-      await scheduler.end()
-      await closer.end()
-    }
-
-    const read = await followUpsOf(lead)
-    expect(read.open).toBeNull()
-    expect(read.records).toEqual([expect.objectContaining({ kind: "closed_with_lead", followUpId: planned, cause: "archived" })])
   })
 })

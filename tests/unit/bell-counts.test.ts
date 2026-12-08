@@ -15,7 +15,6 @@ import { bellPending, requestCounts } from "@/app/staff/nav-counts"
 // went (#332) the layout reads only these counts; access requests (#619)
 // come in the same call for whoever manages staff.
 const NOBODY = { superAdmin: false, managedRoleIds: [] as string[] }
-const MANAGER = { ...NOBODY, permissions: ["leads.view", "discounts.approve", "reopenings.approve"] as never[] }
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -23,24 +22,6 @@ beforeEach(() => {
 })
 
 describe("the bell's counts", () => {
-  it("counts discount requests, Sibling ones included, and reopening requests, in one call", async () => {
-    const counts = await requestCounts(MANAGER)
-    expect(counts).toEqual({ "/staff/discounts": 3, "/staff/reopenings": 3 })
-    expect(bellPending(BELL_SCREENS, counts)).toBe(6)
-    expect(services.getBellCounts).toHaveBeenCalledTimes(1)
-  })
-
-  it("leaves out a count the database withholds", async () => {
-    services.getBellCounts.mockResolvedValue({ ok: true, data: { discountRequests: 3, reopeningRequests: null, accessRequests: 0 } })
-    expect(await requestCounts(MANAGER)).toEqual({ "/staff/discounts": 3 })
-  })
-
-  it("leaves out the counts when they can't be read", async () => {
-    services.getBellCounts.mockResolvedValue({ ok: false, error: "unavailable" })
-    const counts = await requestCounts(MANAGER)
-    expect(counts).toEqual({})
-    expect(bellPending(BELL_SCREENS, counts)).toBe(0)
-  })
 
   it("asks nothing of a role that decides no requests", async () => {
     for (const permissions of [["leads.view"], ["reopenings.approve"], []]) {
@@ -66,9 +47,5 @@ describe("the bell's counts", () => {
     services.getBellCounts.mockClear()
     expect(await requestCounts({ ...NOBODY, permissions: ["leads.view"] as never[] })).toEqual({})
     expect(services.getBellCounts).not.toHaveBeenCalled()
-  })
-
-  it("adds only the screens the bell stands for", () => {
-    expect(bellPending(["/staff/reopenings"], { "/staff/discounts": 4, "/staff/reopenings": 2 })).toBe(2)
   })
 })

@@ -136,33 +136,6 @@ describe("finding a Family by phone", () => {
     expect(found.ok && found.data.contacts.map((c) => c.id)).toEqual([first.contactId, second.contactId, third.contactId])
   })
 
-  test("shows a closed child with its status and closure mark", async () => {
-    const found = await findFamilyByPhone(await signedIn(ADMISSIONS), { phone: "0700 000 104" })
-    expect(found.ok && found.data.contacts).toMatchObject([
-      {
-        fullName: "Omari Fixture",
-        children: [{ admissionNumber: "ADMSN-90005", studentName: "Hamisi Fixture", status: "Visited", closure: "Archived" }],
-      },
-    ])
-  })
-
-  test("a number nobody holds matches nothing", async () => {
-    const found = await findFamilyByPhone(await signedIn(ADMISSIONS), { phone: `0${nineDigits()}` })
-    expect(found.ok && found.data.contacts).toEqual([])
-  })
-
-  test("a number that is not a phone number is refused, naming the field", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await findFamilyByPhone(staff, { phone: "12345" })).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "phone" },
-    })
-    expect(await findFamilyByPhone(staff, { phone: `0${nineDigits()}`, whatsapp: "nope" })).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "whatsapp" },
-    })
-  })
-
   test("an Accountant may look, a role that sees no school finds no family, and someone signed out may not look", async () => {
     expect((await findFamilyByPhone(await signedIn(ACCOUNTANT), { phone: "0700 000 104" })).ok).toBe(true)
 

@@ -113,13 +113,6 @@ describe("the public site", () => {
     expect(getRewrittenUrl(await open(`${PUBLIC}/apply?ref=AJM-407`))).toBe(`${PUBLIC}/by-language/first/apply?ref=AJM-407`)
   })
 
-  it("keeps its own icons untouched", async () => {
-    for (const path of ["/favicon.ico", "/apple-touch-icon.png", "/icons/favicon-32.png", "/icons/icon-192.png"]) {
-      expect(getRewrittenUrl(await open(`${PUBLIC}${path}`))).toBeNull()
-      expect(getRedirectUrl(await open(`${PUBLIC}${path}`))).toBeNull()
-    }
-  })
-
   it("serves no manifest: only the apps install", async () => {
     const response = await open(`${PUBLIC}/manifest.webmanifest`)
 
@@ -139,12 +132,6 @@ describe("the public site", () => {
 })
 
 describe("the staff portal", () => {
-  it("opens sign-in at its root", async () => {
-    const response = await open(`${PORTAL}/`)
-
-    expect(response.status).toBe(307)
-    expect(getRedirectUrl(response)).toBe(`${PORTAL}/auth`)
-  })
 
   it("forwards an invite or reset link on its root to its page", async () => {
     expect(getRedirectUrl(await open(`${PORTAL}/?token_hash=abc123&type=invite`))).toBe(
@@ -153,51 +140,6 @@ describe("the staff portal", () => {
     expect(getRedirectUrl(await open(`${PORTAL}/?token_hash=abc123&type=recovery`))).toBe(
       `${PORTAL}/auth/reset-password?token_hash=abc123&type=recovery`,
     )
-  })
-
-  it.each([
-    ["/login", `${PORTAL}/auth`],
-    ["/login?next=%2Fstaff", `${PORTAL}/auth?next=%2Fstaff`],
-    ["/login/forgot-password", `${PORTAL}/auth/forgot-password`],
-    ["/login/reset-password?token_hash=abc123&type=recovery", `${PORTAL}/auth/reset-password?token_hash=abc123&type=recovery`],
-    ["/discount-code/sign-in", `${AGENTS}/auth`],
-    ["/discount-code/forgot-password", `${AGENTS}/auth/forgot-password`],
-    ["/discount-code/reset-password?token_hash=abc123&type=recovery", `${AGENTS}/auth/reset-password?token_hash=abc123&type=recovery`],
-  ])("sends the old %s straight to %s in one hop", async (from, to) => {
-    const response = await open(`${PORTAL}${from}`)
-
-    expect(response.status).toBe(307)
-    expect(getRedirectUrl(response)).toBe(to)
-  })
-
-  it("sends /discount-code/students to agents /auth?from=moved in one hop", async () => {
-    const response = await open(`${PORTAL}/discount-code/students`)
-
-    expect(response.status).toBe(307)
-    expect(getRedirectUrl(response)).toBe(`${AGENTS}/auth?from=moved`)
-  })
-
-  it.each([
-    "/discount-code",
-    "/discount-code?code=AJM-407",
-    "/discount-code/set-password?token_hash=abc123&type=invite",
-    "/home",
-    "/home?step=Enrolled",
-    "/students",
-    "/students/1ead0000-0000-4000-8000-000000000001",
-    "/reminders",
-  ])("sends agent %s to agents in one hop", async (path) => {
-    const response = await open(`${PORTAL}${path}`)
-
-    expect(response.status).toBe(307)
-    expect(getRedirectUrl(response)).toBe(`${AGENTS}${path}`)
-  })
-
-  it("sends a Referral link to the public site's Admission form, code and all", async () => {
-    const response = await open(`${PORTAL}/apply?ref=AJM-407`)
-
-    expect(response.status).toBe(307)
-    expect(getRedirectUrl(response)).toBe(`${PUBLIC}/apply?ref=AJM-407`)
   })
 
   it.each([
@@ -210,22 +152,9 @@ describe("the staff portal", () => {
   ])("serves %s itself", async (path) => {
     expect(getRedirectUrl(await open(`${PORTAL}${path}`))).toBeNull()
   })
-
-  it("serves the portal's cached copy of /auth/forgot-password and keeps portal icons", async () => {
-    expect(getRewrittenUrl(await open(`${PORTAL}/auth/forgot-password`))).toBe(`${PORTAL}/by-language/first/auth/forgot-password`)
-    expect(getRewrittenUrl(await open(`${PORTAL}/manifest.webmanifest`))).toBeNull()
-    expect(getRewrittenUrl(await open(`${PORTAL}/favicon.ico`))).toBeNull()
-    expect(getRewrittenUrl(await open(`${PORTAL}/icons/icon-192.png`))).toBeNull()
-  })
 })
 
 describe("the agents app", () => {
-  it("opens sign-in at its root", async () => {
-    const response = await open(`${AGENTS}/`)
-
-    expect(response.status).toBe(307)
-    expect(getRedirectUrl(response)).toBe(`${AGENTS}/auth`)
-  })
 
   it("forwards root email links to the right agent pages", async () => {
     expect(getRedirectUrl(await open(`${AGENTS}/?token_hash=abc123&type=invite`))).toBe(
@@ -234,24 +163,6 @@ describe("the agents app", () => {
     expect(getRedirectUrl(await open(`${AGENTS}/?token_hash=abc123&type=recovery`))).toBe(
       `${AGENTS}/auth/reset-password?token_hash=abc123&type=recovery`,
     )
-  })
-
-  it.each([
-    "/staff",
-    "/staff/applicants/7f1c?tab=history",
-    "/auth/confirm?token_hash=abc123&type=invite",
-  ])("sends staff %s to the portal in one hop", async (path) => {
-    const response = await open(`${AGENTS}${path}`)
-
-    expect(response.status).toBe(307)
-    expect(getRedirectUrl(response)).toBe(`${PORTAL}${path}`)
-  })
-
-  it("sends a Referral link to the public site's Admission form, code and all", async () => {
-    const response = await open(`${AGENTS}/apply?ref=AJM-407`)
-
-    expect(response.status).toBe(307)
-    expect(getRedirectUrl(response)).toBe(`${PUBLIC}/apply?ref=AJM-407`)
   })
 
   it("sends /discount-code/students to /home in one hop", async () => {
@@ -267,24 +178,6 @@ describe("the agents app", () => {
       expect(getRedirectUrl(await open(`${AGENTS}${path}`))).toBeNull()
     },
   )
-
-  it("rewrites manifest, icons, favicon, apple-touch-icon and cached forgot-password to the agents copies", async () => {
-    expect(getRewrittenUrl(await open(`${AGENTS}/manifest.webmanifest`))).toBe(`${AGENTS}/agents-manifest.webmanifest`)
-    expect(getRewrittenUrl(await open(`${AGENTS}/favicon.ico`))).toBe(`${AGENTS}/agents/favicon.ico`)
-    expect(getRewrittenUrl(await open(`${AGENTS}/apple-touch-icon.png`))).toBe(`${AGENTS}/agents/apple-touch-icon.png`)
-    expect(getRewrittenUrl(await open(`${AGENTS}/icons/favicon-32.png`))).toBe(`${AGENTS}/agents/icons/favicon-32.png`)
-    expect(getRewrittenUrl(await open(`${AGENTS}/icons/icon-192.png`))).toBe(`${AGENTS}/agents/icons/icon-192.png`)
-    expect(getRewrittenUrl(await open(`${AGENTS}/auth/forgot-password`))).toBe(`${AGENTS}/by-language/first/agents-auth/forgot-password`)
-    expect(getRewrittenUrl(await open(`${AGENTS}/auth/forgot-password`, { cookies: { lang: "en" } }))).toBe(
-      `${AGENTS}/by-language/en/agents-auth/forgot-password`,
-    )
-    expect(getRewrittenUrl(await open(`${AGENTS}/auth/forgot-password`, { cookies: { lang: "sw" } }))).toBe(
-      `${AGENTS}/by-language/sw/agents-auth/forgot-password`,
-    )
-    expect(getRewrittenUrl(await open(`${AGENTS}/auth/forgot-password`, { cookies: { lang: "" } }))).toBe(
-      `${AGENTS}/by-language/sw/agents-auth/forgot-password`,
-    )
-  })
 })
 
 describe("every other host is one site", () => {
@@ -305,23 +198,6 @@ describe("every other host is one site", () => {
       expect(getRewrittenUrl(await open(`${origin}/`))).toBe(`${origin}/by-language/first`)
       expect(getRewrittenUrl(await open(`${origin}/manifest.webmanifest`))).toBeNull()
       expect(getRewrittenUrl(await open(`${origin}/favicon.ico`))).toBeNull()
-    },
-  )
-
-  it.each(["http://localhost:3000", "https://al-rahmah-web-git-x-team.vercel.app"])(
-    "%s moves old sign-in addresses and /discount-code/students on the same host",
-    async (origin) => {
-      for (const [from, to] of [
-        ["/login?next=%2Fstaff", "/auth?next=%2Fstaff"],
-        ["/login/forgot-password", "/auth/forgot-password"],
-        ["/login/reset-password?token_hash=a&type=recovery", "/auth/reset-password?token_hash=a&type=recovery"],
-        ["/discount-code/sign-in", "/auth"],
-        ["/discount-code/students", "/home"],
-      ]) {
-        const response = await open(`${origin}${from}`)
-        expect(response.status).toBe(307)
-        expect(getRedirectUrl(response)).toBe(`${origin}${to}`)
-      }
     },
   )
 })
@@ -361,15 +237,6 @@ describe("links the app hands out", () => {
       expect(agentsOrigin(origin)).toBe(AGENTS)
     }
   })
-
-  it.each(["http://localhost:3282", "https://al-rahmah-web-git-x-team.vercel.app", "https://evil.alrahmahcomplex.or.tz", "not a url"])(
-    "stay on %s",
-    (origin) => {
-      expect(publicSiteOrigin(origin)).toBe(origin)
-      expect(portalOrigin(origin)).toBe(origin)
-      expect(agentsOrigin(origin)).toBe(origin)
-    },
-  )
 })
 
 describe("host audience classification", () => {

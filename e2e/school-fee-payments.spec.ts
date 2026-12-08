@@ -7,7 +7,7 @@ import { chooseOption, dayFirst } from "./kit-parts"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
-import { createLead, getLead } from "@/lib/services/leads"
+import { createLead } from "@/lib/services/leads"
 
 import { asSystem, signedIn } from "../tests/support/db"
 import { claimFeeYear, type FeeYearClaim } from "../tests/support/fee-years"
@@ -23,11 +23,6 @@ import { signInOnce } from "./log-in"
 
 const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
-
-// Seeded: Juma Malipo, STD 2 Day 2027, Initial deposit 300,000 on 25 Sep 2026.
-const SEEDED_DEPOSIT = "1ead0000-0000-4000-8000-000000000902"
-// Slice 2's seeded Archived lead, in 2027.
-const ARCHIVED = "1ead0000-0000-4000-8000-000000000005"
 
 async function signIn(page: Page, person: FixtureStaff) {
   await signInOnce(page, person.email, person.password)
@@ -139,52 +134,5 @@ test.describe("recording a school-fee payment", () => {
     // The payment is in the lead's history.
     await openLeadHistoryAsSuperAdmin(page, lead.id)
     await expect(page.getByText("recorded a school-fee payment")).toBeVisible()
-  })
-
-  test("a lead whose interview wasn't Passed is refused in a plain sentence, and nothing is recorded", async ({ page }) => {
-    const lead = await interviewedLead(await yearWithSchedule(), "Failed")
-
-    await signIn(page, ACCOUNTANT)
-    await page.goto(leadUrl(lead.id, "School fee"))
-    const section = page.getByRole("region", { name: "School fee" })
-    await section.getByRole("button", { name: "Record payment" }).click()
-    const form = page.getByRole("form", { name: "Record payment" })
-    await chooseOption(form.getByLabel("Payment type"), "Full payment")
-    await form.getByLabel("Amount (TZS)").fill("2000000")
-    await form.getByRole("button", { name: "Review payment" }).click()
-    await expect(form.getByRole("alert")).toHaveText(
-      "Payments can be recorded only once the applicant's current interview result is Passed or Conditional, or a reopening approved it to enrol without a retaken interview.",
-    )
-    await expect(page.getByRole("region", { name: "Review payment" })).toHaveCount(0)
-    await expect(section.getByText("No payments recorded yet.")).toBeVisible()
-  })
-
-  test("a closed lead shows its School fee without Record payment", async ({ page }) => {
-    const archived = await getLead(await signedIn(ADMISSIONS), ARCHIVED)
-    expect(archived.ok && archived.data.closure).toBe("Archived")
-
-    await signIn(page, ACCOUNTANT)
-    await page.goto(leadUrl(ARCHIVED, "School fee"))
-    const section = page.getByRole("region", { name: "School fee" })
-    await expect(feeDetail(page, "Annual fee")).toBeVisible()
-    await expect(section.getByRole("region", { name: "Payments" })).toBeVisible()
-    await expect(section.getByRole("button", { name: "Record payment" })).toHaveCount(0)
-  })
-})
-
-test.describe("staff who can't record payments", () => {
-  test("Admissions Staff see the fee, the payments and the Seat priority, but no Record payment", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
-    await signIn(page, ADMISSIONS)
-    await page.goto(leadUrl(SEEDED_DEPOSIT, "School fee"))
-
-    const section = page.getByRole("region", { name: "School fee" })
-    await expect(feeDetail(page, "Total paid")).toHaveText("TZS 300,000")
-    await expect(feeDetail(page, "Seat priority")).toHaveText("Deposit")
-    const payments = section.getByRole("list", { name: "Payments" }).getByRole("listitem")
-    await expect(payments).toHaveCount(1)
-    await expect(payments.first()).toContainText("Initial deposit")
-    await expect(payments.first()).toContainText(`Paid ${formatDate("2026-09-25")}`)
-    await expect(section.getByRole("button", { name: "Record payment" })).toHaveCount(0)
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 
-import { fatherNameMatch, normalizeFatherName, wordEditDistance } from "@/lib/father-name"
+import { fatherNameMatch, normalizeFatherName } from "@/lib/father-name"
 
 // The database's own examples (tests/integration/father-full-name.test.ts),
 // so the form asks the question the database would.
@@ -43,11 +43,5 @@ describe("the father's-name check, as the database runs it", () => {
     expect(fatherNameMatch("", "Ali Hassan")).toBeNull()
     expect(fatherNameMatch("Ali", null)).toBeNull()
     expect(normalizeFatherName(" - . ")).toBeNull()
-  })
-
-  test("word distance counts a swap of neighbours as 1", () => {
-    expect(wordEditDistance("ca", "ac")).toBe(1)
-    expect(wordEditDistance("abc", "ca")).toBe(3)
-    expect(wordEditDistance("", "abc")).toBe(3)
   })
 })

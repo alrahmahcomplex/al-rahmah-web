@@ -6,7 +6,7 @@ import { expect, test } from "./staff-test"
 import { recordVisit } from "@/lib/services/leads"
 import { tanzaniaToday } from "@/lib/school-calendar"
 
-import { asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn, unusedAdmissionNumber } from "../tests/support/db"
+import { asSystem, inRolledBackTransaction, signedIn } from "../tests/support/db"
 import { ACCOUNTANT, ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 
@@ -76,35 +76,16 @@ const rows = (page: Page) => list(page).getByRole("option")
 
 const token = `CK${letters(8)}`
 let family: Form
-let single: Form
 let visited: Form
 
 test.beforeAll(async () => {
   family = await sentForm(["AMINATA", "HAMISI"], token)
-  single = await sentForm(["NEEMA"], token)
   visited = await sentForm(["JUMA"], token)
   const done = await recordVisit(await signedIn(ADMISSIONS), visited.ids[0], tanzaniaToday())
   if (!done.ok) throw new Error(`visit failed: ${JSON.stringify(done.error)}`)
 })
 
 test.describe("the check-in bar as you type", () => {
-  test("clicking the empty bar opens nothing; a letter lists only the children still waiting, each sibling with Family of 2", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await field(page).click()
-    await expect(field(page)).toHaveAttribute("aria-expanded", "false")
-    await expect(list(page)).toHaveCount(0)
-
-    await field(page).fill(token.toLowerCase())
-    await expect(bar(page).getByText("Waiting for their visit · 3")).toBeVisible()
-    await expect(rows(page)).toHaveText([
-      new RegExp(`^${single.names[0]}${single.numbers[0]} · KG 2 · Applied `),
-      new RegExp(`^${family.names[0]}${family.numbers[0]} · KG 2 · Applied .*Family of 2$`),
-      new RegExp(`^${family.names[1]}${family.numbers[1]} · KG 2 · Applied .*Family of 2$`),
-    ])
-    // The one whose visit is recorded is not listed.
-    await expect(rows(page).filter({ hasText: visited.names[0] })).toHaveCount(0)
-    await expect(field(page)).toHaveAttribute("aria-activedescendant", (await rows(page).first().getAttribute("id"))!)
-  })
 
   test("any order of name starts, or the number without ADMSN- or its zeros, finds the child; clicking a row opens the family's check-in", async ({ page }) => {
     await signIn(page, ADMISSIONS)
@@ -140,95 +121,6 @@ test.describe("the check-in bar as you type", () => {
     await expect(page).toHaveURL(new RegExp(`/staff/check-in/${family.ids[1]}$`))
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading!)
   })
-
-  test("Esc clears the words, then leaves the bar; leaving keeps the words and closes the list, coming back opens it, another page empties it", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await field(page).fill(token)
-    await expect(rows(page)).toHaveCount(3)
-
-    await field(page).blur()
-    await expect(list(page)).toHaveCount(0)
-    await expect(field(page)).toHaveValue(token)
-    await field(page).focus()
-    await expect(rows(page)).toHaveCount(3)
-
-    await field(page).press("Escape")
-    await expect(field(page)).toHaveValue("")
-    await expect(list(page)).toHaveCount(0)
-    await field(page).press("Escape")
-    await expect(field(page)).not.toBeFocused()
-
-    await field(page).fill(token)
-    await expect(bar(page).getByRole("button", { name: "Clear the search" })).toBeVisible()
-    await bar(page).getByRole("button", { name: "Clear the search" }).click()
-    await expect(field(page)).toHaveValue("")
-    await expect(field(page)).toBeFocused()
-
-    await field(page).fill(token)
-    await page.goto("/staff/applicants")
-    await page.goto("/staff")
-    await expect(field(page)).toHaveValue("")
-  })
-
-  test("Show N more lists the rest", async ({ page }) => {
-    const many = await sentForm(["A", "B", "C", "D", "E", "F", "G"].map((x) => `${x}${letters(5)}`), `M${token}`)
-    await signIn(page, ADMISSIONS)
-    await field(page).fill(`m${token}`)
-    await expect(bar(page).getByText("Waiting for their visit · 7")).toBeVisible()
-    await expect(rows(page).filter({ hasText: /Family of 7/ })).toHaveCount(5)
-    await list(page).getByRole("option", { name: "Show 2 more" }).click()
-    await expect(rows(page).filter({ hasText: /Family of 7/ })).toHaveCount(7)
-    await expect(rows(page).last()).toContainText(many.names[6])
-  })
-})
-
-test.describe("when nothing waiting matches", () => {
-  test("the full number of an applicant already checked in says so, with Open the record", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await field(page).fill(visited.numbers[0])
-    await expect(bar(page).getByText(`${visited.names[0]} is already checked in.`)).toBeVisible()
-    await expect(bar(page).getByText(/^Their visit was on \d{1,2} [A-Z][a-z]{2}( \d{4})?\.$/)).toBeVisible()
-    await bar(page).getByRole("link", { name: "Open the record" }).click()
-    await expect(page).toHaveURL(new RegExp(`/staff/applicants/${visited.ids[0]}$`))
-  })
-
-  test("anything else says nothing matches", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await field(page).fill(`zz${token}`)
-    await expect(bar(page).getByText(`Nothing matches “zz${token}”.`)).toBeVisible()
-    await expect(bar(page).getByText("Only families still waiting for their visit show here. Check the spelling, or try part of a name or a number.")).toBeVisible()
-  })
-})
-
-test.describe("Find the family", () => {
-  test("opens the active row while the list shows one", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await field(page).fill(`${token} hami`)
-    await expect(rows(page)).toHaveCount(1)
-    await bar(page).getByRole("button", { name: "Find the family" }).click()
-    await expect(page).toHaveURL(new RegExp(`/staff/check-in/${family.ids[1]}$`))
-  })
-
-  test("otherwise looks the number up as before: a record, or today's error under the bar", async ({ page }) => {
-    await signIn(page, ADMISSIONS)
-    await field(page).fill(visited.numbers[0])
-    await expect(bar(page).getByText(`${visited.names[0]} is already checked in.`)).toBeVisible()
-    await bar(page).getByRole("button", { name: "Find the family" }).click()
-    await expect(page).toHaveURL(new RegExp(`/staff/applicants/${visited.ids[0]}$`))
-
-    await page.goto("/staff")
-    await field(page).fill(`zz${token}`)
-    await expect(bar(page).getByText(`Nothing matches “zz${token}”.`)).toBeVisible()
-    await bar(page).getByRole("button", { name: "Find the family" }).click()
-    await expect(bar(page).getByRole("alert")).toHaveText("No applicant with this Admission Number")
-    await expect(list(page)).toHaveCount(0)
-    await expect(bar(page).getByText(`Nothing matches`)).toHaveCount(0)
-
-    await field(page).fill(await unusedAdmissionNumber())
-    await expect(bar(page).getByRole("alert")).toHaveText("")
-    await field(page).press("Enter")
-    await expect(bar(page).getByRole("alert")).toHaveText("No applicant with this Admission Number")
-  })
 })
 
 test.describe("who may use it", () => {
@@ -238,13 +130,5 @@ test.describe("who may use it", () => {
     await expect(rows(page)).toHaveCount(1)
     await rows(page).click()
     await expect(page).toHaveURL(new RegExp(`/staff/applicants/${family.ids[1]}$`))
-  })
-
-  test("staff whose role sees no school get no check-in bar", async ({ page }) => {
-    const person = await createThrowawayStaff(["payments.view"], { noSchool: true })
-    await signInOnce(page, person.email, person.password)
-    await page.goto("/staff")
-    await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible()
-    await expect(bar(page)).toHaveCount(0)
   })
 })

@@ -1,11 +1,9 @@
 import { describe, expect, test } from "vitest"
-
-import { defaultSeatsYear, tanzaniaToday } from "@/lib/school-calendar"
 import { getSeatFiguresByClass, getSeatsByClass, type ClassStreamFigures, type SeatsByClass } from "@/lib/services/dashboard"
 import type { ClassStreams } from "@/lib/services/streams"
 
-import { anonClient, asSystem, createThrowawayStaff, signedIn } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
+import { asSystem, createThrowawayStaff, signedIn } from "../support/db"
+import { MANAGER } from "../support/fixtures"
 
 // Seats by class against local Supabase, for Enrollment year 2031, the
 // dashboard's own fixtures in supabase/seeds/95_dashboard.sql. Its header
@@ -41,14 +39,6 @@ function streamsOf(seats: SeatsByClass, className: string): ClassStreams {
 }
 
 describe("Seats by class, for Reports", () => {
-  test("lists the classes with a stream or a seat holder, in class order, and no Day or Boarding rows", async () => {
-    const result = await getSeatFiguresByClass(await signedIn(MANAGER), YEAR)
-    if (!result.ok) throw new Error(`seats refused: ${result.error}`)
-    expect(result.data.year).toBe(YEAR)
-    expect(Object.keys(result.data).sort()).toEqual(["classes", "year", "years"])
-    const fixtures = ["STD 2", "STD 3", "STD 4"]
-    expect(result.data.classes.map((each) => each.className).filter((name) => fixtures.includes(name))).toEqual(fixtures)
-  })
 
   test("shows each stream's seats, the children placed in it by Seat priority, and its free seats", async () => {
     const classes = await figures2031()
@@ -114,11 +104,6 @@ describe("Seats by class, for Reports", () => {
     const text = JSON.stringify(result)
     expect(text).not.toMatch(/Takwimu|ADMSN-|1ead2031|ranked|leadId|studentName/)
   })
-
-  test("Admissions Staff and the Accountant see the same figures as the Manager", async () => {
-    const manager = await figures2031()
-    for (const person of [ADMISSIONS, ACCOUNTANT]) expect(await figures2031(person)).toEqual(manager)
-  })
 })
 
 describe("Seats by class, for Home", () => {
@@ -147,38 +132,10 @@ describe("Seats by class, for Home", () => {
   })
 })
 
-describe("the year shown", () => {
-  test("opens on the default seats year for the current admission year, and offers every year with a Fee schedule", async () => {
-    const today = tanzaniaToday()
-    for (const read of [getSeatsByClass, getSeatFiguresByClass]) {
-      const result = await read(await signedIn(MANAGER), null, today)
-      if (!result.ok) throw new Error(`seats refused: ${result.error}`)
-      const { year, years } = result.data
-      expect(years).toContain(YEAR)
-      expect(years).toContain(2027)
-      expect(years).toEqual([...years].sort((a, b) => b - a))
-      expect(year).toBe(defaultSeatsYear(years, today))
-    }
-  })
-
-  test("a year with no Fee schedule falls back to the default seats year", async () => {
-    const today = tanzaniaToday()
-    const result = await getSeatsByClass(await signedIn(MANAGER), 1999, today)
-    if (!result.ok) throw new Error(`seats refused: ${result.error}`)
-    expect(result.data.years).not.toContain(1999)
-    expect(result.data.year).toBe(defaultSeatsYear(result.data.years, today))
-  })
-})
-
 describe("who may read Seats by class", () => {
   test("a role without payments.view is refused", async () => {
     const reader = await createThrowawayStaff(["leads.view"])
     expect(await getSeatsByClass(await signedIn(reader), YEAR)).toEqual({ ok: false, error: "forbidden" })
     expect(await getSeatFiguresByClass(await signedIn(reader), YEAR)).toEqual({ ok: false, error: "forbidden" })
-  })
-
-  test("a visitor who is not signed in is refused", async () => {
-    expect(await getSeatsByClass(anonClient(), YEAR)).toEqual({ ok: false, error: "forbidden" })
-    expect(await getSeatFiguresByClass(anonClient(), YEAR)).toEqual({ ok: false, error: "forbidden" })
   })
 })

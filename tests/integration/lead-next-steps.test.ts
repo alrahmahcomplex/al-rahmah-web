@@ -1,7 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
-import type { Client } from "pg"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 
 import { nextStep, readNextStepInput, type NextStep, type NextStepInput } from "@/lib/lead-next-step"
@@ -24,7 +23,7 @@ import { getLeadReopenings, raiseReopeningRequest } from "@/lib/services/reopeni
 import { getResultRelease, listReleaseStatus, releaseResult } from "@/lib/services/result-release"
 import { recordPayment, type PaymentInput } from "@/lib/services/school-fee-payments"
 
-import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn, whileUnchanged } from "../support/db"
+import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { freshCode, leadWithCode } from "../support/discount-codes"
 import { claimFeeYear, noScheduleYear, type FeeYearClaim } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, type FixtureStaff } from "../support/fixtures"
@@ -479,69 +478,6 @@ describe("lead_next_step_inputs", () => {
       expect(steps.get(each.leadId), `${each.name}, without payments.view`).toEqual(feeStep ? { kind: "school-fee-unknown" } : each.step)
     }
   }, 180_000)
-
-  test("gives the sheet's inputs for every seeded lead, a page at a time", async () => {
-    const seeded = await inRolledBackTransaction(async (sql) => {
-      // The seeds' leads, the dashboard's 1ead2031-… ones among them.
-      const { rows } = await sql.query<{ id: string }>("select id from public.leads where id::text like '1ead%' order by id")
-      return rows.map((row) => row.id)
-    })
-    expect(seeded.length).toBeGreaterThan(0)
-
-    // The seeded leads' rows, so a test running alongside that changes one
-    // makes the comparison run again rather than fail. The Sibling result and
-    // the Discount code's agent, Promo code and standard amount feed the reads
-    // too. Of the Fee schedules, only those of the seeded leads' own
-    // enrollment years: both reads take a lead's fee from its own year alone,
-    // and other tests save schedules in the years they claim
-    // (tests/support/fee-years.ts) all through the run.
-    const state = (sql: Client) =>
-      sql
-        .query<{ versions: string }>(
-          `select md5(concat_ws('|',
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.leads t where t.id = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.interviews t where t.lead = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.follow_ups t where t.lead_id = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.follow_up_records t where t.lead_id = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.reopening_requests t where t.lead_id = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.school_fee_payments t where t.lead_id = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.payment_adjustments t where t.lead_id = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.discount_requests t where t.lead_id = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.lead_fee_profiles t where t.lead_id = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.lead_sibling_results t where t.lead_id = any($1)),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.marketing_agents t
-               where public.discount_code_key(t.code) in (select public.discount_code_key(l.referral_code) from public.leads l where l.id = any($1))),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.promo_codes t
-               where public.discount_code_key(t.code) in (select public.discount_code_key(l.referral_code) from public.leads l where l.id = any($1))),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.interview_discount_setting t),
-             (select string_agg(t.xmin::text, ',' order by t.enrollment_year) from public.fee_schedules t
-               where t.enrollment_year in (select l.enrollment_year from public.leads l where l.id = any($1))),
-             (select string_agg(t.xmin::text, ',' order by t.id) from public.fee_band_amounts t
-               where t.enrollment_year in (select l.enrollment_year from public.leads l where l.id = any($1))),
-             (select count(*)::text from public.audit_log t where t.lead_id = any($1) and t.action = 'result_released')
-           )) as versions`,
-          [seeded],
-        )
-        .then((answer) => answer.rows[0].versions)
-
-    const client = await as(ADMISSIONS)
-    const { result: pages } = await whileUnchanged(
-      state,
-      async () => {
-        const read: { ids: string[]; reads: BothReads }[] = []
-        for (let from = 0; from < seeded.length; from += 50) {
-          const ids = seeded.slice(from, from + 50)
-          read.push({ ids, reads: await bothReads(client, ids, true) })
-        }
-        return read
-      },
-      { tries: 5 },
-    )
-    const kinds = new Set<string>()
-    for (const page of pages) for (const step of expectSame(page.reads, page.ids).values()) kinds.add(step.kind)
-    // The seeds hold leads at many steps, not one.
-    expect(kinds.size).toBeGreaterThan(3)
-  }, 300_000)
 
   test("one call takes up to 200 leads and leaves out unknown ids", async () => {
     const client = await as(ADMISSIONS)

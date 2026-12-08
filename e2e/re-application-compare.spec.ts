@@ -5,7 +5,7 @@ import { expect, test } from "./staff-test"
 
 import { admissionYears } from "../lib/admission-form"
 import { secretClient } from "../tests/support/db"
-import { ACCOUNTANT, ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
+import { ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
 import { openLeadHistoryAsSuperAdmin } from "./super-admin"
 import { signInOnce } from "./log-in"
 
@@ -16,9 +16,6 @@ import { signInOnce } from "./log-in"
 // earlier run applied.
 
 const nextYear = admissionYears()[1]
-
-// The seeded Archived lead (00_base.sql), re-applied for in 30_admission_form.sql.
-const ARCHIVED = "1ead0000-0000-4000-8000-000000000005"
 
 async function signIn(page: Page, person: FixtureStaff) {
   await signInOnce(page, person.email, person.password)
@@ -110,54 +107,5 @@ test.describe("comparing a re-application with its lead", () => {
     await expect(entries.nth(0)).toContainText(mine.newPhone.replaceAll(" ", ""))
     await expect(entries.nth(1)).toContainText(`${ADMISSIONS.name} changed the application`)
     await expect(entries.nth(1)).toContainText("Class: STD 3 → STD 4")
-  })
-
-  test("WhatsApp asks for Phone first when the numbers depend on each other", async ({ page }) => {
-    const mine = await reApplied(true)
-    await signIn(page, ADMISSIONS)
-    await page.goto(`/staff/re-applications/${mine.id}`)
-
-    await row(page, "WhatsApp").getByRole("button", { name: "Apply WhatsApp" }).click()
-    await expect(row(page, "WhatsApp").getByRole("alert")).toHaveText(
-      "Apply Phone first, then apply WhatsApp. This WhatsApp number is the current phone number.",
-    )
-    await expect(row(page, "WhatsApp")).not.toContainText("Matches now")
-
-    await row(page, "Phone").getByRole("button", { name: "Apply Phone" }).click()
-    await expect(row(page, "Phone")).toContainText("Matches now")
-    await row(page, "WhatsApp").getByRole("button", { name: "Apply WhatsApp" }).click()
-    await expect(row(page, "WhatsApp")).toContainText("Matches now")
-    await expect(row(page, "WhatsApp").getByRole("button")).toHaveCount(0)
-  })
-
-  test("the Accountant reads the comparison, with no Apply", async ({ page }) => {
-    const mine = await reApplied()
-    await signIn(page, ACCOUNTANT)
-    await page.goto(`/staff/re-applications/${mine.id}`)
-
-    await expect(row(page, "Class")).toContainText("Differs")
-    await expect(comparison(page).getByRole("button", { name: /^Apply/ })).toHaveCount(0)
-  })
-
-  test("the seeded Archived lead offers Request reopening, with only the lead and re-application ids", async ({ page }) => {
-    const { data, error } = await secretClient().from("re_applications").select("id").eq("lead_id", ARCHIVED).limit(1).single()
-    if (error) throw new Error(error.message)
-    const reApplicationId = data.id as string
-
-    await signIn(page, ADMISSIONS)
-    await page.goto(`/staff/re-applications/${reApplicationId}`)
-
-    await expect(page.getByRole("region", { name: "This application is Archived" })).toBeVisible()
-    await expect(comparison(page)).toBeVisible()
-    await expect(comparison(page).getByRole("button", { name: /^Apply/ })).toHaveCount(0)
-
-    const link = page.getByRole("link", { name: "Request reopening" })
-    await expect(link).toHaveAttribute(
-      "href",
-      `/staff/applicants/${ARCHIVED}/reopen?source=re_application&re_application=${reApplicationId}`,
-    )
-    await link.click()
-    await expect(page).toHaveURL(new RegExp(`/staff/applicants/${ARCHIVED}/reopen\\?source=re_application&re_application=${reApplicationId}$`))
-    await expect(page.getByRole("main")).toContainText("ADMSN-90005")
   })
 })

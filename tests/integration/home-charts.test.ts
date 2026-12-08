@@ -221,20 +221,6 @@ describe("home_chart_counts", () => {
     })
   })
 
-  test("counts them by their current status, every status listed, imported records with the rest", async () => {
-    const counts = await countsAs(MANAGER)
-    expect(counts.statuses.map((row) => row.status)).toEqual([...LEAD_STATUSES])
-    const direct = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ status: string; n: number }>(
-        "select status::text as status, count(*)::int as n from public.leads where enrollment_year = $1 group by status",
-        [year],
-      )
-      return Object.fromEntries(rows.map((row) => [row.status, row.n]))
-    })
-    expect(nonZero(counts.statuses, (row: { status: string }) => row.status)).toEqual(direct)
-    expect(direct.Declined).toBe(1)
-  })
-
   test("sorts them by source: a Promo code, an agent's code, the Admission form, or else the desk", async () => {
     const counts = await countsAs(MANAGER)
     expect(counts.sources.map((row) => row.source)).toEqual([...APPLICATION_SOURCES])

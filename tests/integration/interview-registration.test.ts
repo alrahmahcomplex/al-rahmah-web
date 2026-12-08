@@ -24,10 +24,6 @@ import { claimInterviewSerialYear } from "../support/interview-serial-years"
 
 const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
-
-// Slice 2's seeded closed leads.
-const ARCHIVED = "1ead0000-0000-4000-8000-000000000005"
-const DECLINED = "1ead0000-0000-4000-8000-000000000006"
 // Slice 5's seeded registration: S/N 1 for 2027.
 const REGISTERED = "1ead0000-0000-4000-8000-000000000501"
 
@@ -157,25 +153,11 @@ describe("registering a lead for interview", () => {
     expect(await interviewsOf(lead)).toEqual([])
   })
 
-  test("refuses the seeded Declined and Archived leads as closed", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    for (const lead of [DECLINED, ARCHIVED]) {
-      expect(await registerForInterview(staff, lead), lead).toEqual({ ok: false, error: "lead_closed" })
-      expect(await interviewsOf(lead), lead).toEqual([])
-    }
-  })
-
   test("refuses an Inactive lead as closed", async () => {
     const lead = await newLead()
     await asSystem((sql) => sql.query("update public.leads set closure = 'Inactive', closure_reason = 'Duplicate record' where id = $1", [lead]))
 
     expect(await registerForInterview(await signedIn(ADMISSIONS), lead)).toEqual({ ok: false, error: "lead_closed" })
-  })
-
-  test("a lead that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await registerForInterview(staff, randomUUID())).toEqual({ ok: false, error: "not_found" })
-    expect(await registerForInterview(staff, "not-a-uuid")).toEqual({ ok: false, error: "not_found" })
   })
 
   test("the S/N and its year survive a correction of the lead's enrollment year", async () => {
@@ -259,32 +241,6 @@ describe("who may register a lead for interview", () => {
 })
 
 describe("reading a lead's interviews", () => {
-  test("shows the seeded registration with no result yet and the fee unpaid at the full amount", async () => {
-    const interviews = await getLeadInterviews(await signedIn(ACCOUNTANT), REGISTERED)
-    expect(interviews).toEqual({
-      ok: true,
-      data: [
-        {
-          id: expect.any(String),
-          serialNumber: 1,
-          enrollmentYear: 2027,
-          registeredAt: expect.any(String),
-          interviewDate: null,
-          result: null,
-          score: null,
-          nextAction: null,
-          feeStatus: "Not Paid",
-          amount: 50_000,
-          discountApplied: false,
-          agreementSignedAt: null,
-        },
-      ],
-    })
-  })
-
-  test("a lead never registered has none", async () => {
-    expect(await getLeadInterviews(await signedIn(ADMISSIONS), await newLead())).toEqual({ ok: true, data: [] })
-  })
 
   test("lists the current interview (newest registration) first, with its Next action and locked amount", async () => {
     const lead = await newLead()

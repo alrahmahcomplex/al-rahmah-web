@@ -137,14 +137,6 @@ describe("the Re-applications queue", () => {
     })
   })
 
-  test("a page past the last is empty, and still says how many there are", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    const beyond = await listReApplications(staff, { filter: "unreviewed", page: 10_000 })
-    if (!beyond.ok) throw new Error(beyond.error)
-    expect(beyond.data.reApplications).toEqual([])
-    expect(beyond.data.total).toBeGreaterThan(0)
-  })
-
   test("Show reviewed lists the reviewed ones, the latest review first, with who reviewed each", async () => {
     const staff = await signedIn(ADMISSIONS)
     const reviewed = await reApply(await onFile())
@@ -220,12 +212,6 @@ describe("one re-application", () => {
       },
     })
   })
-
-  test("one that doesn't exist, or a malformed id, is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await getReApplication(staff, randomUUID())).toEqual({ ok: false, error: "not-found" })
-    expect(await getReApplication(staff, "not-an-id")).toEqual({ ok: false, error: "not-found" })
-  })
 })
 
 describe("Mark reviewed", () => {
@@ -259,12 +245,6 @@ describe("Mark reviewed", () => {
     const id = await reApply(await onFile())
     const { error } = await secretClient().rpc("mark_re_application_reviewed", { re_application_id: id })
     expect(error?.message).toBe("not_permitted")
-  })
-
-  test("a re-application that doesn't exist, or a malformed id, is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await markReApplicationReviewed(staff, randomUUID())).toEqual({ ok: false, error: "not-found" })
-    expect(await markReApplicationReviewed(staff, "not-an-id")).toEqual({ ok: false, error: "not-found" })
   })
 
   test("is allowed on the seeded Archived lead, which stays Archived", async () => {

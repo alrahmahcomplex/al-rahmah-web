@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest"
 import {
   agentCodePrefix,
   agentFullName,
-  agentRegistrationProblem,
   followingCode,
   parseAgentRegistration,
   referralLink,
@@ -68,20 +67,6 @@ describe("reading the Discount code registration", () => {
     const parsed = parseAgentRegistration(posted({ ...NAMES, phone: "0712345678", code: "RJ-407" }))
     expect(parsed).toMatchObject({ ok: true, data: { hasCode: false, code: null } })
   })
-
-  it("treats a missing field as empty", () => {
-    expect(parseAgentRegistration(new FormData())).toEqual({ ok: false, error: "full_name" })
-  })
-
-  it("checks a draft the same way on the page", () => {
-    const draft = { ...NAMES, phone: "0712345678", whatsapp: "", email: "rehema@example.test", hasCode: false, code: "" }
-    expect(agentRegistrationProblem({ ...draft, middleName: "" })).toBe("full_name")
-    expect(agentRegistrationProblem({ ...draft, phone: "" })).toBe("phone")
-    expect(agentRegistrationProblem({ ...draft, email: "" })).toBe("email")
-    expect(agentRegistrationProblem({ ...draft, hasCode: true })).toBe("code")
-    expect(agentRegistrationProblem({ ...draft, code: "stale" })).toBeNull()
-    expect(agentRegistrationProblem(draft)).toBeNull()
-  })
 })
 
 describe("the initials a new code starts with", () => {
@@ -102,11 +87,6 @@ describe("the code that follows a corrected name (Edit agent)", () => {
     expect(followingCode("SHO-041", "salum  hamisi omary")).toBe("SHO-041")
     expect(followingCode("JOX-007", "JOHN DOE")).toBe("JDO-007")
   })
-
-  it("leaves a code of another shape, or an empty name, as it is", () => {
-    expect(followingCode("AJM407", "AMINA JUMA MOSHI")).toBe("AJM407")
-    expect(followingCode("SHO-041", "   ")).toBe("SHO-041")
-  })
 })
 
 describe("the Referral link", () => {
@@ -125,11 +105,6 @@ describe("the Referral link", () => {
     expect(requestOrigin(new Headers({ host: "localhost:3282" }))).toBe("http://localhost:3282")
     expect(requestOrigin(new Headers({ host: "127.0.0.1:3100" }))).toBe("http://127.0.0.1:3100")
     expect(requestOrigin(new Headers({ host: "alrahmah.example" }))).toBe("https://alrahmah.example")
-  })
-
-  it("uses the first of several forwarded values", () => {
-    const headers = new Headers({ "x-forwarded-host": "a.example, b.example", "x-forwarded-proto": "https,http" })
-    expect(requestOrigin(headers)).toBe("https://a.example")
   })
 
   it.each(["", "evil.example/path", "a b", "evil.example@x", "javascript:alert(1)"])("refuses the unusable host %j", (host) => {

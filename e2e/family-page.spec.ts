@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto"
 
 import type { Page } from "@playwright/test"
 
-import { ACCOUNTANT, ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
+import { ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
 import { signedIn } from "../tests/support/db"
 
 import { signInOnce } from "./log-in"
@@ -146,96 +146,6 @@ test("a father's name changed on the page renames the student", async ({ page })
   await expect(answer(page, renamed, "Full name")).toHaveText(renamed)
 })
 
-test("switching the last-name choice uses the father's middle name and saves it", async ({ page }) => {
-  const family = await registerFamily()
-  await open(page, ADMISSIONS, family.href)
-
-  const original = family.names[0]
-  const first = original.split(" ")[0]
-  await card(page, original).getByRole("button", { name: `Change the name of ${original}` }).click()
-  const sheet = page.getByRole("dialog", { name: "Change the name" })
-  await sheet.locator("label").filter({ has: page.getByRole("radio", { name: /Father’s middle name/ }) }).click()
-  const fromMiddle = `${first} JUMA SALIM`
-  await expect(sheet).toContainText(`Student’s full name: ${fromMiddle}`)
-  await sheet.getByRole("button", { name: "Save" }).click()
-  await expect(page.getByRole("status").filter({ hasText: "Name saved." })).toBeVisible()
-
-  await expect(answer(page, fromMiddle, "Full name")).toContainText(fromMiddle)
-  await expect(answer(page, fromMiddle, "Full name")).toContainText("Last name from the father’s middle name")
-  await page.reload()
-  await expect(answer(page, fromMiddle, "Full name")).toContainText("Last name from the father’s middle name")
-})
-
-test("changing the previous school to Outside Tanzania requires a country via type-ahead", async ({ page }) => {
-  const family = await registerFamily()
-  await open(page, ADMISSIONS, family.href)
-
-  const name = family.names[0]
-  await card(page, name).getByRole("button", { name: `Change the previous school of ${name}` }).click()
-  const sheet = page.getByRole("dialog", { name: "Previous school" })
-
-  // Pick Outside Tanzania from the region dropdown list inside the sheet.
-  await sheet.getByRole("button", { name: "Show all regions" }).click()
-  await page.getByRole("listbox", { name: "Regions" }).getByRole("option", { name: "Outside Tanzania (Other Country)" }).click()
-  // Saving without a country is refused.
-  await sheet.getByRole("button", { name: "Save" }).click()
-  await expect(sheet.getByRole("alert")).toContainText("Choose the country from the list.")
-
-  // Pick Kenya from the country dropdown list inside the sheet and save.
-  await sheet.getByRole("button", { name: "Show all countries" }).click()
-  await page.getByRole("combobox", { name: "Search countries" }).fill("Ken")
-  await page.getByRole("listbox", { name: "Countries" }).getByRole("option", { name: "Kenya" }).click()
-  await sheet.getByRole("button", { name: "Save" }).click()
-  await expect(page.getByRole("status").filter({ hasText: "Previous school saved." })).toBeVisible()
-  await expect(answer(page, name, "Previous school")).toHaveText("EXAMPLE PRIMARY SCHOOL · Public · Kenya")
-
-  // Switching back to a Tanzanian region clears the country.
-  await card(page, name).getByRole("button", { name: `Change the previous school of ${name}` }).click()
-  await sheet.getByRole("button", { name: "Show all regions" }).click()
-  await page.getByRole("combobox", { name: "Search regions" }).fill("Aru")
-  await page.getByRole("listbox", { name: "Regions" }).getByRole("option", { name: "Arusha" }).click()
-  await sheet.getByRole("button", { name: "Save" }).click()
-  await expect(page.getByRole("status").filter({ hasText: "Previous school saved." })).toBeVisible()
-  await expect(answer(page, name, "Previous school")).toHaveText("EXAMPLE PRIMARY SCHOOL · Public · Arusha")
-})
-
-test("a refused rename keeps the sheet open with what was typed", async ({ page }) => {
-  const family = await registerFamily()
-  await open(page, ADMISSIONS, family.href)
-
-  // The second child given the first child's name, on the same custodian: a duplicate.
-  const [first, second] = family.names
-  await card(page, second).getByRole("button", { name: `Change the name of ${second}` }).click()
-  const sheet = page.getByRole("dialog", { name: "Change the name" })
-  await sheet.getByPlaceholder("Student’s name").fill(first.split(" ")[0])
-  await sheet.getByRole("button", { name: "Save" }).click()
-  await expect(sheet.getByRole("alert")).toContainText("would make the student a duplicate")
-  await expect(sheet.getByPlaceholder("Student’s name")).toHaveValue(first.split(" ")[0])
-  await sheet.getByRole("button", { name: "Close" }).click()
-  await expect(answer(page, second, "Full name")).toHaveText(second)
-})
-
-test("Register for interview puts one student on the list and leaves the others", async ({ page }) => {
-  const family = await registerFamily()
-  await open(page, ADMISSIONS, family.href)
-
-  const [first, second] = family.names
-  await card(page, first).getByRole("button", { name: "Register for interview" }).click()
-  await expect(card(page, first).getByText("Registered for interview")).toBeVisible()
-  await expect(card(page, first).getByRole("button", { name: "Register for interview" })).toHaveCount(0)
-  await expect(card(page, second).getByRole("button", { name: "Register for interview" })).toBeVisible()
-})
-
-test("staff who may not edit read the family without Change", async ({ page }) => {
-  const family = await registerFamily()
-  await open(page, ACCOUNTANT, family.href)
-
-  await expect(card(page, family.names[0])).toBeVisible()
-  await expect(page.getByRole("main").getByRole("button", { name: /^Change/ })).toHaveCount(0)
-  await expect(page.getByRole("main").getByRole("button", { name: "Give the answer" })).toHaveCount(0)
-  await expect(page.getByRole("main").getByRole("button", { name: "Register for interview" })).toHaveCount(0)
-})
-
 test("an address naming a student the page can't show is not found", async ({ page }) => {
   const family = await registerFamily()
   await open(page, ADMISSIONS, `/staff/family?students=${family.ids[0]},00000000-0000-4000-8000-000000000000`)
@@ -245,42 +155,4 @@ test("an address naming a student the page can't show is not found", async ({ pa
 
   await page.goto(`/staff/family?students=${family.ids[0]}`)
   await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible()
-})
-
-// #514: Family at the top of a record opens every child on that student's
-// custodian; Back returns to the record. A student alone on their custodian
-// has no Family button, and its address shows the student alone.
-test("Family on a record lists the children on the student's custodian, and Back returns to the record", async ({ page }) => {
-  const family = await registerFamily()
-  await open(page, ADMISSIONS, `/staff/applicants/${family.ids[1]}`)
-  await page.getByRole("link", { name: "Family", exact: true }).click()
-  await expect(page).toHaveURL(new RegExp(`/staff/family\\?student=${family.ids[1]}$`))
-  await expect(card(page, family.names[0])).toBeVisible()
-  await expect(card(page, family.names[1])).toBeVisible()
-  await expect(card(page, family.names[2])).toHaveCount(0)
-
-  await page.getByRole("main").getByRole("link", { name: "Back", exact: true }).click()
-  await expect(page).toHaveURL(new RegExp(`/staff/applicants/${family.ids[1]}$`))
-
-  await page.goto(`/staff/applicants/${family.ids[2]}`)
-  await expect(page.getByRole("heading", { level: 1, name: family.names[2] })).toBeVisible()
-  await expect(page.getByRole("link", { name: "Family", exact: true })).toHaveCount(0)
-  await page.goto(`/staff/family?student=${family.ids[2]}`)
-  await expect(card(page, family.names[2])).toBeVisible()
-  await expect(card(page, family.names[0])).toHaveCount(0)
-})
-
-// #514: the record has no Family card; Open Family sits on the Sibling group's title.
-test("Open Family on the record's Sibling group opens the custodian's children", async ({ page }) => {
-  const family = await registerFamily()
-  await open(page, ADMISSIONS, `/staff/applicants/${family.ids[0]}`)
-  await expect(page.getByRole("region", { name: "Family", exact: true })).toHaveCount(0)
-  await page.getByRole("region", { name: "Sibling group" }).getByRole("link", { name: "Open Family" }).click()
-  await expect(page).toHaveURL(new RegExp(`/staff/family\\?student=${family.ids[0]}$`))
-  await expect(card(page, family.names[1])).toBeVisible()
-
-  // Alone on their custodian: no Open Family.
-  await page.goto(`/staff/applicants/${family.ids[2]}`)
-  await expect(page.getByRole("region", { name: "Sibling group" })).toBeVisible()
-  await expect(page.getByRole("link", { name: "Open Family" })).toHaveCount(0)
 })

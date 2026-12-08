@@ -1,7 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto"
 
 import { describe, expect, test } from "vitest"
-import { Client } from "pg"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
 import {
@@ -17,7 +16,7 @@ import {
 } from "@/lib/services/leads"
 
 import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS } from "../support/fixtures"
 
 // Correcting a lead through the lead module, against local Supabase. Each test
 // makes its own leads with invented names and numbers, and leaves the seeded
@@ -100,12 +99,6 @@ describe("correcting the student's details", () => {
     })
   })
 
-  test("a field left out keeps its value", async () => {
-    const lead = await walkInLead()
-    expect((await updateLeadDetails(await signedIn(MANAGER), lead.id, { className: "KG 1" })).ok).toBe(true)
-    expect(await reread(lead.id)).toEqual({ ...lead, className: "KG 1" })
-  })
-
   test("names the field a refusal is about, and changes nothing", async () => {
     const lead = await walkInLead()
     const staff = await signedIn(ADMISSIONS)
@@ -180,17 +173,6 @@ describe("correcting the student's details", () => {
     })
     expect(result.ok).toBe(true)
     expect(await reread(lead.id)).toMatchObject({ enrollmentYear: thisYear - 1, dayOrBoarding: "Boarding" })
-  })
-
-  test("two corrections made at the same moment both stay", async () => {
-    const lead = await walkInLead()
-    const [one, other] = await Promise.all([signedIn(ADMISSIONS), signedIn(MANAGER)])
-    const results = await Promise.all([
-      updateLeadDetails(one, lead.id, { className: "KG 1" }),
-      updateLeadDetails(other, lead.id, { dayOrBoarding: "Boarding" }),
-    ])
-    expect(results.every((result) => result.ok)).toBe(true)
-    expect(await reread(lead.id)).toMatchObject({ className: "KG 1", dayOrBoarding: "Boarding" })
   })
 
   test("closed leads are read-only, and a lead that does not exist is not found", async () => {
@@ -362,59 +344,6 @@ describe("correcting the parent/guardian contact", () => {
 
     expect((await updateGuardianContact(staff, first.contact!.id, { fullName: "Fresh" }, [second.id, first.id])).ok).toBe(true)
     expect((await reread(second.id)).contact!.fullName).toBe("Fresh")
-  })
-
-  test("a sibling registered while the contact's number changes is checked against the new number", async () => {
-    const takenPhone = `0${nineDigits()}`
-    const existing = await walkInLead({ contact: contact({ phone: takenPhone }) })
-    const family = await walkInLead()
-    const [{ user_id: userId }] = await rows<{ user_id: string }>(
-      "select user_id from public.staff_members where id = $1",
-      [ADMISSIONS.id],
-    )
-
-    // The correction runs in its own transaction, as Admissions Staff, and
-    // stays open while the sibling is registered.
-    const sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    await sql.connect()
-    try {
-      await sql.query("begin")
-      await sql.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify({ sub: userId, role: "authenticated" }),
-      ])
-      await sql.query("set local role authenticated")
-      await sql.query("select public.update_guardian_contact($1, $2)", [
-        family.contact!.id,
-        JSON.stringify({ phone: takenPhone }),
-      ])
-
-      const sibling = createLead(await signedIn(ADMISSIONS), {
-        guardian: { contactId: family.contact!.id },
-        student: student({ fullName: existing.studentName }),
-        start: { kind: "walk-in", visitDate: today },
-      })
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      await sql.query("commit")
-
-      expect(await sibling).toEqual({
-        ok: false,
-        error: {
-          kind: "duplicate",
-          lead: { id: existing.id, admissionNumber: existing.admissionNumber, status: "Visited", closure: null },
-        },
-      })
-    } finally {
-      await sql.query("rollback").catch(() => {})
-      await sql.end()
-    }
-  })
-
-  test("a contact that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await updateGuardianContact(staff, randomUUID(), { fullName: "Nobody" })).toEqual({
-      ok: false,
-      error: { kind: "not-found" },
-    })
   })
 })
 

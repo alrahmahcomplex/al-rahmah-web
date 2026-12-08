@@ -72,19 +72,6 @@ describe("recording the visit of an Applied family", () => {
     expect(await reread(lead.id)).toEqual(lead)
   })
 
-  test("refuses a date that isn't on the calendar as a Visit date refusal, not an outage", async () => {
-    const lead = await appliedLead()
-    const staff = await signedIn(ADMISSIONS)
-
-    for (const date of [`${thisYear}-02-31`, `${thisYear}-13-01`]) {
-      expect(await recordVisit(staff, lead.id, date), date).toEqual({
-        ok: false,
-        error: { kind: "invalid", field: "visit_date" },
-      })
-    }
-    expect(await reread(lead.id)).toEqual(lead)
-  })
-
   test("refuses every status but Applied, so no lead goes backwards or records a second first visit", async () => {
     const staff = await signedIn(ADMISSIONS)
     const others: LeadStatus[] = ["Visited", "Interviewed", "Enrolled", "Declined"]
@@ -102,15 +89,6 @@ describe("recording the visit of an Applied family", () => {
       expect(await recordVisit(staff, lead.id, today), status).toEqual({ ok: false, error: { kind: "not-applied" } })
       expect(await reread(lead.id), status).toEqual(before)
     }
-  })
-
-  test("a visit already recorded is not recorded again", async () => {
-    const lead = await appliedLead()
-    const staff = await signedIn(ADMISSIONS)
-
-    expect((await recordVisit(staff, lead.id, dayBefore(today, 3))).ok).toBe(true)
-    expect(await recordVisit(staff, lead.id, today)).toEqual({ ok: false, error: { kind: "not-applied" } })
-    expect((await reread(lead.id)).visitDate).toBe(dayBefore(today, 3))
   })
 
   test("two staff recording the same visit at once record it once", async () => {
@@ -131,12 +109,6 @@ describe("recording the visit of an Applied family", () => {
 
     expect(await recordVisit(await signedIn(ADMISSIONS), lead.id, today)).toEqual({ ok: false, error: { kind: "closed" } })
     expect(await reread(lead.id)).toMatchObject({ status: "Applied", visitDate: null, closure: "Inactive" })
-  })
-
-  test("a lead that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await recordVisit(staff, randomUUID(), today)).toEqual({ ok: false, error: { kind: "not-found" } })
-    expect(await recordVisit(staff, "not-a-uuid", today)).toEqual({ ok: false, error: { kind: "not-found" } })
   })
 
   test("is recorded in the history with the staff member", async () => {

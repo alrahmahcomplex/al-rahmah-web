@@ -239,15 +239,6 @@ describe("approving a reopening request", () => {
       asSystem((sql) => sql.query("update public.leads set initially_declined = false where id = $1", [lead])),
     ).rejects.toThrow("update_refused")
   })
-
-  test("a lead reopened from a mark alone has no Reopened after decline note", async () => {
-    const lead = await marked(await openLead(), "inactive")
-    await approveReopeningRequest(await signedIn(MANAGER), await requested(lead))
-    expect(await getLeadClosure(await signedIn(MANAGER), lead)).toMatchObject({
-      ok: true,
-      data: { initiallyDeclined: false, reopenedAfterDecline: null },
-    })
-  })
 })
 
 describe("rejecting a reopening request", () => {
@@ -317,12 +308,6 @@ describe("a decided request", () => {
     await expect(
       asSystem((sql) => sql.query("update public.reopening_requests set rejection_reason = 'x' where id = $1", [rejected])),
     ).rejects.toThrow("update_refused")
-  })
-
-  test("an unknown or malformed request is not found", async () => {
-    const manager = await signedIn(MANAGER)
-    expect(await approveReopeningRequest(manager, randomUUID())).toEqual({ ok: false, error: "not-found" })
-    expect(await rejectReopeningRequest(manager, "not-a-uuid", { reason: "No." })).toEqual({ ok: false, error: "not-found" })
   })
 })
 

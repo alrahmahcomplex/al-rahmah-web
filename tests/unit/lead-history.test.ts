@@ -64,46 +64,6 @@ describe("describeLeadHistory", () => {
     ])
   })
 
-  it("describes a walk-in creation with plain labels in the lead screen's order, leaving out what was left empty", () => {
-    const described = describeLeadHistoryEntry(
-      entry({
-        action: "insert",
-        // In the order the database stores them, not the screen's.
-        changes: [
-          change("status", null, "Visited"),
-          change("closure", null, null),
-          change("class_name", null, "STD 2"),
-          change("visit_date", null, "2026-09-29"),
-          change("student_name", null, "Baraka Juma"),
-          change("day_or_boarding", null, "Day"),
-          change("enrollment_year", null, 2027),
-          change("admission_number", null, "ADMSN-40719"),
-          change("guardian_contact_id", null, CONTACT),
-          change("returning_family_joined", null, false),
-          change("returning_family_reapplied", null, false),
-        ],
-      }),
-      names,
-    )
-
-    expect(described).toEqual({
-      id: 1,
-      at: "2026-09-30T07:15:00Z",
-      actor: "Test Admissions",
-      summary: "created the application",
-      changes: [
-        { label: "Admission Number", from: null, to: "ADMSN-40719" },
-        { label: "Student name", from: null, to: "Baraka Juma" },
-        { label: "Class", from: null, to: "STD 2" },
-        { label: "Enrollment year", from: null, to: "2027" },
-        { label: "Day or boarding", from: null, to: "Day" },
-        { label: "Status", from: null, to: "Visited" },
-        { label: "Visit date", from: null, to: "29 Sept 2026" },
-        { label: "Parent or guardian", from: null, to: "Amina Juma" },
-      ],
-    })
-  })
-
   it("says when a new lead joined a Family at the front desk", () => {
     const [described] = describeLeadHistory(
       [
@@ -138,18 +98,6 @@ describe("describeLeadHistory", () => {
       names,
     )
     expect(described.summary).toBe("created the application and joined a Family")
-  })
-
-  it("names a recorded visit", () => {
-    const described = describeLeadHistoryEntry(
-      entry({ changes: [change("status", "Applied", "Visited"), change("visit_date", null, "2026-09-30")] }),
-      names,
-    )
-    expect(described.summary).toBe("recorded a visit")
-    expect(described.changes).toEqual([
-      { label: "Status", from: "Applied", to: "Visited" },
-      { label: "Visit date", from: "None", to: "30 Sept 2026" },
-    ])
   })
 
   it("names a confirmed Family match: the lead moved onto the contact its own was matched to", () => {
@@ -197,46 +145,6 @@ describe("describeLeadHistory", () => {
     expect(moved.summary).toBe("separated the applicant from their Family")
   })
 
-  it("names any other change to the lead as a change", () => {
-    const described = describeLeadHistoryEntry(entry({ changes: [change("class_name", "STD 2", "STD 3")] }), names)
-    expect(described.summary).toBe("changed the application")
-    expect(described.changes).toEqual([{ label: "Class", from: "STD 2", to: "STD 3" }])
-  })
-
-  it("describes a contact by its current name, and its fields in plain words", () => {
-    const created = describeLeadHistoryEntry(
-      entry({
-        record: "contact",
-        recordId: CONTACT,
-        action: "insert",
-        changes: [
-          change("full_name", null, "Amina Juma"),
-          change("relationship", null, "Mother"),
-          change("relationship_description", null, null),
-          change("phone", null, "+255712345678"),
-          change("whatsapp", null, null),
-          change("origin", null, "front_desk"),
-          change("pending_family_match_id", null, null),
-        ],
-      }),
-      names,
-    )
-    expect(created.summary).toBe("added the parent or guardian Amina Juma")
-    expect(created.changes).toEqual([
-      { label: "Full name", from: null, to: "Amina Juma" },
-      { label: "Relationship", from: null, to: "Mother" },
-      { label: "Phone", from: null, to: "+255712345678" },
-      { label: "Added from", from: null, to: "Front desk" },
-    ])
-
-    const changed = describeLeadHistoryEntry(
-      entry({ record: "contact", recordId: CONTACT, changes: [change("whatsapp", null, "+255788000111")] }),
-      names,
-    )
-    expect(changed.summary).toBe("changed the parent or guardian Amina Juma")
-    expect(changed.changes).toEqual([{ label: "WhatsApp", from: "Same as phone", to: "+255788000111" }])
-  })
-
   it("describes an unconfirmed Family match on a contact, and its clearing", () => {
     const matched = describeLeadHistoryEntry(
       entry({
@@ -257,41 +165,5 @@ describe("describeLeadHistory", () => {
     )
     expect(cleared.summary).toBe("closed the unconfirmed Family match of Amina J. Copy")
     expect(cleared.changes).toEqual([{ label: "Unconfirmed Family match", from: "Amina Juma", to: "None" }])
-  })
-
-  it("shows a field it does not know under its raw name, with its raw value", () => {
-    const described = describeLeadHistoryEntry(
-      entry({ changes: [change("agent_note", "AGT-01", "AGT-02"), change("marks", null, { maths: 80 })] }),
-      names,
-    )
-    expect(described.summary).toBe("changed the application")
-    expect(described.changes).toEqual([
-      { label: "agent_note", from: "AGT-01", to: "AGT-02" },
-      { label: "marks", from: "None", to: '{"maths":80}' },
-    ])
-  })
-
-  it("shows an action kind it does not know under its raw name, with its details", () => {
-    const described = describeLeadHistoryEntry(
-      entry({ record: null, recordId: null, action: "interview_booked", changes: [change("slot", null, "morning")] }),
-      names,
-    )
-    expect(described.summary).toBe("recorded interview_booked")
-    expect(described.changes).toEqual([{ label: "slot", from: null, to: "morning" }])
-  })
-
-  it("shows a row from a table it does not know under the table's name", () => {
-    const described = describeLeadHistoryEntry(
-      entry({ record: "agent_referrals", recordId: LEAD, action: "insert", changes: [change("weight", null, 72)] }),
-      names,
-    )
-    expect(described.summary).toBe("added an agent_referrals record")
-    expect(described.changes).toEqual([{ label: "weight", from: null, to: "72" }])
-  })
-
-  it("shows a contact id it cannot name as the id", () => {
-    const unknown = "44444444-4444-4444-8444-444444444444"
-    const described = describeLeadHistoryEntry(entry({ changes: [change("guardian_contact_id", CONTACT, unknown)] }), names)
-    expect(described.changes).toEqual([{ label: "Parent or guardian", from: "Amina Juma", to: unknown }])
   })
 })

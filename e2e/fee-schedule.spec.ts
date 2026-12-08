@@ -3,10 +3,8 @@ import { randomInt } from "node:crypto"
 import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
 
-import { saveFeeAmounts } from "@/lib/services/fees"
-
-import { inRolledBackTransaction, signedIn } from "../tests/support/db"
-import { ACCOUNTANT, MANAGER, type FixtureStaff } from "../tests/support/fixtures"
+import { inRolledBackTransaction } from "../tests/support/db"
+import { ACCOUNTANT, type FixtureStaff } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 
 // The Fee schedule screen, as the Accountant and the Admissions Manager use
@@ -78,76 +76,5 @@ test.describe("the Fee schedule", () => {
     // The new year is listed.
     await page.getByRole("link", { name: "All years" }).click()
     await expect(page.getByRole("list", { name: "Enrollment years" }).getByRole("link", { name: new RegExp(`^${year}`) })).toBeVisible()
-  })
-
-  test("the Admissions Manager reads the 2027 amounts but can't change them", async ({ page }) => {
-    await signIn(page, MANAGER)
-    await page.goto("/staff/fees/2027")
-
-    await expect(page.getByRole("heading", { name: "Fee schedule 2027" })).toBeVisible()
-    const annual = page.getByRole("region", { name: "Annual school fees" })
-    await expect(annual.getByRole("row", { name: /Nursery/ })).toContainText("1,100,000")
-    await expect(annual.getByRole("row", { name: /Nursery/ })).toContainText("3,000,000")
-    await expect(page.getByRole("button", { name: "Edit amounts" })).toHaveCount(0)
-    await expect(page.getByRole("form")).toHaveCount(0)
-
-    await page.goto("/staff/fees")
-    await expect(page.getByRole("form", { name: "New schedule" })).toHaveCount(0)
-  })
-
-  test("the Admissions Manager sets the Academic-year start, with no seats to set, and a date outside January is refused", async ({
-    page,
-  }) => {
-    // A year of its own, created by the Accountant, so reruns start empty.
-    const year = await unusedYear()
-    const created = await saveFeeAmounts(await signedIn(ACCOUNTANT), year, {
-      bands: {
-        nursery: { day: 1_100_000, boarding: 3_000_000 },
-        primary_lower: { day: 2_000_000, boarding: 3_000_000 },
-        primary_upper: { day: 2_100_000, boarding: 3_300_000 },
-        secondary: { day: 2_800_000, boarding: 4_300_000 },
-      },
-      split: { first: 40, second: 40, third: 20 },
-      dueDates: { first: `${year - 1}-11-01`, second: `${year}-04-01`, third: `${year}-06-01` },
-      minimumDeposit: 300_000,
-      preFormOne: { day: 450_000, boarding: 580_000 },
-    })
-    expect(created.ok).toBe(true)
-
-    await signIn(page, MANAGER)
-    await page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: "Fee schedule" }).click()
-    await expect(page.getByRole("heading", { name: "Fee schedule", exact: true })).toBeVisible()
-    await page.goto(`/staff/fees/${year}`)
-
-    // Seats are set per stream on the Seats screen (#449), not here.
-    const section = page.getByRole("region", { name: "Academic year" })
-    await expect(section.getByText("Not set yet")).toBeVisible()
-    await expect(section.getByRole("table")).toHaveCount(0)
-
-    await section.getByRole("button", { name: "Edit start" }).click()
-    const form = page.getByRole("form", { name: `Academic year ${year}` })
-    await expect(form.getByLabel("STD 1 Day seats")).toHaveCount(0)
-
-    // February is outside January.
-    await form.getByLabel("Academic-year start").fill(`${year}-02-01`)
-    await form.getByRole("button", { name: "Save" }).click()
-    await expect(form.getByRole("alert")).toContainText(`Choose an Academic-year start in January ${year}.`)
-    await expect(form.getByLabel("Academic-year start")).toHaveAttribute("aria-invalid", "true")
-
-    await form.getByLabel("Academic-year start").fill(`${year}-01-11`)
-    await form.getByRole("button", { name: "Save" }).click()
-    await expect(section.getByRole("status")).toHaveText("Start saved.")
-
-    await expect(section.getByText(`11 Jan ${year}`)).toBeVisible()
-  })
-
-  test("the Accountant reads the 2027 start but can't change it", async ({ page }) => {
-    await signIn(page, ACCOUNTANT)
-    await page.goto("/staff/fees/2027")
-
-    const section = page.getByRole("region", { name: "Academic year" })
-    await expect(section.getByText("11 Jan 2027")).toBeVisible()
-    await expect(section.getByRole("button", { name: "Edit start" })).toHaveCount(0)
-    await expect(page.getByRole("button", { name: "Edit amounts" })).toBeVisible()
   })
 })

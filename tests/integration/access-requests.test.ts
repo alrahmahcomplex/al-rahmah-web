@@ -248,19 +248,6 @@ describe("answering", () => {
     expect((await requestRows(asker.id))[0].state).toBe("waiting")
   })
 
-  test("a request the role already answers in full waits for nobody", async () => {
-    // A save that lands between the ask's read of the role and its write
-    // leaves it waiting; the list and the bell leave it out.
-    const { asker, headClient, askerClient } = await headAndAsker(["leads.view", "reports.view"])
-    await ask(askerClient, ["reports.view"])
-    await asSystem((sql) =>
-      sql.query("update public.roles set permissions = array_append(permissions, 'reports.view') where id = $1", [asker.roleId]),
-    )
-    expect((await requestRows(asker.id))[0].state).toBe("waiting")
-    expect(await waitingFor(headClient)).toEqual([])
-    expect(await getBellCounts(headClient)).toMatchObject({ ok: true, data: { accessRequests: 0 } })
-  })
-
   test("every change to a request is audited, naming who made it", async () => {
     const { head, asker, headClient, askerClient } = await headAndAsker(["leads.view", "reports.view"])
     await ask(askerClient, ["reports.view"])

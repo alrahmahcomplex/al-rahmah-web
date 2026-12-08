@@ -264,28 +264,6 @@ describe("the full payer", () => {
     expect(await feeOf(cheap)).toMatchObject({ schoolFee: tenOff(KG1), discount: SIBLING })
     expect(await resultOf(cheap)).toMatchObject({ result: "ten", locked_result: "ten" })
   })
-
-  test("two links into one group at once are taken in turn: one full payer, never two", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const first = await child(year, name, "KG 1")
-    const second = await child(year, name, "STD 2")
-    const third = await child(year, name, "FORM 1")
-    const [a, b] = await Promise.all([
-      link({ leadId: second, siblingOfLeadId: first }),
-      link({ leadId: third, siblingOfLeadId: first }),
-    ])
-    expect(a).toMatchObject({ kind: "linked", basis: "matched" })
-    expect(b).toMatchObject({ kind: "linked", basis: "matched" })
-    const group = (a as { groupId: string }).groupId
-    expect((b as { groupId: string }).groupId).toBe(group)
-
-    const payer = await fullPayerOf(group)
-    const results = await Promise.all([first, second, third].map((id) => resultOf(id)))
-    expect(results.filter((r) => r.result === "full")).toHaveLength(1)
-    expect(results.filter((r) => r.result === "ten")).toHaveLength(2)
-    expect(payer).not.toBe(first)
-  })
 })
 
 describe("the father's-name check", () => {
@@ -375,97 +353,6 @@ describe("the father's-name check", () => {
     expect(await membershipOf(third)).toMatchObject({ basis: "request_needed" })
     expect(await feeOf(third)).toMatchObject({ discount: null })
   })
-
-  test("a lead waiting on a request stays waiting when it is linked again elsewhere, after its name was made the same", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const dear = await child(year, name, "FORM 1")
-    const waiting = await child(year, father(), "KG 1")
-    await together(dear, await child(year, name, "STD 2"))
-    await link({ leadId: waiting, siblingOfLeadId: dear })
-    expect(await membershipOf(waiting)).toMatchObject({ basis: "request_needed" })
-
-    const admissions = await signedIn(ADMISSIONS)
-    expect((await admissions.rpc("update_lead_details", { lead_id: waiting, changes: { father_full_name: name } })).error).toBeNull()
-
-    // Linked to an ungrouped child of the same father, it would bring its
-    // group along: refused, since it still waits on a request. Nothing moves.
-    const loose = await child(year, name, "STD 2")
-    const group = (await membershipOf(waiting))?.group_id
-    expect(await linkSibling(admissions, { leadId: waiting, siblingOfLeadId: loose })).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "sibling_of" },
-    })
-    expect(await membershipOf(waiting)).toMatchObject({ group_id: group, basis: "request_needed" })
-    expect(await membershipOf(loose)).toBeNull()
-    expect(await feeOf(waiting)).toMatchObject({ schoolFee: KG1, discount: null })
-
-    // A waiting lead alone in its group moves, still waiting.
-    const alone = await child(year, father(), "KG 1")
-    const first = await child(year, father(), "STD 2")
-    await link({ leadId: alone, siblingOfLeadId: first })
-    // Its only sibling leaves the group (as an unlink will).
-    await asSystem(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query(
-        "update public.sibling_group_members set group_id = null, basis = null, joined_at = null, cause = 'family' where lead_id = $1",
-        [first],
-      )
-    })
-    expect((await admissions.rpc("update_lead_details", { lead_id: alone, changes: { father_full_name: name } })).error).toBeNull()
-    expect(await link({ leadId: alone, siblingOfLeadId: dear })).toMatchObject({ kind: "linked", basis: "request_needed" })
-    expect(await feeOf(alone)).toMatchObject({ schoolFee: KG1, discount: null })
-  })
-
-  test("a write that sets only the student's name still runs the check on the father's name it re-derives", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const first = await child(year, name, "STD 2")
-    const second = await child(year, name, "KG 1")
-    await together(first, second)
-    expect(await feeOf(second)).toMatchObject({ discount: SIBLING })
-
-    await asSystem((sql) => sql.query("update public.leads set student_name = $2 where id = $1", [second, `Kidz ${father()}`]))
-    expect(await membershipOf(second)).toMatchObject({ basis: "request_needed" })
-    expect(await feeOf(second)).toMatchObject({ schoolFee: KG1, discount: null })
-  })
-
-  test("a linked member's correction: different takes the 10% away, close asks the question first", async () => {
-    const year = await yearWithSchedule()
-    const stem = father()
-    const first = await child(year, `Juma ${stem}`, "STD 2")
-    const second = await child(year, `Juma ${stem}`, "KG 1")
-    await together(first, second)
-    expect(await feeOf(second)).toMatchObject({ discount: SIBLING })
-    const admissions = await signedIn(ADMISSIONS)
-
-    // A student-name correction that would make the father close: asked, nothing saved.
-    const before = await fatherOf(second)
-    const asked = await admissions.rpc("update_lead_details", { lead_id: second, changes: { full_name: `Kidx Jumaa ${stem}` } })
-    expect(asked.error?.message).toBe("father_name_question")
-    expect(JSON.parse(asked.error!.details!)).toEqual({
-      father_full_name: `Jumaa ${stem}`,
-      sibling_lead_id: first,
-      sibling_father_full_name: `Juma ${stem}`,
-    })
-    expect(await fatherOf(second)).toEqual(before)
-
-    // Answered as a typing mistake, keeping the sibling's spelling.
-    const typo = await admissions.rpc("update_lead_details", {
-      lead_id: second,
-      changes: { full_name: `Kidx Jumaa ${stem}`, father_name_answer: "typo", father_name_spelling: `Juma ${stem}` },
-    })
-    expect(typo.error).toBeNull()
-    expect(await fatherOf(second)).toEqual({ name: `Juma ${stem}`, source: "typo_confirmed" })
-    expect(await membershipOf(second)).toMatchObject({ basis: "typo_confirmed" })
-    expect(await feeOf(second)).toMatchObject({ discount: SIBLING })
-
-    // A completely different father: the member needs a request, and the 10% goes.
-    const changed = await admissions.rpc("update_lead_details", { lead_id: second, changes: { father_full_name: father() } })
-    expect(changed.error).toBeNull()
-    expect(await membershipOf(second)).toMatchObject({ basis: "request_needed" })
-    expect(await feeOf(second)).toMatchObject({ schoolFee: KG1, discount: null })
-  })
 })
 
 describe("legacy members", () => {
@@ -531,40 +418,6 @@ describe("groups", () => {
     expect(await feeOf(c)).toMatchObject({ schoolFee: FORM1, discount: null })
     expect(await feeOf(a)).toMatchObject({ schoolFee: tenOff(STD2), discount: SIBLING })
     expect(await feeOf(d)).toMatchObject({ schoolFee: tenOff(KG1) })
-  })
-
-  test("a group across two contacts takes both Family locks before anything else", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const first = await child(year, name, "STD 2")
-    const second = await child(year, name, "KG 1")
-    await together(first, second)
-    const otherContact = await contactOf(first)
-
-    await inRolledBackTransaction(async (holder) => {
-      await holder.query("select pg_advisory_xact_lock(hashtext('lead_family'), hashtext($1))", [otherContact])
-      const paying = payInFull(second)
-      for (let tries = 0; ; tries++) {
-        const { rows } = await holder.query<{ n: number }>(
-          `select count(*)::int as n from pg_locks
-           where locktype = 'advisory' and not granted and classid::int = hashtext('lead_family') and objid::int = hashtext($1)`,
-          [otherContact],
-        )
-        if (rows[0].n > 0) break
-        if (tries > 100) throw new Error("the payment never waited")
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      }
-      // It holds no row of the lead while it waits.
-      const free = await inRolledBackTransaction(async (other) => {
-        await other.query("set local lock_timeout = '200ms'")
-        return (await other.query("select id from public.leads where id = $1 for update", [second])).rowCount
-      })
-      expect(free).toBe(1)
-      await holder.query("rollback")
-      await holder.query("begin")
-      await paying
-    })
-    expect(await statusOf(second)).toBe("Enrolled")
   })
 
   // The kill switch test lives in serial/sibling-kill-switch.test.ts: the

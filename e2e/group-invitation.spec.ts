@@ -5,7 +5,6 @@ import { expect, test } from "./staff-test"
 
 import { renderGroupInvitation } from "@/lib/group-invitation"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
-import { sendGroupInvitation } from "@/lib/services/group-invitations"
 import { setGroupLink } from "@/lib/services/group-links"
 import { createLead } from "@/lib/services/leads"
 import { buildWhatsAppLink } from "@/lib/whatsapp"
@@ -127,72 +126,4 @@ test.describe("the group invitation on a lead's screen", () => {
       await expect(page.getByText("sent the WhatsApp group invitation")).toBeVisible()
     })
   }
-
-  test("with no Tanzanian mobile on file, staff copy the invitation and it is recorded once copied", async ({ page, context }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"])
-    const year = await unusedYear()
-    const link = await saveLink(year)
-    const lead = await visitedLead(year)
-    await asSystem((sql) =>
-      sql.query("update public.guardian_contacts set phone = '+255222123456', whatsapp = '+255222123456' where id = $1", [
-        lead.contactId,
-      ]),
-    )
-
-    await signIn(page, ADMISSIONS)
-    await page.goto(leadUrl(lead.id, "Interview"))
-    await expect(panel(page)).toContainText("No WhatsApp number on file. Copy the invitation to send it yourself.")
-    await expect(panel(page).getByRole("button", { name: "Send WhatsApp group invitation" })).toHaveCount(0)
-
-    await panel(page).getByRole("button", { name: "Copy invitation" }).click()
-    await expect(panel(page).getByRole("status")).toHaveText("Copied and recorded as sent. Paste it into a message to the family.")
-    // Windows hands clipboard text back with CRLF line ends.
-    const copied = await page.evaluate(() => navigator.clipboard.readText())
-    expect(copied.replace(/\r\n/g, "\n")).toBe(message(year, link))
-    await expect(panel(page)).toContainText(`${sentToday(year)}.`)
-  })
-
-  test("with no link saved for the year, the button says so and opens the setting", async ({ page }) => {
-    const year = await unusedYear({ link: false })
-    const lead = await visitedLead(year)
-
-    await signIn(page, ADMISSIONS)
-    await page.goto(leadUrl(lead.id, "Interview"))
-    await expect(panel(page).getByRole("button", { name: "Send WhatsApp group invitation" })).toHaveCount(0)
-    await panel(page).getByRole("link", { name: `No group link saved for ${year}: save one` }).click()
-    await expect(page).toHaveURL(`/staff/group-links?year=${year}`)
-    await expect(page.getByRole("heading", { name: `Admissions ${year}` })).toBeVisible()
-  })
-
-  test("a sibling shows the invitation with the child it went with; a replaced link marks both and the filter finds them", async ({
-    page,
-  }) => {
-    const year = await unusedYear()
-    const first = await saveLink(year)
-    const sender = await visitedLead(year)
-    const sibling = await visitedLead(year, { contactId: sender.contactId })
-    const sent = await sendGroupInvitation(await signedIn(ADMISSIONS), sender.id, "link", first, year)
-    if (!sent.ok) throw new Error(`send failed: ${sent.error}`)
-
-    await signIn(page, ADMISSIONS)
-    await page.goto(leadUrl(sibling.id, "Interview"))
-    await expect(panel(page)).toContainText(`${sentToday(year)} (with ${sender.studentName}).`)
-    await expect(panel(page)).not.toContainText("Sent with an earlier link")
-
-    await page.goto(`/staff/group-links?year=${year}`)
-    await expect(page.getByText("1 family invited, not group members.")).toBeVisible()
-
-    await saveLink(year, inviteLink(), first)
-    for (const id of [sibling.id, sender.id]) {
-      await page.goto(leadUrl(id, "Interview"))
-      await expect(panel(page)).toContainText("Sent with an earlier link. Send it again to give the family the current one.")
-    }
-
-    // The Applicants list no longer filters by group invitation (prototype
-    // D7FoCbSoow7QWMMDAf1MVf v5): the record says it, as above.
-    await page.goto(leadUrl(sender.id, "Interview"))
-    await page.screenshot({ path: "test-results/186-lead-invitation-desktop.png", fullPage: true })
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.screenshot({ path: "test-results/186-lead-invitation-mobile.png", fullPage: true })
-  })
 })

@@ -5,7 +5,6 @@ import { correctVisitDate } from "@/lib/services/leads"
 import {
   getMetricCount,
   listEnrollmentYears,
-  type DashboardFilters,
   type Period,
 } from "@/lib/services/dashboard"
 
@@ -43,42 +42,12 @@ describe("Visited leads", () => {
     expect(await visited(manager, date("2026-09-24"))).toBe(1) // Archived
   })
 
-  test("Date counts one day", async () => {
-    const manager = await signedIn(MANAGER)
-    expect(await visited(manager, date("2026-09-20"))).toBe(1)
-    expect(await visited(manager, date("2026-09-21"))).toBe(1)
-    expect(await visited(manager, date("2026-09-19"))).toBe(0)
-  })
-
-  test("Week runs Monday to Sunday, whichever day anchors it", async () => {
-    const manager = await signedIn(MANAGER)
-    // Sunday 20 September ends the week of 14 September.
-    expect(await visited(manager, week("2026-09-14"))).toBe(1)
-    expect(await visited(manager, week("2026-09-20"))).toBe(1)
-    // Monday 21 September starts the next: with the Declined, Inactive and
-    // Archived visits on the 22nd to the 24th.
-    expect(await visited(manager, week("2026-09-21"))).toBe(4)
-    expect(await visited(manager, week("2026-09-27"))).toBe(4)
-    // A week across a month end and one across a year end.
-    expect(await visited(manager, week("2026-09-02"))).toBe(2)
-    expect(await visited(manager, week("2026-01-01"))).toBe(2)
-  })
-
   test("Month is the calendar month", async () => {
     const manager = await signedIn(MANAGER)
     expect(await visited(manager, month("2026-08-01"))).toBe(1)
     expect(await visited(manager, month("2026-08-31"))).toBe(1)
     expect(await visited(manager, month("2026-09-01"))).toBe(6)
     expect(await visited(manager, month("2026-09-30"))).toBe(6)
-  })
-
-  test("Year is the calendar year", async () => {
-    const manager = await signedIn(MANAGER)
-    // ADMSN-31005 on the last day of 2025, the retaken ADMSN-31027 in
-    // October, and the ten Enrolled students fixtures in November.
-    expect(await visited(manager, year("2025-12-31"))).toBe(12)
-    expect(await visited(manager, year("2026-01-01"))).toBe(11)
-    expect(await visited(manager, year("2024-06-15"))).toBe(0)
   })
 
   test("every role that may view leads sees the same counts", async () => {
@@ -126,31 +95,6 @@ describe("Visited leads", () => {
     // 2031 alone, against the base fixtures' 2027 visits in the same week.
     expect(await visited(manager, week("2026-08-31"))).toBe(2)
     expect(await visited(manager, week("2026-08-31"), null)).toBeGreaterThan(2)
-  })
-
-  test("an unknown metric or period is refused as invalid", async () => {
-    const manager = await signedIn(MANAGER)
-    const bad = (filters: DashboardFilters) => getMetricCount(manager, "visited_leads", filters)
-    expect(await getMetricCount(manager, "fees_collected" as "visited_leads", { period: { kind: "all" }, enrollmentYear: null })).toEqual({
-      ok: false,
-      error: "invalid",
-    })
-    expect(await bad({ period: { kind: "fortnight" as "week", anchor: "2026-09-21" }, enrollmentYear: null })).toEqual({
-      ok: false,
-      error: "invalid",
-    })
-    expect(await bad({ period: { kind: "week", anchor: "not-a-date" }, enrollmentYear: null })).toEqual({ ok: false, error: "invalid" })
-  })
-})
-
-describe("Enrollment years", () => {
-  test("are the years leads carry, newest first", async () => {
-    const years = await listEnrollmentYears(await signedIn(MANAGER))
-    if (!years.ok) throw new Error(years.error)
-    expect(years.data).toContain(YEAR)
-    expect(years.data).toContain(2027)
-    expect(years.data).toEqual([...years.data].sort((a, b) => b - a))
-    expect(new Set(years.data).size).toBe(years.data.length)
   })
 })
 

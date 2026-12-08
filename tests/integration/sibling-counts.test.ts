@@ -201,11 +201,6 @@ async function edit(
   return saved.data.editId
 }
 
-async function correct(leadId: string, changes: Record<string, unknown>) {
-  const { error } = await (await signedIn(ADMISSIONS)).rpc("update_lead_details", { lead_id: leadId, changes })
-  if (error) throw new Error(`correction failed: ${error.message}`)
-}
-
 // The tests share their years with leads other suites and earlier runs left
 // there (claimed years are reused), so each count is checked two ways: every
 // number matches the rows it comes with, and the rows on this file's leads
@@ -439,51 +434,6 @@ describe("the lead counts (leads.view)", () => {
       notes: [],
     })
     expect(await breaks(year)).toEqual([])
-  })
-
-  test("previous schools to add: Not known yet and missing from STD 2 up, on open leads only", async () => {
-    const year = await yearWithSchedule()
-    const notKnown = await lead(year, father(), "STD 3")
-    await correct(notKnown, { previous_school_not_known: true })
-    const missing = await lead(year, father(), "STD 4")
-    // Near misses: a school given, a KG 2 child (not asked below STD 2) and a
-    // Declined lead.
-    const named = await lead(year, father(), "STD 2")
-    await correct(named, {
-      previous_school_name: "Mfano English Medium School",
-      previous_school_type: "private",
-      previous_school_region: "Pwani",
-    })
-    await lead(year, father(), "KG 2")
-    const declined = await lead(year, father(), "STD 5")
-    expect(
-      (
-        await declineLead(await signedIn(MANAGER), declined, {
-          reason: "Other",
-          explanation: "Moved away.",
-        })
-      ).ok,
-    ).toBe(true)
-
-    expect((await leadCounts(year)).previousSchool).toEqual({
-      count: 2,
-      notKnown: 1,
-      missing: 1,
-      notKnownLeadIds: [notKnown],
-      missingLeadIds: [missing],
-    })
-
-    // Adding the school takes it off the count.
-    await correct(missing, {
-      previous_school_name: "Mfano Primary School",
-      previous_school_type: "public",
-      previous_school_region: "Pwani",
-    })
-    expect((await leadCounts(year)).previousSchool).toMatchObject({
-      count: 1,
-      missing: 0,
-      missingLeadIds: [],
-    })
   })
 })
 

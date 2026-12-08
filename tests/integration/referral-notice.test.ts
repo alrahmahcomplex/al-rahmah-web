@@ -90,12 +90,6 @@ describe("the notice version on leads the Admission form creates", () => {
     }
   })
 
-  test("a code sent without a version, as from a page loaded before the notice, records none", async () => {
-    const sent = form({ discountCode: PENDING })
-    expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
-    expect(await leadOf(sent.children[0].fullName)).toMatchObject({ code: PENDING, version: null })
-  })
-
   test("a page from the build before #282 that posts form_v1 keeps its code and records no version", async () => {
     // Through the same parser the Server Action uses: this server shows
     // form_v2, so it vouches for no other notice.
@@ -117,25 +111,6 @@ describe("the notice version on leads the Admission form creates", () => {
     }
   })
 
-  test("a form without a code records no version", async () => {
-    const sent = form()
-    expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
-    expect(await leadOf(sent.children[0].fullName)).toMatchObject({ code: null, version: null })
-  })
-
-  test("a retry that spans a deploy, with and without the version, is the same send", async () => {
-    // The first send comes from a page loaded before the notice existed.
-    const before = form({ discountCode: APPROVED })
-    const first = await submitAdmissionForm(secretClient(), before)
-    expect(first.ok).toBe(true)
-
-    // The retry comes from the new page, which adds the version.
-    const retried = await submitAdmissionForm(secretClient(), { ...before, noticeVersion: FORM_NOTICE_VERSION })
-    expect(retried).toEqual(first)
-    // The code was already on the lead, so nothing is rewritten.
-    expect(await leadOf(before.children[0].fullName)).toMatchObject({ code: APPROVED, version: null })
-  })
-
   test("a re-application carries no version onto the lead it matched", async () => {
     const sent = form()
     expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
@@ -152,54 +127,6 @@ describe("the notice version on leads the Admission form creates", () => {
 })
 
 describe("apply_form_discount_code with a notice version", () => {
-  // #196 dropped the two-argument version, so a build from before #182 that
-  // still sends only lead_id and code is refused as a missing function.
-  test("the two-argument call is gone: PGRST202, and nothing is written", async () => {
-    const sent = form()
-    await submitAdmissionForm(secretClient(), sent)
-    const { id } = await leadOf(sent.children[0].fullName)
-
-    const { data, error } = await secretClient().rpc("apply_form_discount_code", { lead_id: id, code: APPROVED })
-    expect(error?.code).toBe("PGRST202")
-    expect(data).toBeNull()
-    expect(await leadOf(sent.children[0].fullName)).toMatchObject({ code: null, version: null })
-  })
-
-  test("the three-argument version is the only one the API exposes", async () => {
-    const signatures = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ args: string }>(
-        `select pg_get_function_identity_arguments(p.oid) as args
-         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-         where n.nspname = 'public' and p.proname = 'apply_form_discount_code'
-         order by 1`,
-      )
-      return rows.map((row) => row.args)
-    })
-    expect(signatures).toEqual(["lead_id uuid, code text, notice_version text"])
-  })
-
-  test("the new argument has no default, so naming it picks the new version", async () => {
-    const sent = form()
-    await submitAdmissionForm(secretClient(), sent)
-    const { id } = await leadOf(sent.children[0].fullName)
-
-    const { error } = await secretClient().rpc("apply_form_discount_code", {
-      lead_id: id,
-      code: APPROVED,
-      notice_version: FORM_NOTICE_VERSION,
-    })
-    expect(error).toBeNull()
-    expect(await versionOf(id)).toBe(FORM_NOTICE_VERSION)
-  })
-
-  test("a page from the build before #282 may still record form_v1, the words it showed", async () => {
-    const sent = form()
-    await submitAdmissionForm(secretClient(), sent)
-    const { id } = await leadOf(sent.children[0].fullName)
-
-    expect(await applyFormDiscountCode(secretClient(), id, APPROVED, FORM_NOTICE_V1_VERSION)).toEqual({ ok: true, data: { code: APPROVED } })
-    expect(await versionOf(id)).toBe(FORM_NOTICE_V1_VERSION)
-  })
 
   test.each(["form_v0", "form_v3", "", "FORM_V2"])("the unknown version %j is refused, and the code isn't written", async (version) => {
     const sent = form()

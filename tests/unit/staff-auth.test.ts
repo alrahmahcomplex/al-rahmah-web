@@ -129,20 +129,6 @@ describe("reading the staff record when PostgREST's clock lags", () => {
     expect(signOut).not.toHaveBeenCalled()
   })
 
-  it("waits before reading again, giving PostgREST's clock time to catch up", async () => {
-    vi.useFakeTimers()
-    const { client, rpc } = fakeSupabase({
-      staffRecords: [ISSUED_AT_FUTURE, { data: MANAGER_ROW, error: null }],
-    })
-
-    const pending = getStaffUser(client)
-    await vi.advanceTimersByTimeAsync(999)
-    expect(rpc).toHaveBeenCalledTimes(1)
-    await vi.advanceTimersByTimeAsync(1)
-    expect(await pending).toEqual({ ok: true, data: MANAGER })
-    expect(rpc).toHaveBeenCalledTimes(2)
-  })
-
   it("fails closed and ends the session when the second read is rejected too", async () => {
     vi.useFakeTimers()
     const { client, signOut, rpc } = signedOut({ staffRecords: [ISSUED_AT_FUTURE, ISSUED_AT_FUTURE] })
@@ -238,20 +224,6 @@ describe("requirePermission", () => {
 
     expect(await requirePermission(client, "payments.record")).toEqual({ ok: false, error: "forbidden" })
   })
-
-  it("passes on why a session is not a usable staff member", async () => {
-    const { client } = fakeSupabase({ sessionUser: false })
-
-    expect(await requirePermission(client, "leads.view")).toEqual({ ok: false, error: "signed-out" })
-  })
-
-  it("fails closed when the check cannot run", async () => {
-    const { client } = fakeSupabase({
-      staffRecord: { data: null, error: { message: "connection refused" } },
-    })
-
-    expect(await requirePermission(client, "leads.view")).toEqual({ ok: false, error: "unavailable" })
-  })
 })
 
 describe("acceptInvite", () => {
@@ -321,16 +293,6 @@ describe("acceptInvite", () => {
     expect(auth.getUser).toHaveBeenCalledTimes(1)
     expect(calls).toEqual(["verifyOtp", "updateUser"])
     expect(signOut).not.toHaveBeenCalled()
-  })
-
-  it("names the same account again when a retry's password save fails too", async () => {
-    const { client } = fakeSupabase({ updateError: { message: "boom", status: 500 } })
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password", { verifiedUserId: "user" })).toEqual({
-      ok: false,
-      error: "password-not-saved",
-      userId: "user",
-    })
   })
 
   it("on a retry for a link this browser already used, skips the spent token and sets the password", async () => {

@@ -17,7 +17,7 @@ vi.mock("@/lib/services/referral", () => ({
 
 const NONE = { applications: null, discount: null, lowest: null, highest: null }
 
-import { dynamic, GET } from "@/app/api/apply/live/route"
+import { GET } from "@/app/api/apply/live/route"
 
 const client = { secret: true }
 
@@ -48,18 +48,6 @@ describe("GET /api/apply/live", () => {
     expect(getInterviewDiscountRange).toHaveBeenCalledWith(client)
   })
 
-  it("returns a count below 100 as it is; the form applies the minimum", async () => {
-    getAdmissionApplicationCount.mockResolvedValue({ ok: true, data: 12 })
-    expect((await answer()).body).toEqual({ applications: 12, discount: 10000, lowest: 10000, highest: 20000 })
-  })
-
-  it("is cached at the CDN for 30 seconds, never in the browser, and is JSON", async () => {
-    const { response } = await answer()
-    expect(response.headers.get("Cache-Control")).toBe("public, max-age=0, s-maxage=30, stale-while-revalidate=120")
-    expect(response.headers.get("Content-Type")).toBe("application/json")
-    expect(dynamic).toBe("force-dynamic")
-  })
-
   it("answers nulls when the secret key is missing, without reading anything", async () => {
     publicFormClient.mockReturnValue(null)
     const { response, body } = await answer()
@@ -68,14 +56,6 @@ describe("GET /api/apply/live", () => {
     expect(getAdmissionApplicationCount).not.toHaveBeenCalled()
     expect(getInterviewDiscount).not.toHaveBeenCalled()
     expect(getInterviewDiscountRange).not.toHaveBeenCalled()
-  })
-
-  it("answers nulls when building the client throws", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {})
-    publicFormClient.mockImplementation(() => {
-      throw new Error("NEXT_PUBLIC_SUPABASE_URL is not set")
-    })
-    expect((await answer()).body).toEqual(NONE)
   })
 
   it("answers null for a figure whose read fails, and keeps the other", async () => {

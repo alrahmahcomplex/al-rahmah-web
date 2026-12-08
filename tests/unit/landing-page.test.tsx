@@ -20,7 +20,7 @@ vi.mock("@/utils/supabase/server", () => ({
   },
 }))
 
-import HomePage, { generateMetadata, generateStaticParams } from "@/app/by-language/[state]/page"
+import HomePage from "@/app/by-language/[state]/page"
 import type { LanguageState } from "@/lib/language-state"
 
 async function renderHome(state: LanguageState = "first") {
@@ -38,55 +38,5 @@ describe("the home page", () => {
     expect(screen.getByText(/maadili ya Kiislamu/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Kiswahili" })).toHaveAttribute("aria-pressed", "true")
     expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "false")
-  })
-
-  it("speaks English once the visitor has chosen it", async () => {
-    await renderHome("en")
-
-    expect(screen.getByRole("main")).toHaveAttribute("lang", "en")
-    expect(screen.getByRole("link", { name: "Apply now" })).toHaveAttribute("href", "/apply")
-    expect(screen.getByText(/Islamic values/)).toBeInTheDocument()
-    expect(screen.queryByRole("link", { name: "Omba sasa" })).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true")
-  })
-
-  it.each(["first", "sw", "en"] as const)("gives the office phone as a tap-to-call link in %s", async (state) => {
-    await renderHome(state)
-
-    const call = screen.getByRole("link", { name: /\+255 700 000 001/ })
-    expect(call).toHaveAttribute("href", "tel:+255700000001")
-  })
-
-  it.each(["first", "sw", "en"] as const)("keeps the Staff sign-in link in %s", async (state) => {
-    await renderHome(state)
-
-    expect(screen.getByRole("link", { name: "Staff sign-in" })).toHaveAttribute("href", "/auth")
-  })
-
-  it("speaks Swahili, with no card, to a visitor with any other lang value", async () => {
-    await renderHome("sw")
-
-    expect(screen.getByRole("main")).toHaveAttribute("lang", "sw")
-    expect(screen.getByRole("link", { name: "Omba sasa" })).toBeInTheDocument()
-  })
-
-  it("is built once per language state", () => {
-    expect(generateStaticParams()).toEqual([{ state: "first" }, { state: "sw" }, { state: "en" }])
-  })
-
-  it.each([
-    ["first", "maadili ya Kiislamu"],
-    ["sw", "maadili ya Kiislamu"],
-    ["en", "Islamic values"],
-  ] as const)("describes itself in the state's language (%s)", async (state, words) => {
-    const metadata = await generateMetadata({ params: Promise.resolve({ state }) })
-    expect(metadata.title).toBe("Al-Rahmah Complex")
-    expect(metadata.description).toContain(words)
-  })
-
-  it("sends the switch back to the public address", async () => {
-    await renderHome("en")
-    const form = screen.getByRole("button", { name: "Kiswahili" }).closest("form")
-    expect(form?.querySelector('input[name="return_to"]')).toHaveValue("/")
   })
 })

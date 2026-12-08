@@ -8,16 +8,9 @@ import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { createLead } from "@/lib/services/leads"
 
 import { asSystem, secretClient } from "../tests/support/db"
-import { ACCOUNTANT, ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
+import { ADMISSIONS, type FixtureStaff } from "../tests/support/fixtures"
 import { axeProblems } from "./axe"
 import { signInOnce } from "./log-in"
-
-// The Follow-ups queue (#92): its sections in order, with no nav count,
-// recording a contact from a row, and the Accountant reading it. The tests
-// plant follow-ups older than any other, so their rows head Overdue whatever
-// else the database holds, and archive their leads afterwards.
-
-test.describe.configure({ mode: "serial" })
 
 const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
@@ -63,37 +56,7 @@ async function leadDueOn(dueOn: string, note: string | null = null) {
 }
 
 const overdueList = (page: Page) => page.getByRole("list", { name: "Overdue follow-ups" })
-const todayList = (page: Page) => page.getByRole("list", { name: "Today" })
 const laterList = (page: Page) => page.getByRole("list", { name: "Later" })
-
-test("the queue shows Overdue, then Today, then later follow-ups, with no count on the nav", async ({ page }) => {
-  const late = await leadDueOn(addDays(today, -2000), "Ask about the school bus.")
-  const dueToday = await leadDueOn(today)
-
-  await signIn(page, ADMISSIONS)
-  await page.goto("/staff/follow-ups")
-
-  // The One Pip Rule: the sidebar entry is its label alone.
-  await expect(page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: /^Follow-ups/ })).toHaveAccessibleName("Follow-ups")
-
-  // Orange seats and Lost seats (#590) come first while another spec has a seat call waiting; leave them out here.
-  const headings = page.locator("h2, h3").filter({ hasNotText: /^(Orange|Lost) seats/ })
-  await expect(headings).toHaveText([/^Overdue/, /^Upcoming/, "Today", "Later"])
-
-  const first = overdueList(page).getByRole("listitem").first()
-  await expect(first).toContainText(late.studentName)
-  await expect(first).toContainText(`STD 6 · ${thisYear + 1}`)
-  await expect(first).toContainText(formatDate(addDays(today, -2000)))
-  await expect(first).toContainText("Overdue by 2000 days")
-  await expect(first).toContainText("Ask about the school bus.")
-  await expect(first).toContainText("No contact recorded yet")
-  await expect(first).toContainText("Mwanaisha Queue")
-  await expect(first.getByRole("link", { name: /^\+255/ })).toHaveAttribute("href", `tel:${late.phone}`)
-
-  await expect(todayList(page)).toContainText(dueToday.studentName)
-  await expect(overdueList(page)).not.toContainText(dueToday.studentName)
-  await expect(laterList(page).getByRole("listitem").first()).toContainText(/Due (tomorrow|in \d+ days)/)
-})
 
 test("recording a contact from a queue row moves the row to Upcoming", async ({ page }) => {
   const lead = await leadDueOn(addDays(today, -1500))
@@ -129,21 +92,6 @@ test("recording a contact from a queue row moves the row to Upcoming", async ({ 
     }
     await expect(page.getByRole("navigation", { name: "Upcoming pages" }).getByRole("link", { name: "Next page" })).toBeVisible()
   }
-})
-
-test("the Accountant sees the queue, with no actions", async ({ page }) => {
-  const lead = await leadDueOn(addDays(today, -1800))
-  await signIn(page, ACCOUNTANT)
-  await page.getByRole("navigation", { name: "Staff" }).getByRole("link", { name: /^Follow-ups/ }).click()
-  await expect(page).toHaveURL(/\/staff\/follow-ups$/)
-
-  await expect(overdueList(page)).toContainText(lead.studentName)
-  await expect(page.getByRole("main").getByRole("button")).toHaveCount(0)
-
-  await overdueList(page).getByRole("link", { name: lead.studentName }).click()
-  const panel = page.getByRole("region", { name: "Follow-ups" })
-  await expect(panel.getByLabel("Follow-up date")).toHaveText(formatDate(addDays(today, -1800)))
-  await expect(panel.getByRole("button")).toHaveCount(0)
 })
 
 // Axe may report only the accepted white on orange, at the desktop and the

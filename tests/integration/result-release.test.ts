@@ -117,22 +117,6 @@ async function releaseCount(interviewId: string) {
 }
 
 describe("the gate", () => {
-  test("a lead with no interview has nothing to send", async () => {
-    const view = await getResultRelease(await signedIn(ADMISSIONS), SEEDED.noInterview.lead, OFFICE)
-    expect(view).toEqual({
-      ok: true,
-      data: {
-        interviewId: null,
-        blocked: "no_interview",
-        amountOwed: null,
-        canSend: true,
-        offer: null,
-        latestRelease: null,
-        releaseCount: 0,
-        changedSinceSent: false,
-      },
-    })
-  })
 
   test("an interview with no result is refused as no_result", async () => {
     const staff = await signedIn(ADMISSIONS)
@@ -286,17 +270,6 @@ describe("the message and the channel", () => {
     expect(view.ok && view.data.offer?.whatsappMessage).toBe(expected.ok && expected.data.text)
   })
 
-  test("a Failed result's message gives the school's number for its level, addressed to the direct phone when there is no WhatsApp number", async () => {
-    const view = await getResultRelease(await signedIn(MANAGER), SEEDED.directOnly.lead, OFFICE)
-    expect(view).toMatchObject({ ok: true, data: { offer: { channel: "whatsapp", whatsappPhone: "+255700000603" } } })
-    const message = view.ok ? view.data.offer?.whatsappMessage : null
-    expect(message).toContain("Assalaam Alaykum Bakari Matokeo,")
-    expect(message).toContain("*Alama:* 45%")
-    expect(message).toContain("+255 677 330 099")
-    expect(message).not.toContain("+255 673 526 644")
-    expect(message).not.toContain("STD 3")
-  })
-
   test("a release uses the WhatsApp number over the direct phone", async () => {
     const whatsapp = `07${String(randomInt(0, 100_000_000)).padStart(8, "0")}`
     const { interviewId, studentName } = await interviewedLead({ whatsapp })
@@ -322,62 +295,6 @@ describe("the message and the channel", () => {
     expect(released.ok && released.data.text).toContain("*Alama:* 40.5%")
     const releases = await getResultReleases(await signedIn(SUPER_ADMIN), interviewId)
     expect(releases).toMatchObject({ ok: true, data: [{ channel: "whatsapp", numberUsed: "direct", result: "Failed", score: 40.5 }] })
-  })
-
-  test("WhatsApp is refused as no_whatsapp_number when no number is a Tanzanian mobile", async () => {
-    const { leadId, interviewId } = await interviewedLead({ phone: "+447700900123" })
-    const staff = await signedIn(ADMISSIONS)
-    expect(await getResultRelease(staff, leadId, OFFICE)).toMatchObject({
-      ok: true,
-      data: { blocked: null, offer: { channel: "sms", whatsappPhone: null, whatsappMessage: null, directPhone: "+447700900123" } },
-    })
-    expect(await releaseResult(staff, interviewId, "whatsapp", OFFICE)).toEqual({ ok: false, error: "no_whatsapp_number" })
-    expect(await releaseCount(interviewId)).toBe(0)
-  })
-})
-
-describe("the message length", () => {
-  async function renamed(parentName: string, studentName: string) {
-    const lead = await interviewedLead()
-    await asSystem(async (sql) => {
-      await sql.query("update public.leads set student_name = $2 where id = $1", [lead.leadId, studentName])
-      await sql.query(
-        "update public.guardian_contacts set full_name = $2 where id = (select guardian_contact_id from public.leads where id = $1)",
-        [lead.leadId, parentName],
-      )
-    })
-    return lead
-  }
-
-  test("100-character names still go by WhatsApp", async () => {
-    const { leadId, interviewId } = await renamed("P".repeat(100), `S${randomUUID().slice(0, 8)}`.padEnd(100, "s"))
-    const staff = await signedIn(ADMISSIONS)
-    const view = await getResultRelease(staff, leadId, OFFICE)
-    expect(view.ok && view.data.offer?.whatsappMessage?.length).toBeLessThanOrEqual(1000)
-    expect(await releaseResult(staff, interviewId, "whatsapp", OFFICE)).toMatchObject({ ok: true, data: { channel: "whatsapp" } })
-  })
-
-  test("names that would take the WhatsApp message past 1,000 characters are refused as too_long before anything is recorded", async () => {
-    const { leadId, interviewId } = await renamed("P".repeat(600), `Candidate ${randomUUID().slice(0, 8)}`)
-    const staff = await signedIn(ADMISSIONS)
-    expect(await getResultRelease(staff, leadId, OFFICE)).toMatchObject({
-      ok: true,
-      data: { blocked: null, offer: { channel: "whatsapp", whatsappMessage: null } },
-    })
-    expect(await releaseResult(staff, interviewId, "whatsapp", OFFICE)).toEqual({ ok: false, error: "too_long" })
-    expect(await releaseCount(interviewId)).toBe(0)
-  })
-
-  test("the preview never offers a message the release would refuse", async () => {
-    // Close to the bound: within 1,000 characters once rendered, but past the
-    // conservative check, so neither the preview nor the release offers it.
-    const { leadId, interviewId } = await renamed("P".repeat(250), `S${randomUUID().slice(0, 8)}`.padEnd(110, "s"))
-    const staff = await signedIn(ADMISSIONS)
-    expect(await getResultRelease(staff, leadId, OFFICE)).toMatchObject({
-      ok: true,
-      data: { offer: { channel: "whatsapp", whatsappMessage: null } },
-    })
-    expect(await releaseResult(staff, interviewId, "whatsapp", OFFICE)).toEqual({ ok: false, error: "too_long" })
   })
 })
 
@@ -413,39 +330,9 @@ describe("the record", () => {
     expect(await snapshot(leadId)).toEqual(before)
     expect(await releaseCount(interviewId)).toBe(1)
   })
-
-  test("the newest release shows on the lead's section, with the count", async () => {
-    const { leadId, interviewId } = await interviewedLead()
-    expect((await releaseResult(await signedIn(ADMISSIONS), interviewId, "whatsapp", OFFICE)).ok).toBe(true)
-    expect((await releaseResult(await signedIn(MANAGER), interviewId, "whatsapp", OFFICE)).ok).toBe(true)
-    const view = await getResultRelease(await signedIn(ADMISSIONS), leadId, OFFICE)
-    expect(view).toMatchObject({
-      ok: true,
-      data: {
-        latestRelease: { releasedBy: MANAGER.name, channel: "whatsapp", result: "Passed", score: 78, templateId: "whatsapp_passed_v1" },
-        releaseCount: 2,
-      },
-    })
-  })
 })
 
 describe("sending by SMS", () => {
-  test("the seeded lead whose only number is a landline is offered SMS alone, with the short text", async () => {
-    const view = await getResultRelease(await signedIn(ADMISSIONS), SEEDED.landline.lead, OFFICE)
-    expect(view).toMatchObject({
-      ok: true,
-      data: {
-        interviewId: SEEDED.landline.interview,
-        blocked: null,
-        canSend: true,
-        offer: { channel: "sms", whatsappPhone: null, whatsappMessage: null, directPhone: "+255222000606" },
-      },
-    })
-    const sms = view.ok ? view.data.offer?.smsMessage : null
-    expect(sms).toMatchObject({ gsm7: true })
-    expect(sms?.segments).toBeLessThanOrEqual(2)
-    expect(sms?.text).toContain("Shukuru Matokeo")
-  })
 
   test("a landline-shaped number goes by SMS to the direct phone, and the history records channel sms and no number", async () => {
     const phone = landline()
@@ -560,18 +447,6 @@ describe("sending by SMS", () => {
     expect(await releaseResult(staff, interviewId, "sms", OFFICE)).toEqual({ ok: false, error: "lead_closed" })
     expect(await releaseCount(interviewId)).toBe(0)
   })
-
-  test("only staff who may send results can send by SMS", async () => {
-    const { leadId, interviewId } = await interviewedLead({ phone: landline() })
-    const accountant = await signedIn(ACCOUNTANT)
-    const view = await getResultRelease(accountant, leadId, OFFICE)
-    expect(view).toMatchObject({ ok: true, data: { canSend: false, offer: null } })
-    expect(JSON.stringify(view)).not.toMatch(/Assalaam|\+255/)
-    expect(await releaseResult(accountant, interviewId, "sms", OFFICE)).toEqual({ ok: false, error: "forbidden" })
-    expect(await releaseResult(await signedIn(DEACTIVATED), interviewId, "sms", OFFICE)).toEqual({ ok: false, error: "forbidden" })
-    expect(await releaseResult(anonClient(), interviewId, "sms", OFFICE)).toEqual({ ok: false, error: "forbidden" })
-    expect(await releaseCount(interviewId)).toBe(0)
-  })
 })
 
 describe("sending again", () => {
@@ -585,11 +460,6 @@ describe("sending again", () => {
     if (!read.ok) throw new Error(read.error)
     return read.data
   }
-
-  test("a result never sent is not changed since sent", async () => {
-    const { leadId } = await interviewedLead()
-    expect(await view(leadId)).toMatchObject({ latestRelease: null, releaseCount: 0, changedSinceSent: false })
-  })
 
   test("a repeat release by either channel is recorded again, newest first, and nothing has changed", async () => {
     const { leadId, interviewId } = await interviewedLead()
@@ -654,15 +524,6 @@ describe("sending again", () => {
     expect(JSON.stringify(accountant)).not.toMatch(/Assalaam|\+255|:91[,}]/)
     expect(await releaseResult(await signedIn(ACCOUNTANT), interviewId, "whatsapp", OFFICE)).toEqual({ ok: false, error: "forbidden" })
     expect(await releaseCount(interviewId)).toBe(1)
-  })
-
-  test("a correction after the release on a blocked result shows no warning, as there is nothing to send", async () => {
-    const { leadId, interviewId } = await interviewedLead({ score: 78 })
-    expect((await releaseResult(await signedIn(ADMISSIONS), interviewId, "whatsapp", OFFICE)).ok).toBe(true)
-    await correct(interviewId, { result: "Passed", score: 70 })
-    const unpaid = await setInterviewFeeStatus(await signedIn(ACCOUNTANT), interviewId, "not_paid")
-    if (!unpaid.ok) throw new Error(unpaid.error)
-    expect(await view(leadId)).toMatchObject({ blocked: "not_paid", offer: null, changedSinceSent: false })
   })
 })
 

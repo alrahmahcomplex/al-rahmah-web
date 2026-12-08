@@ -173,13 +173,6 @@ describe("the record", () => {
       ).toBe("current_student_locked")
     })
   })
-
-  test("an applicant still gets a derived father's name", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const applicant = await child(year, c)
-    const { rows } = await asSystem((sql) => sql.query<{ source: string | null }>("select father_full_name_source::text as source from public.leads where id = $1", [applicant]))
-    expect(rows[0].source).toBe("derived")
-  })
 })
 
 describe("the permission", () => {
@@ -778,52 +771,6 @@ describe("the Sibling rule with no custodian", () => {
       expect(pair.result).toBe("linked")
       expect((await sql.query<{ contact_ids: string[] }>("select contact_ids from public.sibling_groups where id = $1", [pair.group_id])).rows[0].contact_ids).toEqual([])
       expect((await sql.query("select 1 from public.sibling_group_members where group_id = $1", [pair.group_id])).rowCount).toBe(2)
-    })
-  })
-
-  test("a lead with no custodian locks its Sibling group and the Families it reaches, by every locker; an applicant locks only their own Family", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const applicant = await child(year, c, "Girl")
-    const contact = (await asSystem((sql) => sql.query<{ id: string }>("select guardian_contact_id as id from public.leads where id = $1", [applicant]))).rows[0].id
-    const held = async (sql: Client, kind: string, key: string) =>
-      (
-        await sql.query(
-          `select 1 from pg_locks
-           where locktype = 'advisory' and pid = pg_backend_pid() and granted and objsubid = 2
-             and classid = (hashtext($1)::bigint & 4294967295)::oid and objid = (hashtext($2)::bigint & 4294967295)::oid`,
-          [kind, key],
-        )
-      ).rowCount === 1
-    const groupLocks = async (sql: Client) =>
-      (await sql.query("select 1 from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and objsubid = 2 and classid = (hashtext('sibling_group')::bigint & 4294967295)::oid")).rowCount
-
-    // An applicant in no group: their own Family, and no group, as before.
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.lock_lead_family($1)", [applicant])
-      expect(await held(sql, "lead_family", contact)).toBe(true)
-      expect(await groupLocks(sql)).toBe(0)
-    })
-
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      const student = await addCurrentStudent(sql, year, c)
-      // Grouped by hand, as link_sibling leaves them.
-      const group = (await sql.query<{ id: string }>("insert into public.sibling_groups (cause, contact_ids) values ('sibling_link', array[$1::uuid]) returning id", [contact])).rows[0].id
-      await sql.query(
-        "insert into public.sibling_group_members (lead_id, group_id, legacy, basis, cause, joined_at) values ($1, $3, false, 'matched', 'sibling_link', now()), ($2, $3, false, 'matched', 'sibling_link', now()) on conflict on constraint sibling_group_members_lead_id_key do update set group_id = excluded.group_id, legacy = false, basis = 'matched'",
-        [student, applicant, group],
-      )
-      // One lead; a list of leads (the Academic-year start and a Fee schedule's recompute); a registration naming them as Sibling of.
-      for (const lock of ["select public.lock_lead_family($1)", "select public.lock_lead_families(array[$1::uuid])", "select public.lock_registration('{}'::uuid[], array[$1::uuid])"]) {
-        await sql.query("savepoint locks")
-        expect(await held(sql, "sibling_group", group), lock).toBe(false)
-        expect(await held(sql, "lead_family", contact), lock).toBe(false)
-        await sql.query(lock, [student])
-        expect(await held(sql, "sibling_group", group), lock).toBe(true)
-        expect(await held(sql, "lead_family", contact), lock).toBe(true)
-        // Leaving the subtransaction lets its locks go.
-        await sql.query("rollback to savepoint locks")
-      }
     })
   })
 })

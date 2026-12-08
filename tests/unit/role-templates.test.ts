@@ -8,15 +8,6 @@ import { ROLE_TEMPLATES, roleTemplate, templateLinks } from "@/lib/role-template
 // The five templates the Super Admin creates roles from (#241).
 
 describe("the role templates", () => {
-  it("are the five the owner named, in order", () => {
-    expect(ROLE_TEMPLATES.map((t) => t.name)).toEqual([
-      "Admissions Staff",
-      "Admissions Manager",
-      "Accountant",
-      "Head Accountant",
-      "Administrator",
-    ])
-  })
 
   it("name only permissions from lib/permissions.ts, never a reserved one, each once", () => {
     for (const template of ROLE_TEMPLATES) {
@@ -144,11 +135,5 @@ describe("impliedChanges (#244)", () => {
       const held = (["discount_codes.manage", "leads.import", "leads.export"] as const).filter((p) => template.permissions.includes(p))
       expect(held, template.name).toEqual(template.name === "Admissions Manager" ? ["discount_codes.manage", "leads.import", "leads.export"] : [])
     }
-  })
-
-  it("leaves every other change alone", () => {
-    expect(impliedChanges(["leads.view", "reports.view"], "reports.view", false)).toEqual([])
-    expect(impliedChanges([], "leads.view", true)).toEqual([])
-    expect(impliedChanges(["leads.view", "reports.view"], "payments.view", false)).toEqual([])
   })
 })

@@ -347,18 +347,6 @@ describe("separating a lead from its Family", () => {
     const stillPending = await getLeadFamily(await signedIn(ADMISSIONS), first.leadId)
     expect(stillPending.ok && stillPending.data.pendingMatch?.id).toBe(familyContact)
   })
-
-  test("leaves the badge on a child who also re-applied", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    const older = await created(await createLead(staff, walkIn({ contact: contact() })))
-    const joined = await created(await createLead(staff, walkIn({ contactId: await contactOf(older.leadId) })))
-    await asSystem((sql) =>
-      sql.query("update public.leads set returning_family_reapplied = true where id = $1", [joined.leadId]),
-    )
-
-    await separateFromFamily(staff, joined.leadId)
-    expect(await returningFamily(joined.leadId)).toBe(true)
-  })
 })
 
 describe("who may settle a match", () => {

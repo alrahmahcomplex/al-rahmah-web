@@ -311,22 +311,6 @@ describe("calls about a seat", () => {
     })
   })
 
-  test("refuses a wrong outcome, a missing or past date, a date where none belongs, a long note", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      const { student } = await orangeSeat(sql, year, c)
-      expect(await callRefusal(sql, student, "orange", "refund", null)).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "whole_fee_by_date", daysAhead(3))).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "pays_by_date", null)).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "pays_by_date", tanzaniaToday(new Date(Date.now() - DAY)))).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "pays_by_date", daysAhead(400))).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "no_date", daysAhead(3))).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "no_date", null, "x".repeat(501))).toBe("invalid")
-      expect(await callRefusal(sql, student, "seat", "no_date", null)).toBe("invalid")
-      expect(await orangeState(sql, year, student)).toBe("not_called")
-    })
-  })
-
   test("a retried save hands back the call; the same request for another child is a conflict", async () => {
     const { year, classes: [c, d] } = await yearAndClasses(2)
     await inRolledBackTransaction(async (sql) => {

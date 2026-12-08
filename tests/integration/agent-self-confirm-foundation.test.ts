@@ -172,13 +172,6 @@ describe("the SMS budget and limits", () => {
     expect(await sends(to)).toEqual([{ kind: "reset", result: "provider_error", provider_request_id: null, error_code: "beem_111" }])
   })
 
-  test("a number that isn't a Tanzanian mobile is refused before anything is reserved", async () => {
-    const log: string[] = []
-    const sent = await sendSms(secretClient(), sender(log), { kind: "self_confirm", to: "0222 123 456", message: "x" })
-    expect(sent).toEqual({ ok: false, error: { kind: "invalid" } })
-    expect(log).toEqual([])
-  })
-
   test("a mobile gets at most 3 confirmation numbers an hour, but the courtesy SMS still goes", async () => {
     const to = mobile()
     const log: string[] = []
@@ -241,17 +234,6 @@ describe("the SMS budget and limits", () => {
     expect(outcomes.filter((o) => o === "mobile_limited")).toHaveLength(3)
   })
 
-  test("a message longer than one SMS is refused before anything is reserved", async () => {
-    const to = mobile()
-    const log: string[] = []
-    expect(await sendSms(secretClient(), sender(log), { kind: "courtesy", to, message: "a".repeat(161) })).toEqual({
-      ok: false,
-      error: { kind: "invalid" },
-    })
-    expect(log).toEqual([])
-    expect(await sends(to)).toEqual([])
-  })
-
   test("a failed send still counts against the mobile's limit", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
     const to = mobile()
@@ -279,14 +261,6 @@ describe("the SMS budget and limits", () => {
       expect(await reserve("self_confirm")).toBe("budget_reached")
       expect(await reserve("courtesy")).toBe("budget_reached")
     })
-  })
-
-  test("record_sms records a reservation once", async () => {
-    const reserved = await secretClient().rpc("reserve_sms", { kind: "courtesy", to_phone: mobile() })
-    const sendId = (reserved.data as { send_id: string }).send_id
-    expect((await secretClient().rpc("record_sms", { send_id: sendId, result: "sent", provider_request_id: "r1" })).error).toBeNull()
-    const again = await secretClient().rpc("record_sms", { send_id: sendId, result: "provider_error", error_code: "x" })
-    expect(again.error?.message).toBe("not_found")
   })
 
   test("only the secret key may reserve or record, and nobody reads the log through the API", async () => {

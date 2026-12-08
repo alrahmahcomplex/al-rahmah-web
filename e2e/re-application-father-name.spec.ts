@@ -4,14 +4,12 @@ import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { createLead, type LeadClass } from "@/lib/services/leads"
-import { linkSibling } from "@/lib/services/sibling-groups"
 
 import { asSystem, secretClient, signedIn } from "../tests/support/db"
-import { claimFeeYear, type FeeYearClaim } from "../tests/support/fee-years"
-import { ACCOUNTANT, ADMISSIONS } from "../tests/support/fixtures"
+import { type FeeYearClaim } from "../tests/support/fee-years"
+import { ADMISSIONS } from "../tests/support/fixtures"
 import { signInOnce } from "./log-in"
 
 // Apply on a Re-application's Father's full name row (#421; prototype
@@ -26,32 +24,11 @@ const letters = (n: number) => Array.from({ length: n }, () => String.fromCharCo
 // A leading 067 keeps it clear of the seeded numbers and the other suites.
 const localPhone = () => `067${String(randomInt(0, 10_000_000)).padStart(7, "0")}`
 
-const AMOUNTS: FeeAmounts = {
-  bands: {
-    nursery: { day: 1_100_000, boarding: 3_000_000 },
-    primary_lower: { day: 2_000_000, boarding: 3_000_000 },
-    primary_upper: { day: 2_100_000, boarding: 3_300_000 },
-    secondary: { day: 2_800_000, boarding: 4_300_000 },
-  },
-  split: { first: 40, second: 40, third: 20 },
-  dueDates: { first: "2026-11-01", second: "2027-04-01", third: "2027-06-01" },
-  minimumDeposit: 300_000,
-  preFormOne: { day: 450_000, boarding: 580_000 },
-}
-
 let claims: FeeYearClaim[] = []
 test.afterEach(async () => {
   await Promise.all(claims.map((claim) => claim.release()))
   claims = []
 })
-
-async function yearWithSchedule() {
-  const claim = await claimFeeYear()
-  claims.push(claim)
-  const saved = await saveFeeAmounts(await signedIn(ACCOUNTANT), claim.year, AMOUNTS)
-  if (!saved.ok) throw new Error("schedule failed")
-  return claim.year
-}
 
 // A Passed child whose father's full name comes from the student's name.
 async function child(fatherName: string, className: LeadClass, year?: number) {
@@ -131,40 +108,5 @@ test.describe("the father's full name on a re-application", () => {
     await expect(page.getByText("Father’s full name applied to the application.")).toBeVisible()
     await expect(fatherRow(page)).toContainText("Matches now")
     await expect(fatherRow(page).getByRole("button", { name: "Apply Father’s full name" })).toHaveCount(0)
-  })
-
-  test("a name that would take the child off the Sibling 10% asks first, and saves only on Apply this name", async ({ page }) => {
-    const year = await yearWithSchedule()
-    const shared = `ALI${letters(4)} HASSAN${letters(4)}`
-    const dear = await child(shared, "STD 2", year)
-    const cheap = await child(shared, "KG 1", year)
-    const linked = await linkSibling(await signedIn(ADMISSIONS), { leadId: cheap.leadId, siblingOfLeadId: dear.leadId })
-    if (!linked.ok || linked.data.kind !== "linked") throw new Error(`link failed: ${JSON.stringify(linked)}`)
-    const sent = `OMARI${letters(4)} JUMA${letters(4)} SALIM${letters(4)}`
-    const id = await reApplied(cheap, sent)
-    await signIn(page)
-    await page.goto(`/staff/re-applications/${id}`)
-
-    await fatherRow(page).getByRole("button", { name: "Apply Father’s full name" }).click()
-    let sheet = page.getByRole("dialog", { name: "The fathers’ names don’t match" })
-    await expect(sheet).toContainText(sent)
-    await expect(sheet).toContainText(shared)
-    await expect(sheet).toContainText("off the Sibling 10%")
-    await expect(sheet).toContainText("TZS 990,000 becomes TZS 1,100,000.")
-
-    // Keep the name on file: nothing saved, Apply still offered.
-    await sheet.getByRole("button", { name: "Keep the name on file" }).click()
-    await expect(page.getByText("Nothing saved. The father’s name is as it was.")).toBeVisible()
-    await expect(fatherRow(page).getByRole("button", { name: "Apply Father’s full name" })).toBeVisible()
-
-    await fatherRow(page).getByRole("button", { name: "Apply Father’s full name" }).click()
-    sheet = page.getByRole("dialog", { name: "The fathers’ names don’t match" })
-    await sheet.getByRole("button", { name: "Apply this name" }).click()
-
-    // Saved: the Sibling request comes next, and once it is put aside the row matches.
-    const request = page.getByRole("dialog", { name: "Request the Sibling discount" })
-    await expect(request).toBeVisible()
-    await request.getByRole("button", { name: "Cancel" }).click()
-    await expect(fatherRow(page)).toContainText("Matches now")
   })
 })

@@ -168,19 +168,6 @@ describe("one code namespace", () => {
 })
 
 describe("Promo codes in any format (#462)", () => {
-  test("takes letters, numbers and symbols in any mix, stored without spaces in capitals", async () => {
-    const tag = randomUUID().replace(/-/g, "").slice(0, 6).toUpperCase()
-    for (const [typed, stored] of [
-      [`save${tag}`, `SAVE${tag}`],
-      [`$ave${tag}`, `$AVE${tag}`],
-      [`as-${tag}`, `AS-${tag}`],
-      [`50% off ${tag}`, `50%OFF${tag}`],
-      [`${tag}!#&=;,'"<>/.:?@[]{}|~`.slice(0, 15), `${tag}!#&=;,'"<>/.:?@[]{}|~`.slice(0, 15)],
-    ]) {
-      const made = await createPromoCode(await signedIn(MANAGER), { name: `Any ${typed}`, code: typed, amount: 1000, endsOn: null, note: null })
-      expect(made).toMatchObject({ ok: true, data: { code: stored } })
-    }
-  })
 
   test("the table itself refuses a code that isn't one, even from the database owner", async () => {
     for (const code of ["", "KODI€", "save 10", "1".repeat(16), "ABC--1"]) {

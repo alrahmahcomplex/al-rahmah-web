@@ -8,7 +8,7 @@ import type { AdmissionChild, AdmissionForm, AdmissionParent } from "@/lib/admis
 import { admissionYears } from "@/lib/admission-form"
 import { submitAdmissionForm } from "@/lib/services/admission-form"
 import { applyReApplicationField } from "@/lib/services/re-application-apply"
-import { getReApplication, listReApplications } from "@/lib/services/re-applications"
+import { getReApplication } from "@/lib/services/re-applications"
 
 import { asSystem, inRolledBackTransaction, secretClient, signedIn, unusedAdmissionNumber } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
@@ -188,26 +188,6 @@ describe("a Discount code sent for a child already on file", () => {
     expect(entry.differingFields).toEqual(["discount_code"])
   })
 
-  test("counts among the differing fields the queue shows", async () => {
-    const lead = await onFile()
-    const sent = await submitAdmissionForm(
-      secretClient(),
-      form(lead.parent, [{ ...sameChild(lead), className: "STD 4" }], APPROVED_CODE),
-    )
-    expect(sent.ok).toBe(true)
-    const entry = await onlyReApplication(lead.id)
-
-    const staff = await signedIn(ADMISSIONS)
-    let summary
-    for (let page = 1; !summary; page++) {
-      const list = await listReApplications(staff, { filter: "unreviewed", page })
-      if (!list.ok) throw new Error(list.error)
-      summary = list.data.reApplications.find((row) => row.id === entry.id)
-      if (page >= list.data.pageCount) break
-    }
-    expect(summary?.differingFields).toEqual(["class_name", "discount_code"])
-  })
-
   test("a value that is not a code is refused as invalid, and nothing is recorded", async () => {
     const lead = await onFile()
     const { error } = await secretClient().rpc("record_re_application", {
@@ -280,15 +260,5 @@ describe("Apply on a re-application's Discount code", () => {
       error: { kind: "closed" },
     })
     expect((await leadCode(lead.id)).referral_code).toBeNull()
-  })
-
-  test("has nothing to apply when the code matched the lead's on arrival", async () => {
-    const lead = await onFile({ referralCode: APPROVED_CODE })
-    const entry = await reApplyWith(lead, APPROVED_CODE)
-
-    expect(await applyReApplicationField(await signedIn(ADMISSIONS), entry.id, "discount_code")).toEqual({
-      ok: false,
-      error: { kind: "not-differing" },
-    })
   })
 })

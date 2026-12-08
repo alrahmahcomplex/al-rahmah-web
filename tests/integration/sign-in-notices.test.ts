@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vitest"
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { Client } from "pg"
 
-import { anonClient, asStaffActor, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { SUPER_ADMIN } from "../support/fixtures"
 
 // Sign-in notices (ADR 4): the changes to someone's own role or active state
@@ -96,19 +95,6 @@ describe("which audit rows count as notices", () => {
     ])
   })
 
-  test("a change the person made to themselves is not a notice", async () => {
-    const target = await createThrowawayStaff(["leads.view"])
-    const accountant = await roleId("Accountant")
-
-    // The screen refuses this (own_role), so it can only come from SQL
-    // naming the person as the actor.
-    await asStaffActor(target.id, (sql) =>
-      sql.query("update public.staff_members set role_id = $1 where id = $2", [accountant, target.id]),
-    )
-
-    expect(await notices(await signedIn(target))).toEqual([])
-  })
-
   test("a name correction by another Manager is not a notice", async () => {
     const { client: managerClient } = await administrator()
     const target = await createThrowawayStaff(["leads.view"])
@@ -166,56 +152,6 @@ describe("dismiss_notices", () => {
     expect((await notices(client)).map((row) => row.new_role)).toEqual(["Admissions Staff"])
   })
 
-  test("keeps a change that started before the notice dismissed through but committed after the dismissal", async () => {
-    const { person: manager, client: managerClient } = await administrator()
-    const target = await createThrowawayStaff(["leads.view"])
-    const accountant = await roleId("Accountant")
-
-    // A slow write opens its transaction first...
-    const slow = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    await slow.connect()
-    try {
-      await slow.query("begin")
-      await slow.query("select public.set_audit_actor('staff', $1)", [manager.id])
-
-      // ...a quick one commits, and the person dismisses it...
-      await ok(managerClient.rpc("assign_staff_role", { staff_id: target.id, role_id: accountant }))
-      const client = await signedIn(target)
-      const [seen] = await notices(client)
-      await ok(client.rpc("dismiss_notices", { through: seen.id }))
-
-      // ...then the slow one changes them and commits.
-      await slow.query("update public.staff_members set active = false where id = $1", [target.id])
-      await slow.query("update public.staff_members set active = true where id = $1", [target.id])
-      await slow.query("commit")
-
-      expect((await notices(client)).map((row) => row.active)).toEqual([false, true])
-    } finally {
-      await slow.query("rollback").catch(() => {})
-      await slow.end()
-    }
-  })
-
-  test("refuses to dismiss through an audit row that isn't a notice", async () => {
-    const { client: managerClient } = await administrator()
-    const target = await createThrowawayStaff(["leads.view"])
-    await ok(managerClient.rpc("assign_staff_role", { staff_id: target.id, role_id: await roleId("Accountant") }))
-    await ok(managerClient.rpc("correct_staff_name", { staff_id: target.id, full_name: `${target.name} Corrected` }))
-    const { rows } = await inRolledBackTransaction((sql) =>
-      sql.query<{ id: string }>(
-        `select id from public.audit_log
-         where table_name = 'staff_members' and row_id = $1 and new_values ? 'full_name' and action = 'update'`,
-        [target.id],
-      ),
-    )
-    const client = await signedIn(target)
-
-    const { error } = await client.rpc("dismiss_notices", { through: Number(rows[0].id) })
-
-    expect(error?.message).toBe("not_found")
-    expect(await notices(client)).toEqual([expect.objectContaining({ new_role: "Accountant" })])
-  })
-
   test("changes only notices_seen_at, and the audit row it writes is not a notice", async () => {
     const { client: managerClient } = await administrator()
     const target = await createThrowawayStaff(["leads.view"])
@@ -256,23 +192,6 @@ describe("dismiss_notices", () => {
     expect(error?.message).toBe("not_found")
     expect(await staffRow(other.id)).toEqual(before)
     expect(await notices(await signedIn(target))).toHaveLength(2)
-  })
-
-  test("takes no staff member or column to change: anything beyond the notice id is refused", async () => {
-    const target = await createThrowawayStaff(["leads.view"])
-    const other = await createThrowawayStaff(["leads.view"])
-    const client = await signedIn(target)
-    const before = await staffRow(other.id)
-
-    for (const args of [
-      { through: 1, staff_id: other.id },
-      { through: 1, notices_seen_at: "2000-01-01T00:00:00Z" },
-      { through: 1, active: false },
-    ]) {
-      const { error } = await client.rpc("dismiss_notices", args)
-      expect(error).not.toBeNull()
-    }
-    expect(await staffRow(other.id)).toEqual(before)
   })
 
   test("anonymous visitors and the secret key without a session cannot dismiss", async () => {

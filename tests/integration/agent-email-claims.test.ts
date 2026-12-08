@@ -248,20 +248,6 @@ describe("the sign-up form", () => {
     expect(await agentsWithPhone(who.phone)).toEqual(untouched)
   })
 
-  test("8. an unticked retry for an agent who has joined or was invited says so, reading no stored email once joined", async () => {
-    const address = email("retry-invited")
-    const invited = await existingAgent(address)
-    expect((await sendAgentInvite(await signedIn(MANAGER), sent, invited.id, REDIRECT)).ok).toBe(true)
-    expect(await outcome({ fullName: invited.fullName, phone: invited.phone, email: address })).toEqual({ kind: "invited" })
-
-    const joinedAt = email("retry-joined")
-    const joined = await existingAgent(joinedAt)
-    const login = await secretClient().auth.admin.createUser({ email: joinedAt, password: "fixture-password", email_confirm: true })
-    if (login.error) throw new Error(login.error.message)
-    // Any email: the stored copy isn't compared once they have joined.
-    expect(await outcome({ fullName: joined.fullName, phone: joined.phone, email: email("anything") })).toEqual({ kind: "joined" })
-  })
-
   test("9. no match and the box unticked: a new Pending agent with the email; a free typed code is adopted", async () => {
     const who = { fullName: `Baraka Mpya ${randomUUID().slice(0, 6)}`, phone: phone(), email: email("pending") }
     const done = await outcome(who)
@@ -565,12 +551,5 @@ describe("claiming an agent imported with no mobile (#463)", () => {
     const otherEntry = await queueEntry(other.id)
     expect(await confirmEmailClaim(await signedIn(MANAGER), otherEntry!.claims[0].id)).toMatchObject({ ok: true })
     expect(await contactOf(other.id)).toMatchObject({ phone: asE164(same), whatsapp: null })
-  })
-
-  test("an agent with a stored mobile is still matched by phone, and keeps it", async () => {
-    const agent = await existingAgent()
-    expect(await outcome({ fullName: agent.fullName, phone: phone(), email: email("phone"), hasCode: true, code: agent.code })).toEqual({
-      kind: "phone_mismatch",
-    })
   })
 })

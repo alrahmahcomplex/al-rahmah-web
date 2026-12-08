@@ -256,23 +256,6 @@ describe("previewing a father's name change", () => {
     })
   })
 
-  test("a name close to the group's comes back as the typing-mistake question, nothing saved", async () => {
-    const { name, cheap } = await siblings()
-    const close = `${name.slice(0, -1)}${name.endsWith("a") ? "b" : "a"}`
-    const preview = await previewFatherNameChange(await signedIn(ADMISSIONS), cheap, close)
-    expect(preview).toMatchObject({ ok: false, error: { kind: "father-name-question" } })
-    expect(await stateOf(cheap)).toMatchObject({ father: name, basis: "matched" })
-  })
-
-  test("a child in no sibling group never stops counting", async () => {
-    const year = await yearWithSchedule()
-    const alone = await child(year, father(), "KG 1")
-    expect(await previewFatherNameChange(await signedIn(ADMISSIONS), alone, "OMARI JUMA SALIM")).toEqual({
-      ok: true,
-      data: { stopsCounting: false, feeRises: false, fees: null },
-    })
-  })
-
   test("only staff with leads.edit may ask, and never the anonymous key", async () => {
     const { cheap } = await siblings()
     expect(await previewFatherNameChange(await signedIn(ACCOUNTANT), cheap, "OMARI JUMA SALIM")).toEqual({

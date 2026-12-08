@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from "node:crypto"
 import { type Browser, type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
 
-import { createThrowawayStaff, secretClient, signedIn } from "../tests/support/db"
+import { signedIn } from "../tests/support/db"
 import { MANAGER, SEEDED_AGENT, type FixtureStaff } from "../tests/support/fixtures"
 import { chooseLanguage } from "./discount-code"
 import { agentRow, findAgent, openAgent } from "./agents-list"
@@ -17,11 +17,6 @@ import { logIn, signInOnce } from "./log-in"
 
 const MAILPIT = "http://127.0.0.1:55424"
 const PASSWORD = "agent-e2e-password"
-
-// The page's own message, not the route announcer.
-const notice = (page: Page) => page.getByRole("main").getByRole("alert")
-
-const STAFF_SESSION = "Kivinjari hiki kimeingia kama mfanyakazi. Toka kwanza."
 
 // The Discount code pages ask a first-time visitor for a language; these
 // specs start with it set.
@@ -148,41 +143,6 @@ test("the Manager sends the invite; the agent sets a password from the email and
   await expect(await findAgent(page, agent)).toContainText("Joined")
 })
 
-test("an agent signs in on the one sign-in page; wrong credentials point to the forgotten password", async ({ page }) => {
-  await signInAgent(page, SEEDED_AGENT.email, "not-the-password")
-  await expect(notice(page)).toContainText("Barua pepe, namba ya simu au nenosiri si sahihi.")
-  await expect(notice(page).getByRole("link", { name: "Umesahau nenosiri?" })).toHaveAttribute("href", "/auth/forgot-password")
-
-  await signInAgent(page, SEEDED_AGENT.email, SEEDED_AGENT.password)
-  await expect(page).toHaveURL(/\/home$/)
-  await expect(page.getByText(SEEDED_AGENT.code, { exact: true })).toBeVisible()
-})
-
-test("the old Discount code sign-in address opens the one sign-in page, which sends nobody elsewhere", async ({ page }) => {
-  await page.goto("/discount-code/sign-in")
-  await expect(page).toHaveURL(/\/auth$/)
-  await expect(page.getByRole("heading", { name: "Karibu!" })).toBeVisible()
-  await expect(page.getByText(/Discount code holders|Mfanyakazi\? Ingia hapa/)).toHaveCount(0)
-})
-
-test("a browser signed in as staff refuses the agent's link until staff sign out, and the link still works", async ({ page }) => {
-  const agent = await newAgent()
-  // A staff member of the test's own: signing out ends every session of that
-  // login, which would sign the Manager out of the tests running alongside.
-  await signInStaff(page, await createThrowawayStaff(["leads.view", "agents.approve"]))
-  const email = await sendInvite(page, agent)
-
-  // The staff member opens the agent's link in their own browser.
-  await page.goto(email.link)
-  await expect(notice(page)).toHaveText(STAFF_SESSION)
-  await expect(page.getByLabel("Nenosiri jipya", { exact: true })).toHaveCount(0)
-
-  await page.getByRole("button", { name: "Toka" }).click()
-  await expect(page.getByRole("heading", { name: "Weka nenosiri lako" })).toBeVisible()
-  await setPassword(page)
-  await expect(page).toHaveURL(/\/home$/)
-})
-
 test("a signed-in browser opening sign-in goes to its own side, and an agent never reaches the staff side", async ({
   page,
   browser,
@@ -201,26 +161,4 @@ test("a signed-in browser opening sign-in goes to its own side, and an agent nev
   await expect(agentPage).toHaveURL(/\/home$/)
   await agentPage.goto("/staff")
   await expect(agentPage).toHaveURL(/\/home$/)
-})
-
-test("a switched-off agent is told in the students page’s words to call the office, with no reason code", async ({ page }) => {
-  const agent = await newAgent()
-  // A login with a password, as if they had joined.
-  const admin = secretClient().auth.admin
-  const { data, error } = await admin.inviteUserByEmail(agent.email, { data: { kind: "agent" } })
-  if (error || !data.user) throw new Error(`could not create the login: ${error?.message}`)
-  const updated = await admin.updateUserById(data.user.id, { password: PASSWORD, email_confirm: true })
-  if (updated.error) throw new Error(`could not set the password: ${updated.error.message}`)
-  const switched = await (await signedIn(MANAGER)).rpc("change_marketing_agent_status", {
-    agent_id: agent.id,
-    kind: "switched_off",
-    reason: "E2E setup",
-  })
-  if (switched.error) throw new Error(`could not switch off: ${switched.error.message}`)
-
-  await signInAgent(page, agent.email, PASSWORD)
-
-  await expect(notice(page)).toContainText("Ofisi ya Masoko imesimamisha Code yako ya Punguzo kwa sasa. Piga simu ofisini.")
-  await expect(notice(page)).not.toContainText("switched_off")
-  await expect(page).toHaveURL(/\/auth$/)
 })

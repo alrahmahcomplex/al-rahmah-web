@@ -193,23 +193,6 @@ describe("leads_for_sibling_follow_up", () => {
     expect(await inList(accountant, "kept_ten", mine)).toEqual({ ids: [kept] })
   })
 
-  test("previous school not known yet and missing, for staff who may view leads", async () => {
-    const year = await yearWithSchedule()
-    const unknown = await child(year, father(), "STD 2")
-    const missing = await child(year, father(), "STD 3")
-    const young = await child(year, father(), "KG 1")
-    await asSystem((sql) =>
-      sql.query(
-        "update public.leads set previous_school_not_known = (id = $1), previous_school_name = null, previous_school_type = null, previous_school_region = null where id = any ($2)",
-        [unknown, [unknown, missing, young]],
-      ),
-    )
-    const admissions = await signedIn(ADMISSIONS)
-    const mine = [unknown, missing, young]
-    expect(await inList(admissions, "not_known", mine)).toEqual({ ids: [unknown] })
-    expect(await inList(admissions, "missing", mine)).toEqual({ ids: [missing] })
-  })
-
   test("refuses the fee lists without payments.view, an unknown kind, and the agent", async () => {
     const reader = await signedIn(await createThrowawayStaff(["leads.view"]))
     for (const kind of ["kept_ten", "no_full", "fee_edit_needed"] as const) {

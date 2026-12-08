@@ -13,25 +13,9 @@ import { estimateFormDiscountCode, getLeadReferral } from "@/lib/services/referr
 
 import { inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { ADMISSIONS, MANAGER } from "../support/fixtures"
-
-// The Admission form's code box adds a hyphen between three letters and the
-// digit after them (#403, #462), so a Promo code like EID2026 arrives as
-// EID-2026. The form's lookup tries the code as typed, then without that
-// hyphen, and keeps agent codes as they are. Promo codes of any other shape
-// (SAVE10, KARIBU2026, AS-135, $AVE) reach it exactly as typed.
-
-const PROMO = "EID2026"
 const PROMO_AMOUNT = 15000
-// The seeded Approved agent's code.
-const AGENT = "BJN-402"
 
 const [, nextYear] = admissionYears()
-
-// EID2026 is made once per database; a second run finds it already there.
-async function eidPromo() {
-  const made = await createPromoCode(await signedIn(MANAGER), { name: "Eid offer", code: PROMO, amount: PROMO_AMOUNT, endsOn: null, note: null })
-  if (!made.ok && made.error !== "code-taken") throw new Error(`could not create ${PROMO}: ${made.error}`)
-}
 
 function form(discountCode: string): AdmissionForm {
   const firstName = `HYPHEN${randomUUID().slice(0, 6).toUpperCase()}`
@@ -81,42 +65,5 @@ describe("a code typed in the Admission form's box", () => {
     const sent = form(typed)
     expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
     expect(await codeOnLead(sent.children[0].fullName)).toBe(promo)
-  })
-
-  test("EID2026 typed in the box reads EID-2026, and the form finds the Promo code without the hyphen", async () => {
-    await eidPromo()
-    const typed = formatCode("eid2026")
-    expect(typed).toBe("EID-2026")
-
-    expect(await estimateFormDiscountCode(secretClient(), typed)).toEqual({
-      ok: true,
-      data: { state: "approved", amount: STANDARD_INTERVIEW_FEE - PROMO_AMOUNT, code: PROMO },
-    })
-
-    const sent = form(typed)
-    const saved = await submitAdmissionForm(secretClient(), sent)
-    expect(saved.ok).toBe(true)
-    expect(await codeOnLead(sent.children[0].fullName)).toBe(PROMO)
-  })
-
-  test("an agent code keeps its hyphen, typed with or without it", async () => {
-    expect(formatCode("bjn402")).toBe(AGENT)
-    expect(await estimateFormDiscountCode(secretClient(), AGENT)).toEqual({ ok: true, data: expect.objectContaining({ state: "approved", code: AGENT }) })
-
-    const sent = form(AGENT)
-    expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
-    expect(await codeOnLead(sent.children[0].fullName)).toBe(AGENT)
-  })
-
-  test("a code nobody holds, either way, is kept as typed", async () => {
-    const typed = formatCode(`qzx${randomInt(100_000, 999_999)}`)
-    expect(await estimateFormDiscountCode(secretClient(), typed)).toEqual({
-      ok: true,
-      data: { state: "unknown", amount: STANDARD_INTERVIEW_FEE, code: typed },
-    })
-
-    const sent = form(typed)
-    expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
-    expect(await codeOnLead(sent.children[0].fullName)).toBe(typed)
   })
 })

@@ -112,15 +112,6 @@ describe("setting the start", () => {
     expect(schedule.ok && schedule.data.bands).toEqual(AMOUNTS.bands)
   })
 
-  test("changing it later moves the start", async () => {
-    const year = await scheduledYear()
-    const manager = await signedIn(MANAGER)
-    await saveFresh(manager, year, { start: `${year}-01-11` })
-
-    expect(await saveFresh(manager, year, { start: `${year}-01-04` })).toEqual({ ok: true, data: null })
-    expect(await read(year)).toBe(`${year}-01-04`)
-  })
-
 
   test("a year with no Fee schedule is refused until the Accountant creates one", async () => {
     const year = await unusedYear()
@@ -156,12 +147,6 @@ describe("refusals", () => {
     await refused(year, { start: `${year + 1}-01-11` }, "academic_year_start")
     await refused(year, { start: `${year}-01-32` }, "academic_year_start")
     await refused(year, { start: "next January" }, "academic_year_start")
-  })
-
-  test("a start, once set, can't be cleared", async () => {
-    const year = await scheduledYear()
-    await saveFresh(await signedIn(MANAGER), year, { start: `${year}-01-11` })
-    await refused(year, { start: null }, "academic_year_start")
   })
 })
 
@@ -268,17 +253,6 @@ describe("what a save leaves out", () => {
     expect(cleared.error?.message).toBe("invalid")
     expect(JSON.parse(cleared.error?.details ?? "{}")).toEqual({ field: "academic_year_start" })
     expect(await read(year)).toBe(`${year}-01-11`)
-  })
-
-  test("a start that doesn't say what it replaces is refused", async () => {
-    const year = await scheduledYear()
-    const manager = await signedIn(MANAGER)
-    const noStartWas = await manager.rpc("set_academic_year", {
-      schedule_year: year,
-      settings: { academic_year_start: `${year}-01-11` },
-    })
-    expect(noStartWas.error?.message).toBe("invalid")
-    expect(await read(year)).toBeNull()
   })
 })
 

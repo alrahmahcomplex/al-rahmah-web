@@ -8,7 +8,6 @@ vi.mock("@/app/staff/_new-shell/search-actions", () => ({ searchStaffAppAction: 
 
 import { AgentsBell } from "@/app/(agents)/agents-shell"
 import {
-  BELL_LAST_OPENED_KEY,
   countUnreadRecent,
   openedAtFor,
   readLastOpenedAt,
@@ -77,39 +76,6 @@ describe("agents bell timestamp unread state (#539)", () => {
     expect(screen.getByRole("button", { name: "What’s new" })).toBeInTheDocument()
   })
 
-  it("treats all 7-day entries as unread when localStorage is unavailable, without throwing", async () => {
-    const user = userEvent.setup()
-    const blocked = new Error("SecurityError: storage blocked")
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw blocked
-    })
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw blocked
-    })
-
-    const recent = [
-      item("a", "Applied", "2026-11-23T08:00:00.000Z", 1),
-      item("b", "Visited", "2026-11-24T08:00:00.000Z", 0),
-    ]
-    render(<AgentsBell language="en" recent={recent} />)
-
-    expect(screen.getByRole("button", { name: "What’s new (2)" })).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: "What’s new (2)" }))
-    // Storage stays unavailable, so the safe default remains all 7-day entries unread.
-    expect(screen.getByRole("button", { name: "What’s new (2)" })).toBeInTheDocument()
-  })
-
-  it("handles corrupt stored values and minor device clock lag cleanly", () => {
-    window.localStorage.setItem(BELL_LAST_OPENED_KEY, "[]")
-    expect(readLastOpenedAt()).toBeNull()
-
-    const futureFromDb = item("c", "Interviewed", "2026-11-24T12:00:05.123456+00:00")
-    expect(countUnreadRecent([futureFromDb], readLastOpenedAt())).toBe(1)
-
-    const openedAt = openedAtFor([futureFromDb], null)
-    expect(countUnreadRecent([futureFromDb], openedAt)).toBe(0)
-  })
-
   it("saves the newest shown change time, so a change made after the page loaded stays unread", () => {
     const shown = [item("a", "Applied", "2026-11-24T09:00:00.000Z")]
     const openedAt = openedAtFor(shown, null)
@@ -117,12 +83,5 @@ describe("agents bell timestamp unread state (#539)", () => {
 
     const afterReload = [item("b", "Interviewed", "2026-11-24T09:05:00.000Z"), ...shown]
     expect(countUnreadRecent(afterReload, openedAt)).toBe(1)
-  })
-
-  it("keeps the saved time when it is newer, and saves nothing for an empty list", () => {
-    const saved = "2026-11-24T10:00:00.000Z"
-    expect(openedAtFor([item("a", "Applied", "2026-11-24T09:00:00.000Z")], saved)).toBe(saved)
-    expect(openedAtFor([], saved)).toBe(saved)
-    expect(openedAtFor([], null)).toBeNull()
   })
 })

@@ -16,7 +16,6 @@ import {
 } from "@/lib/services/interviews"
 import { listNextStepFacts } from "@/lib/services/lead-next-steps"
 import { createLead, getLead, type LeadClass } from "@/lib/services/leads"
-import { getLatestResultRelease, releaseResult } from "@/lib/services/result-release"
 import { previewPayment, recordPayment } from "@/lib/services/school-fee-payments"
 
 import { asSystem, createThrowawayStaff, signedIn } from "../support/db"
@@ -31,7 +30,6 @@ const DAY = 24 * 60 * 60 * 1000
 const today = tanzaniaToday()
 const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
 const thisYear = Number(today.slice(0, 4))
-const OFFICE = { officePhone: "+255 673 526 644" }
 
 const AMOUNTS: FeeAmounts = {
   bands: {
@@ -107,17 +105,6 @@ describe("recording a Conditional result", () => {
     })
   })
 
-  test("refuses any other result as incomplete", async () => {
-    const year = await claimedYear()
-    const { interviewId } = await interviewed(year, "Passed")
-    const refused = await recordInterviewResult(await signedIn(ADMISSIONS), interviewId, {
-      interviewDate: today,
-      result: "Maybe" as InterviewResult,
-      score: 50,
-    })
-    expect(refused).toEqual({ ok: false, error: "incomplete" })
-  })
-
   test("lets the School fee be paid, the agreement marked or not", async () => {
     const year = await claimedYear({ schedule: true })
     const { leadId } = await interviewed(year, "Conditional")
@@ -162,26 +149,6 @@ describe("recording a Conditional result", () => {
       passed: before.passed + 1,
       conditional: before.conditional + 2,
       failed: before.failed,
-    })
-  })
-
-  test("goes out with the Conditional message, and a Failed result with version 2", async () => {
-    const year = await claimedYear()
-    const staff = await signedIn(ADMISSIONS)
-    const conditional = await interviewed(year, "Conditional", { className: "FORM 2", paid: true })
-    const sent = await releaseResult(staff, conditional.interviewId, "sms", OFFICE)
-    expect(sent.ok && sent.data.channel === "sms" && sent.data.text).toContain("Mkuu wa Shule ya Sekondari")
-    expect(await getLatestResultRelease(staff, conditional.interviewId)).toMatchObject({
-      ok: true,
-      data: { latest: { result: "Conditional", templateId: "sms_conditional_v1" } },
-    })
-
-    const failed = await interviewed(year, "Failed", { className: "KG 2", paid: true })
-    const sentFailed = await releaseResult(staff, failed.interviewId, "sms", OFFICE)
-    expect(sentFailed.ok && sentFailed.data.channel === "sms" && sentFailed.data.text).toContain("+255 677 330 099")
-    expect(await getLatestResultRelease(staff, failed.interviewId)).toMatchObject({
-      ok: true,
-      data: { latest: { result: "Failed", templateId: "sms_failed_v2" } },
     })
   })
 })

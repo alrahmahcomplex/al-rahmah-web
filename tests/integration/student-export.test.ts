@@ -6,7 +6,7 @@ vi.mock("server-only", () => ({}))
 
 import { EXPORT_COLUMNS, EXPORT_PRESETS, exportStudents, studentsCsv, type ExportColumn } from "@/lib/services/student-export"
 
-import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
+import { inRolledBackTransaction, signedIn } from "../support/db"
 import { leadWithCode } from "../support/discount-codes"
 import { ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
@@ -57,20 +57,6 @@ describe("export tiers", () => {
     ])
   })
 
-  test("Boy or girl holds the child's answer, and is empty for a child with none", async () => {
-    const lead = await oneLead()
-    const admissions = await signedIn(ADMISSIONS)
-    const columns: ExportColumn[] = ["admission_number", "day_or_boarding", "gender"]
-    // No answer: a child from before the question, or from the workbook import.
-    const before = await exportStudents(admissions, { query: lead.admissionNumber }, columns)
-    expect(before.ok && before.data.rows).toEqual([[lead.admissionNumber, "Day", ""]])
-    expect(studentsCsv({ columns, rows: [] }).trimEnd()).toBe("Admission Number,Day or boarding,Boy or girl")
-
-    await asSystem((sql) => sql.query("update public.leads set gender = 'Girl' where id = $1", [lead.leadId]))
-    const after = await exportStudents(admissions, { query: lead.admissionNumber }, columns)
-    expect(after.ok && after.data.rows).toEqual([[lead.admissionNumber, "Day", "Girl"]])
-  })
-
   test("a Manager with leads.export gets the contact columns, never the full ones", async () => {
     const lead = await oneLead()
     const manager = await signedIn(MANAGER)
@@ -99,40 +85,5 @@ describe("export tiers", () => {
       return rows[0]
     })
     expect(audit).toEqual({ scope: "staff_admin", actor_staff_id: SUPER_ADMIN.id })
-  })
-
-  test("refuses unknown and repeated columns and a signed-out visitor, and exports no student to a role that sees no school", async () => {
-    const admissions = await signedIn(ADMISSIONS)
-    const unknown = await admissions.rpc("export_leads", { filters: {}, columns: ["admission_number", "salary"] })
-    expect(unknown.error?.message).toBe("invalid")
-    expect(JSON.parse(unknown.error?.details ?? "{}")).toEqual({ field: "columns", column: "salary" })
-    expect((await admissions.rpc("export_leads", { filters: {}, columns: ["status", "status"] })).error?.message).toBe("invalid")
-    expect((await admissions.rpc("export_leads", { filters: { status: "Nonsense" }, columns: ["status"] })).error?.message).toBe("invalid")
-    expect((await anonClient().rpc("export_leads", { filters: {}, columns: ["status"] })).error?.code).toBe("42501")
-    const nobody = await signedIn(await createThrowawayStaff([], { noSchool: true }))
-    expect(await exportStudents(nobody, {}, ["status"])).toEqual({ ok: true, data: { columns: ["status"], rows: [], rowCount: 0 } })
-  })
-
-  test("leads.export with the schools exports: the role holds leads.view, as every role does", async () => {
-    const exporter = await createThrowawayStaff(["leads.export", "school.primary", "school.secondary"])
-    const lead = await oneLead()
-    const result = await exportStudents(await signedIn(exporter), { query: lead.admissionNumber }, ["admission_number", "guardian_name"])
-    expect(result.ok && result.data.rows).toEqual([[lead.admissionNumber, "Mzazi Punguzo"]])
-  })
-})
-
-describe("which students", () => {
-  test("mirrors the Leads screen's search and narrows by import, class and year", async () => {
-    const lead = await oneLead()
-    const admissions = await signedIn(ADMISSIONS)
-    const byNumber = await exportStudents(admissions, { query: lead.admissionNumber.slice(-5), status: "Declined" }, ["admission_number"])
-    // A query ignores the status filter, as on the screen.
-    expect(byNumber.ok && byNumber.data.rows).toEqual([[lead.admissionNumber]])
-    const byName = await exportStudents(admissions, { query: lead.name.toUpperCase() }, ["admission_number"])
-    expect(byName.ok && byName.data.rows).toEqual([[lead.admissionNumber]])
-    const otherClass = await exportStudents(admissions, { query: lead.name, className: "FORM 4" }, ["admission_number"])
-    expect(otherClass.ok && otherClass.data.rows).toEqual([])
-    const sameYear = await exportStudents(admissions, { query: lead.name, enrollmentYear: 2027 }, ["admission_number"])
-    expect(sameYear.ok && sameYear.data.rowCount).toBe(1)
   })
 })

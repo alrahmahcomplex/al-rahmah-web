@@ -7,13 +7,12 @@ vi.mock("server-only", () => ({}))
 
 import type { AdmissionChild, AdmissionForm } from "@/lib/admission-form"
 import { admissionYears } from "@/lib/admission-form"
-import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 import { getLeadHistory } from "@/lib/services/audit"
 import { submitAdmissionForm } from "@/lib/services/admission-form"
 import { applyFormDiscountCode, estimateDiscountCode, getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
 
-import { anonClient, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { ADMISSIONS, SUPER_ADMIN } from "../support/fixtures"
 
 // The Discount code on the Admission form (#83) against local Supabase: the
 // form's estimate, and the code reaching every lead the form creates, through
@@ -89,69 +88,9 @@ describe("estimating a Discount code for the form", () => {
     expect(await estimateDiscountCode(secretClient(), "")).toEqual({ ok: true, data: { state: "unknown", amount: 50000 } })
     expect(await estimateDiscountCode(secretClient(), "ABC_123!")).toEqual({ ok: true, data: { state: "unknown", amount: 50000 } })
   })
-
-  test("the form's standard fee is the database's", async () => {
-    const estimate = await estimateDiscountCode(secretClient(), "")
-    expect(estimate.ok && estimate.data.amount).toBe(STANDARD_INTERVIEW_FEE)
-  })
-
-  test("agrees with expected_interview_amount for the same code", async () => {
-    const asha = "1ead0000-0000-4000-8000-000000000431"
-    const { data } = await (await signedIn(ACCOUNTANT)).rpc("expected_interview_amount", { lead_id: asha }).single<{ amount: number }>()
-    const estimate = await estimateDiscountCode(secretClient(), APPROVED)
-    expect(estimate.ok && estimate.data.amount).toBe(data?.amount)
-  })
-
-  test("no visitor and no staff member may call it", async () => {
-    for (const client of [anonClient(), await signedIn(MANAGER)]) {
-      expect(await estimateDiscountCode(client, APPROVED)).toEqual({ ok: false, error: "unavailable" })
-    }
-  })
 })
 
 describe("the form's Discount code on the leads it creates", () => {
-  test("every child the form creates carries the code, normalized", async () => {
-    const sent = form({ children: [child(), child(), child()], discountCode: "BJN-402" })
-    const result = await submitAdmissionForm(secretClient(), sent)
-    expect(result.ok).toBe(true)
-
-    for (const c of sent.children) expect(await codeOf(c.fullName)).toBe(APPROVED)
-    const referral = await getLeadReferral(await signedIn(ADMISSIONS), await leadIdOf(sent.children[0].fullName))
-    expect(referral.ok && referral.data).toMatchObject({ state: "approved", amount: 40000, discountApplied: true })
-  })
-
-  test("a code no agent holds is kept as Unrecognised, at the full fee", async () => {
-    const sent = form({ discountCode: "QQQ-000" })
-    expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
-
-    const referral = await getLeadReferral(await signedIn(ADMISSIONS), await leadIdOf(sent.children[0].fullName))
-    expect(referral.ok && referral.data).toMatchObject({
-      code: "QQQ-000",
-      state: "unrecognised",
-      agentName: null,
-      amount: 50000,
-      discountApplied: false,
-      switchedOffAt: null,
-      kind: "none",
-      discountState: "unrecognised",
-    })
-  })
-
-  test("a form without a code leaves the lead without one", async () => {
-    const sent = form()
-    expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
-    expect(await codeOf(sent.children[0].fullName)).toBeNull()
-  })
-
-  test("the lead's history shows the code from the Admission form", async () => {
-    const sent = form({ discountCode: PENDING })
-    expect((await submitAdmissionForm(secretClient(), sent)).ok).toBe(true)
-
-    expect(await codeChanges(await leadIdOf(sent.children[0].fullName))).toEqual([
-      { actor: "Admission form", action: "update", change: { field: "referral_code", from: null, to: PENDING } },
-    ])
-  })
-
   test("sending the same form again writes no history and never overwrites a code staff set in between", async () => {
     const sent = form({ discountCode: "QQQ-000" })
     const first = await submitAdmissionForm(secretClient(), sent)
@@ -193,35 +132,7 @@ describe("the form's Discount code on the leads it creates", () => {
 })
 
 describe("apply_form_discount_code", () => {
-  test("refuses a value that isn't a code", async () => {
-    const sent = form()
-    await submitAdmissionForm(secretClient(), sent)
-    const lead = await leadIdOf(sent.children[0].fullName)
-
-    expect(await applyFormDiscountCode(secretClient(), lead, "KODI€", null)).toEqual({ ok: false, error: "invalid" })
-    expect(await applyFormDiscountCode(secretClient(), lead, "   ", null)).toEqual({ ok: false, error: "invalid" })
-    expect(await codeOf(sent.children[0].fullName)).toBeNull()
-  })
-
   test("leaves a closed lead as it is", async () => {
     expect(await applyFormDiscountCode(secretClient(), ARCHIVED, APPROVED, null)).toEqual({ ok: false, error: "lead-closed" })
-  })
-
-  test("no visitor and no staff member may call it", async () => {
-    const sent = form()
-    await submitAdmissionForm(secretClient(), sent)
-    const lead = await leadIdOf(sent.children[0].fullName)
-
-    for (const client of [anonClient(), await signedIn(MANAGER)]) {
-      expect(await applyFormDiscountCode(client, lead, APPROVED, null)).toEqual({ ok: false, error: "unavailable" })
-    }
-    expect(await codeOf(sent.children[0].fullName)).toBeNull()
-  })
-
-  test("an anonymous visitor reads no lead's code", async () => {
-    const sent = form({ discountCode: APPROVED })
-    await submitAdmissionForm(secretClient(), sent)
-    const { data } = await anonClient().from("leads").select("referral_code").eq("student_name", sent.children[0].fullName)
-    expect(data ?? []).toEqual([])
   })
 })

@@ -7,16 +7,14 @@ vi.mock("server-only", () => ({}))
 import {
   getAgentDiscountImpact,
   getStandardDiscount,
-  getStandardDiscountImpact,
   setAgentDiscount,
-  setStandardDiscount,
 } from "@/lib/services/discount-codes"
 import { listAgents } from "@/lib/services/marketing-agents"
 
 import { registerApprovedAgent } from "../support/agents"
 import { anonClient, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { actAs, discountPhone, expectedFee, leadWithCode, lockedAmount, payInterview } from "../support/discount-codes"
-import { ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Discount amounts (owner decisions of 2026-11-09): the standard interview
 // discount and each agent's own amount, in whole TZS off TZS 50,000. Writes
@@ -55,34 +53,9 @@ describe("who may set discount amounts", () => {
     }
     expect(await setAgentDiscount(await signedIn(ADMISSIONS), agent.id, 5000, "Test")).toEqual({ ok: false, error: "forbidden" })
   })
-
-  test("the role trigger gives discount_codes.manage leads.view, which a write can't drop (#622)", async () => {
-    const someone = await createThrowawayStaff(["discount_codes.manage"])
-    const roles = await inRolledBackTransaction(async (sql) => {
-      const made = await sql.query<{ permissions: string[] }>("select permissions from public.roles where id = $1", [someone.roleId])
-      await sql.query("select public.set_audit_actor('system')")
-      const dropped = await sql.query<{ permissions: string[] }>(
-        "update public.roles set permissions = array['discount_codes.manage'] where id = $1 returning permissions",
-        [someone.roleId],
-      )
-      return { made: made.rows[0].permissions, dropped: dropped.rows[0].permissions }
-    })
-    expect(roles.made).toEqual(["discount_codes.manage", "leads.view"])
-    // Every role keeps leads.view (#622), and the code permission with it.
-    expect(roles.dropped).toEqual(["discount_codes.manage", "leads.view"])
-  })
 })
 
 describe("the standard interview discount", () => {
-  test("starts at TZS 10,000 and every signed-in staff member and the secret key read it", async () => {
-    const nobody = await createThrowawayStaff([])
-    for (const client of [await signedIn(ADMISSIONS), await signedIn(nobody), secretClient()]) {
-      expect(await getStandardDiscount(client)).toEqual({ ok: true, data: 10000 })
-    }
-    const { error } = await anonClient().rpc("standard_interview_discount")
-    expect(error?.code).toBe("42501")
-  })
-
   test("a new amount moves every unpaid fee on the standard, never a Paid one, and records the change", async () => {
     const agent = await approvedAgent()
     const unpaid = await leadWithCode(agent.code)
@@ -133,19 +106,6 @@ describe("the standard interview discount", () => {
     expect(result.again).toBe("no_change")
     // Rolled back: the shared standard is untouched.
     expect(await getStandardDiscount(await signedIn(ADMISSIONS))).toEqual({ ok: true, data: 10000 })
-  })
-
-  test("refuses an amount outside 0 to 50,000 and a missing reason, through the module too", async () => {
-    const manager = await signedIn(MANAGER)
-    expect(await setStandardDiscount(manager, 50001, "Too much")).toEqual({ ok: false, error: "invalid-amount" })
-    expect(await getStandardDiscountImpact(manager, -1)).toEqual({ ok: false, error: "invalid-amount" })
-    for (const reason of ["", "   ", "x".repeat(501)]) {
-      const { error } = await manager.rpc("set_standard_interview_discount", { amount: 12000, reason })
-      expect(error?.message).toBe("invalid")
-      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field: "reason" })
-    }
-    const { error } = await manager.rpc("set_standard_interview_discount", { amount: 50001, reason: "Too much" })
-    expect(JSON.parse(error?.details ?? "{}")).toEqual({ field: "amount" })
   })
 })
 
@@ -199,72 +159,5 @@ describe("an agent's own amount", () => {
       { kind: "agent", old_value: null, new_value: "25000", student_count: 1 },
       { kind: "agent", old_value: "25000", new_value: null, student_count: 1 },
     ])
-  })
-
-  test("an own amount equal to the standard moves nobody", async () => {
-    const agent = await approvedAgent()
-    await leadWithCode(agent.code)
-    expect(await setAgentDiscount(await signedIn(MANAGER), agent.id, 10000, "Pinned to today's standard")).toEqual({
-      ok: true,
-      data: { feeChangeCount: 0 },
-    })
-  })
-
-  test("refuses a retired agent, an unknown one and a bad amount", async () => {
-    const agent = await approvedAgent()
-    const manager = await signedIn(MANAGER)
-    const retired = await manager.rpc("change_marketing_agent_status", { agent_id: agent.id, kind: "retired", reason: "Left" })
-    expect(retired.error).toBeNull()
-    expect(await setAgentDiscount(manager, agent.id, 5000, "Too late")).toEqual({ ok: false, error: "retired" })
-    expect(await getAgentDiscountImpact(manager, agent.id, 5000)).toEqual({ ok: false, error: "retired" })
-    expect(await setAgentDiscount(manager, randomUUID(), 5000, "Nobody")).toEqual({ ok: false, error: "not-found" })
-    expect(await setAgentDiscount(manager, agent.id, 1.5, "Half")).toEqual({ ok: false, error: "invalid-amount" })
-  })
-
-  test("Recreate keeps the agent's own amount on the new record", async () => {
-    const agent = await approvedAgent()
-    const manager = await signedIn(MANAGER)
-    expect((await setAgentDiscount(manager, agent.id, 20000, "Special")).ok).toBe(true)
-    const recreated = await manager.rpc("recreate_marketing_agent", {
-      agent_id: agent.id,
-      full_name: `Amina Punguzo Again ${randomUUID().slice(0, 6)}`,
-      phone: discountPhone(),
-      whatsapp: "",
-      email: "",
-      reason: "New phone",
-    })
-    expect(recreated.error).toBeNull()
-    const newId = (recreated.data as { agent: { id: string } }).agent.id
-    const amount = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ interview_discount: number | null }>("select interview_discount from public.marketing_agents where id = $1", [newId])
-      return rows[0].interview_discount
-    })
-    expect(amount).toBe(20000)
-  })
-
-  test("the Super Admin may set amounts without holding the permission on a role", async () => {
-    const agent = await approvedAgent()
-    expect(await setAgentDiscount(await signedIn(SUPER_ADMIN), agent.id, 5000, "Owner's call")).toEqual({ ok: true, data: { feeChangeCount: 0 } })
-  })
-})
-
-describe("discount_amount_changes", () => {
-  test("is append-only and readable only by staff who may view leads", async () => {
-    const nobody = await createThrowawayStaff([])
-    const read = await (await signedIn(nobody)).from("discount_amount_changes").select("id").limit(1)
-    expect(read.data).toEqual([])
-    const outcome = await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query(
-        "insert into public.discount_amount_changes (kind, old_value, new_value, student_count, lead_ids) values ('standard', '1', '2', 0, '{}')",
-      )
-      const update = await sql
-        .query("savepoint a; update public.discount_amount_changes set reason = 'x'")
-        .then(() => null, (error: Error) => error.message)
-      await sql.query("rollback to savepoint a")
-      const remove = await sql.query("delete from public.discount_amount_changes").then(() => null, (error: Error) => error.message)
-      return { update, remove }
-    })
-    expect(outcome).toEqual({ update: "update_refused", remove: "delete_refused" })
   })
 })

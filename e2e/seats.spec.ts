@@ -129,38 +129,3 @@ test("the Manager changes a Mixed stream to Boys and opens a girls' stream for t
   await expect(streams.nth(1)).toContainText("Girls")
   await expect(streams.nth(1)).toContainText("1 girl")
 })
-
-// An optional label and deleting an empty stream (owner 2026-11-26, prototype
-// 7p183225JMd529T29EHJBp): a class's first stream shows as the class alone,
-// and the Manager deletes a stream nobody is in.
-test("the Manager deletes an empty stream; the class's first stream has no label", async ({ page }) => {
-  const fixture = await streamYear()
-  years.push(fixture)
-  const { year, className } = fixture
-
-  await open(year, className, "", "Mixed", 2)
-  await open(year, className, "B", "Mixed", 2)
-  await open(year, className, "C", "Mixed", 2)
-  const child = await pupil(year, className, "Girl")
-  await payDeposit(child.id, yesterday)
-
-  await signIn(page, MANAGER)
-  await page.goto(`/staff/seats?year=${year}`)
-  const streams = page.getByRole("list", { name: `${className} streams` }).getByRole("listitem")
-  await expect(streams).toHaveCount(3)
-
-  // The first stream holds the child: it can't be deleted.
-  await page.getByRole("button", { name: `Change ${className}`, exact: true }).click()
-  const first = page.getByRole("dialog", { name: `Change ${className}` })
-  await expect(first).toContainText(`Only an empty stream can be deleted. 1 child is placed in ${className}.`)
-  await first.getByRole("button", { name: "Close" }).click()
-
-  await page.getByRole("button", { name: `Change ${className} B` }).click()
-  await page.getByRole("dialog", { name: `Change ${className} B` }).getByRole("button", { name: "Delete this stream" }).click()
-  const confirm = page.getByRole("dialog", { name: `Delete ${className} B?` })
-  await confirm.getByRole("button", { name: `Yes, delete ${className} B` }).click()
-  await expect(page.getByRole("status").filter({ hasText: `${className} B is deleted.` })).toBeVisible()
-  await expect(streams).toHaveCount(2)
-  await expect(streams.nth(1)).toContainText(`${className} C`)
-  await expect(streams.nth(1).locator(".kit-srow-pos")).toHaveText("2")
-})

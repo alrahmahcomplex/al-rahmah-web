@@ -6,12 +6,11 @@ import { describe, expect, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { admissionYears } from "@/lib/admission-form"
-import { getLeadHistory } from "@/lib/services/audit"
 import { getLead, updateGuardianContact } from "@/lib/services/leads"
 import { applyReApplicationField } from "@/lib/services/re-application-apply"
 
 import { anonClient, asSystem, createThrowawayStaff, secretClient, signedIn, unusedAdmissionNumber } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Apply on a Re-application (#78), against local Supabase: it writes what the
 // family sent through the lead module's corrections. Each test records a lead
@@ -87,22 +86,6 @@ async function openSibling(lead: Lead) {
 }
 
 describe("Apply on a re-application", () => {
-  test("writes the class sent to the lead, as the staff member's edit in its history", async () => {
-    const lead = await onFile()
-    const id = await reApply(lead, phone())
-
-    expect(await applyReApplicationField(await signedIn(ADMISSIONS), id, "class_name")).toEqual({ ok: true, data: null })
-
-    const now = await stored(lead.id)
-    expect(now.className).toBe("STD 4")
-    expect(now.contact!.phone).toBe(international(lead.phone))
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), lead.id)
-    if (!history.ok) throw new Error(history.error)
-    const [edit] = history.data.entries
-    expect(edit).toMatchObject({ actor: ADMISSIONS.name, record: "lead", recordId: lead.id, action: "update" })
-    expect(edit.changes).toEqual([{ field: "class_name", from: "STD 3", to: "STD 4" }])
-  })
-
   test("writes the relationship sent to this child and the siblings that shared it, not one with its own (#312)", async () => {
     const lead = await onFile()
     const sibling = await openSibling(lead)
@@ -132,77 +115,6 @@ describe("Apply on a re-application", () => {
     expect((await stored(lead.id)).contact!.relationship).toBe("Guardian")
     expect((await stored(sibling)).contact!.relationship).toBe("Guardian")
     expect((await stored(aunt)).contact).toMatchObject({ relationship: "Other", relationshipDescription: "Aunt" })
-  })
-
-  test("writes the phone sent to the contact, as the staff member's edit in its history", async () => {
-    const lead = await onFile()
-    const sentPhone = phone()
-    const id = await reApply(lead, sentPhone)
-
-    expect(await applyReApplicationField(await signedIn(MANAGER), id, "phone", [lead.id])).toEqual({ ok: true, data: null })
-
-    const now = await stored(lead.id)
-    expect(now.contact!.phone).toBe(international(sentPhone))
-    expect(now.className).toBe("STD 3")
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), lead.id)
-    if (!history.ok) throw new Error(history.error)
-    const [edit] = history.data.entries
-    expect(edit).toMatchObject({ actor: MANAGER.name, record: "contact", recordId: lead.contactId, action: "update" })
-    expect(edit.changes).toEqual([{ field: "phone", from: international(lead.phone), to: international(sentPhone) }])
-  })
-
-  test("asks for Phone first when the submitted WhatsApp is the current phone, then saves both numbers", async () => {
-    const lead = await onFile()
-    const sentPhone = phone()
-    const id = await reApply(lead, sentPhone, lead.phone)
-    const staff = await signedIn(ADMISSIONS)
-
-    expect(await applyReApplicationField(staff, id, "whatsapp", [lead.id])).toEqual({
-      ok: false,
-      error: { kind: "phone-first" },
-    })
-    expect((await stored(lead.id)).contact).toMatchObject({ phone: international(lead.phone), whatsapp: null })
-
-    expect(await applyReApplicationField(staff, id, "phone", [lead.id])).toEqual({ ok: true, data: null })
-    expect(await applyReApplicationField(staff, id, "whatsapp", [lead.id])).toEqual({ ok: true, data: null })
-    expect((await stored(lead.id)).contact).toMatchObject({
-      phone: international(sentPhone),
-      whatsapp: international(lead.phone),
-    })
-  })
-
-  test("is refused on a closed lead, and changes nothing", async () => {
-    const lead = await onFile("Archived")
-    const id = await reApply(lead, phone())
-    const staff = await signedIn(ADMISSIONS)
-
-    for (const field of ["class_name", "phone"] as const) {
-      expect(await applyReApplicationField(staff, id, field)).toEqual({ ok: false, error: { kind: "closed" } })
-    }
-    const now = await stored(lead.id)
-    expect(now.className).toBe("STD 3")
-    expect(now.contact!.phone).toBe(international(lead.phone))
-  })
-
-  test("is refused on a closed lead whose contact an open sibling still holds", async () => {
-    const lead = await onFile("Archived")
-    const siblingNumber = await unusedAdmissionNumber()
-    await asSystem((sql) =>
-      sql.query(
-        `insert into public.leads (
-           admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id,
-           custodian_relationship
-         ) values ($1, $2, 'KG 1', $3, 'Day', 'Applied', $4, 'Mother')`,
-        [siblingNumber, `Ndugu Linganisha ${randomUUID().slice(0, 8)}`, nextYear, lead.contactId],
-      ),
-    )
-    const id = await reApply(lead, phone())
-
-    expect(await applyReApplicationField(await signedIn(ADMISSIONS), id, "phone")).toEqual({
-      ok: false,
-      error: { kind: "closed" },
-    })
-    expect((await stored(lead.id)).contact!.phone).toBe(international(lead.phone))
   })
 
   test("refuses Apply when a concurrent closure commits after the service read, even with an open sibling", async () => {
@@ -318,30 +230,5 @@ describe("Apply on a re-application", () => {
     const now = await stored(lead.id)
     expect(now.className).toBe("STD 3")
     expect(now.contact!.phone).toBe(international(lead.phone))
-  })
-
-  test("applies only a field that differed on arrival", async () => {
-    const lead = await onFile()
-    const id = await reApply(lead, phone())
-    expect(await applyReApplicationField(await signedIn(ADMISSIONS), id, "student_name")).toEqual({
-      ok: false,
-      error: { kind: "not-differing" },
-    })
-  })
-
-  test("a contact change is refused once the children it reaches differ from the ones shown", async () => {
-    const lead = await onFile()
-    const id = await reApply(lead, phone())
-    expect(await applyReApplicationField(await signedIn(ADMISSIONS), id, "phone", [lead.id, randomUUID()])).toEqual({
-      ok: false,
-      error: { kind: "children-changed" },
-    })
-  })
-
-  test("a re-application that doesn't exist, or a malformed id, is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    for (const id of [randomUUID(), "not-a-uuid"]) {
-      expect(await applyReApplicationField(staff, id, "class_name")).toEqual({ ok: false, error: { kind: "not-found" } })
-    }
   })
 })

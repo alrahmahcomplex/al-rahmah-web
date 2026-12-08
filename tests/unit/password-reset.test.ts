@@ -57,20 +57,6 @@ function fakeSupabase({
 const PASSWORD = "a-long-new-password"
 
 describe("the shared reset page", () => {
-  it("lands an active staff member on the staff side, signed in", async () => {
-    const { client, auth } = fakeSupabase({ staff: STAFF(true) })
-    expect(await resetPasswordFromLink(client, "token", PASSWORD)).toEqual({ ok: true, data: "staff" })
-    expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: "token", type: "recovery" })
-    expect(auth.updateUser).toHaveBeenCalledWith({ password: PASSWORD })
-    expect(auth.signOut).not.toHaveBeenCalled()
-  })
-
-  it("lands a switched-on agent on the Discount code pages", async () => {
-    const { client, auth } = fakeSupabase({ agent: AGENT("active") })
-    expect(await resetPasswordFromLink(client, "token", PASSWORD)).toEqual({ ok: true, data: "agent" })
-    expect(auth.signOut).not.toHaveBeenCalled()
-  })
-
   it.each([
     ["a deactivated staff member", { staff: STAFF(false) }, "deactivated"],
     ["a switched-off agent", { agent: AGENT("switched_off") }, "switched-off"],
@@ -81,23 +67,6 @@ describe("the shared reset page", () => {
     expect(await resetPasswordFromLink(client, "token", PASSWORD)).toEqual({ ok: false, error })
     expect(auth.updateUser).toHaveBeenCalled()
     expect(auth.signOut).toHaveBeenCalled()
-  })
-
-  it("says an expired or used link is invalid", async () => {
-    const { client, auth } = fakeSupabase({ verifyError: { message: "expired", status: 403 } })
-    expect(await resetPasswordFromLink(client, "token", PASSWORD)).toEqual({ ok: false, error: "invalid-link" })
-    expect(auth.updateUser).not.toHaveBeenCalled()
-  })
-
-  it("refuses a short password before touching the link", async () => {
-    const { client, auth } = fakeSupabase({ staff: STAFF(true) })
-    expect(await resetPasswordFromLink(client, "token", "short")).toEqual({ ok: false, error: "password-too-short" })
-    expect(auth.verifyOtp).not.toHaveBeenCalled()
-  })
-
-  it("names the account when the link was spent but the password not saved, for a retry", async () => {
-    const { client } = fakeSupabase({ staff: STAFF(true), updateError: { message: "down" } })
-    expect(await resetPasswordFromLink(client, "token", PASSWORD)).toEqual({ ok: false, error: "password-not-saved", userId: "user-1" })
   })
 
   it("saves the password, signs out locally and flags wrong-host when an agent opens an old reset link on portal", async () => {

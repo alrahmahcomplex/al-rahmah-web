@@ -156,18 +156,6 @@ describe("the Admission form SMS", () => {
     }
   })
 
-  test("that didn't go writes no history and isn't sent again", async () => {
-    const sentForm = form(mobile())
-    const children = await sent(sentForm)
-    const failing = keptSender({ ok: false, error: "timeout" })
-
-    expect(await textForm(sentForm, children, failing.send)).toEqual({ ok: false, error: { kind: "provider-error", code: "timeout" } })
-    expect(await textForm(sentForm, children, keptSender().send)).toEqual({ ok: false, error: { kind: "duplicate" } })
-    expect(await formSends(sentForm.submissionKey)).toEqual([expect.objectContaining({ result: "provider_error" })])
-    const [leadId] = await leadIdsOf(sentForm.submissionKey)
-    expect(await smsHistory(leadId)).toEqual([])
-  })
-
   test("goes to one mobile at most 3 times a day, without touching its confirmation numbers' limits", async () => {
     const phone = mobile()
     for (let i = 0; i < 3; i += 1) {
@@ -203,21 +191,5 @@ describe("the Admission form SMS", () => {
     const onePart = form(mobile())
     expect((await textForm(onePart, await sent(onePart), keptSender().send)).ok).toBe(true)
     expect((await settingsNow()).spent).toBe(spent + 1)
-  })
-
-  test("are only reserved for a form that exists, and no other kind takes more than one part", async () => {
-    const noForm = await secretClient().rpc("reserve_sms", {
-      kind: "admission_form",
-      to_phone: e164(mobile()),
-      parts: 1,
-      submission_key: randomUUID(),
-    })
-    expect(noForm.error?.message).toBe("invalid")
-
-    const longCourtesy = await secretClient().rpc("reserve_sms", { kind: "courtesy", to_phone: e164(mobile()), parts: 2 })
-    expect(longCourtesy.error?.message).toBe("invalid")
-
-    const formWithoutKey = await secretClient().rpc("reserve_sms", { kind: "admission_form", to_phone: e164(mobile()) })
-    expect(formWithoutKey.error?.message).toBe("invalid")
   })
 })

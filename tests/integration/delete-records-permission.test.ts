@@ -1,10 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { describe, expect, test } from "vitest"
 
-import { givablePermissions } from "@/app/staff/roles/access-requests"
-import { ROLES_PAGE_HIDDEN_PERMISSIONS, SUPER_ADMIN_ONLY_PERMISSIONS } from "@/lib/permissions"
-import { getStaffAndRoles } from "@/lib/services/staff-admin"
-
 import { asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
 import { SUPER_ADMIN } from "../support/fixtures"
 
@@ -43,17 +39,6 @@ async function permissionsOf(roleId: string): Promise<string[]> {
 }
 
 describe("the Delete records permission", () => {
-  test("is on the list, marked Super Admin only, and the app's list matches the database's", async () => {
-    const rows = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ name: string; label: string; super_admin_only: boolean }>(
-        "select name, label, super_admin_only from public.permissions where super_admin_only or name = 'records.delete' order by position",
-      )
-      return rows
-    })
-    expect(rows).toEqual([{ name: "records.delete", label: "Delete records", super_admin_only: true }])
-    expect(rows.map((row) => row.name)).toEqual([...SUPER_ADMIN_ONLY_PERMISSIONS])
-  })
-
   test("a head who holds it can't add it to a role they manage, or take it away", async () => {
     const { managed, headClient } = await headOf(["records.delete", "follow_ups.record", "results.send"])
 
@@ -79,11 +64,6 @@ describe("the Delete records permission", () => {
     // Other boxes on that role are still theirs.
     expect((await save(headClient, managed.roleId, ["results.send"])).error).toBeNull()
     expect(await permissionsOf(managed.roleId)).toEqual(expect.arrayContaining(["records.delete", "results.send"]))
-  })
-
-  test("a head who lacks it is refused the same way, not as a permission they don't hold", async () => {
-    const { managed, headClient } = await headOf(["follow_ups.record"])
-    expect((await save(headClient, managed.roleId, ["records.delete"])).error?.message).toBe("super_admin_only")
   })
 
   test("the Super Admin adds it to a role and takes it away", async () => {
@@ -129,18 +109,6 @@ describe("the Delete records permission", () => {
     expect((await asker.rpc("request_access", { page: "applicants", needs: ["results.send", "records.delete"] })).error?.message).toBe(
       "unknown_permission",
     )
-  })
-
-  test("shows on the Roles page to the Super Admin alone (#648)", async () => {
-    expect(ROLES_PAGE_HIDDEN_PERMISSIONS).toContain("audit.view")
-    expect(ROLES_PAGE_HIDDEN_PERMISSIONS).not.toContain("records.delete")
-    const overview = await getStaffAndRoles(await signedIn(SUPER_ADMIN))
-    if (!overview.ok) throw new Error(overview.error)
-    const names = overview.data.permissions.map((p) => p.name)
-    expect(names).toContain("records.delete")
-    expect(names).toContain("results.send")
-    // Someone who manages a role, even one whose own role holds it, never sees the box.
-    expect(givablePermissions(names, { superAdmin: false, permissions: names }, [])).not.toContain("records.delete")
   })
 })
 

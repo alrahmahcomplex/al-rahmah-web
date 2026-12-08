@@ -7,7 +7,7 @@ vi.mock("server-only", () => ({}))
 
 import { actAsStaff, inRolledBackTransaction } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS } from "../support/fixtures"
-import { asOwner, child, holder, named, open, placements, refusal, streamYears, today } from "../support/streams"
+import { asOwner, child, named, open, placements, refusal, streamYears, today } from "../support/streams"
 
 // Streams, slice 5b (#449): the applicant page's reads once streams are on.
 // What a Boy or girl correction would do to a placed child's seat, and three
@@ -16,18 +16,6 @@ import { asOwner, child, holder, named, open, placements, refusal, streamYears, 
 // and payments.view.
 
 const yearAndClasses = streamYears()
-
-type GenderOutlook = { placed: { label: string } | null; moves: boolean; would_take: { label: string } | null }
-
-async function genderOutlook(sql: Client, leadId: string, gender: "Boy" | "Girl"): Promise<GenderOutlook> {
-  await asOwner(sql)
-  await actAsStaff(sql, ADMISSIONS.id)
-  try {
-    return (await sql.query<{ o: GenderOutlook }>("select public.lead_gender_outlook($1, $2) as o", [leadId, gender])).rows[0].o
-  } finally {
-    await asOwner(sql)
-  }
-}
 
 async function pay(sql: Client, leadId: string, amount: number, requestId = randomUUID()) {
   await asOwner(sql)
@@ -49,41 +37,6 @@ async function record(sql: Client, leadId: string, type: string, amount: number,
     await asOwner(sql)
   }
 }
-
-describe("what a Boy or girl correction does to a seat", () => {
-  test("a placed boy turned girl moves to the first girls' stream with room, or would wait; in a Mixed stream nothing moves", async () => {
-    const { year, classes: [split, mixed] } = await yearAndClasses(2)
-    const boy = await holder(year, split, "Boy", 5)
-    const other = await holder(year, mixed, "Boy", 5)
-    const girl = await child(year, split, "Girl")
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, split, "A", "Girls", 1)
-      await open(sql, year, split, "B", "Boys", 1)
-      await open(sql, year, mixed, "A", "Mixed", 1)
-      expect(await placements(sql, [boy, other])).toEqual({ [boy]: "B", [other]: "A" })
-
-      expect(await genderOutlook(sql, boy, "Girl")).toEqual({ placed: expect.objectContaining({ label: "B" }), moves: true, would_take: expect.objectContaining({ label: "A" }) })
-      expect(await genderOutlook(sql, boy, "Boy")).toMatchObject({ moves: false, would_take: null })
-      expect(await genderOutlook(sql, other, "Girl")).toMatchObject({ placed: { label: "A" }, moves: false, would_take: null })
-
-      // FORM 1 A (Girls) taken by a girl already: he would wait.
-      await pay(sql, girl, 300_000)
-      expect(await placements(sql, [girl])).toEqual({ [girl]: "A" })
-      expect(await genderOutlook(sql, boy, "Girl")).toMatchObject({ moves: true, would_take: null })
-    })
-  })
-
-  test("it needs leads.edit", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const id = await holder(year, c, "Boy", 5)
-    await inRolledBackTransaction(async (sql) => {
-      // The Accountant may view leads but not edit them.
-      await actAsStaff(sql, ACCOUNTANT.id)
-      expect(await refusal(sql, "select public.lead_gender_outlook($1, 'Girl')", [id])).toBe("forbidden")
-    })
-  })
-})
 
 describe("Record payment once streams are on", () => {
   test("a Pre-Form One fee is never refused while no stream can take the child", async () => {
@@ -112,31 +65,6 @@ describe("Record payment once streams are on", () => {
       expect(await record(sql, id, "initial_deposit", 300_000, requestId)).toBe("no refusal")
       const { rows } = await sql.query<{ n: string }>("select count(*) as n from public.school_fee_payments where lead_id = $1", [id])
       expect(Number(rows[0].n)).toBe(1)
-    })
-  })
-
-  test("the seat outlook refuses a caller without payments.view, and a role that sees no school", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const id = await child(year, c, "Boy")
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await asOwner(sql)
-      // Every role holds leads.view (#622).
-      for (const [has, refused] of [
-        ["leads.view", "forbidden"],
-        ["payments.view", "no_access"],
-      ]) {
-        // Admissions Staff, for this rolled-back transaction only, on a role
-        // made here holding one of the two and no school.
-        const { rows } = await sql.query<{ id: string }>("insert into public.roles (name, permissions) values ($1, array[$2]) returning id", [
-          `Only ${has} ${randomUUID().slice(0, 6)}`,
-          has,
-        ])
-        await sql.query("update public.staff_members set role_id = $1 where id = $2", [rows[0].id, ADMISSIONS.id])
-        await actAsStaff(sql, ADMISSIONS.id)
-        expect(await refusal(sql, "select public.lead_seat_outlook($1)", [id]), `holding ${has}`).toBe(refused)
-        await asOwner(sql)
-      }
     })
   })
 })

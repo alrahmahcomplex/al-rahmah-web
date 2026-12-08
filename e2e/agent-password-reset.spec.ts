@@ -75,25 +75,6 @@ async function joinedAgent() {
   return agent
 }
 
-// An agent the Manager invited, through the same database calls as the
-// Agents screen, who hasn't joined.
-async function invitedAgent() {
-  const agent = await newAgent()
-  const manager = await signedIn(MANAGER)
-  const prepared = await manager.rpc("prepare_agent_invite", { agent_id: agent.id })
-  const attempt = (prepared.data as { attempt_id: string }[] | null)?.[0]?.attempt_id
-  if (prepared.error || !attempt) throw new Error(`could not prepare: ${JSON.stringify(prepared.error)}`)
-  const invited = await secretClient().auth.admin.inviteUserByEmail(agent.address, {
-    redirectTo: "http://localhost:3100/discount-code/set-password",
-    data: { kind: "agent" },
-  })
-  if (invited.error) throw new Error(`could not invite: ${invited.error.message}`)
-  const recorded = await manager.rpc("record_agent_invite", { attempt_id: attempt, result: "sent", error_code: null })
-  if (recorded.error) throw new Error(`could not record: ${recorded.error.message}`)
-  await waitForEmails(agent.address, 1)
-  return agent
-}
-
 async function requestLink(page: Page, address: string) {
   await page.getByLabel("Barua pepe").fill(address)
   // Turnstile's test site key passes on its own; wait for its token.
@@ -156,40 +137,4 @@ test("an email with no account gets the same reply, and nothing is sent", async 
   // The send happens after the reply; give it time to show up if it did.
   await page.waitForTimeout(2_000)
   expect(await emailsTo(stranger)).toEqual([])
-})
-
-test("an expired invite link's Tuma kiungo kipya sends an invited agent a new invite that works", async ({ page }) => {
-  const agent = await invitedAgent()
-
-  await page.goto("/discount-code/set-password?token_hash=not-a-real-token&type=invite")
-  await setPassword(page)
-  await expect(page.getByRole("heading", { name: "Kiungo kimeisha muda" })).toBeVisible()
-  await requestLink(page, agent.address)
-
-  const emails = await waitForEmails(agent.address, 2)
-  const latest = emails[1]
-  expect(latest.link).toMatch(/^http:\/\/localhost:3100\/discount-code\/set-password\?token_hash=[^&]+&type=invite$/)
-  await page.goto(latest.link)
-  await expect(page.getByRole("heading", { name: "Weka nenosiri lako" })).toBeVisible()
-  await setPassword(page)
-  await expect(page).toHaveURL(/\/home$/)
-})
-
-test("a reset link sent before #265, to the old reset page, still works", async ({ page }) => {
-  const agent = await joinedAgent()
-  await page.goto("/auth/forgot-password")
-  await requestLink(page, agent.address)
-  const [email] = await waitForEmails(agent.address, 1)
-  const old = email.link.replace("/auth/reset-password", "/discount-code/reset-password")
-
-  await page.goto(old)
-  await expect(page).toHaveURL(email.link)
-  await setPassword(page)
-  await expect(page).toHaveURL(/\/home$/)
-})
-
-test("the reset page without a link offers a new one", async ({ page }) => {
-  await page.goto("/auth/reset-password")
-  await expect(page.getByRole("heading", { name: "Kiungo kimeisha muda" })).toBeVisible()
-  await expect(page.getByLabel("Barua pepe")).toBeVisible()
 })

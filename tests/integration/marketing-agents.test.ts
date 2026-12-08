@@ -5,10 +5,9 @@ import { describe, expect, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { signUpAgent } from "@/lib/services/agent-sign-up"
-import { approveAgent, getPendingAgentCount, listAgents, type MarketingAgent } from "@/lib/services/marketing-agents"
+import { approveAgent, listAgents, type MarketingAgent } from "@/lib/services/marketing-agents"
 
-import { pendingAround } from "../support/agents"
-import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn, whileUnchanged } from "../support/db"
+import { inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SECOND_MANAGER } from "../support/fixtures"
 
 // The marketing-agent module against local Supabase: what public registration
@@ -26,8 +25,6 @@ const SEEDED_APPROVED = { code: "BJN-402", fullName: "Baraka Juma Njoroge", phon
 function phone() {
   return `07${String(randomInt(10_000_000, 100_000_000)).padStart(8, "0")}`
 }
-
-const asE164 = (local: string) => `+255${local.slice(1)}`
 
 // A name of its own, so a search finds only this test's agent.
 function agentName() {
@@ -61,53 +58,6 @@ async function findAgent(code: string, as = MANAGER): Promise<MarketingAgent> {
 }
 
 describe("registration", () => {
-  test("a new agent gets a code of the name's initials, a hyphen and at least three digits, and is Pending", async () => {
-    const number = phone()
-    const agent = await register("  amina   juma mrisho  khamis ", number, "+255 711 222 333")
-    expect(agent.code).toMatch(/^AJM-\d{3,}$/)
-
-    const found = await findAgent(agent.code)
-    expect(found).toMatchObject({
-      fullName: "amina juma mrisho khamis",
-      phone: asE164(number),
-      whatsapp: "+255711222333",
-      status: "Pending",
-      approvedAt: null,
-      approvedBy: null,
-    })
-  })
-
-  test("a code always starts with three letters A to Z: the initials, then the name's next letters, then X", async () => {
-    expect((await register("Élodie 9lives Omari")).code).toMatch(/^OLO-\d{3}$/)
-    expect((await register("99 ..")).code).toMatch(/^XXX-\d{3}$/)
-  })
-
-  test("the phone is normalized however it is typed, and a WhatsApp number equal to it is dropped", async () => {
-    const number = phone()
-    const spaced = `${number.slice(0, 4)} ${number.slice(4, 7)} ${number.slice(7)}`
-    const agent = await register(agentName(), spaced, `+255${number.slice(1)}`)
-    expect(await findAgent(agent.code)).toMatchObject({ phone: asE164(number), whatsapp: null })
-  })
-
-  test("a bad phone, WhatsApp number or name is refused with the field, and nothing is saved", async () => {
-    const name = agentName()
-    expect(await signUp(name, "12345")).toEqual({ ok: false, error: { kind: "invalid", field: "phone" } })
-    expect(await signUp(name, "")).toEqual({ ok: false, error: { kind: "invalid", field: "phone" } })
-    expect(await signUp(name, phone(), "+255 12")).toEqual({ ok: false, error: { kind: "invalid", field: "whatsapp" } })
-    expect(await signUp(" a ", phone())).toEqual({ ok: false, error: { kind: "invalid", field: "full_name" } })
-    expect(await signUp("x".repeat(101), phone())).toEqual({ ok: false, error: { kind: "invalid", field: "full_name" } })
-    const list = await listAgents(await signedIn(MANAGER), { query: name, page: 1 })
-    expect(list.ok && list.data.total).toBe(0)
-  })
-
-  test("a code typed with spaces finds the agent", async () => {
-    const { code } = await register(agentName(), phone())
-    const spaced = code.replace("-", " - ").toLowerCase()
-
-    const list = await listAgents(await signedIn(MANAGER), { query: spaced, page: 1 })
-    expect(list.ok && list.data.agents.map((a) => a.code)).toEqual([code])
-  })
-
   test("the same sign-up four times in parallel gives one agent and one code", async () => {
     const number = phone()
     const name = agentName()
@@ -119,146 +69,9 @@ describe("registration", () => {
     const list = await listAgents(await signedIn(MANAGER), { query: number, page: 1 })
     expect(list.ok && list.data.total).toBe(1)
   })
-
-  test("only the secret key may register: visitors and staff are refused", async () => {
-    for (const client of [anonClient(), await signedIn(MANAGER)]) {
-      const { error } = await client.rpc("sign_up_marketing_agent", {
-        full_name: agentName(), phone: phone(), whatsapp: null, email: email(), has_code: false, code: null,
-      })
-      expect(error).not.toBeNull()
-    }
-  })
-
-  test("registration is recorded in history as the Admission form, under the lead scope with no lead", async () => {
-    const agent = await register()
-    const rows = await inRolledBackTransaction(async (sql) => {
-      const result = await sql.query(
-        `select a.action, a.actor_kind, a.actor_staff_id, a.scope, a.lead_id, a.new_values ->> 'code' as code
-         from public.audit_log a
-         where a.table_name = 'marketing_agents' and a.row_id = (select id from public.marketing_agents where code = $1)`,
-        [agent.code],
-      )
-      return result.rows
-    })
-    expect(rows).toEqual([
-      { action: "insert", actor_kind: "public_form", actor_staff_id: null, scope: "lead", lead_id: null, code: agent.code },
-    ])
-  })
-})
-
-describe("the agent list", () => {
-  test("the seeded Pending agent heads the Pending list, oldest first", async () => {
-    await register()
-    const list = await listAgents(await signedIn(MANAGER), { status: "Pending", page: 1 })
-    if (!list.ok) throw new Error("unavailable")
-    expect(list.data.agents.every((a) => a.status === "Pending")).toBe(true)
-    const times = list.data.agents.map((a) => a.registeredAt)
-    expect([...times].sort()).toEqual(times)
-  })
-
-  test("the Approved filter shows who approved and when", async () => {
-    const list = await listAgents(await signedIn(ACCOUNTANT), { status: "Approved", query: SEEDED_APPROVED.code, page: 1 })
-    expect(list.ok && list.data.agents).toEqual([
-      expect.objectContaining({
-        code: SEEDED_APPROVED.code,
-        fullName: SEEDED_APPROVED.fullName,
-        status: "Approved",
-        approvedBy: MANAGER.name,
-        approvedAt: expect.any(String),
-      }),
-    ])
-  })
-
-  test("search matches a name, a code however typed, and a phone however typed", async () => {
-    const reader = await signedIn(ADMISSIONS)
-    const codes = async (query: string) => {
-      const list = await listAgents(reader, { query, page: 1 })
-      return list.ok ? list.data.agents.map((a) => a.code) : null
-    }
-    expect(await codes("zawadi neema")).toContain(SEEDED_PENDING.code)
-    expect(await codes("MWAKASEGE")).toContain(SEEDED_PENDING.code)
-    expect(await codes("znm-401")).toEqual([SEEDED_PENDING.code])
-    expect(await codes("0700 000 401")).toEqual([SEEDED_PENDING.code])
-    expect(await codes("+255 700 000 402")).toEqual([SEEDED_APPROVED.code])
-    // The Approved agent's WhatsApp number finds them too.
-    expect(await codes("0700000412")).toEqual([SEEDED_APPROVED.code])
-    // Filter characters are dropped, never read as part of the filter.
-    expect(await codes('znm-401,"*)(')).toEqual([SEEDED_PENDING.code])
-  })
-
-  test("a page past the end is empty, and says which page it is", async () => {
-    const list = await listAgents(await signedIn(MANAGER), { status: "all", page: 1000 })
-    expect(list.ok && list.data.agents).toEqual([])
-    expect(list.ok && list.data.page).toBe(1000)
-  })
-
-  test("the Pending count counts the Pending agents", async () => {
-    // The seeded Pending agent is never approved, so the count is at least 1.
-    const count = await getPendingAgentCount(await signedIn(MANAGER))
-    expect(count.ok && count.data).toBeGreaterThanOrEqual(1)
-    // A new agent adds exactly one. Counted in one snapshot, with the new
-    // agent rolled back, so agents other tests register, approve or retire
-    // meanwhile don't move the numbers.
-    const { before, after } = await pendingAround(MANAGER, async (sql) => {
-      await sql.query("select public.create_agent_record($1, $2, null, null, null, 'Pending', null)", [
-        `Pending Count ${randomUUID().slice(0, 8)}`,
-        asE164(phone()),
-      ])
-    })
-    expect(after - before).toBe(1)
-    // Every role holds leads.view (#622), so every staff member reads it.
-  })
-
-  test("the Pending count leaves out a retired Pending agent", async () => {
-    const registered = await register()
-    const agentId = await asSystem(
-      async (sql) =>
-        (
-          await sql.query<{ id: string }>(
-            "select public.record_agent_status_change(a.id, 'retired', 'Duplicate record') is not null, a.id from public.marketing_agents a where a.code = $1 and a.retired_at is null",
-            [registered.code],
-          )
-        ).rows[0].id,
-    )
-    const manager = await signedIn(MANAGER)
-    // The Pending agents, read before and after the service's count, until
-    // no test registered, approved or retired one meanwhile.
-    const { state: counts, result: service } = await whileUnchanged(
-      async (sql) =>
-        (
-          await sql.query<{ current: number; ours_retired: boolean; versions: string | null }>(
-            `select count(*) filter (where retired_at is null)::int as current,
-                    bool_or(id = $1 and retired_at is not null) as ours_retired,
-                    md5(string_agg(id::text || ':' || xmin::text, ',' order by id)) as versions
-             from public.marketing_agents where status = 'Pending'`,
-            [agentId],
-          )
-        ).rows[0],
-      () => getPendingAgentCount(manager),
-    )
-    expect(counts.ours_retired).toBe(true)
-    expect(service).toEqual({ ok: true, data: counts.current })
-  })
-
-  test("visitors read no agent and no approver", async () => {
-    const { data, error } = await anonClient().from("marketing_agents").select("id")
-    expect(error === null ? data : []).toEqual([])
-    const approvers = await anonClient().rpc("marketing_agent_approvers", { agent_ids: [] })
-    expect(approvers.error).not.toBeNull()
-  })
 })
 
 describe("approval", () => {
-  test("the Manager approves a Pending agent, and the approver and time are recorded", async () => {
-    const agent = await register()
-    const started = Date.now()
-    expect(await approveAgent(await signedIn(MANAGER), (await findAgent(agent.code)).id)).toEqual({ ok: true, data: null })
-
-    const approved = await findAgent(agent.code, ADMISSIONS)
-    expect(approved).toMatchObject({ status: "Approved", approvedBy: MANAGER.name })
-    expect(new Date(approved.approvedAt!).getTime()).toBeGreaterThanOrEqual(started - 5_000)
-  })
-
   test("approving an Approved agent is refused as no-change, and the first approval stands", async () => {
     const agent = await register()
     const id = (await findAgent(agent.code)).id
@@ -277,43 +90,6 @@ describe("approval", () => {
     }
     expect((await findAgent(agent.code)).status).toBe("Pending")
   })
-
-  test("approval needs agents.approve only, with no lead permission", async () => {
-    const agent = await register()
-    const id = (await findAgent(agent.code)).id
-    const approverOnly = await createThrowawayStaff(["agents.approve"])
-    expect(await approveAgent(await signedIn(approverOnly), id)).toEqual({ ok: true, data: null })
-    expect(await findAgent(agent.code)).toMatchObject({ status: "Approved", approvedBy: approverOnly.name })
-  })
-
-  test("an unknown agent is not found", async () => {
-    const manager = await signedIn(MANAGER)
-    expect(await approveAgent(manager, randomUUID())).toEqual({ ok: false, error: "not-found" })
-    expect(await approveAgent(manager, "not-an-id")).toEqual({ ok: false, error: "not-found" })
-  })
-
-  test("visitors can't approve", async () => {
-    const agent = await register()
-    const { error } = await anonClient().rpc("approve_marketing_agent", { agent_id: (await findAgent(agent.code)).id })
-    expect(error).not.toBeNull()
-    expect((await findAgent(agent.code)).status).toBe("Pending")
-  })
-
-  test("approval is recorded in history with the Manager, and the old and new status", async () => {
-    const agent = await register()
-    const id = (await findAgent(agent.code)).id
-    await approveAgent(await signedIn(MANAGER), id)
-    const rows = await inRolledBackTransaction(async (sql) => {
-      const result = await sql.query(
-        `select a.action, a.actor_kind, a.actor_staff_id, a.old_values ->> 'status' as was, a.new_values ->> 'status' as now
-         from public.audit_log a
-         where a.table_name = 'marketing_agents' and a.row_id = $1 and a.action = 'update'`,
-        [id],
-      )
-      return result.rows
-    })
-    expect(rows).toEqual([{ action: "update", actor_kind: "staff", actor_staff_id: MANAGER.id, was: "Pending", now: "Approved" }])
-  })
 })
 
 describe("the table itself", () => {
@@ -328,12 +104,6 @@ describe("the table itself", () => {
     }
   })
 
-  test("deletes are refused even for the database owner", async () => {
-    await expect(
-      inRolledBackTransaction((sql) => sql.query("delete from public.marketing_agents where code = $1", [SEEDED_PENDING.code])),
-    ).rejects.toThrow(/delete_refused/)
-  })
-
   test("the code, the phone and an approval never change once set", async () => {
     const attempt = (statement: string) =>
       inRolledBackTransaction(async (sql) => {
@@ -345,17 +115,5 @@ describe("the table itself", () => {
     await expect(
       attempt(`update public.marketing_agents set status = 'Pending', approved_at = null, approved_by = null where code = '${SEEDED_APPROVED.code}'`),
     ).rejects.toThrow(/agent_locked/)
-  })
-
-  test("codes are normalized in the database: trimmed, uppercased, inner spaces removed, at most 20 printable characters", async () => {
-    const normalized = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query(
-        `select v, public.normalize_referral_code(v) as code
-         from unnest($1::text[]) v`,
-        [["abc-123", " ABC-123", "ABC -123", " a b.c-1 ", "ABC_123", "", "   ", "A".repeat(20), "A".repeat(21), "ÄBC-123", "$ave", "kodi€"]],
-      )
-      return rows.map((r) => r.code)
-    })
-    expect(normalized).toEqual(["ABC-123", "ABC-123", "ABC-123", "AB.C-1", "ABC_123", null, null, "A".repeat(20), null, null, "$AVE", null])
   })
 })

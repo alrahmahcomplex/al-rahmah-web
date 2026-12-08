@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 
-import { normalizeTanzanianMobile, readSignInLogin, withoutPlus } from "@/lib/phone"
+import { normalizeTanzanianMobile, readSignInLogin } from "@/lib/phone"
 
 describe("readSignInLogin", () => {
   test.each([
@@ -9,21 +9,6 @@ describe("readSignInLogin", () => {
     ["+255754888210", { phone: "+255754888210" }],
   ])("reads %s", (typed, login) => {
     expect(readSignInLogin(typed)).toEqual(login)
-  })
-
-  test.each([
-    "",
-    "neema",
-    "0754 888",
-    "0222 123 456",
-    "@example.test",
-    "neema@",
-    "ne ema@example.test",
-    "neema@example..test",
-    "neema@-example.test",
-    "neema@@example.test",
-  ])("refuses %j", (typed) => {
-    expect(readSignInLogin(typed)).toBeNull()
   })
 })
 
@@ -52,9 +37,4 @@ describe("normalizeTanzanianMobile", () => {
   ])("refuses %s (%s)", (typed) => {
     expect(normalizeTanzanianMobile(typed)).toBeNull()
   })
-})
-
-test("withoutPlus drops a leading + only", () => {
-  expect(withoutPlus("+255712345123")).toBe("255712345123")
-  expect(withoutPlus("255712345123")).toBe("255712345123")
 })

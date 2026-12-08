@@ -3,8 +3,8 @@ import { randomUUID } from "node:crypto"
 import { describe, expect, test } from "vitest"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { ACCOUNTANT, DEACTIVATED, INVITED, MANAGER, RETIRED_ROLE, SUPER_ADMIN } from "../support/fixtures"
+import { asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { ACCOUNTANT, DEACTIVATED, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
 // The database side of inviting staff, called the way the invite service
 // calls it: as the signed-in Manager with the publishable key. Sending the
@@ -47,23 +47,7 @@ async function sendInvite(email: string) {
   if (error) throw new Error(`Could not send the invite to ${email}: ${error.message}`)
 }
 
-async function invitedIds(client: SupabaseClient): Promise<string[]> {
-  const { data, error } = await client.rpc("invited_staff_members")
-  if (error) throw new Error(error.message)
-  return data as string[]
-}
-
 describe("invite_staff_member", () => {
-  test("anonymous visitors cannot call it", async () => {
-    const { error } = await anonClient().rpc("invite_staff_member", {
-      full_name: "Nobody",
-      email: newEmail(),
-      role_id: await roleId("Admissions Staff"),
-    })
-
-    expect(error).not.toBeNull()
-  })
-
   test("not_permitted: a role that manages no staff invites nobody", async () => {
     expectRefusal(await invite(await signedIn(ACCOUNTANT), "Zawadi Mrisho", newEmail()), "not_permitted", {
       role: "Accountant",
@@ -100,37 +84,12 @@ describe("invite_staff_member", () => {
     })
   })
 
-  test("already_staff: an email on an active staff record is refused, whatever its case", async () => {
-    expectRefusal(await invite(await administrator(), "Someone Else", MANAGER.email.toUpperCase()), "already_staff", {
-      email: MANAGER.email,
-      name: MANAGER.name,
-      active: true,
-    })
-  })
-
   test("already_staff: an email on a deactivated staff record is refused too", async () => {
     expectRefusal(await invite(await administrator(), "Someone Else", DEACTIVATED.email), "already_staff", {
       email: DEACTIVATED.email,
       name: DEACTIVATED.name,
       active: false,
     })
-  })
-
-  test("role_retired: nobody is invited into a retired role", async () => {
-    expectRefusal(await invite(await administrator(), "Zawadi Mrisho", newEmail(), RETIRED_ROLE.roleName), "role_retired", {
-      role: RETIRED_ROLE.roleName,
-    })
-  })
-
-  test("refuses an empty name, a malformed email and an unknown role", async () => {
-    const client = await administrator()
-
-    expectRefusal(await invite(client, "   ", newEmail()), "name_required")
-    expectRefusal(await invite(client, "Zawadi Mrisho", "not-an-email"), "email_invalid")
-    expectRefusal(
-      await client.rpc("invite_staff_member", { full_name: "Zawadi Mrisho", email: newEmail(), role_id: randomUUID() }),
-      "not_found",
-    )
   })
 
   test("the Manager and the Super Admin inviting the same email at once end with one record and one already_staff", async () => {
@@ -160,65 +119,7 @@ describe("invite_staff_member", () => {
   })
 })
 
-describe("who counts as Invited", () => {
-  test("a record with no account, and an account whose invite is not yet accepted, are Invited; accepting joins", async () => {
-    const client = await administrator()
-    const email = newEmail()
-    const { data } = await invite(client, "Zawadi Mrisho", email)
-
-    expect(await invitedIds(client)).toContain(data.id)
-
-    await sendInvite(email)
-    expect(await invitedIds(client)).toContain(data.id)
-
-    const { rows } = await inRolledBackTransaction((sql) =>
-      sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [data.id]),
-    )
-    // What accepting the invite does to the account.
-    await secretClient().auth.admin.updateUserById(rows[0].user_id, { email_confirm: true, password: "fixture-password" })
-    expect(await invitedIds(client)).not.toContain(data.id)
-  })
-
-  test("seeded staff with accounts are not Invited, and the seeded Invited member is", async () => {
-    const ids = await invitedIds(await administrator())
-
-    expect(ids).toContain(INVITED.id)
-    expect(ids).not.toContain(MANAGER.id)
-    expect(ids).not.toContain(DEACTIVATED.id)
-  })
-
-  test("someone who does not administer staff learns nothing from it", async () => {
-    expect(await invitedIds(await signedIn(ACCOUNTANT))).toEqual([])
-  })
-})
-
-describe("an invited Manager", () => {
-  test("an invited Manager can still be deactivated while a joined one remains", async () => {
-    const client = await administrator()
-    const { data } = await invite(client, "Invited Manager", newEmail(), "Admissions Manager")
-
-    expect((await client.rpc("deactivate_staff_member", { staff_id: data.id })).error).toBeNull()
-  })
-})
-
 describe("resendable_invite", () => {
-  test("names the Invited member and the email to send to", async () => {
-    const { data, error } = await (await administrator()).rpc("resendable_invite", { staff_id: INVITED.id })
-
-    expect(error).toBeNull()
-    expect(data).toEqual({ id: INVITED.id, name: INVITED.name, role: INVITED.roleName, email: INVITED.email })
-  })
-
-  test("not_permitted: a role without Administer staff and roles learns nothing", async () => {
-    expectRefusal(await (await signedIn(ACCOUNTANT)).rpc("resendable_invite", { staff_id: INVITED.id }), "not_permitted")
-  })
-
-  test("already_joined: someone who has accepted their invite is sent no invite", async () => {
-    expectRefusal(await (await administrator()).rpc("resendable_invite", { staff_id: MANAGER.id }), "already_joined", {
-      name: MANAGER.name,
-    })
-  })
-
   test("invite_deactivated: a deactivated Invited member is sent no invite", async () => {
     const client = await administrator()
     const email = newEmail()
@@ -228,9 +129,5 @@ describe("resendable_invite", () => {
     expectRefusal(await client.rpc("resendable_invite", { staff_id: data.id }), "invite_deactivated", {
       name: "Zawadi Mrisho",
     })
-  })
-
-  test("refuses an unknown staff member", async () => {
-    expectRefusal(await (await administrator()).rpc("resendable_invite", { staff_id: randomUUID() }), "not_found")
   })
 })

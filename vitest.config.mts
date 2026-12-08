@@ -27,13 +27,12 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          environment: "jsdom",
+          environment: "node",
           // Explicit orders: a project left at the default 0 with one worker
           // (--no-file-parallelism) would be put in a group of its own, after
           // integration-serial.
           sequence: { groupOrder: 1 },
           include: ["tests/unit/**/*.test.{ts,tsx}"],
-          setupFiles: ["tests/unit/setup.ts"],
         },
       },
       {

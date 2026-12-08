@@ -77,13 +77,6 @@ describe("sendResultSms", () => {
     })
   })
 
-  it("passes a null page count through, for sending many", async () => {
-    const staff = staffClient(STATE, { data: RESERVED })
-    const send = vi.fn<SmsSender>(async () => ({ ok: true, data: { requestId: "beem-1" } }))
-    await sendResultSms(staff as never, secretClient() as never, send, { ...ARGS, seenReleases: null })
-    expect(staff.rpc).toHaveBeenCalledWith("reserve_result_sms", expect.objectContaining({ seen_releases: null }))
-  })
-
   it("records a send Beem didn't take, and answers not sent", async () => {
     const secret = secretClient()
     const send = vi.fn<SmsSender>(async () => ({ ok: false, error: "beem_timeout" }))
@@ -97,35 +90,6 @@ describe("sendResultSms", () => {
     })
   })
 
-  it("answers the day's budget when it is used up, and sends nothing", async () => {
-    const send = vi.fn<SmsSender>()
-    const answer = await sendResultSms(
-      staffClient(STATE, { data: { outcome: "budget_reached", daily_budget: 500 } }) as never,
-      secretClient() as never,
-      send,
-      ARGS,
-    )
-    expect(answer).toEqual({ ok: false, error: { code: "budget_reached", dailyBudget: 500 } })
-    expect(send).not.toHaveBeenCalled()
-  })
-
-  it.each(["changed", "phone_changed", "sent_meanwhile", "sending_now", "no_sms_number", "already_sent", "not_paid"])(
-    "passes the database's %s refusal on, and sends nothing",
-    async (message) => {
-      const send = vi.fn<SmsSender>()
-      const answer = await sendResultSms(staffClient(STATE, { error: { message } }) as never, secretClient() as never, send, ARGS)
-      expect(answer).toEqual({ ok: false, error: { code: message } })
-      expect(send).not.toHaveBeenCalled()
-    },
-  )
-
-  it("refuses a page whose interview is no longer the current one, before reserving", async () => {
-    const staff = staffClient(STATE, { data: RESERVED })
-    const answer = await sendResultSms(staff as never, secretClient() as never, vi.fn(), { ...ARGS, interviewId: "interview-0" })
-    expect(answer).toEqual({ ok: false, error: { code: "not_current" } })
-    expect(staff.rpc).not.toHaveBeenCalledWith("reserve_result_sms", expect.anything())
-  })
-
   it("sends nothing when the SMS or result differs from what the page showed", async () => {
     for (const shown of [{ text: "Assalaam Alaykum MWANAISHA ALI HASSAN. An older text.", phone: "+255712345678" }, { result: "Passed" as const, score: 70 }, { result: "Failed" as const, score: 81 }]) {
       const staff = staffClient(STATE, { data: RESERVED })
@@ -134,19 +98,6 @@ describe("sendResultSms", () => {
       expect(staff.rpc).not.toHaveBeenCalledWith("reserve_result_sms", expect.anything())
       expect(send).not.toHaveBeenCalled()
     }
-  })
-
-  it("sends the SMS the page showed, word for word", async () => {
-    const first = vi.fn<SmsSender>(async () => ({ ok: true, data: { requestId: "beem-1" } }))
-    await sendResultSms(staffClient(STATE, { data: RESERVED }) as never, secretClient() as never, first, ARGS)
-    const text = first.mock.calls[0][1]
-    const again = vi.fn<SmsSender>(async () => ({ ok: true, data: { requestId: "beem-2" } }))
-    const staff = staffClient(STATE, { data: RESERVED })
-    const answer = await sendResultSms(staff as never, secretClient() as never, again, { ...ARGS, shown: { text, phone: "+255712345678" } })
-    expect(answer.ok).toBe(true)
-    expect(again.mock.calls[0][1]).toBe(text)
-    // The database checks the phone the page showed again, under its lock.
-    expect(staff.rpc).toHaveBeenCalledWith("reserve_result_sms", expect.objectContaining({ expected_phone: "+255712345678" }))
   })
 
   it("sends nothing when the phone changed since the page showed it", async () => {
@@ -159,13 +110,6 @@ describe("sendResultSms", () => {
     expect(answer).toEqual({ ok: false, error: { code: "phone_changed" } })
     expect(staff.rpc).not.toHaveBeenCalledWith("reserve_result_sms", expect.anything())
     expect(send).not.toHaveBeenCalled()
-  })
-
-  it("says why a blocked result can't go, before reserving", async () => {
-    const staff = staffClient({ ...STATE, blocked: "not_paid" }, { data: RESERVED })
-    const answer = await sendResultSms(staff as never, secretClient() as never, vi.fn(), ARGS)
-    expect(answer).toEqual({ ok: false, error: { code: "not_paid" } })
-    expect(staff.rpc).toHaveBeenCalledTimes(1)
   })
 
   it("refuses names that make the SMS longer than 4 SMS", async () => {

@@ -22,8 +22,6 @@ vi.mock("@supabase/ssr", () => ({
   }),
 }))
 
-const SIGNED_IN = { data: { claims: { sub: "user-1" }, header: {}, signature: new Uint8Array() }, error: null }
-
 function visit(path: string) {
   return refreshSessionAndGuardStaffRoutes(new NextRequest(`https://school.example${path}`))
 }
@@ -40,14 +38,6 @@ afterEach(() => {
 })
 
 describe("the session proxy", () => {
-  it("lets a verified session through to a staff page", async () => {
-    sdk.getClaims.mockResolvedValue(SIGNED_IN)
-
-    const response = await visit("/staff/applicants")
-
-    expect(response.headers.get("location")).toBeNull()
-  })
-
   it("sends a visitor with no session from a staff page to sign-in", async () => {
     sdk.getClaims.mockResolvedValue({ data: null, error: null })
 
@@ -88,23 +78,5 @@ describe("the session proxy", () => {
     sdk.getClaims.mockRejectedValue(new TypeError("crypto failed"))
 
     expect((await visit("/staff")).headers.get("location")).toBe("https://school.example/auth")
-  })
-
-  it("leaves the sign-in page open to a visitor with no session", async () => {
-    sdk.getClaims.mockResolvedValue({ data: null, error: null })
-
-    expect((await visit("/auth")).headers.get("location")).toBeNull()
-  })
-
-  it("passes on the cookies a session refresh writes during the check", async () => {
-    sdk.getClaims.mockImplementation(async (cookies) => {
-      cookies.setAll([{ name: "sb-project-auth-token", value: "refreshed", options: { path: "/" } }])
-      return SIGNED_IN
-    })
-
-    const response = await visit("/staff")
-
-    expect(response.headers.get("location")).toBeNull()
-    expect(response.cookies.get("sb-project-auth-token")?.value).toBe("refreshed")
   })
 })

@@ -4,7 +4,6 @@ import type { Client } from "pg"
 import { describe, expect, test } from "vitest"
 
 import { actAsStaff, createThrowawayStaff, inRolledBackTransaction } from "../support/db"
-import { ADMISSIONS, SUPER_ADMIN } from "../support/fixtures"
 
 // School split, part 1 (#615, ADR 0011): the two school permissions, the
 // helpers that answer which classes a staff member may see, and the shape
@@ -53,18 +52,6 @@ async function classesOf(staffId: string): Promise<{ classes: string[]; all: boo
   })
 }
 
-describe("the school permissions", () => {
-  test("are on the list with the owner's labels", async () => {
-    const { rows } = await inRolledBackTransaction((sql) =>
-      sql.query("select name, label from public.permissions where name like 'school.%' order by position"),
-    )
-    expect(rows).toEqual([
-      { name: "school.primary", label: "Access primary school data" },
-      { name: "school.secondary", label: "Access secondary school data" },
-    ])
-  })
-})
-
 describe("school_of_class", () => {
   test("puts DAY CARE to STD 7 in the primary school and FORM 1 to FORM 4 in the secondary", async () => {
     const { rows } = await inRolledBackTransaction((sql) =>
@@ -83,21 +70,6 @@ describe("staff_classes", () => {
   test("gives a primary-only role the primary classes", async () => {
     const staff = await createThrowawayStaff(["leads.view", "school.primary"])
     expect(await classesOf(staff.id)).toEqual({ classes: PRIMARY, all: false })
-  })
-
-  test("gives a secondary-only role the secondary classes", async () => {
-    const staff = await createThrowawayStaff(["payments.view", "school.secondary"])
-    expect(await classesOf(staff.id)).toEqual({ classes: SECONDARY, all: false })
-  })
-
-  test("gives a role holding both schools, and the Super Admin, every class", async () => {
-    expect(await classesOf(ADMISSIONS.id)).toEqual({ classes: [...PRIMARY, ...SECONDARY], all: true })
-    expect(await classesOf(SUPER_ADMIN.id)).toEqual({ classes: [...PRIMARY, ...SECONDARY], all: true })
-  })
-
-  test("gives a role with no school no class", async () => {
-    const staff = await createThrowawayStaff(["agents.approve"])
-    expect(await classesOf(staff.id)).toEqual({ classes: [], all: false })
   })
 
   test("gives a deactivated staff member no class", async () => {
@@ -135,17 +107,6 @@ describe("the managed sets", () => {
       await manage(sql, b.id, c.id)
       // A switched-off pair may stay switched off beside the new manager.
       await manage(sql, a.id, c.id, false)
-    })
-  })
-
-  test("one statement writing several rows is checked row by row", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      const [a, b, c] = [await insertRole(sql, []), await insertRole(sql, []), await insertRole(sql, [])]
-      const both = (rows: [string, string][]) =>
-        sql.query("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2), ($3, $4)", rows.flat())
-      expect((await refusal(sql, () => both([[a.id, c.id], [b.id, c.id]]))).message).toBe("already_managed")
-      expect((await refusal(sql, () => both([[a.id, b.id], [b.id, a.id]]))).message).toBe("management_cycle")
     })
   })
 

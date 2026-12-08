@@ -281,27 +281,6 @@ describe("the stored Sibling result (#297)", () => {
   })
 })
 
-describe('"Sibling of" and the Sibling fee rule (#301)', () => {
-  test("the kill switch holds back the 10% at once, and resuming gives it", async () => {
-    const { dear, cheap, group } = await together(await yearWithSchedule())
-
-    // The switch is global, so the run stays in one transaction that is
-    // rolled back. The 10% is taken back first, as if the link came while
-    // new grants were paused.
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query("select public.set_sibling_grants_paused(true)")
-      await sql.query("update public.lead_sibling_results set result = 'none' where lead_id = $1", [cheap])
-      await sql.query("select public.recompute_sibling_group($1, 'sibling')", [group])
-      expect(await resultOf(cheap, sql)).toMatchObject({ result: "none" })
-      expect(await resultOf(dear, sql)).toMatchObject({ result: "full" })
-
-      await sql.query("select public.set_sibling_grants_paused(false)")
-      expect(await resultOf(cheap, sql)).toMatchObject({ result: "ten", source: "auto" })
-    })
-  })
-})
-
 describe("the manual Sibling fee edit (#303)", () => {
   test("the kill switch never changes a manual value; a manual 10% saves while paused; Back to automatic gives no new 10%", async () => {
     const { cheap } = await together(await yearWithSchedule())

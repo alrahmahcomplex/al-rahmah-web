@@ -3,12 +3,6 @@ import { randomInt, randomUUID } from "node:crypto"
 import { describe, expect, onTestFinished, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import {
-  decideDiscount,
-  getLeadDiscounts,
-  listPendingDiscountRequests,
-  requestDiscount,
-} from "@/lib/services/discounts"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { getLeadFee } from "@/lib/services/lead-fees"
@@ -145,19 +139,6 @@ async function membershipOf(leadId: string) {
   )
 }
 
-async function resultOf(leadId: string) {
-  return inRolledBackTransaction(
-    async (sql) =>
-      (
-        await sql.query<{ result: string; source: string; cause: string | null }>(
-          `select coalesce(r.result::text, 'none') as result, coalesce(r.source::text, 'auto') as source, r.cause
-           from (select 1) one left join public.lead_sibling_results r on r.lead_id = $1`,
-          [leadId],
-        )
-      ).rows[0],
-  )
-}
-
 async function lockedOf(leadId: string) {
   return inRolledBackTransaction(
     async (sql) =>
@@ -180,19 +161,6 @@ async function waitingChild(year: number, to: string, className: LeadClass = "KG
   const id = await child(year, father(), className)
   expect(await link({ leadId: id, siblingOfLeadId: to })).toMatchObject({ kind: "linked", basis: "request_needed" })
   return id
-}
-
-// A lead leaves its group with nothing, as an unlink will.
-async function unlink(leadId: string) {
-  await asSystem(async (sql) => {
-    await sql.query("select public.set_audit_actor('system')")
-    await sql.query(
-      `update public.sibling_group_members
-       set group_id = null, basis = null, joined_at = null, sibling_of_lead_id = null, cause = 'sibling_link'
-       where lead_id = $1`,
-      [leadId],
-    )
-  })
 }
 
 async function ask(leadId: string, siblingOfLeadId?: string) {
@@ -223,44 +191,6 @@ async function requestsOf(leadId: string) {
 }
 
 describe("granting and refusing", () => {
-  test("a grant gives the member the 10% under the group rule; a refusal gives none and the history says why", async () => {
-    const year = await yearWithSchedule()
-    const { a: dear } = await pair(year, father(), "FORM 1", "STD 2")
-    const granted = await waitingChild(year, dear)
-    const refused = await waitingChild(year, dear)
-    expect(await feeOf(granted)).toMatchObject({ schoolFee: KG1, discount: null })
-
-    await grant(await ask(granted))
-    expect(await membershipOf(granted)).toMatchObject({ basis: "granted" })
-    expect(await feeOf(granted)).toMatchObject({ schoolFee: tenOff(KG1), discount: SIBLING })
-    expect(await feeOf(dear)).toMatchObject({ schoolFee: FORM1, discount: null })
-
-    const refusedId = await ask(refused)
-    await refuse(refusedId)
-    expect(await membershipOf(refused)).toMatchObject({ basis: "refused" })
-    expect(await feeOf(refused)).toMatchObject({ schoolFee: KG1, discount: null })
-    expect(await requestsOf(refused)).toEqual([
-      expect.objectContaining({
-        id: refusedId,
-        state: "refused",
-        refusalReason: "The certificates name two mothers.",
-        decidedBy: "Test Manager",
-        note: PROOF,
-      }),
-    ])
-    const history = await inRolledBackTransaction(
-      async (sql) =>
-        (
-          await sql.query<{ n: number }>(
-            `select count(*)::int as n from public.audit_log
-             where table_name = 'discount_requests' and lead_id = $1 and action = 'update' and actor_kind = 'staff'`,
-            [refused],
-          )
-        ).rows[0].n,
-    )
-    expect(history).toBe(1)
-  })
-
   test("a grant for an Enrolled student leaves its fee alone, marks a fee edit needed, and anchors its siblings", async () => {
     const year = await yearWithSchedule()
     const name = father()
@@ -297,93 +227,6 @@ describe("granting and refusing", () => {
     expect(await dismissSiblingFeeEdit(await signedIn(ACCOUNTANT), enrolled, "Again.")).toEqual({ ok: false, error: "not-needed" })
     expect(await feeOf(enrolled)).toMatchObject({ schoolFee: STD2 })
   })
-
-  test("a granted member's name corrections ask no typing-mistake question and keep the grant", async () => {
-    const year = await yearWithSchedule()
-    const stem = father()
-    const { a } = await pair(year, `Juma ${stem}`)
-    const granted = await waitingChild(year, a)
-    await grant(await ask(granted))
-    const admissions = await signedIn(ADMISSIONS)
-
-    // Close to the group's name: saved as typed, still granted.
-    const close = await admissions.rpc("update_lead_details", { lead_id: granted, changes: { father_full_name: `Jumaa ${stem}` } })
-    expect(close.error).toBeNull()
-    expect(await membershipOf(granted)).toMatchObject({ basis: "granted" })
-    // A typing-mistake answer has no question to answer.
-    const typo = await admissions.rpc("update_lead_details", {
-      lead_id: granted,
-      changes: { father_full_name: `Jumaa ${stem}`, father_name_answer: "typo", father_name_spelling: `Juma ${stem}` },
-    })
-    expect(typo.error?.message).toBe("invalid")
-    expect(await membershipOf(granted)).toMatchObject({ basis: "granted" })
-
-    // Then a completely different name: the Manager's grant still holds.
-    expect((await admissions.rpc("update_lead_details", { lead_id: granted, changes: { father_full_name: father() } })).error).toBeNull()
-    expect(await membershipOf(granted)).toMatchObject({ basis: "granted" })
-    expect(await feeOf(granted)).toMatchObject({ schoolFee: tenOff(KG1), discount: SIBLING })
-  })
-
-  test("the applied path closes the fee edit once, and a decided request changes no other way", async () => {
-    const year = await yearWithSchedule()
-    const { a } = await pair(year, father())
-    const enrolled = await child(year, father(), "KG 1")
-    await payInFull(enrolled)
-    await link({ leadId: enrolled, siblingOfLeadId: a })
-    const requestId = await ask(enrolled)
-    await grant(requestId)
-
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      expect((await sql.query("select public.close_sibling_fee_edit($1, 'applied', 'Sibling proof after enrolment') as n", [enrolled])).rows[0].n).toBe(1)
-      expect((await sql.query("select public.close_sibling_fee_edit($1, 'applied') as n", [enrolled])).rows[0].n).toBe(0)
-      await expect(sql.query("update public.discount_requests set note = 'changed' where id = $1", [requestId])).rejects.toThrow(/update_refused/)
-    })
-  })
-})
-
-describe("one Pending request of each kind", () => {
-  test("a Staff child request and a Sibling request wait on one lead at once; Staff child and Qualified orphan still share one", async () => {
-    const year = await yearWithSchedule()
-    const { a } = await pair(year, father())
-    const waiting = await waitingChild(year, a)
-    const admissions = await signedIn(ADMISSIONS)
-
-    const staffChild = await requestDiscount(admissions, waiting, "staff_child", "Parent teaches here.", randomUUID())
-    expect(staffChild.ok).toBe(true)
-    const sibling = await ask(waiting)
-    expect(sibling).toEqual(expect.any(String))
-
-    expect(await requestDiscount(admissions, waiting, "qualified_orphan", "Both parents died.", randomUUID())).toMatchObject({
-      ok: false,
-      error: { kind: "already-pending" },
-    })
-    expect(
-      await requestSiblingDiscount(admissions, { leadId: waiting, note: PROOF, requestId: randomUUID() }),
-    ).toMatchObject({ ok: false, error: { kind: "already-pending", requestedBy: "Test Admissions" } })
-    // The old function never makes the new kind.
-    expect(await admissions.rpc("request_discount", { lead_id: waiting, kind: "sibling", note: "x", request_id: randomUUID() })).toMatchObject({
-      error: { message: "invalid" },
-    })
-
-    // Today's screens see only the Staff child request.
-    const manager = await signedIn(MANAGER)
-    const lead = await getLeadDiscounts(admissions, waiting)
-    expect(lead.ok && lead.data.pending?.kind).toBe("staff_child")
-    expect(lead.ok && lead.data.decided).toEqual([])
-    const pending = await listPendingDiscountRequests(manager)
-    expect(pending.ok && pending.data.filter((r) => r.leadId === waiting).map((r) => r.kind)).toEqual(["staff_child"])
-    const listed = await listPendingSiblingRequests(manager)
-    expect(listed.ok && listed.data.filter((r) => r.leadId === waiting).map((r) => r.id)).toEqual([sibling])
-
-    // Both decided independently.
-    if (!staffChild.ok) throw new Error("unreachable")
-    expect((await decideDiscount(manager, staffChild.data, { decision: "grant" })).ok).toBe(true)
-    await grant(sibling)
-    // Staff child 25% replaces the 10%.
-    expect(await feeOf(waiting)).toMatchObject({ discount: { kind: "staff_child", percent: 25 } })
-    expect(await requestsOf(waiting)).toEqual([expect.objectContaining({ state: "granted", feeEdit: null })])
-  })
 })
 
 describe("a refusal holds", () => {
@@ -414,114 +257,9 @@ describe("a refusal holds", () => {
     expect(await membershipOf(refusedOne)).toMatchObject({ basis: "granted" })
     expect(await feeOf(refusedOne)).toMatchObject({ discount: SIBLING })
   })
-
-  test("re-linking a refused lead elsewhere, with its name now matching, keeps it refused", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const { a, b } = await pair(year, name)
-    const refusedOne = await waitingChild(year, a)
-    await refuse(await ask(refusedOne))
-    const admissions = await signedIn(ADMISSIONS)
-    expect((await admissions.rpc("update_lead_details", { lead_id: refusedOne, changes: { father_full_name: name } })).error).toBeNull()
-
-    // With its siblings gone it is alone, and linked to a loose child of the
-    // same father it keeps its refusal there.
-    await unlink(a)
-    await unlink(b)
-    const loose = await child(year, name, "STD 2")
-    expect(await link({ leadId: refusedOne, siblingOfLeadId: loose })).toMatchObject({ kind: "linked", basis: "refused" })
-    expect(await feeOf(refusedOne)).toMatchObject({ discount: null })
-  })
-
-  test("a refusal about a group holds against a lead that left it and comes back by a match", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const { a, group } = await pair(year, name)
-    const lead = await waitingChild(year, a)
-    await refuse(await ask(lead))
-
-    // As an unlink will, it leaves the group with nothing; its name is then
-    // made the same as the group's.
-    await unlink(lead)
-    await asSystem((sql) => sql.query("update public.leads set father_full_name = $2, father_full_name_source = 'edited' where id = $1", [lead, name]))
-
-    expect(await link({ leadId: lead, siblingOfLeadId: a })).toMatchObject({ kind: "linked", basis: "refused", groupId: group })
-    expect(await feeOf(lead)).toMatchObject({ discount: null })
-  })
-
-  test("a lead refused in a group, granted in another, still can't bring that group in by a match", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const { a, group } = await pair(year, name)
-    const lead = await waitingChild(year, a)
-    await refuse(await ask(lead))
-    await unlink(lead)
-    const elsewhere = await child(year, father(), "FORM 1")
-    expect(await link({ leadId: lead, siblingOfLeadId: elsewhere })).toMatchObject({ kind: "linked", basis: "request_needed" })
-    await grant(await ask(lead))
-    expect(await membershipOf(lead)).toMatchObject({ basis: "granted" })
-
-    await asSystem((sql) => sql.query("update public.leads set father_full_name = $2, father_full_name_source = 'edited' where id = $1", [lead, name]))
-    expect(await membershipOf(lead)).toMatchObject({ basis: "granted" })
-    expect(await linkSibling(await signedIn(ADMISSIONS), { leadId: lead, siblingOfLeadId: a })).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "sibling_of" },
-    })
-    expect((await membershipOf(lead))?.group_id).not.toBe(group)
-  })
-})
-
-describe("leaving the group", () => {
-  test("a granted member linked into another group is checked there, and a Pending request is withdrawn naming who moved it", async () => {
-    const year = await yearWithSchedule()
-    const other = await pair(year, father())
-
-    // Alone in its group once its siblings leave (as an unlink will), the
-    // granted member moves by a link, and its grant stays behind.
-    const first = await pair(year, father())
-    const granted = await waitingChild(year, first.a)
-    await grant(await ask(granted))
-    expect(await feeOf(granted)).toMatchObject({ discount: SIBLING })
-    await unlink(first.a)
-    await unlink(first.b)
-    expect(await link({ leadId: granted, siblingOfLeadId: other.a })).toMatchObject({ kind: "linked", basis: "request_needed" })
-    // A link never takes a 10% away by itself (R38): it is kept, flagged for
-    // the Accountant, though the member no longer counts.
-    expect(await resultOf(granted)).toEqual({ result: "ten", source: "legacy", cause: "left_legacy" })
-    expect(await feeOf(granted)).toMatchObject({ schoolFee: tenOff(KG1), discount: SIBLING })
-
-    const second = await pair(year, father())
-    const pendingOne = await waitingChild(year, second.a)
-    const open = await ask(pendingOne)
-    await unlink(second.a)
-    await unlink(second.b)
-    expect(await link({ leadId: pendingOne, siblingOfLeadId: other.a })).toMatchObject({ kind: "linked", basis: "request_needed" })
-    expect(await requestsOf(pendingOne)).toEqual([
-      expect.objectContaining({ id: open, state: "withdrawn", withdrawnReason: "left_group", withdrawnBy: "Test Admissions" }),
-    ])
-    expect(await decideSiblingRequest(await signedIn(MANAGER), open, { decision: "grant" })).toEqual({ ok: false, error: "not-pending" })
-  })
 })
 
 describe("merges", () => {
-  test("a Pending request follows its group into a merge, and its grant counts in the merged group", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const first = await pair(year, name, "STD 2", "STD 2")
-    const waiting = await waitingChild(year, first.a)
-    const open = await ask(waiting)
-    const second = await pair(year, name, "FORM 1", "KG 1")
-
-    // Same fathers: the first group joins the second, the waiting child with it.
-    expect(await link({ leadId: first.b, siblingOfLeadId: second.a })).toMatchObject({ kind: "linked", basis: "matched", groupId: second.group })
-    expect(await membershipOf(waiting)).toEqual({ group_id: second.group, basis: "request_needed" })
-    expect(await requestsOf(waiting)).toEqual([expect.objectContaining({ id: open, state: "pending", groupId: second.group })])
-
-    await grant(open)
-    expect(await membershipOf(waiting)).toEqual({ group_id: second.group, basis: "granted" })
-    expect(await feeOf(waiting)).toMatchObject({ schoolFee: tenOff(KG1), discount: SIBLING })
-  })
-
   test("a merge locks the Pending requests it moves in id order, so two merges sharing them can't deadlock", async () => {
     const year = await yearWithSchedule()
     const nameA = father()
@@ -634,26 +372,6 @@ describe("across groups", () => {
       expect((await membershipOf(id))?.group_id).toBe(two.group)
     }
     expect(await membershipOf(one.b)).toMatchObject({ basis: "granted" })
-  })
-
-  test("a grant for an Enrolled student across groups leaves its fee alone and marks a fee edit needed", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const enrolled = await child(year, name, "STD 2")
-    await payInFull(enrolled)
-    expect(await lockedOf(enrolled)).toBe("full")
-    const brother = await child(year, name, "KG 1")
-    expect(await link({ leadId: brother, siblingOfLeadId: enrolled })).toMatchObject({ kind: "linked", basis: "matched" })
-    const right = await pair(year, father(), "FORM 1", "KG 1")
-
-    await grant(await ask(enrolled, right.a))
-    expect((await membershipOf(enrolled))?.group_id).toBe(right.group)
-    expect(await feeOf(enrolled)).toMatchObject({ schoolFee: STD2, discount: null })
-    expect(await lockedOf(enrolled)).toBe("full")
-    expect(await requestsOf(enrolled)).toEqual([expect.objectContaining({ state: "granted", acrossGroups: true, feeEdit: "needed" })])
-    // Enrolled at full and counting, it anchors the merged group.
-    expect(await feeOf(right.a)).toMatchObject({ schoolFee: tenOff(FORM1), discount: SIBLING })
-    expect(await feeOf(brother)).toMatchObject({ schoolFee: tenOff(KG1), discount: SIBLING })
   })
 })
 

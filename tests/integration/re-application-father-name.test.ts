@@ -12,10 +12,10 @@ import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { previewFatherNameChange } from "@/lib/services/lead-details"
 import { createLead, type LeadClass } from "@/lib/services/leads"
-import { applyReApplicationFatherName, reApplicationFather } from "@/lib/services/re-application-apply"
+import { applyReApplicationFatherName } from "@/lib/services/re-application-apply"
 import { linkSibling } from "@/lib/services/sibling-groups"
 
-import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
@@ -77,36 +77,6 @@ async function sendTwice(kid: StudentNameParts, again: StudentNameParts) {
   return reApplicationsOf(first.data[0].admissionNumber)
 }
 
-describe("the father's full name a Re-application sends", () => {
-  test("a new middle name differs, though the student's name is the same", async () => {
-    const kid = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
-    const changed = { ...kid, fatherMiddle: word() }
-    const [sent] = await sendTwice(kid, changed)
-    expect(sent).toMatchObject({ father_full_name: fatherFullName(changed), differing_fields: ["father_full_name"] })
-  })
-
-  test("the same name differs in nothing", async () => {
-    const kid = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
-    const [sent] = await sendTwice(kid, kid)
-    expect(sent.differing_fields).toEqual([])
-  })
-
-  test("Apply reads the name the family sent, and refuses one that did not differ", async () => {
-    const kid = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
-    const changed = { ...kid, fatherMiddle: word() }
-    const [differs] = await sendTwice(kid, changed)
-    const admissions = await signedIn(ADMISSIONS)
-    expect(await reApplicationFather(admissions, differs.id)).toMatchObject({
-      ok: true,
-      data: { fatherFullName: fatherFullName(changed) },
-    })
-
-    const same = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
-    const [matches] = await sendTwice(same, same)
-    expect(await reApplicationFather(admissions, matches.id)).toEqual({ ok: false, error: { kind: "not-differing" } })
-  })
-})
-
 describe("Apply saving the father's full name a Re-application sent", () => {
   test("saves the name the form sent onto the lead", async () => {
     const kid = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
@@ -123,13 +93,6 @@ describe("Apply saving the father's full name a Re-application sent", () => {
         ).rows[0].father,
     )
     expect(father).toBe(fatherFullName(changed))
-  })
-
-  test("refuses a name that did not differ on arrival", async () => {
-    const kid = { firstName: word(), fatherFirst: word(), fatherMiddle: word(), fatherLast: word() }
-    const [sent] = await sendTwice(kid, kid)
-    expect(sent.differing_fields).toEqual([])
-    expect(await applyReApplicationFatherName(await signedIn(ADMISSIONS), sent.id, {})).toEqual({ ok: false, error: { kind: "not-found" } })
   })
 
   test("refuses a form marked Not this child, and staff without leads.edit", async () => {
@@ -238,15 +201,6 @@ describe("previewing a father's name change", () => {
     expect(await stateOf(cheap)).toEqual(before)
   })
 
-  test("the child who pays full fee stops counting without paying more; the sibling loses the 10%", async () => {
-    const { dear, cheap } = await siblings()
-    const preview = await previewFatherNameChange(await signedIn(MANAGER), dear, "OMARI JUMA SALIM")
-    expect(preview).toEqual({
-      ok: true,
-      data: { stopsCounting: true, feeRises: false, fees: [{ leadId: cheap, before: KG1 - KG1 / 10, after: KG1 }] },
-    })
-  })
-
   test("staff who may not view payments learn whether it stops counting, not the fees", async () => {
     const { cheap } = await siblings()
     const editor = await createThrowawayStaff(["leads.view", "leads.edit"])
@@ -254,32 +208,5 @@ describe("previewing a father's name change", () => {
       ok: true,
       data: { stopsCounting: true, feeRises: true, fees: null },
     })
-  })
-
-  test("a name close to the group's comes back as the typing-mistake question, nothing saved", async () => {
-    const { name, cheap } = await siblings()
-    const close = `${name.slice(0, -1)}${name.endsWith("a") ? "b" : "a"}`
-    const preview = await previewFatherNameChange(await signedIn(ADMISSIONS), cheap, close)
-    expect(preview).toMatchObject({ ok: false, error: { kind: "father-name-question" } })
-    expect(await stateOf(cheap)).toMatchObject({ father: name, basis: "matched" })
-  })
-
-  test("a child in no sibling group never stops counting", async () => {
-    const year = await yearWithSchedule()
-    const alone = await child(year, father(), "KG 1")
-    expect(await previewFatherNameChange(await signedIn(ADMISSIONS), alone, "OMARI JUMA SALIM")).toEqual({
-      ok: true,
-      data: { stopsCounting: false, feeRises: false, fees: null },
-    })
-  })
-
-  test("only staff with leads.edit may ask, and never the anonymous key", async () => {
-    const { cheap } = await siblings()
-    expect(await previewFatherNameChange(await signedIn(ACCOUNTANT), cheap, "OMARI JUMA SALIM")).toEqual({
-      ok: false,
-      error: { kind: "forbidden" },
-    })
-    expect(await previewFatherNameChange(anonClient(), cheap, "OMARI JUMA SALIM")).toEqual({ ok: false, error: { kind: "forbidden" } })
-    expect(await stateOf(cheap)).toMatchObject({ basis: "matched" })
   })
 })

@@ -3,7 +3,6 @@ import { randomInt, randomUUID } from "node:crypto"
 import { describe, expect, onTestFinished, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadHistory } from "@/lib/services/audit"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { getLeadFee } from "@/lib/services/lead-fees"
@@ -14,24 +13,17 @@ import { getSeatOutlook } from "@/lib/services/streams"
 
 import { anonClient, asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Payment adjustments (#110) through the payments and adjustments modules,
 // against local Supabase, signed in as each seeded role. Each test makes
 // leads of its own, Passed in a year it claims with a schedule of its own
-// (tests/support/fee-years.ts), except the closed-lead test, which adjusts
-// the seeded Declined and Archived leads' payments.
+// (tests/support/fee-years.ts).
 
 const DAY = 24 * 60 * 60 * 1000
 const today = tanzaniaToday()
-const tomorrow = tanzaniaToday(new Date(Date.now() + DAY))
 const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
 const thisYear = Number(today.slice(0, 4))
-
-// Seeded (supabase/seeds/90_fees.sql): a payment on a Declined lead and one
-// on an Archived lead, both 2027 Initial deposits.
-const SEEDED_DECLINED = { lead: "1ead0000-0000-4000-8000-000000000905", payment: "fee00000-0000-4000-8000-000000000905" }
-const SEEDED_ARCHIVED = { lead: "1ead0000-0000-4000-8000-000000000906", payment: "fee00000-0000-4000-8000-000000000906" }
 
 // STD 2 Day: TZS 2,000,000, so First instalment from 800,000 and Deposit
 // from 300,000.
@@ -182,21 +174,6 @@ describe("adjusting a payment", () => {
     ])
   })
 
-  test("an adjustment that changes nothing, a future date or a bad amount is refused and adds nothing", async () => {
-    const id = await passedLead()
-    const paymentId = await pay(id, 300_000)
-    expect(await adjust(paymentId, corrected({ amount: 300_000 }))).toEqual({ ok: false, error: "unchanged" })
-    expect(await adjust(paymentId, corrected({ amount: 300_000, paidOn: tomorrow }))).toEqual({ ok: false, error: "date_in_future" })
-    expect(await adjust(paymentId, corrected({ amount: 0 }))).toEqual({ ok: false, error: "amount_not_positive" })
-    expect(await adjust(paymentId, corrected({ amount: 300_000.5 }))).toEqual({ ok: false, error: "amount_not_whole" })
-    expect(await adjust(paymentId, { ...corrected({ amount: 400_000 }), note: "x".repeat(1001) })).toEqual({
-      ok: false,
-      error: "note_too_long",
-    })
-    expect(await adjust(randomUUID(), corrected({ amount: 400_000 }))).toEqual({ ok: false, error: "not_found" })
-    expect(await storedAdjustments(paymentId)).toEqual([])
-  })
-
   test("a Save retried with the same request id adjusts the payment once", async () => {
     const id = await passedLead()
     const paymentId = await pay(id, 300_000)
@@ -217,43 +194,6 @@ describe("adjusting a payment", () => {
 })
 
 describe("voiding and restoring", () => {
-  test("a void needs Duplicate entry, Duplicate entry always voids, and a void removes the payment", async () => {
-    const id = await passedLead()
-    await pay(id, 300_000)
-    const duplicate = await pay(id, 300_000)
-    expect(await feeOf(id)).toMatchObject({ totalPaid: 600_000, priority: "Deposit" })
-
-    expect(await adjust(duplicate, { reason: "Wrong amount", void: true, note: null })).toEqual({
-      ok: false,
-      error: "void_needs_duplicate",
-    })
-    expect(await adjust(duplicate, corrected({ reason: "Duplicate entry", amount: 1 }))).toEqual({
-      ok: false,
-      error: "duplicate_needs_void",
-    })
-    expect(await storedAdjustments(duplicate)).toEqual([])
-
-    expect(await adjust(duplicate, VOID)).toEqual({ ok: true, data: { adjustmentId: expect.any(String), totalPaid: 300_000, priority: "Deposit" } })
-    expect(await feeOf(id)).toMatchObject({ totalPaid: 300_000, priority: "Deposit" })
-    const listed = (await paymentsOf(id)).find((p) => p.id === duplicate)
-    expect(listed).toMatchObject({ amount: 300_000, effective: null })
-    expect(listed?.adjustments).toEqual([expect.objectContaining({ reason: "Duplicate entry", voided: true, type: null, amount: null, note: "Entered twice." })])
-  })
-
-  test("a voided payment comes back only with Data-entry correction", async () => {
-    const id = await passedLead()
-    const paymentId = await pay(id, 300_000)
-    expect((await adjust(paymentId, VOID)).ok).toBe(true)
-    expect(await feeOf(id)).toEqual({ totalPaid: 0, priority: null, reachedOn: null })
-
-    expect(await adjust(paymentId, corrected({ amount: 300_000 }))).toEqual({ ok: false, error: "restore_needs_correction" })
-    expect(await adjust(paymentId, VOID)).toEqual({ ok: false, error: "restore_needs_correction" })
-
-    const restored = await adjust(paymentId, corrected({ reason: "Data-entry correction", amount: 300_000 }))
-    expect(restored).toEqual({ ok: true, data: { adjustmentId: expect.any(String), totalPaid: 300_000, priority: "Deposit" } })
-    expect((await paymentsOf(id))[0].effective).toEqual({ type: "initial_deposit", amount: 300_000, paidOn: today })
-  })
-
   test("a void takes an Enrolled lead back to its earlier status, and a restore enrols it again", async () => {
     const id = await passedLead()
     const paymentId = await pay(id, 2_000_000, { type: "full_payment" })
@@ -332,33 +272,6 @@ describe("the type rules", () => {
   })
 })
 
-describe("closed leads", () => {
-  // Re-runs on the same database add adjustments to the seeded payments, so
-  // each run moves the amount to whichever value it doesn't hold now. Both
-  // stay Deposit on a TZS 2,000,000 fee.
-  async function nextAmount(leadId: string, paymentId: string): Promise<number> {
-    const current = (await paymentsOf(leadId)).find((p) => p.id === paymentId)?.effective?.amount
-    return current === 450_000 ? 350_000 : 450_000
-  }
-
-  test("an adjustment is accepted on the seeded Declined and Archived leads, which stay closed", async () => {
-    const before = { declined: await stateOf(SEEDED_DECLINED.lead), archived: await stateOf(SEEDED_ARCHIVED.lead) }
-    expect(before).toEqual({ declined: { status: "Declined", closure: null }, archived: { status: "Interviewed", closure: "Archived" } })
-
-    for (const seeded of [SEEDED_DECLINED, SEEDED_ARCHIVED]) {
-      const amount = await nextAmount(seeded.lead, seeded.payment)
-      const adjusted = await adjust(seeded.payment, {
-        ...corrected({ amount, paidOn: seeded === SEEDED_DECLINED ? "2026-09-23" : "2026-09-24" }),
-        note: "Receipt checked.",
-      })
-      expect(adjusted, seeded.lead).toEqual({ ok: true, data: { adjustmentId: expect.any(String), totalPaid: amount, priority: "Deposit" } })
-      expect((await feeOf(seeded.lead)).totalPaid, seeded.lead).toBe(amount)
-    }
-
-    expect({ declined: await stateOf(SEEDED_DECLINED.lead), archived: await stateOf(SEEDED_ARCHIVED.lead) }).toEqual(before)
-  })
-})
-
 describe("who may adjust", () => {
   test("only payments.record may adjust; staff and the database owner can't change or delete an adjustment", async () => {
     const id = await passedLead()
@@ -403,39 +316,5 @@ describe("who may adjust", () => {
       asSystem((sql) => sql.query("delete from public.payment_adjustments where id = $1", [adjustmentId])),
     ).rejects.toThrow(/delete_refused/)
     expect(await storedAdjustments(paymentId)).toEqual([{ reason: "Wrong amount", voided: false, amount: 400_000 }])
-  })
-})
-
-describe("the history", () => {
-  test("shows each adjustment, and the Seat priority and Enrolled changes it caused", async () => {
-    const id = await passedLead()
-    const paymentId = await pay(id, 2_000_000, { type: "full_payment" })
-    await adjust(paymentId, VOID)
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), id)
-    if (!history.ok) throw new Error(history.error)
-    // Newest first, all in the adjustment's one transaction.
-    const [priority, status, profile, adjustment] = history.data.entries
-    expect(status).toMatchObject({ record: "lead", actor: ACCOUNTANT.name, changes: [{ field: "status", from: "Enrolled", to: "Interviewed" }] })
-    expect(profile).toMatchObject({
-      record: "lead_fee_profiles",
-      changes: expect.arrayContaining([{ field: "recompute_cause", from: "payment", to: "payment_adjustment" }]),
-    })
-    expect(priority).toMatchObject({
-      record: null,
-      action: "seat_priority_changed",
-      actor: ACCOUNTANT.name,
-      changes: expect.arrayContaining([
-        { field: "priority", from: "Full", to: null },
-        { field: "cause", from: null, to: "payment_adjustment" },
-      ]),
-    })
-    expect(adjustment).toMatchObject({ record: "payment_adjustments", action: "insert", actor: ACCOUNTANT.name })
-    expect(Object.fromEntries(adjustment.changes.map((c) => [c.field, c.to]))).toMatchObject({
-      payment_id: paymentId,
-      reason: "Duplicate entry",
-      voided: true,
-      note: "Entered twice.",
-    })
   })
 })

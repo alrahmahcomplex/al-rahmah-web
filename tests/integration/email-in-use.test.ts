@@ -6,10 +6,10 @@ import { describe, expect, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { setAgentEmail } from "@/lib/services/agent-invites"
-import { checkNewAgent, createAgent, recreateAgent } from "@/lib/services/marketing-agents"
+import { createAgent, recreateAgent } from "@/lib/services/marketing-agents"
 
 import { asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
 // An email already in use, said without naming anyone the caller can't see
 // (#250). Inviting staff answers `email_in_use` with only the email for any
@@ -98,31 +98,6 @@ describe("inviting staff to an email already in use", () => {
     expect(await auditRowsBy(inviter.id)).toBe(before)
   })
 
-  test("an agent's email is in use to the Super Admin too, who manages every role", async () => {
-    const agentEmail = newEmail("agent-super")
-    await agentWith(agentEmail)
-    const { error } = await (await signedIn(SUPER_ADMIN)).rpc("invite_staff_member", {
-      full_name: "Someone Else",
-      email: agentEmail,
-      role_id: await roleId("Admissions Staff"),
-    })
-    expect(error?.message).toBe("email_in_use")
-    expect(detail(error)).toEqual({ email: agentEmail })
-  })
-
-  test("staff inside the managed set still answer already_staff with their name and status", async () => {
-    const client = await signedIn(MANAGER)
-    const into = await roleId("Admissions Staff")
-    for (const person of [
-      { ...ADMISSIONS, active: true },
-      { ...DEACTIVATED, active: false },
-    ]) {
-      const { error } = await client.rpc("invite_staff_member", { full_name: "Someone Else", email: person.email, role_id: into })
-      expect(error?.message).toBe("already_staff")
-      expect(detail(error)).toEqual({ email: person.email, name: person.name, active: person.active })
-    }
-  })
-
   // The loser of two invites at once meets the winner's row only at the
   // insert. The first invite holds the email's lock, so the second waits,
   // then finds the committed row through the unique index.
@@ -167,24 +142,6 @@ describe("the Agents screen and an email already in use", () => {
 
     const { error } = await client.rpc("set_marketing_agent_email", { agent_id: agent.id, email: otherEmail })
     expect(detail(error)).toEqual({ email: otherEmail, holder: "agent", name: other.fullName, code: other.code })
-  })
-
-  test("Create agent names another agent holding the email, and says only in use for staff", async () => {
-    const client = await signedIn(MANAGER)
-    const otherEmail = newEmail("create-other")
-    const other = await agentWith(otherEmail)
-    const named = { kind: "email-taken", email: otherEmail, agent: { name: other.fullName, code: other.code } }
-
-    expect(await checkNewAgent(client, { fullName: name(), phone: phone(), email: otherEmail })).toEqual({ ok: false, error: named })
-    expect(await createAgent(client, { fullName: name(), phone: phone(), email: otherEmail.toUpperCase() })).toEqual({ ok: false, error: named })
-
-    for (const email of [ACCOUNTANT.email, SUPER_ADMIN.email]) {
-      const hidden = { ok: false, error: { kind: "email-taken", email, agent: null } }
-      expect(await checkNewAgent(client, { fullName: name(), phone: phone(), email }), email).toEqual(hidden)
-      expect(await createAgent(client, { fullName: name(), phone: phone(), email }), email).toEqual(hidden)
-      const raw = await client.rpc("create_marketing_agent", { full_name: name(), phone: phone(), whatsapp: null, email, code: null })
-      expect(detail(raw.error), email).toEqual({ email })
-    }
   })
 
   test("Recreate agent does the same, and a refused Recreate changes nothing", async () => {

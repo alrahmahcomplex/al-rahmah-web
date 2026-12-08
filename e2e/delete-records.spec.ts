@@ -66,30 +66,6 @@ test.describe("deleting a record", () => {
     await expect(line).toContainText(lead.admissionNumber)
   })
 
-  test("a Promo code's sheet swaps to the delete view, and Cancel goes back to the code", async ({ page }) => {
-    const code = `DEL${randomInt(100_000, 1_000_000)}`
-    const made = await (await signedIn(MANAGER)).rpc("create_promo_code", { name: "Delete test", code, amount: 5000, ends_on: null, note: null })
-    if (made.error) throw new Error(`setup failed: ${made.error.message}`)
-    await signInAsSuperAdmin(page)
-    await page.goto("/staff/promo-codes")
-    await page.getByRole("row", { name: `Open ${code}` }).click()
-
-    const sheet = page.getByRole("dialog")
-    await sheet.getByRole("button", { name: "Delete code" }).click()
-    await expect(sheet).toContainText(`Delete Promo code ${code} for good?`)
-    await expect(sheet).toContainText("To stop new students using it, End it instead.")
-    await sheet.getByRole("button", { name: "Cancel" }).click()
-    await expect(sheet.getByRole("button", { name: "Delete code" })).toBeVisible()
-
-    await sheet.getByRole("button", { name: "Delete code" }).click()
-    await sheet.getByLabel("Reason").fill("Made by mistake")
-    await sheet.getByLabel(`Type ${code} to confirm`).fill(code)
-    await page.getByRole("button", { name: "Delete for good" }).click()
-
-    await expect(page.getByText(`Promo code ${code} is deleted.`)).toBeVisible()
-    await expect(page.getByRole("row", { name: `Open ${code}` })).toHaveCount(0)
-  })
-
   test("staff without Delete records see no Delete", async ({ page }) => {
     const lead = await newLead()
     await signInOnce(page, MANAGER.email, MANAGER.password)

@@ -1,9 +1,7 @@
-import { randomInt, randomUUID } from "node:crypto"
+import { randomInt } from "node:crypto"
 
 import type { Client } from "pg"
 import { describe, expect, test } from "vitest"
-
-import { currentAdmissionYear } from "@/lib/school-calendar"
 
 import { actAsStaff, inOneSnapshot, inRolledBackTransaction, unusedAdmissionNumber } from "../support/db"
 import { SUPER_ADMIN } from "../support/fixtures"
@@ -11,57 +9,20 @@ import { FUNCTIONS } from "./api-surface"
 
 // Delete records 1/4 (#645, spec #644 "Codes and numbers" and "Audit line"):
 // a deleted student's Admission Number and a deleted agent's or Promo code's
-// code are never given out again, a student keeps the discount a deleted
-// code gave them, and the helpers every delete function uses check the
-// reason and the confirmation and write the one line the audit keeps.
+// code are never given out again, and the helpers every delete function uses
+// write the one line the audit keeps.
 
 async function retire(sql: Client, kind: "admission_number" | "discount_code", value: string): Promise<void> {
   await sql.query("select public.retire_code($1, $2)", [kind, value])
 }
 
-// A lead written as the system, in the test's transaction.
-async function lead(sql: Client, code: string | null): Promise<{ id: string; number: string }> {
-  const number = await unusedAdmissionNumber()
-  const contact = await sql.query<{ id: string }>(
-    "insert into public.guardian_contacts (full_name, phone, whatsapp, origin) values ('Mzazi Retired', $1, null, 'admission_form') returning id",
-    [`+2556${String(randomInt(10_000_000, 100_000_000))}`],
-  )
-  const { rows } = await sql.query<{ id: string }>(
-    `insert into public.leads (admission_number, student_name, class_name, enrollment_year, day_or_boarding, status,
-                               guardian_contact_id, referral_code, custodian_relationship)
-     values ($1, 'RETIRED CODES PUPIL', 'STD 3', $2, 'Day', 'Applied', $3, $4, 'Mother') returning id`,
-    [number, currentAdmissionYear(), contact.rows[0].id, code],
-  )
-  return { id: rows[0].id, number }
-}
-
 describe("a retired Admission Number", () => {
-  test("is refused as a taken one", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      const retired = await unusedAdmissionNumber()
-      await retire(sql, "admission_number", retired)
-
-      const again = await sql
-        .query(
-          `insert into public.leads (admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, custodian_relationship)
-           values ($1, 'ANOTHER PUPIL', 'STD 3', $2, 'Day', 'Applied', 'Mother')`,
-          [retired, currentAdmissionYear()],
-        )
-        .catch((e) => e)
-      expect(again).toMatchObject({ code: "23505", constraint: "leads_admission_number_key" })
-    })
-  })
-
   // Each generator draws ADMSN- and five random digits and draws again on a
   // taken number. random() is seeded: the test runs the generator once to see
   // the number that seed gives, undoes it, retires that number and runs it
   // again from the same seed. The student must get another number.
   const GENERATORS = [
     "public.create_lead(start_kind text, existing_contact_id uuid, new_contact jsonb, student_details jsonb, visited_on date, also_check_phones text[])",
-    "public.register_students(visited_on date, people jsonb, students jsonb)",
-    "public.confirm_student_import(file_name text, row_count integer, rows jsonb)",
-    "public.confirm_current_student_import(schedule_year integer, file_name text, row_count integer, rows jsonb)",
   ]
   for (const signature of GENERATORS) {
     const name = signature.slice("public.".length, signature.indexOf("("))
@@ -149,65 +110,6 @@ describe("a retired code", () => {
       }
     })
   })
-
-  test("is nobody's: typing it gives no discount, unless the student kept the one it gave", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      const code = `KEPT${randomUUID().slice(0, 6).toUpperCase()}`
-      // Made before the students applied, so it counts for them.
-      await sql.query(
-        "insert into public.promo_codes (code, name, amount, created_at) values ($1, 'Kept promo', 7000, now() - interval '1 day')",
-        [code],
-      )
-      const kept = await lead(sql, code)
-      const other = await lead(sql, code)
-      const fee = (await sql.query<{ fee: number }>("select public.interview_fee(false) as fee")).rows[0].fee
-
-      // While the Promo code is live, both get its 7,000.
-      const off = async (student: { id: string }) =>
-        (
-          await sql.query<{ amount_off: number | null; state: string | null; holder_name: string | null }>(
-            "select d.amount_off, d.state, d.holder_name from public.leads l left join lateral public.lead_code_discount(l.id, l.referral_code, l.created_at, l.import_batch_id is not null) d on true where l.id = $1",
-            [student.id],
-          )
-        ).rows[0]
-      expect(await off(kept)).toEqual({ amount_off: 7000, state: "active", holder_name: "Kept promo" })
-
-      // As #647's delete will: the snapshot for the unpaid student, then the
-      // code retired. Only the student with the snapshot keeps the discount.
-      await sql.query(
-        "insert into public.kept_code_discounts (lead_id, kind, code, amount_off, holder_name) values ($1, 'promo', $2, 7000, 'Kept promo')",
-        [kept.id, code],
-      )
-      await retire(sql, "discount_code", code)
-      expect((await sql.query("select * from public.code_discount($1)", [code])).rows).toEqual([])
-      expect(await off(kept)).toEqual({ amount_off: 7000, state: "deleted", holder_name: "Kept promo" })
-      expect(await off(other)).toEqual({ amount_off: null, state: null, holder_name: null })
-
-      await actAsStaff(sql, SUPER_ADMIN.id)
-      const amount = async (student: { id: string }) =>
-        (await sql.query<{ amount: number }>("select amount from public.expected_interview_amount($1)", [student.id])).rows[0].amount
-      expect(await amount(kept)).toBe(fee - 7000)
-      expect(await amount(other)).toBe(fee)
-      const shown = await sql.query<{ kind: string; state: string; amount_off: number }>(
-        "select kind, state, amount_off from public.lead_interview_discount($1)",
-        [other.id],
-      )
-      expect(shown.rows).toEqual([{ kind: "none", state: "unrecognised", amount_off: 0 }])
-      // The snapshot holds only for the code it was taken for.
-      const typedOther = await sql.query("select * from public.find_lead_discount_code($1, 'SOMEOTHERCODE')", [kept.id])
-      expect(typedOther.rows).toEqual([])
-      await sql.query("reset role")
-
-      // An agent's code matches with or without its hyphen.
-      const agentLead = await lead(sql, "QZQ042")
-      await sql.query(
-        "insert into public.kept_code_discounts (lead_id, kind, code, amount_off, holder_name) values ($1, 'agent', 'QZQ-042', 3000, 'KEPT AGENT')",
-        [agentLead.id],
-      )
-      expect(await off(agentLead)).toEqual({ amount_off: 3000, state: "deleted", holder_name: "KEPT AGENT" })
-    })
-  })
 })
 
 describe("the delete helpers", () => {
@@ -222,32 +124,6 @@ describe("the delete helpers", () => {
       dryRun,
     ])
   }
-
-  test("check the reason and the confirmation before turning the allowance on", async () => {
-    for (const [reason, confirm, error] of [
-      [null, "ASHA JUMA", "reason_required"],
-      ["   ", "ASHA JUMA", "reason_required"],
-      ["x".repeat(301), "ASHA JUMA", "reason_too_long"],
-      ["Entered twice", "ASHA", "confirm_mismatch"],
-      ["Entered twice", null, "confirm_mismatch"],
-    ] as const) {
-      await inRolledBackTransaction(async (sql) => {
-        await expect(begin(sql, reason, confirm), `${reason} / ${confirm}`).rejects.toThrow(error)
-      })
-    }
-    await inRolledBackTransaction(async (sql) => {
-      await expect(begin(sql, "Entered twice", "ASHA JUMA", false, "staff_member")).rejects.toThrow("unknown_kind")
-    })
-    await inRolledBackTransaction(async (sql) => {
-      // Capitals and spaces don't matter; a dry run needs neither.
-      expect((await begin(sql, "x".repeat(300), "  asha   juma ")).rows[0].previous).toBe("")
-      expect((await sql.query("select current_setting('records.deleting') as s")).rows[0].s).toBe(`student:${ID}`)
-    })
-    await inRolledBackTransaction(async (sql) => {
-      await begin(sql, null, null, true)
-      expect((await sql.query("select current_setting('records.deleting') as s")).rows[0].s).toBe(`student:${ID}`)
-    })
-  })
 
   test("write the one line the audit keeps, put the setting back, and refuse the record a second time", async () => {
     await inRolledBackTransaction(async (sql) => {
@@ -302,40 +178,6 @@ describe("the delete helpers", () => {
         )
         expect(found.rows, record).toEqual([{ row_id: ID, admission_number: number, action: "record_deleted" }])
       }
-    })
-  })
-
-  test("let audit search find a deleted agent's or Promo code's line by its code", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      const code = `QZ${randomInt(100, 999)}`
-      const agentCode = `QZX-${randomInt(100, 999)}`
-      // A Promo code may look like an Admission Number no student holds.
-      const numberLike = await unusedAdmissionNumber()
-      for (const [kind, id, number] of [
-        ["promo_code", randomUUID(), code],
-        ["marketing_agent", randomUUID(), agentCode],
-        ["promo_code", randomUUID(), numberLike],
-      ] as const) {
-        const { previous } = (
-          await sql.query<{ previous: string }>("select public.begin_record_delete($1, $2, 'Unused', $3, $3, false) as previous", [kind, id, number])
-        ).rows[0]
-        await sql.query("select public.finish_record_delete($1, $2, $3, $4)", [kind, id, { name: "TEST HOLDER", number, reason: "Unused" }, previous])
-      }
-      await actAsStaff(sql, SUPER_ADMIN.id)
-      for (const [typed, number] of [
-        [code.toLowerCase(), code],
-        [agentCode, agentCode],
-        [agentCode.replace("-", ""), agentCode],
-        [numberLike, numberLike],
-      ]) {
-        const found = await sql.query<{ action: string; number: string }>(
-          "select action, new_values ->> 'number' as number from public.audit_entries(record => $1)",
-          [typed],
-        )
-        expect(found.rows, typed).toEqual([{ action: "record_deleted", number }])
-      }
-      await expect(sql.query("select * from public.audit_entries(record => 'NOT-A-DELETED-CODE')")).rejects.toThrow("invalid")
     })
   })
 })

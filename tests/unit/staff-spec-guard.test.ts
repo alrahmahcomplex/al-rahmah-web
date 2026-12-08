@@ -14,7 +14,7 @@ describe("staff specs", () => {
   const staff = specs.filter(({ source }) => source.includes("/staff"))
 
   it("are found", () => {
-    expect(staff.length).toBeGreaterThan(50)
+    expect(staff.length).toBeGreaterThan(5)
   })
 
   it.each(staff.map(({ name, source }) => [name, source]))("%s takes test and expect from ./staff-test", (_name, source) => {

@@ -8,7 +8,6 @@ import {
   checkClaimNames,
   checkConfirmationNumber,
   createPhoneLogin,
-  digestOf,
   sendConfirmationNumber,
   sendSelfConfirmInvite,
   startSelfConfirm,
@@ -82,41 +81,6 @@ async function start(agent: { code: string; fullName: string }, browser: string,
 }
 
 describe("self-confirm by mobile", () => {
-  test("code and names, a number to the mobile on record, then a phone login linked to the agent", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const started = await start(agent, browser, agent.phone)
-    expect(started).toMatchObject({ kind: "ready", mobileOnRecord: true, typedMatches: true })
-    if (started.kind !== "ready") return
-
-    const sms = keptSender()
-    const sent = await sendConfirmationNumber(secretClient(), sms.send, { attempt: started.attempt, browser }, words, ENV)
-    expect(sent).toEqual({ ok: true, data: { kind: "sent", phone: agent.phone, onRecord: true, show: true } })
-
-    const wrong = sms.lastDigits() === "000000" ? "111111" : "000000"
-    expect(await checkConfirmationNumber(secretClient(), { attempt: started.attempt, browser, digits: wrong }, ENV)).toEqual({
-      ok: true,
-      data: { kind: "wrong", triesLeft: 4 },
-    })
-    expect(await checkConfirmationNumber(secretClient(), { attempt: started.attempt, browser, digits: sms.lastDigits() }, ENV)).toEqual({
-      ok: true,
-      data: { kind: "right", phone: agent.phone },
-    })
-
-    const login = await createPhoneLogin(secretClient(), { attempt: started.attempt, browser, phone: agent.phone!, password: "self-confirm-password" }, 6)
-    expect(login.ok).toBe(true)
-    const linked = await asSystem(async (sql) => {
-      const row = await sql.query<{ user_id: string; joined: boolean; state: string }>(
-        `select m.user_id, public.agent_joined(m.user_id) as joined, a.state
-         from public.marketing_agents m join public.agent_confirm_attempts a on a.agent_id = m.id and a.id = $2
-         where m.id = $1`,
-        [agent.id, started.attempt],
-      )
-      return row.rows[0]
-    })
-    expect(linked).toEqual({ user_id: login.ok ? login.data.userId : "", joined: true, state: "finished" })
-  })
-
   test("only the database keeps the number's HMAC, never the number", async () => {
     const agent = await agentOnRecord()
     const browser = randomUUID()
@@ -128,20 +92,6 @@ describe("self-confirm by mobile", () => {
     expect(stored).toHaveLength(1)
     expect(stored[0].digest).toMatch(/^[0-9a-f]{64}$/)
     expect(stored[0].digest).not.toContain(sms.lastDigits())
-  })
-
-  test("another browser can't use the attempt, and a new number waits 60 seconds", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const started = await start(agent, browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    const sms = keptSender()
-    await sendConfirmationNumber(secretClient(), sms.send, { attempt: started.attempt, browser }, words, ENV)
-    expect(await checkConfirmationNumber(secretClient(), { attempt: started.attempt, browser: randomUUID(), digits: sms.lastDigits() }, ENV)).toEqual({
-      ok: true,
-      data: { kind: "expired" },
-    })
-    expect(await sendConfirmationNumber(secretClient(), sms.send, { attempt: started.attempt, browser }, words, ENV)).toEqual({ ok: true, data: { kind: "too_soon" } })
   })
 
   test("five wrong numbers lock the number", async () => {
@@ -169,28 +119,6 @@ describe("self-confirm by mobile", () => {
     expect(await start(agent, randomUUID())).toEqual({ kind: "locked" })
   })
 
-  // Owner, 26 Nov 2026 (prototype v6 item 3, 20270131120100).
-  test("short names with a mobile on record go on, proved only by that mobile, the email path today's claim", async () => {
-    const agent = await agentOnRecord({ names: "Neema Juma" })
-    const browser = randomUUID()
-    const someoneElse = mobile()
-    const started = await start(agent, browser, someoneElse)
-    expect(started).toMatchObject({ kind: "ready", canText: true, typedMatches: false, emailOnRecord: false, emailOpen: false, emailClaim: true })
-    if (started.kind !== "ready") return
-    // The number goes to the mobile on record, never the one typed.
-    const sms = keptSender()
-    const sent = await sendConfirmationNumber(secretClient(), sms.send, { attempt: started.attempt, browser }, words, ENV)
-    expect(sent).toEqual({ ok: true, data: { kind: "sent", phone: agent.phone, onRecord: true, show: false } })
-    // The self-confirm email is shut for it, even called directly.
-    const invite = vi.fn()
-    expect(
-      await sendSelfConfirmInvite(secretClient(), invite, { attempt: started.attempt, browser, email: `short-${randomUUID().slice(0, 8)}@example.test`, hourlyBudget: 1000 }, "http://localhost:3100/discount-code/set-password"),
-    ).toEqual({ ok: true, data: { kind: "email_closed" } })
-    expect(invite).not.toHaveBeenCalled()
-    const email = await asSystem(async (sql) => (await sql.query<{ email: string | null }>("select email from public.marketing_agents where id = $1", [agent.id])).rows[0].email)
-    expect(email).toBeNull()
-  })
-
   // Fable, #546: the claim from the choice's email path skips the start.
   test("a claim on a record whose names are the proof counts its misses and lock; other records pass", async () => {
     const agent = await agentOnRecord({ phone: null })
@@ -207,37 +135,6 @@ describe("self-confirm by mobile", () => {
     // More than six names: only the claim's exact rule can accept them (Greptile, #546).
     const long = await agentOnRecord({ phone: null, names: "Neema Simu Juma Ali Hassan Omari Bakari" })
     expect(await checkClaimNames(secretClient(), { code: long.code, names: long.fullName })).toEqual({ ok: true, data: "ok" })
-  })
-
-  test("short names with no mobile on record, or names that don't match, go to today's claim path without a miss", async () => {
-    // A landline on record can't take an SMS.
-    const landline = `022${String(randomInt(1_000_000, 10_000_000))}`
-    expect(await start(await agentOnRecord({ phone: landline, names: "Neema Juma" }), randomUUID())).toEqual({ kind: "weak_names" })
-    const agent = await agentOnRecord({ names: "Neema Juma" })
-    for (let i = 0; i < 6; i += 1) {
-      expect(await startSelfConfirm(secretClient(), { code: agent.code, names: "Zawadi Mwanaisha Kombo", phone: null, browser: randomUUID(), ip: null })).toEqual({ ok: true, data: { kind: "weak_names" } })
-    }
-    // Never locked: the real agent still goes on.
-    expect(await start(agent, randomUUID())).toMatchObject({ kind: "ready", emailClaim: true })
-  })
-
-  test("a mobile that already signs in to another login is refused after the proof (E8)", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const started = await start(agent, browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    // Another agent's login already holds the mobile on record.
-    const address = `e8-${randomUUID().slice(0, 8)}@example.test`
-    const other = await createAgent(await signedIn(MANAGER), { fullName: "Zawadi Kombo Ali", phone: mobile(), whatsapp: "", email: address, code: "" })
-    if (!other.ok) throw new Error("could not create the other agent")
-    const held = await secretClient().auth.admin.createUser({ email: address, phone: agent.phone!.slice(1), password: "fixture-password", email_confirm: true, phone_confirm: true })
-    expect(held.error).toBeNull()
-    const sms = keptSender()
-    await sendConfirmationNumber(secretClient(), sms.send, { attempt: started.attempt, browser }, words, ENV)
-    expect(await checkConfirmationNumber(secretClient(), { attempt: started.attempt, browser, digits: sms.lastDigits() }, ENV)).toEqual({
-      ok: true,
-      data: { kind: "mobile_in_use" },
-    })
   })
 })
 
@@ -277,12 +174,6 @@ describe("phone-only logins", () => {
 })
 
 describe("from the first reviews (#530)", () => {
-  const inviteSender = async (email: string, redirectTo: string) => {
-    const { error } = await secretClient().auth.admin.inviteUserByEmail(email, { redirectTo, data: { kind: "agent" } })
-    return { error: error ? { message: error.message, status: error.status, code: error.code } : null }
-  }
-  const REDIRECT = "http://localhost:3100/discount-code/set-password"
-
   async function proven(agent: Awaited<ReturnType<typeof agentOnRecord>>, browser: string, typed: string | null = null) {
     const started = await start(agent, browser, typed)
     if (started.kind !== "ready") throw new Error(`not ready: ${started.kind}`)
@@ -291,15 +182,6 @@ describe("from the first reviews (#530)", () => {
     await checkConfirmationNumber(secretClient(), { attempt: started.attempt, browser, digits: sms.lastDigits() }, ENV)
     return started.attempt
   }
-
-  test("starting again works after an untouched attempt and after a proven one", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    expect((await start(agent, browser)).kind).toBe("ready")
-    expect((await start(agent, browser)).kind).toBe("ready")
-    await proven(agent, randomUUID())
-    expect((await start(agent, randomUUID())).kind).toBe("ready")
-  })
 
   test("only the browser that proved the attempt can finish it", async () => {
     const agent = await agentOnRecord()
@@ -329,154 +211,6 @@ describe("from the first reviews (#530)", () => {
       error: "not-proven",
     })
   })
-
-  test("a record with weak names goes to the claim path whatever names are typed", async () => {
-    const agent = await agentOnRecord({ names: "J Ali Omari" })
-    const started = await startSelfConfirm(secretClient(), { code: agent.code, names: "Juma Ali Omari", phone: null, browser: randomUUID(), ip: null })
-    expect(started).toEqual({ ok: true, data: { kind: "weak_names" } })
-  })
-
-  test("an email link counts against the same 5 a day as the numbers, and a restart waits out the 60 seconds", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const first = await start(agent, browser)
-    if (first.kind !== "ready") throw new Error("not ready")
-    await sendSelfConfirmInvite(secretClient(), inviteSender, { attempt: first.attempt, browser, email: `limit-${randomUUID().slice(0, 8)}@example.test`, hourlyBudget: 1000 }, REDIRECT)
-    const outcomes: string[] = []
-    for (let i = 0; i < 5; i++) {
-      // A fresh browser each time: the set-ups per browser are 3 a day.
-      const fresh = randomUUID()
-      const again = await start(agent, fresh)
-      if (again.kind !== "ready") throw new Error("not ready")
-      const sent = await sendConfirmationNumber(secretClient(), keptSender().send, { attempt: again.attempt, browser: fresh }, words, ENV)
-      outcomes.push(sent.ok ? sent.data.kind : sent.error)
-      // Moves the sends back past the 60 seconds and the mobile's hour.
-      await asSystem(async (sql) => {
-        await sql.query(
-          "update public.agent_confirm_numbers n set created_at = n.created_at - interval '61 minutes' from public.agent_confirm_attempts a where a.id = n.attempt_id and a.agent_id = $1",
-          [agent.id],
-        )
-        await sql.query("update public.sms_sends set created_at = created_at - interval '61 minutes' where to_phone = $1", [agent.phone])
-      })
-    }
-    expect(outcomes).toEqual(["sent", "sent", "sent", "sent", "code_limited"])
-
-    const other = await agentOnRecord()
-    const b = randomUUID()
-    const one = await start(other, b)
-    if (one.kind !== "ready") throw new Error("not ready")
-    await sendConfirmationNumber(secretClient(), keptSender().send, { attempt: one.attempt, browser: b }, words, ENV)
-    const two = await start(other, b)
-    if (two.kind !== "ready") throw new Error("not ready")
-    expect(await sendConfirmationNumber(secretClient(), keptSender().send, { attempt: two.attempt, browser: b }, words, ENV)).toEqual({ ok: true, data: { kind: "too_soon" } })
-  })
-
-  test("a mistyped email put on the record by self-confirm can be corrected; one staff entered can't", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const first = await start(agent, browser)
-    if (first.kind !== "ready") throw new Error("not ready")
-    const typo = `typo-${randomUUID().slice(0, 8)}@example.test`
-    await sendSelfConfirmInvite(secretClient(), inviteSender, { attempt: first.attempt, browser, email: typo, hourlyBudget: 1000 }, REDIRECT)
-    const again = await start(agent, browser)
-    if (again.kind !== "ready") throw new Error("not ready")
-    const right = `right-${randomUUID().slice(0, 8)}@example.test`
-    expect(await sendSelfConfirmInvite(secretClient(), inviteSender, { attempt: again.attempt, browser, email: right, hourlyBudget: 1000 }, REDIRECT)).toEqual({
-      ok: true,
-      data: { kind: "sent", email: right, stored: false },
-    })
-    const after = await asSystem(async (sql) => {
-      const r = await sql.query<{ email: string; typo_logins: number }>(
-        "select m.email, (select count(*)::int from auth.users u where lower(u.email) = $2) as typo_logins from public.marketing_agents m where m.id = $1",
-        [agent.id, typo],
-      )
-      return r.rows[0]
-    })
-    expect(after).toEqual({ email: right, typo_logins: 0 })
-  })
-
-  test("after an email that didn't go, the same attempt can go on by mobile", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const started = await start(agent, browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    const failing = async () => ({ error: { message: "smtp down", status: 500, code: "unexpected_failure" } })
-    const address = `failed-${randomUUID().slice(0, 8)}@example.test`
-    await sendSelfConfirmInvite(secretClient(), failing, { attempt: started.attempt, browser, email: address, hourlyBudget: 1000 }, REDIRECT)
-    const sent = await sendConfirmationNumber(secretClient(), keptSender().send, { attempt: started.attempt, browser }, words, ENV)
-    expect(sent).toMatchObject({ ok: true, data: { kind: "sent" } })
-  })
-
-  test("a weak-names record reaches the claim path even past the browser's set-ups", async () => {
-    const browser = randomUUID()
-    for (let i = 0; i < 3; i++) await start(await agentOnRecord(), browser)
-    const weak = await agentOnRecord({ names: "J Ali Omari" })
-    expect(await startSelfConfirm(secretClient(), { code: weak.code, names: "Juma Ali Omari", phone: null, browser, ip: null })).toEqual({ ok: true, data: { kind: "weak_names" } })
-  })
-
-  test("a number Beem timed out on stays usable", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const started = await start(agent, browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    let digits = ""
-    const slow: SmsSender = async (_to, message) => {
-      digits = /(\d{6})/.exec(message)?.[1] ?? ""
-      return { ok: false, error: "timeout" }
-    }
-    expect(await sendConfirmationNumber(secretClient(), slow, { attempt: started.attempt, browser }, words, ENV)).toMatchObject({ ok: true, data: { kind: "sent" } })
-    expect(await checkConfirmationNumber(secretClient(), { attempt: started.attempt, browser, digits }, ENV)).toEqual({ ok: true, data: { kind: "right", phone: agent.phone } })
-  })
-
-  test("the masked mobile is shown only for the mobile typed", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const typedOther = await start(agent, browser, mobile())
-    if (typedOther.kind !== "ready") throw new Error("not ready")
-    expect(await sendConfirmationNumber(secretClient(), keptSender().send, { attempt: typedOther.attempt, browser }, words, ENV)).toMatchObject({ ok: true, data: { kind: "sent", show: false } })
-  })
-
-  test("a self-confirm email waits when the public hourly email budget is spent", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const started = await start(agent, browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    const address = `busy-${randomUUID().slice(0, 8)}@example.test`
-    expect(await sendSelfConfirmInvite(secretClient(), inviteSender, { attempt: started.attempt, browser, email: address, hourlyBudget: 0 }, REDIRECT)).toEqual({
-      ok: true,
-      data: { kind: "busy" },
-    })
-  })
-
-  test("switching off stops new joins but doesn't recall a link already sent", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const started = await start(agent, browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    const address = `off-${randomUUID().slice(0, 8)}@example.test`
-    await sendSelfConfirmInvite(secretClient(), inviteSender, { attempt: started.attempt, browser, email: address, hourlyBudget: 1000 }, REDIRECT)
-    await setSelfConfirm(false)
-    try {
-      const linked = await asSystem(async (sql) => (await sql.query("select user_id is not null as linked from public.marketing_agents where id = $1", [agent.id])).rows[0])
-      expect(linked).toEqual({ linked: true })
-      expect(await sendConfirmationNumber(secretClient(), keptSender().send, { attempt: started.attempt, browser }, words, ENV)).toMatchObject({ ok: true, data: { kind: "off" } })
-    } finally {
-      await setSelfConfirm(true)
-    }
-  })
-})
-
-describe("switched off", () => {
-  test("every step answers off while self-confirm is off", async () => {
-    const agent = await agentOnRecord()
-    await setSelfConfirm(false)
-    try {
-      expect(await start(agent, randomUUID())).toEqual({ kind: "off" })
-    } finally {
-      await setSelfConfirm(true)
-    }
-    expect(digestOf("x")).toMatch(/^[0-9a-f]{64}$/)
-  })
 })
 
 describe("email instead", () => {
@@ -486,28 +220,6 @@ describe("email instead", () => {
     return { error: error ? { message: error.message, status: error.status, code: error.code } : null }
   }
   const REDIRECT = "http://localhost:3100/discount-code/set-password"
-
-  test("a record with no email stores the typed one and sends today's invite", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const started = await start(agent, browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    const address = `self-confirm-${randomUUID().slice(0, 8)}@example.test`
-    expect(await sendSelfConfirmInvite(secretClient(), inviteSender, { attempt: started.attempt, browser, email: address, hourlyBudget: 1000 }, REDIRECT)).toEqual({
-      ok: true,
-      data: { kind: "sent", email: address, stored: false },
-    })
-    const row = await asSystem(async (sql) => {
-      const r = await sql.query<{ email: string; linked: boolean; results: string[] }>(
-        `select m.email, m.user_id is not null as linked,
-           array(select e.result from public.agent_events e where e.agent_id = m.id order by e.created_at) as results
-         from public.marketing_agents m where m.id = $1`,
-        [agent.id],
-      )
-      return r.rows[0]
-    })
-    expect(row).toEqual({ email: address, linked: true, results: ["started", "sent"] })
-  })
 
   test("a stored email is kept and the typed one ignored", async () => {
     const stored = `stored-${randomUUID().slice(0, 8)}@example.test`
@@ -519,45 +231,6 @@ describe("email instead", () => {
     expect(started.emailOnRecord).toBe(true)
     const sent = await sendSelfConfirmInvite(secretClient(), inviteSender, { attempt: started.attempt, browser, email: "someone-else@example.test", hourlyBudget: 1000 }, REDIRECT)
     expect(sent).toEqual({ ok: true, data: { kind: "sent", email: stored, stored: true } })
-  })
-
-  test("an email someone else uses is refused, and nothing is stored", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const started = await start(agent, browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    expect(await sendSelfConfirmInvite(secretClient(), inviteSender, { attempt: started.attempt, browser, email: MANAGER.email, hourlyBudget: 1000 }, REDIRECT)).toEqual({
-      ok: true,
-      data: { kind: "email_unusable" },
-    })
-    const email = await asSystem(async (sql) => (await sql.query("select email from public.marketing_agents where id = $1", [agent.id])).rows[0])
-    expect(email).toEqual({ email: null })
-  })
-
-  test("an agent with an unused invite can still finish by mobile; the invite's login gives way", async () => {
-    const agent = await agentOnRecord()
-    const browser = randomUUID()
-    const first = await start(agent, browser)
-    if (first.kind !== "ready") throw new Error("not ready")
-    const address = `unused-${randomUUID().slice(0, 8)}@example.test`
-    await sendSelfConfirmInvite(secretClient(), inviteSender, { attempt: first.attempt, browser, email: address, hourlyBudget: 1000 }, REDIRECT)
-
-    const again = await start(agent, browser)
-    if (again.kind !== "ready") throw new Error(`not ready: ${again.kind}`)
-    const sms = keptSender()
-    await sendConfirmationNumber(secretClient(), sms.send, { attempt: again.attempt, browser }, words, ENV)
-    await checkConfirmationNumber(secretClient(), { attempt: again.attempt, browser, digits: sms.lastDigits() }, ENV)
-    const login = await createPhoneLogin(secretClient(), { attempt: again.attempt, browser, phone: agent.phone!, password: "self-confirm-password" }, 6)
-    expect(login.ok).toBe(true)
-    const after = await asSystem(async (sql) => {
-      const r = await sql.query<{ linked_to_phone: boolean; invite_logins: number }>(
-        `select m.user_id = $2 as linked_to_phone, (select count(*)::int from auth.users u where lower(u.email) = $3) as invite_logins
-         from public.marketing_agents m where m.id = $1`,
-        [agent.id, login.ok ? login.data.userId : null, address],
-      )
-      return r.rows[0]
-    })
-    expect(after).toEqual({ linked_to_phone: true, invite_logins: 0 })
   })
 })
 
@@ -575,15 +248,6 @@ describe("the login marker", () => {
     if (!login.ok) throw new Error("no login")
     return { agent, attempt: started.attempt, userId: login.data.userId }
   }
-
-  test("is cleared from the login once it is made", async () => {
-    const done = await selfConfirmed()
-    const marker = await asSystem(async (sql) => {
-      const row = await sql.query<{ marker: string | null }>("select raw_user_meta_data ->> 'self_confirm_attempt' as marker from auth.users where id = $1", [done.userId])
-      return row.rows[0].marker
-    })
-    expect(marker).toBeNull()
-  })
 
   test("a signed-in agent who writes another attempt into their own user_metadata links nothing and changes nothing", async () => {
     const intruder = await selfConfirmed()

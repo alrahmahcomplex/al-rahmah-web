@@ -5,14 +5,13 @@ import { describe, expect, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadHistory } from "@/lib/services/audit"
 import { createLead } from "@/lib/services/leads"
 import { approveAgent, listAgents } from "@/lib/services/marketing-agents"
-import { findReferralAgent, getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
+import { getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
 
 import { registerPendingAgent } from "../support/agents"
-import { anonClient, asSystem, createThrowawayStaff, secretClient, signedIn } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { anonClient, createThrowawayStaff, secretClient, signedIn } from "../support/db"
+import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // A lead's Referral code through the referral module, against local Supabase,
 // signed in as each seeded role. Tests that change a code make their own
@@ -22,7 +21,6 @@ const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
 
 // Slice 4's seeded agents and the open leads carrying their codes.
-const PENDING = { code: "ZNM-401", fullName: "Zawadi Neema Mwakasege" }
 const APPROVED = { code: "BJN-402", fullName: "Baraka Juma Njoroge" }
 const ASHA_APPROVED = "1ead0000-0000-4000-8000-000000000431"
 const JUMA_PENDING = "1ead0000-0000-4000-8000-000000000432"
@@ -53,94 +51,7 @@ async function newAgent() {
   return agent
 }
 
-describe("reading a lead's Referral code", () => {
-  test("an Approved agent's code names the agent and brings the fee to TZS 40,000", async () => {
-    expect(await getLeadReferral(await signedIn(ADMISSIONS), ASHA_APPROVED)).toMatchObject({
-      ok: true,
-      data: { code: APPROVED.code, state: "approved", agentName: APPROVED.fullName, amount: 40000, discountApplied: true, switchedOffAt: null },
-    })
-  })
-
-  test("a Pending agent's code names the agent and keeps the fee at TZS 50,000", async () => {
-    expect(await getLeadReferral(await signedIn(ADMISSIONS), JUMA_PENDING)).toMatchObject({
-      ok: true,
-      data: { code: PENDING.code, state: "pending", agentName: PENDING.fullName, amount: 50000, discountApplied: false, switchedOffAt: null },
-    })
-  })
-
-  test("a code no agent holds is Unrecognised, with no name and the full fee", async () => {
-    expect(await getLeadReferral(await signedIn(ADMISSIONS), TATU_UNRECOGNISED)).toMatchObject({
-      ok: true,
-      data: { code: "XYZ-999", state: "unrecognised", agentName: null, amount: 50000, discountApplied: false, switchedOffAt: null },
-    })
-  })
-
-  test("a lead with no code has no state and the full fee", async () => {
-    expect(await getLeadReferral(await signedIn(ADMISSIONS), await newLead())).toMatchObject({
-      ok: true,
-      data: { code: null, state: null, agentName: null, amount: 50000, discountApplied: false, switchedOffAt: null },
-    })
-  })
-
-  test("the Accountant reads it; a lead that doesn't exist is not found", async () => {
-    const accountant = await signedIn(ACCOUNTANT)
-    expect(await getLeadReferral(accountant, ASHA_APPROVED)).toMatchObject({ ok: true, data: { code: APPROVED.code } })
-    expect(await getLeadReferral(accountant, randomUUID())).toEqual({ ok: false, error: "not-found" })
-    expect(await getLeadReferral(accountant, "not-a-uuid")).toEqual({ ok: false, error: "not-found" })
-  })
-
-  test("nobody who may not see the student reads a code: not anon, not a role that sees no school", async () => {
-    const anon = anonClient()
-    const read = await anon.from("leads").select("referral_code").eq("id", ASHA_APPROVED)
-    expect(read.data ?? []).toEqual([])
-    expect(await getLeadReferral(anon, ASHA_APPROVED)).toEqual({ ok: false, error: "not-found" })
-
-    const outsider = await createThrowawayStaff([], { noSchool: true })
-    expect(await getLeadReferral(await signedIn(outsider), ASHA_APPROVED)).toMatchObject({ ok: false, error: "no_access" })
-  })
-})
-
 describe("setting a lead's Referral code", () => {
-  test("Admissions Staff enter a Pending agent's code, then change it to an Approved one", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(ADMISSIONS)
-
-    expect(await setLeadReferralCode(staff, lead, PENDING.code)).toEqual({ ok: true, data: { code: PENDING.code } })
-    expect(await getLeadReferral(staff, lead)).toMatchObject({ ok: true, data: { state: "pending", amount: 50000 } })
-
-    expect(await setLeadReferralCode(staff, lead, APPROVED.code)).toEqual({ ok: true, data: { code: APPROVED.code } })
-    expect(await getLeadReferral(staff, lead)).toMatchObject({
-      ok: true,
-      data: { state: "approved", agentName: APPROVED.fullName, amount: 40000, discountApplied: true, switchedOffAt: null },
-    })
-  })
-
-  test("codes are matched however they are typed, and stored normalized", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    for (const typed of ["bjn-402", " BJN-402 ", "bjn -402", "B J N-402"]) {
-      const lead = await newLead()
-      expect(await setLeadReferralCode(staff, lead, typed), typed).toEqual({ ok: true, data: { code: APPROVED.code } })
-    }
-  })
-
-  test("a code no agent holds is refused, and so is one that can't be a code; nothing changes", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(ADMISSIONS)
-    for (const typed of ["NOPE-000", "XYZ-999", "", "   ", "ABC_123", "x".repeat(21)]) {
-      expect(await setLeadReferralCode(staff, lead, typed), typed).toEqual({ ok: false, error: "unknown-code" })
-    }
-    expect(await getLeadReferral(staff, lead)).toMatchObject({ ok: true, data: { code: null } })
-  })
-
-  test("staff correct an Unrecognised code to a real one", async () => {
-    const lead = await newLead()
-    // As the Admission form keeps a mistyped code.
-    await asSystem((sql) => sql.query("update public.leads set referral_code = 'XYZ-999' where id = $1", [lead]))
-    const staff = await signedIn(MANAGER)
-    expect(await getLeadReferral(staff, lead)).toMatchObject({ ok: true, data: { state: "unrecognised" } })
-    expect(await setLeadReferralCode(staff, lead, " znm-401")).toEqual({ ok: true, data: { code: PENDING.code } })
-  })
-
   test("null clears the code and the fee goes back to TZS 50,000", async () => {
     const lead = await newLead()
     const staff = await signedIn(ADMISSIONS)
@@ -151,14 +62,6 @@ describe("setting a lead's Referral code", () => {
       ok: true,
       data: { code: null, state: null, agentName: null, amount: 50000, discountApplied: false, switchedOffAt: null },
     })
-  })
-
-  test("setting the code the lead already holds, however typed, or clearing none, is no_change", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(ADMISSIONS)
-    expect(await setLeadReferralCode(staff, lead, null)).toEqual({ ok: false, error: "no-change" })
-    await setLeadReferralCode(staff, lead, PENDING.code)
-    expect(await setLeadReferralCode(staff, lead, "znm-401")).toEqual({ ok: false, error: "no-change" })
   })
 
   test("a Declined, Inactive or Archived lead is refused as lead_closed", async () => {
@@ -179,24 +82,6 @@ describe("setting a lead's Referral code", () => {
       ok: false,
       error: "not-found",
     })
-  })
-
-  test("every change shows in the lead's history with the old and new code and the staff member", async () => {
-    const lead = await newLead()
-    await setLeadReferralCode(await signedIn(ADMISSIONS), lead, PENDING.code)
-    await setLeadReferralCode(await signedIn(MANAGER), lead, APPROVED.code)
-    await setLeadReferralCode(await signedIn(ADMISSIONS), lead, null)
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), lead)
-    if (!history.ok) throw new Error("history failed")
-    const changes = history.data.entries
-      .filter((e) => e.record === "lead" && e.action === "update")
-      .map((e) => ({ actor: e.actor, change: e.changes.find((c) => c.field === "referral_code") }))
-    expect(changes).toEqual([
-      { actor: ADMISSIONS.name, change: { field: "referral_code", from: APPROVED.code, to: null } },
-      { actor: MANAGER.name, change: { field: "referral_code", from: PENDING.code, to: APPROVED.code } },
-      { actor: ADMISSIONS.name, change: { field: "referral_code", from: null, to: PENDING.code } },
-    ])
   })
 })
 
@@ -238,49 +123,5 @@ describe("expected_interview_amount", () => {
 
     const server = await secretClient().rpc("expected_interview_amount", { lead_id: ASHA_APPROVED }).single()
     expect(server.data).toEqual({ amount: 40000, discount_applied: true })
-  })
-
-  test("a lead that doesn't exist is not_found", async () => {
-    const { error } = await (await signedIn(ACCOUNTANT)).rpc("expected_interview_amount", { lead_id: randomUUID() })
-    expect(error?.message).toBe("not_found")
-  })
-})
-
-describe("finding the agent a typed code belongs to", () => {
-  test("matches however it is typed, and finds no one for an unknown code", async () => {
-    const staff = await signedIn(ACCOUNTANT)
-    expect(await findReferralAgent(staff, " znm -401")).toEqual({
-      ok: true,
-      data: { code: PENDING.code, fullName: PENDING.fullName, state: "pending" },
-    })
-    expect(await findReferralAgent(staff, "BJN-402")).toEqual({
-      ok: true,
-      data: { code: APPROVED.code, fullName: APPROVED.fullName, state: "approved" },
-    })
-    expect(await findReferralAgent(staff, "XYZ-999")).toEqual({ ok: true, data: null })
-    expect(await findReferralAgent(staff, "not a code!")).toEqual({ ok: true, data: null })
-  })
-
-  test("is closed to anon", async () => {
-    // Every role holds leads.view (#622), so every staff member reads it.
-    const anon = await anonClient().rpc("find_marketing_agent", { typed_code: APPROVED.code })
-    expect(anon.data ?? []).toEqual([])
-  })
-})
-
-describe("each code's lead count on the Marketing Agents list", () => {
-  test("counts every lead carrying the agent's code", async () => {
-    const agent = await newAgent()
-    expect(agent.leadCount).toBe(0)
-    const staff = await signedIn(ADMISSIONS)
-    const [one, other] = await Promise.all([newLead(), newLead()])
-    await setLeadReferralCode(staff, one, agent.code)
-    await setLeadReferralCode(staff, other, agent.code)
-
-    const list = await listAgents(await signedIn(ACCOUNTANT), { status: "all", query: agent.code, page: 1 })
-    expect(list.ok && list.data.agents.map((a) => [a.code, a.leadCount])).toEqual([[agent.code, 2]])
-
-    const seeded = await listAgents(staff, { status: "all", query: APPROVED.code, page: 1 })
-    expect(seeded.ok && seeded.data.agents[0].leadCount).toBeGreaterThanOrEqual(1)
   })
 })

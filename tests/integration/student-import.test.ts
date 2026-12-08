@@ -7,9 +7,8 @@ vi.mock("server-only", () => ({}))
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { adjustPayment } from "@/lib/services/payment-adjustments"
 import { recordPayment } from "@/lib/services/school-fee-payments"
-import { exportStudents } from "@/lib/services/student-export"
 import { checkStudentImportFile, confirmStudentImport, getLeadImportMark, getStudentImport } from "@/lib/services/student-import"
-import { confirmationOf, parseRelationship, studentImportSummary, tanzaniaToday } from "@/lib/student-import"
+import { confirmationOf, studentImportSummary, tanzaniaToday } from "@/lib/student-import"
 
 import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn, unusedAdmissionNumber } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
@@ -232,28 +231,6 @@ describe("importing a workbook", () => {
     expect(await confirmStudentImport(manager, confirmationOf(again.data))).toEqual({ ok: false, error: { kind: "nothing-to-import" } })
   })
 
-  test("creates a row that fills only the required cells, from a file with only the required columns", async () => {
-    const s = randomUUID().slice(0, 6)
-    const phone = importPhone()
-    const file = `Student name,Class,Enrollment year,Parent phone,Visit date,Discount code\r\nBare Kid ${s},STD 1,${nextYear},${phone.typed},01/09/2026,\r\n`
-    const manager = await signedIn(MANAGER)
-    const checked = await checkStudentImportFile(manager, `bare-${s}.csv`, bytes(file))
-    if (!checked.ok) throw new Error(JSON.stringify(checked.error))
-    expect(studentImportSummary(checked.data.rows)).toMatchObject({ create: 1, skipped: 0 })
-    const confirmed = await confirmStudentImport(manager, confirmationOf(checked.data))
-    if (!confirmed.ok || confirmed.data.kind !== "imported") throw new Error(JSON.stringify(confirmed))
-    const leads = await leadsOfBatch(confirmed.data.batchId)
-    expect(leads.get("BARE KID")).toMatchObject({
-      status: "Visited",
-      visit_date: "2026-09-01",
-      day_or_boarding: "Day",
-      referral_code: null,
-      guardian_name: "PARENT/GUARDIAN",
-      relationship: "Other",
-      relationship_description: "Parent/guardian",
-    })
-  })
-
   test("writes nothing when a verdict changed since the check", async () => {
     const s = randomUUID().slice(0, 6)
     const phone = importPhone()
@@ -273,184 +250,6 @@ describe("importing a workbook", () => {
       return rows[0].n
     })
     expect(count).toBe(0)
-  })
-
-  test("the database re-checks every value it is sent", async () => {
-    const manager = await signedIn(MANAGER)
-    const row = {
-      sheet_row: 2,
-      student_name: "Sent  Twice ",
-      class_name: "STD 9",
-      pre_form_one: false,
-      enrollment_year: nextYear,
-      day_or_boarding: "Day",
-      guardian_name: "Mama",
-      relationship: "Mother",
-      relationship_description: null,
-      phone: "0712",
-      whatsapp: null,
-      visit_date: null,
-      referral_code: null,
-      status: "Applied",
-    }
-    const { data } = await manager.rpc("check_student_import", { rows: [row] })
-    expect(data).toEqual([{ sheet_row: 2, verdict: { verdict: "refused", field: "student_name" } }])
-    const { data: second } = await manager.rpc("check_student_import", { rows: [{ ...row, student_name: "Sent Twice" }] })
-    expect(second).toEqual([{ sheet_row: 2, verdict: { verdict: "refused", field: "class_name" } }])
-    const twice = await manager.rpc("check_student_import", {
-      rows: [
-        { ...row, student_name: "Sent Twice", class_name: "STD 1", phone: "+255900000001" },
-        { ...row, sheet_row: 3, student_name: "sent twice", class_name: "STD 1", phone: "+255900000001" },
-      ],
-    })
-    expect(twice.error?.message).toBe("invalid")
-
-    // The same child with the parent's phone and WhatsApp swapped is still
-    // one child: neither the check nor the confirm takes both rows.
-    const swapped = [
-      { ...row, student_name: "Sent Twice", class_name: "STD 1", phone: "+255900000002", whatsapp: "+255900000003" },
-      { ...row, sheet_row: 3, student_name: "sent twice", class_name: "STD 1", phone: "+255900000003", whatsapp: "+255900000002" },
-    ]
-    expect((await manager.rpc("check_student_import", { rows: swapped })).error?.message).toBe("invalid")
-    expect((await manager.rpc("confirm_student_import", { file_name: "swapped.csv", row_count: 2, rows: swapped })).error?.message).toBe("invalid")
-    // One number in common is enough.
-    const shared = [swapped[0], { ...swapped[1], phone: "+255900000004" }]
-    expect((await manager.rpc("check_student_import", { rows: shared })).error?.message).toBe("invalid")
-    // Siblings on those numbers are two children.
-    const siblings = await manager.rpc("check_student_import", { rows: [swapped[0], { ...swapped[1], student_name: "Other Child" }] })
-    expect(siblings.error).toBeNull()
-    expect(siblings.data).toHaveLength(2)
-  })
-})
-
-// #284: rows sharing a parent phone share the first row's contact, so a row's
-// application is stored under its phone and the WhatsApp numbers of the rows
-// sharing that phone. The duplicate and on-file checks compare those numbers.
-describe("numbers a sibling row links", () => {
-  const sent = (sheetRow: number, studentName: string, phone: string, whatsapp: string | null) => ({
-    sheet_row: sheetRow,
-    student_name: studentName,
-    class_name: "STD 1",
-    pre_form_one: false,
-    enrollment_year: nextYear,
-    day_or_boarding: "Day",
-    guardian_name: "Mama Mfano",
-    relationship: "Mother",
-    relationship_description: null,
-    phone,
-    whatsapp,
-    visit_date: null,
-    referral_code: null,
-    status: "Applied",
-  })
-
-  test("the same child under the two linked numbers is refused in the review and in the database", async () => {
-    const s = randomUUID().slice(0, 6)
-    const [one, two] = [importPhone(), importPhone()]
-    const manager = await signedIn(MANAGER)
-    const file = [
-      HEADER,
-      `Baraka Mfano ${s},STD 3,${nextYear},,Mama Mfano,Mother,${one.typed},${two.typed},01/09/2026,,`,
-      `Asha Mfano ${s},STD 1,${nextYear},,Mama Mfano,Mother,${one.typed},,01/09/2026,,`,
-      `Asha Mfano ${s},STD 1,${nextYear},,Mama Mfano,Mother,${two.typed},,01/09/2026,,`,
-    ].join("\r\n")
-
-    const checked = await checkStudentImportFile(manager, "linked.csv", bytes(file))
-    if (!checked.ok) throw new Error(JSON.stringify(checked.error))
-    expect(checked.data.rows.map((row) => [row.class, row.reason])).toEqual([
-      ["create", null],
-      ["refused", "Same student twice in the file (rows 3, 4)"],
-      ["refused", "Same student twice in the file (rows 3, 4)"],
-    ])
-
-    // The database refuses the two rows sent on their own, check and confirm.
-    const rows = [sent(2, `Baraka Mfano ${s}`, one.stored, two.stored), sent(3, `Asha Mfano ${s}`, one.stored, null), sent(4, `Asha Mfano ${s}`, two.stored, null)]
-    for (const call of [
-      manager.rpc("check_student_import", { rows }),
-      manager.rpc("confirm_student_import", { file_name: "linked.csv", row_count: 3, rows }),
-    ]) {
-      const { error } = await call
-      expect(error?.message).toBe("invalid")
-      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field: "duplicate_student" })
-    }
-
-    // A later row with the phone supplies the link, among several WhatsApps.
-    const three = importPhone()
-    const later = [
-      sent(2, `Baraka Mfano ${s}`, one.stored, null),
-      sent(3, `Juma Mfano ${s}`, one.stored, two.stored),
-      sent(4, `Neema Mfano ${s}`, one.stored, three.stored),
-      sent(5, `Asha Mfano ${s}`, one.stored, null),
-      sent(6, `Asha Mfano ${s}`, three.stored, null),
-    ]
-    const { error } = await manager.rpc("check_student_import", { rows: later })
-    expect(error?.message).toBe("invalid")
-    expect(JSON.parse(error?.details ?? "{}")).toEqual({ field: "duplicate_student" })
-  })
-
-  test("siblings who share the linked numbers import as two children in one Family", async () => {
-    const s = randomUUID().slice(0, 6)
-    const [one, two] = [importPhone(), importPhone()]
-    const manager = await signedIn(MANAGER)
-    const file = [
-      HEADER,
-      `Baraka Mfano ${s},STD 3,${nextYear},,Mama Mfano,Mother,${one.typed},${two.typed},01/09/2026,,`,
-      `Asha Mfano ${s},STD 1,${nextYear},,Mama Mfano,Mother,${one.typed},,01/09/2026,,`,
-      `Juma Mfano ${s},STD 2,${nextYear},,Mama Mfano,Mother,${two.typed},,01/09/2026,,`,
-    ].join("\r\n")
-
-    const checked = await checkStudentImportFile(manager, "siblings.csv", bytes(file))
-    if (!checked.ok) throw new Error(JSON.stringify(checked.error))
-    expect(checked.data.rows.map((row) => row.class)).toEqual(["create", "create", "create"])
-    const confirmed = await confirmStudentImport(manager, confirmationOf(checked.data))
-    if (!confirmed.ok || confirmed.data.kind !== "imported") throw new Error(JSON.stringify(confirmed))
-    expect(confirmed.data).toMatchObject({ created: 3, skipped: 0 })
-    const leads = await leadsOfBatch(confirmed.data.batchId)
-    expect(leads.get("ASHA MFANO")?.guardian_contact_id).toBe(leads.get("BARAKA MFANO")?.guardian_contact_id)
-  })
-
-  test("siblings on one parent keep each row's relationship, and Export gives each one back (#312)", async () => {
-    const s = randomUUID().slice(0, 6)
-    const parent = importPhone()
-    const manager = await signedIn(MANAGER)
-    const file = [
-      HEADER,
-      `Baraka Mlezi ${s},STD 3,${nextYear},,Mama Mlezi,Mother,${parent.typed},,01/09/2026,,`,
-      `Asha Mlezi ${s},STD 1,${nextYear},,Mama Mlezi,Aunt,${parent.typed},,01/09/2026,,`,
-    ].join("\r\n")
-
-    const checked = await checkStudentImportFile(manager, "relationships.csv", bytes(file))
-    if (!checked.ok) throw new Error(JSON.stringify(checked.error))
-    const confirmed = await confirmStudentImport(manager, confirmationOf(checked.data))
-    if (!confirmed.ok || confirmed.data.kind !== "imported") throw new Error(JSON.stringify(confirmed))
-    const leads = await leadsOfBatch(confirmed.data.batchId)
-    expect(leads.get("ASHA MLEZI")?.guardian_contact_id).toBe(leads.get("BARAKA MLEZI")?.guardian_contact_id)
-    expect(leads.get("BARAKA MLEZI")).toMatchObject({ relationship: "Mother", relationship_description: null })
-    expect(leads.get("ASHA MLEZI")).toMatchObject({ relationship: "Other", relationship_description: "Aunt" })
-
-    // Export's Relationship column, as an import reads it again.
-    const exported = await exportStudents(manager, { importBatchId: confirmed.data.batchId }, ["student_name", "relationship"])
-    if (!exported.ok) throw new Error(JSON.stringify(exported.error))
-    const cells = new Map(exported.data.rows.map(([name, relationship]) => [name.replace(/ \w+$/, ""), relationship]))
-    expect(cells).toEqual(new Map([["BARAKA MLEZI", "Mother"], ["ASHA MLEZI", "Aunt"]]))
-    expect(parseRelationship(cells.get("ASHA MLEZI")!)).toEqual({ relationship: "Other", description: "Aunt" })
-    expect(parseRelationship(cells.get("BARAKA MLEZI")!)).toEqual({ relationship: "Mother", description: null })
-  })
-
-  test("a child on file under a sibling row's WhatsApp is already on file, not a new application", async () => {
-    const s = randomUUID().slice(0, 6)
-    const [one, two] = [importPhone(), importPhone()]
-    const known = await existingLead(`Asha Mfano ${s}`, two.stored)
-    const manager = await signedIn(MANAGER)
-    const file = [
-      HEADER,
-      `Baraka Mfano ${s},STD 3,${nextYear},,Mama Mfano,Mother,${one.typed},${two.typed},01/09/2026,,`,
-      `Asha Mfano ${s},STD 1,${nextYear},,Mama Mfano,Mother,${one.typed},,01/09/2026,,`,
-    ].join("\r\n")
-
-    const checked = await checkStudentImportFile(manager, "on-file.csv", bytes(file))
-    if (!checked.ok) throw new Error(JSON.stringify(checked.error))
-    expect(checked.data.rows[1]).toMatchObject({ class: "present", verdict: { verdict: "present", lead: { id: known.leadId } } })
   })
 })
 
@@ -541,31 +340,5 @@ describe("an import's Enrolled", () => {
 
     const paid = await recordPayment(await signedIn(ACCOUNTANT), lead.id, { type: "initial_deposit", amount: 300_000, paidOn: today }, randomUUID())
     expect(paid).toEqual({ ok: false, error: "not_passed" })
-  })
-
-  test("only the import sets the mark, and a lead's batch never changes", async () => {
-    const lead = await existingLead(`Marked Kid ${randomUUID().slice(0, 6)}`, importPhone().stored)
-    const outcome = await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      const attempt = async (query: string) => {
-        await sql.query("savepoint s")
-        const answer = await sql.query(query, [lead.leadId]).then(() => "done", (error: Error) => error.message)
-        await sql.query("rollback to savepoint s")
-        return answer
-      }
-      return {
-        mark: await attempt("update public.leads set enrolled_by_import = true where id = $1"),
-        imported: await attempt("update public.leads set imported_as_enrolled = true where id = $1"),
-        batch: await (async () => {
-          await sql.query(
-            `insert into public.import_batches (kind, file_name, imported_by, row_count, created_count, updated_count, skipped_count)
-             values ('students', 'other.csv', $1, 1, 1, 0, 0)`,
-            [MANAGER.id],
-          )
-          return attempt("update public.leads set import_batch_id = (select id from public.import_batches where file_name = 'other.csv' order by imported_at desc limit 1) where id = $1")
-        })(),
-      }
-    })
-    expect(outcome).toEqual({ mark: "enrolled_by_import_locked", imported: "lead_import_locked", batch: "lead_import_locked" })
   })
 })

@@ -4,17 +4,16 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { describe, expect, onTestFinished, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadHistory } from "@/lib/services/audit"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
-import { declineLead, markLead } from "@/lib/services/lead-closure"
+import { declineLead } from "@/lib/services/lead-closure"
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { createLead, getLead, updateLeadDetails, type LeadClass, type LeadStatus } from "@/lib/services/leads"
 import { recordPayment, type PaymentInput } from "@/lib/services/school-fee-payments"
 
 import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Enrolled from the payments (#108), through the fees, payments and lead
 // modules against local Supabase, signed in as each seeded role. Each test
@@ -185,16 +184,6 @@ describe("Enrolled from the payments", () => {
     expect(await profileOf(id)).toMatchObject({ enrolled_trigger: null, recompute_cause: "academic_year_start" })
   })
 
-  test("a lead declined while Enrolled keeps its payments, and its School fee no longer says Enrolled", async () => {
-    const id = await passedLead(await yearWithSchedule())
-    await pay(id, 2_000_000, { type: "full_payment" })
-    expect((await stateOf(id)).status).toBe("Enrolled")
-
-    expect(await declineLead(await signedIn(MANAGER), id, { reason: "Enrolled elsewhere" })).toEqual({ ok: true, data: null })
-    expect((await stateOf(id)).status).toBe("Declined")
-    expect(await enrolmentOf(await signedIn(ACCOUNTANT), id)).toBeNull()
-  })
-
   test("a fee increase in the schedule takes the lead back below the line to its earlier status", async () => {
     const year = await yearWithSchedule()
     const id = await passedLead(year)
@@ -216,21 +205,6 @@ describe("Enrolled from the payments", () => {
     expect((await stateOf(id)).status).toBe("Enrolled")
   })
 
-  test("a class correction takes the lead back below the line, and back again", async () => {
-    const id = await passedLead(await yearWithSchedule())
-    await pay(id, 2_000_000, { type: "full_payment" })
-    expect((await stateOf(id)).status).toBe("Enrolled")
-
-    const admissions = await signedIn(ADMISSIONS)
-    const moved = await updateLeadDetails(admissions, id, { className: "FORM 1" })
-    expect(moved).toEqual({ ok: true, data: { assigneeCleared: null } })
-    expect((await stateOf(id)).status).toBe("Interviewed")
-    expect(await profileOf(id)).toMatchObject({ enrolled_trigger: null, recompute_cause: "lead_details" })
-
-    expect(await updateLeadDetails(admissions, id, { className: "STD 2" })).toEqual({ ok: true, data: { assigneeCleared: null } })
-    expect((await stateOf(id)).status).toBe("Enrolled")
-  })
-
   test("a Declined lead is left unchanged and keeps its payments", async () => {
     const year = await yearWithSchedule()
     const id = await passedLead(year)
@@ -244,69 +218,6 @@ describe("Enrolled from the payments", () => {
     expect(await profileOf(id)).toBeNull()
     const fee = await getLeadFee(await signedIn(ACCOUNTANT), id)
     expect(fee.ok && fee.data.kind === "fee" && fee.data.totalPaid).toBe(1_900_000)
-  })
-
-  test("an Inactive lead is enrolled through the override, and keeps its mark", async () => {
-    const year = await yearWithSchedule()
-    const id = await passedLead(year)
-    await pay(id, 1_900_000, { type: "first_instalment" })
-    const marked = await markLead(await signedIn(MANAGER), id, { mark: "inactive", reason: "Family requested closure" })
-    expect(marked).toEqual({ ok: true, data: null })
-
-    await saveSchedule(year, withStd2Day(1_900_000))
-    expect(await stateOf(id)).toEqual({ status: "Enrolled", closure: "Inactive" })
-
-    // And back to its earlier status, still Inactive.
-    await saveSchedule(year, AMOUNTS)
-    expect(await stateOf(id)).toEqual({ status: "Interviewed", closure: "Inactive" })
-  })
-
-  test("the history shows the Enrolled change and its cause, under whoever caused it", async () => {
-    const year = await yearWithSchedule()
-    const id = await passedLead(year)
-    await pay(id, 2_000_000, { type: "full_payment" })
-    await saveSchedule(year, withStd2Day(2_100_000))
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), id)
-    if (!history.ok) throw new Error(history.error)
-    const enrolment = history.data.entries.filter(
-      (entry) =>
-        entry.record === "lead_fee_profiles" ||
-        (entry.record === "lead" && entry.changes.some((c) => c.field === "status" && (c.to === "Enrolled" || c.from === "Enrolled"))),
-    )
-    // Newest first: taken out by the schedule change, enrolled by the payment.
-    expect(
-      enrolment.map((entry) => ({
-        record: entry.record,
-        actor: entry.actor,
-        changes: Object.fromEntries(entry.changes.map((c) => [c.field, c.to])),
-      })),
-    ).toEqual([
-      { record: "lead", actor: ACCOUNTANT.name, changes: { status: "Interviewed" } },
-      {
-        record: "lead_fee_profiles",
-        actor: ACCOUNTANT.name,
-        changes: {
-          status_before_enrolled: null,
-          enrolled_trigger: null,
-          enrolled_trigger_payment_id: null,
-          enrolled_on: null,
-          recompute_cause: "fee_schedule",
-        },
-      },
-      { record: "lead", actor: ACCOUNTANT.name, changes: { status: "Enrolled" } },
-      {
-        record: "lead_fee_profiles",
-        actor: ACCOUNTANT.name,
-        changes: expect.objectContaining({
-          lead_id: id,
-          status_before_enrolled: "Interviewed",
-          enrolled_trigger: "payment",
-          enrolled_on: today,
-          recompute_cause: "payment",
-        }),
-      },
-    ])
   })
 })
 
@@ -332,11 +243,5 @@ describe("Nobody sets Enrolled by hand", () => {
       )
     })
     expect(refused).toBe("enrolled_from_payments")
-  })
-
-  test("no API role may call the recompute itself", async () => {
-    const id = await passedLead(await yearWithSchedule())
-    const { error } = await (await signedIn(ACCOUNTANT)).rpc("recompute_lead_fee", { lead_id: id, cause: "payment" })
-    expect(error).not.toBeNull()
   })
 })

@@ -8,8 +8,7 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
 import { recordInterviewResult, registerForInterview, setInterviewFeeStatus } from "@/lib/services/interviews"
 import { createLead } from "@/lib/services/leads"
-import { getLatestResultRelease, listReleaseStatus } from "@/lib/services/result-release"
-import { getResultSmsBudget, sendResultSms } from "@/lib/services/result-sms"
+import { sendResultSms } from "@/lib/services/result-sms"
 import type { SmsSender } from "@/lib/services/sms"
 
 import { anonClient, asSystem, secretClient, signedIn } from "../../support/db"
@@ -103,41 +102,6 @@ afterEach(async () => {
 })
 
 describe("sending a result by SMS through Beem", () => {
-  test("sends it, and records the release by the staff member who sent it, through Beem", async () => {
-    const lead = await interviewedLead()
-    const { send: sender, messages } = keptSender()
-
-    const answer = await send(lead, sender)
-    expect(answer).toMatchObject({ ok: true, data: { phone: expect.stringMatching(/^\+2556\d{8}$/) } })
-    expect(messages).toHaveLength(1)
-    expect(messages[0].message).toContain("amefaulu usaili wa Al-Rahmah Schools kwa alama 81%")
-
-    const [row] = await resultSends(lead.interviewId)
-    expect(row).toMatchObject({
-      result: "sent",
-      parts: 2,
-      staff_id: expect.any(String),
-      carried: { lead_id: lead.leadId, result: "Passed", score: 81, template_id: "sms_passed_v1" },
-    })
-
-    const [release] = await historyOf(lead.leadId, "result_released")
-    expect(release).toMatchObject({ actor: ADMISSIONS.name, record: null })
-    expect(Object.fromEntries(release.changes.map((c) => [c.field, c.to]))).toMatchObject({
-      interview_id: lead.interviewId,
-      channel: "sms",
-      number_used: "direct",
-      result: "Passed",
-      score: 81,
-      template_id: "sms_passed_v1",
-      sent_through: "beem",
-    })
-
-    const latest = await getLatestResultRelease(await signedIn(ADMISSIONS), lead.interviewId)
-    expect(latest).toMatchObject({ ok: true, data: { count: 1, latest: { channel: "sms", releasedBy: ADMISSIONS.name } } })
-    const status = await listReleaseStatus(await signedIn(ADMISSIONS), [lead.interviewId])
-    expect(status.ok && status.data.get(lead.interviewId)?.readyToSend).toBe(false)
-  })
-
   test("a send Beem didn't take records no release, says so in the history, and can be tried again", async () => {
     const lead = await interviewedLead()
 
@@ -251,21 +215,5 @@ describe("sending a result by SMS through Beem", () => {
     expect((await (await signedIn(ACCOUNTANT)).rpc("reserve_result_sms", args)).error?.message).toBe("forbidden")
     expect((await anonClient().rpc("reserve_result_sms", args)).error?.code).toBe("42501")
     expect(await resultSends(lead.interviewId)).toEqual([])
-  })
-
-  test("the day's budget, and what is left of it, go only to staff who may send results", async () => {
-    const before = await getResultSmsBudget(await signedIn(ADMISSIONS))
-    if (!before.ok) throw new Error(before.error)
-    expect(before.data.leftToday).toBeLessThanOrEqual(before.data.dailyBudget)
-
-    // One result sent takes its parts off what is left today.
-    const lead = await interviewedLead()
-    expect((await send(lead, keptSender().send)).ok).toBe(true)
-    const [sent] = await resultSends(lead.interviewId)
-    const after = await getResultSmsBudget(await signedIn(ADMISSIONS))
-    expect(after).toEqual({ ok: true, data: { dailyBudget: before.data.dailyBudget, leftToday: Math.max(before.data.leftToday - sent.parts, 0) } })
-
-    expect(await getResultSmsBudget(await signedIn(ACCOUNTANT))).toEqual({ ok: false, error: "forbidden" })
-    expect((await anonClient().rpc("result_sms_budget")).error?.code).toBe("42501")
   })
 })

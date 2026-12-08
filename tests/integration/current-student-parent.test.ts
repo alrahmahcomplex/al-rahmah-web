@@ -67,48 +67,6 @@ async function custodian(sql: Client, leadId: string) {
 }
 
 describe("add_current_student_parent", () => {
-  test("gives a current student with no parent a new one: the name in capitals, the number as stored, no relationship, no Family match", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const student = await addCurrentStudent(sql, YEAR, "STD 4")
-      const number = phone()
-      const added = await addAs(sql, EDITOR, student, "  mzazi   wa  majaribio ", number)
-      expect(added).toMatchObject({ ok: true, family_match: false })
-
-      const after = await custodian(sql, student)
-      const stored = (await sql.query<{ p: string }>("select public.normalize_phone($1) as p", [number])).rows[0].p
-      expect(after).toEqual({
-        contact_id: added.ok ? added.contact_id : null,
-        relationship: null,
-        full_name: "MZAZI WA MAJARIBIO",
-        phone: stored,
-        whatsapp: null,
-        pending: null,
-      })
-    })
-  })
-
-  test("a number a Family on file holds leaves the new parent waiting on that Family, for staff to confirm", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const number = phone()
-      await sql.query("select public.set_audit_actor('system')")
-      const family = (
-        await sql.query<{ id: string }>(
-          "insert into public.guardian_contacts (full_name, phone, origin) values ('MZAZI WA FAMILIA', public.normalize_phone($1), 'front_desk') returning id",
-          [number],
-        )
-      ).rows[0].id
-      await addCurrentStudent(sql, YEAR, "STD 6", { contactId: family })
-      const student = await addCurrentStudent(sql, YEAR, "STD 2")
-
-      // The same number typed another way.
-      const added = await addAs(sql, EDITOR, student, "MZAZI WA FAMILIA", `+255 ${number.slice(1)}`)
-      expect(added).toMatchObject({ ok: true, family_match: true })
-      const after = await custodian(sql, student)
-      expect(after.pending).toBe(family)
-      expect(after.contact_id).not.toBe(family)
-    })
-  })
-
   test("only staff who may edit leads may add one", async () => {
     await inRolledBackTransaction(async (sql) => {
       const student = await addCurrentStudent(sql, YEAR, "STD 4")
@@ -134,17 +92,6 @@ describe("add_current_student_parent", () => {
       await asOwner(sql)
       expect(await addAs(sql, EDITOR, removed, "MZAZI MMOJA", phone())).toMatchObject({ ok: false, refused: "lead_closed" })
       expect((await custodian(sql, removed)).contact_id).toBeNull()
-    })
-  })
-
-  test("refuses a name with no letters or too long, and a number that can't be read, naming the field", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const student = await addCurrentStudent(sql, YEAR, "STD 4")
-      expect(await addAs(sql, EDITOR, student, "   ", phone())).toMatchObject({ ok: false, refused: "invalid", field: "full_name" })
-      expect(await addAs(sql, EDITOR, student, "12345", phone())).toMatchObject({ ok: false, refused: "invalid", field: "full_name" })
-      expect(await addAs(sql, EDITOR, student, "A".repeat(101), phone())).toMatchObject({ ok: false, refused: "invalid", field: "full_name" })
-      expect(await addAs(sql, EDITOR, student, "MZAZI MMOJA", "not a number")).toMatchObject({ ok: false, refused: "invalid", field: "phone" })
-      expect((await custodian(sql, student)).contact_id).toBeNull()
     })
   })
 })

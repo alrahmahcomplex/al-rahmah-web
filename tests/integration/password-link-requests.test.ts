@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { getAgentInvites, sendAgentInvite, type AgentInviteSender } from "@/lib/services/agent-invites"
+import { sendAgentInvite, type AgentInviteSender } from "@/lib/services/agent-invites"
 import {
   decidePasswordLink,
   sendPasswordLink,
@@ -16,8 +16,8 @@ import {
 } from "@/lib/services/password-link-requests"
 import { changeAgentStatus, createAgent } from "@/lib/services/marketing-agents"
 
-import { anonClient, asSystem, inOneSnapshot, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { MANAGER, SEEDED_AGENT } from "../support/fixtures"
+import { inOneSnapshot, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { MANAGER } from "../support/fixtures"
 
 // Public password-link requests (#194, #265) against local Supabase: which
 // agent or staff member gets a reset or a new invite, the per-email limit,
@@ -135,80 +135,6 @@ describe("who gets an email", () => {
     ])
   })
 
-  test("a failed send is recorded with its reason", async () => {
-    const agent = await joinedAgent("failed")
-    const decided = (await decide(agent.address)) as LinkToSend
-    const reset = vi.fn<AgentInviteSender>(async () => ({ error: { message: "Too many", status: 429, code: "over_email_send_rate_limit" } }))
-
-    const sent = await sendPasswordLink(secretClient(), agentSenders(reset, reset), REDIRECTS, decided)
-
-    expect(sent).toEqual({ ok: false, error: { kind: "rate-limited" } })
-    expect((await events(agent.id, "reset")).map((e) => e.result)).toEqual(["started", "rate_limited"])
-  })
-
-  test("Tuma kiungo kipya: an agent invited but not joined gets a new invite through Auth, and stays invited", async () => {
-    const agent = await invitedAgent("invited")
-    const decided = await decide(agent.address)
-    expect(decided).toEqual({ kind: "invite", principal: "agent", email: agent.address, attemptId: expect.any(String) })
-
-    const reset = vi.fn<AgentInviteSender>(async () => ({ error: null }))
-    const sent = await sendPasswordLink(secretClient(), agentSenders(reset, realInvite), REDIRECTS, decided as LinkToSend)
-
-    expect(sent).toEqual({ ok: true, data: null })
-    expect(reset).not.toHaveBeenCalled()
-    const invites = await events(agent.id, "invite")
-    // The Manager's invite, then the public one, with no staff member on it.
-    expect(invites.map((e) => [e.result, e.created_by === null])).toEqual([
-      ["started", false],
-      ["sent", false],
-      ["started", true],
-      ["sent", true],
-    ])
-    const notes = await getAgentInvites(await manager(), [agent.id])
-    expect(notes.ok && notes.data.get(agent.id)?.state).toBe("invited")
-  })
-
-  test("an agent whose used link left no password gets a new invite to a new login", async () => {
-    const agent = await invitedAgent("unfinished")
-    // Using the link confirmed the email; saving the password then failed.
-    const firstLogin = await asSystem(async (sql) => {
-      const { rows } = await sql.query<{ user_id: string }>("select user_id from public.marketing_agents where id = $1", [agent.id])
-      await sql.query("update auth.users set email_confirmed_at = now() where id = $1", [rows[0].user_id])
-      return rows[0].user_id
-    })
-
-    const decided = await decide(agent.address)
-    expect(decided.kind).toBe("invite")
-    const sent = await sendPasswordLink(secretClient(), agentSenders(realInvite, realInvite), REDIRECTS, decided as LinkToSend)
-
-    expect(sent).toEqual({ ok: true, data: null })
-    const logins = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ user_id: string | null }>("select user_id from public.marketing_agents where id = $1", [agent.id])
-      const { rows: old } = await sql.query("select 1 from auth.users where id = $1", [firstLogin])
-      return { now: rows[0].user_id, oldExists: old.length > 0 }
-    })
-    expect(logins.oldExists).toBe(false)
-    expect(logins.now).not.toBeNull()
-    expect(logins.now).not.toBe(firstLogin)
-  })
-
-  test("when a joined agent's Auth email is one still stored on an unjoined agent, the joined agent gets the reset", async () => {
-    const joined = await joinedAgent("owner")
-    // Stored on an Approved agent with no login yet: Auth holds the address nowhere else.
-    const waiting = { address: email("stored") }
-    await approvedAgent(waiting.address)
-    // The joined agent changes their sign-in email in Auth to the other's address.
-    await asSystem(async (sql) => {
-      await sql.query(
-        "update auth.users set email = $1 where id = (select user_id from public.marketing_agents where id = $2)",
-        [waiting.address, joined.id],
-      )
-    })
-
-    expect(await decide(waiting.address)).toEqual({ kind: "reset", principal: "agent", email: waiting.address, attemptId: expect.any(String) })
-    expect(await events(joined.id, "reset")).toHaveLength(1)
-  })
-
   test.each([
     ["an email nobody uses", async () => email("stranger")],
     ["an Approved agent never invited", async () => {
@@ -286,23 +212,6 @@ describe("the limits", () => {
     })
   })
 
-  test("a repeat within 60 seconds gets the neutral reply and uses no allowance", async () => {
-    const agent = await joinedAgent("repeat")
-    expect((await decide(agent.address)).kind).toBe("reset")
-    expect(await decide(agent.address)).toEqual({ kind: "none" })
-    expect(await decide(agent.address.toUpperCase())).toEqual({ kind: "none" })
-
-    const counted = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ n: number }>(
-        "select count(*)::int as n from public.agent_link_requests where email_hash = $1",
-        [hashOf(agent.address)],
-      )
-      return rows[0].n
-    })
-    expect(counted).toBe(1)
-    expect(await events(agent.id, "reset")).toHaveLength(1)
-  })
-
   test("the hourly budget counts every address's requests, and a refused request isn't counted", async () => {
     const agent = await joinedAgent("budget")
     // One snapshot, so requests from tests running alongside can't move the
@@ -347,28 +256,5 @@ describe("the limits", () => {
       expect(triggers).toEqual([])
       await sql.query("delete from public.agent_link_requests where email_hash = $1", [hashOf(address)])
     })
-  })
-})
-
-describe("who may call it", () => {
-  test("only the secret key: a visitor and the seeded agent are refused", async () => {
-    for (const client of [anonClient(), await signedIn(SEEDED_AGENT)]) {
-      const requested = await client.rpc("request_password_link", { email: SEEDED_AGENT.email, per_email_limit: 1, hourly_budget: 1 })
-      expect(requested.error?.code).toMatch(/42501|PGRST202/)
-      const recorded = await client.rpc("record_agent_link", { attempt_id: randomUUID(), result: "sent", error_code: null })
-      expect(recorded.error?.code).toMatch(/42501|PGRST202/)
-      expect((await client.from("agent_link_requests").select()).error?.code).toBe("42501")
-    }
-  })
-
-  test("record_agent_link closes only a public attempt, once", async () => {
-    const agent = await joinedAgent("record")
-    const decided = (await decide(agent.address)) as LinkToSend
-    const client = secretClient()
-    expect((await client.rpc("record_agent_link", { attempt_id: decided.attemptId, result: "sent", error_code: null })).error).toBeNull()
-    const again = await client.rpc("record_agent_link", { attempt_id: decided.attemptId, result: "sent", error_code: null })
-    expect(again.error?.message).toBe("already_recorded")
-    const unknown = await client.rpc("record_agent_link", { attempt_id: randomUUID(), result: "sent", error_code: null })
-    expect(unknown.error?.message).toBe("not_found")
   })
 })

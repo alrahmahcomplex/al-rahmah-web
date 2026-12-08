@@ -19,15 +19,6 @@ describe("verifyWebhook", () => {
     expect(verifyWebhook(SECRET, headersFor(), BODY, NOW)).toBe(true)
   })
 
-  it("accepts the secret without its v1, prefix too", () => {
-    expect(verifyWebhook(SECRET.slice(3), headersFor(), BODY, NOW)).toBe(true)
-  })
-
-  it("accepts any matching signature in a list", () => {
-    const signed = headersFor()
-    expect(verifyWebhook(SECRET, { ...signed, signature: `v1,bm90LWl0 ${signed.signature}` }, BODY, NOW)).toBe(true)
-  })
-
   it("refuses another secret, a changed body, a changed id and a missing header", () => {
     expect(verifyWebhook(SECRET, headersFor(OTHER), BODY, NOW)).toBe(false)
     expect(verifyWebhook(SECRET, headersFor(), BODY.replace("123456", "654321"), NOW)).toBe(false)

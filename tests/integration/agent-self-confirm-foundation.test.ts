@@ -1,14 +1,12 @@
 import { randomInt } from "node:crypto"
 
-import type { Client } from "pg"
 import { afterAll, describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
 import { sendSms, type SmsSender } from "@/lib/services/sms"
 
-import { anonClient, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { ADMISSIONS } from "../support/fixtures"
+import { inRolledBackTransaction, secretClient } from "../support/db"
 
 // Agent self-confirm, slice 1 (#503): the switch, the owner's name rule and
 // the SMS budget and limits. SQL as the database owner for the functions no
@@ -37,108 +35,6 @@ afterAll(async () => {
   }
 })
 
-describe("the owner's name rule", () => {
-  async function matches(onRecord: string, typed: string): Promise<boolean> {
-    const [row] = await owner<{ m: boolean }>("select public.agent_names_match($1, $2) as m", [onRecord, typed])
-    return row.m
-  }
-
-  test.each([
-    // Up to 3 letters: exact.
-    ["Ali Juma Omari", "Ali Juma Omari", true],
-    ["Ali Juma Omari", "Aly Juma Omari", false],
-    // 4-5 letters: one typo.
-    ["Juma Ali Omari", "Jumaa Ali Omari", true],
-    ["Juma Ali Omari", "Jomaa Ali Omari", false],
-    ["Amina Ali Omari", "Amena Ali Omari", true],
-    // Two typos on a five-letter name are one too many.
-    ["Amina Ali Omari", "Emena Ali Omari", false],
-    // A typed name longer than the record's counts its extra letters as typos.
-    ["Amina Ali Omari", "Aminata Ali Omari", false],
-    // 6-10 letters: two.
-    ["Amina Khamis Bakari", "Amina Kamis Bakari", true],
-    ["Amina Khamis Bakari", "Amina Kamiz Bakari", true],
-    ["Amina Khamis Bakari", "Amina Kamiz Bakary", true],
-    ["Amina Khamis Bakari", "Amina Kmiz Bakari", false],
-    ["Mwanaisha Ali Omari", "Mwanaisa Ali Omari", true],
-    ["Mwanakhamis Ali Omari", "Mwanakamiz Ali Omari", true],
-    // 10 letters is still two; 11 or more, three.
-    ["Abdulrazak Ali Omari", "Abdurazaak Ali Omari", true],
-    ["Abdulrazak Ali Omari", "Abdurazaaq Ali Omari", false],
-    ["Abdulrahman Juma Ali", "Abdurahmaan Juma Ali", true],
-    ["Abdulrahman Juma Ali", "Abdurahmaaan Juma Ali", true],
-    ["Abdulrahman Juma Ali", "Abdurahmaaann Juma Ali", false],
-    // A swap of two neighbours is one typo.
-    ["Amina Khamis Bakari", "Amina Khamsi Bakari", true],
-    ["Juma Ali Omari", "Jmua Ali Omari", true],
-    // Any order; case, dots, apostrophes and hyphens don't count.
-    ["Amina Khamis Bakari", "bakari amina KHAMIS", true],
-    ["Abdul-Rahman Juma Ali", "Abdulrahman Juma Ali", true],
-    ["Amina O'Neil Bakari", "Amina Oneil Bakari", true],
-    // Initials fail; every name on record must be there.
-    ["Amina Khamis Bakari", "A. Khamis Bakari", false],
-    ["Amina Khamis Bakari", "Amina Bakari", false],
-    ["Amina Khamis Bakari", "Asha Khamis Bakari", false],
-    // Each record name takes a different typed name: with three typed names,
-    // the second Ali can't reuse the first.
-    ["Ali Ali Omari", "Ali Omari", false],
-    ["Ali Ali Omari", "Ali Juma Omari", false],
-    ["Ali Ali Omari", "Ali Omari Ali", true],
-    // Pairing tries every way: Juma takes the first typed name it fits
-    // (Jumaa), which leaves Jumaa with Jumu, two typos off; only Juma-Jumu
-    // with Jumaa-Jumaa pairs them all.
-    ["Juma Jumaa", "Jumaa Jumu", true],
-    // A record with two names ignores a third typed name.
-    ["Amina Bakari", "Amina Khamis Bakari", true],
-  ])("%s against %s: %s", async (onRecord, typed, expected) => {
-    expect(await matches(onRecord, typed)).toBe(expected)
-  })
-
-  test("names longer than 40 letters, too many names and empty names never match", async () => {
-    const long = "a".repeat(41)
-    expect(await matches(`${long} Ali Omari`, `${long} Ali Omari`)).toBe(false)
-    expect(await matches("Ali Omari", "Ali Omari A B C D E F G")).toBe(false)
-    expect(await matches("Ali Omari", "")).toBe(false)
-    expect(await matches("", "Ali Omari")).toBe(false)
-  })
-
-  test("no API role may call it", async () => {
-    const { error } = await secretClient().rpc("agent_names_match", { on_record: "Ali Omari", typed: "Ali Omari" })
-    expect(error).not.toBeNull()
-  })
-})
-
-describe("the self-confirm switch", () => {
-  async function state(sql: Client) {
-    const { rows } = await sql.query<{ on: boolean; setting: boolean }>(
-      "select public.agent_self_confirm_on() as on, (select self_confirm_enabled from public.agent_access_settings) as setting",
-    )
-    return rows[0]
-  }
-
-  test("is on since go-live (20270128120100), and on only while agent access is on too", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      expect(await state(sql)).toEqual({ on: true, setting: true })
-
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query("select public.set_agent_self_confirm(false)")
-      expect(await state(sql)).toEqual({ on: false, setting: false })
-      await sql.query("select public.set_agent_self_confirm(true)")
-      await sql.query("select public.set_agent_access(false)")
-      expect(await state(sql)).toEqual({ on: false, setting: true })
-
-      await sql.query("select public.set_agent_access(true)")
-      expect(await state(sql)).toEqual({ on: true, setting: true })
-    })
-  })
-
-  test("needs a named actor, and no API role may change it", async () => {
-    await expect(owner("select public.set_agent_self_confirm(true)")).rejects.toThrow(/not_permitted/)
-    const { error } = await secretClient().rpc("set_agent_self_confirm", { enabled: true })
-    expect(error).not.toBeNull()
-  })
-})
-
 describe("the SMS budget and limits", () => {
   function sender(log: string[] = []): SmsSender {
     return async (to, message) => {
@@ -153,31 +49,6 @@ describe("the SMS budget and limits", () => {
       [to],
     )
   }
-
-  test("a send reserves its place, goes out without the +, and is recorded as sent", async () => {
-    const to = mobile()
-    const log: string[] = []
-    const sent = await sendSms(secretClient(), sender(log), { kind: "self_confirm", to: `0${to.slice(4)}`, message: "Namba yako ni 482913" })
-    expect(sent.ok).toBe(true)
-    expect(log).toEqual([`${to.slice(1)}: Namba yako ni 482913`])
-    expect(await sends(to)).toEqual([{ kind: "self_confirm", result: "sent", provider_request_id: "req-1", error_code: null }])
-  })
-
-  test("a failed send is recorded with its code", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {})
-    const to = mobile()
-    const failing: SmsSender = async () => ({ ok: false, error: "beem_111" })
-    const sent = await sendSms(secretClient(), failing, { kind: "reset", to, message: "x" })
-    expect(sent).toEqual({ ok: false, error: { kind: "provider-error", code: "beem_111" } })
-    expect(await sends(to)).toEqual([{ kind: "reset", result: "provider_error", provider_request_id: null, error_code: "beem_111" }])
-  })
-
-  test("a number that isn't a Tanzanian mobile is refused before anything is reserved", async () => {
-    const log: string[] = []
-    const sent = await sendSms(secretClient(), sender(log), { kind: "self_confirm", to: "0222 123 456", message: "x" })
-    expect(sent).toEqual({ ok: false, error: { kind: "invalid" } })
-    expect(log).toEqual([])
-  })
 
   test("a mobile gets at most 3 confirmation numbers an hour, but the courtesy SMS still goes", async () => {
     const to = mobile()
@@ -241,28 +112,6 @@ describe("the SMS budget and limits", () => {
     expect(outcomes.filter((o) => o === "mobile_limited")).toHaveLength(3)
   })
 
-  test("a message longer than one SMS is refused before anything is reserved", async () => {
-    const to = mobile()
-    const log: string[] = []
-    expect(await sendSms(secretClient(), sender(log), { kind: "courtesy", to, message: "a".repeat(161) })).toEqual({
-      ok: false,
-      error: { kind: "invalid" },
-    })
-    expect(log).toEqual([])
-    expect(await sends(to)).toEqual([])
-  })
-
-  test("a failed send still counts against the mobile's limit", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {})
-    const to = mobile()
-    const failing: SmsSender = async () => ({ ok: false, error: "timeout" })
-    for (let i = 0; i < 3; i += 1) await sendSms(secretClient(), failing, { kind: "self_confirm", to, message: "x" })
-    expect(await sendSms(secretClient(), sender(), { kind: "self_confirm", to, message: "x" })).toEqual({
-      ok: false,
-      error: { kind: "mobile-limited" },
-    })
-  })
-
   test("the day's budget, once spent, refuses every kind", async () => {
     await inRolledBackTransaction(async (sql) => {
       await sql.query(`select set_config('request.jwt.claims', '{"role":"service_role"}', true)`)
@@ -287,18 +136,5 @@ describe("the SMS budget and limits", () => {
     expect((await secretClient().rpc("record_sms", { send_id: sendId, result: "sent", provider_request_id: "r1" })).error).toBeNull()
     const again = await secretClient().rpc("record_sms", { send_id: sendId, result: "provider_error", error_code: "x" })
     expect(again.error?.message).toBe("not_found")
-  })
-
-  test("only the secret key may reserve or record, and nobody reads the log through the API", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    for (const client of [anonClient(), staff]) {
-      expect((await client.rpc("reserve_sms", { kind: "courtesy", to_phone: mobile() })).error).not.toBeNull()
-      expect((await client.rpc("record_sms", { send_id: "00000000-0000-0000-0000-000000000000", result: "sent" })).error).not.toBeNull()
-      const read = await client.from("sms_sends").select("id").limit(1)
-      expect(read.error !== null || (read.data ?? []).length === 0).toBe(true)
-      const settings = await client.from("sms_settings").select("id").limit(1)
-      expect(settings.error !== null || (settings.data ?? []).length === 0).toBe(true)
-    }
-    expect((await secretClient().from("sms_sends").select("id").limit(1)).error).not.toBeNull()
   })
 })

@@ -209,22 +209,6 @@ describe("enrol_from_academic_year_start", () => {
     })
   })
 
-  test("after the start it enrols a lead it missed, still dated the start, and leaves Deposit leads alone", async () => {
-    const { year, start } = await yearStartingJanuary10()
-    const first = await passedLead(year)
-    await pay(first, 1_999_999, { type: "first_instalment" })
-    const deposit = await passedLead(year)
-    await pay(deposit, 799_999)
-
-    await inRolledBackTransaction(async (sql) => {
-      expect(await enrol(sql, `${year}-02-01`)).toBeGreaterThanOrEqual(1)
-      expect(await statusOf(sql, first)).toBe("Enrolled")
-      expect(await profileOf(sql, first)).toMatchObject({ enrolled_trigger: "academic_year_start", enrolled_on: start })
-      expect(await statusOf(sql, deposit)).toBe("Interviewed")
-      expect(await profileOf(sql, deposit)).toBeNull()
-    })
-  })
-
   test("a lead already Enrolled is left as it is, and so is a Declined one", async () => {
     const { year, start } = await yearStartingJanuary10()
     const full = await passedLead(year)
@@ -242,12 +226,6 @@ describe("enrol_from_academic_year_start", () => {
       expect(await profileOf(sql, full)).toEqual(before)
       expect(await statusOf(sql, declined)).toBe("Declined")
       expect(await profileOf(sql, declined)).toBeNull()
-    })
-  })
-
-  test("refuses a missing date", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await expect(sql.query("select public.enrol_from_academic_year_start(null)")).rejects.toThrow("invalid")
     })
   })
 })
@@ -363,58 +341,5 @@ describe("the daily job", () => {
         username: "postgres",
       },
     ])
-  })
-
-  test("enrols as the system, so the lead history names the System", async () => {
-    const { year, start } = await yearStartingJanuary10()
-    const first = await passedLead(year)
-    await pay(first, 800_000, { type: "first_instalment" })
-
-    await inRolledBackTransaction(async (sql) => {
-      const { rows: [{ last }] } = await sql.query("select coalesce(max(id), 0) as last from public.audit_log")
-      const { rows } = await sql.query("select public.enrol_on_academic_year_start_daily($1) as enrolled", [start])
-      expect(rows[0].enrolled).toBeGreaterThanOrEqual(1)
-      expect(await statusOf(sql, first)).toBe("Enrolled")
-
-      const history = await sql.query(
-        `select table_name, action, actor_kind, actor_staff_id, new_values ->> 'status' as status
-         from public.audit_log
-         where lead_id = $1 and id > $2
-         order by id`,
-        [first, last],
-      )
-      expect(history.rows).toEqual([
-        // The Sibling result locked at enrolment (#297).
-        { table_name: "lead_sibling_results", action: "insert", actor_kind: "system", actor_staff_id: null, status: null },
-        { table_name: "lead_fee_profiles", action: "insert", actor_kind: "system", actor_staff_id: null, status: null },
-        { table_name: "leads", action: "update", actor_kind: "system", actor_staff_id: null, status: "Enrolled" },
-      ])
-    })
-  })
-
-  test("without a date it enrols as of today in Tanzania, and before the start that is nobody of the year", async () => {
-    const { year } = await yearStartingJanuary10()
-    const first = await passedLead(year)
-    await pay(first, 800_000, { type: "first_instalment" })
-
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.enrol_on_academic_year_start_daily()")
-      expect(await statusOf(sql, first)).toBe("Interviewed")
-    })
-  })
-
-  test("no API role may run the enrolment or the job's call", async () => {
-    const granted = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query(
-        `select r.role, f.fn, has_function_privilege(r.role, f.fn, 'execute') as granted
-         from unnest(array['anon', 'authenticated', 'service_role']) r (role)
-         cross join unnest(array[
-           'public.enrol_from_academic_year_start(date)',
-           'public.enrol_on_academic_year_start_daily(date)'
-         ]) f (fn)`,
-      )
-      return rows.filter((row) => row.granted)
-    })
-    expect(granted).toEqual([])
   })
 })

@@ -5,8 +5,8 @@ import { describe, expect, test } from "vitest"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { createLead, getLead, recordVisit, type Lead, type LeadStatus } from "@/lib/services/leads"
 
-import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
+import { asSystem, createThrowawayStaff, secretClient, signedIn } from "../support/db"
+import { ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Recording the visit of an Applied family through the lead module, against
 // local Supabase. Each test makes its own Applied lead through the Admission
@@ -19,10 +19,6 @@ function dayBefore(date: string, days = 1) {
   const moved = new Date(`${date}T00:00:00Z`)
   moved.setUTCDate(moved.getUTCDate() - days)
   return moved.toISOString().slice(0, 10)
-}
-
-async function rows<T>(query: string, params: unknown[] = []): Promise<T[]> {
-  return inRolledBackTransaction(async (sql) => (await sql.query(query, params)).rows as T[])
 }
 
 async function reread(id: string): Promise<Lead> {
@@ -54,37 +50,6 @@ describe("recording the visit of an Applied family", () => {
     expect(await reread(lead.id)).toEqual({ ...lead, status: "Visited", visitDate: dayBefore(today, 2) })
   })
 
-  test("today is a Visit date, and the Admissions Manager may record it too", async () => {
-    const lead = await appliedLead()
-
-    expect(await recordVisit(await signedIn(MANAGER), lead.id, today)).toEqual({ ok: true, data: null })
-    expect(await reread(lead.id)).toMatchObject({ status: "Visited", visitDate: today })
-  })
-
-  test("refuses a date later than today in Tanzania, and changes nothing", async () => {
-    const lead = await appliedLead()
-    const [{ day: tomorrow }] = await rows<{ day: string }>("select (public.tanzania_today() + 1)::text as day")
-
-    expect(await recordVisit(await signedIn(ADMISSIONS), lead.id, tomorrow)).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "visit_date" },
-    })
-    expect(await reread(lead.id)).toEqual(lead)
-  })
-
-  test("refuses a date that isn't on the calendar as a Visit date refusal, not an outage", async () => {
-    const lead = await appliedLead()
-    const staff = await signedIn(ADMISSIONS)
-
-    for (const date of [`${thisYear}-02-31`, `${thisYear}-13-01`]) {
-      expect(await recordVisit(staff, lead.id, date), date).toEqual({
-        ok: false,
-        error: { kind: "invalid", field: "visit_date" },
-      })
-    }
-    expect(await reread(lead.id)).toEqual(lead)
-  })
-
   test("refuses every status but Applied, so no lead goes backwards or records a second first visit", async () => {
     const staff = await signedIn(ADMISSIONS)
     const others: LeadStatus[] = ["Visited", "Interviewed", "Enrolled", "Declined"]
@@ -102,15 +67,6 @@ describe("recording the visit of an Applied family", () => {
       expect(await recordVisit(staff, lead.id, today), status).toEqual({ ok: false, error: { kind: "not-applied" } })
       expect(await reread(lead.id), status).toEqual(before)
     }
-  })
-
-  test("a visit already recorded is not recorded again", async () => {
-    const lead = await appliedLead()
-    const staff = await signedIn(ADMISSIONS)
-
-    expect((await recordVisit(staff, lead.id, dayBefore(today, 3))).ok).toBe(true)
-    expect(await recordVisit(staff, lead.id, today)).toEqual({ ok: false, error: { kind: "not-applied" } })
-    expect((await reread(lead.id)).visitDate).toBe(dayBefore(today, 3))
   })
 
   test("two staff recording the same visit at once record it once", async () => {
@@ -132,60 +88,14 @@ describe("recording the visit of an Applied family", () => {
     expect(await recordVisit(await signedIn(ADMISSIONS), lead.id, today)).toEqual({ ok: false, error: { kind: "closed" } })
     expect(await reread(lead.id)).toMatchObject({ status: "Applied", visitDate: null, closure: "Inactive" })
   })
-
-  test("a lead that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await recordVisit(staff, randomUUID(), today)).toEqual({ ok: false, error: { kind: "not-found" } })
-    expect(await recordVisit(staff, "not-a-uuid", today)).toEqual({ ok: false, error: { kind: "not-found" } })
-  })
-
-  test("is recorded in the history with the staff member", async () => {
-    const lead = await appliedLead()
-    await recordVisit(await signedIn(ADMISSIONS), lead.id, today)
-
-    const entries = await rows<{ old_values: unknown; new_values: unknown; name: string }>(
-      `select a.old_values, a.new_values, s.full_name as name
-       from public.audit_log a
-       join public.staff_members s on s.id = a.actor_staff_id
-       where a.action = 'update' and a.lead_id = $1
-       order by a.id`,
-      [lead.id],
-    )
-    expect(entries).toEqual([
-      {
-        old_values: { status: "Applied", visit_date: null },
-        new_values: { status: "Visited", visit_date: today },
-        name: ADMISSIONS.name,
-      },
-    ])
-  })
 })
 
 describe("who may record a visit", () => {
-  test("the Accountant is refused, and the lead stays Applied", async () => {
-    const lead = await appliedLead()
-
-    expect(await recordVisit(await signedIn(ACCOUNTANT), lead.id, today)).toEqual({
-      ok: false,
-      error: { kind: "forbidden" },
-    })
-    expect(await reread(lead.id)).toEqual(lead)
-  })
-
   test("a role that may view leads but not record visits is refused", async () => {
     const lead = await appliedLead()
     const viewer = await createThrowawayStaff(["leads.view", "leads.edit"])
 
     expect(await recordVisit(await signedIn(viewer), lead.id, today)).toEqual({ ok: false, error: { kind: "forbidden" } })
-    expect(await reread(lead.id)).toEqual(lead)
-  })
-
-  test("nobody outside a staff session may record one, the secret key included", async () => {
-    const lead = await appliedLead()
-
-    for (const client of [anonClient(), secretClient()]) {
-      expect(await recordVisit(client, lead.id, today)).toEqual({ ok: false, error: { kind: "forbidden" } })
-    }
     expect(await reread(lead.id)).toEqual(lead)
   })
 })

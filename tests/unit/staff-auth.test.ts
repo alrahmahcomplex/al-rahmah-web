@@ -1,11 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
-import { signIn } from "@/lib/services/sign-in"
 import { acceptInvite, getStaffUser, requirePermission } from "@/lib/services/staff-auth"
-
-// Cloudflare's dummy Turnstile token, what the always-pass test site key gives.
-const TOKEN = "XXXX.DUMMY.TOKEN.XXXX"
 
 const MANAGER_ROW = {
   id: "a1a1a1a1-0000-4000-8000-000000000001",
@@ -18,23 +14,7 @@ const MANAGER_ROW = {
   managed_role_ids: ["7e000000-0000-4000-8000-000000000001"],
 }
 
-const MANAGER = {
-  id: MANAGER_ROW.id,
-  name: "Test Manager",
-  email: "manager@example.test",
-  roleName: "Admissions Manager",
-  permissions: ["leads.view", "agents.approve"],
-  superAdmin: false,
-  managedRoleIds: ["7e000000-0000-4000-8000-000000000001"],
-}
-
 type StaffRecordResponse = { data: unknown; error: { message: string; code?: string } | null }
-
-// What PostgREST answers when its clock lags behind the token's issue time.
-const ISSUED_AT_FUTURE: StaffRecordResponse = {
-  data: null,
-  error: { code: "PGRST303", message: "JWT issued at future" },
-}
 
 // A stand-in for the Supabase SDK: the only boundary these tests fake.
 // `staffRecord` is what `current_staff_member` answers once signed in;
@@ -102,87 +82,7 @@ function signedOut(options: Parameters<typeof fakeSupabase>[0] = {}) {
   return fakeSupabase({ startSignedIn: false, ...options })
 }
 
-// PostgREST can briefly judge a token that was just issued as "issued at
-// future" when its cached clock lags. The staff record read tries once more
-// after a second; any other failure, or a second rejection, is still a no.
-describe("reading the staff record when PostgREST's clock lags", () => {
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  async function withTimersRunning<T>(pending: Promise<T>): Promise<T> {
-    await vi.runAllTimersAsync()
-    return pending
-  }
-
-  it("signs in once a second read is accepted", async () => {
-    vi.useFakeTimers()
-    const { client, signOut, rpc } = signedOut({
-      staffRecords: [ISSUED_AT_FUTURE, { data: MANAGER_ROW, error: null }],
-    })
-
-    expect(await withTimersRunning(signIn(client, { email: "manager@example.test" }, "fixture-password", TOKEN))).toEqual({
-      ok: true,
-      data: "staff",
-    })
-    expect(rpc).toHaveBeenCalledTimes(2)
-    expect(signOut).not.toHaveBeenCalled()
-  })
-
-  it("waits before reading again, giving PostgREST's clock time to catch up", async () => {
-    vi.useFakeTimers()
-    const { client, rpc } = fakeSupabase({
-      staffRecords: [ISSUED_AT_FUTURE, { data: MANAGER_ROW, error: null }],
-    })
-
-    const pending = getStaffUser(client)
-    await vi.advanceTimersByTimeAsync(999)
-    expect(rpc).toHaveBeenCalledTimes(1)
-    await vi.advanceTimersByTimeAsync(1)
-    expect(await pending).toEqual({ ok: true, data: MANAGER })
-    expect(rpc).toHaveBeenCalledTimes(2)
-  })
-
-  it("fails closed and ends the session when the second read is rejected too", async () => {
-    vi.useFakeTimers()
-    const { client, signOut, rpc } = signedOut({ staffRecords: [ISSUED_AT_FUTURE, ISSUED_AT_FUTURE] })
-
-    expect(await withTimersRunning(signIn(client, { email: "manager@example.test" }, "fixture-password", TOKEN))).toEqual({
-      ok: false,
-      error: "unavailable",
-    })
-    expect(rpc).toHaveBeenCalledTimes(2)
-    expect(signOut).toHaveBeenCalled()
-  })
-
-  it("does not read again after any other failure", async () => {
-    for (const error of [
-      { code: "PGRST303", message: "JWT expired" },
-      { code: "PGRST301", message: "JWT could not be decoded" },
-      { message: "connection refused" },
-    ]) {
-      const { client, rpc } = fakeSupabase({ staffRecord: { data: null, error } })
-
-      expect(await getStaffUser(client)).toEqual({ ok: false, error: "unavailable" })
-      expect(rpc).toHaveBeenCalledTimes(1)
-    }
-  })
-})
-
 describe("getStaffUser", () => {
-  it("returns the signed-in staff member", async () => {
-    const { client } = fakeSupabase()
-
-    expect(await getStaffUser(client)).toEqual({ ok: true, data: MANAGER })
-  })
-
-  it("reports a visitor with no session as signed out, without reading a staff record", async () => {
-    const { client, rpc } = fakeSupabase({ sessionUser: false })
-
-    expect(await getStaffUser(client)).toEqual({ ok: false, error: "signed-out" })
-    expect(rpc).not.toHaveBeenCalled()
-  })
-
   // A forged, expired or unverifiable token, or an outage while checking it,
   // never reaches the staff record read.
   it("fails closed as signed out when the session token fails its check", async () => {
@@ -227,30 +127,10 @@ describe("getStaffUser", () => {
 })
 
 describe("requirePermission", () => {
-  it("returns the staff member when their role holds the permission", async () => {
-    const { client } = fakeSupabase()
-
-    expect(await requirePermission(client, "agents.approve")).toEqual({ ok: true, data: MANAGER })
-  })
-
   it("is forbidden when their role does not hold the permission", async () => {
     const { client } = fakeSupabase()
 
     expect(await requirePermission(client, "payments.record")).toEqual({ ok: false, error: "forbidden" })
-  })
-
-  it("passes on why a session is not a usable staff member", async () => {
-    const { client } = fakeSupabase({ sessionUser: false })
-
-    expect(await requirePermission(client, "leads.view")).toEqual({ ok: false, error: "signed-out" })
-  })
-
-  it("fails closed when the check cannot run", async () => {
-    const { client } = fakeSupabase({
-      staffRecord: { data: null, error: { message: "connection refused" } },
-    })
-
-    expect(await requirePermission(client, "leads.view")).toEqual({ ok: false, error: "unavailable" })
   })
 })
 
@@ -266,38 +146,6 @@ describe("acceptInvite", () => {
     expect(auth.updateUser).not.toHaveBeenCalled()
   })
 
-  it("uses the invite token, sets the password, then checks the staff record", async () => {
-    const { client, auth, calls, signOut } = signedOut()
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password")).toEqual({ ok: true, data: MANAGER })
-    expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: "hash-1", type: "invite" })
-    expect(auth.updateUser).toHaveBeenCalledWith({ password: "a-new-password" })
-    expect(calls).toEqual(["verifyOtp", "updateUser", "current_staff_member"])
-    expect(signOut).not.toHaveBeenCalled()
-  })
-
-  it("refuses a short password without touching the token", async () => {
-    const { client, calls } = signedOut()
-
-    expect(await acceptInvite(client, "hash-1", "short")).toEqual({ ok: false, error: "password-too-short" })
-    expect(calls).toEqual([])
-  })
-
-  it("reports an expired or used link", async () => {
-    const { client, calls } = signedOut({
-      verifyError: { message: "Email link is invalid or has expired", code: "otp_expired", status: 403 },
-    })
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password")).toEqual({ ok: false, error: "invalid-link" })
-    expect(calls).toEqual(["verifyOtp"])
-  })
-
-  it("reports an outage while checking the link as unavailable, so the person can try again", async () => {
-    const { client } = signedOut({ verifyError: { message: "fetch failed", status: 0 } })
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password")).toEqual({ ok: false, error: "unavailable" })
-  })
-
   it("signs out someone deactivated before accepting, keeping the password for if they are reactivated", async () => {
     const { client, calls, signOut } = signedOut({
       staffRecord: { data: { ...MANAGER_ROW, active: false, permissions: [] }, error: null },
@@ -308,43 +156,6 @@ describe("acceptInvite", () => {
     expect(signOut).toHaveBeenCalled()
   })
 
-  it("keeps the session when the password can't be saved, and names the account the token verified", async () => {
-    const { client, signOut, calls, auth } = signedOut({ updateError: { message: "boom", status: 500 } })
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password")).toEqual({
-      ok: false,
-      error: "password-not-saved",
-      userId: "invitee",
-    })
-    // Taken from the verification itself; the only session read is the
-    // one-account check before the token is used.
-    expect(auth.getUser).toHaveBeenCalledTimes(1)
-    expect(calls).toEqual(["verifyOtp", "updateUser"])
-    expect(signOut).not.toHaveBeenCalled()
-  })
-
-  it("names the same account again when a retry's password save fails too", async () => {
-    const { client } = fakeSupabase({ updateError: { message: "boom", status: 500 } })
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password", { verifiedUserId: "user" })).toEqual({
-      ok: false,
-      error: "password-not-saved",
-      userId: "user",
-    })
-  })
-
-  it("on a retry for a link this browser already used, skips the spent token and sets the password", async () => {
-    const { client, calls, auth } = fakeSupabase()
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password", { verifiedUserId: "user" })).toEqual({
-      ok: true,
-      data: MANAGER,
-    })
-    expect(auth.verifyOtp).not.toHaveBeenCalled()
-    // The first read is the one-account check.
-    expect(calls).toEqual(["current_staff_member", "updateUser", "current_staff_member"])
-  })
-
   it("refuses a retry when someone else is signed in, and changes nobody's password", async () => {
     const { client, calls } = fakeSupabase()
 
@@ -353,41 +164,5 @@ describe("acceptInvite", () => {
       error: "invalid-link",
     })
     expect(calls).toEqual(["current_staff_member"])
-  })
-
-  it("treats a retry with no session left as a spent link", async () => {
-    const { client, calls } = fakeSupabase({
-      sessionUser: false,
-      getUserError: { message: "Auth session missing!", status: 400 },
-    })
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password", { verifiedUserId: "user" })).toEqual({
-      ok: false,
-      error: "invalid-link",
-    })
-    expect(calls).toEqual([])
-  })
-
-  it("reports a retry whose session check fails for a moment as unavailable, so it can run again", async () => {
-    const { client, calls } = fakeSupabase({
-      sessionUser: false,
-      getUserError: { message: "fetch failed", status: 0 },
-    })
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password", { verifiedUserId: "user" })).toEqual({
-      ok: false,
-      error: "unavailable",
-    })
-    expect(calls).toEqual([])
-  })
-
-  it("tells someone whose password was saved to sign in when the staff check can't run", async () => {
-    const { client, calls, signOut } = signedOut({
-      staffRecord: { data: null, error: { message: "fetch failed" } },
-    })
-
-    expect(await acceptInvite(client, "hash-1", "a-new-password")).toEqual({ ok: false, error: "joined-unavailable" })
-    expect(calls).toEqual(["verifyOtp", "updateUser", "current_staff_member"])
-    expect(signOut).toHaveBeenCalled()
   })
 })

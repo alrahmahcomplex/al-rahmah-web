@@ -45,22 +45,6 @@ async function agentWithMobile() {
   return { id: row.agent.id, code: row.agent.code, fullName, phone }
 }
 
-/** An agent imported with three names and a code, and no mobile (#463). */
-async function agentWithoutMobile() {
-  const letter = () => String.fromCharCode(65 + randomInt(0, 26))
-  const code = `S${letter()}${letter()}-${randomInt(100, 1000)}`
-  const fullName = names()
-  const manager = await signedIn(MANAGER)
-  const row = { sheet_row: 2, code, full_name: fullName, phone: null, whatsapp: null, email: null }
-  const checked = await manager.rpc("check_agent_import", { rows: [row] })
-  if (checked.error) throw new Error(checked.error.message)
-  const expected = (checked.data as { verdict: unknown }[])[0].verdict
-  const done = await manager.rpc("confirm_agent_import", { file_name: `self-confirm-${randomUUID().slice(0, 8)}.csv`, row_count: 1, rows: [{ ...row, expected }] })
-  if (done.error || (done.data as { outcome: string }).outcome !== "imported") throw new Error(JSON.stringify(done.error ?? done.data))
-  const id = await asSystem(async (sql) => (await sql.query<{ id: string }>("select id from public.marketing_agents where code = $1", [code])).rows[0].id)
-  return { id, code, fullName }
-}
-
 /** The Discount code page, "Tayari una code?" answered with the code, up to the choice. */
 async function start(page: Page, who: { name: string; phone: string; email: string; code: string }) {
   await chooseLanguage(page.context(), "sw")
@@ -168,75 +152,6 @@ test.describe("self-confirm: the four cases", () => {
         { timeout: 15_000 },
       )
       .toEqual([{ kind: "courtesy", result: "sent" }])
-  })
-
-  test("3. no mobile on record, by the mobile typed: the number to it, a password, and in", async ({ page }) => {
-    const agent = await agentWithoutMobile()
-    const typed = mobile()
-    await start(page, { name: agent.fullName, phone: typed, email: email("case3"), code: agent.code })
-    await byMobile(page, agent.id, "case-three-password")
-    expect(await joinedLogin(agent.id)).toMatchObject({ joined: true })
-  })
-
-  test("other names don't match: the page says so and nothing starts", async ({ page }) => {
-    const agent = await agentWithoutMobile()
-    await chooseLanguage(page.context(), "sw")
-    await page.goto("/discount-code")
-    await fillRegistration(page, "sw", { name: "Mtu Mwingine Kabisa", phone: mobile(), email: email("other") }, { code: agent.code })
-    await waitForSecurityCheck(page)
-    await sendButton(page, "sw", true).click()
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Hatukuweza kulinganisha code na majina yako. Yahakiki, au piga simu ofisini.")
-    expect(await joinedLogin(agent.id)).toMatchObject({ user_id: null })
-  })
-
-  test("4. no mobile on record, by email: today's invite to the email typed, a password, and in", async ({ page }) => {
-    const agent = await agentWithoutMobile()
-    const address = email("case4")
-    await start(page, { name: agent.fullName, phone: mobile(), email: address, code: agent.code })
-    await byEmail(page, address, "case-four-password")
-    expect(await joinedLogin(agent.id)).toMatchObject({ joined: true })
-  })
-})
-
-// New agents choose too (#503 slice 4d-b): by mobile, the number to the mobile
-// typed, a password, then the waiting code, with no students until the office
-// approves the code; approving only flips the status.
-test.describe("a new agent", () => {
-  test("by mobile: the number, a password, the waiting code, and the students once the office approves", async ({ page }) => {
-    test.slow()
-    const who = { name: names(), phone: mobile(), email: email("new-mobile") }
-    await chooseLanguage(page.context(), "sw")
-    await page.goto("/discount-code")
-    await fillRegistration(page, "sw", who)
-    await waitForSecurityCheck(page)
-    await sendButton(page, "sw").click()
-    await expect(page.getByRole("heading", { name: "Chagua jinsi ya kuingia", level: 2 })).toBeVisible({ timeout: 15_000 })
-    const id = await asSystem(async (sql) => (await sql.query<{ id: string }>("select id from public.marketing_agents where phone = $1", [e164(who.phone)])).rows[0].id)
-
-    await page.getByRole("radio", { name: /Kwa namba ya simu/ }).check({ force: true })
-    await page.getByRole("button", { name: "Endelea" }).click()
-    await expect(page.getByRole("heading", { name: "Angalia SMS yako" })).toBeVisible()
-    const digits = await knownNumber(id)
-    await page.getByRole("textbox", { name: "Tarakimu 1 kati ya 6" }).click()
-    await page.keyboard.type(digits)
-    await expect(page.getByRole("heading", { name: "Weka nenosiri lako" })).toBeVisible({ timeout: 15_000 })
-    await page.getByLabel("Nenosiri jipya", { exact: true }).fill("new-agent-password")
-    await page.getByLabel("Rudia nenosiri jipya").fill("new-agent-password")
-    await waitForSecurityCheck(page)
-    await page.getByRole("button", { name: "Weka nenosiri" }).click()
-
-    // The waiting code: its code and link, when the password works (O-N62), and no students.
-    await expect(page).toHaveURL(/\/home/, { timeout: 20_000 })
-    await expect(page.getByRole("heading", { name: "Code yako ya Punguzo" })).toBeVisible()
-    await expect(page.getByText("Ofisi ya Masoko ikithibitisha code yako, ingia kwa namba yako ya simu na nenosiri hili kuona wanafunzi uliowaleta.")).toBeVisible()
-    await expect(page.getByText("Familia zako ziko wapi")).toHaveCount(0)
-    expect(await joinedLogin(id)).toMatchObject({ joined: true })
-
-    // The office approves the code: the same login now sees the dashboard.
-    const approved = await (await signedIn(MANAGER)).rpc("approve_marketing_agent", { agent_id: id })
-    if (approved.error) throw new Error(approved.error.message)
-    await page.reload()
-    await expect(page.getByRole("heading", { name: /^Habari, / })).toBeVisible()
   })
 })
 

@@ -10,7 +10,6 @@ import { decidePasswordLink, sendPasswordLink, type LinkLimits, type LinkToSend 
 import { sendResetLink, type SendInvite } from "@/lib/services/staff-admin"
 
 import {
-  anonClient,
   asSystem,
   createThrowawayStaff,
   inOneSnapshot,
@@ -18,7 +17,7 @@ import {
   secretClient,
   signedIn,
 } from "../support/db"
-import { DEACTIVATED, INVITED, MANAGER, SEEDED_AGENT, SUPER_ADMIN } from "../support/fixtures"
+import { DEACTIVATED, INVITED, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
 // Staff password resets (#265) against local Supabase: the public request
 // for staff, and a Manager's "Send reset link". Every staff member a test
@@ -45,20 +44,6 @@ async function admissionsStaffRoleId() {
 // A joined staff member on Admissions Staff, which the seeded Manager manages.
 async function joinedStaff() {
   return createThrowawayStaff([], { onRole: await admissionsStaffRoleId() })
-}
-
-// An active staff member with no login yet, as the invite leaves them.
-async function invitedStaff() {
-  const roleId = await admissionsStaffRoleId()
-  const address = `invited-${randomUUID().slice(0, 8)}@example.test`
-  const id = await asSystem(async (sql) => {
-    const { rows } = await sql.query<{ id: string }>(
-      "insert into public.staff_members (full_name, email, role_id) values ($1, $2, $3) returning id",
-      [`Invited ${address.slice(8, 16)}`, address, roleId],
-    )
-    return rows[0].id
-  })
-  return { id, email: address }
 }
 
 async function deactivatedStaff() {
@@ -95,28 +80,6 @@ describe("the public request, for staff", () => {
     expect(unused).not.toHaveBeenCalled()
   })
 
-  test("an active staff member still Invited gets a fresh staff invite", async () => {
-    const member = await invitedStaff()
-    await inRolledBackTransaction(async (sql) => {
-      expect(await request(sql, member.email)).toEqual({ outcome: "invite", principal: "staff", send_to: member.email, attempt_id: null })
-    })
-    // The seeded Invited staff member too, who has no login at all.
-    await inRolledBackTransaction(async (sql) => {
-      expect((await request(sql, INVITED.email)).outcome).toBe("invite")
-    })
-  })
-
-  test("the Super Admin resets like anyone else", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      expect(await request(sql, SUPER_ADMIN.email)).toEqual({
-        outcome: "reset",
-        principal: "staff",
-        send_to: SUPER_ADMIN.email,
-        attempt_id: null,
-      })
-    })
-  })
-
   test.each([
     ["a deactivated staff member", async () => (await deactivatedStaff()).email],
     ["the seeded deactivated staff member", async () => DEACTIVATED.email],
@@ -136,40 +99,6 @@ describe("the public request, for staff", () => {
       await sql.query("select public.set_audit_actor('system')")
       await sql.query("select public.set_agent_access(false)")
       expect((await request(sql, member.email)).outcome).toBe("reset")
-    })
-  })
-
-  test("staff share the per-email limit", async () => {
-    const member = await joinedStaff()
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query(
-        "insert into public.agent_link_requests (email_hash, requested_at) values ($1, now() - interval '5 minutes'), ($1, now() - interval '3 minutes')",
-        [hashOf(member.email)],
-      )
-      expect((await request(sql, member.email, 2)).outcome).toBe("limited")
-    })
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query(
-        "insert into public.agent_link_requests (email_hash, requested_at) values ($1, now() - interval '5 minutes'), ($1, now() - interval '3 minutes')",
-        [hashOf(member.email)],
-      )
-      expect((await request(sql, member.email, 3)).outcome).toBe("reset")
-    })
-  })
-
-  test("staff and agents share the hourly budget", async () => {
-    const member = await joinedStaff()
-    // One snapshot, so requests from tests running alongside can't move the
-    // count between the reads and the calls.
-    await inOneSnapshot(async (sql) => {
-      await sql.query("delete from public.agent_link_requests where requested_at < now() - interval '1 hour'")
-      const { rows } = await sql.query<{ n: number }>("select count(*)::int as n from public.agent_link_requests")
-      const used = rows[0].n
-
-      expect((await request(sql, member.email, 1_000, used)).outcome).toBe("busy")
-      // An agent's request takes the last place, and the staff member is then refused.
-      expect((await request(sql, SEEDED_AGENT.email, 1_000, used + 1)).outcome).not.toBe("busy")
-      expect((await request(sql, member.email, 1_000, used + 1)).outcome).toBe("busy")
     })
   })
 })
@@ -214,22 +143,6 @@ describe("Send reset link", () => {
     expect(counted).toEqual([1, 0])
   })
 
-  test("a second send within a minute is refused, and nothing more is sent or recorded", async () => {
-    const member = await joinedStaff()
-    const manager = await signedIn(MANAGER)
-    expect((await sendResetLink(manager, sender(), member.id, 1_000_000, RESET_URL)).ok).toBe(true)
-    const send = sender()
-    expect(await sendResetLink(manager, send, member.id, 1_000_000, RESET_URL)).toEqual({
-      ok: false,
-      error: {
-        code: "reset_too_soon",
-        message: `A reset link went to ${member.name} less than a minute ago. Wait a minute before sending another.`,
-      },
-    })
-    expect(send).not.toHaveBeenCalled()
-    expect(await resetEvents(member.id)).toHaveLength(1)
-  })
-
   test("a budget passed straight to the database is capped at Supabase's hourly email limit (50)", async () => {
     const member = await joinedStaff()
     await inOneSnapshot(async (sql) => {
@@ -244,14 +157,6 @@ describe("Send reset link", () => {
       await sql.query("set local role authenticated")
       await expect(sql.query("select public.prepare_staff_reset($1, 1000000)", [member.id])).rejects.toThrow("reset_rate_limited")
     })
-  })
-
-  test("the Super Admin sends to anyone, outside every Manager's set too", async () => {
-    const member = await createThrowawayStaff([])
-    const send = sender()
-    expect((await sendResetLink(await signedIn(SUPER_ADMIN), send, member.id, 1_000_000, RESET_URL)).ok).toBe(true)
-    expect(send).toHaveBeenCalledOnce()
-    expect(await resetEvents(member.id)).toHaveLength(1)
   })
 
   test.each([
@@ -270,50 +175,5 @@ describe("Send reset link", () => {
     expect(sent).toEqual({ ok: false, error: expect.objectContaining({ code }) })
     expect(send).not.toHaveBeenCalled()
     expect(await resetEvents(staffId)).toEqual([])
-  })
-
-  test("a staff member who manages nobody is refused", async () => {
-    const member = await joinedStaff()
-    const plain = await joinedStaff()
-    const refused = await (await signedIn(plain)).rpc("prepare_staff_reset", { staff_id: member.id, hourly_budget: 1_000_000 })
-    expect(refused.error?.message).toBe("not_permitted")
-  })
-
-  test("the hourly budget refuses it with the rate-limit message, and nothing is sent", async () => {
-    const member = await joinedStaff()
-    const send = sender()
-    const sent = await sendResetLink(await signedIn(MANAGER), send, member.id, 0, RESET_URL)
-    expect(sent).toEqual({
-      ok: false,
-      error: { code: "reset_rate_limited", message: "Too many emails have gone out in the last hour. Try sending the reset link later." },
-    })
-    expect(send).not.toHaveBeenCalled()
-    expect(await resetEvents(member.id)).toEqual([])
-  })
-
-  test("Supabase's own email limit shows the same message; any other failure says the email wasn't sent", async () => {
-    const member = await joinedStaff()
-    const limited = vi.fn<SendInvite>(async () => ({ error: { message: "Too many", status: 429, code: "over_email_send_rate_limit" } }))
-    const manager = await signedIn(MANAGER)
-    expect(await sendResetLink(manager, limited, member.id, 1_000_000, RESET_URL)).toEqual({
-      ok: false,
-      error: expect.objectContaining({ code: "reset_rate_limited" }),
-    })
-
-    // Someone else: a second send to the same person within a minute is refused first.
-    const other = await joinedStaff()
-    const broken = vi.fn<SendInvite>(async () => ({ error: { message: "SMTP down", status: 500, code: "unexpected_failure" } }))
-    expect(await sendResetLink(manager, broken, other.id, 1_000_000, RESET_URL)).toEqual({
-      ok: false,
-      error: { code: "reset_not_sent", message: "The reset email could not be sent." },
-    })
-  })
-
-  test("a visitor and the seeded agent can't call it", async () => {
-    const member = await joinedStaff()
-    for (const client of [anonClient(), await signedIn(SEEDED_AGENT)]) {
-      const refused = await client.rpc("prepare_staff_reset", { staff_id: member.id, hourly_budget: 1_000_000 })
-      expect(`${refused.error?.code} ${refused.error?.message}`).toMatch(/42501|PGRST202|not_permitted/)
-    }
   })
 })

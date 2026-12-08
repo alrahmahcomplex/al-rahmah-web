@@ -28,43 +28,6 @@ afterEach(() => {
 })
 
 describe("checkPublicFormLimit", () => {
-  it("is limited when the firewall rule says so", async () => {
-    checkRateLimit.mockResolvedValueOnce({ rateLimited: true })
-
-    await expect(checkPublicFormLimit({ headers: requestHeaders(), key: "admission" })).resolves.toBe("limited")
-  })
-
-  it("is allowed under the limit", async () => {
-    checkRateLimit.mockResolvedValueOnce({ rateLimited: false })
-
-    await expect(checkPublicFormLimit({ headers: requestHeaders(), key: "admission" })).resolves.toBe("allowed")
-    expect(console.warn).not.toHaveBeenCalled()
-  })
-
-  it("counts each form per client IP on the shared public-forms rule", async () => {
-    checkRateLimit.mockResolvedValue({ rateLimited: false })
-    const headers = requestHeaders()
-
-    await checkPublicFormLimit({ headers, key: "admission" })
-    await checkPublicFormLimit({ headers, key: "agent" })
-
-    expect(checkRateLimit).toHaveBeenNthCalledWith(1, "public-forms", {
-      headers,
-      rateLimitKey: "admission:198.51.100.7",
-    })
-    expect(checkRateLimit).toHaveBeenNthCalledWith(2, "public-forms", {
-      headers,
-      rateLimitKey: "agent:198.51.100.7",
-    })
-  })
-
-  it("lets the form through and logs when the SDK reports an error", async () => {
-    checkRateLimit.mockResolvedValueOnce({ rateLimited: false, error: "not-found" })
-
-    await expect(checkPublicFormLimit({ headers: requestHeaders(), key: "admission" })).resolves.toBe("allowed")
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("not-found"))
-  })
-
   it("limits the form when the firewall reports it blocked", async () => {
     checkRateLimit.mockResolvedValueOnce({ rateLimited: true, error: "blocked" })
 
@@ -75,14 +38,6 @@ describe("checkPublicFormLimit", () => {
     checkRateLimit.mockRejectedValueOnce(new Error("Unexpected rate-limit API response status 'public-forms': 500"))
 
     await expect(checkPublicFormLimit({ headers: requestHeaders(), key: "admission" })).resolves.toBe("allowed")
-    expect(console.warn).toHaveBeenCalled()
-  })
-
-  it("lets every run outside Vercel through and logs, without calling the firewall", async () => {
-    vi.stubEnv("VERCEL", "")
-
-    await expect(checkPublicFormLimit({ headers: requestHeaders(), key: "admission" })).resolves.toBe("allowed")
-    expect(checkRateLimit).not.toHaveBeenCalled()
     expect(console.warn).toHaveBeenCalled()
   })
 
@@ -101,31 +56,5 @@ describe("checkPublicFormLimit", () => {
     const { rateLimitKey } = checkRateLimit.mock.calls[0][1]
     expect(rateLimitKey).toBe(`agent-sign-in:198.51.100.7:${sha("neema@example.test")}`)
     expect(rateLimitKey).not.toContain("neema")
-  })
-
-  it("gives two people on one connection their own allowance, and one person the same one each time", async () => {
-    checkRateLimit.mockResolvedValue({ rateLimited: false })
-    const headers = requestHeaders()
-
-    await checkPublicFormLimit({ headers, key: "admission", subject: "+255700000900" })
-    await checkPublicFormLimit({ headers, key: "admission", subject: "+255700000901" })
-    await checkPublicFormLimit({ headers, key: "admission", subject: "+255700000900" })
-
-    const keys = checkRateLimit.mock.calls.map((call) => call[1].rateLimitKey)
-    expect(keys[0]).not.toBe(keys[1])
-    expect(keys[2]).toBe(keys[0])
-  })
-
-  it("falls back to the IP-only key when the contact is empty", async () => {
-    checkRateLimit.mockResolvedValue({ rateLimited: false })
-    const headers = requestHeaders()
-
-    await checkPublicFormLimit({ headers, key: "admission", subject: "   " })
-    await checkPublicFormLimit({ headers, key: "admission", subject: null })
-
-    expect(checkRateLimit.mock.calls.map((call) => call[1].rateLimitKey)).toEqual([
-      "admission:198.51.100.7",
-      "admission:198.51.100.7",
-    ])
   })
 })

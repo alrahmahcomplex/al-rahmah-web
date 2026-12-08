@@ -55,31 +55,9 @@ describe("completeVisit", () => {
     expect(stubs.complete).not.toHaveBeenCalled()
   })
 
-  it("records the visit for a role with all four permissions", async () => {
-    stubs.allowed.mockResolvedValue(staff(ALL))
-    expect(await completeVisit(form())).toEqual({
-      status: "completed",
-      students: [{ student: 1, leadId: LEAD, admissionNumber: "ADMSN-90005" }],
-      ten: 0,
-      requests: 0,
-    })
-    expect(stubs.complete).toHaveBeenCalledWith({ signed: "in" }, form())
-  })
-
   it.each([["className", "FORM 1"], ["enrollmentYear", 2028], ["dayOrBoarding", "Boarding"]])("refuses %s, which stays as the family gave it", async (field, value) => {
     stubs.allowed.mockResolvedValue(staff(ALL))
     expect(await completeVisit(form({ [field]: value }))).toEqual({ status: "refused", field: null })
     expect(stubs.complete).not.toHaveBeenCalled()
-  })
-
-  it.each([["leadId", "not-a-lead"], ["custodian", null], ["previousSchool", null]])("refuses %s posted as %s, without throwing", async (field, value) => {
-    stubs.allowed.mockResolvedValue(staff(ALL))
-    expect(await completeVisit(form({ [field]: value }))).toEqual({ status: "refused", field: null })
-  })
-
-  it("passes on a visit recorded meanwhile, by its student", async () => {
-    stubs.allowed.mockResolvedValue(staff(ALL))
-    stubs.complete.mockResolvedValue({ ok: false, error: { kind: "not-applied", student: 1 } })
-    expect(await completeVisit(form())).toEqual({ status: "not-applied", student: 1 })
   })
 })

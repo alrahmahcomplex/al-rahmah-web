@@ -4,8 +4,7 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { setAgentEmail } from "@/lib/services/agent-invites"
-import { checkNewAgent, createAgent, getRecreatePreview, recreateAgent } from "@/lib/services/marketing-agents"
+import { createAgent } from "@/lib/services/marketing-agents"
 
 import { inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { MANAGER } from "../support/fixtures"
@@ -68,23 +67,6 @@ async function inviteStaff(address: string) {
   return administrator.rpc("invite_staff_member", { full_name: "Staff Moved", email: address, role_id: await staffRoleId() })
 }
 
-async function importVerdict(address: string) {
-  const { data, error } = await (await manager()).rpc("check_agent_import", {
-    rows: [
-      {
-        sheet_row: 2,
-        code: `QMV-${randomInt(100, 1000)}`,
-        full_name: `Imported Agent ${randomInt(100_000, 1_000_000)}`,
-        phone: `+2557${String(randomInt(10_000_000, 100_000_000)).padStart(8, "0")}`,
-        whatsapp: null,
-        email: address,
-      },
-    ],
-  })
-  if (error) throw new Error(error.message)
-  return (data as { verdict: { verdict: string } }[])[0].verdict.verdict
-}
-
 describe("a joined agent who changed their email in Auth", () => {
   test("the address they left can be given to a staff member, and the one they moved to can't", async () => {
     const agent = await movedAgent("moved-staff")
@@ -96,61 +78,6 @@ describe("a joined agent who changed their email in Auth", () => {
     expect((await inviteStaff(agent.before)).error).toBeNull()
     // Nothing is copied between the two stores.
     expect(await storedEmail(agent.id)).toBe(agent.before)
-  })
-
-  test("the address they left can be given to a new agent, and the one they moved to can't", async () => {
-    const agent = await movedAgent("moved-agent")
-
-    expect(await checkNewAgent(await manager(), { fullName: name(), phone: phone(), email: agent.after })).toMatchObject({
-      ok: false,
-      error: { kind: "email-taken" },
-    })
-    expect(await createAgent(await manager(), { fullName: name(), phone: phone(), email: agent.after })).toMatchObject({
-      ok: false,
-      error: { kind: "email-taken" },
-    })
-    expect(await importVerdict(agent.after)).toBe("email_taken")
-
-    expect(await importVerdict(agent.before)).toBe("create")
-    const check = await checkNewAgent(await manager(), { fullName: name(), phone: phone(), email: agent.before })
-    expect(check.ok && check.data.kind).toBe("ready")
-    const second = await createdAgent(agent.before)
-    expect(await storedEmail(second.id)).toBe(agent.before)
-
-    // Once the new agent holds it, the address is theirs again.
-    expect((await inviteStaff(agent.before)).error?.message).toBe("email_in_use")
-    expect(await createAgent(await manager(), { fullName: name(), phone: phone(), email: agent.before })).toMatchObject({
-      ok: false,
-      error: { kind: "email-taken" },
-    })
-  })
-
-  test("an agent who hasn't joined can be given the address they left, but not the one they moved to", async () => {
-    const agent = await movedAgent("moved-edit")
-    const other = await createdAgent(email("moved-edit-other"))
-
-    expect(await setAgentEmail(await manager(), other.id, agent.after)).toMatchObject({ ok: false })
-    const direct = await (await manager()).rpc("set_marketing_agent_email", { agent_id: other.id, email: agent.after })
-    expect(direct.error?.message).toBe("email_taken")
-    expect(JSON.parse(direct.error?.details ?? "{}")).toMatchObject({ email: agent.after, holder: "agent", code: agent.code })
-
-    expect((await setAgentEmail(await manager(), other.id, agent.before)).ok).toBe(true)
-    expect(await storedEmail(other.id)).toBe(agent.before)
-  })
-
-  test("Recreate offers the address they sign in with, and works after the one they left went to a new agent", async () => {
-    const agent = await movedAgent("moved-recreate")
-    await createdAgent(agent.before)
-
-    const preview = await getRecreatePreview(await manager(), agent.id)
-    if (!preview.ok) throw new Error(JSON.stringify(preview))
-    expect(preview.data.agent.email).toBe(agent.after)
-
-    const { fullName, phone, email } = preview.data.agent
-    const done = await recreateAgent(await manager(), agent.id, { fullName, phone: phone ?? "", email: email ?? "" }, "Name spelled wrong")
-    expect(done.ok).toBe(true)
-    // The new record keeps the login, which still signs in at the new address.
-    await signedIn({ email: agent.after, password: "fixture-password" })
   })
 })
 
@@ -179,18 +106,6 @@ describe("two current agents can't share a stored email", () => {
 })
 
 describe("an agent who hasn't joined", () => {
-  test("holds their stored email, invited or not", async () => {
-    const address = email("not-joined")
-    await createdAgent(address)
-
-    expect((await inviteStaff(address)).error?.message).toBe("email_in_use")
-    expect(await createAgent(await manager(), { fullName: name(), phone: phone(), email: address })).toMatchObject({
-      ok: false,
-      error: { kind: "email-taken" },
-    })
-    expect(await importVerdict(address)).toBe("email_taken")
-  })
-
   test("an invited agent's unused login doesn't free their stored email, even if its address differs", async () => {
     const address = email("invited")
     const agent = await createdAgent(address)

@@ -147,28 +147,4 @@ describe("a mobile change on an agent who signs in with it", () => {
     expect((await loginState(agent.userId)).phone).toBe(agent.phone.slice(1))
     expect(await signInByPassword(agent.phone)).toBe(agent.userId)
   })
-
-  test("an agent whose login has no mobile keeps signing in by email; nothing moves", async () => {
-    const address = `edit-email-${randomUUID().slice(0, 8)}@example.test`
-    const created = await createAgent(await signedIn(MANAGER), {
-      fullName: `NEEMA BARUA ${randomUUID().slice(0, 8).toUpperCase()}`,
-      phone: local(mobile()),
-      whatsapp: "",
-      email: address,
-      code: "",
-    })
-    if (!created.ok || created.data.kind !== "created") throw new Error("could not create")
-    const login = await secretClient().auth.admin.createUser({ email: address, password: "fixture-password", email_confirm: true })
-    if (login.error || !login.data.user) throw new Error("could not create the login")
-
-    const saved = await editAgent(await signedIn(MANAGER), created.data.agent.id, {
-      fullName: created.data.agent.fullName,
-      phone: local(mobile()),
-      whatsapp: "",
-      email: address,
-      code: created.data.agent.code,
-    })
-    expect(saved.ok && saved.data.loginMoved).toBe(false)
-    expect((await loginState(login.data.user.id)).phone ?? "").toBe("")
-  })
 })

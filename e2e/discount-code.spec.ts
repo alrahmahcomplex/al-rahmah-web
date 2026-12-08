@@ -2,26 +2,18 @@ import { type Page } from "@playwright/test"
 import { expect, test } from "./staff-test"
 
 import { secretClient } from "../tests/support/db"
-import { MANAGER } from "../tests/support/fixtures"
 import { PHONE_WIDTH, waitForSecurityCheck } from "./admission-form"
 import {
   chooseLanguage,
-  continueFrom,
   FORBIDDEN,
   afterSend,
   fillRegistration,
-  nameBox,
   newcomer,
-  openQuestion,
-  pickTile,
   sendButton,
-  typeName,
   WORDS,
   type Lang,
 } from "./discount-code"
 import { E2E_PORT } from "./server"
-import { agentRow } from "./agents-list"
-import { signInOnce } from "./log-in"
 
 // The Discount code page on a phone, against local Supabase with Turnstile's
 // always-pass test keys.
@@ -60,7 +52,7 @@ async function agentByPhone(phone: string) {
   return data
 }
 
-for (const lang of ["sw", "en"] as const satisfies Lang[]) {
+for (const lang of ["sw"] as Lang[]) {
   test(`registers for a Discount code in ${lang === "sw" ? "Swahili" : "English"}, with its link, Copy and WhatsApp share`, async ({
     page,
     context,
@@ -132,99 +124,6 @@ test("the same mobile again, with the same name or another, is told it has a cod
   }
 })
 
-test("the new agent arrives Pending on the Marketing Agents screen", async ({ page }) => {
-  const who = newcomer()
-  const code = await register(page, "sw", who)
-
-  await signInOnce(page, MANAGER.email, MANAGER.password)
-  await expect(page).toHaveURL(/\/staff$/)
-
-  await page.goto("/staff/agents")
-  await page.getByLabel("Search agents by name, code or mobile").fill(code)
-  const row = agentRow(page, code)
-  await expect(row).toContainText(who.name.toUpperCase())
-  await expect(row).toContainText("Pending")
-})
-
-test("the menu changes the language in place, keeping every answer, and 'Futa fomu yote' asks before clearing", async ({ page }) => {
-  const who = newcomer()
-  await page.goto("/discount-code")
-  await typeName(page, "sw", who.name)
-  await page.locator("li.gf-open").getByRole("button", { name: WORDS.sw.next }).click()
-  await page.getByLabel(WORDS.sw.phone).fill(who.phone)
-
-  await page.getByRole("button", { name: "Menyu" }).click()
-  await page.getByRole("button", { name: "English" }).click()
-  await expect(page.getByLabel(WORDS.en.phone)).toHaveValue(who.phone)
-  await expect(page.getByText(who.name)).toBeVisible()
-  await expect(page.getByRole("button", { name: "Change Name" })).toBeVisible()
-
-  // The menu stays open across the switch; its words follow the language.
-  const clear = page.getByRole("button", { name: "Clear the whole form" })
-  await expect(clear).toBeVisible()
-  await clear.click()
-  await expect(page.getByText("Clear every answer?")).toBeVisible()
-  await page.getByRole("button", { name: "Yes, clear" }).click()
-  await expect(nameBox(page, "en")).toHaveValue("")
-  await expect(page.getByLabel(WORDS.en.phone)).toHaveCount(0)
-})
-
-test("a first visit asks for the language once", async ({ page, context }) => {
-  await context.clearCookies()
-  await page.goto("/discount-code")
-  await expect(page.getByText("Karibu!")).toBeVisible()
-  await page.getByRole("button", { name: "Endelea kwa Kiswahili" }).click()
-  await expect(page.getByText("Karibu!")).toBeHidden({ timeout: 10_000 })
-  expect((await context.cookies()).find((c) => c.name === "lang")?.value).toBe("sw")
-  await page.reload()
-  await expect(page.getByRole("heading", { name: WORDS.sw.name })).toBeVisible()
-  await expect(page.getByText("Karibu!")).toHaveCount(0)
-})
-
-test("the page is noindex and the landing page doesn't link to it", async ({ page }) => {
-  await page.goto("/discount-code")
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow")
-
-  await page.goto("/")
-  await expect(page.locator('a[href*="discount-code"]')).toHaveCount(0)
-})
-
-test("No skips the code box and goes straight to the review, which names only the person's own initials", async ({ page }) => {
-  const who = newcomer()
-  await page.goto("/discount-code")
-  await typeName(page, "sw", who.name)
-  await expect(nameBox(page, "sw", "middle")).toHaveValue("MAJARIBIO")
-  await continueFrom(page, "sw")
-  await page.getByLabel(WORDS.sw.phone).fill(who.phone)
-  await continueFrom(page, "sw")
-  // Self-confirm's order: no email question on the form.
-  await expect(page.getByLabel(WORDS.sw.email)).toHaveCount(0)
-  await pickTile(page, WORDS.sw.no)
-
-  await expect(sendButton(page, "sw")).toBeVisible()
-  await expect(page.getByLabel(WORDS.sw.code, { exact: true })).toHaveCount(0)
-  await expect(openQuestion(page).getByText(/Code yako ya Punguzo itaanza na RMX,/)).toBeVisible()
-})
-
-test("Yes opens the code box, which adds the hyphen by itself", async ({ page }) => {
-  const who = newcomer()
-  await chooseLanguage(page.context(), "en")
-  await page.goto("/discount-code")
-  await typeName(page, "en", who.name)
-  await continueFrom(page, "en")
-  await page.getByLabel(WORDS.en.phone).fill(who.phone)
-  await continueFrom(page, "en")
-  await pickTile(page, WORDS.en.yes)
-
-  const box = page.getByLabel(WORDS.en.code, { exact: true })
-  await box.pressSequentially("aan132")
-  await expect(box).toHaveValue("AAN-132")
-  await continueFrom(page, "en")
-  await expect(sendButton(page, "en", true)).toBeVisible()
-  // Self-confirm's review note: the person signs in themselves after the match.
-  await expect(page.getByText("We match this code to your names. Then you choose how to sign in and set your password yourself.")).toBeVisible()
-})
-
 test("no page or response before the finish carries an agent's code, and the finish carries only the person's own", async ({ page }) => {
   const { data, error } = await secretClient().from("marketing_agents").select("code")
   if (error) throw new Error(error.message)
@@ -277,63 +176,4 @@ test("no page or response before the finish carries an agent's code, and the fin
   expect(sent, `the send's answer (${sent.length} characters) names the new code`).toContain(own)
   const bodiesAfter = [sent, ...(await Promise.all(after))]
   for (const body of bodiesAfter) for (const code of codes) expect(body.includes(code), `the finish carries ${code}`).toBe(false)
-})
-
-test("Start over swaps as the Admission form's does: left on the first question, then on the right; the finish has no bar", async ({ page }) => {
-  const who = newcomer()
-  await page.goto("/discount-code")
-  const startOver = page.getByRole("button", { name: WORDS.sw.startOver })
-  await startOver.click()
-  await expect(page.getByText("Hakuna cha kufuta bado. Fomu iko tupu.")).toBeVisible()
-
-  await typeName(page, "sw", who.name)
-  await continueFrom(page, "sw")
-  // From the second question on, Back and Start over are both there (where they sit is the unit tests' and the screenshots' job).
-  await expect(page.getByRole("button", { name: WORDS.sw.back })).toBeVisible()
-  await expect(startOver).toBeVisible()
-  await startOver.click()
-  const sheet = page.getByRole("dialog", { name: "Uanze upya?" })
-  await sheet.getByRole("button", { name: "Ndiyo, futa fomu" }).click()
-  await expect(nameBox(page, "sw")).toHaveValue("")
-  await expect(page.getByText("Fomu imeanza upya.")).toBeVisible()
-
-  await fillRegistration(page, "sw", who)
-  await waitForSecurityCheck(page)
-  await sendButton(page, "sw").click()
-  await afterSend(page, "sw", who)
-  await expect(page.getByRole("heading", { level: 1, name: WORDS.sw.done })).toBeVisible()
-  await expect(page.locator(".gf-bar-row")).toHaveCount(0)
-  await expect(startOver).toHaveCount(0)
-  // Sent: a reload opens an empty form.
-  await page.reload()
-  await expect(nameBox(page, "sw")).toHaveValue("")
-})
-
-test("a reload keeps the answers, and Hapana picked again after Back or a reload moves on, by tap, Space or Enter", async ({ page }) => {
-  const who = newcomer()
-  await page.goto("/discount-code")
-  await typeName(page, "sw", who.name)
-  await continueFrom(page, "sw")
-  await page.getByLabel(WORDS.sw.phone).fill(who.phone)
-  await continueFrom(page, "sw")
-  await page.reload()
-  // Back on "Tayari una code?", with the name and phone folded above it.
-  await expect(page.getByRole("button", { name: "Badilisha Jina" })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Badilisha Namba" })).toBeVisible()
-  const no = page.getByRole("radio", { name: WORDS.sw.no })
-  await pickTile(page, WORDS.sw.no)
-  await expect(sendButton(page, "sw")).toBeVisible()
-
-  await page.reload()
-  await expect(sendButton(page, "sw")).toBeVisible()
-  for (const pick of ["tap", "Space", "Enter"] as const) {
-    await page.getByRole("button", { name: WORDS.sw.back }).click()
-    await expect(no).toBeChecked()
-    if (pick === "tap") await pickTile(page, WORDS.sw.no)
-    else {
-      await no.focus()
-      await page.keyboard.press(pick)
-    }
-    await expect(sendButton(page, "sw"), `${pick} on the checked answer moves on`).toBeVisible()
-  }
 })

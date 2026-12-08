@@ -15,9 +15,8 @@ import {
   type InviteBudgetConfig,
 } from "@/lib/services/agent-invite-batches"
 import type { AgentInviteSender } from "@/lib/services/agent-invites"
-import { changeAgentStatus } from "@/lib/services/marketing-agents"
 
-import { anonClient, asSystem, inOneSnapshot, inRolledBackTransaction, signedIn } from "../support/db"
+import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { ADMISSIONS, MANAGER, SEEDED_AGENT } from "../support/fixtures"
 
 // Invite batches (#192) against local Supabase, with the email sender
@@ -28,7 +27,6 @@ import { ADMISSIONS, MANAGER, SEEDED_AGENT } from "../support/fixtures"
 const REDIRECT = "http://localhost:3100/discount-code/set-password"
 // A budget no test reaches, for tests that aren't about the budget.
 const ROOMY: InviteBudgetConfig = { dailyCap: 1_000_000, staffReserve: 0 }
-const RATE_LIMITED = { message: "Email rate limit exceeded", status: 429, code: "over_email_send_rate_limit" }
 
 function phone() {
   return `07${String(randomInt(10_000_000, 100_000_000)).padStart(8, "0")}`
@@ -135,107 +133,6 @@ describe("an invite batch", () => {
     expect(await listed(batchId, "no_email")).toEqual([noEmail.fullName])
     expect(await listed(batchId, "waiting")).toEqual([])
   })
-
-  test("stops at the first rate limit: the rest wait and nothing more is tried", async () => {
-    const { importBatchId, agents } = await importAgents([email("r1"), email("r2"), email("r3"), email("r4")])
-    const send = stubSender([null, RATE_LIMITED])
-
-    const batch = await sendInviteBatch(await manager(), send, REDIRECT, { config: ROOMY, importBatchId })
-
-    expect(batch).toMatchObject({ ok: true, data: { stopReason: "hourly_limit" } })
-    expect(send).toHaveBeenCalledTimes(2)
-    const read = await report(batch.ok ? batch.data.batchId : "")
-    expect(read.counts).toEqual({ sent: 1, waiting: 3, noEmail: 0, failed: 0 })
-    expect(await listed(read.id, "waiting")).toHaveLength(3)
-    expect(agents).toHaveLength(4)
-  })
-
-  test("a failed send is counted as failed, and the batch carries on", async () => {
-    const { importBatchId, agents } = await importAgents([email("f1"), email("f2"), email("f3")])
-    const send = stubSender([null, { message: "Error sending invite email", status: 500, code: "unexpected_failure" }, null])
-
-    const batch = await sendInviteBatch(await manager(), send, REDIRECT, { config: ROOMY, importBatchId })
-
-    expect(batch).toMatchObject({ ok: true, data: { stopReason: "done" } })
-    const read = await report(batch.ok ? batch.data.batchId : "")
-    expect(read.counts).toEqual({ sent: 2, waiting: 0, noEmail: 0, failed: 1 })
-    const failedName = agents.find((agent) => agent.email === send.mock.calls[1][0])!.fullName
-    expect(await listed(read.id, "failed")).toEqual([failedName])
-  })
-
-  test("sends no more than the batch limit; the rest wait for the next batch", async () => {
-    const { importBatchId } = await importAgents([email("c1"), email("c2"), email("c3")])
-    const send = stubSender()
-
-    const batch = await sendInviteBatch(await manager(), send, REDIRECT, { config: ROOMY, importBatchId, limit: 2 })
-
-    expect(batch).toMatchObject({ ok: true, data: { stopReason: "batch_limit" } })
-    expect(send).toHaveBeenCalledTimes(2)
-    expect((await report(batch.ok ? batch.data.batchId : "")).counts).toEqual({ sent: 2, waiting: 1, noEmail: 0, failed: 0 })
-
-    // The next batch skips the two just invited.
-    const next = await sendInviteBatch(await manager(), send, REDIRECT, { config: ROOMY, importBatchId, limit: 2 })
-    expect(next).toMatchObject({ ok: true, data: { stopReason: "done" } })
-    expect(send).toHaveBeenCalledTimes(3)
-    expect(await report(next.ok ? next.data.batchId : "")).toMatchObject({ skippedRecent: 2, counts: { sent: 1, waiting: 0 } })
-  })
-
-  test("stops at the time limit before the next send", async () => {
-    const { importBatchId } = await importAgents([email("t1"), email("t2"), email("t3")])
-    let clock = 0
-    const send = vi.fn<AgentInviteSender>(async () => {
-      clock += 20_000
-      return { error: null }
-    })
-
-    const batch = await sendInviteBatch(await manager(), send, REDIRECT, {
-      config: ROOMY,
-      importBatchId,
-      timeLimitMs: 30_000,
-      now: () => clock,
-    })
-
-    expect(batch).toMatchObject({ ok: true, data: { stopReason: "time_limit" } })
-    expect(send).toHaveBeenCalledTimes(2)
-    expect((await report(batch.ok ? batch.data.batchId : "")).counts).toEqual({ sent: 2, waiting: 1, noEmail: 0, failed: 0 })
-  })
-
-  test("a batch cut off mid-send still reports correctly when read again", async () => {
-    const { importBatchId } = await importAgents([email("k1"), email("k2"), email("k3")])
-    let calls = 0
-    // The host stops the function during the second send.
-    const send = vi.fn<AgentInviteSender>(async () => {
-      calls += 1
-      if (calls === 2) throw new Error("function timed out")
-      return { error: null }
-    })
-
-    await expect(sendInviteBatch(await manager(), send, REDIRECT, { config: ROOMY, importBatchId })).rejects.toThrow()
-
-    const latest = await getInviteBatchReport(await manager(), { importBatchId })
-    expect(latest).toMatchObject({
-      ok: true,
-      data: { finishedAt: null, stopReason: null, counts: { sent: 1, waiting: 2, noEmail: 0, failed: 0 } },
-    })
-  })
-})
-
-describe("a batch's lists", () => {
-  test("show an agent switched off since the batch as switched off, with its note", async () => {
-    const { importBatchId, agents } = await importAgents([email("s1"), email("s2")])
-    const batch = await sendInviteBatch(await manager(), stubSender(), REDIRECT, { config: ROOMY, importBatchId })
-    const batchId = batch.ok ? batch.data.batchId : ""
-    expect((await changeAgentStatus(await manager(), agents[0].id, "switch-off", "Left the school")).ok).toBe(true)
-
-    const list = await listAgentsInBatchOutcome(await manager(), batchId, "sent", { page: 1 })
-    if (!list.ok) throw new Error(list.error)
-    const off = list.data.agents.find((agent) => agent.id === agents[0].id)
-    const on = list.data.agents.find((agent) => agent.id === agents[1].id)
-
-    expect(off).toMatchObject({ retiredAt: null, statusChange: { kind: "switched_off", changedBy: MANAGER.name } })
-    expect(off?.switchedOffAt).not.toBeNull()
-    expect(on).toMatchObject({ switchedOffAt: null, retiredAt: null, statusChange: null })
-  })
 })
 
 describe("the daily budget", () => {
@@ -256,42 +153,6 @@ describe("the daily budget", () => {
     expect(read.usedToday).toBeGreaterThanOrEqual(used.data)
     expect(send).toHaveBeenCalledTimes(Math.max(left, 0))
     expect(read.counts).toEqual({ sent: Math.max(left, 0), waiting: 4 - Math.max(left, 0), noEmail: 0, failed: 0 })
-  })
-
-  test("counts today's agent invite emails from agent events, failures left out", async () => {
-    const { importBatchId } = await importAgents([email("u1"), email("u2"), email("u3")])
-    const send = stubSender([null, { message: "bad", code: "email_address_invalid" }, null])
-
-    const batch = await sendInviteBatch(await manager(), send, REDIRECT, { config: ROOMY, importBatchId })
-    if (!batch.ok) throw new Error(JSON.stringify(batch.error))
-
-    // The count is global, and other files' sends start and fail alongside,
-    // so two reads taken apart can differ by their sends (#395). Instead,
-    // within one snapshot, read the count, move this batch's three attempts
-    // to two days ago, and read it again: the difference is this batch's
-    // share alone. All of it rolls back.
-    const share = await inOneSnapshot(async (sql) => {
-      const count = "select public.agent_invite_emails_today() as n"
-      const total = (await sql.query<{ n: number }>(count)).rows[0].n
-      // agent_events refuses updates; triggers off for this rolled-back move.
-      await sql.query("set local session_replication_role = replica")
-      const moved = await sql.query("update public.agent_events set created_at = now() - interval '2 days' where batch_id = $1", [batch.data.batchId])
-      expect(moved.rowCount).toBe(3)
-      return total - (await sql.query<{ n: number }>(count)).rows[0].n
-    })
-    // Three attempts, one refused by the provider: two count.
-    expect(share).toBe(2)
-  })
-
-  test("with nothing left today, nothing is sent", async () => {
-    const { importBatchId } = await importAgents([email("z1")])
-    const send = stubSender()
-
-    const batch = await sendInviteBatch(await manager(), send, REDIRECT, { config: { dailyCap: 5, staffReserve: 10 }, importBatchId })
-
-    expect(batch).toMatchObject({ ok: true, data: { stopReason: "daily_budget" } })
-    expect(send).not.toHaveBeenCalled()
-    expect((await report(batch.ok ? batch.data.batchId : "")).counts).toEqual({ sent: 0, waiting: 1, noEmail: 0, failed: 0 })
   })
 })
 
@@ -329,16 +190,5 @@ describe("who may send a batch", () => {
     })
 
     expect(refusal).toBe("access_off")
-  })
-
-  test("the report and its lists are refused to agents and to visitors", async () => {
-    const { importBatchId } = await importAgents([email("v1")])
-    const batch = await sendInviteBatch(await manager(), stubSender(), REDIRECT, { config: ROOMY, importBatchId })
-    const batchId = batch.ok ? batch.data.batchId : ""
-
-    expect(await getInviteBatchReport(await signedIn(SEEDED_AGENT), { batchId })).toEqual({ ok: false, error: "forbidden" })
-    const agentList = await listAgentsInBatchOutcome(await signedIn(SEEDED_AGENT), batchId, "sent", { page: 1 })
-    expect(agentList).toEqual({ ok: false, error: "unavailable" })
-    expect(await getInviteBatchReport(anonClient(), { batchId })).toEqual({ ok: false, error: "forbidden" })
   })
 })

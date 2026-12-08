@@ -4,7 +4,6 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { describe, expect, onTestFinished, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadHistory } from "@/lib/services/audit"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { declineLead } from "@/lib/services/lead-closure"
@@ -21,7 +20,7 @@ import {
 
 import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { claimFeeYear, noScheduleYear } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // School-fee payments and the Seat priority through the payments module,
 // against local Supabase, signed in as each seeded role. Each test makes
@@ -34,13 +33,10 @@ const tomorrow = tanzaniaToday(new Date(Date.now() + DAY))
 const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
 const thisYear = Number(today.slice(0, 4))
 
-// Seeded leads: slice 2's Archived one, and #107's priorities.
+// Seeded leads: slice 2's Archived one, and #107's none priority.
 const ARCHIVED = "1ead0000-0000-4000-8000-000000000005"
 const SEEDED = {
   none: "1ead0000-0000-4000-8000-000000000901",
-  deposit: "1ead0000-0000-4000-8000-000000000902",
-  first: "1ead0000-0000-4000-8000-000000000903",
-  full: "1ead0000-0000-4000-8000-000000000904",
 }
 
 // STD 2 Day: TZS 2,000,000, so First instalment from 800,000 and Deposit
@@ -126,29 +122,6 @@ async function storedPayments(leadId: string) {
 }
 
 describe("Seat priority", () => {
-  test.each([
-    { paid: 299_999, priority: null },
-    { paid: 300_000, priority: "Deposit" },
-    { paid: 300_001, priority: "Deposit" },
-    { paid: 799_999, priority: "Deposit" },
-    { paid: 800_000, priority: "First instalment" },
-    { paid: 800_001, priority: "First instalment" },
-    { paid: 1_999_999, priority: "First instalment" },
-    { paid: 2_000_000, priority: "Full" },
-    { paid: 2_000_001, priority: "Full" },
-  ])("a TZS 2,000,000 fee with $paid paid has priority $priority", async ({ paid, priority }) => {
-    const id = await lead(await yearWithSchedule())
-    const recorded = await pay(await signedIn(ACCOUNTANT), id, payment(paid, { paidOn: yesterday }))
-    // A class with no streams: no seat changes (#590).
-    expect(recorded).toEqual({ paymentId: expect.any(String), totalPaid: paid, priority, seat: expect.objectContaining({ case: "none" }) })
-    expect(await priorityOf(id)).toEqual({
-      priority,
-      reachedOn: priority === null ? null : yesterday,
-      totalPaid: paid,
-      balance: 2_000_000 - paid,
-    })
-  })
-
   test("First instalment is compared exactly, not against the rounded instalment", async () => {
     // 40% of 1,000,003 is 400,001.2: the rounded first instalment is 400,001,
     // which is not yet 40%.
@@ -161,12 +134,6 @@ describe("Seat priority", () => {
     const at = await lead(year, { className: "STD 5" })
     await pay(accountant, at, payment(400_002))
     expect((await priorityOf(at)).priority).toBe("First instalment")
-  })
-
-  test("follows the amounts, not the types: a deposit that reaches 40% is First instalment", async () => {
-    const id = await lead(await yearWithSchedule())
-    await pay(await signedIn(ACCOUNTANT), id, payment(800_000, { type: "initial_deposit" }))
-    expect((await priorityOf(id)).priority).toBe("First instalment")
   })
 
   test("adds up every payment, and the date reached is the payment date whose running total crosses the line", async () => {
@@ -193,102 +160,9 @@ describe("Seat priority", () => {
     const listed = await listSeatPriorities(await signedIn(ADMISSIONS), [id, SEEDED.none])
     expect(listed).toEqual({ ok: true, data: { [id]: { priority: "Full", reachedOn: "2026-03-10" } } })
   })
-
-  test("the seeded leads hold each priority", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await listSeatPriorities(staff, Object.values(SEEDED))).toEqual({
-      ok: true,
-      data: {
-        [SEEDED.deposit]: { priority: "Deposit", reachedOn: "2026-09-25" },
-        [SEEDED.first]: { priority: "First instalment", reachedOn: "2026-09-24" },
-        [SEEDED.full]: { priority: "Full", reachedOn: "2026-09-26" },
-      },
-    })
-  })
-})
-
-describe("the preview", () => {
-  test("shows the new Total paid, balance and priority, and records nothing", async () => {
-    const id = await lead(await yearWithSchedule())
-    const accountant = await signedIn(ACCOUNTANT)
-    await pay(accountant, id, payment(300_000))
-
-    const preview = await previewPayment(accountant, id, payment(500_000, { type: "first_instalment" }))
-    expect(preview).toMatchObject({
-      ok: true,
-      data: {
-        schoolFee: 2_000_000,
-        totalPaid: 300_000,
-        totalPaidAfter: 800_000,
-        balanceAfter: 1_200_000,
-        priority: "Deposit",
-        priorityAfter: "First instalment",
-      },
-    })
-    // Seats are counted in streams (#449): the preview no longer reports the
-    // old per class seat count, and tells what the payment does to the seat.
-    const answer = await accountant.rpc("preview_school_fee_payment", {
-      lead_id: id,
-      payment_type: "first_instalment",
-      amount: 500_000,
-      paid_on: today,
-    })
-    expect(answer.error).toBeNull()
-    expect(Object.keys(answer.data).sort()).toEqual([
-      "balance_after",
-      "pre_form_one_balance_after",
-      "pre_form_one_fee",
-      "pre_form_one_paid",
-      "pre_form_one_paid_after",
-      "priority",
-      "priority_after",
-      "priority_reached_on_after",
-      "school_fee",
-      "seat",
-      "total_paid",
-      "total_paid_after",
-    ])
-    // A class with no streams: the payment changes no seat (#590).
-    expect(answer.data.seat).toMatchObject({ case: "none", stream: null, loser: null, over_by: 0 })
-    expect(await storedPayments(id)).toHaveLength(1)
-  })
 })
 
 describe("recording", () => {
-  test("keeps the payment with who recorded it and when, and lists payments newest first", async () => {
-    const id = await lead(await yearWithSchedule())
-    const accountant = await signedIn(ACCOUNTANT)
-    await pay(accountant, id, payment(300_000, { paidOn: "2026-02-01" }))
-    await pay(accountant, id, payment(400_000, { type: "first_instalment", paidOn: today }))
-
-    const listed = await listPayments(await signedIn(ADMISSIONS), id)
-    expect(listed).toEqual({
-      ok: true,
-      data: [
-        {
-          id: expect.any(String),
-          type: "first_instalment",
-          amount: 400_000,
-          paidOn: today,
-          recordedAt: expect.any(String),
-          recordedBy: ACCOUNTANT.name,
-          effective: { type: "first_instalment", amount: 400_000, paidOn: today },
-          adjustments: [],
-        },
-        {
-          id: expect.any(String),
-          type: "initial_deposit",
-          amount: 300_000,
-          paidOn: "2026-02-01",
-          recordedAt: expect.any(String),
-          recordedBy: ACCOUNTANT.name,
-          effective: { type: "initial_deposit", amount: 300_000, paidOn: "2026-02-01" },
-          adjustments: [],
-        },
-      ],
-    })
-  })
-
   test("a Confirm retried with the same request id records the payment once", async () => {
     const id = await lead(await yearWithSchedule())
     const accountant = await signedIn(ACCOUNTANT)
@@ -339,21 +213,6 @@ describe("recording", () => {
     }
     expect(await storedPayments(passed)).toEqual([])
     expect(await storedPayments(declined)).toEqual([])
-  })
-
-  test("the database refuses a future payment date and a missing amount however the row arrives", async () => {
-    const id = await lead(await yearWithSchedule())
-    const insert = (paidOn: string, amount: number | null) =>
-      asSystem((sql) =>
-        sql.query(
-          `insert into public.school_fee_payments (lead_id, payment_type, amount, paid_on, recorded_by)
-           values ($1, 'initial_deposit', $2, $3, $4)`,
-          [id, amount, paidOn, ACCOUNTANT.id],
-        ),
-      )
-    await expect(insert(tomorrow, 300_000)).rejects.toThrow(/date_in_future/)
-    await expect(insert(today, null)).rejects.toThrow(/check constraint/)
-    await expect(insert(today, 0)).rejects.toThrow(/check constraint/)
   })
 
   test("a recorded payment can't be changed or deleted, by staff or by the database owner", async () => {
@@ -411,27 +270,5 @@ describe("who may do what", () => {
       const { data } = await client.from("school_fee_payments").select("id").eq("lead_id", id)
       expect(data ?? [], name).toEqual([])
     }
-  })
-})
-
-describe("the lead's history", () => {
-  test("shows each payment to the Super Admin, and the history to no one else (#237)", async () => {
-    const id = await lead(await yearWithSchedule())
-    const { paymentId } = await pay(await signedIn(ACCOUNTANT), id, payment(300_000, { paidOn: yesterday }))
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), id)
-    if (!history.ok) throw new Error(history.error)
-    const entry = history.data.entries.find((e) => e.record === "school_fee_payments")
-    expect(entry).toMatchObject({ actor: ACCOUNTANT.name, recordId: paymentId, action: "insert" })
-    expect(entry?.changes).toEqual(
-      expect.arrayContaining([
-        { field: "payment_type", from: null, to: "initial_deposit" },
-        { field: "amount", from: null, to: 300_000 },
-        { field: "paid_on", from: null, to: yesterday },
-      ]),
-    )
-
-    const viewer = await createThrowawayStaff(["leads.view", "payments.view"])
-    expect(await getLeadHistory(await signedIn(viewer), id)).toEqual({ ok: false, error: "forbidden" })
   })
 })

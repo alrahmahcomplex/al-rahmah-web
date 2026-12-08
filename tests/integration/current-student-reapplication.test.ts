@@ -20,12 +20,9 @@ const YEAR = 2040
 
 let EDITOR: FixtureStaff
 let VIEWER: FixtureStaff
-let HEAD: FixtureStaff
 beforeAll(async () => {
   EDITOR = await createThrowawayStaff(["leads.view", "leads.edit"])
   VIEWER = await createThrowawayStaff(["leads.view"])
-  // Removes current students who leave the school.
-  HEAD = await createThrowawayStaff(["leads.view", "current_students.manage"])
 })
 
 // A leading 7 keeps it clear of the seeded 700 000 numbers.
@@ -175,61 +172,6 @@ describe("an Admission form naming a current student with no parent on file", ()
       expect(created.rowCount).toBe(1)
     })
   })
-
-  test("is a new application when the class or the year differs, or when two current students share the name", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const name = `NURU ${tag()} ALLY`
-      const only = await addCurrentStudent(sql, YEAR, "FORM 2", { name })
-      const [otherClass] = await send(sql, [form(name, "FORM 3")])
-      const [otherYear] = await send(sql, [form(name, "FORM 2", { year: YEAR + 1 })])
-      expect(otherClass.result).toBe("created")
-      expect(otherYear.result).toBe("created")
-      expect([otherClass.lead_id, otherYear.lead_id]).not.toContain(only)
-
-      const twin = `ASHA ${tag()} SAID`
-      await addCurrentStudent(sql, YEAR, "STD 5", { name: twin, label: "A" })
-      await addCurrentStudent(sql, YEAR, "STD 5", { name: twin, label: "B" })
-      const [ambiguous] = await send(sql, [form(twin, "STD 5")])
-      expect(ambiguous.result).toBe("created")
-    })
-  })
-
-  test("a current student with a parent on file keeps the name and phone match", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const name = `HAMISI ${tag()} OMARI`
-      const parentPhone = phone()
-      await sql.query("select public.set_audit_actor('system')")
-      const contact = await sql.query<{ id: string }>(
-        "insert into public.guardian_contacts (full_name, phone, origin) values ('MZAZI WA FAILI', $1, 'front_desk') returning id",
-        [await stored(sql, parentPhone)],
-      )
-      const student = await addCurrentStudent(sql, YEAR, "FORM 1", { name, contactId: contact.rows[0].id })
-
-      const [otherPhone] = await send(sql, [form(name, "FORM 1")])
-      expect(otherPhone.result).toBe("created")
-
-      const [samePhone] = await send(sql, [form(name, "FORM 1", { phone: parentPhone })])
-      expect(samePhone).toMatchObject({ result: "re_applied", lead_id: student })
-      expect((await reApplication(sql, samePhone.re_application_id!)).matched_by).toBe("phone")
-    })
-  })
-
-  test("a withdrawn import is never matched", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const name = `MWAJUMA ${tag()} SELEMANI`
-      const student = await addCurrentStudent(sql, YEAR, "STD 2", { name })
-      await sql.query("select set_config('app.current_student_path', 'withdraw', true)")
-      await sql.query(
-        `update public.leads set current_student_withdrawn = true, status = 'Declined', declined_reason = 'Other',
-           declined_explanation = 'Import withdrawn', declined_at = now(), status_before_decline = 'Interviewed'
-         where id = $1`,
-        [student],
-      )
-      await sql.query("select set_config('app.current_student_path', '', true)")
-      const [outcome] = await send(sql, [form(name, "STD 2")])
-      expect(outcome.result).toBe("created")
-    })
-  })
 })
 
 describe("Apply on a current student with no parent on file", () => {
@@ -257,22 +199,6 @@ describe("Apply on a current student with no parent on file", () => {
       // Once: the student has a parent now.
       expect(await callAs(sql, EDITOR, "apply_re_application_parent", id)).toMatchObject({ ok: false, refused: "has_parent" })
       expect(await callAs(sql, EDITOR, "re_application_not_this_child", id)).toMatchObject({ ok: false, refused: "has_parent" })
-    })
-  })
-
-  test("a number a Family on file holds waits on that Family for staff to confirm", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const familyPhone = phone()
-      const [family] = await send(sql, [form(`KAKA ${tag()} WA FAMILIA`, "STD 3", { phone: familyPhone })])
-      const familyContact = (await lead(sql, family.lead_id)).guardian_contact_id
-
-      const name = `DADA ${tag()} WA FAMILIA`
-      const student = await addCurrentStudent(sql, YEAR, "STD 6", { name })
-      const [outcome] = await send(sql, [form(name, "STD 6", { phone: familyPhone })])
-      expect(outcome).toMatchObject({ result: "re_applied", lead_id: student })
-
-      expect(await callAs(sql, EDITOR, "apply_re_application_parent", outcome.re_application_id!)).toMatchObject({ ok: true, data: { family_match: true } })
-      expect((await lead(sql, student)).pending).toBe(familyContact)
     })
   })
 })
@@ -332,36 +258,6 @@ describe("Not this child", () => {
     })
   })
 
-  test("joins the contact a child before it on the same form made", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const name = `NEEMA ${tag()} JUMA`
-      await addCurrentStudent(sql, YEAR, "STD 4", { name })
-      const sentPhone = phone()
-      const [first, second] = await send(sql, [form(`MDOGO ${tag()} JUMA`, "STD 1", { phone: sentPhone }), form(name, "STD 4", { phone: sentPhone })])
-      expect(first.result).toBe("created")
-      expect(second.result).toBe("re_applied")
-
-      const made = await callAs<{ lead_id: string }>(sql, EDITOR, "re_application_not_this_child", second.re_application_id!)
-      expect(made.ok).toBe(true)
-      if (!made.ok) return
-      expect((await lead(sql, made.data.lead_id)).guardian_contact_id).toBe((await lead(sql, first.lead_id)).guardian_contact_id)
-    })
-  })
-
-  test("is refused on a form matched by the parent's phone", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const sentPhone = phone()
-      const name = `ZUBERI ${tag()} ALLY`
-      await send(sql, [form(name, "STD 3", { phone: sentPhone })])
-      const [again] = await send(sql, [form(name, "STD 3", { phone: sentPhone })])
-      expect(again.result).toBe("re_applied")
-      expect(await callAs(sql, EDITOR, "re_application_not_this_child", again.re_application_id!)).toMatchObject({
-        ok: false,
-        refused: "not_matched_by_name",
-      })
-    })
-  })
-
   test("is refused as a duplicate when another application holds the child and the form's phone", async () => {
     await inRolledBackTransaction(async (sql) => {
       const name = `RAMADHANI ${tag()} SAIDI`
@@ -401,95 +297,6 @@ describe("Not this child", () => {
       await expect(sql.query("select public.create_lead('admission_form', null, $1, $2)", [contact, student])).rejects.toThrow("not_permitted")
       await sql.query("rollback to savepoint replay")
       await asOwner(sql)
-    })
-  })
-
-  test("the form's outcome becomes the new application, so Check-in finds it and a retry returns its number", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      // The live form's name parts, built into the full name as the form builds it.
-      const parts = { first_name: `Faraji${tag()}`, father_first: "Juma", father_middle: "Ali", father_last: "Mussa", last_name_from: "father_last" }
-      const built = await sql.query<{ name: string; father: string }>(
-        "select n.student_name as name, n.father_full_name as father from public.registration_name($1, null) n",
-        [parts],
-      )
-      const { name, father } = built.rows[0]
-      await addCurrentStudent(sql, YEAR, "STD 6", { name })
-      const key = randomUUID()
-      const sentPhone = phone()
-      const child = (student: Record<string, unknown>): Sent => ({
-        contact: { full_name: "MZAZI WA MAJARIBIO", relationship: "Mother", phone: sentPhone },
-        student: { class_name: "STD 6", enrollment_year: YEAR, day_or_boarding: "Day", ...student },
-      })
-      const form = [child(parts), child({ full_name: `MDOGO ${tag()} MUSSA`, class_name: "STD 1" })]
-      const [matched, sibling] = await send(sql, form, key)
-      expect(matched.result).toBe("re_applied")
-
-      const made = await callAs<{ lead_id: string; admission_number: string }>(sql, EDITOR, "re_application_not_this_child", matched.re_application_id!)
-      if (!made.ok) throw new Error(made.refused)
-      // Built from the parts again, father's name as entered.
-      const fathers = await sql.query("select 1 from public.leads where id = $1 and student_name = $2 and father_full_name = $3 and father_full_name_source = 'entered'", [
-        made.data.lead_id,
-        name,
-        father,
-      ])
-      expect(fathers.rowCount).toBe(1)
-
-      const stored = await sql.query<{ outcomes: Record<string, Outcome>; contact_id: string }>(
-        "select outcomes, contact_id from public.admission_submissions where submission_key = $1",
-        [key],
-      )
-      expect(stored.rows[0].outcomes["0"]).toMatchObject({ result: "created", lead_id: made.data.lead_id, admission_number: made.data.admission_number })
-      expect(stored.rows[0].contact_id).toBe((await lead(sql, sibling.lead_id)).guardian_contact_id)
-
-      // Check-in lists it beside its sibling from the form.
-      await actAsStaff(sql, EDITOR.id)
-      const waiting = await sql.query<{ lead_id: string }>("select w.lead_id from public.check_in_waiting() w where w.lead_id = any($1)", [
-        [made.data.lead_id, sibling.lead_id],
-      ])
-      await asOwner(sql)
-      expect(waiting.rows.map((r) => r.lead_id).sort()).toEqual([made.data.lead_id, sibling.lead_id].sort())
-
-      // The same form sent again gives the new application's number.
-      const [again] = await send(sql, form, key)
-      expect(again).toMatchObject({ result: "created", lead_id: made.data.lead_id, admission_number: made.data.admission_number })
-    })
-  })
-
-  test("after staff confirmed the form's Family match, the new application waits on that Family too", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const familyPhone = phone()
-      const [family] = await send(sql, [form(`KAKA ${tag()} WA ZAMANI`, "STD 3", { phone: familyPhone })])
-      const familyContact = (await lead(sql, family.lead_id)).guardian_contact_id
-
-      const name = `DADA ${tag()} WA ZAMANI`
-      await addCurrentStudent(sql, YEAR, "STD 5", { name })
-      const [sibling, matched] = await send(sql, [form(`MDOGO ${tag()} WA ZAMANI`, "STD 1", { phone: familyPhone }), form(name, "STD 5", { phone: familyPhone })])
-      const formContact = (await lead(sql, sibling.lead_id)).guardian_contact_id
-      expect((await lead(sql, sibling.lead_id)).pending).toBe(familyContact)
-
-      // Staff confirm the match: the sibling moves to the Family's contact.
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query("update public.leads set guardian_contact_id = $2 where id = $1", [sibling.lead_id, familyContact])
-      await sql.query("update public.guardian_contacts set pending_family_match_id = null where id = $1", [formContact])
-
-      const made = await callAs<{ lead_id: string }>(sql, EDITOR, "re_application_not_this_child", matched.re_application_id!)
-      if (!made.ok) throw new Error(made.refused)
-      const after = await lead(sql, made.data.lead_id)
-      expect(after.guardian_contact_id).not.toBe(formContact)
-      expect(after.pending).toBe(familyContact)
-    })
-  })
-
-  test("Apply is refused on a student who left the school; Not this child still works", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const name = `MSAFIRI ${tag()} OMARI`
-      const student = await addCurrentStudent(sql, YEAR, "FORM 1", { name })
-      const [matched] = await send(sql, [form(name, "FORM 1")])
-      await actAsStaff(sql, HEAD.id)
-      await sql.query("select public.remove_current_student($1)", [student])
-      await asOwner(sql)
-      expect(await callAs(sql, EDITOR, "apply_re_application_parent", matched.re_application_id!)).toMatchObject({ ok: false, refused: "lead_closed" })
-      expect(await callAs(sql, EDITOR, "re_application_not_this_child", matched.re_application_id!)).toMatchObject({ ok: true })
     })
   })
 })

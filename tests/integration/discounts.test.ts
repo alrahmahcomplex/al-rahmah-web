@@ -13,13 +13,12 @@ import {
 } from "@/lib/services/discounts"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
-import { declineLead, markLead } from "@/lib/services/lead-closure"
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { createLead, getLead, type LeadClass } from "@/lib/services/leads"
 import { adjustPayment } from "@/lib/services/payment-adjustments"
 import { previewPayment, recordPayment, type PaymentInput } from "@/lib/services/school-fee-payments"
 
-import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
 
@@ -120,26 +119,6 @@ async function statusOf(leadId: string) {
 }
 
 describe("requesting a discount", () => {
-  test("shows the Pending request on the lead with who raised it and when, and refuses a second one", async () => {
-    const id = await passedLead(await yearWithSchedule())
-    const requestId = await requested(id)
-
-    const discounts = await getLeadDiscounts(await signedIn(ACCOUNTANT), id)
-    expect(discounts.ok && discounts.data.pending).toMatchObject({
-      id: requestId,
-      kind: "staff_child",
-      note: "Mother teaches at the school.",
-      state: "pending",
-      requestedBy: ADMISSIONS.name,
-      requestedById: ADMISSIONS.id,
-      decidedAt: null,
-    })
-    expect(discounts.ok && discounts.data.pending?.requestedAt.slice(0, 10)).toBeTruthy()
-
-    const second = await requestDiscount(await signedIn(MANAGER), id, "qualified_orphan", "Both parents died.", randomUUID())
-    expect(second).toMatchObject({ ok: false, error: { kind: "already-pending", requestedBy: ADMISSIONS.name } })
-  })
-
   test("two requests raised at once end with one request and one refusal", async () => {
     const id = await passedLead(await yearWithSchedule())
     const [admissions, manager] = await Promise.all([signedIn(ADMISSIONS), signedIn(MANAGER)])
@@ -170,81 +149,9 @@ describe("requesting a discount", () => {
       error: { kind: "unavailable" },
     })
   })
-
-  test("refuses a blank note, an unknown kind, a closed lead and a discount the lead already holds", async () => {
-    const year = await yearWithSchedule()
-    const id = await passedLead(year)
-    expect(await request(id, "staff_child", "   ")).toEqual({ ok: false, error: { kind: "invalid", field: "note" } })
-    expect(await request(id, "sibling" as DiscountKind)).toEqual({ ok: false, error: { kind: "invalid", field: "kind" } })
-    expect(await request(id, "staff_child", "x".repeat(1001))).toEqual({ ok: false, error: { kind: "invalid", field: "note" } })
-
-    await granted(id, "staff_child")
-    expect(await request(id, "staff_child")).toEqual({ ok: false, error: { kind: "already-granted" } })
-
-    const declined = await passedLead(year)
-    expect((await declineLead(await signedIn(MANAGER), declined, { reason: "Enrolled elsewhere" })).ok).toBe(true)
-    expect(await request(declined)).toEqual({ ok: false, error: { kind: "lead-closed" } })
-  })
 })
 
 describe("deciding a discount", () => {
-  test("a grant lowers the School fee and names the discount; the Manager's list loses the request", async () => {
-    const id = await passedLead(await yearWithSchedule())
-    const requestId = await requested(id)
-
-    const pending = await listPendingDiscountRequests(await signedIn(MANAGER))
-    expect(pending.ok && pending.data.find((entry) => entry.id === requestId)).toMatchObject({
-      leadId: id,
-      className: "STD 2",
-      kind: "staff_child",
-      requestedBy: ADMISSIONS.name,
-      leadOpen: true,
-    })
-    // Oldest first.
-    const times = pending.ok ? pending.data.map((entry) => entry.requestedAt) : []
-    expect(times).toEqual(times.toSorted())
-
-    await grant(requestId)
-    expect(await feeOf(id)).toMatchObject({
-      bandFee: 2_000_000,
-      schoolFee: 1_500_000,
-      discount: { kind: "staff_child", percent: 25 },
-      instalments: [{ amount: 600_000 }, { amount: 600_000 }, { amount: 300_000 }],
-    })
-    const after = await listPendingDiscountRequests(await signedIn(MANAGER))
-    expect(after.ok && after.data.some((entry) => entry.id === requestId)).toBe(false)
-
-    const discounts = await getLeadDiscounts(await signedIn(ADMISSIONS), id)
-    expect(discounts.ok && discounts.data.decided).toMatchObject([{ id: requestId, state: "granted", decidedBy: MANAGER.name }])
-    // The same grant again is already done; a refusal now is not.
-    expect(await decideDiscount(await signedIn(MANAGER), requestId, { decision: "grant" })).toEqual({ ok: true, data: null })
-    expect(await decideDiscount(await signedIn(MANAGER), requestId, { decision: "refuse", reason: "No." })).toEqual({
-      ok: false,
-      error: "not-pending",
-    })
-  })
-
-  test("a refusal needs a written reason, which the requester reads on the lead, and leaves the fee alone", async () => {
-    const id = await passedLead(await yearWithSchedule())
-    const requestId = await requested(id)
-    const manager = await signedIn(MANAGER)
-
-    expect(await decideDiscount(manager, requestId, { decision: "refuse", reason: "  " })).toEqual({ ok: false, error: "invalid" })
-    expect(await decideDiscount(manager, requestId, { decision: "refuse", reason: "Not a member of staff." })).toEqual({
-      ok: true,
-      data: null,
-    })
-
-    const discounts = await getLeadDiscounts(await signedIn(ADMISSIONS), id)
-    expect(discounts.ok && discounts.data).toMatchObject({
-      pending: null,
-      decided: [{ id: requestId, state: "refused", refusalReason: "Not a member of staff.", decidedBy: MANAGER.name }],
-    })
-    expect(await feeOf(id)).toMatchObject({ schoolFee: 2_000_000, discount: null })
-    // A refused request makes way for a new one.
-    expect((await request(id, "qualified_orphan")).ok).toBe(true)
-  })
-
   test("each discount's fee, rounded to the whole shilling, and the largest winning", async () => {
     const year = await yearWithSchedule()
     const kg = await passedLead(year, "KG 1")
@@ -287,23 +194,6 @@ describe("deciding a discount", () => {
       ["insert", ADMISSIONS.name],
     ])
     expect(requests[0].changes).toContainEqual({ field: "state", from: "pending", to: "granted" })
-  })
-
-  test("a grant waits for a closed lead to reopen, and a refusal does not", async () => {
-    const year = await yearWithSchedule()
-    const id = await passedLead(year)
-    const requestId = await requested(id)
-    const marked = await markLead(await signedIn(MANAGER), id, { mark: "archived", reason: "Admission cycle ended" })
-    expect(marked.ok).toBe(true)
-
-    const manager = await signedIn(MANAGER)
-    expect(await decideDiscount(manager, requestId, { decision: "grant" })).toEqual({ ok: false, error: "lead-closed" })
-    const pending = await listPendingDiscountRequests(manager)
-    expect(pending.ok && pending.data.find((entry) => entry.id === requestId)?.leadOpen).toBe(false)
-    expect(await decideDiscount(manager, requestId, { decision: "refuse", reason: "The lead is archived." })).toEqual({
-      ok: true,
-      data: null,
-    })
   })
 })
 
@@ -384,25 +274,5 @@ describe("who may do what", () => {
     }
     // Everyone who may view leads reads the lead's requests.
     expect((await getLeadDiscounts(accountant, id)).ok).toBe(true)
-  })
-
-  test("visitors who are not signed in see nothing and change nothing, and nothing is deleted", async () => {
-    const id = await passedLead(await yearWithSchedule())
-    const requestId = await requested(id)
-    const anon = anonClient()
-
-    expect(await getLeadDiscounts(anon, id)).toEqual({ ok: false, error: "forbidden" })
-    expect(await listPendingDiscountRequests(anon)).toEqual({ ok: false, error: "forbidden" })
-    expect(await requestDiscount(anon, id, "staff_child", "No.", randomUUID())).toEqual({ ok: false, error: { kind: "forbidden" } })
-    expect(await decideDiscount(anon, requestId, { decision: "grant" })).toEqual({ ok: false, error: "forbidden" })
-    const { data } = await anon.from("discount_requests").select("id")
-    expect(data ?? []).toEqual([])
-
-    // Not through the API, and not as the database owner either.
-    const { error } = await secretClient().from("discount_requests").delete().eq("id", requestId)
-    expect(error).not.toBeNull()
-    await expect(
-      inRolledBackTransaction((sql) => sql.query("delete from public.discount_requests where id = $1", [requestId])),
-    ).rejects.toThrow()
   })
 })

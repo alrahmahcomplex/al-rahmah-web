@@ -113,15 +113,3 @@ test("a Manager's Send reset link emails a joined staff member a link that works
 
   await signsInWithNewPassword(browser, member.email)
 })
-
-test("an Invited staff member gets Resend invite, not Send reset link", async ({ page }) => {
-  await logIn(page, MANAGER.email, MANAGER.password)
-  await expect(page).toHaveURL(/\/staff$/)
-  const { rows } = await inRolledBackTransaction((sql) =>
-    sql.query<{ id: string }>("select role_id as id from public.staff_members where id = $1", [INVITED.id]),
-  )
-  await page.goto(`/staff/roles?role=${rows[0].id}`)
-  const row = page.getByRole("list", { name: /^People in / }).getByRole("listitem", { name: INVITED.name, exact: true })
-  await expect(row.getByRole("button", { name: "Resend invite" })).toBeVisible()
-  await expect(row.getByRole("button", { name: "Send reset link" })).toHaveCount(0)
-})

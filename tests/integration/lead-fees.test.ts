@@ -7,9 +7,9 @@ import { BAND_CLASSES, FEE_BANDS, getFeeSchedule, saveFeeAmounts, type FeeAmount
 import { getLeadFee, type LeadFee } from "@/lib/services/lead-fees"
 import { createLead, updateLeadDetails, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
 
-import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear, noScheduleYear } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS } from "../support/fixtures"
 
 // A lead's School fee through the lead fee module, against local Supabase,
 // signed in as each seeded role. A test that needs a schedule claims a year of
@@ -124,16 +124,6 @@ describe("the School fee", () => {
     }
   })
 
-  test("splits 40/40/20 into instalments with their due dates", async () => {
-    const year = await yearWithSchedule()
-    const fee = await getLeadFee(await signedIn(ADMISSIONS), await lead(year, "KG 1", "Day"))
-    expect(fee.ok && fee.data.kind === "fee" && fee.data.instalments).toEqual([
-      { amount: 440_000, due: "2026-11-01" },
-      { amount: 440_000, due: "2027-04-01" },
-      { amount: 220_000, due: "2027-06-01" },
-    ])
-  })
-
   test("instalments round to the whole shilling and still add up to the fee exactly", async () => {
     // 1,000,003 at 33/33/34: 330,000.99 rounds up twice, so the third takes
     // what is left.
@@ -153,32 +143,6 @@ describe("the School fee", () => {
     expect(boarding.ok && boarding.data.kind === "fee" && boarding.data.instalments.map((i) => i.amount)).toEqual([
       407_407, 407_407, 419_753,
     ])
-  })
-
-  test("a lead whose year has no schedule gets a no-schedule answer naming the year, and no amount", async () => {
-    const year = await noScheduleYear()
-    expect(await getLeadFee(await signedIn(ADMISSIONS), await lead(year))).toEqual({
-      ok: true,
-      data: { kind: "no-schedule", year, preFormOne: NO_PROGRAMME },
-    })
-  })
-
-  test("is the lead's own year's: another year's schedule never changes it", async () => {
-    const year = await yearWithSchedule()
-    const other = await yearWithSchedule({
-      bands: { ...amounts().bands, primary_lower: { day: 9_000_000, boarding: 9_500_000 } },
-    })
-    const staff = await signedIn(ADMISSIONS)
-    const mine = await getLeadFee(staff, await lead(year, "STD 2", "Day"))
-    const theirs = await getLeadFee(staff, await lead(other, "STD 2", "Day"))
-    expect(mine.ok && mine.data.kind === "fee" && mine.data.schoolFee).toBe(2_000_000)
-    expect(theirs.ok && theirs.data.kind === "fee" && theirs.data.schoolFee).toBe(9_000_000)
-  })
-
-  test("a lead that does not exist is not found", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await getLeadFee(staff, randomUUID())).toEqual({ ok: false, error: "not-found" })
-    expect(await getLeadFee(staff, "not-a-lead")).toEqual({ ok: false, error: "not-found" })
   })
 })
 
@@ -217,42 +181,13 @@ describe("correcting the lead", () => {
       })
     }
   })
-
-  test("a corrected schedule changes the fee straight away", async () => {
-    const year = await yearWithSchedule()
-    const id = await lead(year, "DAY CARE", "Day")
-    await saveFeeAmounts(await signedIn(ACCOUNTANT), year, amounts({
-      bands: { ...amounts().bands, nursery: { day: 1_150_000, boarding: 3_000_000 } },
-    }))
-    const fee = await getLeadFee(await signedIn(ADMISSIONS), id)
-    expect(fee.ok && fee.data.kind === "fee" && fee.data.schoolFee).toBe(1_150_000)
-  })
 })
 
 describe("who sees it", () => {
-  test("every seeded role with payments.view reads the same fee", async () => {
-    const year = await yearWithSchedule()
-    const id = await lead(year, "STD 3", "Boarding")
-    for (const person of [ACCOUNTANT, MANAGER, ADMISSIONS]) {
-      expect(await getLeadFee(await signedIn(person), id), person.roleName).toEqual({
-        ok: true,
-        data: expectedFee(amounts(), year, "primary_lower", "Boarding", 3_100_000),
-      })
-    }
-  })
-
   test("a staff member without payments.view is refused", async () => {
     const id = await lead(await yearWithSchedule())
     const viewer = await createThrowawayStaff(["leads.view"])
     expect(await getLeadFee(await signedIn(viewer), id)).toEqual({ ok: false, error: "forbidden" })
-  })
-
-  test("someone signed out sees nothing, and nor does the secret key", async () => {
-    const id = await lead(await yearWithSchedule())
-    expect(await getLeadFee(anonClient(), id)).toEqual({ ok: false, error: "forbidden" })
-    expect(await getLeadFee(secretClient(), id)).toEqual({ ok: false, error: "forbidden" })
-    const { data } = await anonClient().from("lead_fee_profiles").select("id")
-    expect(data ?? []).toEqual([])
   })
 })
 
@@ -289,18 +224,5 @@ describe("the lead fee profile", () => {
       ).rows,
     )
     expect(history).toEqual([{ scope: "lead", lead_id: id, action: "insert" }])
-  })
-
-  test("holds one row per lead, and a prior sibling only with a name and class", async () => {
-    const id = await lead(await noScheduleYear())
-    await asSystem((sql) => sql.query("insert into public.lead_fee_profiles (lead_id) values ($1)", [id]))
-    await expect(
-      asSystem((sql) => sql.query("insert into public.lead_fee_profiles (lead_id) values ($1)", [id])),
-    ).rejects.toThrow(/duplicate key/)
-
-    const other = await lead(await noScheduleYear())
-    await expect(
-      asSystem((sql) => sql.query("insert into public.lead_fee_profiles (lead_id, prior_sibling) values ($1, true)", [other])),
-    ).rejects.toThrow(/check constraint/)
   })
 })

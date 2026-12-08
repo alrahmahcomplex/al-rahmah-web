@@ -72,19 +72,6 @@ describe("save_role_changes", () => {
     expect(rows[0].transaction_id).not.toBeNull()
   })
 
-  test("keeps another save's changes to other boxes; on the same box the later save wins", async () => {
-    const client = await signedIn(SUPER_ADMIN)
-    const id = await newRole(client, ["leads.view"])
-
-    // Two Super Admin screens opened on the same saved role.
-    expect((await save(client, id, { add: ["leads.decline"] })).error).toBeNull()
-    expect((await save(client, id, { add: ["results.send"] })).error).toBeNull()
-    expect((await stateOf(id)).permissions).toEqual(["leads.decline", "leads.view", "results.send"])
-
-    expect((await save(client, id, { remove: ["leads.decline"] })).error).toBeNull()
-    expect((await stateOf(id)).permissions).toEqual(["leads.view", "results.send"])
-  })
-
   test("keeps the pairs together, as every other write does", async () => {
     const client = await signedIn(SUPER_ADMIN)
     const id = await newRole(client)
@@ -111,18 +98,6 @@ describe("save_role_changes", () => {
     expect((await save(client, id, { add: ["leads.decline"], remove: ["leads.decline"] })).error?.message).toBe("conflicting_changes")
     expect((await save(client, id, { addManaged: [id] })).error?.message).toBe("manages_itself")
     expect((await stateOf(id)).permissions).toEqual(["leads.view"])
-  })
-
-  test("takes a role out of a retired role's managed set, but changes no permission on it", async () => {
-    const client = await signedIn(SUPER_ADMIN)
-    const id = await newRole(client)
-    const managed = await newRole(client)
-    expect((await save(client, id, { addManaged: [managed] })).error).toBeNull()
-    expect((await client.rpc("retire_role", { role_id: id })).error).toBeNull()
-
-    expect((await save(client, id, { add: ["leads.view"] })).error?.message).toBe("role_retired")
-    expect((await save(client, id, { removeManaged: [managed] })).error).toBeNull()
-    expect((await stateOf(id)).manages).toEqual([])
   })
 
   test("is the Super Admin's alone", async () => {

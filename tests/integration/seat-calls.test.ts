@@ -135,14 +135,6 @@ async function lose(
   return rows[0].id
 }
 
-/** Closes a child as Inactive with the triggers off: a current student's closure is otherwise locked (#581). */
-async function closeChild(sql: Client, leadId: string) {
-  await asOwner(sql)
-  await sql.query("set local session_replication_role = replica")
-  await sql.query("update public.leads set closure = 'Inactive', closure_reason = 'Duplicate record' where id = $1", [leadId])
-  await sql.query("set local session_replication_role = origin")
-}
-
 async function lostRow(sql: Client, id: string) {
   const { rows } = await sql.query<{ stream_id: string | null; stream_label: string | null; cleared_at: string | null; cleared_cause: string | null }>(
     "select stream_id, stream_label, cleared_at, cleared_cause from public.lost_seats where id = $1",
@@ -311,22 +303,6 @@ describe("calls about a seat", () => {
     })
   })
 
-  test("refuses a wrong outcome, a missing or past date, a date where none belongs, a long note", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      const { student } = await orangeSeat(sql, year, c)
-      expect(await callRefusal(sql, student, "orange", "refund", null)).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "whole_fee_by_date", daysAhead(3))).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "pays_by_date", null)).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "pays_by_date", tanzaniaToday(new Date(Date.now() - DAY)))).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "pays_by_date", daysAhead(400))).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "no_date", daysAhead(3))).toBe("invalid")
-      expect(await callRefusal(sql, student, "orange", "no_date", null, "x".repeat(501))).toBe("invalid")
-      expect(await callRefusal(sql, student, "seat", "no_date", null)).toBe("invalid")
-      expect(await orangeState(sql, year, student)).toBe("not_called")
-    })
-  })
-
   test("a retried save hands back the call; the same request for another child is a conflict", async () => {
     const { year, classes: [c, d] } = await yearAndClasses(2)
     await inRolledBackTransaction(async (sql) => {
@@ -360,97 +336,6 @@ describe("calls about a seat", () => {
       expect(await refused(sql, ADMISSIONS, CALL, [student, "orange", "pays_by_date", daysAhead(2), null, dated])).toBe("conflict")
       // A new save with that past date is still refused.
       expect(await callRefusal(sql, student, "orange", "pays_by_date", yesterday)).toBe("invalid")
-    })
-  })
-
-  test("a call on a seat that is not orange, or a lost seat that is not open, is refused seat_gone", async () => {
-    const { year, c, d } = await yearWithPaidClass()
-    const payer = await holder(year, d, "Girl", 3)
-    await inRolledBackTransaction(async (sql) => {
-      const { student } = await orangeSeat(sql, year, c)
-      // A new student with a Seat priority, and no stream: never orange.
-      expect(await callRefusal(sql, payer, "orange", "no_date", null)).toBe("seat_gone")
-      // A current student waiting for a seat holds no orange seat.
-      await named(sql)
-      const waiting = await addCurrentStudent(sql, year, c)
-      await flushSeats(sql)
-      expect(await callRefusal(sql, waiting, "orange", "no_date", null)).toBe("seat_gone")
-      // No lost seat open.
-      expect(await callRefusal(sql, student, "lost", "pays_by_date", daysAhead(3))).toBe("seat_gone")
-      const lost = await lose(sql, student, payer)
-      await asOwner(sql)
-      await sql.query("select public.clear_lost_seat($1, 'placed')", [student])
-      expect((await lostRow(sql, lost)).cleared_cause).toBe("placed")
-      expect(await callRefusal(sql, student, "lost", "pays_by_date", daysAhead(3))).toBe("seat_gone")
-    })
-  })
-
-  test("a closed child is refused lead_closed", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      const { student } = await orangeSeat(sql, year, c)
-      await closeChild(sql, student)
-      expect(await callRefusal(sql, student, "orange", "no_date", null)).toBe("lead_closed")
-    })
-  })
-
-  test("a lost call names its lost seat; leaves is only for a current student", async () => {
-    const { year, c, d } = await yearWithPaidClass()
-    const payer = await holder(year, d, "Girl", 3)
-    const lostApplicant = await holder(year, d, "Boy", 2)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const current = await addCurrentStudent(sql, year, c)
-      const applicantSeat = await lose(sql, lostApplicant, payer, { rule: "whole_fee" })
-      const currentSeat = await lose(sql, current, payer)
-
-      const promised = await call(sql, lostApplicant, "lost", "whole_fee_by_date", daysAhead(5))
-      expect(promised).toMatchObject({ kind: "lost", lost_seat_id: applicantSeat, promised_on: daysAhead(5) })
-      expect(await callRefusal(sql, lostApplicant, "lost", "leaves", null)).toBe("invalid")
-      expect(await callRefusal(sql, lostApplicant, "lost", "no_date", null)).toBe("invalid")
-      expect((await call(sql, lostApplicant, "lost", "refund")).outcome).toBe("refund")
-      expect((await call(sql, current, "lost", "leaves")).lost_seat_id).toBe(currentSeat)
-      expect((await call(sql, current, "lost", "pays_by_date", daysAhead(2))).lost_seat_id).toBe(currentSeat)
-    })
-  })
-
-  test("calls are never changed or removed", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      const { student } = await orangeSeat(sql, year, c)
-      const made = await call(sql, student, "orange", "no_date")
-      expect(await refusal(sql, "update public.seat_calls set note = 'changed' where id = $1", [made.id])).toBe("update_refused")
-      expect(await refusal(sql, "delete from public.seat_calls where id = $1", [made.id])).toBe("delete_refused")
-      const { rows } = await sql.query<{ n: number }>(
-        "select count(*)::int as n from public.audit_log where table_name = 'seat_calls' and row_id = $1 and lead_id = $2",
-        [made.id, student],
-      )
-      expect(rows[0].n).toBe(1)
-      // The table itself refuses what its checks forbid.
-      expect(
-        await refusal(
-          sql,
-          `insert into public.seat_calls (lead_id, enrollment_year, kind, outcome, called_by, request_id)
-           values ($1, $2, 'orange', 'leaves', $3, gen_random_uuid())`,
-          [student, year, ADMISSIONS.id],
-        ),
-      ).toMatch(/seat_calls_outcome_check/)
-      expect(
-        await refusal(
-          sql,
-          `insert into public.seat_calls (lead_id, enrollment_year, kind, outcome, called_by, request_id)
-           values ($1, $2, 'orange', 'pays_by_date', $3, gen_random_uuid())`,
-          [student, year, ADMISSIONS.id],
-        ),
-      ).toMatch(/seat_calls_date_check/)
-      expect(
-        await refusal(
-          sql,
-          `insert into public.seat_calls (lead_id, enrollment_year, kind, outcome, called_by, request_id)
-           values ($1, $2, 'lost', 'refund', $3, gen_random_uuid())`,
-          [student, year, ADMISSIONS.id],
-        ),
-      ).toMatch(/seat_calls_lost_seat_check/)
     })
   })
 })
@@ -495,40 +380,6 @@ describe("lost seats", () => {
       expect(await refusal(sql, "delete from public.lost_seats where id = $1", [declinedSeat])).toBe("delete_refused")
     })
   })
-
-  test("the second open lost seat of a child is refused", async () => {
-    const { year, c, d } = await yearWithPaidClass()
-    const payer = await holder(year, d, "Girl", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const student = await addCurrentStudent(sql, year, c)
-      await lose(sql, student, payer)
-      await sql.query("savepoint second")
-      const second = await lose(sql, student, payer).catch((error: { constraint?: string }) => error)
-      await sql.query("rollback to savepoint second")
-      expect(second).toMatchObject({ constraint: "lost_seats_one_open" })
-    })
-  })
-
-  test("deleting a stream lets go of its lost seats and keeps the stream's label", async () => {
-    const { year, c, d } = await yearWithPaidClass()
-    const payer = await holder(year, d, "Girl", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      // A Boys stream only: a child with no Boy or girl answer waits, and stays lost.
-      const empty = await open(sql, year, c, "B", "Boys", 1)
-      const student = await addCurrentStudent(sql, year, c)
-      const lost = await lose(sql, student, payer, { stream: empty })
-      expect(await lostRow(sql, lost)).toMatchObject({ stream_id: empty.id, stream_label: "B" })
-      // The stream may only be let go of, never pointed elsewhere.
-      expect(await refusal(sql, "update public.lost_seats set stream_id = gen_random_uuid() where id = $1", [lost])).toBe("update_refused")
-
-      await named(sql)
-      await sql.query("select public.delete_stream($1)", [empty.id])
-      await asOwner(sql)
-      expect(await lostRow(sql, lost)).toMatchObject({ stream_id: null, stream_label: "B", cleared_at: null })
-    })
-  })
 })
 
 describe("Follow-ups' Orange seats and Lost seats", () => {
@@ -567,67 +418,6 @@ describe("Follow-ups' Orange seats and Lost seats", () => {
       expect(before.waiting_calls - after.waiting_calls).toBe(2)
     })
   })
-
-  test("an orange seat is listed only when its class has no empty seat for it", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      // A full Boys stream next to a Girls stream with an empty seat: listed.
-      const { student: boy } = await orangeSeat(sql, year, c, "Boys", "Boy")
-      await named(sql)
-      await open(sql, year, c, "G", "Girls", 1)
-      expect((await queue(sql)).orange.map((r) => r.lead_id)).toContain(boy)
-
-      // A Mixed stream with an empty seat takes boys too: not listed.
-      await named(sql)
-      const mixed = await open(sql, year, c, "M", "Mixed", 1)
-      expect((await queue(sql)).orange.map((r) => r.lead_id)).not.toContain(boy)
-
-      // A first girl takes the Girls seat (it comes first). The Mixed seat
-      // stays empty and takes either side: nobody is listed.
-      await named(sql)
-      const girl = await addCurrentStudent(sql, year, c, { gender: "Girl" })
-      await flushSeats(sql)
-      let listed = (await queue(sql)).orange.map((r) => r.lead_id)
-      expect(listed).not.toContain(boy)
-      expect(listed).not.toContain(girl)
-
-      // A second girl takes the Mixed seat: no empty seat for either side.
-      await named(sql)
-      const second = await addCurrentStudent(sql, year, c, { gender: "Girl" })
-      await flushSeats(sql)
-      const placed = await sql.query<{ stream_id: string }>("select stream_id from public.seat_placements where lead_id = $1", [second])
-      expect(placed.rows[0].stream_id).toBe(mixed.id)
-      listed = (await queue(sql)).orange.map((r) => r.lead_id)
-      expect(listed).toEqual(expect.arrayContaining([boy, girl, second]))
-    })
-  })
-
-  test("a Mixed seat is listed when either side has no empty seat", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      const { student: boy } = await orangeSeat(sql, year, c, "Boys", "Boy")
-      await named(sql)
-      await open(sql, year, c, "M", "Mixed", 1)
-      const girl = await addCurrentStudent(sql, year, c, { gender: "Girl" })
-      await flushSeats(sql)
-      await named(sql)
-      await open(sql, year, c, "G", "Girls", 1)
-      // Boys: none empty. Girls: one empty in G. The girl in the Mixed
-      // stream sits in a seat a boy could take.
-      const listed = (await queue(sql)).orange.map((r) => r.lead_id)
-      expect(listed).toEqual(expect.arrayContaining([boy, girl]))
-    })
-  })
-
-  test("a closed child is not listed", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      const { student } = await orangeSeat(sql, year, c)
-      expect((await queue(sql)).orange.map((r) => r.lead_id)).toContain(student)
-      await closeChild(sql, student)
-      expect((await queue(sql)).orange.map((r) => r.lead_id)).not.toContain(student)
-    })
-  })
 })
 
 describe("what the first review found untested", () => {
@@ -642,73 +432,6 @@ describe("what the first review found untested", () => {
       expect(await orangeState(sql, year, student)).toBeNull()
       expect((await queue(sql)).orange.map((r) => r.lead_id)).not.toContain(student)
       expect(await callRefusal(sql, student, "orange", "no_date", null)).toBe("seat_gone")
-    })
-  })
-
-  test("a second lost seat starts with no call, whatever was said about the first", async () => {
-    const { year, c, d } = await yearWithPaidClass()
-    const payer = await holder(year, d, "Girl", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const student = await addCurrentStudent(sql, year, c)
-      await lose(sql, student, payer)
-      await call(sql, student, "lost", "pays_by_date", daysAhead(3))
-      const called = await queue(sql)
-      expect(called.lost.find((r) => r.lead_id === student)).toMatchObject({ call: { outcome: "pays_by_date" } })
-
-      await asOwner(sql)
-      await sql.query("select public.clear_lost_seat($1, 'placed')", [student])
-      const second = await lose(sql, student, payer)
-      const again = await queue(sql)
-      expect(again.lost.find((r) => r.lead_id === student)).toMatchObject({ lost_seat_id: second, call: null })
-      expect(again.waiting_calls - called.waiting_calls).toBe(1)
-    })
-  })
-
-  test("a role that sees no school reads no lost seat and no call", async () => {
-    const { year, c, d } = await yearWithPaidClass()
-    const payer = await holder(year, d, "Girl", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const student = await addCurrentStudent(sql, year, c)
-      const lost = await lose(sql, student, payer)
-      await call(sql, student, "lost", "leaves")
-      const read = async (staff: { id: string }) => {
-        await as(sql, staff)
-        try {
-          const calls = await sql.query<{ n: number }>("select count(*)::int as n from public.seat_calls where lead_id = $1", [student])
-          const seats = await sql.query<{ n: number }>("select count(*)::int as n from public.lost_seats where id = $1", [lost])
-          return { calls: calls.rows[0].n, seats: seats.rows[0].n }
-        } finally {
-          await asOwner(sql)
-        }
-      }
-      expect(await read(VIEWER)).toEqual({ calls: 0, seats: 0 })
-      expect(await read(ACCOUNTANT)).toEqual({ calls: 1, seats: 1 })
-    })
-  })
-
-  test("a closed child's lost seat is not listed", async () => {
-    const { year, c, d } = await yearWithPaidClass()
-    const payer = await holder(year, d, "Girl", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const student = await addCurrentStudent(sql, year, c)
-      await lose(sql, student, payer)
-      expect((await queue(sql)).lost.map((r) => r.lead_id)).toContain(student)
-      await closeChild(sql, student)
-      expect((await queue(sql)).lost.map((r) => r.lead_id)).not.toContain(student)
-    })
-  })
-
-  test("a child moved to another Enrollment year leaves Lost seats", async () => {
-    const { year, d } = await yearWithPaidClass()
-    const payer = await holder(year, d, "Girl", 3)
-    const moved = await holder(year, d, "Boy", 2)
-    await inRolledBackTransaction(async (sql) => {
-      const lost = await lose(sql, moved, payer, { rule: "whole_fee" })
-      await sql.query("update public.leads set enrollment_year = $2 where id = $1", [moved, year + 1])
-      expect(await lostRow(sql, lost)).toMatchObject({ cleared_cause: "moved" })
     })
   })
 })

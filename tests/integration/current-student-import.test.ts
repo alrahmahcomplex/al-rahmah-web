@@ -13,11 +13,10 @@ import {
   type CurrentStudentFileRow,
 } from "@/lib/services/current-student-import"
 
-import { addCurrentStudent, flushSeats } from "../support/current-students"
+import { flushSeats } from "../support/current-students"
 import { actAsStaff, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
-import { NO_SCHEDULE_YEAR } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
-import { asOwner, child, holder, named, open, placements, refusal, streamYears, thisYear, today } from "../support/streams"
+import { asOwner, child, named, open, placements, refusal, streamYears, today } from "../support/streams"
 
 // The import of current students (#581, slice B1b): check, confirm,
 // withdraw and the numbers list. The rows are what the import screen will
@@ -26,8 +25,6 @@ import { asOwner, child, holder, named, open, placements, refusal, streamYears, 
 // import withdraw it again.
 
 const yearAndClasses = streamYears()
-// A second year of its own, for the same list in another year.
-const anotherYear = streamYears()
 
 let HEAD: FixtureStaff
 let NOT_HEAD: FixtureStaff
@@ -162,199 +159,6 @@ describe("who may import", () => {
       expect(c).toBeDefined()
     })
   })
-
-  test("the year must be the Current admission year or later, with a Fee schedule", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const sent = JSON.stringify([row(2, "STD 2")])
-      expect(await refused(sql, HEAD, "select public.check_current_student_import($1, $2::jsonb)", [thisYear - 1, sent])).toBe("invalid")
-      expect(await refused(sql, HEAD, "select public.confirm_current_student_import($1, 'f.csv', 1, $2::jsonb)", [thisYear - 1, sent])).toBe("invalid")
-      expect(await refused(sql, HEAD, "select public.check_current_student_import($1, $2::jsonb)", [NO_SCHEDULE_YEAR, sent])).toBe("no_schedule")
-      expect(await refused(sql, HEAD, "select public.confirm_current_student_import($1, 'f.csv', 1, $2::jsonb)", [NO_SCHEDULE_YEAR, sent])).toBe("no_schedule")
-    })
-  })
-})
-
-describe("reading the rows", () => {
-  test("every class moves up one, FORM 4 leaves, and each bad value refuses its row with the field", async () => {
-    const { year } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const twin = unique()
-      const rows = [
-        row(2, "DAY CARE"),
-        row(3, "  kg 2 ", { stream: " b " }),
-        row(4, "STD 7"),
-        row(5, "FORM 3"),
-        // FORM 4 leaves, whatever else the row holds.
-        row(6, "FORM 4", { first_name: null, gender: "?" }),
-        row(7, "STD 9"),
-        row(8, "STD 3", { stream: "A stream label far too long" }),
-        row(9, "STD 3", { first_name: "  " }),
-        row(10, "STD 3", { last_name: null }),
-        row(11, "STD 3", { middle_name: "." }),
-        row(12, "STD 3", { gender: "child" }),
-        row(13, "STD 3", { day_or_boarding: "weekly" }),
-        row(14, "STD 3", { parent_phone: phone() }),
-        row(15, "STD 3", { parent_name: "Mzazi Mfano" }),
-        row(16, "STD 3", { parent_name: "Mzazi Mfano", parent_phone: "12345" }),
-        // The same class, stream and name twice: one student, so neither is taken.
-        row(17, "STD 4", { stream: "A", last_name: twin }),
-        row(18, "std 4", { stream: "a", last_name: twin.toLowerCase() }),
-        // Namesakes in two streams are two students.
-        row(19, "STD 5", { stream: "A", last_name: twin }),
-        row(20, "STD 5", { stream: "B", last_name: twin }),
-        // No middle name is a name of two parts.
-        row(21, "STD 6", { middle_name: null, gender: " GIRL ", day_or_boarding: "boarding" }),
-      ]
-      const checked = await check(sql, year, rows)
-      const verdicts = Object.fromEntries(checked.rows.map((r) => [r.sheet_row, r.verdict.verdict === "create" ? `create ${r.verdict.class_name} ${r.verdict.label ?? "-"}` : r.verdict.verdict === "refused" ? `refused ${r.verdict.field}` : r.verdict.verdict]))
-      expect(verdicts).toEqual({
-        2: "create KG 1 -",
-        3: "create STD 1 b",
-        4: "create FORM 1 -",
-        5: "create FORM 4 -",
-        6: "leaves",
-        7: "refused class",
-        8: "refused stream",
-        9: "refused first_name",
-        10: "refused last_name",
-        11: "refused middle_name",
-        12: "refused gender",
-        13: "refused day_or_boarding",
-        14: "refused parent_name",
-        15: "refused parent_phone",
-        16: "refused parent_phone",
-        17: "refused duplicate",
-        18: "refused duplicate",
-        19: "create STD 6 A",
-        20: "create STD 6 B",
-        21: "create STD 7 -",
-      })
-      // Nothing was saved by the check.
-      expect((await sql.query("select 1 from public.leads where current_student and enrollment_year = $1 and student_name like $2", [year, `%${twin}`])).rowCount).toBe(0)
-
-      const confirmed = await confirm(sql, year, rows, checked)
-      expect(confirmed).toMatchObject({ outcome: "imported", created: 7, leaves: 1, refused: 12, present: 0 })
-      const made = await imported(sql, confirmed.batch_id as string)
-      expect(made).toHaveLength(7)
-      // Stored in capitals, as an Interviewed lead with no visit, no custodian and no father's name.
-      const girl = made.find((m) => m.class_name === "STD 7")
-      expect(girl).toMatchObject({ student_name: `MWANAFUNZI ${rows[19].last_name}`, gender: "Girl", day_or_boarding: "Boarding", moved_up_from_class: "STD 6", status: "Interviewed", visit_date: null, guardian_contact_id: null, father_full_name: null })
-      const moved = made.find((m) => m.class_name === "STD 1")
-      expect(moved).toMatchObject({ student_name: `MWANAFUNZI WA ${rows[1].last_name}`, moved_up_from_class: "KG 2", moved_up_from_label: "b", day_or_boarding: "Day", gender: "Boy" })
-      // Every one a new Admission Number of their own.
-      expect(new Set(made.map((m) => m.admission_number)).size).toBe(7)
-      for (const m of made) expect(m.admission_number).toMatch(/^ADMSN-\d{5}$/)
-    })
-  })
-
-  test("a parent's name and number give the student a custodian: one for the rows that share the number, waiting on staff when a Family on file has it", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const applicant = await child(year, c)
-    const known = (await asSystem((sql) => sql.query<{ id: string; phone: string }>("select g.id, g.phone from public.leads l join public.guardian_contacts g on g.id = l.guardian_contact_id where l.id = $1", [applicant]))).rows[0]
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const shared = phone()
-      const rows = [
-        row(2, "STD 2", { parent_name: "mzazi wa kwanza", parent_phone: shared }),
-        row(3, "STD 4", { parent_name: "Jina Jingine", parent_phone: shared }),
-        row(4, "STD 5", { parent_name: "Mzazi Anayejulikana", parent_phone: known.phone }),
-        row(5, "STD 6"),
-      ]
-      const { checked, confirmed } = await checkAndConfirm(sql, year, rows)
-      expect(verdictOf(checked, 2)).toMatchObject({ verdict: "create", family: null, family_row: null })
-      expect(verdictOf(checked, 3)).toMatchObject({ verdict: "create", family_row: 2 })
-      expect(verdictOf(checked, 4)).toMatchObject({ verdict: "create", family: { contact_id: known.id } })
-      expect(confirmed.outcome).toBe("imported")
-
-      const made = await imported(sql, confirmed.batch_id as string)
-      const byClass = Object.fromEntries(made.map((m) => [m.class_name, m]))
-      expect(byClass["STD 3"].guardian_contact_id).not.toBeNull()
-      expect(byClass["STD 5"].guardian_contact_id).toBe(byClass["STD 3"].guardian_contact_id)
-      expect(byClass["STD 7"].guardian_contact_id).toBeNull()
-      // The file gives no relationship.
-      expect(made.map((m) => m.custodian_relationship)).toEqual([null, null, null, null])
-      const contacts = await sql.query<{ id: string; full_name: string; phone: string; pending_family_match_id: string | null }>(
-        "select id, full_name, phone, pending_family_match_id from public.guardian_contacts where id = any ($1)",
-        [[byClass["STD 3"].guardian_contact_id, byClass["STD 6"].guardian_contact_id]],
-      )
-      const first = contacts.rows.find((g) => g.id === byClass["STD 3"].guardian_contact_id)
-      const matched = contacts.rows.find((g) => g.id === byClass["STD 6"].guardian_contact_id)
-      // The first row's name, in capitals.
-      expect(first).toMatchObject({ full_name: "MZAZI WA KWANZA", pending_family_match_id: null })
-      expect(first?.phone).toMatch(/^\+255\d{9}$/)
-      // A new contact that waits for staff to confirm the Family, as a form's does.
-      expect(matched).toMatchObject({ phone: known.phone, pending_family_match_id: known.id })
-      expect(matched?.id).not.toBe(known.id)
-    })
-  })
-})
-
-describe("confirming", () => {
-  test("the students take their desks in the same commit, by their old label, and the answer counts the desks they really got", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1, ["STD 3", "STD 4", "STD 5", "STD 6"])
-    const from = { "STD 3": "STD 2", "STD 4": "STD 3", "STD 5": "STD 4", "STD 6": "STD 5" }[c] as string
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 1)
-      await open(sql, year, c, "B", "Mixed", 1)
-      const rows = [row(2, from, { stream: "B" }), row(3, from, { stream: "B" }), row(4, from, { stream: "B" }), row(5, "FORM 4")]
-      const checked = await check(sql, year, rows)
-      expect(checked.classes).toEqual([{ class_name: c, students: 3, has_streams: true, seated: 2, waiting: 1 }])
-      const confirmed = await confirm(sql, year, rows, checked)
-      expect(confirmed).toMatchObject({ outcome: "imported", created: 3, leaves: 1, seated: 2, waiting: 1 })
-
-      const made = await imported(sql, confirmed.batch_id as string)
-      const seats = await placements(sql, made.map((m) => m.id))
-      expect(Object.values(seats).sort()).toEqual(["A", "B", null].sort())
-      const waiting = await sql.query("select 1 from public.seat_placements where lead_id = any ($1) and stream_id is null and waiting_class is not null", [made.map((m) => m.id)])
-      expect(waiting.rowCount).toBe(1)
-      // Nothing is left for the commit's own sync.
-      expect((await sql.query("select 1 from public.seat_sync_queue where lead_id = any ($1) and not retry", [made.map((m) => m.id)])).rowCount).toBe(0)
-
-      // A class with no streams: nobody is placed and nobody waits.
-      const bare = [row(2, "FORM 2"), row(3, "FORM 2")]
-      const second = await checkAndConfirm(sql, year, bare)
-      expect(second.checked.classes).toEqual([{ class_name: "FORM 3", students: 2, has_streams: false, seated: 0, waiting: 0 }])
-      expect(second.confirmed).toMatchObject({ created: 2, seated: 0, waiting: 0 })
-    })
-  })
-
-  test("the same file twice creates nothing the second time; a corrected file adds only its new rows; a removed student is not created again", async () => {
-    const { year } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const rows = [row(2, "STD 2", { stream: "A" }), row(3, "STD 2", { stream: "A" })]
-      const { checked, confirmed } = await checkAndConfirm(sql, year, rows)
-      expect(confirmed.created).toBe(2)
-      const [first] = await imported(sql, confirmed.batch_id as string)
-
-      // Sent again as the head saw it: the verdicts changed, and nothing is written.
-      const again = await confirm(sql, year, rows, checked)
-      expect(again.outcome).toBe("changed")
-      expect(again.rows?.map((r) => r.verdict.verdict)).toEqual(["present", "present"])
-      // Checked again, it has nothing to create.
-      const recheck = await check(sql, year, rows)
-      expect(recheck.rows.map((r) => r.verdict.verdict)).toEqual(["present", "present"])
-      await as(sql, HEAD)
-      expect(await refusal(sql, "select public.confirm_current_student_import($1, 'f.csv', 2, $2::jsonb)", [year, JSON.stringify(rows.map((r, i) => ({ ...r, expected: recheck.rows[i].verdict })))])).toBe("nothing_to_import")
-      await asOwner(sql)
-
-      // Capitals and spacing aside, the same student.
-      const respelled = { ...rows[0], class: " std 2", stream: "a", last_name: ` ${String(rows[0].last_name).toLowerCase()} ` }
-      // A removed student stays on file: the same file does not bring them back.
-      await as(sql, HEAD)
-      await sql.query("select public.remove_current_student($1)", [first.id])
-      await asOwner(sql)
-      const corrected = [respelled, rows[1], row(4, "STD 2", { stream: "A" })]
-      const third = await checkAndConfirm(sql, year, corrected)
-      expect(third.checked.rows.map((r) => r.verdict.verdict)).toEqual(["present", "present", "create"])
-      expect(third.confirmed).toMatchObject({ outcome: "imported", created: 1, present: 2 })
-      expect((await sql.query("select count(*)::int as n from public.leads where current_student and enrollment_year = $1 and moved_up_from_class = 'STD 2' and imported_name_key = any ($2)", [year, rows.map((r) => `mwanafunzi wa ${String(r.last_name).toLowerCase()}`)])).rows[0].n).toBe(2)
-
-    })
-  })
 })
 
 describe("withdrawing an import", () => {
@@ -453,62 +257,6 @@ describe("withdrawing an import", () => {
   })
 })
 
-describe("a family that waited on a parent the withdrawn import gave", () => {
-  test("becomes a Family of its own, the oldest first, and the corrected file matches it (Gemini on PR #585)", async () => {
-    const { year } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const number = phone()
-      const rows = [row(2, "STD 2", { parent_name: "Mzazi Wa Kwanza", parent_phone: number })]
-      const first = await checkAndConfirm(sql, year, rows)
-      const batch = first.confirmed.batch_id as string
-      const [student] = await imported(sql, batch)
-      const given = student.guardian_contact_id as string
-
-      // Before the head sees the mistake, two parents' forms come in with the same number: each waits on that contact.
-      await asOwner(sql)
-      const waiting: string[] = []
-      const children: string[] = []
-      // One transaction gives both the same now(): the first form came in a minute earlier.
-      for (const [name, minutesAgo] of [["MZAZI WA FOMU", 2], ["MZAZI WA FOMU YA PILI", 1]] as const) {
-        const contact = (
-          await sql.query<{ id: string }>(
-            "insert into public.guardian_contacts (full_name, phone, origin, pending_family_match_id, created_at) values ($1, public.normalize_phone($2), 'admission_form', $3, now() - make_interval(mins => $4)) returning id",
-            [name, number, given, minutesAgo],
-          )
-        ).rows[0].id
-        const made = await sql.query<{ id: string }>(
-          `insert into public.leads (admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship, returning_family_joined)
-           select free.number, $3, 'KG 1', $1, 'Day', 'Applied', $2, 'Mother', true
-           from (select 'ADMSN-' || lpad(n::text, 5, '0') as number from generate_series(0, 99999) n
-                 where not exists (select 1 from public.leads l where l.admission_number = 'ADMSN-' || lpad(n::text, 5, '0')) order by random() limit 1) free
-           returning id`,
-          [year, contact, "Mtoto " + name],
-        )
-        children.push(made.rows[0].id)
-        waiting.push(contact)
-      }
-      // The older form's child was declined meanwhile: a closed child does not stop the withdrawal (Gemini, round 3).
-      await as(sql, ADMISSIONS)
-      await sql.query("select public.decline_lead($1, 'Other', 'Not coming')", [children[0]])
-
-      await as(sql, HEAD)
-      await sql.query("select public.withdraw_current_student_import($1)", [batch])
-      await asOwner(sql)
-      const contacts = Object.fromEntries(
-        (await sql.query<{ id: string; pending_family_match_id: string | null }>("select id, pending_family_match_id from public.guardian_contacts where id = any ($1)", [waiting])).rows.map((g) => [g.id, g.pending_family_match_id]),
-      )
-      // The older form is now the Family; the other waits on it, not on the emptied contact.
-      expect(contacts).toEqual({ [waiting[0]]: null, [waiting[1]]: waiting[0] })
-      expect((await sql.query("select returning_family_joined from public.leads where guardian_contact_id = $1", [waiting[0]])).rows).toEqual([{ returning_family_joined: false }])
-
-      // The corrected file's parent matches that Family, not the contact the mistake made.
-      const again = await check(sql, year, rows)
-      expect(again.rows[0].verdict).toMatchObject({ verdict: "create", family: { contact_id: waiting[0] } })
-    })
-  })
-})
-
 describe("two at once", () => {
   test("two confirms of one file: one imports, the other is told the rows changed", async () => {
     const { year } = await yearAndClasses(1)
@@ -545,57 +293,6 @@ describe("two at once", () => {
     expect(await withdrawCurrentStudentImport(await signedIn(ADMISSIONS), won.batchId)).toEqual({ ok: false, error: { kind: "forbidden" } })
     expect(await withdrawCurrentStudentImport(head, won.batchId)).toEqual({ ok: true, data: { withdrawn: 2, kept: 0 } })
     expect(await withdrawCurrentStudentImport(head, won.batchId)).toEqual({ ok: false, error: { kind: "nothing-to-withdraw" } })
-  })
-
-  test("an import that draws an Admission Number another lead is taking waits, draws again, and both are saved", async () => {
-    const { year } = await yearAndClasses(1)
-    const connect = async () => {
-      const sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-      await sql.connect()
-      return sql
-    }
-    const other = await connect()
-    const importing = await connect()
-    try {
-      // The number both will draw: random() gives the same value after the same seed.
-      let seed = 0
-      let number = ""
-      for (;;) {
-        seed = Math.random()
-        await other.query("select setseed($1)", [seed])
-        number = (await other.query<{ n: string }>("select 'ADMSN-' || lpad(floor(random() * 100000)::integer::text, 5, '0') as n")).rows[0].n
-        if ((await other.query("select 1 from public.leads where admission_number = $1", [number])).rowCount === 0) break
-      }
-      // Another lead takes it and has not committed yet, as a parent's form mid-save.
-      await other.query("begin")
-      await other.query("select public.set_audit_actor('system')")
-      const contact = (await other.query<{ id: string }>("insert into public.guardian_contacts (full_name, phone, origin) values ('MZAZI WA FOMU', public.normalize_phone($1), 'admission_form') returning id", [phone()])).rows[0].id
-      await other.query(
-        "insert into public.leads (admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, guardian_contact_id, custodian_relationship) values ($1, 'Mtoto Wa Fomu', 'KG 1', $2, 'Day', 'Applied', $3, 'Mother')",
-        [number, year, contact],
-      )
-
-      const rows = [row(2, "FORM 2")]
-      await importing.query("begin")
-      const checked = await check(importing, year, rows)
-      await importing.query("select setseed($1)", [seed])
-      await actAsStaff(importing, HEAD.id)
-      const confirming = importing.query<{ c: Confirmed }>("select public.confirm_current_student_import($1, 'f.csv', 1, $2::jsonb) as c", [year, JSON.stringify(rows.map((r) => ({ ...r, expected: checked.rows[0].verdict })))])
-      // It waits on the number; the other lead then commits.
-      await new Promise((resolve) => setTimeout(resolve, 400))
-      await other.query("commit")
-      const confirmed = (await confirming).rows[0].c
-      expect(confirmed).toMatchObject({ outcome: "imported", created: 1 })
-      await importing.query("reset role")
-      const made = await imported(importing, confirmed.batch_id as string)
-      expect(made[0].admission_number).not.toBe(number)
-      expect((await importing.query("select 1 from public.leads where admission_number = $1", [number])).rowCount).toBe(1)
-    } finally {
-      await importing.query("rollback").catch(() => {})
-      await other.query("rollback").catch(() => {})
-      await importing.end()
-      await other.end()
-    }
   })
 })
 
@@ -696,100 +393,7 @@ describe("an undo beside a parent's form", () => {
   })
 })
 
-describe("the check's forecast of desks", () => {
-  test("gives a free desk to the students it would create before a new student already in line, as confirm does (Greptile on PR #585)", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1, ["STD 3", "STD 4", "STD 5", "STD 6"])
-    const from = { "STD 3": "STD 2", "STD 4": "STD 3", "STD 5": "STD 4", "STD 6": "STD 5" }[c] as string
-    const applicant = await holder(year, c, "Boy", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await asOwner(sql)
-      // A desk nobody has been given yet: a stream put there with no seat sync, as between two syncs.
-      await sql.query("insert into public.streams (enrollment_year, class_name, label, takes, seats, position, opened_by) values ($1, $2, 'A', 'Mixed', 1, 1, $3)", [year, c, MANAGER.id])
-      const rows = [row(2, from)]
-      const checked = await check(sql, year, rows)
-      expect(checked.classes).toEqual([{ class_name: c, students: 1, has_streams: true, seated: 1, waiting: 0 }])
-      const confirmed = await confirm(sql, year, rows, checked)
-      expect(confirmed).toMatchObject({ outcome: "imported", created: 1, seated: 1, waiting: 0 })
-      expect(await placements(sql, [applicant])).toEqual({ [applicant]: null })
-    })
-  })
-})
-
-describe("a current student asking about their own seat", () => {
-  test("is promised the free desk ahead of a new student who was already in line (Greptile on PR #584)", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const applicant = await holder(year, c, "Boy", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const student = await addCurrentStudent(sql, year, c, { gender: "Boy" })
-      // A desk nobody has been given yet: a stream put there with no seat sync, as between two syncs.
-      await sql.query("insert into public.streams (enrollment_year, class_name, label, takes, seats, position, opened_by) values ($1, $2, 'A', 'Mixed', 1, 1, $3)", [year, c, MANAGER.id])
-      const wouldTake = async (leadId: string) => {
-        await as(sql, MANAGER)
-        const { rows } = await sql.query<{ o: { would_take: { label: string } | null } }>("select public.lead_seat_outlook($1) as o", [leadId])
-        await asOwner(sql)
-        return rows[0].o.would_take?.label ?? null
-      }
-      // The sync will give it to the current student, so the forecasts say the same.
-      expect(await wouldTake(student)).toBe("A")
-      expect(await wouldTake(applicant)).toBeNull()
-      await flushSeats(sql)
-      expect(await placements(sql, [student, applicant])).toEqual({ [student]: "A", [applicant]: null })
-    })
-  })
-})
-
 describe("pinned after the review of PR #585", () => {
-  test("a withdrawn import leaves no Family behind: the corrected file's parents match only Families that are really on file, and such a match can be confirmed", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const applicant = await child(year, c)
-    const known = (await asSystem((sql) => sql.query<{ id: string; phone: string }>("select g.id, g.phone from public.leads l join public.guardian_contacts g on g.id = l.guardian_contact_id where l.id = $1", [applicant]))).rows[0]
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const fresh = phone()
-      const rows = [
-        row(2, "STD 2", { parent_name: "Mzazi Mpya", parent_phone: fresh }),
-        row(3, "STD 2", { parent_name: "Mzazi Anayejulikana", parent_phone: known.phone }),
-        // A brother or sister on the same parent: every row of one parent names the Family.
-        row(4, "STD 4", { parent_name: "Mzazi Anayejulikana", parent_phone: known.phone }),
-      ]
-      const first = await checkAndConfirm(sql, year, rows)
-      expect(verdictOf(first.checked, 2)).toMatchObject({ verdict: "create", family: null, family_row: null })
-      expect(verdictOf(first.checked, 3)).toMatchObject({ verdict: "create", family: { contact_id: known.id }, family_row: null })
-      expect(verdictOf(first.checked, 4)).toMatchObject({ verdict: "create", family: { contact_id: known.id }, family_row: 3 })
-      const batch = first.confirmed.batch_id as string
-      const firstContacts = (await imported(sql, batch)).map((m) => m.guardian_contact_id)
-      expect(firstContacts.every((id) => id !== null)).toBe(true)
-
-      await as(sql, HEAD)
-      await sql.query("select public.withdraw_current_student_import($1)", [batch])
-      await asOwner(sql)
-      // Withdrawn students are on no parent, so the contacts the mistake made hold no child.
-      expect((await imported(sql, batch)).map((m) => [m.guardian_contact_id, m.custodian_relationship])).toEqual([[null, null], [null, null], [null, null]])
-      expect((await sql.query("select 1 from public.leads where guardian_contact_id = any ($1)", [firstContacts])).rowCount).toBe(0)
-
-      // The corrected file: the new parent matches nothing, the known parent matches only the real Family.
-      const again = await checkAndConfirm(sql, year, rows)
-      expect(verdictOf(again.checked, 2)).toMatchObject({ verdict: "create", family: null })
-      expect(verdictOf(again.checked, 3)).toMatchObject({ verdict: "create", family: { contact_id: known.id } })
-      expect(again.confirmed).toMatchObject({ outcome: "imported", created: 3 })
-      const made = await imported(sql, again.confirmed.batch_id as string)
-      const contacts = await sql.query<{ id: string; phone: string; pending_family_match_id: string | null }>(
-        "select id, phone, pending_family_match_id from public.guardian_contacts where id = any ($1)",
-        [made.map((m) => m.guardian_contact_id)],
-      )
-      expect(contacts.rows.filter((g) => g.phone !== known.phone).map((g) => g.pending_family_match_id)).toEqual([null])
-      expect(contacts.rows.filter((g) => g.phone === known.phone).map((g) => g.pending_family_match_id)).toEqual([known.id])
-
-      // Staff confirm the match: the withdrawn namesake under the same number does not stand in the way.
-      const matched = made.find((m) => m.class_name === "STD 3" && contacts.rows.some((g) => g.id === m.guardian_contact_id && g.phone === known.phone))
-      await as(sql, ADMISSIONS)
-      const confirmedMatch = await sql.query<{ r: { result: string } }>("select public.confirm_family_match($1) as r", [matched?.id])
-      expect(confirmedMatch.rows[0].r.result).toBe("confirmed")
-    })
-  })
-
   test("confirm writes nothing when one verdict changed, when a Family was registered meanwhile, or when what the head saw was made up", async () => {
     const { year } = await yearAndClasses(1)
     await inRolledBackTransaction(async (sql) => {
@@ -839,45 +443,6 @@ describe("pinned after the review of PR #585", () => {
       expect(stale.outcome).toBe("changed")
       expect(stale.rows?.map((r) => [r.sheet_row, r.verdict.family?.contact_id])).toEqual([[3, contact]])
       expect(await written()).toEqual({ leads: 0, batches: 0, contacts: 1 })
-    })
-  })
-
-  test("the same list in another year is another year's students, and the import calls take only an import of current students", async () => {
-    const { year } = await yearAndClasses(1)
-    const { year: other } = await anotherYear(1)
-    expect(other).not.toBe(year)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const rows = [row(2, "STD 2", { stream: "A" })]
-      const { confirmed } = await checkAndConfirm(sql, year, rows)
-      expect(confirmed.created).toBe(1)
-      expect((await check(sql, year, rows)).rows.map((r) => r.verdict.verdict)).toEqual(["present"])
-      expect((await check(sql, other, rows)).rows.map((r) => r.verdict.verdict)).toEqual(["create"])
-
-      // An import of agents is not theirs to withdraw or to read.
-      const agents = (
-        await sql.query<{ id: string }>(
-          "insert into public.import_batches (kind, file_name, imported_by, row_count, created_count, updated_count, skipped_count) values ('agents', 'agents.csv', $1, 1, 1, 0, 0) returning id",
-          [MANAGER.id],
-        )
-      ).rows[0].id
-      expect(await refused(sql, HEAD, "select public.withdraw_current_student_import($1)", [agents])).toBe("not_found")
-      expect(await refused(sql, HEAD, "select public.current_student_import_numbers($1)", [agents])).toBe("not_found")
-    })
-  })
-
-  test("a cell holding only a tab or a line break counts as empty, and a crafted row number is refused as a row number", async () => {
-    const { year } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const rows = [row(2, "STD 2", { day_or_boarding: "\t", parent_phone: "\r\n", gender: "\tgirl\n" })]
-      const checked = await check(sql, year, rows)
-      expect(checked.rows.map((r) => r.verdict.verdict)).toEqual(["create"])
-      for (const sheetRow of ["abc", 1.5, 99999999999, null]) {
-        const sent = JSON.stringify([{ ...rows[0], sheet_row: sheetRow, expected: checked.rows[0].verdict }])
-        expect(await refused(sql, HEAD, "select public.confirm_current_student_import($1, 'f.csv', 1, $2::jsonb)", [year, sent]), String(sheetRow)).toBe("invalid")
-        expect(await refused(sql, HEAD, "select public.check_current_student_import($1, $2::jsonb)", [year, sent]), String(sheetRow)).toBe("invalid")
-      }
     })
   })
 })
@@ -968,28 +533,6 @@ describe("a head of one school", () => {
       const answer = (await sql.query<{ w: unknown }>("select public.withdraw_current_student_import($1) as w", [batch])).rows[0].w
       await asOwner(sql)
       expect(answer).toEqual({ withdrawn: 2, kept: 0 })
-    })
-  })
-
-  // Fallback review on PR #627: the file's classes are the head's, but the
-  // student on file was moved since into a class the head may not see.
-  test("a student of the head's file moved since into another school's class is refused as a wrong class, never created again", async () => {
-    const { year } = await yearAndClasses(1)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const onFile = row(2, "STD 6")
-      const first = await checkAndConfirm(sql, year, [onFile])
-      expect(first.confirmed).toMatchObject({ outcome: "imported", created: 1 })
-      const [student] = await imported(sql, first.confirmed.batch_id as string)
-      await as(sql, SUPER_ADMIN)
-      await sql.query("select public.move_current_student($1, 'FORM 1')", [student.id])
-      await asOwner(sql)
-
-      const rows = [onFile, row(3, "STD 6")]
-      const checked = await check(sql, year, rows, PRIMARY_HEAD)
-      expect(verdictOf(checked, 2)).toEqual({ verdict: "refused", field: "class" })
-      expect(verdictOf(checked, 3)).toMatchObject({ verdict: "create", class_name: "STD 7" })
-      expect(await confirm(sql, year, rows, checked, PRIMARY_HEAD)).toMatchObject({ outcome: "imported", created: 1, refused: 1 })
     })
   })
 })

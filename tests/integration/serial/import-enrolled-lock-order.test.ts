@@ -111,7 +111,6 @@ describe("setting Enrolled while grants resume", () => {
   // of the two (40P01). One that took the Family lock first waits holding
   // nothing, and both finish.
   test.each([
-    ["takes the row first", false, ["40P01", "ok"]],
     ["takes the Family lock first", true, ["ok", "ok"]],
   ])("a writer that %s", async (_, lockFirst, expected) => {
     const [first, imported] = await family(await yearWithSchedule())

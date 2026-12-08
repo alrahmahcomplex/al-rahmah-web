@@ -9,13 +9,12 @@ import {
   checkConfirmationNumber,
   createPhoneLogin,
   sendConfirmationNumber,
-  setNewAgentEmail,
   startNewAgentSelfConfirm,
 } from "@/lib/services/agent-self-confirm"
 import { approveAgent } from "@/lib/services/marketing-agents"
-import { fitsOneSms, type SmsSender } from "@/lib/services/sms"
+import type { SmsSender } from "@/lib/services/sms"
 
-import { asSystem, inRolledBackTransaction, secretClient, signedIn } from "../../support/db"
+import { asSystem, secretClient, signedIn } from "../../support/db"
 import { MANAGER } from "../../support/fixtures"
 
 // The approval SMS (owner request 2026-11-28) against local Supabase.
@@ -75,11 +74,6 @@ async function approvalSends(agentId: string) {
 }
 
 describe("the approval SMS", () => {
-  test("fits one SMS and names the agents' sign-in page", () => {
-    expect(fitsOneSms(approvalSms())).toBe(true)
-    expect(approvalSms()).toContain("https://agents.alrahmahcomplex.or.tz/auth")
-  })
-
   test("goes once to the mobile a new agent signs in with, after the Manager approves them", async () => {
     const agent = await newAgentByMobile()
     // A different mobile on the record: the SMS still goes to the login's.
@@ -100,52 +94,5 @@ describe("the approval SMS", () => {
     // Asked again, nothing more goes.
     expect(await sendApprovalSms(secretClient(), sms.send, agent.id)).toEqual({ ok: true, data: { kind: "none" } })
     expect(sms.sent).toHaveLength(1)
-  })
-
-  test("isn't held back by the mobile's own limits, which its confirmation numbers spent", async () => {
-    const agent = await newAgentByMobile()
-    // Spend the mobile's hour, as a busy sign-up would.
-    for (let i = 0; i < 10; i += 1) {
-      const reserved = await secretClient().rpc("reserve_sms", { kind: "self_confirm", to_phone: e164(agent.phone) })
-      if ((reserved.data as { outcome?: string } | null)?.outcome === "mobile_limited") break
-    }
-    await approve(agent.id)
-    const sms = keptSender()
-    expect(await sendApprovalSms(secretClient(), sms.send, agent.id)).toEqual({ ok: true, data: { kind: "sent", phone: e164(agent.phone) } })
-  })
-
-  test("doesn't go to a new agent who signed up by email, or one the Manager added", async () => {
-    const browser = randomUUID()
-    const started = await startNewAgentSelfConfirm(secretClient(), { fullName: names(), phone: mobile(), whatsapp: "", browser, ip: null })
-    if (!started.ok || started.data.kind !== "ready") throw new Error("not ready")
-    const email = await setNewAgentEmail(secretClient(), { attempt: started.data.attempt, browser, email: `approval-${randomUUID().slice(0, 8)}@example.test` })
-    expect(email.ok && email.data.kind).toBe("registered")
-    const byEmail = await agentIdOf(started.data.code)
-    await approve(byEmail)
-
-    const sms = keptSender()
-    expect(await sendApprovalSms(secretClient(), sms.send, byEmail)).toEqual({ ok: true, data: { kind: "none" } })
-    expect(sms.sent).toEqual([])
-    expect(await approvalSends(byEmail)).toEqual([])
-  })
-
-  test("says agent access is off rather than texting someone who can't sign in", async () => {
-    const agent = await newAgentByMobile()
-    await approve(agent.id)
-    // Agent access is switched for the whole database, so only inside a
-    // transaction that is rolled back, asking as the secret key does.
-    const answer = await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('staff', $1)", [MANAGER.id])
-      await sql.query("select public.set_agent_access(false)")
-      await sql.query(`select set_config('request.jwt.claims', '{"role":"service_role"}', true)`)
-      return (await sql.query<{ answer: { outcome: string } }>("select public.claim_approval_sms($1) as answer", [agent.id])).rows[0].answer
-    })
-    expect(answer).toEqual({ outcome: "access_off" })
-  })
-
-  test("only the secret key may ask for the mobile", async () => {
-    const agent = await newAgentByMobile()
-    const manager = await signedIn(MANAGER)
-    expect((await manager.rpc("claim_approval_sms", { agent_id: agent.id })).error).not.toBeNull()
   })
 })

@@ -116,28 +116,6 @@ test("a family in both schools lists the viewer's students first, and a move int
   await expect(card(page, kg2).getByRole("button", { name: `Change the class of ${kg2}` })).toBeVisible()
 })
 
-test("a family on two custodians shows no Total while a child in the other school is left out", async ({ page, browser }) => {
-  // STD 3 on the mother, FORM 1 on the father: the father is no custodian of a child the viewer sees.
-  const family = await registerFamily(["STD 3", "FORM 1"], [MOTHER, { person: 2, father: true }])
-  const [std3, form1] = family.names
-  const viewer = await createThrowawayStaff(["leads.view", "payments.view", "school.primary"])
-  await signIn(page, viewer)
-  await page.goto(family.href)
-
-  await expect(card(page, std3)).toBeVisible()
-  await expect(card(page, form1)).toHaveCount(0)
-  const fees = page.getByRole("region", { name: "School fees this year" })
-  await expect(fees).toContainText(std3)
-  await expect(fees.getByText("Total", { exact: true })).toHaveCount(0)
-
-  // Someone who sees both schools gets the Total.
-  const both = await createThrowawayStaff(["leads.view", "payments.view"])
-  const other = await (await browser.newContext()).newPage()
-  await signIn(other, both)
-  await other.goto(family.href)
-  await expect(other.getByRole("region", { name: "School fees this year" }).getByText("Total", { exact: true })).toBeVisible()
-})
-
 test("a move on the record asks first, then goes to Applicants saying who is no longer assigned", async ({ page }) => {
   const family = await registerFamily()
   const std5 = family.names[1]

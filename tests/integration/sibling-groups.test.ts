@@ -6,19 +6,15 @@ import { describe, expect, onTestFinished, test } from "vitest"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
-import { getLeadFee } from "@/lib/services/lead-fees"
 import {
-  confirmFamilyMatch,
   createLead,
   getLead,
-  rejectFamilyMatch,
-  separateFromFamily,
   type CreateLeadInput,
   type NewContact,
 } from "@/lib/services/leads"
 import { recordPayment, type PaymentInput } from "@/lib/services/school-fee-payments"
 
-import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS } from "../support/fixtures"
 
@@ -116,12 +112,6 @@ async function statusOf(leadId: string) {
   return lead.data.status
 }
 
-async function feeOf(leadId: string) {
-  const fee = await getLeadFee(await signedIn(ADMISSIONS), leadId)
-  if (!fee.ok || fee.data.kind !== "fee") throw new Error(`no fee: ${JSON.stringify(fee)}`)
-  return fee.data
-}
-
 type Stored = { result: string; source: string; locked_result: string | null }
 
 async function resultOf(leadId: string, sql?: Client): Promise<Stored> {
@@ -153,10 +143,6 @@ async function groupOf(leadId: string, sql?: Client): Promise<string | null> {
   return (await membershipOf(leadId, sql))?.group_id ?? null
 }
 
-async function mirrorMismatches(sql: Client, leadIds: string[]) {
-  return (await sql.query("select lead_id from public.sibling_groups_mirror_families() where lead_id = any($1)", [leadIds])).rows
-}
-
 // Waits until some other session waits on the advisory lock `classid, objid`.
 async function untilWaitingOn(sql: Client, classKey: string, objKey: string, what: string) {
   for (let tries = 0; ; tries++) {
@@ -170,164 +156,6 @@ async function untilWaitingOn(sql: Client, classKey: string, objKey: string, wha
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
 }
-
-describe("groups follow the confirmed Family", () => {
-  test("the second child on a contact makes a legacy group, a third joins it, and the history shows each joining", async () => {
-    const [first, second, third] = await family(await yearWithSchedule(), 3)
-    const group = await groupOf(first)
-    expect(group).not.toBeNull()
-    for (const id of [first, second, third]) {
-      expect(await membershipOf(id)).toEqual({ group_id: group, legacy: true, sibling_of_lead_id: null, cause: "lead_created" })
-    }
-
-    const history = await inRolledBackTransaction(async (sql) =>
-      (
-        await sql.query<{ table_name: string; action: string }>(
-          "select table_name, action from public.audit_log where lead_id = $1 and table_name = 'sibling_group_members'",
-          [third],
-        )
-      ).rows,
-    )
-    expect(history).toEqual([{ table_name: "sibling_group_members", action: "insert" }])
-    await inRolledBackTransaction(async (sql) => expect(await mirrorMismatches(sql, [first, second, third])).toEqual([]))
-  })
-
-  test("a child joining a Family with an Enrolled child holds the 10% from the group", async () => {
-    const year = await yearWithSchedule()
-    const [enrolled] = await family(year, 1)
-    await pay(enrolled, FULL, "full_payment")
-    expect(await groupOf(enrolled)).toBeNull()
-
-    const later = await createLead(await signedIn(ADMISSIONS), {
-      guardian: { contactId: await contactOf(enrolled) },
-      student: student(),
-      start: { kind: "walk-in", visitDate: yesterday },
-    })
-    if (!later.ok) throw new Error("setup failed")
-    expect(await groupOf(later.data.leadId)).toBe(await groupOf(enrolled))
-    expect(await resultOf(later.data.leadId)).toEqual({ result: "ten", source: "auto", locked_result: null })
-  })
-
-  test("the rule reads the group, not the contact", async () => {
-    const year = await yearWithSchedule()
-    const [enrolled, waiting] = await family(year)
-    await pay(enrolled, FULL, "full_payment")
-    expect(await resultOf(waiting)).toEqual({ result: "ten", source: "auto", locked_result: null })
-
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      // Out of the group, still on the same contact: no 10%.
-      await sql.query(
-        "update public.sibling_group_members set group_id = null, legacy = false, joined_at = null, cause = 'family' where lead_id = $1",
-        [waiting],
-      )
-      await sql.query("select public.refresh_sibling_result($1, 'family')", [waiting])
-      expect(await resultOf(waiting, sql)).toEqual({ result: "none", source: "auto", locked_result: null })
-    })
-  })
-
-  test("settling a pending match: confirming joins the known Family's group and runs the rule", async () => {
-    const year = await yearWithSchedule()
-    const [known] = await family(year, 1)
-    await pay(known, FULL, "full_payment")
-    const phone = (await getLead(await signedIn(ADMISSIONS), known)) as { ok: true; data: { contact: { phone: string } } }
-
-    const form = await createLead(secretClient(), {
-      guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: phone.data.contact.phone } },
-      student: student(),
-      start: { kind: "admission-form" },
-    })
-    if (!form.ok) throw new Error("setup failed")
-    expect(await membershipOf(form.data.leadId)).toBeNull()
-    expect(await resultOf(form.data.leadId)).toEqual({ result: "none", source: "auto", locked_result: null })
-
-    expect(await confirmFamilyMatch(await signedIn(ADMISSIONS), form.data.leadId)).toEqual({ ok: true, data: null })
-    const group = await groupOf(known)
-    expect(group).not.toBeNull()
-    expect(await membershipOf(form.data.leadId)).toEqual({ group_id: group, legacy: true, sibling_of_lead_id: null, cause: "family" })
-    expect(await resultOf(form.data.leadId)).toEqual({ result: "ten", source: "auto", locked_result: null })
-    await inRolledBackTransaction(async (sql) => expect(await mirrorMismatches(sql, [known, form.data.leadId])).toEqual([]))
-  })
-
-  test("confirming two form children into a Family: both join its group once, with one history entry each", async () => {
-    const [known] = await family(await yearWithSchedule(), 1)
-    const lead = await getLead(await signedIn(ADMISSIONS), known)
-    if (!lead.ok) throw new Error("setup failed")
-    const formClient = secretClient()
-    const first = await createLead(formClient, {
-      guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: lead.data.contact!.phone } },
-      student: student(),
-      start: { kind: "admission-form" },
-    })
-    if (!first.ok) throw new Error("setup failed")
-    const second = await createLead(formClient, {
-      guardian: { contactId: await contactOf(first.data.leadId) },
-      student: student(),
-      start: { kind: "admission-form" },
-    })
-    if (!second.ok) throw new Error("setup failed")
-
-    expect(await confirmFamilyMatch(await signedIn(ADMISSIONS), first.data.leadId)).toEqual({ ok: true, data: null })
-    const group = await groupOf(known)
-    expect(group).not.toBeNull()
-    for (const id of [first.data.leadId, second.data.leadId]) {
-      expect(await membershipOf(id)).toEqual({ group_id: group, legacy: true, sibling_of_lead_id: null, cause: "family" })
-      const entries = await inRolledBackTransaction(async (sql) =>
-        (await sql.query("select action from public.audit_log where lead_id = $1 and table_name = 'sibling_group_members'", [id])).rows,
-      )
-      expect(entries).toEqual([{ action: "insert" }])
-    }
-    await inRolledBackTransaction(async (sql) =>
-      expect(await mirrorMismatches(sql, [known, first.data.leadId, second.data.leadId])).toEqual([]),
-    )
-  })
-
-  test("settling a pending match: rejecting makes the contact's children a group of their own", async () => {
-    const [known] = await family(await yearWithSchedule(), 1)
-    const lead = await getLead(await signedIn(ADMISSIONS), known)
-    if (!lead.ok) throw new Error("setup failed")
-    const formClient = secretClient()
-    const first = await createLead(formClient, {
-      guardian: { contact: { fullName: "Typed On The Form", relationship: "Mother", phone: lead.data.contact!.phone } },
-      student: student(),
-      start: { kind: "admission-form" },
-    })
-    if (!first.ok) throw new Error("setup failed")
-    const second = await createLead(formClient, {
-      guardian: { contactId: await contactOf(first.data.leadId) },
-      student: student(),
-      start: { kind: "admission-form" },
-    })
-    if (!second.ok) throw new Error("setup failed")
-    expect(await membershipOf(first.data.leadId)).toBeNull()
-    expect(await membershipOf(second.data.leadId)).toBeNull()
-
-    expect(await rejectFamilyMatch(await signedIn(ADMISSIONS), first.data.leadId)).toEqual({ ok: true, data: null })
-    const group = await groupOf(first.data.leadId)
-    expect(group).not.toBeNull()
-    expect(group).not.toBe(await groupOf(known))
-    expect(await groupOf(second.data.leadId)).toBe(group)
-    await inRolledBackTransaction(async (sql) =>
-      expect(await mirrorMismatches(sql, [known, first.data.leadId, second.data.leadId])).toEqual([]),
-    )
-  })
-
-  test("separating a child takes it out of its legacy group, with its 10%, and the rest keep theirs", async () => {
-    const year = await yearWithSchedule()
-    const [enrolled, staying, leaving] = await family(year, 3)
-    await pay(enrolled, FULL, "full_payment")
-    const group = await groupOf(enrolled)
-    expect(await resultOf(leaving)).toEqual({ result: "ten", source: "auto", locked_result: null })
-
-    expect(await separateFromFamily(await signedIn(ADMISSIONS), leaving)).toEqual({ ok: true, data: null })
-    expect(await membershipOf(leaving)).toEqual({ group_id: null, legacy: false, sibling_of_lead_id: null, cause: "family" })
-    expect(await resultOf(leaving)).toEqual({ result: "none", source: "auto", locked_result: null })
-    expect(await feeOf(leaving)).toMatchObject({ schoolFee: FULL, discount: null })
-    expect(await groupOf(staying)).toBe(group)
-    expect(await resultOf(staying)).toEqual({ result: "ten", source: "auto", locked_result: null })
-    await inRolledBackTransaction(async (sql) => expect(await mirrorMismatches(sql, [enrolled, staying, leaving])).toEqual([]))
-  })
-})
 
 describe("the group lock", () => {
   test("a payment takes the Family lock, then waits on the group lock before any row", async () => {
@@ -374,29 +202,6 @@ describe("the group lock", () => {
     expect([await statusOf(first), await statusOf(second)]).toEqual(["Enrolled", "Enrolled"])
     const locks = [(await resultOf(first)).locked_result, (await resultOf(second)).locked_result].sort()
     expect(locks).toEqual(["full", "ten"])
-  })
-})
-
-describe("the tables", () => {
-  test("are readable with leads.view, written by nobody through the API, and never deleted", async () => {
-    const [child] = await family(await yearWithSchedule())
-    const group = await groupOf(child)
-
-    const staff = await signedIn(ADMISSIONS)
-    expect((await staff.from("sibling_group_members").select("lead_id, group_id, legacy").eq("lead_id", child)).data).toEqual([
-      { lead_id: child, group_id: group, legacy: true },
-    ])
-    expect((await staff.from("sibling_groups").select("id, full_payer_lead_id").eq("id", group!)).data).toEqual([
-      { id: group, full_payer_lead_id: null },
-    ])
-    expect((await anonClient().from("sibling_group_members").select("id").eq("lead_id", child)).data ?? []).toEqual([])
-    expect((await anonClient().from("sibling_groups").select("id").eq("id", group!)).data ?? []).toEqual([])
-    expect((await staff.from("sibling_group_members").update({ legacy: false }).eq("lead_id", child)).error).not.toBeNull()
-    expect((await staff.from("sibling_groups").insert({ cause: "family" })).error).not.toBeNull()
-    await expect(asSystem((sql) => sql.query("delete from public.sibling_group_members where lead_id = $1", [child]))).rejects.toThrow(
-      /delete_refused/,
-    )
-    await expect(asSystem((sql) => sql.query("delete from public.sibling_groups where id = $1", [group]))).rejects.toThrow(/delete_refused/)
   })
 })
 

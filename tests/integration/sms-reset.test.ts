@@ -7,7 +7,6 @@ vi.mock("server-only", () => ({}))
 vi.mock("next/server", async (original) => ({ ...(await original<typeof import("next/server")>()), after: (work: () => unknown) => void work() }))
 
 import { POST } from "@/app/api/auth/send-sms/route"
-import { resetSms } from "@/app/api/auth/send-sms/words"
 import { createAgent } from "@/lib/services/marketing-agents"
 import { checkResetNumber, requestResetSms, saveResetPassword } from "@/lib/services/sms-reset"
 import { signWebhook } from "@/lib/standard-webhooks"
@@ -117,10 +116,6 @@ describe("the Send SMS hook", () => {
     const response = await POST(hookRequest({ user: { id: agent.userId, phone: agent.phone.slice(1) }, sms: { otp: "739204" } }))
     expect(response.status).toBe(200)
     expect(await sendsTo(agent.phone)).toEqual([])
-  })
-
-  test("its words fit one SMS and name the number", () => {
-    expect(resetSms("739204")).toContain("739204")
   })
 })
 

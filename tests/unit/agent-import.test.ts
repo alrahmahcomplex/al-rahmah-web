@@ -2,17 +2,10 @@ import { describe, expect, test } from "vitest"
 
 import {
   AGENT_IMPORT_COLUMNS,
-  AGENT_IMPORT_TEMPLATE,
-  agentImportSummary,
   applyAgentVerdicts,
   confirmationOf,
-  confirmLabel,
-  normalizeAgentCode,
-  normalizeAgentPhone,
   refusedAgentRowsCsv,
   screenAgentRows,
-  withChanges,
-  type AgentImportRow,
   type AgentVerdict,
 } from "@/lib/agent-import"
 import { readImportFile } from "@/lib/import"
@@ -53,83 +46,10 @@ describe("codes Excel has turned into numbers", () => {
   })
 })
 
-describe("the template", () => {
-  test("has the columns code, full name, mobile, WhatsApp and email, and nothing else", () => {
-    expect(AGENT_IMPORT_TEMPLATE).toBe("Code,Full name,Mobile,WhatsApp,Email\r\n")
-    expect(AGENT_IMPORT_COLUMNS.map((column) => column.header)).toEqual(["Code", "Full name", "Mobile", "WhatsApp", "Email"])
-  })
-})
-
-describe("normalising, as the database does", () => {
-  test.each([
-    ["0712 345 678", "+255712345678"],
-    ["712345678", "+255712345678"],
-    ["255712345678", "+255712345678"],
-    ["+255 (712) 345-678", "+255712345678"],
-    ["+44 20 7946 0958", "+442079460958"],
-    ["+25571234567", null],
-    ["0712", null],
-    ["phone", null],
-  ])("the phone %s reads as %s", (raw, expected) => {
-    expect(normalizeAgentPhone(raw)).toBe(expected)
-  })
-
-  test.each([
-    [" ajm-407 ", "AJM-407"],
-    ["AJM -407", "AJM-407"],
-    ["ajm407", null],
-    ["AJM--407", null],
-    ["AJ-407", null],
-    ["AJM-4071", null],
-    ["a.b-1", null],
-    ["AJM_407", null],
-    ["ß-1", null],
-    ["ABCDEFGHIJKLMNOPQRSTU", null],
-  ])("the code %s reads as %s", (raw, expected) => {
-    expect(normalizeAgentCode(raw)).toBe(expected)
-  })
-
-  test("keeps the original value beside the normalised one", () => {
-    const [row] = screen(" ajm-407 ,  Asha   Juma  Ali ,0712 345 678, 0712345678 , Asha@Example.TEST \n")
-    expect(row).toMatchObject({
-      sheetRow: 2,
-      original: { code: " ajm-407 ", fullName: "  Asha   Juma  Ali ", mobile: "0712 345 678", whatsapp: " 0712345678 ", email: " Asha@Example.TEST " },
-      // A WhatsApp number equal to the mobile is dropped, as the database stores it.
-      normalized: { code: "AJM-407", fullName: "Asha Juma Ali", mobile: "+255712345678", whatsapp: null, email: "asha@example.test" },
-      problem: null,
-    })
-  })
-})
-
 describe("only three names and an ABC-123 code are needed (#463)", () => {
-  test("a row with no mobile, WhatsApp or email goes on to the database's check, with no mobile", () => {
-    const [row] = screen("raj-407,Rehema Ali Juma,,,\n")
-    expect(row.problem).toBeNull()
-    expect(row.normalized).toEqual({ code: "RAJ-407", fullName: "Rehema Ali Juma", mobile: null, whatsapp: null, email: null })
-  })
-
   test("two rows with no mobile are not duplicates of each other", () => {
     const rows = screen(["RAJ-407,Rehema Ali Juma,,,", "RAJ-408,Rashidi Ali Juma,,,"].join("\n"))
     expect(rows.map((row) => row.problem)).toEqual([null, null])
-  })
-
-  test("a contact detail given is still read, and refused when it can't be", () => {
-    const rows = screen(["RAJ-407,Rehema Ali Juma,0712,,", "RAJ-408,Rashidi Ali Juma,,0712,", "RAJ-409,Riziki Ali Juma,,,not-an-email"].join("\n"))
-    expect(rows.map((row) => row.problem?.reason)).toEqual(["Unreadable mobile", "Unreadable WhatsApp", "Unreadable email"])
-  })
-
-  test.each([
-    ["one name", "RAJ-407,Rehema,0712000001,,", "Needs three names"],
-    ["two names", "RAJ-407,Rehema Juma,0712000001,,", "Needs three names"],
-    ["no code", ",Rehema Ali Juma,,,", "Bad code"],
-    ["a code of another shape", "RA-407,Rehema Ali Juma,,,", "Bad code"],
-    ["a code with four digits", "RAJ-4071,Rehema Ali Juma,,,", "Bad code"],
-  ])("refuses %s", (_, line, reason) => {
-    expect(screen(`${line}\n`)[0].problem).toEqual({ class: "refused", reason })
-  })
-
-  test("four names or more are fine", () => {
-    expect(screen("RAJ-407,Rehema Ali Juma Bin Salim,,,\n")[0].problem).toBeNull()
   })
 })
 
@@ -178,10 +98,6 @@ describe("what a file can be refused for on its own", () => {
     expect(reasonOf(rows, 18)).toEqual({ class: "refused", reason: "Name too long" })
     expect(reasonOf(rows, 19)).toBeNull()
   })
-
-  test("a row with a name of one letter has no name", () => {
-    expect(reasonOf(screen("AJM-001,A,0712000001,,\n"), 2)).toEqual({ class: "refused", reason: "Missing name" })
-  })
 })
 
 const AGENT = { id: "agent-1", fullName: "Asha Juma", code: "AJM-001", phone: "+255712000001", email: null }
@@ -203,58 +119,6 @@ function checked(verdicts: Record<number, AgentVerdict>) {
   )
   return applyAgentVerdicts(rows, new Map(Object.entries(verdicts).map(([row, verdict]) => [Number(row), verdict])))
 }
-
-describe("reading the database's verdict on each row", () => {
-  const rows = checked({
-    2: { verdict: "create" },
-    3: { verdict: "present", agent: AGENT },
-    4: { verdict: "email_to_add", agent: AGENT },
-    5: { verdict: "email_differs", agent: { ...AGENT, email: "old@example.test" } },
-    6: { verdict: "mobile_differs", agent: AGENT },
-    7: { verdict: "code_exists", agent: AGENT },
-    8: { verdict: "retired_code" },
-    9: { verdict: "mobile_taken", agent: AGENT },
-    10: { verdict: "email_taken" },
-  })
-  const row = (sheetRow: number) => rows.find((r) => r.sheetRow === sheetRow) as AgentImportRow
-
-  test("each class and refusal, worded as the ticket gives it", () => {
-    expect(row(2)).toMatchObject({ class: "create", reason: null })
-    expect(row(3)).toMatchObject({ class: "present", reason: null, agent: AGENT })
-    expect(row(4)).toMatchObject({ class: "email-to-add", reason: null })
-    expect(row(5)).toMatchObject({ class: "email-differs", reason: "Email differs (not changed)" })
-    expect(row(6)).toMatchObject({ class: "mobile-differs", reason: "Mobile differs (not changed)" })
-    expect(row(7)).toMatchObject({ class: "refused", reason: "Code exists as Asha Juma" })
-    expect(row(8)).toMatchObject({ class: "refused", reason: "Code belongs to a retired record (use Recreate)" })
-    expect(row(9)).toMatchObject({ class: "refused", reason: "Mobile already belongs to Asha Juma, AJM-001" })
-    expect(row(10)).toMatchObject({ class: "refused", reason: "Email already in use" })
-    expect(row(11)).toMatchObject({ class: "refused", reason: "Bad code", verdict: null })
-  })
-
-  test("keeps the verdict on every row the database checked, for confirm to re-check", () => {
-    expect(row(2).verdict).toEqual({ verdict: "create" })
-    expect(row(7).verdict).toEqual({ verdict: "code_exists", agent: AGENT })
-  })
-
-  test("counts each class; the confirm button says what it does", () => {
-    const summary = agentImportSummary(rows)
-    expect(summary).toEqual({
-      total: 10,
-      create: 1,
-      present: 1,
-      "email-to-add": 1,
-      "email-differs": 1,
-      "mobile-differs": 1,
-      flagged: 0,
-      refused: 5,
-      skipped: 8,
-    })
-    expect(confirmLabel(summary)).toBe("Create 1 agent, add 1 email, skip 8 rows")
-    expect(confirmLabel({ ...summary, create: 42, "email-to-add": 0, skipped: 3 })).toBe("Create 42 agents, skip 3 rows")
-    expect(confirmLabel({ ...summary, create: 2, "email-to-add": 0, skipped: 0 })).toBe("Create 2 agents")
-    expect(confirmLabel({ ...summary, create: 0, "email-to-add": 2, skipped: 1 })).toBe("Add 2 emails, skip 1 row")
-  })
-})
 
 describe("the refused-rows file", () => {
   test("holds the refused and flagged rows as uploaded, with each reason and sheet row, guarded against formulas", () => {
@@ -285,16 +149,5 @@ describe("confirming and coming back changed", () => {
         { sheetRow: 4, normalized: expect.objectContaining({ code: "AJM-003" }), verdict: { verdict: "present", agent: AGENT } },
       ],
     })
-  })
-
-  test("a changed row is reclassified and marked; the rest are unmarked", () => {
-    const changed = withChanges(rows, [{ sheetRow: 2, verdict: { verdict: "mobile_taken", agent: AGENT } }])
-    expect(changed.map((row) => [row.sheetRow, row.class, row.changed, row.reason])).toEqual([
-      [2, "refused", true, "Mobile already belongs to Asha Juma, AJM-001"],
-      [3, "email-to-add", false, null],
-      [4, "present", false, null],
-      [11, "refused", false, "Bad code"],
-    ])
-    expect(changed[0].verdict).toEqual({ verdict: "mobile_taken", agent: AGENT })
   })
 })

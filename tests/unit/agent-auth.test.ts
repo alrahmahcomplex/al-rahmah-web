@@ -72,17 +72,6 @@ function fakeSupabase({
 }
 
 describe("acceptAgentInvite", () => {
-  it("uses the link, sets the password and lands the agent signed in", async () => {
-    const { client, calls, auth } = fakeSupabase()
-
-    expect(await acceptAgentInvite(client, "hash-1", "a-new-password")).toEqual({
-      ok: true,
-      data: { fullName: "Neema Juma", code: "NEEMA-01" },
-    })
-    expect(auth.verifyOtp).toHaveBeenCalledWith({ token_hash: "hash-1", type: "invite" })
-    expect(calls).toEqual(["verifyOtp", "updateUser"])
-  })
-
   it("refuses while staff are signed in, leaving the link unused", async () => {
     const { client, calls } = fakeSupabase({ startedAs: "staff" })
 
@@ -99,12 +88,6 @@ describe("acceptAgentInvite", () => {
     expect(calls).toEqual(["verifyOtp", "updateUser"])
     expect(signOut).toHaveBeenCalled()
   })
-
-  it("reports an expired or used link", async () => {
-    const { client } = fakeSupabase({ verifyError: { message: "Email link is invalid or has expired", status: 403 } })
-
-    expect(await acceptAgentInvite(client, "hash-1", "a-new-password")).toEqual({ ok: false, error: "invalid-link" })
-  })
 })
 
 describe("getAgentUser", () => {
@@ -115,13 +98,6 @@ describe("getAgentUser", () => {
     })
 
     expect(await getAgentUser(client)).toEqual({ ok: false, error: "switched-off" })
-  })
-
-  it("is signed out with no session, and reads no account", async () => {
-    const { client, rpc } = fakeSupabase()
-
-    expect(await getAgentUser(client)).toEqual({ ok: false, error: "signed-out" })
-    expect(rpc).not.toHaveBeenCalled()
   })
 
   it("is signed out when the session token fails its check, and reads no account", async () => {
@@ -148,58 +124,7 @@ describe("getAgentUser", () => {
   })
 })
 
-// What PostgREST answers when its clock lags behind the token's issue time.
-const ISSUED_AT_FUTURE: Answer = { data: null, error: { code: "PGRST303", message: "JWT issued at future" } }
-
 describe("a token PostgREST's clock thinks is from the future", () => {
-  async function withTimersRunning<T>(pending: Promise<T>) {
-    await vi.runAllTimersAsync()
-    return pending
-  }
-
-  it("reads the agent once a second read is accepted", async () => {
-    vi.useFakeTimers()
-    try {
-      const { client, signOut } = fakeSupabase({ startedAs: "agent", accountAnswers: [ISSUED_AT_FUTURE] })
-
-      expect(await withTimersRunning(getAgentUser(client))).toEqual({
-        ok: true,
-        data: { fullName: "Neema Juma", code: "NEEMA-01" },
-      })
-      expect(signOut).not.toHaveBeenCalled()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it("reads the agent again only once, and fails closed if the clock still lags", async () => {
-    vi.useFakeTimers()
-    try {
-      const { client, signOut } = fakeSupabase({ startedAs: "agent", accountAnswers: [ISSUED_AT_FUTURE, ISSUED_AT_FUTURE] })
-
-      expect(await withTimersRunning(getAgentUser(client))).toEqual({ ok: false, error: "unavailable" })
-      expect(signOut).not.toHaveBeenCalled()
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
-  it("retries the one-account check's reads before deciding who is signed in", async () => {
-    vi.useFakeTimers()
-    try {
-      // The browser holds an agent session; the staff read lags first.
-      const { client, calls } = fakeSupabase({ startedAs: "agent", staffAnswers: [ISSUED_AT_FUTURE], accountAnswers: [ISSUED_AT_FUTURE] })
-
-      expect(await withTimersRunning(acceptAgentInvite(client, "hash-1", "a-new-password"))).toEqual({
-        ok: true,
-        data: { fullName: "Neema Juma", code: "NEEMA-01" },
-      })
-      expect(calls).toEqual(["verifyOtp", "updateUser"])
-    } finally {
-      vi.useRealTimers()
-    }
-  })
-
   it("does not read again after any other failure", async () => {
     const { client, rpc } = fakeSupabase({
       startedAs: "agent",

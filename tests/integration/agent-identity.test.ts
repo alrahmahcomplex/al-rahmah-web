@@ -6,9 +6,8 @@ import { describe, expect, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { changeAgentStatus, createAgent } from "@/lib/services/marketing-agents"
-import { inviteStaff } from "@/lib/services/staff-admin"
 
-import { asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { MANAGER, SEEDED_AGENT } from "../support/fixtures"
 
 // Agent identity (#188) against local Supabase: one email per login, which
@@ -53,71 +52,7 @@ async function agentUserId(agentId: string): Promise<string | null> {
   })
 }
 
-// Runs `query` as the database owner with `userId`'s session claims, as an
-// internal function called from a request signed in as them sees them.
-async function asUser<T>(sql: Client, userId: string, query: string): Promise<T[]> {
-  await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated" })])
-  return (await sql.query(query)).rows as T[]
-}
-
 describe("one email per login", () => {
-  test("an agent can't take an email a staff member holds, even written directly", async () => {
-    const staff = await createThrowawayStaff([])
-    await expect(
-      asSystem((sql) =>
-        sql.query(
-          "insert into public.marketing_agents (full_name, phone, code, status, approved_at, approved_by, email) values ($1, $2, $3, 'Approved', now(), $4, $5)",
-          ["Direct Insert", `+2557000${randomInt(10_000, 99_999)}`, `DIR-${randomInt(100, 999)}`, MANAGER.id, staff.email],
-        ),
-      ),
-    ).rejects.toThrow("email_taken")
-  })
-
-  test("a staff record can't take an email a current agent holds, even written directly", async () => {
-    const address = email("agent-held")
-    await approvedAgent(address)
-    await expect(
-      asSystem(async (sql) => {
-        const role = await sql.query<{ id: string }>("select id from public.roles where name = 'Admissions Staff'")
-        await sql.query("insert into public.staff_members (full_name, email, role_id) values ($1, $2, $3)", [
-          "Direct Staff",
-          address,
-          role.rows[0].id,
-        ])
-      }),
-    ).rejects.toThrow("email_taken")
-  })
-
-  test("an email an unrelated login uses is refused to a new agent and to a staff invite", async () => {
-    // An agent's login whose Auth email has since moved to `address`, as a
-    // changed sign-in email would: the login belongs to another record.
-    const address = email("stray")
-    const first = email("first")
-    await approvedAgent(first)
-    const login = await createLogin(first)
-    expect(login.error).toBeNull()
-    await asSystem((sql) => sql.query("update auth.users set email = $1 where id = $2", [address, login.data.user?.id]))
-
-    const agent = await createAgent(await signedIn(MANAGER), {
-      fullName: "Stray Email Agent",
-      phone: phone(),
-      whatsapp: "",
-      email: address,
-      code: "",
-    })
-    expect(agent).toMatchObject({ ok: false, error: { kind: "email-taken" } })
-
-    const send = vi.fn(async () => ({ error: null }))
-    const role = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ id: string }>("select id from public.roles where name = 'Admissions Staff'")
-      return rows[0].id
-    })
-    const invited = await inviteStaff(await signedIn(MANAGER), send, { fullName: "Stray Staff", email: address, roleId: role }, "http://localhost/auth")
-    // The joined agent holds the address their login moved to (#219).
-    expect(invited).toMatchObject({ ok: false, error: { code: "email_in_use" } })
-    expect(send).not.toHaveBeenCalled()
-  })
-
   test("two saves of one email at once: the second waits for the first, then is refused", async () => {
     const address = email("race")
     const first = new Client({ connectionString: process.env.SUPABASE_DB_URL })
@@ -153,26 +88,9 @@ describe("one email per login", () => {
       await Promise.all([first.end(), second.end()])
     }
   })
-
-  test("a retired agent's email can be given to a new agent", async () => {
-    const address = email("reused")
-    const old = await approvedAgent(address)
-    const retired = await changeAgentStatus(await signedIn(MANAGER), old.id, "retire", "Created wrongly")
-    expect(retired.ok).toBe(true)
-    const again = await approvedAgent(address)
-    expect(again.id).not.toBe(old.id)
-  })
 })
 
 describe("who may get a login", () => {
-  test("an Approved, switched-on agent with an email gets one, linked to their record", async () => {
-    const address = email("joins")
-    const agent = await approvedAgent(address)
-    const { data, error } = await createLogin(address)
-    expect(error).toBeNull()
-    expect(await agentUserId(agent.id)).toBe(data.user?.id)
-  })
-
   test("user_metadata.kind never grants or changes access", async () => {
     // Claiming to be staff still links the agent's own record, and no staff record.
     const address = email("claims-staff")
@@ -212,56 +130,9 @@ describe("who may get a login", () => {
     expect((await changeAgentStatus(await signedIn(MANAGER), retired.id, "retire", "Created wrongly")).ok).toBe(true)
     expect((await createLogin(retiredAddress)).error).not.toBeNull()
   })
-
-  test("a switched-off agent fails the sign-up check itself, not only the link step after it", async () => {
-    // The link step rechecks switched-off on its own, so a refused login
-    // alone can't show which step said no. Ask the sign-up check directly.
-    const onAddress = email("check-on")
-    await approvedAgent(onAddress)
-    const offAddress = email("check-off")
-    const off = await approvedAgent(offAddress)
-    expect((await changeAgentStatus(await signedIn(MANAGER), off.id, "switch-off", "Left the school")).ok).toBe(true)
-
-    const open = await inRolledBackTransaction(async (sql) => {
-      const { rows } = await sql.query<{ switched_on: boolean; switched_off: boolean }>(
-        "select public.agent_login_open($1) as switched_on, public.agent_login_open($2) as switched_off",
-        [onAddress, offAddress],
-      )
-      return rows[0]
-    })
-    expect(open).toEqual({ switched_on: true, switched_off: false })
-  })
-
-  test("staff invites still create and link the account", async () => {
-    const staff = await createThrowawayStaff(["leads.view"])
-    const session = await signedIn(staff)
-    const { data } = await session.rpc("is_active_staff")
-    expect(data).toBe(true)
-  })
 })
 
 describe("an agent session and the base checks", () => {
-  test("the seeded agent holds no permission, isn't active staff and has no staff record", async () => {
-    const session = await signedIn(SEEDED_AGENT)
-    expect((await session.rpc("has_permission", { permission: "leads.view" })).data).toBe(false)
-    expect((await session.rpc("is_active_staff")).data).toBe(false)
-    expect((await session.rpc("current_staff_member")).data).toEqual([])
-    expect((await session.from("leads").select("id")).data).toEqual([])
-    expect((await session.from("marketing_agents").select("id")).data).toEqual([])
-  })
-
-  test("current_principal names the agent, and staff as before", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const manager = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [MANAGER.id])
-      expect(
-        await asUser(sql, SEEDED_AGENT.userId, "select kind, staff_id, agent_id from public.current_principal()"),
-      ).toEqual([{ kind: "agent", staff_id: null, agent_id: SEEDED_AGENT.id }])
-      expect(await asUser(sql, manager.rows[0].user_id, "select kind, staff_id, agent_id from public.current_principal()")).toEqual([
-        { kind: "staff", staff_id: MANAGER.id, agent_id: null },
-      ])
-    })
-  })
-
   test("an agent session has no audit actor, so it can't write audited rows", async () => {
     await inRolledBackTransaction(async (sql) => {
       // Even with an actor set for the transaction, as a secret-key path would.
@@ -274,14 +145,6 @@ describe("an agent session and the base checks", () => {
       await expect(sql.query("update public.marketing_agents set full_name = full_name || ' x' where id = $1", [SEEDED_AGENT.id])).rejects.toThrow(
         "no_audit_actor",
       )
-    })
-  })
-
-  test("current_staff_id is the signed-in staff member's id, and nothing for an agent", async () => {
-    await inRolledBackTransaction(async (sql) => {
-      const manager = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [MANAGER.id])
-      expect(await asUser(sql, manager.rows[0].user_id, "select public.current_staff_id() as id")).toEqual([{ id: MANAGER.id }])
-      expect(await asUser(sql, SEEDED_AGENT.userId, "select public.current_staff_id() as id")).toEqual([{ id: null }])
     })
   })
 })

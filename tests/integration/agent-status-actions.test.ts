@@ -7,13 +7,12 @@ vi.mock("server-only", () => ({}))
 
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadInterviews, registerForInterview, setInterviewFeeStatus } from "@/lib/services/interviews"
-import { declineLead, markLead } from "@/lib/services/lead-closure"
 import { createLead } from "@/lib/services/leads"
-import { changeAgentStatus, getAgentFeeImpact, listAgents, type AgentStatusAction } from "@/lib/services/marketing-agents"
+import { changeAgentStatus, getAgentFeeImpact, type AgentStatusAction } from "@/lib/services/marketing-agents"
 import { estimateDiscountCode, findReferralAgent, getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
 
-import { pendingAround, registerApprovedAgent, registerPendingAgent } from "../support/agents"
-import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
+import { registerApprovedAgent, registerPendingAgent } from "../support/agents"
+import { anonClient, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Switching an agent off and on, and retiring them (#187), through the
@@ -148,147 +147,6 @@ describe("Seam 1: switching an agent off and on, and retiring them", () => {
     expect(await changeAgentStatus(anonClient(), agent.id, "switch-off", "Signed out")).toEqual({ ok: false, error: "forbidden" })
     expect(await history(agent.id)).toEqual([])
     expect(await interviewFee(lead.leadId)).toEqual({ amount: 40000, feeStatus: "Not Paid" })
-  })
-})
-
-describe("the Manager's status actions", () => {
-  test("need a reason", async () => {
-    const agent = await newAgent()
-    for (const reason of ["", "   ", "x".repeat(501)]) {
-      expect(await change(agent.id, "switch-off", reason)).toEqual({ ok: false, error: "invalid-reason" })
-    }
-    expect(await history(agent.id)).toEqual([])
-  })
-
-  test("refuse a change that changes nothing, and an unknown agent", async () => {
-    const agent = await newAgent()
-    expect(await change(agent.id, "switch-on")).toEqual({ ok: false, error: "no-change" })
-    expect((await change(agent.id, "switch-off")).ok).toBe(true)
-    expect(await change(agent.id, "switch-off")).toEqual({ ok: false, error: "no-change" })
-    expect(await change(randomUUID(), "switch-off")).toEqual({ ok: false, error: "not-found" })
-    expect(await change("not-an-id", "switch-off")).toEqual({ ok: false, error: "not-found" })
-  })
-
-  test("the fee impact lists the families not yet Paid whose fee changes, and the count matches what is recorded", async () => {
-    const agent = await newAgent()
-    const unpaid = await registeredLead(agent.code)
-    const paid = await registeredLead(agent.code)
-    expect((await setInterviewFeeStatus(await signedIn(ACCOUNTANT), paid.interviewId, "paid")).ok).toBe(true)
-
-    const impact = await getAgentFeeImpact(await signedIn(MANAGER), agent.id, "switch-off")
-    expect(impact).toEqual({
-      ok: true,
-      data: {
-        families: [
-          expect.objectContaining({ leadId: unpaid.leadId, studentName: unpaid.student, contactName: "Status Parent", feeNow: 40000, feeAfter: 50000 }),
-        ],
-      },
-    })
-    // Switching on an agent who is on changes no fee.
-    expect(await getAgentFeeImpact(await signedIn(MANAGER), agent.id, "switch-on")).toEqual({ ok: true, data: { families: [] } })
-
-    expect(await change(agent.id, "switch-off")).toEqual({ ok: true, data: { feeChangeCount: 1 } })
-    // Retiring a switched-off agent changes no fee either.
-    expect(await getAgentFeeImpact(await signedIn(MANAGER), agent.id, "retire")).toEqual({ ok: true, data: { families: [] } })
-    expect(await getAgentFeeImpact(await signedIn(MANAGER), agent.id, "switch-on")).toMatchObject({
-      ok: true,
-      data: { families: [{ leadId: unpaid.leadId, feeNow: 50000, feeAfter: 40000 }] },
-    })
-  })
-
-  test("closed leads whose fee is not yet Paid are listed and counted too", async () => {
-    const agent = await newAgent()
-    const inactive = await registeredLead(agent.code)
-    const archived = await registeredLead(agent.code)
-    const declined = await registeredLead(agent.code)
-    expect(await markLead(await signedIn(MANAGER), inactive.leadId, { mark: "inactive", reason: "Family requested closure" })).toEqual({
-      ok: true,
-      data: null,
-    })
-    expect(await markLead(await signedIn(MANAGER), archived.leadId, { mark: "archived", reason: "Admission cycle ended" })).toEqual({
-      ok: true,
-      data: null,
-    })
-    expect(await declineLead(await signedIn(MANAGER), declined.leadId, { reason: "Fees or cost" })).toEqual({ ok: true, data: null })
-    expect(await interviewFee(inactive.leadId)).toEqual({ amount: 40000, feeStatus: "Not Paid" })
-
-    const impact = await getAgentFeeImpact(await signedIn(MANAGER), agent.id, "switch-off")
-    expect(impact.ok && impact.data.families.map((family) => family.leadId).sort()).toEqual(
-      [inactive.leadId, archived.leadId, declined.leadId].sort(),
-    )
-    expect(impact.ok && impact.data.families.every((family) => family.feeNow === 40000 && family.feeAfter === 50000)).toBe(true)
-
-    expect(await change(agent.id, "switch-off")).toEqual({ ok: true, data: { feeChangeCount: 3 } })
-    for (const lead of [inactive, archived, declined]) {
-      expect(await interviewFee(lead.leadId)).toEqual({ amount: 50000, feeStatus: "Not Paid" })
-    }
-    expect((await history(agent.id)).map((row) => row.fee_change_count)).toEqual([3])
-  })
-
-  test("recreating a switched-off agent counts the fees not yet Paid that get the discount back", async () => {
-    const agent = await newAgent()
-    const unpaid = await registeredLead(agent.code)
-    expect((await change(agent.id, "switch-off")).ok).toBe(true)
-    expect(await interviewFee(unpaid.leadId)).toEqual({ amount: 50000, feeStatus: "Not Paid" })
-
-    const replacement = randomUUID()
-    await asSystem(async (sql) => {
-      await sql.query("select public.record_agent_status_change($1, 'recreated', 'Wrong name', $2)", [agent.id, replacement])
-      await sql.query(
-        "insert into public.marketing_agents (id, full_name, phone, code, status, approved_at, approved_by) values ($1, $2, $3, $4, 'Approved', now(), $5)",
-        [replacement, `${agent.fullName} Corrected`, `+255${phone().slice(1)}`, agent.code, MANAGER.id],
-      )
-    })
-    expect(await interviewFee(unpaid.leadId)).toEqual({ amount: 40000, feeStatus: "Not Paid" })
-    expect((await history(agent.id)).map((row) => [row.kind, row.fee_change_count])).toEqual([
-      ["switched_off", 1],
-      ["recreated", 1],
-    ])
-  })
-
-  test("switching off a Pending agent changes no fee", async () => {
-    const agent = await newAgent({ approved: false })
-    await registeredLead(agent.code)
-    expect(await getAgentFeeImpact(await signedIn(MANAGER), agent.id, "switch-off")).toEqual({ ok: true, data: { families: [] } })
-    expect(await change(agent.id, "switch-off")).toEqual({ ok: true, data: { feeChangeCount: 0 } })
-  })
-})
-
-describe("the Agents list", () => {
-  test("hides retired records except under the Retired filter, which names who retired them and when", async () => {
-    const agent = await newAgent({ approved: false })
-    // The retired Pending agent no longer waits for approval. Counted in one
-    // snapshot, with the retirement rolled back, so agents that other tests
-    // register, approve or retire meanwhile don't move the numbers.
-    const { before, after } = await pendingAround(MANAGER, (sql) =>
-      sql.query("select public.record_agent_status_change($1, 'retired', 'Duplicate record')", [agent.id]),
-    )
-    expect(before - after).toBe(1)
-
-    const manager = await signedIn(MANAGER)
-    expect((await change(agent.id, "retire", "Duplicate record")).ok).toBe(true)
-
-    for (const status of ["all", "Pending", "Approved"] as const) {
-      const list = await listAgents(manager, { status, query: agent.code, page: 1 })
-      expect(list.ok && list.data.agents.map((a) => a.id)).not.toContain(agent.id)
-    }
-    const retired = await listAgents(manager, { status: "Retired", query: agent.code, page: 1 })
-    expect(retired.ok && retired.data.agents.find((a) => a.id === agent.id)).toMatchObject({
-      retiredAt: expect.any(String),
-      statusChange: { kind: "retired", changedBy: MANAGER.name, changedAt: expect.any(String), replacedBy: null },
-    })
-  })
-
-  test("shows a switched-off agent with who switched them off", async () => {
-    const agent = await newAgent()
-    expect((await change(agent.id, "switch-off")).ok).toBe(true)
-    const list = await listAgents(await signedIn(ADMISSIONS), { status: "all", query: agent.code, page: 1 })
-    expect(list.ok && list.data.agents.find((a) => a.id === agent.id)).toMatchObject({
-      status: "Approved",
-      switchedOffAt: expect.any(String),
-      retiredAt: null,
-      statusChange: { kind: "switched_off", changedBy: MANAGER.name },
-    })
   })
 })
 

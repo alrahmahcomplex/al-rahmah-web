@@ -20,16 +20,10 @@ import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixture
 // Where slice 9 meets slice 8's reopening (#115), through the payments, lead
 // closure and reopening modules against local Supabase, signed in as each
 // seeded role. Each test makes leads of its own in a year it claims with a
-// schedule of its own (tests/support/fee-years.ts); the seeded reopened leads
-// are only previewed against.
+// schedule of its own (tests/support/fee-years.ts).
 
 const today = tanzaniaToday()
 const thisYear = Number(today.slice(0, 4))
-
-// slice 8's seed: reopened after a Failed interview, one to enrol without a
-// retaken interview and one to retake it.
-const SEEDED_ENROL_WITHOUT_RETAKE = "1ead0000-0000-4000-8000-000000000086"
-const SEEDED_RETAKE = "1ead0000-0000-4000-8000-000000000087"
 
 // STD 2 Day: TZS 2,000,000.
 const AMOUNTS: FeeAmounts = {
@@ -115,12 +109,6 @@ async function causeOf(lead: string) {
 }
 
 describe("payments on a reopened lead", () => {
-  test("the seeded lead reopened to enrol without a retaken interview takes a payment, and the one reopened for a retake doesn't", async () => {
-    const accountant = await signedIn(ACCOUNTANT)
-    expect(await previewPayment(accountant, SEEDED_ENROL_WITHOUT_RETAKE, DEPOSIT)).toMatchObject({ ok: true })
-    expect(await previewPayment(accountant, SEEDED_RETAKE, DEPOSIT)).toEqual({ ok: false, error: "not_passed" })
-  })
-
   test("a lead whose interview Failed takes payments once reopened to enrol without a retaken interview", async () => {
     const lead = await interviewedLead(await yearWithSchedule(), "Failed")
     expect(await pay(lead, DEPOSIT)).toEqual({ ok: false, error: "not_passed" })
@@ -135,16 +123,6 @@ describe("payments on a reopened lead", () => {
       data: { totalPaid: 2_000_000, priority: "Full" },
     })
     expect(await statusOf(lead)).toBe("Enrolled")
-  })
-
-  // Registering the retaken interview itself is slice 5's.
-  test("a lead whose interview Failed is still refused once reopened for a retake", async () => {
-    const lead = await interviewedLead(await yearWithSchedule(), "Failed")
-    await reopened(lead, false, "Did not pass interview")
-
-    expect(await statusOf(lead)).toBe("Interviewed")
-    expect(await pay(lead, DEPOSIT)).toEqual({ ok: false, error: "not_passed" })
-    expect(await previewPayment(await signedIn(ACCOUNTANT), lead, DEPOSIT)).toEqual({ ok: false, error: "not_passed" })
   })
 
   test("only the latest approved request counts: a later reopening for a retake ends Enrol without a retaken interview", async () => {

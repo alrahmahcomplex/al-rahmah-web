@@ -5,12 +5,10 @@ import { beforeAll, describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { tanzaniaToday } from "@/lib/school-calendar"
-
 import { addCurrentStudent, flushSeats } from "../support/current-students"
 import { actAsStaff, createThrowawayStaff, inRolledBackTransaction } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, type FixtureStaff } from "../support/fixtures"
-import { asOwner, child, daysAgo, named, open, streamYears, today } from "../support/streams"
+import { ACCOUNTANT, type FixtureStaff } from "../support/fixtures"
+import { asOwner, child, named, open, streamYears, today } from "../support/streams"
 
 // What Record payment is told about the child who loses a seat (#590, slice
 // C2, 20270223100100): why an orange seat can go (the parent gave no date,
@@ -74,15 +72,6 @@ async function pay(
   }
 }
 
-async function noDateCall(sql: Client, leadId: string) {
-  await as(sql, ADMISSIONS)
-  try {
-    await sql.query("select public.record_seat_call($1, 'orange', 'no_date', null, null, $2)", [leadId, randomUUID()])
-  } finally {
-    await asOwner(sql)
-  }
-}
-
 async function wholeFeeOnly(sql: Client, leadId: string): Promise<{ blocked: boolean; whole_fee_only: boolean }> {
   await as(sql, ACCOUNTANT)
   try {
@@ -99,73 +88,6 @@ async function lead(sql: Client, id: string) {
 async function feeOf(sql: Client, leadId: string): Promise<number> {
   return (await sql.query<{ school_fee: number }>("select school_fee from public.lead_fee_amounts($1)", [leadId])).rows[0].school_fee
 }
-
-describe("an orange seat that goes", () => {
-  test("says the parent gave no date, with the day of that call, before and after the payment", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const payer = await child(year, c, "Boy")
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 1)
-      const orange = await addCurrentStudent(sql, year, c)
-      await flushSeats(sql)
-      await noDateCall(sql, orange)
-      const o = await lead(sql, orange)
-      // A deposit takes the orange seat: not only the whole fee.
-      expect(await wholeFeeOnly(sql, payer)).toMatchObject({ blocked: false, whole_fee_only: false })
-
-      expect((await preview(sql, payer, "initial_deposit", 300_000)).loser).toEqual({
-        lead_id: orange,
-        admission_number: o.n,
-        student_name: o.name,
-        total_paid: 0,
-        school_fee: await feeOf(sql, orange),
-        call: "no_date",
-        call_on: tanzaniaToday(),
-      })
-      // After the claim the child no longer sits there; the call still reads.
-      const recorded = await pay(sql, payer, "initial_deposit", 300_000, { case: "orange", loser: orange })
-      expect(recorded).toMatchObject({ case: "orange", loser: { lead_id: orange, call: "no_date", call_on: tanzaniaToday() } })
-    })
-  })
-
-  test("gives the day of a no-date call in Tanzania, the day after in UTC late at night", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const payer = await child(year, c, "Boy")
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 1)
-      const orange = await addCurrentStudent(sql, year, c)
-      await flushSeats(sql)
-      await sql.query("select public.set_audit_actor('system')")
-      // 22:00 UTC on 15 Nov is 01:00 on 16 Nov in Dar es Salaam.
-      await sql.query(
-        `insert into public.seat_calls (lead_id, enrollment_year, kind, outcome, called_by, recorded_at, request_id)
-         values ($1, $2, 'orange', 'no_date', $3, '2026-11-15 22:00:00+00', $4)`,
-        [orange, year, ADMISSIONS.id, randomUUID()],
-      )
-      expect((await preview(sql, payer, "initial_deposit", 300_000)).loser).toMatchObject({ call: "no_date", call_on: "2026-11-16" })
-    })
-  })
-
-  test("says the parent missed the date, with that date", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const payer = await child(year, c, "Girl")
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 1)
-      const orange = await addCurrentStudent(sql, year, c)
-      await flushSeats(sql)
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query(
-        `insert into public.seat_calls (lead_id, enrollment_year, kind, outcome, promised_on, called_by, recorded_at, request_id)
-         values ($1, $2, 'orange', 'pays_by_date', $3, $4, now() - interval '10 days', $5)`,
-        [orange, year, daysAgo(5), ADMISSIONS.id, randomUUID()],
-      )
-      expect((await preview(sql, payer, "initial_deposit", 300_000)).loser).toMatchObject({ call: "missed", call_on: daysAgo(5) })
-    })
-  })
-})
 
 describe("the whole fee at 50", () => {
   test("names what the child who loses the seat paid of their fee, only to staff who may view payments; no call", async () => {

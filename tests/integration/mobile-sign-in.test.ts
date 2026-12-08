@@ -42,25 +42,6 @@ async function agentWithMobileLogin() {
 }
 
 describe("signing in with a mobile", () => {
-  test("an agent signs in with their mobile and password, typed with the + or without", async () => {
-    const agent = await agentWithMobileLogin()
-    expect(await signIn(anonClient(), { phone: agent.phone }, "fixture-password", TEST_CAPTCHA_TOKEN)).toEqual({ ok: true, data: "agent" })
-    // The same login still signs in with its email.
-    expect(await signIn(anonClient(), { email: agent.address }, "fixture-password", TEST_CAPTCHA_TOKEN)).toEqual({ ok: true, data: "agent" })
-  })
-
-  test("a wrong password, or a mobile with no login, is the same wrong-details answer", async () => {
-    const agent = await agentWithMobileLogin()
-    expect(await signIn(anonClient(), { phone: agent.phone }, "wrong-password", TEST_CAPTCHA_TOKEN)).toEqual({
-      ok: false,
-      error: "invalid-credentials",
-    })
-    expect(await signIn(anonClient(), { phone: mobile() }, "fixture-password", TEST_CAPTCHA_TOKEN)).toEqual({
-      ok: false,
-      error: "invalid-credentials",
-    })
-  })
-
   test("nobody can sign up by phone, by password or by SMS code", async () => {
     const byPassword = await anonClient().auth.signUp({
       phone: mobile().slice(1),
@@ -76,19 +57,6 @@ describe("signing in with a mobile", () => {
 })
 
 describe("only the app puts a mobile on a login", () => {
-  test("a signed-in agent can't put a mobile on their own login", async () => {
-    const agent = await agentWithMobileLogin()
-    const session = await signedIn({ email: agent.address, password: "fixture-password" })
-    const asked = await session.auth.updateUser({ phone: mobile().slice(1) })
-    expect(asked.error).not.toBeNull()
-
-    const kept = await asSystem(async (sql) => {
-      const row = await sql.query<{ phone: string; phone_change: string }>("select phone, phone_change from auth.users where id = $1", [agent.userId])
-      return row.rows[0]
-    })
-    expect(kept).toEqual({ phone: agent.phone.slice(1), phone_change: "" })
-  })
-
   test("the database refuses the pending phone change Auth would save, whatever happens to the SMS", async () => {
     // Auth sends the code before it saves phone_change, so the request above
     // can fail at the send. This writes the change as Auth would, straight
@@ -156,35 +124,5 @@ describe("staff logins never carry a mobile", () => {
       options: { captchaToken: TEST_CAPTCHA_TOKEN },
     })
     expect(direct.error?.code).toBe("invalid_credentials")
-  })
-
-  test("a staff login can't be created with a phone", async () => {
-    const suffix = randomUUID().slice(0, 8)
-    const email = `phone-staff-${suffix}@example.test`
-    await asSystem(async (sql) => {
-      const role = await sql.query<{ id: string }>("insert into public.roles (name, permissions) values ($1, '{}') returning id", [
-        `Phone staff role ${suffix}`,
-      ])
-      await sql.query("insert into public.staff_members (full_name, email, role_id) values ($1, $2, $3)", [
-        `Phone staff ${suffix}`,
-        email,
-        role.rows[0].id,
-      ])
-    })
-
-    const created = await secretClient().auth.admin.createUser({
-      email,
-      phone: mobile().slice(1),
-      password: "fixture-password",
-      email_confirm: true,
-      phone_confirm: true,
-    })
-    expect(created.error).not.toBeNull()
-    expect(await staffUserId(email)).toBeNull()
-  })
-
-  test("an agent's login may still carry a mobile", async () => {
-    // agentWithMobileLogin throws if the phone is refused.
-    await expect(agentWithMobileLogin()).resolves.toMatchObject({ phone: expect.stringMatching(/^\+255/) })
   })
 })

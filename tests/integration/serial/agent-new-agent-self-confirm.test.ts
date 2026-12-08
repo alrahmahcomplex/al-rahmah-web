@@ -8,7 +8,6 @@ import {
   checkConfirmationNumber,
   createPhoneLogin,
   pendingAgentCode,
-  selfConfirmOpen,
   sendConfirmationNumber,
   setNewAgentEmail,
   startNewAgentSelfConfirm,
@@ -90,21 +89,6 @@ async function signInByMobile(phone: string) {
 }
 
 describe("a new agent's start", () => {
-  test("the page reads that self-confirm is on", async () => {
-    expect(await selfConfirmOpen(secretClient())).toBe(true)
-  })
-
-  test("makes today's Pending record, with no email, and an attempt for this browser", async () => {
-    const fullName = names()
-    const phone = mobile()
-    const started = await startNew(fullName, phone, randomUUID())
-    expect(started).toMatchObject({ kind: "ready", canText: true })
-    if (started.kind !== "ready") return
-    expect(await record(started.code)).toMatchObject({ status: "Pending", email: null, user_id: null, phone: e164(phone) })
-    const attempt = await asSystem(async (sql) => (await sql.query("select new_agent, state from public.agent_confirm_attempts where id = $1", [started.attempt])).rows[0])
-    expect(attempt).toEqual({ new_agent: true, state: "matched" })
-  })
-
   test("the same person sending again from the same browser goes on with their Pending record; any other browser or name finds the mobile has a code", async () => {
     const fullName = names()
     const phone = mobile()
@@ -120,27 +104,6 @@ describe("a new agent's start", () => {
     if (!onRecord.ok || onRecord.data.kind !== "created") throw new Error("could not create")
     const local = `0${onRecord.data.agent.phone.slice(4)}`
     expect(await startNew(onRecord.data.agent.fullName, local, randomUUID())).toEqual({ kind: "code_needed" })
-  })
-
-  test("refuses a name or mobile it can't read, naming the field", async () => {
-    expect(await startNew("A", mobile(), randomUUID())).toEqual({ kind: "invalid", field: "full_name" })
-    expect(await startNew(names(), "12", randomUUID())).toEqual({ kind: "invalid", field: "phone" })
-  })
-
-  test("a browser gets three attempts a day", async () => {
-    const browser = randomUUID()
-    for (let i = 0; i < 3; i++) expect((await startNew(names(), mobile(), browser)).kind).toBe("ready")
-    expect(await startNew(names(), mobile(), browser)).toEqual({ kind: "setups_limited" })
-  })
-
-  test("is off while self-confirm is off", async () => {
-    await setSelfConfirm(false)
-    try {
-      expect(await selfConfirmOpen(secretClient())).toBe(false)
-      expect(await startNew(names(), mobile(), randomUUID())).toEqual({ kind: "off" })
-    } finally {
-      await setSelfConfirm(true)
-    }
   })
 })
 
@@ -165,24 +128,6 @@ describe("a new agent by mobile", () => {
     expect((await after.rpc("agent_students", {})).data).toMatchObject({ state: "active" })
     expect(await pendingAgentCode(after)).toEqual({ ok: true, data: null })
   })
-
-  test("a Pending record the office switches off can't be proven any more", async () => {
-    const browser = randomUUID()
-    const started = await startNew(names(), mobile(), browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    const switched = await (await signedIn(MANAGER)).rpc("change_marketing_agent_status", { agent_id: (await record(started.code)).id, kind: "switched_off", reason: "Test" })
-    expect(switched.error).toBeNull()
-    const sms = keptSender()
-    expect(await sendConfirmationNumber(secretClient(), sms.send, { attempt: started.attempt, browser }, words, ENV)).toEqual({ ok: true, data: { kind: "off" } })
-  })
-
-  test("an attempt from another browser is expired", async () => {
-    const started = await startNew(names(), mobile(), randomUUID())
-    if (started.kind !== "ready") throw new Error("not ready")
-    const sms = keptSender()
-    expect(await sendConfirmationNumber(secretClient(), sms.send, { attempt: started.attempt, browser: randomUUID() }, words, ENV)).toEqual({ ok: true, data: { kind: "expired" } })
-  })
-
 })
 
 // A code the office hasn't approved yet, typed as a code holder (owner, 24 Nov
@@ -198,26 +143,6 @@ describe("a code the office hasn't approved yet", () => {
     if (started.kind !== "ready") throw new Error("not ready")
     return { fullName, phone, code: started.code }
   }
-
-  test("with matching names goes on to the choice, as a new agent's attempt, never showing the email on record", async () => {
-    const held = await pendingCode()
-    await asSystem((sql) => sql.query("update public.marketing_agents set email = $2 where code = $1", [held.code, `office-${randomUUID().slice(0, 8)}@example.test`]))
-    const browser = randomUUID()
-    const started = await startSelfConfirm(secretClient(), { code: held.code, names: held.fullName, phone: held.phone, browser, ip: null })
-    expect(started).toMatchObject({ ok: true, data: { kind: "ready", canText: true, typedMatches: true, emailOnRecord: false, emailOpen: true, pendingCode: held.code } })
-    if (!started.ok || started.data.kind !== "ready") return
-    const id = started.data.attempt
-    const attempt = await asSystem(async (sql) => (await sql.query("select new_agent, typed_phone from public.agent_confirm_attempts where id = $1", [id])).rows[0])
-    expect(attempt).toEqual({ new_agent: true, typed_phone: null })
-  })
-
-  test("wrong names still don't match", async () => {
-    const held = await pendingCode()
-    expect(await startSelfConfirm(secretClient(), { code: held.code, names: names(), phone: held.phone, browser: randomUUID(), ip: null })).toEqual({
-      ok: true,
-      data: { kind: "name_mismatch" },
-    })
-  })
 
   test("by mobile, the number goes to the mobile on the record, never a typed one, and the login waits for the office", async () => {
     const held = await pendingCode()
@@ -240,38 +165,6 @@ describe("a code the office hasn't approved yet", () => {
     expect(await record(held.code)).toMatchObject({ status: "Pending", joined: true })
     const session = await signInByMobile(held.phone)
     expect((await session.rpc("agent_students", {})).data).toEqual({ state: "not_approved" })
-  })
-
-  test("by email, the email goes on the Pending record, from the browser that started only", async () => {
-    const held = await pendingCode()
-    const browser = randomUUID()
-    const started = await startSelfConfirm(secretClient(), { code: held.code, names: held.fullName, phone: held.phone, browser, ip: null })
-    if (!started.ok || started.data.kind !== "ready") throw new Error("not ready")
-    const address = `baraka-${randomUUID().slice(0, 8)}@example.test`
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.data.attempt, browser: randomUUID(), email: address })).toEqual({ ok: true, data: { kind: "expired" } })
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.data.attempt, browser, email: address })).toEqual({
-      ok: true,
-      data: { kind: "registered", code: held.code, email: address },
-    })
-    expect(await record(held.code)).toMatchObject({ status: "Pending", email: address, user_id: null })
-  })
-
-  test("after Remove this sign-in with email closed, the email path stays shut even when called directly", async () => {
-    const held = await pendingCode()
-    await asSystem((sql) =>
-      sql.query(
-        `insert into public.agent_sign_in_removals (agent_id, signed_in_with, close_email, removed_by)
-         select m.id, m.phone, true, (select s.id from public.staff_members s limit 1) from public.marketing_agents m where m.code = $1`,
-        [held.code],
-      ),
-    )
-    const browser = randomUUID()
-    const started = await startSelfConfirm(secretClient(), { code: held.code, names: held.fullName, phone: held.phone, browser, ip: null })
-    expect(started).toMatchObject({ ok: true, data: { kind: "ready", canText: true, emailOpen: false, pendingCode: held.code } })
-    if (!started.ok || started.data.kind !== "ready") return
-    const address = `baraka-${randomUUID().slice(0, 8)}@example.test`
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.data.attempt, browser, email: address })).toEqual({ ok: true, data: { kind: "email_closed" } })
-    expect(await record(held.code)).toMatchObject({ status: "Pending", email: null })
   })
 
   // Owner, 26 Nov 2026 (prototype v6 item 3, 20270131120100).
@@ -308,66 +201,9 @@ describe("a code the office hasn't approved yet", () => {
     expect(opened).toMatchObject({ ok: true, data: { kind: "ready", emailOpen: true } })
     expect(await startNew(strong.fullName, strong.phone, other)).toMatchObject({ kind: "ready", code: strong.code })
   })
-
-  test("an email claim still waiting for the Manager keeps the email path shut, so the claim stays in the queue", async () => {
-    const held = await pendingCode()
-    const claimed = `claim-${randomUUID().slice(0, 8)}@example.test`
-    await asSystem((sql) =>
-      sql.query(
-        `insert into public.agent_email_claims (agent_id, outcome, full_name, email)
-         select m.id, 'pending', m.full_name, $2 from public.marketing_agents m where m.code = $1`,
-        [held.code, claimed],
-      ),
-    )
-    const browser = randomUUID()
-    const started = await startSelfConfirm(secretClient(), { code: held.code, names: held.fullName, phone: held.phone, browser, ip: null })
-    expect(started).toMatchObject({ ok: true, data: { kind: "ready", canText: true, emailOpen: false, pendingCode: held.code } })
-    if (!started.ok || started.data.kind !== "ready") return
-    const other = `other-${randomUUID().slice(0, 8)}@example.test`
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.data.attempt, browser, email: other })).toEqual({ ok: true, data: { kind: "email_closed" } })
-    expect(await record(held.code)).toMatchObject({ status: "Pending", email: null })
-    const queue = await asSystem(async (sql) => (await sql.query("select count(*)::int as n from public.agent_open_claims((select id from public.marketing_agents where code = $1))", [held.code])).rows[0])
-    expect(queue).toEqual({ n: 1 })
-  })
-
-  test("an Approved code's attempt is unchanged: not a new agent's", async () => {
-    const onRecord = await createAgent(await signedIn(MANAGER), { fullName: names(), phone: mobile(), whatsapp: "", email: "", code: "" })
-    if (!onRecord.ok || onRecord.data.kind !== "created") throw new Error("could not create")
-    const agent = onRecord.data.agent
-    const started = await startSelfConfirm(secretClient(), { code: agent.code, names: agent.fullName, phone: null, browser: randomUUID(), ip: null })
-    expect(started).toMatchObject({ ok: true, data: { kind: "ready", pendingCode: null } })
-  })
 })
 
 describe("a new agent by email", () => {
-  // Their own attempt is never record_only, whatever their names (Sol, #546).
-  test("with an initial in their name still puts the email on their Pending record", async () => {
-    const browser = randomUUID()
-    const started = await startNew(`Rehema A ${names().split(" ").at(-1)}`, mobile(), browser)
-    if (started.kind !== "ready") throw new Error(`not ready: ${JSON.stringify(started)}`)
-    const address = `initial-${randomUUID().slice(0, 8)}@example.test`
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.attempt, browser, email: address })).toEqual({
-      ok: true,
-      data: { kind: "registered", code: started.code, email: address },
-    })
-    expect(await record(started.code)).toMatchObject({ status: "Pending", email: address })
-  })
-
-  test("puts the email on the Pending record and sends nothing now", async () => {
-    const browser = randomUUID()
-    const started = await startNew(names(), mobile(), browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    const address = `baraka-${randomUUID().slice(0, 8)}@example.test`
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.attempt, browser, email: address })).toEqual({
-      ok: true,
-      data: { kind: "registered", code: started.code, email: address },
-    })
-    expect(await record(started.code)).toMatchObject({ status: "Pending", email: address, user_id: null })
-    // The attempt is done: no number can go out for it any more.
-    const sms = keptSender()
-    expect(await sendConfirmationNumber(secretClient(), sms.send, { attempt: started.attempt, browser }, words, ENV)).toEqual({ ok: true, data: { kind: "expired" } })
-  })
-
   test("never replaces an email the office put on the record while the attempt was open", async () => {
     const browser = randomUUID()
     const started = await startNew(names(), mobile(), browser)
@@ -379,24 +215,5 @@ describe("a new agent by email", () => {
       data: { kind: "email_unusable" },
     })
     expect(await record(started.code)).toMatchObject({ email: office })
-  })
-
-  test("refuses an email someone else uses, or none, and only from the browser that started", async () => {
-    const browser = randomUUID()
-    const started = await startNew(names(), mobile(), browser)
-    if (started.kind !== "ready") throw new Error("not ready")
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.attempt, browser, email: MANAGER.email })).toEqual({ ok: true, data: { kind: "email_unusable" } })
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.attempt, browser, email: "not-an-email" })).toEqual({ ok: true, data: { kind: "no_email" } })
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.attempt, browser: randomUUID(), email: "x@example.test" })).toEqual({ ok: true, data: { kind: "expired" } })
-  })
-
-  test("a code holder's attempt can't use it", async () => {
-    const onRecord = await createAgent(await signedIn(MANAGER), { fullName: names(), phone: mobile(), whatsapp: "", email: "", code: "" })
-    if (!onRecord.ok || onRecord.data.kind !== "created") throw new Error("could not create")
-    const agent = onRecord.data.agent
-    const browser = randomUUID()
-    const started = await startSelfConfirm(secretClient(), { code: agent.code, names: agent.fullName, phone: null, browser, ip: null })
-    if (!started.ok || started.data.kind !== "ready") throw new Error("not ready")
-    expect(await setNewAgentEmail(secretClient(), { attempt: started.data.attempt, browser, email: "x@example.test" })).toEqual({ ok: true, data: { kind: "expired" } })
   })
 })

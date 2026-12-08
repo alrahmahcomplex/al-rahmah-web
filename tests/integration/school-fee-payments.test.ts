@@ -122,6 +122,18 @@ async function storedPayments(leadId: string) {
 }
 
 describe("Seat priority", () => {
+  test("Deposit starts at the minimum deposit exactly", async () => {
+    const year = await yearWithSchedule()
+    const accountant = await signedIn(ACCOUNTANT)
+    const below = await lead(year)
+    await pay(accountant, below, payment(299_999))
+    expect((await priorityOf(below)).priority).toBeNull()
+
+    const at = await lead(year)
+    await pay(accountant, at, payment(300_000))
+    expect((await priorityOf(at)).priority).toBe("Deposit")
+  })
+
   test("First instalment is compared exactly, not against the rounded instalment", async () => {
     // 40% of 1,000,003 is 400,001.2: the rounded first instalment is 400,001,
     // which is not yet 40%.

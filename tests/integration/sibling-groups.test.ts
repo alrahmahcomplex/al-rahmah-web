@@ -6,9 +6,11 @@ import { describe, expect, onTestFinished, test } from "vitest"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
+import { getLeadFee } from "@/lib/services/lead-fees"
 import {
   createLead,
   getLead,
+  separateFromFamily,
   type CreateLeadInput,
   type NewContact,
 } from "@/lib/services/leads"
@@ -112,6 +114,12 @@ async function statusOf(leadId: string) {
   return lead.data.status
 }
 
+async function feeOf(leadId: string) {
+  const fee = await getLeadFee(await signedIn(ADMISSIONS), leadId)
+  if (!fee.ok || fee.data.kind !== "fee") throw new Error(`no fee: ${JSON.stringify(fee)}`)
+  return fee.data
+}
+
 type Stored = { result: string; source: string; locked_result: string | null }
 
 async function resultOf(leadId: string, sql?: Client): Promise<Stored> {
@@ -143,6 +151,10 @@ async function groupOf(leadId: string, sql?: Client): Promise<string | null> {
   return (await membershipOf(leadId, sql))?.group_id ?? null
 }
 
+async function mirrorMismatches(sql: Client, leadIds: string[]) {
+  return (await sql.query("select lead_id from public.sibling_groups_mirror_families() where lead_id = any($1)", [leadIds])).rows
+}
+
 // Waits until some other session waits on the advisory lock `classid, objid`.
 async function untilWaitingOn(sql: Client, classKey: string, objKey: string, what: string) {
   for (let tries = 0; ; tries++) {
@@ -156,6 +168,24 @@ async function untilWaitingOn(sql: Client, classKey: string, objKey: string, wha
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
 }
+
+describe("groups follow the confirmed Family", () => {
+  test("separating a child takes it out of its legacy group, with its 10%, and the rest keep theirs", async () => {
+    const year = await yearWithSchedule()
+    const [enrolled, staying, leaving] = await family(year, 3)
+    await pay(enrolled, FULL, "full_payment")
+    const group = await groupOf(enrolled)
+    expect(await resultOf(leaving)).toEqual({ result: "ten", source: "auto", locked_result: null })
+
+    expect(await separateFromFamily(await signedIn(ADMISSIONS), leaving)).toEqual({ ok: true, data: null })
+    expect(await membershipOf(leaving)).toEqual({ group_id: null, legacy: false, sibling_of_lead_id: null, cause: "family" })
+    expect(await resultOf(leaving)).toEqual({ result: "none", source: "auto", locked_result: null })
+    expect(await feeOf(leaving)).toMatchObject({ schoolFee: FULL, discount: null })
+    expect(await groupOf(staying)).toBe(group)
+    expect(await resultOf(staying)).toEqual({ result: "ten", source: "auto", locked_result: null })
+    await inRolledBackTransaction(async (sql) => expect(await mirrorMismatches(sql, [enrolled, staying, leaving])).toEqual([]))
+  })
+})
 
 describe("the group lock", () => {
   test("a payment takes the Family lock, then waits on the group lock before any row", async () => {

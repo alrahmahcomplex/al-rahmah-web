@@ -3,7 +3,7 @@
 import { useId, useState } from "react"
 
 import { BrandTopBar, type BadgeVariant } from "@/components/brand"
-import { BottomSheet, CodePicker, InfoButton, LiveCountPill, OfferNote, OfferPill, PriceAnchor, Reveal, SwitchRow, type CodeOption } from "@/components/guided-form"
+import { BottomSheet, CodePicker, Icon, InfoButton, LiveCountPill, OfferNote, OfferPill, PriceAnchor, Reveal, SwitchRow, type CodeOption } from "@/components/guided-form"
 import { Button, Card, ChipButtons } from "@/components/kit"
 import type { Language } from "@/lib/language"
 
@@ -119,5 +119,23 @@ export function SwitchRowCard() {
         <p className="kp-spec">The custodian’s questions open here while the switch is off.</p>
       </Reveal>
     </Card>
+  )
+}
+
+/** The guided form's own icons: the kit's set with both lines in the text colour, for the public forms. */
+export function GuidedIcons() {
+  return (
+    <div className="kp-rowx" data-icons="guided">
+      {(["user", "phone", "clock", "globe", "trash"] as const).map((name) => (
+        <span key={name}>
+          <Icon name={name} />
+          <small>{name}</small>
+        </span>
+      ))}
+      <span>
+        <Icon name="plus" small />
+        <small>small</small>
+      </span>
+    </div>
   )
 }

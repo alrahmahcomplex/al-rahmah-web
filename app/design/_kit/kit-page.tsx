@@ -59,7 +59,7 @@ import { CodeChipCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCa
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
-import { BottomSheetCard, BrandTopBarCard, CodePickerCard, OfferPriceCard, SwitchRowCard } from "./guided-parts"
+import { BottomSheetCard, BrandTopBarCard, CodePickerCard, GuidedIcons, OfferPriceCard, SwitchRowCard } from "./guided-parts"
 import "@/components/kit/folding-button.css"
 
 import "./kit-page.css"
@@ -201,18 +201,7 @@ function IconsCard() {
       <p className="kp-spec">
         The guided form’s own <code>Icon</code> (see Guided form) draws the same set with both lines in the text colour, for the public forms. <code>small</code> is 16px.
       </p>
-      <div className="kp-rowx" data-icons="guided">
-        {(["user", "phone", "clock", "globe", "trash"] as const).map((name) => (
-          <span key={name}>
-            <GuidedIcon name={name} />
-            <small>{name}</small>
-          </span>
-        ))}
-        <span>
-          <GuidedIcon name="plus" small />
-          <small>small</small>
-        </span>
-      </div>
+      <GuidedIcons />
     </Card>
   )
 }
@@ -516,6 +505,10 @@ function GuidedFormCard() {
   return (
     <Card id="guided-form" title="Guided form" data-bento="full">
       <GuidedDemo />
+      <p className="kp-spec">
+        The guided form draws its own <code>Icon</code>: the kit&apos;s set, both lines in the text colour; <code>small</code> is 16px.
+      </p>
+      <GuidedIcons />
       <p className="kp-spec">
         On a phone the box being typed in stays above the keyboard: <code>KeepFocusInView</code> in the root layout does it for every page, and{" "}
         <code>keepInView</code> scrolls one part into view. Folds take <code>foldMs()</code>, none under reduced motion, and <code>buzz()</code> gives a short

@@ -16,8 +16,6 @@
 @media (min-width: 640px) { .st-decline { width: auto; } }
 
 /* Streams (#449, prototype v42). */
-.kit-chip.st-takes.st-takes-boys { background: var(--gf-chip-boys); color: var(--gf-chip-boys-ink); box-shadow: none; }
-.kit-chip.st-takes.st-takes-girls { background: var(--gf-chip-girls); color: var(--gf-chip-girls-ink); box-shadow: none; }
 .st-num { font-variant-numeric: tabular-nums; }
 
 .st-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
@@ -66,7 +64,6 @@
 /* Delete an empty stream (owner 2026-11-26): the pencil sheet's last part, and its confirm buttons. */
 .st-del { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; border-top: 1px solid var(--gf-mist); }
 .st-del .st-hint { margin: 0; }
-.st-confirm { display: flex; flex-direction: column; gap: 10px; }
 
 /* The class page and the stream page (#581, prototype "Class Seat Map" v23): layout only, the parts are the kit's. */
 .sm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }

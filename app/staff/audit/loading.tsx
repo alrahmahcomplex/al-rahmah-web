@@ -10,7 +10,7 @@ const FIELDS = ["au-f au-f-date", "au-f au-f-date", "au-f au-f-who", "au-f au-f-
 export default function Loading() {
   return (
     <SkeletonPage label="Loading the audit…" className="au-page">
-      <SkeletonHeader title={120} />
+      <SkeletonHeader title={120} flush />
       <div className="au-filters">
         {FIELDS.map((cls, index) => (
           <div key={index} className={cls}>

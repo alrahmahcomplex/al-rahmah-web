@@ -3,7 +3,6 @@
    the side sheet. Tokens come from app/tokens.css only (scripts/design-lint.mjs). */
 
 .au-page { display: flex; flex-direction: column; gap: 16px; }
-.au-page > .kit-ph { margin-bottom: 0; }
 
 /* ---------- filter row: one row on desktop using the kit's 44px controls, wrapping on a phone ---------- */
 .au-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 8px; }

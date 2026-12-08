@@ -35,7 +35,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="au-page">
-      <PageHeader title="Audit" />
+      <PageHeader title="Audit" flush />
 
       <AuditFiltersForm filters={filters} actors={actorList} />
 

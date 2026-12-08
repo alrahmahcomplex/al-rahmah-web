@@ -5,8 +5,11 @@ import { cn } from "@/lib/utils"
 
 import "./kit.css"
 
-/** `wait`, `ok` and `bad` tags share the lifecycle tints; `line` is a time, a search term or any other tag on a lead. */
-export type TagTone = "wait" | "ok" | "bad" | "line" | "taken"
+/**
+ * `wait`, `ok` and `bad` tags share the lifecycle tints; `line` is a time, a search term or any other tag on a lead.
+ * `boys` and `girls` are who a stream takes (#449); a Mixed stream is `line`.
+ */
+export type TagTone = "wait" | "ok" | "bad" | "line" | "taken" | "boys" | "girls"
 
 const STATUS_TONE = {
   Applied: undefined,

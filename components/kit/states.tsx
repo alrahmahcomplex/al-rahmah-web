@@ -180,6 +180,7 @@ export function SkeletonHeader({
   chips,
   actions,
   actionHeight = 44,
+  flush,
 }: {
   title?: CSSProperties["width"]
   /** The count pill after the title, as on a list page. */
@@ -194,9 +195,11 @@ export function SkeletonHeader({
   chips?: readonly CSSProperties["width"][]
   actions?: readonly CSSProperties["width"][]
   actionHeight?: 36 | 44
+  /** No space under it, as its page's `PageHeader flush`. */
+  flush?: boolean
 }) {
   return (
-    <header className="kit-ph">
+    <header className="kit-ph" data-flush={flush ? "" : undefined}>
       <div>
         <div className="kit-ph-line">
           {back && <SkeletonBlock width={40} height={40} shape="pill" />}

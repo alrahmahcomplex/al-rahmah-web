@@ -247,7 +247,8 @@ export function ChipPickerCard() {
         The Select&apos;s pill for a filter that takes several choices: its name on the left, what is picked by the arrow (All, the
         one choice, or how many). It opens the small select chips with the reset and Done. A pick turns it Lavender Whisper with
         the indigo line, as the date choice does. On a phone the name and the value sit close together, and once something is
-        picked the pill shows the value alone.
+        picked the pill shows the value alone. In a toolbar, <code>grow</code> lets it take the room the other tools leave in
+        their row on a phone, so it keeps one size whatever is picked.
       </p>
     </Card>
   )
@@ -301,6 +302,7 @@ export function ListToolbarCard() {
           prefix="Enrollment year"
           value={year}
           onValueChange={setYear}
+          fit
           className="kp-year"
           options={[
             { value: "2026", label: "2026", hint: "· 4 interviews" },
@@ -308,7 +310,7 @@ export function ListToolbarCard() {
             { value: "2028", label: "2028", hint: "· 2 interviews" },
           ]}
         />
-        <ChipPicker label="Class" hint="You can select multiple classes." options={ALL_CLASSES} value={classes} onChange={setClasses} summary={classSummary} clearLabel="Show every class" />
+        <ChipPicker grow label="Class" hint="You can select multiple classes." options={ALL_CLASSES} value={classes} onChange={setClasses} summary={classSummary} clearLabel="Show every class" />
         <DateChoice label="Registered on" value={day} onChange={setDay} formatDay={formatDate} today={today} />
         <FilterGroupsMenu
           title="Filter interviews by"
@@ -317,12 +319,12 @@ export function ListToolbarCard() {
         />
       </div>
       <p className="kp-spec">
-        One row, edge to edge: the search field takes the room the others leave. The year&apos;s Select fits its words; it names
-        itself inside the pill (<code>prefix</code>) and adds a quiet note to each choice in its list (<code>hint</code>). The chip
+        One row, edge to edge: the search field takes the room the others leave. The year&apos;s Select fits its words
+        (<code>fit</code>); it names itself inside the pill (<code>prefix</code>) and adds a quiet note to each choice in its list (<code>hint</code>). The chip
         picker follows it. On a page, wrap the row (and the filter line) in <code>StickyTools</code>: once the title scrolls away,
         it stays at the top of the stage, and a <code>sticky</code> Table keeps its headings just under it while the rows scroll.
         On a phone the search takes the first line and the rest share one row under it, as wide as the search: the year&apos;s pill
-        shows the value alone, the chip picker takes the room left, and the date choice is a round calendar button like Filter,
+        shows the value alone, the chip picker takes the room left (<code>grow</code>), and the date choice is a round calendar button like Filter,
         with the orange dot once a day is picked.
       </p>
     </Card>

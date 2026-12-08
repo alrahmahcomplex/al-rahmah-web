@@ -68,7 +68,7 @@ export function ApplyField({
       >
         {pending ? "Applying…" : "Apply"}
       </Button>
-      {message && <FieldError id={errorId} message={message} alignStart />}
+      {message && <FieldError id={errorId} message={message} alignStart small />}
     </div>
   )
 }

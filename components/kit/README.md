@@ -110,7 +110,7 @@ No label above a box (design/components/inputs.md). The label's words are the bo
 <Field icon="mail" type="email" placeholder="Email (optional)" aria-label="Email (optional)" />
 ```
 
-`size`: `full` (52px, 17px), `compact` (44px) or `search` (40px on Lavender Chrome, left-aligned). Compact and search text is 16px under 861px, so iOS does not zoom. `alignStart` for long free text; `alignEnd` for amounts in a column. `unit` puts a quiet unit inside the box: at the start (`TZS`, the default) or with `unitAt="end"` (`%`). It is not read out, so the name says it ("Amount in TZS"). A unit at the start takes the icon's place: give one or the other. Phone, WhatsApp and email boxes carry their icon: `phone`, `chat`, `mail`. `FieldError` folds open when it has a message and is a `role="alert"`.
+`size`: `full` (52px, 17px), `compact` (44px) or `search` (40px on Lavender Chrome, left-aligned). Compact and search text is 16px under 861px, so iOS does not zoom. `alignStart` for long free text; `alignEnd` for amounts in a column. `unit` puts a quiet unit inside the box: at the start (`TZS`, the default) or with `unitAt="end"` (`%`). It is not read out, so the name says it ("Amount in TZS"). A unit at the start takes the icon's place: give one or the other. Phone, WhatsApp and email boxes carry their icon: `phone`, `chat`, `mail`. `FieldError` folds open when it has a message and is a `role="alert"`; `small` makes it 12.5px and at most 32ch wide, for a table cell.
 
 ```tsx
 <NamedField id="seats" name="Seats" icon="seats" inputMode="numeric" defaultValue="40" />
@@ -195,6 +195,7 @@ What the browser no longer checks for you, so the server's own refusal (already 
 | `DateField`, `DateTimeField` | text that is not a date | Holds the form with the part's sentence, `noValidate` forms included (see the contract above). |
 | `Select` | `required` | Holds the form, moves focus to the pill and gives it the invalid look (`aria-invalid`) until a choice, as the prototype does; no sentence. A caller's own `invalid` wins. |
 | `Select` | `size` | `field` (default), the 44px pill. `chip`, the 30px line chip with the chevron for a choice at a card's top right (the agents' admission year on Home, 28 Nov 2026); its list opens aligned to the chip's right edge, and a 44px tap area surrounds it. |
+| `Select` | `fit` | The field size only: as wide as its words, for a list's toolbar (the Enrollment year beside the search); it tightens on the narrowest phones. |
 | `FilePicker` | `accept` | Filters the file dialog; a dropped file of another type is still taken. |
 
 Under reduced motion the popups appear at once and the tick and chevrons do not move.
@@ -225,7 +226,7 @@ The parts the owner picked on v38's Design system page (#402). Their styles are 
 
 ## Choices and filters
 
-`ChoiceTiles` and `DefaultTile` are the Admission form's own (see `components/guided-form/README.md`); `big` gives the 56px Exo tile the kit page shows. `ChipButtons` (40px) and `FilterPills` (36px) are toggle buttons with `aria-pressed` in a named group:
+`ChoiceTiles` and `DefaultTile` are the Admission form's own (see `components/guided-form/README.md`); `big` gives the 56px Exo tile the kit page shows. `ChipButtons` (40px) and `FilterPills` (36px) are toggle buttons with `aria-pressed` in a named group. `ChipButtons` centres its rows; `align="start"` starts them at the left, under a label on the left:
 
 ```tsx
 <FilterPills label="Filter by status" options={statuses} value={filter} onChange={setFilter}>
@@ -241,9 +242,11 @@ When the filter is a page or a search param, give each option an `href` and pass
 </FilterPills>
 ```
 
+In a list's toolbar, a filter that takes several choices is a `ChipPicker`: the Select's pill opening small select chips. `grow` lets it take the room the other tools leave in their row on a phone, so it keeps one size whatever is picked, as on Interviews.
+
 ## Chips
 
-`StatusChip status="Visited"` for a lead's status or closure mark, the only place a status is styled. `Tag tone="wait" | "ok" | "bad" | "line" | "taken"` for everything else; other tags on a lead use `line`, a Taken seat `taken`, and a plain fact (a year, a count) no tone.
+`StatusChip status="Visited"` for a lead's status or closure mark, the only place a status is styled. `Tag tone="wait" | "ok" | "bad" | "line" | "taken" | "boys" | "girls"` for everything else; other tags on a lead use `line`, a Taken seat `taken`, who a stream takes `boys`, `girls` or `line` (Mixed), and a plain fact (a year, a count) no tone.
 
 ## Cards, header and lists
 
@@ -274,9 +277,9 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 </StatCard>
 ```
 
-`PageHeader` is the page's one `h1`; its `actions` sit on the title's row, a `subtitle` under both. `tags` puts a record's status tags after the title. `back={{ fallback, within: "/staff" }}` puts the 40px Round Back (`BackButton`) left of the title: it returns to the page before it in the tab when that page is under `within`, and follows `fallback` otherwise; `school="primary" | "secondary"` puts the School tag after the count, for someone who sees one school only. A client part deeper down adds an action to its slot with `<PageActions>`. A `Card` with a title is a region named by it. `TaskCard` is the one lifted card on a page.
+`PageHeader` is the page's one `h1`; its `actions` sit on the title's row, a `subtitle` under both. `tags` puts a record's status tags after the title. `back={{ fallback, within: "/staff" }}` puts the 40px Round Back (`BackButton`) left of the title: it returns to the page before it in the tab when that page is under `within`, and follows `fallback` otherwise; `school="primary" | "secondary"` puts the School tag after the count, for someone who sees one school only. `flush` drops the space under it, for a page whose own gap spaces its parts (Audit); its `SkeletonHeader` takes `flush` too. A client part deeper down adds an action to its slot with `<PageActions>`. A `Card` with a title is a region named by it. `TaskCard` is the one lifted card on a page.
 
-`ListRow` is a link with `href`, a button with `onClick`, a plain row otherwise; `icon` draws the featured disc, `leading` takes a Line tag instead. `Table` takes `columns` (`header`, `cell`, `align: "end"` for money, `rowHeader` for the cell that names its row, such as a name) and `rows`; `onOpen` makes rows focusable, opened by click or Enter, named by `rowLabel`. `total` adds the bold total row. `more={{ rows, label }}` keeps rows under a fold row at the end; `stack` turns each row into a block on a phone, each cell under its column's `stackLabel`. `KeyValueList` items take a `reason` line and `numeric`. `Section` heads a part of a card or sheet. `Timeline` lists what happened, newest first, as the prototype v38 Design system page draws it: each item has a `title`, a `meta` line (who and when), an optional `tone` (`ok` green, `wait` orange; indigo otherwise) and children below, such as the fields an edit changed; `label` names the list. `Note tone="info" | "good" | "wait" | "bad"` takes a `role`: `status` for news, `alert` for a failure. Each tone is a faint tint with a thin line in its own colour.
+`ListRow` is a link with `href`, a button with `onClick`, a plain row otherwise; `icon` draws the featured disc, `leading` takes a Line tag instead. `Table` takes `columns` (`header`, `cell`, `align: "end"` for money, which never wraps, with `wrap` for counts that may hold words, `rowHeader` for the cell that names its row, such as a name) and `rows`; `onOpen` makes rows focusable, opened by click or Enter, named by `rowLabel`. `total` adds the bold total row. `more={{ rows, label }}` keeps rows under a fold row at the end; `stack` turns each row into a block on a phone, each cell under its column's `stackLabel`. `KeyValueList` items take a `reason` line and `numeric`; in a hand-written `dl.kit-kv`, a `<small>` in a key is the key's own reason line. `Section` heads a part of a card or sheet. `Timeline` lists what happened, newest first, as the prototype v38 Design system page draws it: each item has a `title`, a `meta` line (who and when), an optional `tone` (`ok` green, `wait` orange; indigo otherwise) and children below, such as the fields an edit changed; `label` names the list. `Note tone="info" | "good" | "wait" | "bad"` takes a `role`: `status` for news, `alert` for a failure. Each tone is a faint tint with a thin line in its own colour.
 
 ## States
 

@@ -35,11 +35,7 @@ import {
 const LOST = "The change could not be saved just now. Try again in a moment."
 
 export function TakesTag({ takes }: { takes: StreamTakes }) {
-  return (
-    <Tag tone="line" className={`st-takes st-takes-${takes.toLowerCase()}`}>
-      {takes}
-    </Tag>
-  )
+  return <Tag tone={takes === "Boys" ? "boys" : takes === "Girls" ? "girls" : "line"}>{takes}</Tag>
 }
 
 /** "Add a stream" on a class card, or "Open a new FORM 1 stream" in a notice. */
@@ -378,14 +374,14 @@ export function ChangeStreamButton({
         closeLabel="Close"
         foot={
           deleting ? (
-            <div className="st-confirm">
+            <>
               <Button variant="bad" size="wide" pending={pending} onClick={remove}>
                 {pending ? "Deleting…" : `Yes, delete ${full}`}
               </Button>
               <Button variant="ghost" size="wide" disabled={pending} onClick={() => setDeleting(false)}>
                 Keep it
               </Button>
-            </div>
+            </>
           ) : (
             <Button type="submit" form={`${id}-form`} size="wide" disabled={pending}>
               {pending ? "Saving…" : foot}

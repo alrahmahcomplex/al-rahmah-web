@@ -508,11 +508,14 @@ export function ChipPanel({ label, hint, options, value, onChange, allLabel = "A
  */
 export function ChipPicker({
   summary,
+  grow,
   className,
   ...panel
 }: ChipPanelProps & {
   /** What the pill says is picked, such as "3 classes"; the All label when nothing is. */
   summary: (value: readonly string[]) => string
+  /** On a phone, takes the room the toolbar's other tools leave in their row, so it keeps one size whatever is picked. */
+  grow?: boolean
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -528,6 +531,7 @@ export function ChipPicker({
             type="button"
             className={cn("kit-field kit-sel kit-chippick", className)}
             data-on={panel.value.length ? "" : undefined}
+            data-grow={grow ? "" : undefined}
             aria-label={`${panel.label}: ${named}`}
           >
             {/* The space draws nothing in the pill's flex row; it keeps the two words apart for a tool that reads the text. */}

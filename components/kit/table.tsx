@@ -19,6 +19,8 @@ export type TableColumn<Row> = {
   cell: (row: Row) => ReactNode
   /** `end` right-aligns and never wraps: money and counts. */
   align?: "start" | "end"
+  /** With `end`, the cells may wrap after all, so the table fits a phone: counts with words, not money. */
+  wrap?: boolean
   /** The cell names its row (a <th scope="row">), as the record's name does. */
   rowHeader?: boolean
   /** The column the rows are sorted by, and which way (aria-sort). Pair it with a ColumnHeader. */
@@ -292,6 +294,7 @@ export function Table<Row>({
                   key={i}
                   scope={column.rowHeader ? "row" : undefined}
                   data-align={column.align === "end" ? "end" : undefined}
+                  data-wrap={column.wrap ? "" : undefined}
                   data-label={stack && !column.rowHeader && !column.pick ? (column.stackLabel ?? plainName(column)) || undefined : undefined}
                   className={column.pick ? "kit-pick" : undefined}
                 >
@@ -325,7 +328,7 @@ export function Table<Row>({
         <tfoot>
           <tr>
             {(pick ? [null, ...total] : total).map((cell, i) => (
-              <td key={i} data-align={columns[i]?.align === "end" ? "end" : undefined}>
+              <td key={i} data-align={columns[i]?.align === "end" ? "end" : undefined} data-wrap={columns[i]?.wrap ? "" : undefined}>
                 {cell}
               </td>
             ))}

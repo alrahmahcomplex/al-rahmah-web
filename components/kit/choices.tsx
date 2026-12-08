@@ -21,6 +21,7 @@ export function ChipButtons({
   options,
   value,
   onChange,
+  align = "center",
   className,
 }: {
   /** The group's name, usually the open question. */
@@ -28,10 +29,12 @@ export function ChipButtons({
   options: ChipOption[]
   value: string | null
   onChange: (value: string) => void
+  /** `center` (the default) centres the rows; `start` lines them up on the left, under a left-aligned label. */
+  align?: "center" | "start"
   className?: string
 }) {
   return (
-    <div role="group" aria-label={label} className={cn("kit-chips", className)}>
+    <div role="group" aria-label={label} className={cn("kit-chips", className)} data-align={align === "start" ? "start" : undefined}>
       {options.map((option) => (
         <button key={option.value} type="button" className="kit-chipb" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
           {option.label}

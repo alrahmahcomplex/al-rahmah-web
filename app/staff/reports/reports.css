@@ -34,8 +34,6 @@
 /* The filter popover's parts. */
 .rp-filter { display: flex; flex-direction: column; gap: 12px; padding: 8px 0 8px; }
 .rp-pair { display: flex; gap: 8px; }
-/* Counts, not money: as before the redesign, a long Taken split or "Seats not set" wraps, so the table fits a phone. */
-.rp-panel .kit-tbl td[data-align="end"] { white-space: normal; }
 .rp-grow { flex: 1; min-width: 0; }
 
 /* Sibling discount follow-up (#311): one row per count, the number at the end. */

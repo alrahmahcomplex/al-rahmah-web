@@ -86,12 +86,13 @@ export function Note({
   className?: string
   children?: ReactNode
 }) {
-  const rest = children === undefined || children === null || children === false || children === "" ? null : children
+  const none = (n: ReactNode) => n === undefined || n === null || n === false || n === ""
+  const rest = none(children) ? null : children
   return (
     <div role={role} className={cn("kit-note", className)} data-tone={tone === "info" ? undefined : tone}>
       <Icon name={icon ?? NOTE_ICON[tone]} />
       <span>
-        {title === undefined ? (
+        {none(title) ? (
           rest
         ) : (
           <>

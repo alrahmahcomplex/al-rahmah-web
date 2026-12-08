@@ -88,6 +88,12 @@ function focusBeside(box: HTMLElement | null, backwards: boolean) {
   ;(next ?? box).focus()
 }
 
+/** A country's flag, in the colour emoji font. */
+const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
+
+/** The country box's lead: the picked country's flag, or a globe while none is picked. */
+const countryLead = (country: string) => (country ? flag(country) : <Icon name="globe" small />)
+
 /**
  * A box that takes one option from a list (#511, prototype v53). Typing
  * shows the best match as faint text after the letters; Right arrow at the
@@ -96,12 +102,6 @@ function focusBeside(box: HTMLElement | null, backwards: boolean) {
  * top that works the same way. Only a whole option counts: anything else
  * typed leaves `value` empty, so the caller can ask for one from the list.
  */
-/** A country's flag, in the colour emoji font. */
-const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
-
-/** The country box's lead: the picked country's flag, or a globe while none is picked. */
-const countryLead = (country: string) => (country ? flag(country) : <Icon name="globe" small />)
-
 export function TypeAheadField({
   id,
   options,

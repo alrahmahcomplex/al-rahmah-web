@@ -28,12 +28,13 @@ export function EmptyState({
   title: ReactNode
   hint?: ReactNode
   action?: ReactNode
-  /** The text links that undo a list's search and filters, side by side and wrapping; a falsy entry draws nothing. In place of `action`. */
+  /** The text links that undo a list's search and filters, side by side and wrapping; a falsy entry draws nothing. In place of `action`, which wins when both are given. */
   clear?: ReactNode[]
   illustration?: "search" | "done" | "inbox" | "oops" | "locked" | "notfound"
   heading?: 1 | 2
   className?: string
 }) {
+  const clears = clear?.filter(Boolean) ?? []
   const Title = heading === 1 ? "h1" : heading === 2 ? "h2" : "b"
   return (
     <div className={cn("kit-empty", className)}>
@@ -41,9 +42,9 @@ export function EmptyState({
       <Title className="kit-empty-title">{title}</Title>
       {hint && <p>{hint}</p>}
       {action && <div className="kit-empty-act">{action}</div>}
-      {clear && (
+      {!action && clears.length > 0 && (
         <div className="kit-empty-act">
-          <span className="kit-empty-clear">{clear}</span>
+          <span className="kit-empty-clear">{clears}</span>
         </div>
       )}
     </div>

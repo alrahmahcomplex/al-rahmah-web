@@ -91,7 +91,7 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
   font: 600 14px/1.5 var(--font-sans), system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px;
 }
 /* A text link standing on its own line, such as Not known yet under a question: the whole 44px row is its tap target. */
-.kit-link[data-tap] { min-height: 44px; padding: 0 14px; }
+.kit-link[data-tap] { display: inline-block; min-height: 44px; padding: 0 14px; }
 
 /* ---------- fields ---------- */
 .kit-field {

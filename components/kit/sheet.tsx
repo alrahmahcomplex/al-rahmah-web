@@ -40,8 +40,13 @@ export type SheetProps = {
   backLabel?: string
   /** The fixed foot: the Go button, then the Ghost button, both `size="wide"`. */
   foot?: ReactNode
-  /** The details: the only part that scrolls. */
-  children: ReactNode
+  /**
+   * While its save runs: Escape, the backdrop and Close leave it open. A
+   * Cancel in the foot that calls `onOpenChange` itself keeps its own guard.
+   */
+  busy?: boolean
+  /** The details: the only part that scrolls. A question with only a title, a hint and a foot has none. */
+  children?: ReactNode
   className?: string
 }
 
@@ -70,7 +75,7 @@ function useKeyboardInset(active: boolean) {
  * Escape and the backdrop close it; focus moves to the title, stays inside,
  * and returns to the opener. On a phone the foot stays above the keyboard.
  */
-export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, children, className }: SheetProps) {
+export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, busy = false, children, className }: SheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
   const scrolls = useScrolls(body)
@@ -95,6 +100,7 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
           details.cancel()
           return
         }
+        if (busy) return
         onOpenChange(next)
       }}
     >
@@ -135,6 +141,18 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  )
+}
+
+/**
+ * A sheet's fields, all locked while its save runs: a fieldset with no frame,
+ * margin or padding of its own, so nothing can change mid-save.
+ */
+export function LockedFields({ locked, className, children }: { locked: boolean; className?: string; children: ReactNode }) {
+  return (
+    <fieldset disabled={locked} className={cn("kit-lock", className)}>
+      {children}
+    </fieldset>
   )
 }
 

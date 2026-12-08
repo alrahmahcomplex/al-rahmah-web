@@ -110,7 +110,6 @@
 .kp-fpc h3 { margin: 0; font: italic 800 15px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
 .kp-fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; text-align: left; }
 .kp-fl { font-size: 13px; font-weight: 600; color: var(--gf-ink); text-align: left; }
-.kp-pop-fld { padding: 10px 0 8px; }
 /* The link filter pills under the table (#419). */
 .kp-links { margin: 14px 0 0; }
 /* Kit quiet text in a box on each tint (#380): a screen's own tinted box sets --kit-quiet. */

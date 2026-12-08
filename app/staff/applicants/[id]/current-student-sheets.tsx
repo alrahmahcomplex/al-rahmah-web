@@ -106,7 +106,7 @@ function MoveSheet({
   // The first tap wins until its save ends.
   const choosing = useRef(false)
   return (
-    <Sheet open={open} onOpenChange={(next) => !pending && onOpenChange(next)} placement="centre" title="Move to another class" hint={name} closeLabel="Close">
+    <Sheet open={open} onOpenChange={onOpenChange} busy={pending} placement="centre" title="Move to another class" hint={name} closeLabel="Close">
       <div className="lr-form" aria-busy={pending || undefined}>
         <ClassPicker
           label="School level"
@@ -156,7 +156,8 @@ function RemoveSheet({
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !pending && onOpenChange(next)}
+      onOpenChange={onOpenChange}
+      busy={pending}
       placement="centre"
       title={`Remove ${name} from ${year}?`}
       hint="Their seat goes to the next child waiting."

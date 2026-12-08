@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
 
-import { Button, ButtonLink, Popover, PopoverClose } from "@/components/kit"
+import { ActionMenu, ActionMenuItem, Button, ButtonLink } from "@/components/kit"
 import type { DeclinedReason, MarkMove } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
 
@@ -48,52 +48,30 @@ export function LeadMoreMenu({
 
   return (
     <>
-      <Popover
-        size="narrow"
+      <ActionMenu
         trigger={
           <Button variant="ghost" size="small" aria-label="More actions">
             More
           </Button>
         }
-        title="More actions"
-        closeLabel="Close"
       >
-        <div className="flex flex-col gap-2">
-          {canRequestReopening && (
-            <ButtonLink href={`/staff/applicants/${lead.id}/reopen?source=lead`} variant="ghost">
-              Request reopening
-            </ButtonLink>
-          )}
-          {marks.map((mark) => (
-            <PopoverClose
-              key={mark}
-              render={
-                <Button variant="ghost" onClick={() => setDialog(mark)}>
-                  {MARK_LABEL[mark]}
-                </Button>
-              }
-            />
-          ))}
-          {declineReasons !== null && (
-            <PopoverClose
-              render={
-                <Button variant="ghost" onClick={() => setDialog("decline")}>
-                  Decline
-                </Button>
-              }
-            />
-          )}
-          {canDelete && (
-            <PopoverClose
-              render={
-                <Button variant="bad" icon="trash" onClick={() => setDialog("delete")}>
-                  Delete
-                </Button>
-              }
-            />
-          )}
-        </div>
-      </Popover>
+        {canRequestReopening && (
+          <ButtonLink href={`/staff/applicants/${lead.id}/reopen?source=lead`} variant="ghost">
+            Request reopening
+          </ButtonLink>
+        )}
+        {marks.map((mark) => (
+          <ActionMenuItem key={mark} onClick={() => setDialog(mark)}>
+            {MARK_LABEL[mark]}
+          </ActionMenuItem>
+        ))}
+        {declineReasons !== null && <ActionMenuItem onClick={() => setDialog("decline")}>Decline</ActionMenuItem>}
+        {canDelete && (
+          <ActionMenuItem variant="bad" icon="trash" onClick={() => setDialog("delete")}>
+            Delete
+          </ActionMenuItem>
+        )}
+      </ActionMenu>
       {declineReasons !== null && (
         <DeclineLead lead={lead} reasons={declineReasons} open={dialog === "decline"} onOpenChange={close} />
       )}

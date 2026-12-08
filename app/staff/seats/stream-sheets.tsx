@@ -782,7 +782,8 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
       </Button>
       <Sheet
         open={open}
-        onOpenChange={(next) => !pending && setOpen(next)}
+        onOpenChange={setOpen}
+        busy={pending}
         title={`Bring up ${previous}’s streams`}
         hint={`Into ${year} · ${n} ${n === 1 ? "stream" : "streams"}`}
         closeLabel="Close"

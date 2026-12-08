@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, Note, Sheet, TextLink, toast } from "@/components/kit"
+import { Button, ChoiceTiles, LockedFields, Note, Sheet, TextLink, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { STUDENT_GENDERS, type LeadClass, type StudentGender } from "@/lib/services/leads"
 import type { GenderOutlook } from "@/lib/services/streams"
@@ -140,8 +140,7 @@ export function GenderSheet({
         }
       >
         <form id={`${id}-form`} className="lr-form" onSubmit={submit} noValidate>
-          {/* A disabled fieldset disables every radio inside it while the save runs. */}
-          <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-0">
+          <LockedFields locked={pending}>
             <ChoiceTiles
               name={`${id}-gender`}
               legend={<span className="lr-label">Boy or girl</span>}
@@ -150,7 +149,7 @@ export function GenderSheet({
               value={picked ?? ""}
               onChange={pick}
             />
-          </fieldset>
+          </LockedFields>
           <p className="lr-hint">{genderHint({ studentName, gender })}</p>
           {warning && (
             <Note tone="wait" role="status" title={warning.title}>

@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
-import { Popover, RoundButton, Select } from "@/components/kit"
+import { FilterPopover, Select } from "@/components/kit"
 
 import { SEATS_YEAR_KEY, seatsHref } from "./filters"
 
@@ -30,14 +30,7 @@ export function SeatsYearFilter({ year, years }: { year: number; years: number[]
   }
 
   return (
-    <Popover
-      trigger={
-        <RoundButton icon="filter" label="Filter Seats by class" on={searchParams.has(SEATS_YEAR_KEY)} size={40} />
-      }
-      title="Seats by class"
-      closeLabel="Close"
-    >
-      <div className="rp-filter">
+    <FilterPopover label="Filter Seats by class" on={searchParams.has(SEATS_YEAR_KEY)} title="Seats by class">
         <div>
           <Select
             id="seats-filter-year"
@@ -48,7 +41,6 @@ export function SeatsYearFilter({ year, years }: { year: number; years: number[]
             onValueChange={(value) => choose(Number(value))}
           />
         </div>
-      </div>
-    </Popover>
+    </FilterPopover>
   )
 }

@@ -151,7 +151,8 @@ export function CallSheet({
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !next && !pending && onClose()}
+      onOpenChange={(next) => !next && onClose()}
+      busy={pending}
       placement="side"
       title={target.studentName}
       hintId={hintId}

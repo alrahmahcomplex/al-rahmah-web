@@ -663,6 +663,8 @@ html.rm .kit-bone { animation: none; }
   padding: 16px 24px 18px; scrollbar-width: thin; scrollbar-color: var(--gf-mist) transparent; outline: none;
 }
 .kit-sheet-body > * { flex: none; }
+/* LockedFields: a fieldset with no frame, margin or padding of its own. */
+.kit-lock { margin: 0; min-width: 0; border: 0; padding: 0; }
 .kit-sheet-body:focus-visible { box-shadow: inset 0 0 0 3px var(--gf-focus-ring); }
 .kit-sheet-body .kit-sec { padding: 4px 0 14px; border-top: 0; border-bottom: 1px solid var(--gf-mist); }
 /* In a sheet a key-value list keeps the prototype's 14px above and below (its dl kept the browser's
@@ -697,6 +699,10 @@ html.rm .kit-bone { animation: none; }
 .kit-pop:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: translateY(-6px) scale(0.96); }
 .kit-pop[data-size="narrow"] { width: 230px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
 .kit-pop[data-size="narrow"] .kit-btn { width: 100%; margin-top: 8px; }
+/* ActionMenu: its buttons in a column 8px apart. */
+.kit-actmenu { display: flex; flex-direction: column; gap: 8px; }
+/* FilterPopover: its choice lists 12px apart. */
+.kit-filterpop { display: flex; flex-direction: column; gap: 12px; padding: 8px 0 8px; }
 /* Beats `.kit-card-title + p`: the line under a popover's title is Ink Soft with no gap. */
 .kit-pop .kit-pop-desc { margin: 0; font-size: 13px; color: var(--gf-ink-soft); }
 /* The bell's rows sit straight under the title, round to 14px on hover and end without a chevron,

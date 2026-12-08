@@ -3,6 +3,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 
 import {
+  ActionMenu,
+  ActionMenuItem,
   Button,
   Card,
   ChipButtons,
@@ -13,6 +15,7 @@ import {
   InlineEditor,
   KeyValueList,
   ListRow,
+  LockedFields,
   Note,
   Popover,
   PopoverClose,
@@ -153,7 +156,85 @@ function DiscountReviews() {
       >
         <Note>{step === "edit" ? "The Edit form goes here." : "The agent's details go here."}</Note>
       </Sheet>
+      <SavingSheets />
     </Card>
+  )
+}
+
+/** A sheet that saves: `busy` keeps it open, `LockedFields` locks its fields; and a question with no body. */
+function SavingSheets() {
+  const [open, setOpen] = useState<"board" | "ask" | null>(null)
+  const [pending, setPending] = useState(false)
+  const [board, setBoard] = useState("Day")
+  const id = useId()
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  function save(done: string) {
+    setPending(true)
+    timer.current = window.setTimeout(() => {
+      setPending(false)
+      setOpen(null)
+      toast(done)
+    }, 1500)
+  }
+
+  return (
+    <>
+      <p className="kp-spec">
+        While a save runs, <code>busy</code> keeps the sheet open: Escape, the backdrop and Close do nothing. <code>LockedFields</code> locks the fields
+        until the save ends. A question with only a title, a hint and a foot has no body.
+      </p>
+      <div className="kp-rowx">
+        <Button variant="ghost" size="small" onClick={() => setOpen("board")}>
+          Open a sheet that saves
+        </Button>
+        <Button variant="ghost" size="small" onClick={() => setOpen("ask")}>
+          Open a question with no body
+        </Button>
+      </div>
+      <Sheet
+        open={open === "board"}
+        onOpenChange={(next) => !next && setOpen(null)}
+        busy={pending}
+        title="Day or boarding?"
+        hint="ASHA JUMA SALIM"
+        closeLabel="Close"
+      >
+        <LockedFields locked={pending}>
+          <ChoiceTiles
+            name={`${id}-board`}
+            layout="two"
+            big
+            legend={<span className="sr-only">Day or boarding</span>}
+            options={["Day", "Boarding"].map((value) => ({ value, label: value }))}
+            value={board}
+            onChange={(value) => {
+              setBoard(value)
+              save(`${value} saved.`)
+            }}
+          />
+        </LockedFields>
+      </Sheet>
+      <Sheet
+        open={open === "ask"}
+        onOpenChange={(next) => !next && setOpen(null)}
+        busy={pending}
+        title="Sign out of this device?"
+        hint="You need your password to sign in again."
+        closeLabel="Close"
+        foot={
+          <>
+            <Button variant="bad" size="wide" pending={pending} onClick={() => save("Signed out.")}>
+              {pending ? "Signing out…" : "Sign out"}
+            </Button>
+            <Button variant="ghost" size="wide" aria-disabled={pending || undefined} onClick={() => !pending && setOpen(null)}>
+              Stay
+            </Button>
+          </>
+        }
+      />
+    </>
   )
 }
 
@@ -688,6 +769,25 @@ function Popovers() {
         >
           <PopoverClose render={<Button variant="ghost">Sign out</Button>} />
         </Popover>
+      </div>
+      <p className="kp-spec">
+        A More menu (<code>ActionMenu</code>): the narrow popover with full-width buttons 8px apart, each closing it before its sheet opens. Bad for the one
+        that removes.
+      </p>
+      <div className="kp-rowx">
+        <ActionMenu
+          trigger={
+            <Button variant="ghost" size="small" aria-label="More actions">
+              More
+            </Button>
+          }
+        >
+          <ActionMenuItem onClick={() => toast("Mark inactive opens its sheet.")}>Mark inactive</ActionMenuItem>
+          <ActionMenuItem onClick={() => toast("Decline opens its sheet.")}>Decline</ActionMenuItem>
+          <ActionMenuItem variant="bad" icon="trash" onClick={() => toast("Delete opens its sheet.")}>
+            Delete
+          </ActionMenuItem>
+        </ActionMenu>
       </div>
     </Card>
   )

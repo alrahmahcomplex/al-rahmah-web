@@ -126,4 +126,3 @@
 .ag-menu-out:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: -2px; }
 .ag-profile-link-label { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; color: var(--gf-ink-soft); }
 .ag-signout-form { display: flex; flex-direction: column; }
-.ag-signout-sheet-empty:empty { display: none; }

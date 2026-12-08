@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 
-import { Button, ButtonLink, KeyValueList, Note, Popover, PopoverClose, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
+import { ActionMenu, ActionMenuItem, Button, ButtonLink, KeyValueList, Note, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 import { tanzaniaDay, tanzaniaTime } from "@/lib/school-calendar"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
@@ -77,14 +77,9 @@ export function AgentMore({
 }) {
   const items: ReactNode[] = []
   const item = (key: string, label: string, run: () => void, bad = false) => (
-    <PopoverClose
-      key={key}
-      render={
-        <Button variant={bad ? "bad" : "ghost"} onClick={run}>
-          {label}
-        </Button>
-      }
-    />
+    <ActionMenuItem key={key} variant={bad ? "bad" : "ghost"} onClick={run}>
+      {label}
+    </ActionMenuItem>
   )
   if (canApprove && !row.retired) {
     if (onEdit) items.push(item("edit", "Edit agent", onEdit))
@@ -96,18 +91,15 @@ export function AgentMore({
   if (canDelete) items.push(item("delete", "Delete", () => onPick("delete"), true))
   if (items.length === 0) return null
   return (
-    <Popover
-      size="narrow"
+    <ActionMenu
       trigger={
         <Button variant="ghost" aria-label={`More for ${row.fullName}`}>
           More
         </Button>
       }
-      title="More actions"
-      closeLabel="Close"
     >
-      <div className="flex flex-col gap-2">{items}</div>
-    </Popover>
+      {items}
+    </ActionMenu>
   )
 }
 

@@ -24,11 +24,11 @@ import {
   Table,
   Tag,
   TextLink,
+  useRememberedRows,
   ValuePanel,
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
-  useRememberedRows,
 } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 import { listedValues, nameMarks, nextSort, pageAfter, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms } from "@/lib/list-board"

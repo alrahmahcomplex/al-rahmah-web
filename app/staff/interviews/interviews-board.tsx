@@ -24,11 +24,11 @@ import {
   Table,
   Tag,
   TextLink,
+  useRememberedRows,
   ValuePanel,
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
-  useRememberedRows,
 } from "@/components/kit"
 import { listedValues, pageAfter, pickedValues, pickFrom, pickWords } from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"

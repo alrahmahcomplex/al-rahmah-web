@@ -23,11 +23,11 @@ import {
   StickyTools,
   Table,
   TextLink,
+  useRememberedRows,
   ValuePanel,
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
-  useRememberedRows,
 } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 import { admissionMarks, listedValues, nameMarks, nextSort, pageAfter, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms, type ValuePick } from "@/lib/list-board"

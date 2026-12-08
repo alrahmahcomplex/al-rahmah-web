@@ -444,7 +444,7 @@ a.kit-row { border-radius: 14px; }
 .kit-tbl :is(td, tbody th) b { font-weight: 600; display: block; }
 .kit-tbl :is(td, tbody th) small { color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; font-weight: 400; }
 .kit-tbl [data-align="end"] { text-align: right; white-space: nowrap; }
-.kit-tbl td[data-wrap] { white-space: normal; }
+.kit-tbl :is(td, tbody th)[data-wrap] { white-space: normal; }
 .kit-tbl tfoot td { font-weight: 700; border-top: var(--gf-stroke) solid var(--gf-line); }
 /* Fixed widths (prototype XmeNSdGyrZk4HWkgc7nJnW v6): the headings never move; each column keeps some room. */
 .kit-tbl[data-fixed] { table-layout: fixed; }

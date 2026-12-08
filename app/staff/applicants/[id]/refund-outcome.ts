@@ -1,9 +1,9 @@
+import { formatCount } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { RefundError, RefundPreview } from "@/lib/services/school-fee-refunds"
 import type { OpenLostSeat } from "@/lib/services/seat-calls"
 import { streamName } from "@/lib/services/streams"
 
-import { formatShillings } from "../../fees/format"
 import { dayMonth } from "../../follow-ups/seat-call-words"
 
 // The words of Record a refund (#590, prototype Seat Map Build 2 v3, "Lost
@@ -32,7 +32,7 @@ export function refundStepText(lost: Pick<OpenLostSeat, "className" | "stream" |
 /** The closed card's line: "Declined, No seat available. Refund of TZS 200,000 recorded on 2 Dec 2026." */
 export function refundClosedText(refund: { amount: number; recordedAt: string }): string {
   const on = formatDate(tanzaniaToday(new Date(refund.recordedAt)))
-  return `Declined, No seat available. Refund of TZS ${formatShillings(refund.amount)} recorded on ${on}.`
+  return `Declined, No seat available. Refund of TZS ${formatCount(refund.amount)} recorded on ${on}.`
 }
 
 /**
@@ -52,7 +52,7 @@ export function refundRequest(
 
 /** The amount's hint: "Up to TZS 200,000, what the family paid." */
 export function refundAmountHint(totalPaid: number): string {
-  return `Up to TZS ${formatShillings(totalPaid)}, what the family paid.`
+  return `Up to TZS ${formatCount(totalPaid)}, what the family paid.`
 }
 
 // `doing` finishes "The refund could not be …" when the database is out of reach.

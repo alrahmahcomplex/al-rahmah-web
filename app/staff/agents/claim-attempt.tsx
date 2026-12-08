@@ -3,24 +3,19 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, Field, Note, Sheet, toast } from "@/components/kit"
+import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
+import { tanzaniaTime } from "@/lib/school-calendar"
 import type { QueueClaim } from "@/lib/services/agent-email-claims"
 
 import { confirmAgentEmailClaim, rejectAgentEmailClaim } from "./claim-actions"
 import type { ClaimOutcome } from "./claim-outcome"
 import "./agents.css"
-import { displayPhone } from "./phone-shown"
 
 // An email claim waiting on an agent (#193), in the agent's sheet (#669):
 // what the person typed beside what the record holds, for each attempt. The
 // Manager phones first, then confirms one attempt (which rejects the
 // others), rejects one, or saves a corrected email and sends the invite.
-
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
 
 const LOST: ClaimOutcome = { status: "refused", message: "The request was lost. Reload the page to see whether it went through." }
 
@@ -56,13 +51,13 @@ export function ClaimAttempt({ agent, claim, canApprove }: { agent: ClaimAgent; 
         {claim.phone && (
           <>
             <dt>Mobile</dt>
-            <dd data-diff={differs(claim.phone, agent.phone)}>{displayPhone(claim.phone)}</dd>
-            <dd>{agent.phone ? displayPhone(agent.phone) : <span className="ag-quiet">None</span>}</dd>
+            <dd data-diff={differs(claim.phone, agent.phone)}>{spacedPhone(claim.phone)}</dd>
+            <dd>{agent.phone ? spacedPhone(agent.phone) : <span className="ag-quiet">None</span>}</dd>
           </>
         )}
       </dl>
       <p className="ag-hint">
-        Claimed <time dateTime={claim.claimedAt}>{WHEN.format(new Date(claim.claimedAt))}</time>
+        Claimed <time dateTime={claim.claimedAt}>{tanzaniaTime(claim.claimedAt)}</time>
       </p>
       {canApprove && (
         <div className="ag-cell">

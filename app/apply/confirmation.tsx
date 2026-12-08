@@ -4,10 +4,9 @@ import { useEffect, useRef, useState, type RefObject } from "react"
 
 import { ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
-import { formatCount } from "@/lib/live-apply"
+import { formatCount, tzs } from "@/lib/format"
 
 import type { FormCopy } from "./copy"
-import { tzs } from "./questions"
 import "./apply.css"
 
 // The screen after a send: the success tick and confetti, each student's

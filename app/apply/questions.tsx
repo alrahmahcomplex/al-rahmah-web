@@ -29,6 +29,7 @@ import {
 } from "@/components/guided-form"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/turnstile-widget"
 import { MAX_CHILDREN, MAX_NAME_PART, type FormField, type NamePart } from "@/lib/admission-form"
+import { formatCount, tzs } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 import { FORM_NOTICE, FORM_NOTICE_VERSION } from "@/lib/referral-notice"
@@ -46,11 +47,6 @@ import { anchorFigures, codeSaving } from "./price-anchor"
 // the state and hands it in; this file only draws it.
 
 export const POPULAR_CLASS = "FORM 1"
-
-/** "TZS 50,000", the way the school writes amounts. */
-export function tzs(amount: number): string {
-  return `TZS ${amount.toLocaleString("en-US")}`
-}
 
 export function stepId(key: StepKey): string {
   return `step-${key.replace(":", "-")}`
@@ -643,7 +639,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
                   <span className="flex-none font-semibold whitespace-nowrap">
                     {discounted && (
                       <>
-                        <s className="mr-1.5 font-normal text-slate-500">{STANDARD_INTERVIEW_FEE.toLocaleString("en-US")}</s>
+                        <s className="mr-1.5 font-normal text-slate-500">{formatCount(STANDARD_INTERVIEW_FEE)}</s>
                         <InfoButton label={copy.offerInfo} onClick={p.on.offer} />
                       </>
                     )}
@@ -743,7 +739,7 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
     lowest: p.liveRange?.lowest ?? null,
     highest: p.liveRange?.highest ?? null,
   })
-  const amount = (n: number) => n.toLocaleString("en-US")
+  const amount = formatCount
   return (
     <>
       <QuestionTitle id={titleId}>{copy.haveCode}</QuestionTitle>

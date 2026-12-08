@@ -1,5 +1,6 @@
 import { normalizeAgentPhone } from "@/lib/agent-import"
 import { normalizeDiscountCode } from "@/lib/referral-link"
+import { tanzaniaToday } from "@/lib/school-calendar"
 import { findDuplicates, refusedRowsCsv, toCsv, type ImportColumn, type ImportRecord } from "@/lib/import"
 
 // The student import's rules on top of the import module: the template's
@@ -223,11 +224,6 @@ export function parseStatus(raw: string, hasVisitDate: boolean): ImportStatus | 
 // in scientific notation, which drops digits.
 function looksLikeExcelNumber(raw: string): boolean {
   return /^[+-]?(\d+\.\d+|\d+(\.\d+)?[eE][+-]?\d+)$/.test(raw.trim())
-}
-
-// Today at the school, yyyy-mm-dd.
-export function tanzaniaToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dar_es_Salaam" }).format(now)
 }
 
 // ---------------------------------------------------------------------------

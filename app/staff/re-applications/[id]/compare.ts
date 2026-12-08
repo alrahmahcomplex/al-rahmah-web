@@ -1,8 +1,9 @@
+import { spacedPhone } from "@/lib/format"
 import { sameFatherName } from "@/lib/names"
 import type { Lead } from "@/lib/services/leads"
 import type { ReApplicationField, SubmittedDetails } from "@/lib/services/re-applications"
 
-import { displayPhone, FIELD_LABELS } from "../format"
+import { FIELD_LABELS } from "../format"
 
 // One field of a re-application beside the lead's value now.
 export type ComparedField = {
@@ -41,7 +42,7 @@ const FIELDS: ReApplicationField[] = [
   "discount_code",
 ]
 
-const whatsappText = (whatsapp: string | null) => (whatsapp ? displayPhone(whatsapp) : "Same as phone")
+const whatsappText = (whatsapp: string | null) => (whatsapp ? spacedPhone(whatsapp) : "Same as phone")
 
 // The lead's value and the family's, raw and as shown, for one field.
 // `referralCode` is the lead's Referral code, which the Discount code is
@@ -81,7 +82,7 @@ function values(field: ReApplicationField, lead: Lead, sent: SubmittedDetails, r
         same: (contact?.relationshipDescription ?? null) === sent.relationshipDescription,
       }
     case "phone":
-      return { stored: contact ? displayPhone(contact.phone) : "None", sent: displayPhone(sent.phone), same: contact?.phone === sent.phone }
+      return { stored: contact ? spacedPhone(contact.phone) : "None", sent: spacedPhone(sent.phone), same: contact?.phone === sent.phone }
     case "whatsapp":
       return {
         stored: whatsappText(contact?.whatsapp ?? null),

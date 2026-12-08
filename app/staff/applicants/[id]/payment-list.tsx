@@ -1,23 +1,15 @@
 import { Tag } from "@/components/kit"
-import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
+import { formatCount } from "@/lib/format"
+import { formatDate, tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
 import type { PaymentAdjustment } from "@/lib/services/payment-adjustments"
 import { PAYMENT_TYPE_NAMES, type SchoolFeePayment } from "@/lib/services/school-fee-payments"
 import type { SchoolFeeRefund } from "@/lib/services/school-fee-refunds"
 
-import { formatShillings } from "../../fees/format"
 import { AdjustPayment } from "./adjust-payment"
 import { paymentSummary } from "./payment-text"
 
-// The school is in Tanzania, so times read in East Africa Time whatever the
-// server's own zone is.
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
-
 function by(name: string | null, at: string) {
-  return `${name ?? "a former staff member"}, ${WHEN.format(new Date(at))}`
+  return `${name ?? "a former staff member"}, ${tanzaniaTime(at)}`
 }
 
 function adjustmentText(adjustment: PaymentAdjustment): string {
@@ -56,7 +48,7 @@ export function PaymentList({
               Paid back {formatDate(refund.refundedOn)}. Recorded by {by(refund.recordedBy, refund.recordedAt)}.
             </p>
           </div>
-          <p className="lr-num lr-strong shrink-0 text-right">TZS {formatShillings(refund.amount)}</p>
+          <p className="lr-num lr-strong shrink-0 text-right">TZS {formatCount(refund.amount)}</p>
         </li>
       ))}
       {payments.map((payment) => {
@@ -85,7 +77,7 @@ export function PaymentList({
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <p className={`lr-num text-right ${payment.effective === null ? "lr-quiet line-through" : "lr-strong"}`}>
-                  {shown.amount === null ? "Waived" : `TZS ${formatShillings(shown.amount)}`}
+                  {shown.amount === null ? "Waived" : `TZS ${formatCount(shown.amount)}`}
                 </p>
                 {canAdjust && (
                   <AdjustPayment

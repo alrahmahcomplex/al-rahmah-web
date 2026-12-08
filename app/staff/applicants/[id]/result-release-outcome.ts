@@ -1,9 +1,9 @@
+import { spacedPhone, tzs } from "@/lib/format"
 import { formatScore } from "@/lib/result-messages"
 import type { ReleaseBlocker, ReleaseError, ResultReleaseRecord } from "@/lib/services/result-release"
 import type { ResultSmsRefusal } from "@/lib/services/result-sms"
-import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
+import { formatDate, tanzaniaClock, tanzaniaToday } from "@/lib/school-calendar"
 
-import { tzs } from "./interview-outcome"
 
 // The Result release section's words. Codes never reach the screen.
 
@@ -33,18 +33,11 @@ export function releaseLine(release: Pick<ResultReleaseRecord, "channel" | "rele
 
 type SentRelease = Pick<ResultReleaseRecord, "channel" | "releasedAt" | "releasedBy" | "result" | "score">
 
-const TANZANIA_TIME = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-  timeZone: "Africa/Dar_es_Salaam",
-})
-
 // What a repeat send's confirmation says about the last release: when, in
 // Tanzania, how and by whom, and the result and score it carried.
 export function repeatSendText(last: SentRelease, changedSinceSent: boolean): string {
   const at = new Date(last.releasedAt)
-  const sent = `It was already sent by ${CHANNELS[last.channel]} on ${formatDate(tanzaniaToday(at))} at ${TANZANIA_TIME.format(at)} by ${last.releasedBy}, as ${last.result}, ${formatScore(last.score)}.`
+  const sent = `It was already sent by ${CHANNELS[last.channel]} on ${formatDate(tanzaniaToday(at))} at ${tanzaniaClock(at)} by ${last.releasedBy}, as ${last.result}, ${formatScore(last.score)}.`
   return changedSinceSent
     ? `${sent} The result or score has been corrected since, so this sends the corrected result.`
     : `${sent} Send it again only if the family lost the message or changed number.`
@@ -56,11 +49,6 @@ export function changedSinceSentText(last: Pick<ResultReleaseRecord, "result" | 
   return `The result or score has been corrected since it was last sent, as ${last.result}, ${formatScore(last.score)}. Send it again so the family has the corrected result.`
 }
 
-// A stored number as staff read it aloud: +255 700 000 602.
-export function spacedPhone(phone: string): string {
-  const tanzanian = /^\+255(\d{3})(\d{3})(\d{3})$/.exec(phone)
-  return tanzanian ? `+255 ${tanzanian[1]} ${tanzanian[2]} ${tanzanian[3]}` : phone
-}
 
 // A note by Send SMS, before and after the send, when the SMS text would cost
 // more than the two messages the templates are written for: past two, or with
@@ -135,7 +123,7 @@ export type BeemOutcome =
 
 // "Sent by SMS to +255 712 345 678 today at 14:05, by Asha Mohamed. …"
 export function beemSentText({ phone, sentAt, sentBy }: { phone: string; sentAt: string; sentBy: string }): string {
-  return `Sent by SMS to ${spacedPhone(phone)} today at ${TANZANIA_TIME.format(new Date(sentAt))}, by ${sentBy}. Beem accepted it; the app can't see whether the phone received it.`
+  return `Sent by SMS to ${spacedPhone(phone)} today at ${tanzaniaClock(sentAt)}, by ${sentBy}. Beem accepted it; the app can't see whether the phone received it.`
 }
 
 export const BEEM_NOT_SENT =

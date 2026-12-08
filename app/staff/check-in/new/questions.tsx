@@ -36,6 +36,7 @@ import {
   TextLink,
 } from "@/components/kit"
 import { Icon } from "@/components/icons"
+import { wholeTzs } from "@/lib/format"
 import type { LastNameFrom } from "@/lib/names"
 import { countriesSavedFirst, countryFlag, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolKey } from "@/lib/places"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
@@ -1114,9 +1115,8 @@ export function CodeQuestion({ id, saved, onDone }: { id: string; saved?: string
 }
 
 export function FeesQuestion({ answers, preview, onOk }: { answers: Answers; preview: FeePreview; onOk: () => void }) {
-  const tzs = (n: number) => `TZS ${Math.round(n).toLocaleString("en-US")}`
   // A child on file in a year with no Fee schedule has no fee to show.
-  const amount = (n: number | null) => (n === null ? "Not set" : tzs(n))
+  const amount = (n: number | null) => (n === null ? "Not set" : wholeTzs(n))
   const siblings = mentionsSiblings(answers, preview)
   const student = (r: FeePreview["rows"][number]): ReactNode => (
     <>
@@ -1144,7 +1144,7 @@ export function FeesQuestion({ answers, preview, onOk }: { answers: Answers; pre
             // A tied row pays one or the other: the database picks which sibling pays full.
             { header: "Pays", cell: (r) => (r.later ? "" : <b>{r.tied ? `${amount(r.pays)} or ${amount(r.fee)}` : amount(r.pays)}</b>), align: "end" },
           ]}
-          total={["New students this year", "", "", tzs(preview.total)]}
+          total={["New students this year", "", "", wholeTzs(preview.total)]}
         />
       ) : (
         <Table
@@ -1156,7 +1156,7 @@ export function FeesQuestion({ answers, preview, onOk }: { answers: Answers; pre
             { header: "Student", cell: student, rowHeader: true },
             { header: "School fee", cell: (r) => <b>{amount(r.fee)}</b>, align: "end" },
           ]}
-          total={["New student this year", tzs(preview.total)]}
+          total={["New student this year", wholeTzs(preview.total)]}
         />
       )}
       {siblings && preview.together && <Note>Among siblings, the highest fee pays full and each other sibling gets the 10%. It stays that way whichever child pays first.</Note>}

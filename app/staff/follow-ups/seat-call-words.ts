@@ -1,11 +1,10 @@
 import type { TagTone } from "@/components/kit"
+import { spacedPhone, tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { LostSeatRow, OrangeOutcome, OrangeSeatRow, SeatCall, SeatCallKind, SeatCallOutcome } from "@/lib/services/seat-calls"
 import type { StreamSeat } from "@/lib/services/stream-seats"
 import { streamName } from "@/lib/services/streams"
 
-import { tzs } from "../agents/discount-outcome"
-import { displayPhone } from "../re-applications/format"
 
 // The words of Follow-ups' Orange seats and Lost seats and of Record the
 // call (#590, prototype Seat Map Build 2 v3).
@@ -81,7 +80,7 @@ export function rowStream(row: Pick<OrangeSeatRow, "className" | "stream">): str
 
 /** "AMINA SAIDI MRISHO, +255 712 555 014" (names always in capitals), or "No parent on file". */
 export function parentText(parent: OrangeSeatRow["parent"]): string {
-  return parent ? `${parent.name.toUpperCase()}, ${displayPhone(parent.phone)}` : "No parent on file"
+  return parent ? `${parent.name.toUpperCase()}, ${spacedPhone(parent.phone)}` : "No parent on file"
 }
 
 /** What a lost row says about the money: what was paid, or that a current student paid nothing. */

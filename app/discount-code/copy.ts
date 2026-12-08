@@ -1,4 +1,5 @@
 import type { AgentField } from "@/lib/agent-registration"
+import { tzs } from "@/lib/format"
 import type { Language } from "@/lib/language"
 
 import type { DiscountCodeMessage } from "./outcome"
@@ -331,5 +332,5 @@ export const COPY: Record<Language, Copy> = {
 // An amount off as the school writes it ("TZS 10,000"), or null for none, so
 // a message names no figure.
 export function discountWords(amount: number | null | undefined): string | null {
-  return amount && amount > 0 ? `TZS ${amount.toLocaleString("en-US")}` : null
+  return amount && amount > 0 ? tzs(amount) : null
 }

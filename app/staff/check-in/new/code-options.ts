@@ -1,4 +1,5 @@
 import type { CodeOption } from "@/components/guided-form/code-list"
+import { tzs } from "@/lib/format"
 import type { UsableDiscountCode } from "@/lib/services/referral"
 
 // A listed code as the Discount code list shows it: an agent's code with the
@@ -6,5 +7,5 @@ import type { UsableDiscountCode } from "@/lib/services/referral"
 export function codeOptionOf(code: UsableDiscountCode): CodeOption {
   return code.kind === "agent"
     ? { kind: "agent", code: code.code, detail: code.holderName }
-    : { kind: "promo", code: code.code, detail: `TZS ${code.amountOff.toLocaleString("en-US")} off` }
+    : { kind: "promo", code: code.code, detail: `${tzs(code.amountOff)} off` }
 }

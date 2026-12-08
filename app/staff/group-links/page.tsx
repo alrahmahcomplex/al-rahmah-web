@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Button, Card, EmptyState, Field, Note, PageHeader, pageTitle } from "@/components/kit"
-import { currentAdmissionYear } from "@/lib/school-calendar"
+import { currentAdmissionYear, tanzaniaTime } from "@/lib/school-calendar"
 import { countInvitedFamilies } from "@/lib/services/group-invitations"
 import { listGroupLinks } from "@/lib/services/group-links"
 import { findYearRecordId } from "@/lib/services/record-delete"
@@ -43,7 +43,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
         <div className="ag-card-body ag-narrow">
           {saved ? <div className="ag-cell">
             <p className="ag-p ag-wrap">{saved.url}</p>
-            <p className="ag-p ag-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Dar_es_Salaam", dateStyle: "medium", timeStyle: "short" }).format(new Date(saved.setAt))}</time> (Tanzania)</p>
+            <p className="ag-p ag-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{tanzaniaTime(saved.setAt)}</time> (Tanzania)</p>
             <div className="ag-row"><a href={saved.url} target="_blank" rel="noopener noreferrer" className="ag-link">Open to test</a>{linkId && <DeleteRecordButton target={{ kind: "group_link", id: linkId, name: String(year) }} after={null} />}</div>
           </div> : <EmptyState title={`No group link saved for ${year} yet.`} />}
           {families && (families.ok ? <div className="ag-stack">

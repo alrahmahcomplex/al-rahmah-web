@@ -1,9 +1,8 @@
 import { PERMISSION_NEEDS, SUPER_ADMIN_ONLY_PERMISSIONS, type Permission } from "@/lib/permissions"
+import { tanzaniaClock, tanzaniaDayMonth, tanzaniaToday } from "@/lib/school-calendar"
 
 // Staff and roles' side of access requests (#619): what someone who manages
 // a role may give it, and how a waiting request reads on its card.
-
-const TANZANIA = "Africa/Dar_es_Salaam"
 
 // The permissions someone may give `role`: those their own role holds,
 // leaving out a box that would select or clear one it doesn't
@@ -28,13 +27,10 @@ export function givablePermissions(
 
 // "today 09:14", or "2 Dec 09:14" for an earlier day, in Tanzania time.
 export function askedWhen(at: string, now: Date = new Date()): string {
-  const day = (date: Date) =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: TANZANIA, year: "numeric", month: "2-digit", day: "2-digit" }).format(date)
   const asked = new Date(at)
-  const clock = new Intl.DateTimeFormat("en-GB", { timeZone: TANZANIA, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(asked)
-  if (day(asked) === day(now)) return `today ${clock}`
-  const date = new Intl.DateTimeFormat("en-GB", { timeZone: TANZANIA, day: "numeric", month: "short" }).format(asked)
-  return `${date} ${clock}`
+  const clock = tanzaniaClock(asked)
+  if (tanzaniaToday(asked) === tanzaniaToday(now)) return `today ${clock}`
+  return `${tanzaniaDayMonth(asked)} ${clock}`
 }
 
 // The Add buttons a request's card shows: what it asks for that the role's

@@ -1,12 +1,13 @@
 import type { IconName } from "@/components/icons"
 import type { TagTone } from "@/components/kit"
+import { spacedPhone, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 import type { SearchArea, StaffSearchResults } from "@/lib/services/staff-search"
 import { streamName } from "@/lib/services/streams"
 import { BAND_WORDS, codeStart, searchWords, wordMarks, type Mark } from "@/lib/staff-search"
 
-import { plural, tzs } from "../agents/discount-outcome"
+import { plural } from "../agents/discount-outcome"
 import { leadTabHref } from "../applicants/[id]/tabs"
 import { bandClasses } from "../fees/format"
 import { admissionMarks, EMPTY_BOARD, interviewsHref, nameMarks, searchTerms } from "../interviews/board"
@@ -14,7 +15,6 @@ import { agentsListHref } from "../agents/board"
 import { applicantsHref } from "../applicants/board"
 import { promoStateChip } from "../promo-codes/messages"
 import { feeAnchor, seatsAnchor, staffAnchor } from "./search-anchors"
-import { displayPhone } from "../re-applications/format"
 
 // What the top bar search shows, worked out on the server from the search
 // service's rows (prototype KiK2z8WYtqW3ujuhKijF5u v5): each area's page,
@@ -141,7 +141,7 @@ export function searchViewGroups(query: string, results: StaffSearchResults): Se
       "agents",
       results.agents.count,
       results.agents.rows.map((agent) => {
-        const phone = agent.phone ? displayPhone(agent.phone) : null
+        const phone = agent.phone ? spacedPhone(agent.phone) : null
         const digits = query.replace(/\D/g, "").replace(/^0+/, "")
         return {
           key: `agent-${agent.id}`,

@@ -2,13 +2,13 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { ButtonLink, Card, EmptyState, ListRow, Note, PageHeader, pageTitle, Pagination, StatusChip, Tag } from "@/components/kit"
+import { spacedPhone } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getFollowUpQueue, type FollowUpQueueItem, type FollowUpQueuePage, type FollowUpQueueSection } from "@/lib/services/follow-ups"
 import { getSeatCallQueue } from "@/lib/services/seat-calls"
 import { createClient } from "@/utils/supabase/server"
 
 import { leadTabHref } from "../applicants/[id]/tabs"
-import { displayPhone } from "../re-applications/format"
 import { NoAccessPage } from "../no-access/no-access-page"
 import { accessNeeds, opensStudentPage } from "../no-access/needs"
 import { requireStaff } from "../session"
@@ -232,7 +232,7 @@ function Row({ item, today }: { item: FollowUpQueueItem; today: string }) {
           <span className="fu-who">
             <span className="fu-guardian">{item.guardian.name}</span>
             <a href={`tel:${item.guardian.phone}`} className="fu-phone">
-              {displayPhone(item.guardian.phone)}
+              {spacedPhone(item.guardian.phone)}
             </a>
           </span>
         }

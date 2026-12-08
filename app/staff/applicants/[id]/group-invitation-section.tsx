@@ -1,13 +1,13 @@
 import Link from "next/link"
 
 import { ButtonLink, Note } from "@/components/kit"
+import { spacedPhone } from "@/lib/format"
 import { getGroupInvitation, type GroupInvitationView } from "@/lib/services/group-invitations"
 import { createClient } from "@/utils/supabase/server"
 
 import { EARLIER_LINK_TEXT, NO_NUMBER_TEXT, sentLine } from "./group-invitation-outcome"
 import { CopyGroupInvitation, SendGroupInvitation } from "./group-invitation-send"
 import type { LeadPanelProps } from "./panels"
-import { spacedPhone } from "./result-release-outcome"
 
 // The admissions WhatsApp group invitation (slice 11, #186). Everyone who may
 // view the lead sees the latest invitation that covered it, sent from it or

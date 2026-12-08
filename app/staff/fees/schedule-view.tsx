@@ -1,11 +1,12 @@
 "use client"
 
 import { Card, KeyValueList, Table } from "@/components/kit"
+import { formatCount } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { BAND_NAMES, FEE_BANDS, type FeeBand, type FeeSchedule } from "@/lib/services/fees"
 
 import { feeAnchor } from "../_new-shell/search-anchors"
-import { bandClasses, formatShillings, INSTALMENTS } from "./format"
+import { bandClasses, INSTALMENTS } from "./format"
 
 type Instalment = (typeof INSTALMENTS)[number]
 
@@ -29,8 +30,8 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
                   </span>
                 ),
               },
-              { header: "Day (TZS)", align: "end", cell: (band) => formatShillings(schedule.bands[band].day) },
-              { header: "Boarding (TZS)", align: "end", cell: (band) => formatShillings(schedule.bands[band].boarding) },
+              { header: "Day (TZS)", align: "end", cell: (band) => formatCount(schedule.bands[band].day) },
+              { header: "Boarding (TZS)", align: "end", cell: (band) => formatCount(schedule.bands[band].boarding) },
             ]}
           />
         </div>
@@ -56,9 +57,9 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
           <KeyValueList
             className="fs-kv-end"
             items={[
-              { key: "Minimum Initial deposit", value: `TZS ${formatShillings(schedule.minimumDeposit)}`, numeric: true },
-              { key: "Pre-Form One programme, Day", value: `TZS ${formatShillings(schedule.preFormOne.day)}`, numeric: true },
-              { key: "Pre-Form One programme, Boarding", value: `TZS ${formatShillings(schedule.preFormOne.boarding)}`, numeric: true },
+              { key: "Minimum Initial deposit", value: `TZS ${formatCount(schedule.minimumDeposit)}`, numeric: true },
+              { key: "Pre-Form One programme, Day", value: `TZS ${formatCount(schedule.preFormOne.day)}`, numeric: true },
+              { key: "Pre-Form One programme, Boarding", value: `TZS ${formatCount(schedule.preFormOne.boarding)}`, numeric: true },
             ]}
           />
         </div>

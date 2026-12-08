@@ -1,8 +1,8 @@
+import { formatCount } from "@/lib/format"
 import type { LeadClass } from "@/lib/services/leads"
 import type { PaymentError, PaymentPreview, RecordablePaymentType, RecordedPayment } from "@/lib/services/school-fee-payments"
 import type { Stream, StreamTakes } from "@/lib/services/streams"
 
-import { formatShillings } from "../../fees/format"
 
 // What Record payment is told after Review and after Confirm. A refusal
 // names the field it is about, so the form can mark it. The codes never
@@ -46,7 +46,7 @@ export function recordedPaymentOutcome(
     return { status: "recorded", message: "Pre-Form One fee recorded. It doesn't count toward the School fee or Seat priority." }
   }
   const seat = priority === null ? "No Seat priority yet." : `Seat priority: ${priority}.`
-  return { status: "recorded", message: `Payment recorded. Total paid is TZS ${formatShillings(totalPaid)}. ${seat}` }
+  return { status: "recorded", message: `Payment recorded. Total paid is TZS ${formatCount(totalPaid)}. ${seat}` }
 }
 
 // `doing` finishes "The payment could not be …" when the database is out of

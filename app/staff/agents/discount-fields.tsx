@@ -3,9 +3,10 @@
 import type { ReactNode } from "react"
 
 import { ChoiceTiles, Disclosure, Field, FieldError, KeyValueList, Note as KitNote, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
+import { tzs } from "@/lib/format"
 
 import type { ImpactAnswer } from "./discount-actions"
-import { DISCOUNT_REASON_MAX, familyNotice, impactSummary, IMPACT_LOST, NO_IMPACT, PAID_KEEP, tzs } from "./discount-outcome"
+import { DISCOUNT_REASON_MAX, familyNotice, impactSummary, IMPACT_LOST, NO_IMPACT, PAID_KEEP } from "./discount-outcome"
 import type { ImpactState } from "./fee-impact"
 import "./agents.css"
 

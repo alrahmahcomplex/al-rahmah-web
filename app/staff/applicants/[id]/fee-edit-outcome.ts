@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/format"
 import { LARGER_DISCOUNTS } from "@/lib/sibling-sentences"
 import type { SiblingFeeEditError, SiblingFeeEditReason, SiblingFeeEditValue } from "@/lib/services/sibling-groups"
 import type { DismissSiblingFeeEditError } from "@/lib/services/sibling-requests"
@@ -39,7 +40,7 @@ export function feeEditRefusal(error: SiblingFeeEditError, doing: "preview" | "s
       return error.field === "reason"
         ? { status: "refused", message: "Choose the reason." }
         : error.field === "note"
-          ? { status: "refused", field: "note", message: `Write the note in at most ${NOTE_MAX.toLocaleString("en-GB")} characters.` }
+          ? { status: "refused", field: "note", message: `Write the note in at most ${formatCount(NOTE_MAX)} characters.` }
           : { status: "refused", message: "Choose the fee." }
     case "lead-closed":
       return { status: "refused", message: "This application has been closed, so it can't be changed. Reload the page." }

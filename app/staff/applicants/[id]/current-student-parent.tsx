@@ -3,9 +3,9 @@
 import { useState } from "react"
 
 import { Button, KeyValueList } from "@/components/kit"
+import { spacedPhone } from "@/lib/format"
 import type { ContactChild, Lead } from "@/lib/services/leads"
 
-import { displayPhone } from "../../re-applications/format"
 import { addParent } from "./current-student-actions"
 import { CardHeading } from "./lead-card"
 import { ContactForm, Field, FormButtons, Input, Refusal, Saved, useCorrection } from "./lead-editors"
@@ -45,8 +45,8 @@ export function CurrentStudentParent({
               ...(contact.relationship
                 ? [{ key: "Relationship", value: contact.relationship === "Other" && contact.relationshipDescription ? `Other: ${contact.relationshipDescription}` : contact.relationship }]
                 : []),
-              { key: "Phone", value: displayPhone(contact.phone), numeric: true },
-              ...(contact.whatsapp ? [{ key: "WhatsApp", value: displayPhone(contact.whatsapp), numeric: true }] : []),
+              { key: "Phone", value: spacedPhone(contact.phone), numeric: true },
+              ...(contact.whatsapp ? [{ key: "WhatsApp", value: spacedPhone(contact.whatsapp), numeric: true }] : []),
             ]}
           />
         ) : (

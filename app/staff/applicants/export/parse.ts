@@ -1,5 +1,6 @@
 import "server-only"
 
+import { formatCount } from "@/lib/format"
 import {
   EXPORT_PRESETS,
   EXPORT_ROW_CAP,
@@ -53,8 +54,8 @@ export const EXPORT_REFUSALS = {
 } as const
 
 export function tooManyMessage(rowCount: number | null): string {
-  const cap = EXPORT_ROW_CAP.toLocaleString("en-US")
-  const found = rowCount === null ? "" : ` (${rowCount.toLocaleString("en-US")})`
+  const cap = formatCount(EXPORT_ROW_CAP)
+  const found = rowCount === null ? "" : ` (${formatCount(rowCount)})`
   return `More applicants match${found} than one export holds, ${cap}. Export one Enrollment year at a time, or filter the list first.`
 }
 

@@ -16,6 +16,7 @@ import {
   type AgentImportKey,
   type AgentImportRow,
 } from "@/lib/agent-import"
+import { counted, formatCount } from "@/lib/format"
 import { IMPORT_LIMITS, importFileMessage } from "@/lib/import"
 
 import { checkAgentImportUpload, confirmAgentImportRows } from "./actions"
@@ -253,7 +254,7 @@ function CheckScreen({
             value: f.value,
             label: (
               <>
-                {f.label} <span className="ag-num">{f.count.toLocaleString("en-US")}</span>
+                {f.label} <span className="ag-num">{formatCount(f.count)}</span>
               </>
             ),
           }))}
@@ -271,7 +272,7 @@ function CheckScreen({
           </Button>
           {refusedCount > 0 && (
             <Button variant="ghost" onClick={() => download(refusedFileName(check.fileName), refusedAgentRowsCsv(check.rows))}>
-              Download refused rows ({refusedCount.toLocaleString("en-US")})
+              Download refused rows ({formatCount(refusedCount)})
             </Button>
           )}
           <Button variant="ghost" onClick={onStartOver} disabled={pending}>
@@ -328,7 +329,6 @@ function RowCard({ row }: { row: AgentImportRow }) {
 function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" }>; onStartOver: () => void }) {
   const summary = agentImportSummary(result.rows)
   const refusedCount = summary.refused + summary.flagged
-  const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`
   const titleId = useId()
   const card = useRef<HTMLElement>(null)
   // The confirm button has gone: the result's title takes focus, so it is read out.
@@ -339,14 +339,14 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
     <TaskCard ref={card} aria-labelledby={titleId}>
       <FinishedState titleId={titleId} title={<span className="ag-wrap">{result.fileName} is imported</span>}>
         <ul className="ag-list ag-left">
-          <li>{plural(result.created, "agent", "agents")} created, Approved.</li>
-          {result.emailsAdded > 0 && <li>{plural(result.emailsAdded, "email", "emails")} added to agents who had none.</li>}
-          <li>{plural(result.skipped, "row", "rows")} skipped.</li>
+          <li>{counted(result.created, "agent", "agents")} created, Approved.</li>
+          {result.emailsAdded > 0 && <li>{counted(result.emailsAdded, "email", "emails")} added to agents who had none.</li>}
+          <li>{counted(result.skipped, "row", "rows")} skipped.</li>
         </ul>
         <p className="ag-p ag-quiet">No email was sent. Imported emails count as confirmed by you.</p>
         {refusedCount > 0 && (
           <p className="ag-p ag-quiet">
-            {plural(refusedCount, "row was", "rows were")} refused. Download them, fix each one using its reason, and upload that file.
+            {counted(refusedCount, "row was", "rows were")} refused. Download them, fix each one using its reason, and upload that file.
           </p>
         )}
         <div className="ag-stack">
@@ -355,7 +355,7 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
           </ButtonLink>
           {refusedCount > 0 && (
             <Button variant="ghost" size="wide" onClick={() => download(refusedFileName(result.fileName), refusedAgentRowsCsv(result.rows))}>
-              Download refused rows ({refusedCount.toLocaleString("en-US")})
+              Download refused rows ({formatCount(refusedCount)})
             </Button>
           )}
           <Button variant="ghost" size="wide" onClick={onStartOver}>

@@ -5,7 +5,7 @@ import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { DEFAULT_ROWS, parseRows } from "@/components/kit/rows"
 import { nextStep, nextStepText } from "@/lib/lead-next-step"
 import { matchesNameOrAdmission, parseYear, searchTerms } from "@/lib/list-board"
-import { currentAdmissionYear, enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
+import { currentAdmissionYear, enrollmentYears, formatDate, tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
 import { listAssignableStaff, listAssigneesOf, listYearAssignees } from "@/lib/services/applicant-assignees"
 import { listApplicantKeys, listLinkedApplicants, listSiblingFollowUpIds, listYearApplicants, yearOfApplicants } from "@/lib/services/applicant-list"
 import { listNextStepFacts, NEXT_STEP_INPUTS_PER_REQUEST, type NextStepFacts } from "@/lib/services/lead-next-steps"
@@ -30,12 +30,6 @@ const FEE_FOLLOW_UPS: readonly SiblingFollowUp[] = ["kept_ten", "no_full", "fee_
 export const metadata: Metadata = {
   title: pageTitle("Applicants"),
 }
-
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
 
 // Earlier years the year list offers, before this one: older applicants stay one pick away.
 const EARLIER_YEARS = 3
@@ -161,7 +155,7 @@ export default async function ApplicantsPage({
   const importLabel = !linked.importBatch
     ? null
     : batch?.ok && batch.data
-      ? `Applicants created by the import of ${batch.data.fileName} on ${WHEN.format(new Date(batch.data.importedAt))}${batch.data.importedBy ? ` by ${batch.data.importedBy}` : ""}`
+      ? `Applicants created by the import of ${batch.data.fileName} on ${tanzaniaTime(batch.data.importedAt)}${batch.data.importedBy ? ` by ${batch.data.importedBy}` : ""}`
       : "Applicants created by an import that can't be found"
 
   return (

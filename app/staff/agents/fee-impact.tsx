@@ -1,14 +1,11 @@
 import { Note } from "@/components/kit"
+import { tzs } from "@/lib/format"
 import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 
 import { familyLine, feeImpactLine } from "./outcome"
 import "./agents.css"
 
 export type ImpactState = { status: "loading" } | { status: "ready"; families: FeeImpactFamily[] } | { status: "refused"; message: string }
-
-function tzs(amount: number) {
-  return `TZS ${amount.toLocaleString("en-US")}`
-}
 
 // The fee-impact part of the status and Recreate dialogs: how many families'
 // interview fee the change moves, the list, and a Swahili line to read to them.

@@ -1,3 +1,4 @@
+import { tzs } from "@/lib/format"
 import type {
   FeeStatusChange,
   FeeStatusError,
@@ -94,10 +95,6 @@ export function recordOutcome(error: RecordResultError): RecordOutcome {
 
 // What the fee control is told after Mark paid or Mark not paid.
 export type FeeOutcome = { status: "saved"; message: string } | { status: "refused"; message: string }
-
-export function tzs(amount: number) {
-  return `TZS ${amount.toLocaleString("en-US")}`
-}
 
 export function feeChangedOutcome({ feeStatus, lockedAmount }: FeeStatusChange): FeeOutcome {
   if (feeStatus === "Paid" && lockedAmount !== null) {

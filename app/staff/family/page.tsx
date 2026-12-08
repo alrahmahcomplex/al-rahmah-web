@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
 
 import { Card, ListRow, Note, OtherSchoolCard, PageHeader, pageTitle } from "@/components/kit"
+import { formatCount } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
 
 import { mayDelete } from "../_delete-records/words"
-import { formatShillings } from "../fees/format"
 import StaffNotFound from "../not-found"
 import { accessNeeds, opensStudentPage, schoolsSeen } from "../no-access/needs"
 import { NoAccessPage } from "../no-access/no-access-page"
@@ -157,14 +157,14 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                           ? `No fee schedule for ${fee.year} yet`
                           : "The fee could not be loaded"
                     }
-                    trailing={fee.kind === "fee" ? <b className="kit-num">{formatShillings(fee.pays)}</b> : undefined}
+                    trailing={fee.kind === "fee" ? <b className="kit-num">{formatCount(fee.pays)}</b> : undefined}
                   />
                 ))}
               </div>
               {feesComplete && (
                 <div className="fam-tot">
                   <span>Total</span>
-                  <b className="kit-num">{formatShillings(total)}</b>
+                  <b className="kit-num">{formatCount(total)}</b>
                 </div>
               )}
             </Card>

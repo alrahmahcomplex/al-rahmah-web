@@ -3,6 +3,7 @@
 import Link from "next/link"
 
 import { Card, EmptyState, Table, TableFigure, Tag } from "@/components/kit"
+import { formatCount } from "@/lib/format"
 import type { ClassStreamFigures, SeatFiguresByClass, StreamSeatFigures } from "@/lib/services/dashboard"
 import type { Result } from "@/lib/services/result"
 import { cn } from "@/lib/utils"
@@ -75,24 +76,23 @@ function streamRows(classes: readonly ClassStreamFigures[]): StreamRow[] {
   ])
 }
 
-const count = (n: number) => n.toLocaleString("en-GB")
 const sum = (streams: readonly StreamSeatFigures[], pick: (s: StreamSeatFigures) => number) => streams.reduce((total, s) => total + pick(s), 0)
 
 // A column’s figure for a stream, or for a class total: the streams added up,
 // or, for a class with no streams, its seat holders.
 function figure(row: StreamRow, pick: (s: StreamSeatFigures) => number, holders?: (e: ClassStreamFigures) => number) {
   if (row.kind === "class") return null
-  if (row.kind === "stream") return count(pick(row.stream))
+  if (row.kind === "stream") return formatCount(pick(row.stream))
   const { entry } = row
-  if (entry.streams.length > 0) return <b>{count(sum(entry.streams, pick))}</b>
-  return holders ? <b>{count(holders(entry))}</b> : null
+  if (entry.streams.length > 0) return <b>{formatCount(sum(entry.streams, pick))}</b>
+  return holders ? <b>{formatCount(holders(entry))}</b> : null
 }
 
 /** A stream's figure, or its class's total, in red when `when` holds; "–" for none with `dash`. */
 function Flagged({ row, pick, when, dash = false }: { row: StreamRow; pick: (s: StreamSeatFigures) => number; when: (n: number) => boolean; dash?: boolean }) {
   if (row.kind === "class") return null
   const n = row.kind === "stream" ? pick(row.stream) : sum(row.entry.streams, pick)
-  const shown = dash && n === 0 ? "–" : count(n)
+  const shown = dash && n === 0 ? "–" : formatCount(n)
   const figure = when(n) ? <TableFigure tone="bad">{shown}</TableFigure> : shown
   return row.kind === "total" ? <b>{figure}</b> : figure
 }
@@ -118,7 +118,7 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
         {
           header: "Takes",
           cell: (row) =>
-            row.kind === "stream" ? <TakesTag takes={row.stream.takes} /> : row.kind === "total" && row.entry.waiting > 0 ? <Tag tone="wait">{count(row.entry.waiting)} waiting</Tag> : null,
+            row.kind === "stream" ? <TakesTag takes={row.stream.takes} /> : row.kind === "total" && row.entry.waiting > 0 ? <Tag tone="wait">{formatCount(row.entry.waiting)} waiting</Tag> : null,
         },
         {
           header: "Seats",

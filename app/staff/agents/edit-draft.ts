@@ -1,6 +1,6 @@
 import { followingCode } from "@/lib/agent-registration"
+import { spacedPhone } from "@/lib/format"
 
-import { displayPhone } from "./phone-shown"
 
 // The Edit agent sheet's boxes (#669, spec #666 decisions 1–3), worked out
 // here so the sheet and its tests share the rules: the boxes open filled,
@@ -31,8 +31,8 @@ export type EditAgent = {
 export function openDraft(agent: EditAgent): EditDraft {
   return {
     fullName: agent.fullName,
-    phone: agent.phone ? displayPhone(agent.phone) : "",
-    whatsapp: agent.whatsapp ? displayPhone(agent.whatsapp) : "",
+    phone: agent.phone ? spacedPhone(agent.phone) : "",
+    whatsapp: agent.whatsapp ? spacedPhone(agent.whatsapp) : "",
     email: agent.email ?? "",
     code: agent.code,
     codeTyped: false,

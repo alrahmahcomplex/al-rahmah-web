@@ -4,6 +4,8 @@ import type { Permission } from "@/lib/permissions"
 import type { ActivityLead, ActivityRow, Done, FollowUpMethod } from "@/lib/services/home-activity"
 import type { Relationship } from "@/lib/services/leads"
 import type { PaymentType } from "@/lib/services/school-fee-payments"
+import { formatCount } from "@/lib/format"
+import { tanzaniaClock, tanzaniaToday } from "@/lib/school-calendar"
 import { buildWhatsAppLink } from "@/lib/whatsapp"
 
 import { leadTabHref } from "../applicants/[id]/tabs"
@@ -51,12 +53,8 @@ export type ActivityView = {
 /** today: Tanzania's today; day: the day the log shows. */
 export type ActivityContext = { today: string; day: string; permissions: readonly Permission[] }
 
-const ZONE = "Africa/Dar_es_Salaam"
-const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-const DAY_OF = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" })
 const SHORT = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" })
 const LONG = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long" })
-const MONEY = new Intl.NumberFormat("en-GB")
 
 const dateOnly = (day: string) => new Date(`${day}T00:00:00Z`)
 /** "6 Nov". */
@@ -71,9 +69,9 @@ export function shortStaffName(name: string): string {
 }
 
 /** The Tanzania calendar day of an instant, YYYY-MM-DD. */
-export const tanzaniaDayOf = (at: string) => DAY_OF.format(new Date(at))
+export const tanzaniaDayOf = (at: string) => tanzaniaToday(new Date(at))
 /** The Tanzania clock time of an instant, "08:05". */
-export const clockOf = (at: string) => CLOCK.format(new Date(at))
+export const clockOf = (at: string) => tanzaniaClock(at)
 
 /** "today at 10:42", or "on 27 Nov" for an earlier day. */
 export function whenSaid(at: string, today: string): string {
@@ -350,7 +348,7 @@ export function activityView(row: ActivityRow, context: ActivityContext): Activi
         task: "Refund recorded",
         who: row.studentName,
         about: row.className,
-        details: joined(`TZS ${MONEY.format(row.amount)} refunded.`, sentence(row.note)),
+        details: joined(`TZS ${formatCount(row.amount)} refunded.`, sentence(row.note)),
         action: null,
         recordedBy: row.recordedBy,
       }
@@ -465,7 +463,7 @@ function feePaidView(row: Extract<ActivityRow, { kind: "fee_paid" }>, context: A
     task: "School fee paid",
     who: row.studentName,
     about: row.className,
-    details: joined(`TZS ${MONEY.format(row.amount)}, ${PAYMENT_WORDS[row.paymentType]}.`, first),
+    details: joined(`TZS ${formatCount(row.amount)}, ${PAYMENT_WORDS[row.paymentType]}.`, first),
     action,
     more: null,
     done: row.announced ? `Announced by ${staff(row.announced.by)}` : null,

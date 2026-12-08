@@ -1,4 +1,5 @@
-import { formatDate } from "@/lib/school-calendar"
+import { tzs } from "@/lib/format"
+import { formatDate, tanzaniaTime } from "@/lib/school-calendar"
 import type { LeadHistoryEntry } from "@/lib/services/audit"
 import { PAYMENT_TYPE_NAMES, type RecordedPaymentType } from "@/lib/services/school-fee-payments"
 
@@ -238,8 +239,6 @@ const CAUSES: Record<string, string> = {
   archived: "Archived",
 }
 
-const CONTACT_TIME = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Dar_es_Salaam" })
-
 // Which code-holder notice went with a Referral code (#182). form_v1 is the
 // one-child wording used until #282; form_v2 covers every student on the form.
 const NOTICE_VERSIONS: Record<string, string> = {
@@ -298,11 +297,11 @@ function display(field: string, value: unknown, contactNames: Readonly<Record<st
     case "score":
       return typeof value === "number" ? `${value}%` : raw(value)
     case "locked_amount":
-      return typeof value === "number" ? `TZS ${value.toLocaleString("en-US")}` : raw(value)
+      return typeof value === "number" ? tzs(value) : raw(value)
     case "payment_type":
       return PAYMENT_TYPE_NAMES[value as RecordedPaymentType] ?? raw(value)
     case "amount":
-      return typeof value === "number" ? `TZS ${value.toLocaleString("en-US")}` : raw(value)
+      return typeof value === "number" ? tzs(value) : raw(value)
     case "differing_fields":
       if (!Array.isArray(value)) return raw(value)
       return value.length === 0 ? "Nothing" : value.map((f) => LEAD_HISTORY_LABELS[String(f)] ?? String(f)).join(", ")
@@ -311,7 +310,7 @@ function display(field: string, value: unknown, contactNames: Readonly<Record<st
     case "contacted_by":
       return contactNames[String(value)] ?? raw(value)
     case "contacted_at":
-      return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? CONTACT_TIME.format(new Date(value)) : raw(value)
+      return typeof value === "string" && !Number.isNaN(Date.parse(value)) ? tanzaniaTime(value) : raw(value)
     case "outcome":
       return OUTCOMES[String(value)] ?? raw(value)
     case "cause":

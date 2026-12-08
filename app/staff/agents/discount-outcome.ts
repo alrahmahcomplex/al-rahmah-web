@@ -1,3 +1,4 @@
+import { tzs } from "@/lib/format"
 import type { DiscountImpactError, DiscountWriteError } from "@/lib/services/discount-codes"
 import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 
@@ -7,10 +8,6 @@ import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 
 export const INTERVIEW_FEE = 50_000
 export const DISCOUNT_REASON_MAX = 500
-
-export function tzs(amount: number): string {
-  return `TZS ${amount.toLocaleString("en-US")}`
-}
 
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`

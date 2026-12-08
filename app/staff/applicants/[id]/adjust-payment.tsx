@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition, type RefObject } from "react"
 
 import { Button, Note, Sheet } from "@/components/kit"
+import { formatCount } from "@/lib/format"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import {
   ADJUSTMENT_REASONS,
@@ -18,7 +19,6 @@ import {
   type RecordedPaymentType,
 } from "@/lib/services/school-fee-payments"
 
-import { formatShillings } from "../../fees/format"
 import { adjustSchoolFeePayment } from "./adjustment-actions"
 import type { AdjustmentField, AdjustmentRefusal } from "./adjustment-outcome"
 import { DateField, Select, TextArea } from "./form-controls"
@@ -154,7 +154,7 @@ function AdjustForm({
   const reasons: readonly AdjustmentReason[] = voided ? [RESTORE_REASON] : ADJUSTMENT_REASONS
   const [reason, setReason] = useState<AdjustmentReason | "">(voided ? RESTORE_REASON : "")
   const [type, setType] = useState<RecordedPaymentType>(start.type)
-  const [amount, setAmount] = useState(start.amount === null ? "" : formatShillings(start.amount))
+  const [amount, setAmount] = useState(start.amount === null ? "" : formatCount(start.amount))
   const [paidOn, setPaidOn] = useState(start.paidOn > today ? today : start.paidOn)
   const [note, setNote] = useState("")
   const [refusal, setRefusal] = useState<AdjustmentRefusal | null>(null)

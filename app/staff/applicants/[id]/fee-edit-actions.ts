@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
+import { formatCount } from "@/lib/format"
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { asNotFound } from "@/lib/services/no-access"
 import { explainSiblingGroup } from "@/lib/services/sibling-counts"
@@ -140,7 +141,7 @@ export async function leaveFeeAsItIs(leadId: string, reason: string): Promise<{ 
   const text = clean(reason)
   if (text === "") return keepFeeRefusal("invalid")
   if (text.length > NOTE_MAX) {
-    return { status: "refused", field: "note", message: `Write why the fee stays as it is, in at most ${NOTE_MAX.toLocaleString("en-GB")} characters.` }
+    return { status: "refused", field: "note", message: `Write why the fee stays as it is, in at most ${formatCount(NOTE_MAX)} characters.` }
   }
 
   const { supabase, allowed } = await recorder()

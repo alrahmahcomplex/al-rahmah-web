@@ -1,4 +1,5 @@
 import { emailTakenMessage } from "@/lib/email-in-use"
+import { tzs } from "@/lib/format"
 import { normalizeTanzanianMobile } from "@/lib/phone"
 import { SAVE_LOST } from "@/lib/save"
 import type { AgentEditError, AgentEditField } from "@/lib/services/agent-edit"
@@ -12,6 +13,7 @@ import type {
   CreateAgentError,
   RecreateError,
 } from "@/lib/services/marketing-agents"
+import { tanzaniaDay } from "@/lib/school-calendar"
 
 // What the Approve dialog is told after it asks.
 export type ApproveOutcome = { status: "approved"; message: string } | { status: "refused"; message: string }
@@ -76,7 +78,7 @@ export function feeImpactLine(count: number): string {
 // names the code as families know it (Code ya Punguzo), never the agent, and
 // the interview fee per child the change leaves.
 export function familyLine(family: { feeNow: number; feeAfter: number }): string {
-  const amount = `TZS ${family.feeAfter.toLocaleString("en-US")}`
+  const amount = tzs(family.feeAfter)
   return family.feeAfter < family.feeNow
     ? `Code ya punguzo mliyotumia inatoa punguzo tena. Ada ya usaili sasa ni ${amount} kwa kila mtoto.`
     : `Code ya punguzo mliyotumia haitoi punguzo kwa sasa. Ada ya usaili sasa ni ${amount} kwa kila mtoto.`
@@ -111,9 +113,6 @@ export function statusOutcome(
   return { status: "changed", message: `${agent.fullName} (${agent.code}) ${ACTION_DONE[action]}. ${fees}` }
 }
 
-// A day in East Africa Time, such as 4 Nov 2026.
-const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Dar_es_Salaam" })
-
 // The line under a retired or switched-off agent's status: "Retired by
 // [name] on [date], replaced by [record]", the replacement only once a
 // Recreate names one. Null for an agent who is neither.
@@ -126,7 +125,7 @@ export function statusChangeLine(agent: {
   const when = agent.retiredAt ?? agent.switchedOffAt
   if (!when) return null
   const by = note?.changedBy ? ` by ${note.changedBy}` : ""
-  const on = ` on ${DAY.format(new Date(when))}`
+  const on = ` on ${tanzaniaDay(when)}`
   if (!agent.retiredAt) return `Switched off${by}${on}`
   const replaced = note?.replacedBy ? `, replaced by ${note.replacedBy.fullName} (${note.replacedBy.code})` : ""
   return `Retired${by}${on}${replaced}`
@@ -136,7 +135,7 @@ export function statusChangeLine(agent: {
 // since (#503, v58 R3, O-N59): "Not joined · sign-in removed 22 Nov 2026 by
 // [name]".
 export function removedLine(removed: { removedAt: string; removedBy: string | null }): string {
-  return `Not joined · sign-in removed ${DAY.format(new Date(removed.removedAt))}${removed.removedBy ? ` by ${removed.removedBy}` : ""}`
+  return `Not joined · sign-in removed ${tanzaniaDay(removed.removedAt)}${removed.removedBy ? ` by ${removed.removedBy}` : ""}`
 }
 
 // ---------------------------------------------------------------------------

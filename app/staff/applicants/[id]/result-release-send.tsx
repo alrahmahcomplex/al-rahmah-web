@@ -3,10 +3,11 @@
 import { useState, useTransition, type ReactNode } from "react"
 
 import { Button, Note, Sheet } from "@/components/kit"
+import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 
 import { sendResultByBeem, sendResultBySms, sendResultByWhatsApp } from "./result-release-actions"
-import { BEEM_NOT_SENT, beemLimitText, spacedPhone, type ReleaseRefusal } from "./result-release-outcome"
+import { BEEM_NOT_SENT, beemLimitText, type ReleaseRefusal } from "./result-release-outcome"
 
 const LOST_REQUEST: ReleaseRefusal = {
   status: "refused",

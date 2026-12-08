@@ -1,22 +1,13 @@
 "use client"
 
 import { Icon } from "@/components/icons"
+import { initials } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 import { Avatar } from "./avatar"
 import { Button } from "./button"
 import "./kit.css"
 import "./school-parts.css"
-
-/** "ZAINABU MSHAMU" gives "ZM". */
-const initialsOf = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0] ?? "")
-    .join("")
-    .toUpperCase()
 
 /**
  * An access request (school split, prototype v6), at the top of the asker's
@@ -60,7 +51,7 @@ export function AccessRequestCard({
 }) {
   return (
     <div role="region" aria-label="Access request" className={cn("kit-ask", className)}>
-      <Avatar initials={initialsOf(name)} size={36} />
+      <Avatar initials={initials(name)} size={36} />
       <div className="kit-ask-t">
         <b>{name} asks for access</b>
         <small>

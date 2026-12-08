@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from "react"
 
 import { Button, ButtonLink, KeyValueList, Note, Popover, PopoverClose, Section, Sheet, Tag, TextLink } from "@/components/kit"
+import { spacedPhone, tzs } from "@/lib/format"
+import { tanzaniaDay, tanzaniaTime } from "@/lib/school-calendar"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
 
 import { DeleteRecordSheet } from "../_delete-records/delete-sheet"
@@ -12,16 +14,12 @@ import { AgentStatusSheet } from "./agent-status-actions"
 import { ApproveAgentSheet } from "./approve-agent"
 import { ACCOUNT_TAG, STATUS_TONE, type AccountKind, type AgentRow } from "./board"
 import { ClaimAttempt } from "./claim-attempt"
-import { tzs } from "./discount-outcome"
 import { AgentDiscountChange, type DiscountAgent } from "./discount-sheet"
 import { useEditAgent } from "./edit-agent"
-import { displayPhone } from "./phone-shown"
 import { RemoveSignInSheet } from "./remove-sign-in"
 import "./agents.css"
 
-const WHEN = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Dar_es_Salaam" })
-const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Dar_es_Salaam" })
-const when = (iso: string) => WHEN.format(new Date(iso))
+const when = (iso: string) => tanzaniaTime(iso)
 
 // The accounts an invite can go to.
 export const INVITABLE: readonly AccountKind[] = ["not_invited", "failed", "invited", "expired"]
@@ -42,7 +40,7 @@ export function accountLine(row: AgentRow): string {
     case "invited":
       return row.sentAt ? `Invite sent ${when(row.sentAt)}` : "Invite sent"
     case "expired":
-      return row.sentAt ? `Link expired. Sent ${DAY.format(new Date(row.sentAt))}` : "Link expired"
+      return row.sentAt ? `Link expired. Sent ${tanzaniaDay(row.sentAt)}` : "Link expired"
     case "joined":
       return `Signs in with ${row.email ? "email" : "mobile"}`
     case "claim":
@@ -242,7 +240,7 @@ export function AgentSheet({
     id: row.id,
     fullName: row.fullName,
     code: row.code,
-    phone: row.phone ? displayPhone(row.phone) : "No mobile",
+    phone: row.phone ? spacedPhone(row.phone) : "No mobile",
     status: { label: row.tag, tone: row.tag === "Approved" ? "good" : row.tag === "Pending" ? "warn" : "bad" },
     studentCount: row.leadCount,
     interviewDiscount: row.ownDiscount,
@@ -292,13 +290,13 @@ export function AgentSheet({
                     key: "Mobile",
                     value: row.phone ? (
                       <a href={`tel:${row.phone}`} className="ag-tel">
-                        {displayPhone(row.phone)}
+                        {spacedPhone(row.phone)}
                       </a>
                     ) : (
                       <span className="ag-quiet">None</span>
                     ),
                   },
-                  { key: "WhatsApp", value: row.whatsapp ? displayPhone(row.whatsapp) : <span className="ag-quiet">Same as mobile</span> },
+                  { key: "WhatsApp", value: row.whatsapp ? spacedPhone(row.whatsapp) : <span className="ag-quiet">Same as mobile</span> },
                   { key: "Email", value: row.email ?? <span className="ag-quiet">None</span> },
                   { key: "Registered", value: when(row.registeredAt), reason: row.imported ? "By import" : undefined },
                   {
@@ -356,7 +354,7 @@ export function AgentSheet({
           key={`approve-${row.id}`}
           agent={who}
           email={row.email}
-          mobile={row.joined && !row.email && row.phone ? displayPhone(row.phone) : null}
+          mobile={row.joined && !row.email && row.phone ? spacedPhone(row.phone) : null}
           open={dialog === "approve"}
           onOpenChange={(next) => setDialog(next ? "approve" : null)}
         />

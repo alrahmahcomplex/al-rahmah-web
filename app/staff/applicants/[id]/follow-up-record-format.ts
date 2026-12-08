@@ -1,4 +1,4 @@
-import { formatDate } from "@/lib/school-calendar"
+import { formatDate, tanzaniaTime } from "@/lib/school-calendar"
 import type { FollowUpRecord } from "@/lib/services/follow-ups"
 
 // Times on a follow-up record, read and written in Tanzania time, which is
@@ -6,12 +6,10 @@ import type { FollowUpRecord } from "@/lib/services/follow-ups"
 const TANZANIA = "Africa/Dar_es_Salaam"
 const TANZANIA_OFFSET = "+03:00"
 
-const WHEN = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: TANZANIA })
-
 // An ISO timestamp as a reader in Tanzania would say it, such as
 // "4 Oct 2026, 14:30".
 export function formatContactTime(iso: string): string {
-  return WHEN.format(new Date(iso))
+  return tanzaniaTime(iso)
 }
 
 // Now in Tanzania as a datetime-local value, YYYY-MM-DDTHH:mm.

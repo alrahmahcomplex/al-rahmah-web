@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, Checkbox, ChoiceTiles, Note, Select, Sheet, toast } from "@/components/kit"
+import { counted } from "@/lib/format"
 import type { ExportTier } from "@/lib/services/student-export"
 
 import { exportCounts, type ExportCounts } from "./export-actions"
@@ -19,8 +20,6 @@ const GROUPS: { tier: ExportTier; heading: string; locked: string }[] = [
 // dropped, or the sign-in ended and the answer was the sign-in page.
 const EXPORT_LOST = "The export could not be downloaded. Check your connection, reload the page and try again."
 
-const count = (n: number) => n.toLocaleString("en-US")
-const plural = (n: number, word: string) => `${count(n)} ${word}${n === 1 ? "" : "s"}`
 
 // Export on the Applicants list: which applicants, which columns, then a CSV
 // from the export route. Every holder of leads.view may export the
@@ -124,7 +123,7 @@ export function ExportSheet({
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
       const exported = Number(response.headers.get("X-Row-Count"))
-      toast(`Exported ${plural(exported, "applicant")}. Recorded in the audit history.`)
+      toast(`Exported ${counted(exported, "applicant")}. Recorded in the audit history.`)
       setOpen(false)
     })
   }
@@ -146,7 +145,7 @@ export function ExportSheet({
         foot={
           <>
             <p className="ap-small" aria-live="polite">
-              {rows === null ? plural(columns, "column") : `${plural(rows, "row")}, ${plural(columns, "column")}`}
+              {rows === null ? counted(columns, "column") : `${counted(rows, "row")}, ${counted(columns, "column")}`}
             </p>
             <Button type="submit" form={formId} size="wide" pending={downloading} disabled={!downloading && (columns === 0 || rows === 0)}>
               {downloading ? "Preparing…" : "Download CSV"}

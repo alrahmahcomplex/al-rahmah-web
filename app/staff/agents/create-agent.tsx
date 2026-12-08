@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useCallback, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
 import { Button, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import type { AgentCheck, AgentConflict } from "@/lib/services/marketing-agents"
 
@@ -22,11 +23,6 @@ type Step =
   | { name: "conflict"; conflict: AgentConflict }
   | { name: "recreate"; agentId: string; code: string }
 
-// A phone stored as +255700000401 shown as +255 700 000 401.
-function displayPhone(phone: string) {
-  const match = /^\+255(\d{3})(\d{3})(\d{3})$/.exec(phone)
-  return match ? `+255 ${match[1]} ${match[2]} ${match[3]}` : phone
-}
 
 // Add agent, for the Manager: type the details, check them as they will be
 // saved, then create the agent, Approved. A phone or code already in use
@@ -138,8 +134,8 @@ export function CreateAgent() {
                     <KeyValueList
                       items={[
                         { key: "Full name", value: step.check.fullName },
-                        { key: "Mobile", value: displayPhone(step.check.phone) },
-                        { key: "WhatsApp", value: step.check.whatsapp ? displayPhone(step.check.whatsapp) : "Same as mobile" },
+                        { key: "Mobile", value: spacedPhone(step.check.phone) },
+                        { key: "WhatsApp", value: step.check.whatsapp ? spacedPhone(step.check.whatsapp) : "Same as mobile" },
                         { key: "Email", value: step.check.email ?? "None" },
                         {
                           key: "Code",

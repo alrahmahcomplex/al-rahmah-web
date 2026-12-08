@@ -1,5 +1,6 @@
 "use server"
 
+import { formatCount } from "@/lib/format"
 import { nextStepText } from "@/lib/lead-next-step"
 import { schoolLevelOf } from "@/lib/result-messages"
 import { formatDate } from "@/lib/school-calendar"
@@ -9,7 +10,6 @@ import { getLead, isClosed } from "@/lib/services/leads"
 import { asNotFound } from "@/lib/services/no-access"
 import { createClient } from "@/utils/supabase/server"
 
-import { formatShillings } from "../fees/format"
 import { feeWhy, setByHandLine } from "./[id]/fee-edit-outcome"
 import { readFee } from "./[id]/lead-reads"
 import { parentRows, studentRows } from "./[id]/lead-rows"
@@ -90,10 +90,10 @@ export async function loadApplicantSheet(leadId: string): Promise<ApplicantSheet
               ? { state: "no-schedule", year: fee.data.year }
               : {
                   state: "fee",
-                  annualFee: formatShillings(fee.data.schoolFee),
+                  annualFee: formatCount(fee.data.schoolFee),
                   why: [feeWhy(fee.data.discount?.kind ?? null), byHand].filter(Boolean).join(" · "),
-                  paid: formatShillings(fee.data.totalPaid),
-                  balance: formatShillings(fee.data.balance),
+                  paid: formatCount(fee.data.totalPaid),
+                  balance: formatCount(fee.data.balance),
                   priority: fee.data.priority,
                   priorityReachedOn: fee.data.priorityReachedOn ? formatDate(fee.data.priorityReachedOn) : null,
                   recordPaymentHref:

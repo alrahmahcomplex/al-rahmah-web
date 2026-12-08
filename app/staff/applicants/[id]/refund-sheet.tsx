@@ -3,11 +3,11 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, DateField, Field, KeyValueList, Note, Sheet, TextArea, toast } from "@/components/kit"
+import { formatCount } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { RefundInput, RefundPreview } from "@/lib/services/school-fee-refunds"
 
-import { formatShillings } from "../../fees/format"
 import { previewRefundAction, recordRefundAction } from "./refund-actions"
 import {
   refundAmountHint,
@@ -69,7 +69,7 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
   const amountId = useId()
   const dateId = useId()
   const noteId = useId()
-  const [amount, setAmount] = useState(formatShillings(child.totalPaid))
+  const [amount, setAmount] = useState(formatCount(child.totalPaid))
   const [refundedOn, setRefundedOn] = useState(today)
   const [note, setNote] = useState("")
   // What Review answered, for the refund as it was typed then.
@@ -172,14 +172,14 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
             items={[
               {
                 key: "Refund",
-                value: `TZS ${formatShillings(reviewed.preview.amount)}`,
+                value: `TZS ${formatCount(reviewed.preview.amount)}`,
                 reason: `Paid back ${formatDate(reviewed.preview.refundedOn)}`,
                 numeric: true,
               },
               {
                 key: "Total paid after",
-                value: `TZS ${formatShillings(reviewed.preview.totalPaidAfter)}`,
-                reason: `now TZS ${formatShillings(reviewed.preview.totalPaid)}`,
+                value: `TZS ${formatCount(reviewed.preview.totalPaidAfter)}`,
+                reason: `now TZS ${formatCount(reviewed.preview.totalPaid)}`,
                 numeric: true,
               },
               {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 
 import { ChangeLink, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, ContinuePill, useKeepFocusInView, type ProgressGroup } from "@/components/guided-form"
 import { Button, ButtonLink, GuidedTask, Note, PageHeader, Sheet, TextLink, toast } from "@/components/kit"
+import { wholeTzs } from "@/lib/format"
 import { OUTSIDE_TANZANIA, sameSchoolName } from "@/lib/places"
 import type { LeadClass, RegistrationQuestion } from "@/lib/services/leads"
 
@@ -49,7 +50,6 @@ import {
   relationshipLabel,
   sameFatherEarlier,
   studentName,
-  tzs,
   yearOf,
   type Answers,
   type Custodian,
@@ -731,7 +731,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
         head: finish,
         label: mentionsSiblings(a, preview) ? "Fees and sibling discount" : "Fees",
         done: !loading && !unread && a.feesChecked === shown,
-        summary: () => `${tzs(preview.total)} this year`,
+        summary: () => `${wholeTzs(preview.total)} this year`,
         body: () =>
           unread ? (
             <FeesUnread onRetry={retryFees} />

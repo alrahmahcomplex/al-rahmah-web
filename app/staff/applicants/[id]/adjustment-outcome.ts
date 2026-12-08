@@ -1,6 +1,6 @@
+import { formatCount } from "@/lib/format"
 import type { AdjustedPayment, AdjustmentError } from "@/lib/services/payment-adjustments"
 
-import { formatShillings } from "../../fees/format"
 
 // What Adjust is told after Save. A refusal names the field it is about, so
 // the form can mark it. The codes never reach the screen.
@@ -14,7 +14,7 @@ export type AdjustPaymentOutcome = { status: "adjusted"; message: string } | Adj
 export function adjustedPaymentOutcome({ totalPaid, priority }: AdjustedPayment, voided: boolean): AdjustPaymentOutcome {
   const seat = priority === null ? "No Seat priority." : `Seat priority: ${priority}.`
   const done = voided ? "Payment voided." : "Adjustment saved."
-  return { status: "adjusted", message: `${done} Total paid is TZS ${formatShillings(totalPaid)}. ${seat}` }
+  return { status: "adjusted", message: `${done} Total paid is TZS ${formatCount(totalPaid)}. ${seat}` }
 }
 
 export function adjustmentRefusal(error: AdjustmentError): AdjustmentRefusal {

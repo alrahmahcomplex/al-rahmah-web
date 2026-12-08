@@ -8,7 +8,6 @@ import { useFormStatus } from "react-dom"
 
 import { signOutLocalAndReturn } from "@/app/actions/session"
 import { NewShell } from "@/app/staff/_new-shell/new-shell"
-import { initials } from "@/app/staff/_new-shell/top-bar-parts"
 import type { ShellItem } from "@/app/staff/shell-types"
 import { Icon } from "@/components/icons"
 import {
@@ -25,6 +24,7 @@ import {
   toast,
 } from "@/components/kit"
 import { LanguageSwitch } from "@/components/language-switch"
+import { initials } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import type { AgentRecentChange } from "@/lib/services/agent-students"
 

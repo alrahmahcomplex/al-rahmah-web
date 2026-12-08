@@ -1,4 +1,5 @@
 import type { SeatCounts, SeatTile, StreamTableWords } from "@/components/kit"
+import { tzs } from "@/lib/format"
 
 // The words of the class page and the stream page (#581, prototype "Class
 // Seat Map" v23).
@@ -22,7 +23,6 @@ export const STREAM_TABLE_WORDS: StreamTableWords = {
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-const tzs = (amount: number) => `TZS ${amount.toLocaleString("en-US")}`
 
 /** What is paid towards the school fee; a Qualified orphan's waived fee is 0 and holds a locked seat. */
 export function paidLine(detail: { paid: number; schoolFee: number | null }, year: number): string {

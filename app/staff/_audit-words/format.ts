@@ -1,17 +1,12 @@
-import { formatDate } from "@/lib/school-calendar"
+import { tzs } from "@/lib/format"
+import { formatDate, tanzaniaTime } from "@/lib/school-calendar"
 
 // Shared formatting for the Audit page and Application history (#504).
 // The school is in Tanzania, so times read in East Africa Time.
 
-const AUDIT_TIME = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
-
 export function formatAuditTime(value: string): string {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : AUDIT_TIME.format(date)
+  return Number.isNaN(date.getTime()) ? value : tanzaniaTime(date)
 }
 
 export function formatAuditDate(value: unknown): string {
@@ -21,7 +16,7 @@ export function formatAuditDate(value: unknown): string {
 
 export function formatTzs(value: unknown): string {
   const num = typeof value === "number" ? value : typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : NaN
-  return Number.isFinite(num) ? `TZS ${num.toLocaleString("en-US")}` : formatRawScalar(value)
+  return Number.isFinite(num) ? tzs(num) : formatRawScalar(value)
 }
 
 export function formatPercent(value: unknown): string {

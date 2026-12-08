@@ -1,3 +1,4 @@
+import { tzs } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
 import type { SchoolLevel } from "@/lib/result-messages"
 import type { LeadFollowUps } from "@/lib/services/follow-ups"
@@ -193,10 +194,6 @@ export type NextStepText = {
   detail: string
   // Where the work is done, and who may do it. Null when nothing is waiting.
   action: { label: string; tab: NextStepTab; anchor: string; permission: Permission } | null
-}
-
-function tzs(amount: number) {
-  return `TZS ${amount.toLocaleString("en-US")}`
 }
 
 // The English name of the head whose office a level's families go to.

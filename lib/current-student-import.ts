@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/format"
 import type { ImportColumn, ImportRecord } from "@/lib/import"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import type {
@@ -124,7 +125,7 @@ export function refusedRows(
 export function refusedNote(refused: readonly { reason: string }[]): string {
   const reasons = [...new Set(refused.map((each) => each.reason))]
   const n = refused.length
-  return `${n === 1 ? "1 row cannot" : `${n.toLocaleString("en-US")} rows cannot`} be imported: ${reasons.join("; ")}. Download ${n === 1 ? "it" : "them"}, correct ${n === 1 ? "it" : "them"} and upload that file.`
+  return `${n === 1 ? "1 row cannot" : `${formatCount(n)} rows cannot`} be imported: ${reasons.join("; ")}. Download ${n === 1 ? "it" : "them"}, correct ${n === 1 ? "it" : "them"} and upload that file.`
 }
 
 export type MoveRow = {

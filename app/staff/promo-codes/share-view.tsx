@@ -4,10 +4,10 @@ import { useId, useState } from "react"
 
 import { Button, ButtonLink, ChipButtons, CodeBlock, MessageBox, Note } from "@/components/kit"
 import { referralLink } from "@/lib/agent-registration"
+import { tzs } from "@/lib/format"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 import type { PromoCode } from "@/lib/services/promo-codes"
 
-import { tzs } from "../agents/discount-outcome"
 import { SHARE_KINDS, SHARE_LANGUAGES, shareMessage, whatsAppHref, withLink, type ShareKind, type ShareLanguage } from "./share-messages"
 
 export const SHARE_HINT = "Send parents the link. The code fills itself in."

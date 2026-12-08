@@ -1,4 +1,5 @@
 import { Bento, ButtonLink, KeyValueList, Note, StatusChip, Tag } from "@/components/kit"
+import { firstLastInitials } from "@/lib/format"
 import { getMovedUpFrom } from "@/lib/services/current-students"
 import { getLeadFamily, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
 import type { StaffMember } from "@/lib/services/staff-auth"
@@ -7,7 +8,6 @@ import { createClient } from "@/utils/supabase/server"
 
 import { paidLine } from "../../seats/seat-map-words"
 import { mayDelete } from "../../_delete-records/words"
-import { initials } from "../../initials"
 import { ClosedLeadBanner } from "./closed-lead-banner"
 import { CurrentStudentParent } from "./current-student-parent"
 import { schoolsSeen } from "../../no-access/needs"
@@ -149,7 +149,7 @@ export async function CurrentStudentPage({
       <header className="lr-head">
         <div className="lr-head-who">
           <span aria-hidden="true" className="lr-initials">
-            {initials(lead.studentName)}
+            {firstLastInitials(lead.studentName)}
           </span>
           <div className="min-w-0">
             <div className="lr-head-title">

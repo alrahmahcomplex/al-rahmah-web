@@ -1,7 +1,7 @@
+import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { LeadInterview } from "@/lib/services/interviews"
 
-import { tzs } from "./interview-outcome"
 
 // The lead's earlier interviews, below its current one: after a retaken
 // interview (#71), the first sitting with its own S/N, result, score and fee.

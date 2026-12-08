@@ -26,6 +26,7 @@ import {
   TextLink,
   toast,
 } from "@/components/kit"
+import { wholeTzs } from "@/lib/format"
 
 import {
   DISCOUNT_REQUESTS,
@@ -43,7 +44,6 @@ import {
 // The overlays on the kit page (#320): each card opens one, filled with the
 // prototype's own screens and words (version 13). Nothing here is saved.
 
-const tzs = (n: number) => `TZS ${Math.round(n).toLocaleString("en-US")}`
 const firstName = (name: string) => name.trim().split(/\s+/)[0]
 const feeOf = (a: SheetApplicant) => feeFor(a.cls) * (1 - (a.share ?? 0))
 const fatherOf = (a: SheetApplicant) => a.father ?? a.name.split(" ").slice(1).join(" ")
@@ -57,8 +57,8 @@ function feeImpact(apps: SheetApplicant[], a: SheetApplicant, choice: string) {
   // A full payer set to 10% by hand gives up the full-fee place to the dearest sibling not yet Enrolled.
   const heir = a.full && next && !siblings.some((x) => x.status === "Enrolled" && !x.share) ? (open[0] ?? null) : null
   const lines = [
-    next === current ? `${firstName(a.name)}: no change, ${tzs(feeOf(a))}.` : `${firstName(a.name)}: ${tzs(feeOf(a))} becomes ${tzs(feeFor(a.cls) * (1 - next))}.`,
-    ...siblings.map((x) => (x === heir ? `${firstName(x.name)}: ${tzs(feeOf(x))} becomes ${tzs(feeFor(x.cls))}, as the new full payer.` : `${firstName(x.name)}: no change.`)),
+    next === current ? `${firstName(a.name)}: no change, ${wholeTzs(feeOf(a))}.` : `${firstName(a.name)}: ${wholeTzs(feeOf(a))} becomes ${wholeTzs(feeFor(a.cls) * (1 - next))}.`,
+    ...siblings.map((x) => (x === heir ? `${firstName(x.name)}: ${wholeTzs(feeOf(x))} becomes ${wholeTzs(feeFor(x.cls))}, as the new full payer.` : `${firstName(x.name)}: no change.`)),
   ]
   if (!siblings.length) lines.push("No sibling’s fee changes.")
   return { next, current, heir, lines }
@@ -427,14 +427,14 @@ function PaymentSheet({ a, open, onOpenChange, onConfirm }: { a: SheetApplicant;
                   key: "Payment",
                   value: (
                     <>
-                      {kind}, <span className="kit-num">{tzs(value)}</span>
+                      {kind}, <span className="kit-num">{wholeTzs(value)}</span>
                     </>
                   ),
                   reason: "Paid 11 November 2026",
                 },
-                { key: "School fee", value: tzs(fee), reason: a.reason ?? "Full fee", numeric: true },
-                { key: "Total paid after", value: tzs(paidAfter), numeric: true },
-                { key: "Balance after", value: tzs(Math.max(0, fee - paidAfter)), numeric: true },
+                { key: "School fee", value: wholeTzs(fee), reason: a.reason ?? "Full fee", numeric: true },
+                { key: "Total paid after", value: wholeTzs(paidAfter), numeric: true },
+                { key: "Balance after", value: wholeTzs(Math.max(0, fee - paidAfter)), numeric: true },
                 { key: "Status after", value: <StatusChip status="Enrolled" /> },
               ]}
             />
@@ -574,8 +574,8 @@ function ApplicantSheets() {
           <Section title="School fee">
             <KeyValueList
               items={[
-                { key: "Fee this year", value: tzs(feeOf(a)), reason: `${a.reason ?? "Full fee"}${a.edited ? ` · ${a.edited}` : ""}`, numeric: true },
-                { key: "Paid so far", value: tzs(a.paid ?? 0), numeric: true },
+                { key: "Fee this year", value: wholeTzs(feeOf(a)), reason: `${a.reason ?? "Full fee"}${a.edited ? ` · ${a.edited}` : ""}`, numeric: true },
+                { key: "Paid so far", value: wholeTzs(a.paid ?? 0), numeric: true },
               ]}
             />
             <div className="kp-rowx kp-fee-act">

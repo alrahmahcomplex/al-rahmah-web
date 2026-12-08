@@ -1,10 +1,11 @@
 import { Note, Tag } from "@/components/kit"
+import { tzs } from "@/lib/format"
 import { getLeadInterviews, type LeadInterview } from "@/lib/services/interviews"
 import { getLeadReferral, type LeadReferral, type ReferralState } from "@/lib/services/referral"
 import { createClient } from "@/utils/supabase/server"
 
 import { ReferralEditor } from "./referral-editor"
-import { deletedHolderLabel, formatTzs, PROMO_NO_AGENT, promoStateLabel, referralFeeLine } from "./referral-outcome"
+import { deletedHolderLabel, PROMO_NO_AGENT, promoStateLabel, referralFeeLine } from "./referral-outcome"
 
 const STATE_LABEL: Record<ReferralState, string> = {
   approved: "Approved",
@@ -76,7 +77,7 @@ function Code({ referral }: { referral: LeadReferral }) {
           <p className="lr-text">
             <span className="lr-quiet">Promo code: </span>
             {referral.holderName}
-            {referral.amountOff > 0 && <span className="lr-quiet"> · {formatTzs(referral.amountOff)} off</span>}
+            {referral.amountOff > 0 && <span className="lr-quiet"> · {tzs(referral.amountOff)} off</span>}
           </p>
           <p className="lr-quiet">{PROMO_NO_AGENT}</p>
         </>

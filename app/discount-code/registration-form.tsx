@@ -31,6 +31,7 @@ import { FinishMark } from "@/components/kit/states"
 import { buttonVariants } from "@/components/ui/button"
 import { agentCodePrefix, agentFullName, agentRegistrationProblem, type AgentDraft, type AgentField } from "@/lib/agent-registration"
 import { discountCodeShareLink } from "@/lib/discount-code-share"
+import { tzs } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { orLost } from "@/lib/save"
 import { cn } from "@/lib/utils"
@@ -570,7 +571,7 @@ export function DiscountCodeForm({
           <GuidedStack instant={instant}>
             <GuidedNote key="intro">
               <NoticeBox tone="info" className="mb-4">
-                {copy.intro(discount === null ? null : `TZS ${discount.toLocaleString("en-US")}`)}
+                {copy.intro(discount === null ? null : tzs(discount))}
               </NoticeBox>
             </GuidedNote>
 

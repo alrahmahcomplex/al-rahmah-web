@@ -1,3 +1,4 @@
+import { spacedPhone } from "@/lib/format"
 import type { AgentInviteError, EmailChange, SentInvite, SetEmailError } from "@/lib/services/agent-invites"
 import type { ApprovalSms, ApprovalSmsError } from "@/lib/services/agent-approval-sms"
 import { emailTakenMessage } from "@/lib/email-in-use"
@@ -95,11 +96,6 @@ const SMS_REASONS: Record<ApprovalSmsError, string> = {
   unavailable: "the SMS service gave an error",
 }
 
-// A mobile stored as +255712345123, as the Agents screen shows it.
-export function shownMobile(phone: string): string {
-  const match = /^\+255(\d{3})(\d{3})(\d{3})$/.exec(phone)
-  return match ? `+255 ${match[1]} ${match[2]} ${match[3]}` : phone
-}
 
 // Approving an agent with no email: one who signed up by mobile is texted that
 // they can sign in; anyone else is worded as today. Approval stands whatever
@@ -108,7 +104,7 @@ export function approvedWithSms(agent: { fullName: string; code: string }, sms: 
   if (sms.ok) {
     const answer = sms.data
     if (answer.kind === "none") return approvedWithInvite(agent, { ok: false, error: { kind: "no-email" } })
-    return { status: "approved", message: `${agent.fullName} (${agent.code}) is Approved. SMS sent to ${shownMobile(answer.phone)}.`, inviteSent: false }
+    return { status: "approved", message: `${agent.fullName} (${agent.code}) is Approved. SMS sent to ${spacedPhone(answer.phone)}.`, inviteSent: false }
   }
   return {
     status: "approved",

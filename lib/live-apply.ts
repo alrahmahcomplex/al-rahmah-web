@@ -30,7 +30,3 @@ export function shownApplicationCount(count: number | null): number | null {
   return count
 }
 
-/** A count with thousands grouped, as "1,284". */
-export function formatCount(n: number): string {
-  return new Intl.NumberFormat("en-US").format(n)
-}

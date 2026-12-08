@@ -2,6 +2,7 @@ import "server-only"
 
 import { revalidatePath } from "next/cache"
 
+import { tzs } from "@/lib/format"
 import { sameFatherName, type LastNameFrom } from "@/lib/names"
 import type { Permission } from "@/lib/permissions"
 import {
@@ -17,7 +18,6 @@ import { explainSiblingGroup, type SiblingGroupExplanation } from "@/lib/service
 import { counts, firstName } from "@/lib/sibling-group-view"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { formatShillings } from "../../fees/format"
 import { detailRefusal, type Refused } from "./sibling-outcome"
 import { describeGroupFor, type SiblingPerson } from "./sibling-read"
 
@@ -106,7 +106,6 @@ async function feesOf(supabase: SupabaseClient, ids: string[]): Promise<Map<stri
   return fees
 }
 
-export const tzs = (amount: number) => `TZS ${formatShillings(amount)}`
 
 // "Neema: TZS 1,800,000 becomes TZS 1,620,000."
 function moves(group: SiblingGroupExplanation, before: Map<string, number> | null, after: Map<string, number> | null): string[] {

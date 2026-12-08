@@ -4,10 +4,10 @@ import { CalendarDays, CircleAlert, Clock, User } from "lucide-react"
 import { useState, type KeyboardEvent } from "react"
 
 import { BottomSheet, ContinuePill, Hint, NoticeBox } from "@/components/guided-form"
+import { tzs } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 import type { FormCopy } from "./copy"
-import { tzs } from "./questions"
 
 // The bottom sheets on the Admission form: every class, by level, and the
 // limited-time offer.

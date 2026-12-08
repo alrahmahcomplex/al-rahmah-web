@@ -1,7 +1,7 @@
+import { tzs } from "@/lib/format"
 import type { DayOrBoarding } from "@/lib/services/leads"
 import type { PreFormOne } from "@/lib/services/lead-fees"
 
-import { formatShillings } from "../../fees/format"
 import { PRE_FORM_ONE_NOT_APPLYING } from "./pre-form-one-outcome"
 import { PreFormOneTick } from "./pre-form-one-tick"
 
@@ -49,14 +49,14 @@ export function PreFormOneProgramme({
             <small>{dayOrBoarding ? `${dayOrBoarding}, no discount` : "No discount"}</small>
           </dt>
           <dd className="kit-num">
-            {programme.fee === null ? <span className="lr-quiet">No fee schedule</span> : `TZS ${formatShillings(programme.fee)}`}
+            {programme.fee === null ? <span className="lr-quiet">No fee schedule</span> : tzs(programme.fee)}
           </dd>
           <dt>Pre-Form One paid</dt>
-          <dd className="kit-num">TZS {formatShillings(programme.paid)}</dd>
+          <dd className="kit-num">{tzs(programme.paid)}</dd>
           {programme.balance !== null && (
             <>
               <dt>Pre-Form One balance</dt>
-              <dd className="kit-num">TZS {formatShillings(programme.balance)}</dd>
+              <dd className="kit-num">{tzs(programme.balance)}</dd>
             </>
           )}
         </dl>

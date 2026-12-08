@@ -2,7 +2,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 
 import { ButtonLink, Card, Note, PageHeader, StreamRow, StreamRows, Tag } from "@/components/kit"
-import { formatDate } from "@/lib/school-calendar"
+import { formatDate, tanzaniaClock } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import { streamName, type ClassStreams, type PlacedChild, type Stream, type YearStreams } from "@/lib/services/streams"
@@ -11,7 +11,7 @@ import { seatsAnchor } from "../_new-shell/search-anchors"
 import { declineHref } from "../applicants/decline-link"
 import { BringUpButton, ChangeStreamButton, OpenStreamButton, RequestStreamButton, TakesTag } from "./stream-sheets"
 import { classHref, streamHref } from "./seat-map-routes"
-import { bringUpPlan, childName, seatNeeds, tanzaniaTime, type SeatNeed } from "./stream-rules"
+import { bringUpPlan, childName, seatNeeds, type SeatNeed } from "./stream-rules"
 
 // Seats once streams are on (#449, prototype v42): the notices, the children
 // waiting for a stream, and a card per class with its streams. Words are
@@ -83,7 +83,7 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
   const asked = need.request
   if (who.manages) {
     const by = asked
-      ? `${asked.requestedByName}${asked.requestedByRole ? ` (${asked.requestedByRole})` : ""} asked at ${tanzaniaTime(asked.requestedAt)}`
+      ? `${asked.requestedByName}${asked.requestedByRole ? ` (${asked.requestedByRole})` : ""} asked at ${tanzaniaClock(asked.requestedAt)}`
       : null
     // v42 names the child only when the request came from their page; the
     // child's need (from their Boy or girl answer) gives the pronoun.
@@ -107,7 +107,7 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
     )
     if (notice) {
       // Never a role name here: production roles are the owner's own (#590 lead).
-      const plainBy = asked && `${asked.requestedByName} asked at ${tanzaniaTime(asked.requestedAt)}`
+      const plainBy = asked && `${asked.requestedByName} asked at ${tanzaniaClock(asked.requestedAt)}`
       const tail =
         plainBy &&
         (asked?.studentName && childNeed && notice.atFifty
@@ -151,7 +151,7 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
     return (
       <Note className="st-notice">
         <span>
-          <b>Request sent at {tanzaniaTime(asked.requestedAt)}.</b> The Admissions Manager has been asked to open a new {need.className} stream
+          <b>Request sent at {tanzaniaClock(asked.requestedAt)}.</b> The Admissions Manager has been asked to open a new {need.className} stream
           {need.need ? ` for ${needWord(need.need)}` : ""}. You’ll see it here when it’s open.
         </span>
       </Note>

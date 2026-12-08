@@ -29,6 +29,7 @@ import {
   type RowsPerPage,
   type TableColumn,
 } from "@/components/kit"
+import { spacedPhone, tzs } from "@/lib/format"
 import { listedValues, nameMarks, nextSort, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms } from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"
 
@@ -57,9 +58,7 @@ import {
   type StatusTag,
 } from "./board"
 import { CreateAgent } from "./create-agent"
-import { tzs } from "./discount-outcome"
 import { SendInvites } from "./invite-batch"
-import { displayPhone } from "./phone-shown"
 import { StandardDiscountChange } from "./standard-discount-sheet"
 import "../interviews/interviews.css"
 import "./agents.css"
@@ -288,7 +287,7 @@ export function AgentsBoard({
             </span>
           </span>
           <span className="iv-adm">
-            {row.phone ? <Highlight text={displayPhone(row.phone)} marks={phoneMarks(row, displayPhone(row.phone), terms)} /> : "No mobile"}
+            {row.phone ? <Highlight text={spacedPhone(row.phone)} marks={phoneMarks(row, spacedPhone(row.phone), terms)} /> : "No mobile"}
           </span>
         </span>
       ),

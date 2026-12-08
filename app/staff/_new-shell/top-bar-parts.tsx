@@ -4,6 +4,7 @@ import { useState, useTransition, type MouseEvent } from "react"
 import { useFormStatus } from "react-dom"
 
 import { Button, ListRow, Note, Popover, RoundButton } from "@/components/kit"
+import { initials } from "@/lib/format"
 
 import { signOut } from "../actions"
 import type { ShellPerson } from "../shell-types"
@@ -90,16 +91,6 @@ export function Bell({ pending }: { pending: number }) {
       )}
     </span>
   )
-}
-
-/** Up to two initials: "Test Admissions" is TA. */
-export function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join("")
 }
 
 function SignOutButton() {

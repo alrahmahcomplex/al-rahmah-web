@@ -1,19 +1,18 @@
+import { tzs } from "@/lib/format"
 import type { InterviewFeeStatus } from "@/lib/services/interviews"
 import type { DiscountCodeKind, DiscountCodeState, FoundDiscountCode, ReferralState, SetReferralCodeError } from "@/lib/services/referral"
+import { tanzaniaDay } from "@/lib/school-calendar"
 
 // The Referral code panel's words: the fee, what Save and Clear answer, and
 // the note under the input that names the agent or Promo code as the code
 // is typed.
 
-export function formatTzs(amount: number): string {
-  return `TZS ${amount.toLocaleString("en-US")}`
-}
 
 // What the fee line adds when the code brought the fee down: the amount the
 // code itself takes off, as the database resolves it.
 export function discountNote(discountApplied: boolean, amountOff: number): string | null {
   if (!discountApplied || amountOff <= 0) return null
-  return `includes ${formatTzs(amountOff)} discount`
+  return `includes ${tzs(amountOff)} discount`
 }
 
 // What a code whose agent or Promo code was deleted shows as (#644):
@@ -44,9 +43,6 @@ export const PROMO_SENT_BEFORE_CODE = "No discount: application sent before the 
 
 export type ReferralFeeLine = { label: string; amount: string; note: string | null; pending: boolean }
 
-// A day in East Africa Time, such as 4 Nov 2026.
-const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Dar_es_Salaam" })
-
 // The panel's fee line. Once the current interview's fee is Paid, the amount
 // locked then is what the family paid, so the panel shows that instead of
 // the live expected fee, which may have changed since.
@@ -66,21 +62,21 @@ export function referralFeeLine(
   if (current?.feeStatus === "Paid") {
     return {
       label: "Interview fee paid",
-      amount: formatTzs(current.amount),
+      amount: tzs(current.amount),
       note: current.discountApplied ? "includes the Referral code discount" : null,
       pending: false,
     }
   }
   return {
     label: "Expected interview fee",
-    amount: formatTzs(referral.amount),
+    amount: tzs(referral.amount),
     note:
       referral.kind === "promo" && referral.sentBeforeCode
         ? PROMO_SENT_BEFORE_CODE
         : referral.kind === "promo" && referral.discountState && referral.discountState !== "active" && referral.discountState !== "deleted"
         ? `No discount: Promo code ${promoStateLabel(referral.discountState).toLowerCase()}`
         : referral.state === "switched_off"
-          ? `No discount: code switched off${referral.switchedOffAt ? ` on ${DAY.format(new Date(referral.switchedOffAt))}` : ""}`
+          ? `No discount: code switched off${referral.switchedOffAt ? ` on ${tanzaniaDay(referral.switchedOffAt)}` : ""}`
           : discountNote(referral.discountApplied, referral.amountOff ?? 0),
     pending: referral.state === "pending",
   }
@@ -145,7 +141,7 @@ export function promoCodeNote(code: Pick<FoundDiscountCode, "holderName" | "stat
   const off = code.sentBeforeCode
     ? "no discount: application sent before the Promo code was created"
     : code.amountOff > 0
-      ? `${formatTzs(code.amountOff)} off`
+      ? `${tzs(code.amountOff)} off`
       : "no discount"
   return `${code.holderName} · Promo code, ${promoStateLabel(code.state)} · ${off}. ${PROMO_NO_AGENT}`
 }

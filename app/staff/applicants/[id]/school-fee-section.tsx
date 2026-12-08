@@ -1,4 +1,5 @@
 import { Note } from "@/components/kit"
+import { formatCount, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { FEE_DISCOUNT_NAMES } from "@/lib/services/discounts"
 import { BAND_NAMES } from "@/lib/services/fees"
@@ -9,7 +10,6 @@ import { listRefunds } from "@/lib/services/school-fee-refunds"
 import type { StaffMember } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
-import { formatShillings } from "../../fees/format"
 import { enrolledBy } from "./enrolment-text"
 import { FeeEditNeededTag, SiblingFeeControls } from "./fee-edit"
 import { setByHandLine } from "./fee-edit-outcome"
@@ -109,16 +109,16 @@ export async function SchoolFeeSection({
               {fee.data.discount && (
                 <small>
                   {FEE_DISCOUNT_NAMES[fee.data.discount.kind]} discount, {fee.data.discount.percent}% off TZS{" "}
-                  {formatShillings(fee.data.bandFee)}
+                  {formatCount(fee.data.bandFee)}
                 </small>
               )}
               {byHand && <small>{byHand.charAt(0).toUpperCase() + byHand.slice(1)}</small>}
             </dt>
-            <dd className="kit-num">TZS {formatShillings(fee.data.schoolFee)}</dd>
+            <dd className="kit-num">{tzs(fee.data.schoolFee)}</dd>
             <dt>Total paid</dt>
-            <dd className="kit-num">TZS {formatShillings(fee.data.totalPaid)}</dd>
+            <dd className="kit-num">{tzs(fee.data.totalPaid)}</dd>
             <dt>Balance</dt>
-            <dd className="kit-num">TZS {formatShillings(fee.data.balance)}</dd>
+            <dd className="kit-num">{tzs(fee.data.balance)}</dd>
             <dt>
               Seat priority
               {fee.data.priorityReachedOn && <small>Since {formatDate(fee.data.priorityReachedOn)}</small>}
@@ -141,7 +141,7 @@ export async function SchoolFeeSection({
             rows={fee.data.instalments.map((instalment, index) => ({
               name: INSTALMENTS[index],
               due: formatDate(instalment.due),
-              amount: formatShillings(instalment.amount),
+              amount: formatCount(instalment.amount),
             }))}
           />
 

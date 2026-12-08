@@ -3,18 +3,12 @@
 import { useEffect, useState, useTransition } from "react"
 
 import { Button, Checkbox, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { tanzaniaTime } from "@/lib/school-calendar"
 
 import { readAgentSignIn, removeSignIn, type SignInAnswer } from "./sign-in-actions"
 import "./agents.css"
 
 type Agent = { id: string; fullName: string; code: string }
-
-// A day and time in East Africa Time, such as 21 Nov 2026, 10:42.
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
 
 const LOST = "The sign-in could not be read just now. Try again in a moment."
 
@@ -108,7 +102,7 @@ export function RemoveSignInSheet({ agent, open, onOpenChange }: { agent: Agent;
               { key: "Signs in with", value: signIn.signedInWith },
               {
                 key: "Joined",
-                value: signIn.joinedAt ? WHEN.format(new Date(signIn.joinedAt)) : "Unknown",
+                value: signIn.joinedAt ? tanzaniaTime(signIn.joinedAt) : "Unknown",
                 numeric: true,
               },
             ]}

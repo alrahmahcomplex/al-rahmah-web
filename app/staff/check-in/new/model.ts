@@ -438,8 +438,6 @@ export function feeOf(fees: FeeTable, year: number, className: LeadClass, board:
   return board === "Boarding" ? amount.boarding : amount.day
 }
 
-export const tzs = (n: number) => `TZS ${Math.round(n).toLocaleString("en-US")}`
-
 // ---------------------------------------------------------------------------
 // Households: students linked by their sibling answers share one custodian.
 // ---------------------------------------------------------------------------

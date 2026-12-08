@@ -3,11 +3,11 @@
 import { useEffect, useState, useTransition } from "react"
 
 import { ButtonLink, KeyValueList, Note, Section, Sheet, SkeletonBlock, Tag, type KeyValueItem } from "@/components/kit"
+import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
 
 import { InterviewFeeControl } from "../applicants/[id]/interview-fee"
-import { tzs } from "../applicants/[id]/interview-outcome"
 import { InterviewResultEditor } from "../applicants/[id]/interview-result"
 import "../applicants/[id]/lead.css"
 import type { BoardRow } from "./board"

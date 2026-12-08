@@ -39,6 +39,31 @@ export function formatDate(date: string): string {
   )
 }
 
+const MOMENT = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: TANZANIA })
+const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: TANZANIA })
+const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: TANZANIA })
+const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TANZANIA })
+
+// A moment as a reader in Tanzania says it, such as "6 Oct 2026, 09:30".
+export function tanzaniaTime(at: string | Date): string {
+  return MOMENT.format(new Date(at))
+}
+
+// The day of a moment in Tanzania, such as "6 Oct 2026".
+export function tanzaniaDay(at: string | Date): string {
+  return DAY.format(new Date(at))
+}
+
+// The day and month of a moment in Tanzania, such as "2 Dec".
+export function tanzaniaDayMonth(at: string | Date): string {
+  return DAY_MONTH.format(new Date(at))
+}
+
+// The time of a moment on Tanzania's clock, such as "09:30".
+export function tanzaniaClock(at: string | Date): string {
+  return CLOCK.format(new Date(at))
+}
+
 // The hour of the day in Tanzania, 0 to 23.
 export function tanzaniaHour(now: Date = new Date()): number {
   return Number(new Intl.DateTimeFormat("en-GB", { timeZone: TANZANIA, hour: "numeric", hourCycle: "h23" }).format(now))

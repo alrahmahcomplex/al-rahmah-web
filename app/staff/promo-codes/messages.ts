@@ -1,8 +1,10 @@
 import type { ChipTone } from "../agents/discount-fields"
-import { discountRefusal, plural, tzs } from "../agents/discount-outcome"
+import { discountRefusal, plural } from "../agents/discount-outcome"
 
 import { cleanDiscountCode, isPromoCode, PROMO_CODE_MAX_LENGTH } from "@/lib/discount-code-rules"
+import { tzs } from "@/lib/format"
 import { SAVE_LOST } from "@/lib/save"
+import { formatDate } from "@/lib/school-calendar"
 import type { DiscountWriteError } from "@/lib/services/discount-codes"
 import type { PromoCode, PromoEffectiveState, PromoState, PromoWriteError } from "@/lib/services/promo-codes"
 
@@ -35,11 +37,9 @@ export function effectiveState(state: PromoState, endsOn: string | null, today: 
   return state === "active" && endsOn !== null && endsOn < today ? "expired" : state
 }
 
-const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" })
-
 // 2026-12-31 as 31 Dec 2026.
 export function formatDay(day: string): string {
-  return DAY.format(new Date(`${day}T00:00:00Z`))
+  return formatDate(day)
 }
 
 // "TZS 25,000 · fee TZS 25,000"

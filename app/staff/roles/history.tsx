@@ -1,15 +1,8 @@
+import { tanzaniaTime } from "@/lib/school-calendar"
 import type { Result } from "@/lib/services/result"
 import type { HistoryEntry } from "@/lib/services/staff-admin"
 
 import { Disclosure } from "../_form-parts/disclosure"
-
-// The school is in Tanzania, so times read in East Africa Time whatever the
-// server's own zone is.
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
 
 // Every staff-and-role change and invite, newest first. Collapsed by default,
 // because it answers "who did this?" and is not part of every visit.
@@ -27,7 +20,7 @@ export function History({ result }: { result: Result<HistoryEntry[], "forbidden"
               <li key={entry.id}>
                 <p>
                   <b>{entry.actor}</b> {entry.summary}
-                  <time dateTime={entry.at}>{WHEN.format(new Date(entry.at))}</time>
+                  <time dateTime={entry.at}>{tanzaniaTime(entry.at)}</time>
                 </p>
                 {entry.changes.length > 0 && (
                   <ul className="ro-changes">

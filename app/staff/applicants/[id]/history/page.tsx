@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { Card, Note, PageHeader, pageTitle, Timeline } from "@/components/kit"
+import { tanzaniaTime } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
 import { getLeadFollowUps } from "@/lib/services/follow-ups"
 import { getLead } from "@/lib/services/leads"
@@ -17,14 +18,6 @@ import "./history.css"
 export const metadata: Metadata = {
   title: pageTitle("Application history"),
 }
-
-// The school is in Tanzania, so times read in East Africa Time whatever the
-// server's own zone is.
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
 
 // Every change to a lead and to the parent or guardian it is or was linked
 // to, newest first: who made it, when, and each field's old and new value.
@@ -110,7 +103,7 @@ function Entries({ entries }: { entries: DescribedEntry[] }) {
             {entry.actor} {entry.summary}
           </>
         ),
-        meta: <time dateTime={entry.at}>{WHEN.format(new Date(entry.at))}</time>,
+        meta: <time dateTime={entry.at}>{tanzaniaTime(entry.at)}</time>,
         children: (
           <>
             {entry.note && <p className="lh-note">{entry.note}</p>}

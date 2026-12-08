@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { emailInUseMessage } from "@/lib/email-in-use"
 import { ROLES_PAGE_HIDDEN_PERMISSIONS, type Permission } from "@/lib/permissions"
 import { roleTemplate, templateLinks } from "@/lib/role-templates"
+import { tanzaniaTime } from "@/lib/school-calendar"
 
 import { recordAction } from "./audit"
 import type { Result } from "./result"
@@ -499,13 +500,6 @@ const ACTOR_KINDS: Record<string, string> = {
 // Bookkeeping columns that say nothing on a newly created row.
 const HIDDEN_ON_INSERT = new Set(["id", "created_at", "notices_seen_at"])
 
-// The school is in Tanzania, so times read in East Africa Time.
-const HISTORY_TIME = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
-
 function raw(value: unknown): string | null {
   if (value === null || value === undefined) return null
   return typeof value === "string" ? value : JSON.stringify(value)
@@ -527,7 +521,7 @@ function describeField(key: string, value: unknown, lookup: HistoryLookup): Hist
     case "user_id":
       return "Linked"
     case "notices_seen_at":
-      return HISTORY_TIME.format(new Date(String(value)))
+      return tanzaniaTime(String(value))
     case "permissions":
       return Array.isArray(value)
         ? value.map((p) => lookup.permissionLabels.get(String(p)) ?? String(p)).join(", ") || "None"

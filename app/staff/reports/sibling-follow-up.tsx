@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { Card, ListRow, Note } from "@/components/kit"
+import { formatCount } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { SiblingFollowUp } from "@/lib/services/leads"
@@ -123,7 +124,7 @@ export async function SiblingFollowUp({ supabase, permissions }: { supabase: Sup
             title={row.title}
             caption={row.caption}
             href={row.href}
-            trailing={<b className="rp-sib-n kit-num">{row.count.toLocaleString("en-GB")}</b>}
+            trailing={<b className="rp-sib-n kit-num">{formatCount(row.count)}</b>}
           />
         ))}
       </div>

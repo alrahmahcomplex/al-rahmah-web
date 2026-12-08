@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { formatCount } from "@/lib/format"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadsByClass, getMetricCounts, getSeatFiguresByClass, listEnrollmentYears, type DashboardMetric } from "@/lib/services/dashboard"
 
@@ -74,7 +75,7 @@ export async function Dashboard({
             {tile.count.ok ? (
               <div>
                 <p className="rp-count" data-testid={`${tile.key}-count`}>
-                  {tile.count.data.toLocaleString("en-GB")}
+                  {formatCount(tile.count.data)}
                 </p>
                 <p className="rp-cap">{tile.counts}</p>
               </div>

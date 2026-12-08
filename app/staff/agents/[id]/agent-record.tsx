@@ -3,12 +3,11 @@
 import { useState } from "react"
 
 import { Button, CopyButton, KeyFacts, Note, PageHeader, RoundButton, Tag, type KeyFact, type RowsPerPage } from "@/components/kit"
+import { spacedPhone, tzs } from "@/lib/format"
 
 import { SendInviteButton } from "../agent-invite"
 import { AgentMore, AgentSheet, invitable, type AgentDialog, type EditStep } from "../agent-sheet"
 import { ACCOUNT_TAG, STATUS_TONE, type AgentRow } from "../board"
-import { tzs } from "../discount-outcome"
-import { displayPhone } from "../phone-shown"
 import { AgentStudents } from "./agent-students"
 import { RECORD_STEPS, type StudentRow } from "./students-board"
 
@@ -90,7 +89,7 @@ export function AgentRecord({
         <CopyButton value={referralLink} label="Copy the referral link" copiedMessage="Link copied" copyFailedMessage="Couldn’t copy the link" />
       ),
     },
-    agent.phone ? { name: "Mobile", value: displayPhone(agent.phone), href: `tel:${agent.phone}` } : { name: "Mobile", value: "None", quiet: true },
+    agent.phone ? { name: "Mobile", value: spacedPhone(agent.phone), href: `tel:${agent.phone}` } : { name: "Mobile", value: "None", quiet: true },
     { name: "Interview discount", value: tzs(agent.discount), note: agent.ownDiscount === null ? "Standard" : undefined },
     accountTag
       ? {

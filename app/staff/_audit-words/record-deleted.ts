@@ -1,3 +1,5 @@
+import { counted, tzs } from "@/lib/format"
+
 // The one Audit line a deleted record leaves (#644, #648, prototype
 // FEW1HMECDosyQwSExZUNBr v6): what was deleted, in one line, and the reason.
 // Its new_values hold only an allow-list of keys (finish_record_delete).
@@ -12,8 +14,6 @@ export const RECORD_DELETED_EVENT: Readonly<Record<string, string>> = {
 
 const str = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value : null)
 const num = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null)
-const tzs = (amount: number) => `TZS ${amount.toLocaleString("en-US")}`
-const counted = (n: number, one: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : `${one}s`}`
 
 // "chat.whatsapp.com/K3fE…Lq": the link without https://, its invite code shortened.
 export function shortLink(url: string): string {

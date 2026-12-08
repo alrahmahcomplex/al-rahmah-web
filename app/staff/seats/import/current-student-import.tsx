@@ -18,6 +18,7 @@ import {
   TEMPLATE_HEADERS,
   type MoveRow,
 } from "@/lib/current-student-import"
+import { formatCount } from "@/lib/format"
 import { importFileMessage } from "@/lib/import"
 import type { CurrentStudentFileRow, CurrentStudentImportCheck } from "@/lib/services/current-student-import"
 
@@ -41,8 +42,7 @@ type Step =
 // The result of an import, read again when the address names it (page.tsx).
 export type Reopened = { batchId: string; fileName: string; year: number; created: number; seated: number }
 
-const n = (count: number) => count.toLocaleString("en-US")
-const students = (count: number) => (count === 1 ? "1 student" : `${n(count)} students`)
+const students = (count: number) => (count === 1 ? "1 student" : `${formatCount(count)} students`)
 
 // Writes an Excel file in the browser and saves it; nothing is stored on the server.
 async function saveSheet(fileName: string, rows: readonly (readonly string[])[]) {
@@ -252,9 +252,9 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
       {step.name === "done" && (
         <Card title={`${step.fileName} is imported`}>
           <p className="st-text">
-            {step.created === 1 ? "1 current student now has" : `${n(step.created)} current students now have`} a record and a new Admission Number.{" "}
-            {n(step.seated)} {step.seated === 1 ? "holds" : "hold"} an orange seat for {year}.
-            {step.waiting !== null && ` ${n(step.waiting)} ${step.waiting === 1 ? "waits" : "wait"} for a stream.`}
+            {step.created === 1 ? "1 current student now has" : `${formatCount(step.created)} current students now have`} a record and a new Admission Number.{" "}
+            {formatCount(step.seated)} {step.seated === 1 ? "holds" : "hold"} an orange seat for {year}.
+            {step.waiting !== null && ` ${formatCount(step.waiting)} ${step.waiting === 1 ? "waits" : "wait"} for a stream.`}
           </p>
           <Note>Parents do not know the new numbers yet. Download the list and give it to the class teachers.</Note>
           <div className="st-import-acts">
@@ -286,8 +286,8 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
       {step.name === "undone" && (
         <Card title="The import is undone">
           <p className="st-text">
-            {step.withdrawn === 1 ? "1 student was" : `${n(step.withdrawn)} students were`} removed.
-            {step.kept > 0 && ` ${step.kept === 1 ? "1 student with a payment stays" : `${n(step.kept)} students with a payment stay`}.`} Correct the file and import it again.
+            {step.withdrawn === 1 ? "1 student was" : `${formatCount(step.withdrawn)} students were`} removed.
+            {step.kept > 0 && ` ${step.kept === 1 ? "1 student with a payment stays" : `${formatCount(step.kept)} students with a payment stay`}.`} Correct the file and import it again.
           </p>
           <div className="st-import-acts">
             <Button
@@ -321,8 +321,8 @@ function CheckCard({
   const counts = countVerdicts(step.check.rows)
   const refused = refusedRows(step.rows, step.check.rows)
   const rows = moveRows(step.check.classes, counts.leaves)
-  const dash = (value: number | null) => (value ? n(value) : "–")
-  const sum = (pick: (row: MoveRow) => number | null) => n(rows.reduce((total, row) => total + (pick(row) ?? 0), 0))
+  const dash = (value: number | null) => (value ? formatCount(value) : "–")
+  const sum = (pick: (row: MoveRow) => number | null) => formatCount(rows.reduce((total, row) => total + (pick(row) ?? 0), 0))
   return (
     <Card title={`Check ${step.fileName}`}>
       {step.changed && (
@@ -336,7 +336,7 @@ function CheckCard({
           label={`Where the students of ${step.fileName} move`}
           columns={[
             { header: `Class in ${year - 1}`, cell: (row: MoveRow) => row.from, rowHeader: true },
-            { header: "Students", cell: (row: MoveRow) => n(row.students), align: "end" },
+            { header: "Students", cell: (row: MoveRow) => formatCount(row.students), align: "end" },
             { header: `Class in ${year}`, cell: (row: MoveRow) => row.to ?? "They leave the school" },
             { header: "Get a seat", cell: (row: MoveRow) => dash(row.seated), align: "end" },
             { header: "Wait for a stream", cell: (row: MoveRow) => dash(row.waiting), align: "end" },
@@ -352,7 +352,7 @@ function CheckCard({
         <li>Each student gets a new Admission Number.</li>
         <li>Each student takes an orange seat (Occupied) until the {year} fee is paid.</li>
         <li>You can remove a student who leaves or repeats, from the seat of that student.</li>
-        {counts.present > 0 && <li>{counts.present === 1 ? "1 student is" : `${n(counts.present)} students are`} already on file and stay as they are.</li>}
+        {counts.present > 0 && <li>{counts.present === 1 ? "1 student is" : `${formatCount(counts.present)} students are`} already on file and stay as they are.</li>}
       </ul>
       <div className="st-import-acts">
         {counts.create > 0 && (
@@ -362,7 +362,7 @@ function CheckCard({
         )}
         {refused.length > 0 && (
           <Button variant="ghost" onClick={() => void saveSheet(downloadName(step.fileName, "refused-rows"), refusedSheet(refused))}>
-            Download refused rows ({n(refused.length)})
+            Download refused rows ({formatCount(refused.length)})
           </Button>
         )}
         <Button variant="ghost" aria-disabled={pending || undefined} onClick={onAnother}>

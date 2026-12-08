@@ -1,3 +1,4 @@
+import { formatCount } from "@/lib/format"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 
 // The ready messages staff send parents with a Promo code's link (Share promo
@@ -22,7 +23,7 @@ export const SHARE_LANGUAGES: { value: ShareLanguage; label: string }[] = [
 
 // 20000 as 20,000/=
 export function shillings(amount: number): string {
-  return `${amount.toLocaleString("en-US")}/=`
+  return `${formatCount(amount)}/=`
 }
 
 const MONTHS: Record<ShareLanguage, string[]> = {

@@ -1,13 +1,13 @@
 import Link from "next/link"
 
 import { KeyValueList, Note } from "@/components/kit"
+import { formatCount } from "@/lib/format"
 import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
 import { getLeadFamily, listContactChildren } from "@/lib/services/leads"
 import { getSeatOutlook, getYearStreams, streamName } from "@/lib/services/streams"
 import { createClient } from "@/utils/supabase/server"
 
-import { formatShillings } from "../../fees/format"
 import { custodianFamilyHref } from "../../family/model"
 import { custodianHasOthers } from "../../family/reads"
 import { schoolsSeen } from "../../no-access/needs"
@@ -200,9 +200,9 @@ export async function FeeSummaryPanel({ lead, staff, link = true }: LeadPanelPro
       ) : (
         <KeyValueList
           items={[
-            { key: "Annual fee", value: formatShillings(fee.data.schoolFee), numeric: true },
-            { key: "Paid", value: formatShillings(fee.data.totalPaid), numeric: true },
-            { key: "Balance", value: formatShillings(fee.data.balance), numeric: true },
+            { key: "Annual fee", value: formatCount(fee.data.schoolFee), numeric: true },
+            { key: "Paid", value: formatCount(fee.data.totalPaid), numeric: true },
+            { key: "Balance", value: formatCount(fee.data.balance), numeric: true },
             {
               key: "Seat priority",
               value: fee.data.priority ? <SeatPriorityTag priority={fee.data.priority} /> : "none yet",

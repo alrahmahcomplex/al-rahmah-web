@@ -3,11 +3,12 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
 import { Button, DateField, Disclosure, Field, FieldError, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
+import { tzs } from "@/lib/format"
 import { SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
 
 import { DiscountChip, DiscountImpact, Facts, LockedNote, MoneyField, Note, ReasonField, useImpact } from "../agents/discount-fields"
-import { AMOUNT_HINT, feeBecomes, LOCKED_NOTE, parseAmount, plural, REASON_MISSING, tzs } from "../agents/discount-outcome"
+import { AMOUNT_HINT, feeBecomes, LOCKED_NOTE, parseAmount, plural, REASON_MISSING } from "../agents/discount-outcome"
 import { checkPromoCode, createPromo, readPromoImpact, updatePromo } from "./actions"
 import {
   CODE_FIXED,

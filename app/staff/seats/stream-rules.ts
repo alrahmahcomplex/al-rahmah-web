@@ -236,18 +236,6 @@ export function bringUpPlan(previous: readonly ClassStreams[], current: readonly
   return rows
 }
 
-const TIME = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-  timeZone: "Africa/Dar_es_Salaam",
-})
-
-/** A moment as Tanzania's clock shows it: "09:40". */
-export function tanzaniaTime(iso: string): string {
-  return TIME.format(new Date(iso))
-}
-
 // ---------------------------------------------------------------------------
 // Changing who a stream takes (owner 2026-11-26, prototype v4): what the
 // Change sheet shows before saving. The database's change_stream decides on

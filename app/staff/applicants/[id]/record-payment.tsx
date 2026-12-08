@@ -3,6 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react"
 
 import { Button, Note, Tag } from "@/components/kit"
+import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
 import {
@@ -13,7 +14,6 @@ import {
   type RecordablePaymentType,
 } from "@/lib/services/school-fee-payments"
 
-import { formatShillings } from "../../fees/format"
 import { visitDateToday } from "./actions"
 import { DateField, Select } from "./form-controls"
 import { Field, Input, Saved } from "./lead-editors"
@@ -234,21 +234,21 @@ function PaymentForm({
         <dl className="kit-kv">
           <dt>Payment</dt>
           <dd>
-            {input.amount === null ? PAYMENT_TYPE_NAMES[input.type] : `${PAYMENT_TYPE_NAMES[input.type]}, TZS ${formatShillings(input.amount)}`}
+            {input.amount === null ? PAYMENT_TYPE_NAMES[input.type] : `${PAYMENT_TYPE_NAMES[input.type]}, ${tzs(input.amount)}`}
             <small>Paid {formatDate(input.paidOn)}</small>
           </dd>
           {input.type === "pre_form_one_fee" ? (
             <>
               <dt>Pre-Form One paid after</dt>
               <dd className="kit-num">
-                TZS {formatShillings(preview.preFormOne.paidAfter)}
-                <small>now TZS {formatShillings(preview.preFormOne.paid)}</small>
+                {tzs(preview.preFormOne.paidAfter)}
+                <small>now {tzs(preview.preFormOne.paid)}</small>
               </dd>
               {preview.preFormOne.balanceAfter !== null && (
                 <>
                   <dt>Pre-Form One balance after</dt>
                   <dd className="kit-num">
-                    TZS {formatShillings(preview.preFormOne.balanceAfter)}
+                    {tzs(preview.preFormOne.balanceAfter)}
                   </dd>
                 </>
               )}
@@ -256,7 +256,7 @@ function PaymentForm({
               <dd>
                 Unchanged
                 <small>
-                  Total paid TZS {formatShillings(preview.totalPaid)}, Seat priority {preview.priority ?? "none"}
+                  Total paid {tzs(preview.totalPaid)}, Seat priority {preview.priority ?? "none"}
                 </small>
               </dd>
             </>
@@ -264,11 +264,11 @@ function PaymentForm({
             <>
               <dt>Total paid after</dt>
               <dd className="kit-num">
-                TZS {formatShillings(preview.totalPaidAfter)}
-                <small>now TZS {formatShillings(preview.totalPaid)}</small>
+                {tzs(preview.totalPaidAfter)}
+                <small>now {tzs(preview.totalPaid)}</small>
               </dd>
               <dt>Balance after</dt>
-              <dd className="kit-num">TZS {formatShillings(preview.balanceAfter)}</dd>
+              <dd className="kit-num">{tzs(preview.balanceAfter)}</dd>
               <dt>Seat priority after</dt>
               <dd>
                 {preview.priorityAfter ?? "None"}

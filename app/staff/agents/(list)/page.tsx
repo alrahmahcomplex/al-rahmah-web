@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { DEFAULT_ROWS, parseRows } from "@/components/kit/rows"
-import { tanzaniaToday } from "@/lib/school-calendar"
+import { tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
 import { getAgentAccess } from "@/lib/services/agent-access"
 import { getEmailClaimQueue } from "@/lib/services/agent-email-claims"
 import { getAgentImport } from "@/lib/services/agent-import"
@@ -31,12 +31,6 @@ export const maxDuration = 60
 export const metadata: Metadata = {
   title: pageTitle("Marketing Agents"),
 }
-
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
 
 /**
  * Every Marketing Agent, retired ones too, searched, filtered, sorted and
@@ -80,7 +74,7 @@ export default async function MarketingAgentsPage({
   const importLabel = !importBatch
     ? null
     : batch?.ok && batch.data
-      ? `Agents created by the import of ${batch.data.fileName} on ${WHEN.format(new Date(batch.data.importedAt))}${batch.data.importedBy ? ` by ${batch.data.importedBy}` : ""}`
+      ? `Agents created by the import of ${batch.data.fileName} on ${tanzaniaTime(batch.data.importedAt)}${batch.data.importedBy ? ` by ${batch.data.importedBy}` : ""}`
       : "Agents created by an import that can't be found"
 
   return (

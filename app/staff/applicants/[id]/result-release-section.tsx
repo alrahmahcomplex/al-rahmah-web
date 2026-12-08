@@ -1,11 +1,12 @@
 import { Note } from "@/components/kit"
+import { spacedPhone } from "@/lib/format"
 import { OFFICE_PHONE } from "@/lib/office"
 import { normalizeTanzanianMobile } from "@/lib/phone"
 import { getResultRelease, type ReleaseOffer } from "@/lib/services/result-release"
 import { MAX_PARTS, smsParts } from "@/lib/services/sms"
 import { createClient } from "@/utils/supabase/server"
 
-import { blockedText, changedSinceSentText, releaseLine, repeatSendText, smsNote, spacedPhone } from "./result-release-outcome"
+import { blockedText, changedSinceSentText, releaseLine, repeatSendText, smsNote } from "./result-release-outcome"
 import { SendResult, type BeemSms } from "./result-release-send"
 
 // The SMS the app can send through Beem: to a Tanzanian mobile, in GSM-7

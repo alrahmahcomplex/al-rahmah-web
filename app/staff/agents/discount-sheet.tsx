@@ -2,21 +2,11 @@
 
 import { useId, useState, useTransition } from "react"
 import { Button, Note as KitNote, Section, Sheet, toast } from "@/components/kit"
+import { tzs } from "@/lib/format"
 
 import { readAgentDiscountImpact, saveAgentDiscount } from "./discount-actions"
 import { DiscountChip, DiscountImpact, DiscountKindChoice, Facts, LockedNote, MoneyField, Note, ReasonField, useImpact, type ChipTone } from "./discount-fields"
-import {
-  AGENT_REASON_MISSING,
-  AMOUNT_HINT,
-  DISCOUNT_LOST,
-  feeBecomes,
-  INTERVIEW_FEE,
-  LOCKED_NOTE,
-  parseAmount,
-  plural,
-  tzs,
-  type DiscountOutcome,
-} from "./discount-outcome"
+import { AGENT_REASON_MISSING, AMOUNT_HINT, DISCOUNT_LOST, feeBecomes, INTERVIEW_FEE, LOCKED_NOTE, parseAmount, plural, type DiscountOutcome } from "./discount-outcome"
 
 export type DiscountAgent = {
   id: string

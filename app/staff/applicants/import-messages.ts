@@ -1,4 +1,5 @@
 import type { TagTone } from "@/components/kit"
+import { formatCount } from "@/lib/format"
 import { importFileMessage, type Bilingual, type ImportFileError } from "@/lib/import"
 import type { StudentImportClass, StudentImportSummary } from "@/lib/student-import"
 
@@ -71,13 +72,12 @@ export const CLASS_TONES: Record<StudentImportClass, TagTone> = {
 // The order the summary chips come in.
 const CHIP_ORDER: readonly StudentImportClass[] = ["create", "joins-family", "present", "flagged", "refused"]
 
-const count = (n: number) => n.toLocaleString("en-US")
 
 // "4 to create", "1 joins a family" and so on, for the classes the file has.
 export function summaryChips(summary: StudentImportSummary): { class: StudentImportClass; label: string }[] {
   return CHIP_ORDER.filter((c) => summary[c] > 0).map((c) => {
     const label = c === "joins-family" ? (summary[c] === 1 ? "joins a family" : "join a family") : CLASS_LABELS[c].toLowerCase()
-    return { class: c, label: `${count(summary[c])} ${label}` }
+    return { class: c, label: `${formatCount(summary[c])} ${label}` }
   })
 }
 
@@ -94,26 +94,26 @@ export function skippedFileRows(summary: StudentImportSummary): number {
 
 export function createLabel(summary: StudentImportSummary): string {
   const n = toCreate(summary)
-  return n === 1 ? "Create 1 applicant" : `Create ${count(n)} applicants`
+  return n === 1 ? "Create 1 applicant" : `Create ${formatCount(n)} applicants`
 }
 
 export function skippedRowsLabel(n: number): string {
-  return n === 1 ? "Download the 1 skipped row" : `Download the ${count(n)} skipped rows`
+  return n === 1 ? "Download the 1 skipped row" : `Download the ${formatCount(n)} skipped rows`
 }
 
 export function rowsChecked(n: number): string {
-  return n === 1 ? "1 row checked" : `${count(n)} rows checked`
+  return n === 1 ? "1 row checked" : `${formatCount(n)} rows checked`
 }
 
 // The Done step's title. The database counts new applicants and those that
 // joined a family apart; both were created.
 export function doneTitle(outcome: { created: number; joinedFamily: number; skipped: number }): string {
   const created = outcome.created + outcome.joinedFamily
-  return `${count(created)} ${created === 1 ? "applicant" : "applicants"} created, ${count(outcome.joinedFamily)} joined a family, ${count(outcome.skipped)} skipped.`
+  return `${formatCount(created)} ${created === 1 ? "applicant" : "applicants"} created, ${formatCount(outcome.joinedFamily)} joined a family, ${formatCount(outcome.skipped)} skipped.`
 }
 
 export function changedTitle(n: number): string {
-  return `${n === 1 ? "1 row changed" : `${count(n)} rows changed`} since you checked, so nothing was saved`
+  return `${n === 1 ? "1 row changed" : `${formatCount(n)} rows changed`} since you checked, so nothing was saved`
 }
 
 // The skipped rows' file name, beside the uploaded one.

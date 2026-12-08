@@ -28,13 +28,12 @@ import {
   type RowsPerPage,
   type TableColumn,
 } from "@/components/kit"
+import { spacedPhone, tzs } from "@/lib/format"
 import { admissionMarks, listedValues, nameMarks, nextSort, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms, type ValuePick } from "@/lib/list-board"
-import { formatDate } from "@/lib/school-calendar"
+import { formatDate, tanzaniaTime } from "@/lib/school-calendar"
 import { LEAD_STATUSES } from "@/lib/services/leads"
 
 import { LIST_ROWS_COOKIE, readCookie, sidebarCookie } from "../../shell-cookies"
-import { tzs } from "../discount-outcome"
-import { displayPhone } from "../phone-shown"
 import {
   agentRecordHref,
   FEE_VALUES,
@@ -49,8 +48,6 @@ import {
   type StudentsState,
   type ValueKey,
 } from "./students-board"
-
-const WHEN = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Dar_es_Salaam" })
 
 const MANY_HINT = "You can select multiple."
 const STATUS_CHOICES: FilterChoice[] = LEAD_STATUSES.map((status) => ({ value: status, label: status }))
@@ -404,7 +401,7 @@ function StudentSheet({ student, year, onOpenChange }: { student: StudentRow | n
             { key: "Admission Number", value: row.admissionNumber },
             { key: "Class", value: row.className },
             { key: "Enrollment year", value: String(year) },
-            { key: "Applied", value: WHEN.format(new Date(row.createdAt)) },
+            { key: "Applied", value: tanzaniaTime(row.createdAt) },
           ]}
         />
       </Section>
@@ -417,7 +414,7 @@ function StudentSheet({ student, year, onOpenChange }: { student: StudentRow | n
                 key: "Mobile",
                 value: (
                   <a href={`tel:${row.custodian.phone}`} className="ag-tel">
-                    {displayPhone(row.custodian.phone)}
+                    {spacedPhone(row.custodian.phone)}
                   </a>
                 ),
               },

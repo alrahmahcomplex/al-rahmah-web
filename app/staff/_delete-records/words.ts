@@ -1,4 +1,6 @@
+import { counted, formatCount, tzs } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
+import { formatDate, tanzaniaDay } from "@/lib/school-calendar"
 import type { DeleteError, DeleteItem, DeleteKind, DeletePreview } from "@/lib/services/record-delete"
 
 import { shortLink } from "../_audit-words/record-deleted"
@@ -81,25 +83,12 @@ export function refusalMessage(kind: DeleteKind, name: string, error: DeleteErro
 
 // ---------------------------------------------------------------------------
 
-const TANZANIA = "Africa/Dar_es_Salaam"
-const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TANZANIA })
-const DATE_ONLY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
-
 // A timestamp's day in Tanzania, or a YYYY-MM-DD date as it stands: "12 Nov 2026".
 export function dayOf(value: unknown): string | null {
   if (typeof value !== "string" || value === "") return null
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [y, m, d] = value.split("-").map(Number)
-    return DATE_ONLY.format(new Date(Date.UTC(y, m - 1, d)))
-  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value)
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? null : DAY.format(date)
-}
-
-export const tzs = (amount: number) => `TZS ${amount.toLocaleString("en-US")}`
-
-export function counted(count: number, one: string, many = `${one}s`): string {
-  return `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`
+  return Number.isNaN(date.getTime()) ? null : tanzaniaDay(date)
 }
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
@@ -285,7 +274,7 @@ function agentWords({ name, identity: id, deleted, kept }: DeletePreview): Delet
     keep > 0
       ? {
           label: "Students",
-          value: `${keep.toLocaleString("en-US")} ${keep === 1 ? "keeps" : "keep"} ${code} and the discount they got`,
+          value: `${formatCount(keep)} ${keep === 1 ? "keeps" : "keep"} ${code} and the discount they got`,
           note: { text: "The code is never given to another agent" },
         }
       : { label: "Students", value: "None" },
@@ -317,7 +306,7 @@ function promoWords({ identity: id, kept }: DeletePreview): DeleteSheetWords {
       keep > 0
         ? {
             label: "Students",
-            value: `${keep.toLocaleString("en-US")} ${keep === 1 ? "keeps" : "keep"} ${code} and the discount they got`,
+            value: `${formatCount(keep)} ${keep === 1 ? "keeps" : "keep"} ${code} and the discount they got`,
             note: { text: `${code} can’t be created again` },
           }
         : { label: "Students", value: "None" },
@@ -359,7 +348,7 @@ function groupWords({ name, identity: id, kept }: DeletePreview): DeleteSheetWor
   const students = count(find(kept, "students"))
   const rows: DeleteRow[] = [
     { label: "Link", value: `The ${name} link and its history` },
-    { label: "Invitations sent", value: invitations > 0 ? `${invitations.toLocaleString("en-US")} stay on each student’s history` : "None" },
+    { label: "Invitations sent", value: invitations > 0 ? `${formatCount(invitations)} stay on each student’s history` : "None" },
   ]
   if (students > 0) rows.push({ label: `Students in ${name}`, value: "Can’t be sent an invitation until a new link is set" })
   return { identity, gentler: null, rows }

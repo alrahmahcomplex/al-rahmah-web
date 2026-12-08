@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { Card, PageHeader, pageTitle } from "@/components/kit"
+import { tanzaniaTime } from "@/lib/school-calendar"
 import { listAgentImports } from "@/lib/services/agent-import"
 import { createClient } from "@/utils/supabase/server"
 
@@ -13,12 +14,6 @@ import "../agents.css"
 export const metadata: Metadata = {
   title: pageTitle("Import agents"),
 }
-
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Africa/Dar_es_Salaam",
-})
 
 // The Manager's agent import (#190): template, upload, check, confirm and
 // the refused rows. Earlier imports link to the agents each created.
@@ -50,7 +45,7 @@ export default async function AgentImportPage() {
                   {batch.fileName}
                 </Link>{" "}
                 <span className="ag-quiet">
-                  <time dateTime={batch.importedAt}>{WHEN.format(new Date(batch.importedAt))}</time>
+                  <time dateTime={batch.importedAt}>{tanzaniaTime(batch.importedAt)}</time>
                   {batch.importedBy ? ` by ${batch.importedBy}` : ""}: {batch.createdCount} created,{" "}
                   {batch.updatedCount === 1 ? "1 email" : `${batch.updatedCount} emails`} added, {batch.skippedCount} skipped
                 </span>

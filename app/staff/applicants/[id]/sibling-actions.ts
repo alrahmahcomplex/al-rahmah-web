@@ -1,5 +1,6 @@
 "use server"
 
+import { tzs } from "@/lib/format"
 import { COUNTRY_NAMES, onList, OUTSIDE_TANZANIA } from "@/lib/places"
 import { correctPreviousSchool, type PreviousSchoolType } from "@/lib/services/lead-details"
 import { asNotFound } from "@/lib/services/no-access"
@@ -10,7 +11,7 @@ import { counts, firstName, type SiblingMemberView } from "@/lib/sibling-group-v
 import { createClient } from "@/utils/supabase/server"
 
 import { REGIONS } from "../../check-in/new/model"
-import { revalidateLeads as revalidate, saveFather, tzs, type FatherAnswer, type FatherOutcome } from "./father-save"
+import { revalidateLeads as revalidate, saveFather, type FatherAnswer, type FatherOutcome } from "./father-save"
 import { decideRefusal, detailRefusal, requestRefusal, type Refused } from "./sibling-outcome"
 import { describeGroupFor, type SiblingPerson } from "./sibling-read"
 

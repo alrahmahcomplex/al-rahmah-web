@@ -1,4 +1,5 @@
 import { Note } from "@/components/kit"
+import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import {
   getInterviewAgreement,
@@ -14,7 +15,6 @@ import { ResultTag } from "../../interviews/result-tag"
 
 import { EarlierInterviews } from "./earlier-interviews"
 import { InterviewFeeControl } from "./interview-fee"
-import { tzs } from "./interview-outcome"
 import { InterviewResultEditor } from "./interview-result"
 import { RegisterInterview } from "./register-interview"
 import { ResultReleaseSection } from "./result-release-section"

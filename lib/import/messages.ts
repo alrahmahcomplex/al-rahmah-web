@@ -1,3 +1,5 @@
+import { formatCount } from "@/lib/format"
+
 import type { ImportFileError } from "./file"
 
 // What the person importing reads when a file is refused, in English and
@@ -5,7 +7,6 @@ import type { ImportFileError } from "./file"
 
 export type Bilingual = { en: string; sw: string }
 
-const count = (n: number) => n.toLocaleString("en-US")
 
 export function importFileMessage(error: ImportFileError): Bilingual {
   switch (error.kind) {
@@ -18,8 +19,8 @@ export function importFileMessage(error: ImportFileError): Bilingual {
     }
     case "too-many-rows":
       return {
-        en: `This file has ${count(error.rows)} rows. Upload at most ${count(error.maxRows)} rows at a time.`,
-        sw: `Faili hili lina safu ${count(error.rows)}. Pakia safu zisizozidi ${count(error.maxRows)} kwa wakati mmoja.`,
+        en: `This file has ${formatCount(error.rows)} rows. Upload at most ${formatCount(error.maxRows)} rows at a time.`,
+        sw: `Faili hili lina safu ${formatCount(error.rows)}. Pakia safu zisizozidi ${formatCount(error.maxRows)} kwa wakati mmoja.`,
       }
     case "not-utf8":
       return {
@@ -46,8 +47,8 @@ export function importFileMessage(error: ImportFileError): Bilingual {
       }
     case "several-sheets":
       return {
-        en: `This Excel file has ${count(error.sheets)} sheets. Keep only the sheet with the students, then upload it again.`,
-        sw: `Faili hili la Excel lina karatasi ${count(error.sheets)}. Acha karatasi yenye wanafunzi peke yake, kisha lipakie tena.`,
+        en: `This Excel file has ${formatCount(error.sheets)} sheets. Keep only the sheet with the students, then upload it again.`,
+        sw: `Faili hili la Excel lina karatasi ${formatCount(error.sheets)}. Acha karatasi yenye wanafunzi peke yake, kisha lipakie tena.`,
       }
     case "not-excel":
       return {

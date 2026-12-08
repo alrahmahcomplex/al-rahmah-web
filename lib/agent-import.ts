@@ -1,4 +1,5 @@
 import { AGENT_CODE_PATTERN } from "@/lib/discount-code-rules"
+import { counted } from "@/lib/format"
 import { findDuplicates, refusedRowsCsv, toCsv, type ImportColumn, type ImportRecord } from "@/lib/import"
 
 // The agent import's rules on top of the import module (#190): the
@@ -220,14 +221,13 @@ export function agentImportSummary(rows: readonly AgentImportRow[]): AgentImport
   return { total: rows.length, ...summary, skipped: rows.length - summary.create - summary["email-to-add"] }
 }
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`
 
 // "Create 42 agents, skip 3 rows".
 export function confirmLabel(summary: AgentImportSummary): string {
   const parts: string[] = []
-  if (summary.create > 0) parts.push(`create ${plural(summary.create, "agent", "agents")}`)
-  if (summary["email-to-add"] > 0) parts.push(`add ${plural(summary["email-to-add"], "email", "emails")}`)
-  if (summary.skipped > 0 && parts.length > 0) parts.push(`skip ${plural(summary.skipped, "row", "rows")}`)
+  if (summary.create > 0) parts.push(`create ${counted(summary.create, "agent", "agents")}`)
+  if (summary["email-to-add"] > 0) parts.push(`add ${counted(summary["email-to-add"], "email", "emails")}`)
+  if (summary.skipped > 0 && parts.length > 0) parts.push(`skip ${counted(summary.skipped, "row", "rows")}`)
   const text = parts.join(", ")
   return text.charAt(0).toUpperCase() + text.slice(1)
 }

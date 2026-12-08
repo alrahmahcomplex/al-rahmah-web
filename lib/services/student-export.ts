@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { EXPORT_COLUMNS, type ExportColumn, type ExportTier } from "@/lib/export-columns"
 import { toCsv } from "@/lib/import"
+import { tanzaniaToday } from "@/lib/school-calendar"
 
 import type { ClosureFilter, LeadClass, LeadStatus } from "./leads"
 import type { Result } from "./result"
@@ -149,7 +150,7 @@ export function cellText(column: ExportColumn, value: unknown): string {
   if (typeof value === "boolean") return value ? "yes" : "no"
   if (column === "status_since" && typeof value === "string") {
     const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dar_es_Salaam" }).format(date)
+    return Number.isNaN(date.getTime()) ? value : tanzaniaToday(date)
   }
   return String(value)
 }
@@ -200,6 +201,6 @@ export function studentsCsv(result: Pick<StudentExport, "columns" | "rows">): st
 
 // students-<preset>-<yyyy-mm-dd>.csv, dated at the school.
 export function exportFileName(preset: ExportPreset, now: Date = new Date()): string {
-  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Dar_es_Salaam" }).format(now)
+  const day = tanzaniaToday(now)
   return `students-${preset}-${day}.csv`
 }

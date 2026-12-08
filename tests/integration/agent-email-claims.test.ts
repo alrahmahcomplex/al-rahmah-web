@@ -151,6 +151,27 @@ describe("the sign-up form", () => {
     })
     expect(answers).toEqual({ answers: [{ outcome: "access_off" }, { outcome: "access_off" }], made: 0, claims: 0 })
   })
+
+  test("7. already joined: sign in; nothing is read from or written to the stored email", async () => {
+    const address = email("joined")
+    const agent = await existingAgent(address)
+    const login = await secretClient().auth.admin.createUser({ email: address, password: "fixture-password", email_confirm: true })
+    if (login.error) throw new Error(login.error.message)
+
+    expect(await outcome({ phone: agent.phone, email: email("typed"), hasCode: true, code: agent.code })).toEqual({ kind: "joined" })
+    expect(await storedEmail(agent.id)).toBe(address)
+    expect(await claimsOf(agent.id)).toEqual([])
+  })
+
+  test("an email staff or another agent uses gets the neutral reply, on both paths", async () => {
+    const agent = await existingAgent()
+    expect(await outcome({ email: MANAGER.email })).toEqual({ kind: "email_unusable" })
+    expect(await outcome({ phone: agent.phone, email: MANAGER.email, hasCode: true, code: agent.code })).toEqual({ kind: "email_unusable" })
+    const taken = email("taken")
+    await existingAgent(taken)
+    expect(await outcome({ email: taken.toUpperCase() })).toEqual({ kind: "email_unusable" })
+    expect(await claimsOf(agent.id)).toEqual([])
+  })
 })
 
 describe("the Manager's queue", () => {

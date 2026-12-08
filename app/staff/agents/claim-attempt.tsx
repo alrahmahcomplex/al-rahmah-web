@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, Field, Note, Sheet, toast } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import type { QueueClaim } from "@/lib/services/agent-email-claims"
 
 import { confirmAgentEmailClaim, rejectAgentEmailClaim } from "./claim-actions"
@@ -32,12 +33,7 @@ export function ClaimAttempt({ agent, claim, canApprove }: { agent: ClaimAgent; 
   function run(work: () => Promise<ClaimOutcome>) {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: ClaimOutcome
-      try {
-        outcome = await work()
-      } catch {
-        outcome = LOST
-      }
+      const outcome: ClaimOutcome = await orLost(() => work(), LOST)
       if (outcome.status === "done") toast(outcome.message)
       else setRefusal(outcome.message)
     })
@@ -120,12 +116,7 @@ function SaveAndSend({ agent, claim, disabled }: { agent: ClaimAgent; claim: Que
     event.preventDefault()
     setRefusal(null)
     startTransition(async () => {
-      let outcome: ClaimOutcome
-      try {
-        outcome = await confirmAgentEmailClaim(claim.id, agent.fullName, value)
-      } catch {
-        outcome = LOST
-      }
+      const outcome: ClaimOutcome = await orLost(() => confirmAgentEmailClaim(claim.id, agent.fullName, value), LOST)
       if (outcome.status === "refused") return setRefusal(outcome.message)
       setOpen(false)
       toast(outcome.message)

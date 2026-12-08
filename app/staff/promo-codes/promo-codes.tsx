@@ -4,11 +4,12 @@ import { useSearchParams } from "next/navigation"
 import { useOptimistic, useState, useTransition } from "react"
 
 import { Button, Card, EmptyState, PageHeader, Table, toast } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
 
 import { DiscountChip } from "../agents/discount-fields"
 import { changePromoState } from "./actions"
-import { effectiveState, PROMO_LOST, promoAmountLine, promoStateChip, type PromoOutcome } from "./messages"
+import { effectiveState, promoAmountLine, promoStateChip, type PromoOutcome } from "./messages"
 import { PromoSheet } from "./promo-sheet"
 import "../agents/agents.css"
 
@@ -80,12 +81,7 @@ export function PromoCodes({
     setStateRefusal(null)
     startStateChange(async () => {
       setState({ id, state: to })
-      let outcome: PromoOutcome
-      try {
-        outcome = await changePromoState(id, to, reason, code)
-      } catch {
-        outcome = { status: "refused", message: PROMO_LOST }
-      }
+      const outcome: PromoOutcome = await orLost(() => changePromoState(id, to, reason, code), { status: "refused", message: SAVE_LOST })
       if (outcome.status === "refused") return setStateRefusal(outcome.message)
       closeSheet()
       toast(outcome.message)

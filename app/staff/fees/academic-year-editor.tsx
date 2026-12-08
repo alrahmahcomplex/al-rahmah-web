@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
 import { Button, DateField, Note } from "@/components/kit"
+import { SAVE_LOST } from "@/lib/save"
 import type { AcademicYearField } from "@/lib/services/fees"
 
 import { saveAcademicYear } from "./actions"
@@ -14,7 +15,7 @@ type Refused = Extract<AcademicYearOutcome, { status: "refused" }>
 const LOST_REQUEST: Refused = {
   status: "refused",
   field: null,
-  message: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved.",
+  message: SAVE_LOST,
 }
 
 // The Academic-year start for the Admissions Manager: the read-only view with

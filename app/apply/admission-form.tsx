@@ -12,6 +12,7 @@ import type { Language } from "@/lib/language"
 import { formatCount, shownApplicationCount } from "@/lib/live-apply"
 import { discountCodeCookie, initialDiscountCode, normalizeDiscountCode, rememberedDiscountCode, STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 import { FORM_NOTICE_VERSION } from "@/lib/referral-notice"
+import { orLost } from "@/lib/save"
 import { tanzaniaToday } from "@/lib/school-calendar"
 
 import { checkDiscountCode, submitAdmissionForm } from "./actions"
@@ -535,12 +536,7 @@ export function AdmissionFormSteps({
     if (running) return running
     const ask = (async () => {
       setChecking((current) => new Set(current).add(code))
-      let result: DiscountCodeCheck
-      try {
-        result = await checkDiscountCode(code)
-      } catch {
-        result = { status: "unavailable" }
-      }
+      const result: DiscountCodeCheck = await orLost(() => checkDiscountCode(code), { status: "unavailable" })
       // Kept by code, so an answer that arrives after the parent typed on
       // still answers for that code if they go back to it.
       answersRef.current = { ...answersRef.current, [code]: result }
@@ -833,12 +829,7 @@ export function AdmissionFormSteps({
     const saved = discountEach * f.children.length
     const sentIn = round.current
     startSending(async () => {
-      let result: AdmissionFormState
-      try {
-        result = await submitAdmissionForm({ status: "idle" }, data)
-      } catch {
-        result = { status: "unavailable" }
-      }
+      const result: AdmissionFormState = await orLost(() => submitAdmissionForm({ status: "idle" }, data), { status: "unavailable" })
       if (round.current !== sentIn) return
       if (result.status === "confirmed" || result.status === "already-sent") {
         // The draft goes as soon as the confirmation shows, and the URL

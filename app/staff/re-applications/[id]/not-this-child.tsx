@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, FieldError } from "@/components/kit"
+import { orLost } from "@/lib/save"
 
 import "../re-applications.css"
 import { notThisChildAction } from "./actions"
@@ -23,12 +24,7 @@ export function NotThisChild({ reApplicationId }: { reApplicationId: string }) {
   function separate() {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: NotThisChildOutcome
-      try {
-        outcome = await notThisChildAction(reApplicationId)
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: NotThisChildOutcome = await orLost(() => notThisChildAction(reApplicationId), LOST_REQUEST)
       if (outcome.status === "refused") setRefusal(outcome.message)
     })
   }

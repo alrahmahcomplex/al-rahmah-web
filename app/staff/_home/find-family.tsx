@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent }
 
 import { Icon } from "@/components/icons"
 import { Button, ButtonLink, Field, FieldError, Highlight, SearchResults, Tag, type SearchResultGroup, type SearchResultRow } from "@/components/kit"
+import { orLost } from "@/lib/save"
 
 import { lookUpAdmissionNumber } from "../check-in/actions"
 import type { CheckInRowView, Marked } from "./check-in-search"
@@ -69,12 +70,7 @@ export function FindFamily() {
     const ask = ++latest.current
     if (query === "") return
     const timer = setTimeout(async () => {
-      let answer: CheckInSearchAnswer
-      try {
-        answer = await searchCheckInAction(query)
-      } catch {
-        answer = { ok: false, error: "unavailable" }
-      }
+      const answer: CheckInSearchAnswer = await orLost(() => searchCheckInAction(query), { ok: false, error: "unavailable" })
       if (ask === latest.current) setFound({ query, answer })
     }, PAUSE_MS)
     return () => clearTimeout(timer)

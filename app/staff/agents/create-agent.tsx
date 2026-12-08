@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useCallback, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
 import { Button, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import type { AgentCheck, AgentConflict } from "@/lib/services/marketing-agents"
 
 import { checkNewMarketingAgent, createMarketingAgent, type AgentDraftInput } from "./actions"
@@ -76,12 +77,7 @@ export function CreateAgent() {
     const checked = draft
     const version = edits.current
     startTransition(async () => {
-      let answer
-      try {
-        answer = await checkNewMarketingAgent(checked)
-      } catch {
-        answer = { status: "refused" as const, message: "The agent could not be checked just now. Nothing was saved. Try again in a moment." }
-      }
+      const answer = await orLost(() => checkNewMarketingAgent(checked), { status: "refused" as const, message: "The agent could not be checked just now. Nothing was saved. Try again in a moment." })
       if (edits.current !== version) return
       if (answer.status === "refused") return setRefusal(answer)
       setStep(answer.status === "ready" ? { name: "check", check: answer.check, checked } : { name: "conflict", conflict: answer.conflict })
@@ -91,12 +87,7 @@ export function CreateAgent() {
   function create(checked: AgentDraftInput) {
     setRefusal(null)
     startTransition(async () => {
-      let answer
-      try {
-        answer = await createMarketingAgent(checked)
-      } catch {
-        answer = { status: "refused" as const, message: AGENT_LOST }
-      }
+      const answer = await orLost(() => createMarketingAgent(checked), { status: "refused" as const, message: AGENT_LOST })
       if (answer.status === "refused") {
         setRefusal(answer)
         // A field to correct goes back to the form.

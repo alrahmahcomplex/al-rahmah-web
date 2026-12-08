@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { Button, ChoiceTiles, Disclosure, FieldError, NamedField, Note, Sheet, Tag, TextLink, toast } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
 
@@ -344,12 +345,7 @@ export function ChangeStreamButton({
 
   function remove() {
     startTransition(async () => {
-      let outcome
-      try {
-        outcome = await deleteStreamAction({ streamId: stream.id, name: full })
-      } catch {
-        outcome = { status: "refused" as const, message: LOST }
-      }
+      const outcome = await orLost(() => deleteStreamAction({ streamId: stream.id, name: full }), { status: "refused" as const, message: LOST })
       if (outcome.status === "refused") {
         setDeleting(false)
         return setProblem(outcome.message)
@@ -860,12 +856,7 @@ export function RequestStreamButton({
 
   function send() {
     startTransition(async () => {
-      let outcome
-      try {
-        outcome = await requestStreamAction(target)
-      } catch {
-        outcome = { status: "refused" as const, message: LOST }
-      }
+      const outcome = await orLost(() => requestStreamAction(target), { status: "refused" as const, message: LOST })
       if (outcome.status === "refused") {
         toast(outcome.message)
         return

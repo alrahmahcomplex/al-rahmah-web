@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
 import { Button, KeyValueList, LoadingState, Note, Sheet, SiblingRows, Tag, toast, type SiblingRow } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
 import type { SiblingMemberView } from "@/lib/sibling-group-view"
@@ -22,7 +23,6 @@ import "./lead.css"
 // the Admissions Manager's review. The prototype is
 // https://claude.ai/artifact/P6NEbzyxA9JpdKjFzu6z6U.
 
-const LOST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 
 export function useRefreshed(onChanged?: () => void) {
   const router = useRouter()
@@ -227,12 +227,7 @@ export function SiblingRequestSheet({
     if (note.trim() === "") return setError("Write what proof the family will bring.")
     setError(null)
     startTransition(async () => {
-      let outcome: Awaited<ReturnType<typeof sendSiblingRequest>>
-      try {
-        outcome = await sendSiblingRequest(leadId, note, requestId)
-      } catch {
-        outcome = { status: "refused", message: LOST }
-      }
+      const outcome: Awaited<ReturnType<typeof sendSiblingRequest>> = await orLost(() => sendSiblingRequest(leadId, note, requestId), { status: "refused", message: SAVE_LOST })
       if (outcome.status === "refused") return setError(outcome.message)
       onOpenChange(false)
       setNote("")
@@ -378,12 +373,7 @@ export function SiblingReviewSheet({
   function decide(decision: "grant" | "refuse") {
     setFailed(null)
     startTransition(async () => {
-      let outcome: Awaited<ReturnType<typeof decideSibling>>
-      try {
-        outcome = await decideSibling(leadId, request.requestId, decision, decision === "refuse" ? why.reason : null)
-      } catch {
-        outcome = { status: "refused", message: LOST }
-      }
+      const outcome: Awaited<ReturnType<typeof decideSibling>> = await orLost(() => decideSibling(leadId, request.requestId, decision, decision === "refuse" ? why.reason : null), { status: "refused", message: SAVE_LOST })
       if (outcome.status === "refused") return setFailed(outcome.message)
       onOpenChange(false)
       why.reset()

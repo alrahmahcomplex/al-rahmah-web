@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, DateField, Disclosure, Field, FieldError, Note as KitNote, Sheet, toast } from "@/components/kit"
+import { Button, DateField, Disclosure, Field, FieldError, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
+import { SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
 
 import { DiscountChip, DiscountImpact, Facts, LockedNote, MoneyField, Note, ReasonField, useImpact } from "../agents/discount-fields"
@@ -18,7 +19,6 @@ import {
   isPromoCode,
   NAME_MISSING,
   NEW_PROMO_META,
-  PROMO_LOST,
   PROMO_NAME_MAX,
   PROMO_NOTE_MAX,
   promoStateChip,
@@ -304,7 +304,7 @@ function EditablePromo({
               endsOn: promo.endsOn,
             })
       } catch {
-        outcome = { status: "refused", message: PROMO_LOST }
+        outcome = { status: "refused", message: SAVE_LOST }
       }
       if (outcome.status === "refused") {
         if (outcome.field) setErrors((current) => ({ ...current, [outcome.field!]: outcome.message }))
@@ -656,26 +656,8 @@ function StateChange({
 function useCodeCheck(typed: string): CodeCheck {
   const code = typedPromoCode(typed)
   const readable = isPromoCode(code)
-  const [answer, setAnswer] = useState<{ code: string; check: CodeCheck } | null>(null)
-  const latest = useRef(code)
-
-  useEffect(() => {
-    latest.current = code
-    if (!readable) return
-    const timer = setTimeout(async () => {
-      let check: CodeCheck
-      try {
-        check = await checkPromoCode(code)
-      } catch {
-        check = { status: "unavailable" }
-      }
-      if (latest.current === code) setAnswer({ code, check })
-    }, CHECK_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [code, readable])
-
+  const check = useLatestAnswer<CodeCheck>(code, readable, () => checkPromoCode(code), { status: "unavailable" }, CHECK_DELAY_MS)
   if (code === "") return { status: "empty" }
   if (!readable) return { status: "unreadable" }
-  if (!answer || answer.code !== code) return { status: "checking" }
-  return answer.check
+  return check ?? { status: "checking" }
 }

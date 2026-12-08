@@ -2,6 +2,7 @@ import type { ChipTone } from "../agents/discount-fields"
 import { discountRefusal, plural, tzs } from "../agents/discount-outcome"
 
 import { cleanDiscountCode, isPromoCode, PROMO_CODE_MAX_LENGTH } from "@/lib/discount-code-rules"
+import { SAVE_LOST } from "@/lib/save"
 import type { DiscountWriteError } from "@/lib/services/discount-codes"
 import type { PromoCode, PromoEffectiveState, PromoState, PromoWriteError } from "@/lib/services/promo-codes"
 
@@ -117,8 +118,6 @@ export type PromoField = "name" | "code" | "amount" | "endsOn" | "note" | "reaso
 
 export type PromoOutcome = { status: "saved"; message: string } | { status: "refused"; message: string; field?: PromoField }
 
-export const PROMO_LOST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
-
 const PROMO_REFUSED: Partial<Record<PromoWriteError | "signed-out", { message: string; field?: PromoField }>> = {
   forbidden: { message: "Your role can't change Promo codes." },
   "not-found": { message: "This Promo code could not be found. Reload the page and try again." },
@@ -132,7 +131,7 @@ const PROMO_REFUSED: Partial<Record<PromoWriteError | "signed-out", { message: s
   "invalid-state": { message: "That change can't be made. Reload the page to see the code as it is now." },
   "invalid-amount": { message: "Whole shillings between 0 and 50,000.", field: "amount" },
   "invalid-reason": { message: "A reason is required, up to 500 characters.", field: "reason" },
-  uncertain: { message: PROMO_LOST },
+  uncertain: { message: SAVE_LOST },
 }
 
 export function promoRefusal(error: PromoWriteError | "signed-out"): Extract<PromoOutcome, { status: "refused" }> {

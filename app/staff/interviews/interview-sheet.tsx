@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react"
 
 import { ButtonLink, KeyValueList, Note, Section, Sheet, SkeletonBlock, Tag, type KeyValueItem } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
 
 import { InterviewFeeControl } from "../applicants/[id]/interview-fee"
@@ -50,12 +51,7 @@ export function InterviewSheet({
     if (!row) return
     let live = true
     startLoading(async () => {
-      let value: SheetOutcome
-      try {
-        value = await loadInterviewSheet(row.leadId, row.id)
-      } catch {
-        value = { ok: false, message: "This interview could not be loaded. Check your connection and try again." }
-      }
+      const value: SheetOutcome = await orLost(() => loadInterviewSheet(row.leadId, row.id), { ok: false, message: "This interview could not be loaded. Check your connection and try again." })
       if (live) setOutcome({ id: row.id, value })
     })
     return () => {

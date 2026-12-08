@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react"
 
 import { Button, ClassPicker, Note, Sheet, toast } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import type { School } from "@/lib/services/no-access"
 
@@ -13,7 +14,7 @@ import type { CurrentStudentOutcome } from "./current-student-outcome"
 
 const LOST: CurrentStudentOutcome = {
   status: "refused",
-  message: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved.",
+  message: SAVE_LOST,
 }
 
 export type CurrentStudentSheet = "move" | "remove"
@@ -73,12 +74,7 @@ function useRun() {
   function run(action: () => Promise<CurrentStudentOutcome>, done: () => void, failed?: () => void) {
     setProblem(null)
     startTransition(async () => {
-      let outcome: CurrentStudentOutcome
-      try {
-        outcome = await action()
-      } catch {
-        outcome = LOST
-      }
+      const outcome: CurrentStudentOutcome = await orLost(() => action(), LOST)
       if (outcome.status === "done") done()
       else {
         setProblem(outcome.message)

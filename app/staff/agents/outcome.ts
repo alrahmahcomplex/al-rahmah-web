@@ -1,5 +1,6 @@
 import { emailTakenMessage } from "@/lib/email-in-use"
 import { normalizeTanzanianMobile } from "@/lib/phone"
+import { SAVE_LOST } from "@/lib/save"
 import type { AgentEditError, AgentEditField } from "@/lib/services/agent-edit"
 import type {
   AgentDraftField,
@@ -274,7 +275,7 @@ const EDIT_REFUSED: Record<"forbidden" | "not-found" | "retired" | "no-change" |
   "not-found": "This agent could not be found. Reload the page and try again.",
   retired: "A retired agent can't be edited.",
   "no-change": "Nothing changed.",
-  uncertain: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved.",
+  uncertain: SAVE_LOST,
   "signed-out": "Your session has ended. Sign in again, then try again.",
 }
 

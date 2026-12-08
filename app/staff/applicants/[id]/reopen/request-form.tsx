@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
 import { Button, Note, TextArea } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX, type ReopeningSource } from "@/lib/services/reopening-requests"
 
 import { raiseReopeningAction } from "../reopening-actions"
@@ -32,12 +33,7 @@ export function RequestReopeningForm({ leadId, source }: { leadId: string; sourc
     setMissing(false)
     setRefusal(null)
     startTransition(async () => {
-      let outcome: RaiseOutcome
-      try {
-        outcome = await raiseReopeningAction(leadId, reason, source)
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: RaiseOutcome = await orLost(() => raiseReopeningAction(leadId, reason, source), LOST_REQUEST)
       if (outcome.status === "refused") setRefusal(outcome.message)
       // Replace: the sent form is not a page to go back to, so the record's Back passes it.
       else router.replace(`/staff/applicants/${leadId}`)

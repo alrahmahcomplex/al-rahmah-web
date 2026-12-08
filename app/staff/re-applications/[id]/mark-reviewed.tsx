@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, FieldError, toast } from "@/components/kit"
+import { orLost } from "@/lib/save"
 
 import "../re-applications.css"
 import { markReviewedAction } from "./actions"
@@ -23,12 +24,7 @@ export function MarkReviewed({ reApplicationId }: { reApplicationId: string }) {
   function mark() {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: MarkReviewedOutcome
-      try {
-        outcome = await markReviewedAction(reApplicationId)
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: MarkReviewedOutcome = await orLost(() => markReviewedAction(reApplicationId), LOST_REQUEST)
       if (outcome.status === "reviewed") toast(outcome.message, { tone: "good" })
       else setRefusal(outcome.message)
     })

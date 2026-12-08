@@ -3,6 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react"
 
 import { Button, Note, Sheet } from "@/components/kit"
+import { orLost } from "@/lib/save"
 
 import { sendResultByBeem, sendResultBySms, sendResultByWhatsApp } from "./result-release-actions"
 import { BEEM_NOT_SENT, beemLimitText, spacedPhone, type ReleaseRefusal } from "./result-release-outcome"
@@ -119,12 +120,7 @@ export function SendResult({
     setOutcome(null)
     setSending("whatsapp")
     startTransition(async () => {
-      let result
-      try {
-        result = await sendResultByWhatsApp(leadId, interviewId, seenReleases)
-      } catch {
-        result = LOST_REQUEST
-      }
+      const result = await orLost(() => sendResultByWhatsApp(leadId, interviewId, seenReleases), LOST_REQUEST)
       if (result.status === "released") {
         const opened = tab !== null && !tab.closed
         if (opened) tab.location.href = result.link
@@ -140,12 +136,7 @@ export function SendResult({
     setOutcome(null)
     setSending("sms")
     startTransition(async () => {
-      let result
-      try {
-        result = await sendResultBySms(leadId, interviewId, seenReleases)
-      } catch {
-        result = LOST_REQUEST
-      }
+      const result = await orLost(() => sendResultBySms(leadId, interviewId, seenReleases), LOST_REQUEST)
       setOutcome(result.status === "released" ? { ...result, status: "sms" } : result)
     })
   }
@@ -154,12 +145,7 @@ export function SendResult({
     setOutcome(null)
     setSending("beem")
     startTransition(async () => {
-      let result
-      try {
-        result = await sendResultByBeem(leadId, interviewId, seenReleases, beem?.text ?? "", beem?.phone ?? "")
-      } catch {
-        result = LOST_REQUEST
-      }
+      const result = await orLost(() => sendResultByBeem(leadId, interviewId, seenReleases, beem?.text ?? "", beem?.phone ?? ""), LOST_REQUEST)
       setOutcome(result)
     })
   }

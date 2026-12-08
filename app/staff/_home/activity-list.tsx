@@ -4,6 +4,7 @@ import { useId, useRef, useState, useTransition } from "react"
 
 import { Icon } from "@/components/icons"
 import { Button, ButtonLink, Card, DateChoice, EmptyState, KeyValueList, Note, Pagination, Sheet, toast, type KeyValueItem } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
 
 import type { ActivityStep, ActivityView } from "./activity"
@@ -165,12 +166,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     // Not a step: the sheet says "Getting the message ready…" meanwhile, and
     // the send buttons only come once it is ready.
     void (async () => {
-      let outcome
-      try {
-        outcome = await siblingProofDraft(requestId)
-      } catch {
-        outcome = { status: "refused" as const, message: STEP_LOST }
-      }
+      const outcome = await orLost(() => siblingProofDraft(requestId), { status: "refused" as const, message: STEP_LOST })
       setSheet((now) =>
         now.view.mode === "proof" && now.view.requestId === requestId
           ? {

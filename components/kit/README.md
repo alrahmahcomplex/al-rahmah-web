@@ -75,6 +75,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Table pick`, `SelectionBar` | hand-made tick boxes in a table, or a bar or progress bar over ticked rows |
 | `ClassPicture`, and `classPictureImage` to turn it into a PNG | a picture of a class drawn by a screen, or a screenshot of one |
 | `rainConfetti` | the Admission form's `Confetti` (that burst stays on the Admission form until it moves to v38) |
+| `orLost` and `SAVE_LOST` from `@/lib/save`; `useLatestAnswer` for a lookup as the person types (design/behaviours/saving-and-lookups.md) | a `try`/`catch` around each Server Action, a hand-made timer and ticket for each lookup |
 
 The shell (#322) draws every staff route; ESLint refuses the old parts in every file under `app/staff/` (#332).
 

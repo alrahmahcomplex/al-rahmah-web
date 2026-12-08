@@ -4,13 +4,14 @@ import { useId, useState, useTransition, type ReactNode } from "react"
 
 import { Button, FieldError, NamedField, Note, toast } from "@/components/kit"
 import { formatAgentCode } from "@/components/guided-form/typing"
+import { SAVE_LOST } from "@/lib/save"
 import type { AgentEditField } from "@/lib/services/agent-edit"
 
 import { editMarketingAgent, type EditAnswer } from "./actions"
 import { codeLine, codeOpen, draftChanged, nameToSend, openDraft, typeCode, typeName, type EditAgent, type EditDraft } from "./edit-draft"
 import { codeCarriedLine, EMAIL_LOCKED, type EditRefusal } from "./outcome"
 
-const LOST: EditRefusal = { message: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved." }
+const LOST: EditRefusal = { message: SAVE_LOST }
 
 // The box each of the database's field names belongs to.
 const BOX: Record<AgentEditField, keyof EditDraft> = { full_name: "fullName", phone: "phone", whatsapp: "whatsapp", email: "email", code: "code" }

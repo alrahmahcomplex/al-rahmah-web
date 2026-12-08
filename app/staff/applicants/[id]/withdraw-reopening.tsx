@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 
 import { Button, Sheet } from "@/components/kit"
+import { orLost } from "@/lib/save"
 
 import { withdrawReopeningAction } from "./reopening-actions"
 import type { WithdrawOutcome } from "./reopening-outcome"
@@ -25,12 +26,7 @@ export function WithdrawReopening({ leadId, requestId }: { leadId: string; reque
     setOpen(false)
     setRefusal(null)
     startTransition(async () => {
-      let outcome: WithdrawOutcome
-      try {
-        outcome = await withdrawReopeningAction(leadId, requestId)
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: WithdrawOutcome = await orLost(() => withdrawReopeningAction(leadId, requestId), LOST_REQUEST)
       if (outcome.status === "refused") setRefusal(outcome.message)
     })
   }

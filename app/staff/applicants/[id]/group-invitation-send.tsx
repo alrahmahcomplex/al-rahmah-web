@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 
 import { Button, Note } from "@/components/kit"
+import { orLost } from "@/lib/save"
 
 import { sendInvitation } from "./group-invitation-actions"
 import type { InvitationOutcome } from "./group-invitation-outcome"
@@ -35,12 +36,7 @@ export function SendGroupInvitation({ leadId, year, url }: Omit<Props, "message"
     setOutcome(null)
     setBlockedLink(null)
     startTransition(async () => {
-      let result: InvitationOutcome
-      try {
-        result = await sendInvitation(leadId, "link", year, url)
-      } catch {
-        result = LOST_REQUEST
-      }
+      const result: InvitationOutcome = await orLost(() => sendInvitation(leadId, "link", year, url), LOST_REQUEST)
       if (result.status === "sent" && result.link) {
         if (tab && !tab.closed) tab.location.href = result.link
         else setBlockedLink(result.link)
@@ -93,12 +89,7 @@ export function CopyGroupInvitation({ leadId, year, url, message }: Props) {
         setOutcome(COPY_FAILED)
         return
       }
-      let result: InvitationOutcome
-      try {
-        result = await sendInvitation(leadId, "copy", year, url)
-      } catch {
-        result = LOST_REQUEST
-      }
+      const result: InvitationOutcome = await orLost(() => sendInvitation(leadId, "copy", year, url), LOST_REQUEST)
       setOutcome(result)
     })
   }

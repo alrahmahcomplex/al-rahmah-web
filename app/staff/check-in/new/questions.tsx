@@ -39,6 +39,7 @@ import { Icon } from "@/components/icons"
 import type { LastNameFrom } from "@/lib/names"
 import { countriesSavedFirst, countryFlag, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolKey } from "@/lib/places"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
+import { orLost } from "@/lib/save"
 import { STUDENT_GENDERS, type DayOrBoarding, type LeadClass, type StudentGender } from "@/lib/services/leads"
 
 import { lookUpReferralCode } from "../../applicants/[id]/referral-actions"
@@ -1054,12 +1055,7 @@ export function CodeQuestion({ id, saved, onDone }: { id: string; saved?: string
     if (v.length < 3) return setError("Type the code, or choose No code.")
     const mine = ++attempt.current
     setChecking(true)
-    let lookup: ReferralLookup
-    try {
-      lookup = await lookUpReferralCode(v)
-    } catch {
-      lookup = { status: "unavailable" }
-    }
+    const lookup: ReferralLookup = await orLost(() => lookUpReferralCode(v), { status: "unavailable" })
     if (mine !== attempt.current) return
     setChecking(false)
     const found = usableCode(lookup)

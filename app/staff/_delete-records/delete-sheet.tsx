@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
 import { Button, Field, FieldError, KeyValueList, Note, Sheet, SkeletonBlock, TextArea, toast, type KeyValueItem } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { DELETE_REASON_MAX, type DeleteError, type DeleteItem, type DeleteKind, type DeletePreview } from "@/lib/services/record-delete"
 
 import { deleteRecordAction, readDeletePreview } from "./actions"
@@ -152,12 +153,7 @@ export function useDeleteView({
     if (missingReason) return reasonRef.current?.focus()
     if (wrongName) return nameRef.current?.focus()
     startTransition(async () => {
-      let outcome: DeleteOutcome
-      try {
-        outcome = await deleteRecordAction(target.kind, target.id, reason, typed)
-      } catch {
-        outcome = LOST
-      }
+      const outcome: DeleteOutcome = await orLost(() => deleteRecordAction(target.kind, target.id, reason, typed), LOST)
       if (outcome.status === "deleted") return leave(deletedToast(target.kind, name))
       if (outcome.status === "gone") return leave(alreadyDeletedToast(target.kind, name))
       if (outcome.status === "blocked") return setPhase({ at: "blocked", usedBy: outcome.usedBy })

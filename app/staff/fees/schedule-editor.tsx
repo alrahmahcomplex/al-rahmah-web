@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, DateField, Field, FieldTable, NamedField, Note } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import { BAND_NAMES, FEE_BANDS, type FeeAmounts, type FeeBand, type FeeField } from "@/lib/services/fees"
 
 import { saveSchedule } from "./actions"
@@ -14,7 +15,7 @@ type Refused = Extract<SaveScheduleOutcome, { status: "refused" }>
 const LOST_REQUEST: Refused = {
   status: "refused",
   field: null,
-  message: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved.",
+  message: SAVE_LOST,
 }
 
 // The form's values, as typed.
@@ -159,12 +160,7 @@ function ScheduleForm({
   function save() {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: SaveScheduleOutcome
-      try {
-        outcome = await saveSchedule(year, amountsOf(draft))
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: SaveScheduleOutcome = await orLost(() => saveSchedule(year, amountsOf(draft)), LOST_REQUEST)
       if (outcome.status === "saved") onSaved()
       else setRefusal(outcome)
     })

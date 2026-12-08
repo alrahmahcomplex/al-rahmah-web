@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 
-import { ChoiceTiles, Disclosure, Field, FieldError, KeyValueList, Note as KitNote, Tag, type TagTone } from "@/components/kit"
+import { ChoiceTiles, Disclosure, Field, FieldError, KeyValueList, Note as KitNote, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
 
 import type { ImpactAnswer } from "./discount-actions"
 import { DISCOUNT_REASON_MAX, familyNotice, impactSummary, IMPACT_LOST, NO_IMPACT, PAID_KEEP, tzs } from "./discount-outcome"
@@ -87,31 +87,9 @@ const LOOKUP_DELAY_MS = 300
 // slower answer to an earlier amount never replaces the latest. Null `load`
 // reads nothing (no change yet); `key` names what is being asked.
 export function useImpact(key: string | null, load: () => Promise<ImpactAnswer>): ImpactState | null {
-  const [answer, setAnswer] = useState<{ key: string; state: ImpactState } | null>(null)
-  const latest = useRef(key)
-  const loader = useRef(load)
-  useEffect(() => {
-    loader.current = load
-  })
-
-  useEffect(() => {
-    latest.current = key
-    if (key === null) return
-    const timer = setTimeout(async () => {
-      let state: ImpactState
-      try {
-        state = await loader.current()
-      } catch {
-        state = { status: "refused", message: IMPACT_LOST }
-      }
-      if (latest.current === key) setAnswer({ key, state })
-    }, LOOKUP_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [key])
-
+  const state = useLatestAnswer<ImpactState>(key ?? "", key !== null, load, { status: "refused", message: IMPACT_LOST }, LOOKUP_DELAY_MS)
   if (key === null) return null
-  if (!answer || answer.key !== key) return { status: "loading" }
-  return answer.state
+  return state ?? { status: "loading" }
 }
 
 // What the change does to interview fees not yet Paid: the count, then the

@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 import { Button, Note, Sheet, toast } from "@/components/kit"
+import { orLost } from "@/lib/save"
 
 import { readStandardDiscountImpact, saveStandardDiscount } from "./discount-actions"
 import { DiscountImpact, MoneyField, ReasonField, useImpact } from "./discount-fields"
@@ -42,12 +43,7 @@ export function StandardDiscountChange({
   function save(next: number, reason: string) {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: DiscountOutcome
-      try {
-        outcome = await saveStandardDiscount(next, reason)
-      } catch {
-        outcome = { status: "refused", message: DISCOUNT_LOST }
-      }
+      const outcome: DiscountOutcome = await orLost(() => saveStandardDiscount(next, reason), { status: "refused", message: DISCOUNT_LOST })
       if (outcome.status === "refused") return setRefusal(outcome.message)
       onOpenChange(false)
       toast(outcome.message)

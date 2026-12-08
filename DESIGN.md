@@ -83,6 +83,8 @@ One design language for parents and staff: an open invitation, from the Admissio
   - [Error](design/states/error.md)
   - [Motion](design/states/motion.md)
   - [App icon](design/states/app-icon.md)
+- [Behaviours](design/behaviours.md)
+  - [Saving and lookups](design/behaviours/saving-and-lookups.md)
 - [Do's and Don'ts](design/dos-and-donts.md)
   - [Do:](design/dos-and-donts/do.md)
   - [Don't:](design/dos-and-donts/dont.md)

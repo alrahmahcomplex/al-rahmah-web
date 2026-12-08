@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
 import { Button, KeyValueList, Note, Sheet } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { DECLINE_EXPLANATION_MAX, type DeclinedReason } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
 
@@ -82,12 +83,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
     if (reason === "") return
     setRefusal(null)
     startTransition(async () => {
-      let outcome: DeclineOutcome
-      try {
-        outcome = await declineLeadAction(lead.id, reason, explanation)
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: DeclineOutcome = await orLost(() => declineLeadAction(lead.id, reason, explanation), LOST_REQUEST)
       if (outcome.status === "refused") return setRefusal(outcome.message)
       setOpen(false)
       dropLinkedReason()

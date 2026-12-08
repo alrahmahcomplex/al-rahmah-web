@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 
 import { Button, ChoiceTiles, Note, Sheet, toast } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
+import { SAVE_LOST } from "@/lib/save"
 
 import { saveFatherName, type FatherOutcome } from "./sibling-actions"
 import { Compare, SiblingRequestSheet, useRefreshed } from "./sibling-group"
@@ -17,7 +18,6 @@ import type { SiblingPerson } from "./sibling-read"
 // (#421) saves through it too, with its own `saver`, and asks before a name
 // that would take the child out of the sibling count.
 
-const LOST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 const PICK_MS = 240
 
 const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? name
@@ -180,7 +180,7 @@ export function useFatherNameFlow({
       try {
         outcome = saver ? await saver(name, answer, siblingFather, confirmed) : await saveFatherName(leadId, name, answer, siblingFather)
       } catch {
-        outcome = { status: "refused", message: LOST }
+        outcome = { status: "refused", message: SAVE_LOST }
       } finally {
         saving.current = false
       }

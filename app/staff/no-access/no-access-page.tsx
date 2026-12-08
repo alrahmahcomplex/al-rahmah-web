@@ -35,6 +35,8 @@ type NoAccessCardProps = {
   unavailable: ReactNode
   className?: string
   "aria-label"?: string
+  // Passed on to the kit Card: no shadow and tighter padding (Home's chart slot).
+  flat?: boolean
 }
 
 // The card alone, for a page that keeps the rest of itself (Home).

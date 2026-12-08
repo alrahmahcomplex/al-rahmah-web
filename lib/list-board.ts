@@ -114,6 +114,15 @@ export function pageKeeping(from: number, perPage: number): number {
   return Math.floor(Math.max(0, from) / perPage) + 1
 }
 
+/**
+ * The page after a change to the list's address. A new search or filter
+ * starts at the first page. Opening a row or sorting keeps the page. A change
+ * that names its page, such as Next or a new rows per page, goes there.
+ */
+export function pageAfter(changes: { page?: number; open?: unknown; sort?: unknown }, current: number): number {
+  return "page" in changes ? changes.page! : changes.open !== undefined || changes.sort !== undefined ? current : 1
+}
+
 // ---------- the address ----------
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

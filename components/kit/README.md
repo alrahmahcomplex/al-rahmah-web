@@ -78,6 +78,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `orLost` and `SAVE_LOST` from `@/lib/save`; `useLatestAnswer` for a lookup as the person types (design/behaviours/saving-and-lookups.md) | a `try`/`catch` around each Server Action, a hand-made timer and ticket for each lookup |
 | `tzs`, `wholeTzs`, `formatCount`, `counted`, `spacedPhone`, `initials` from `@/lib/format`; `tanzaniaTime`, `tanzaniaDay`, `tanzaniaClock` from `@/lib/school-calendar` (design/behaviours/formatting.md) | a formatter written in a screen: `toLocaleString`, a `new Intl.DateTimeFormat`, a +255 regex |
 | `copyWithToast` from the kit; `copyText`, `openBlankTab` and `sendTab`, `whatsAppShareHref`, `downloadCsv` and `saveFile`, `readTabItem` and `writeTabItem` from `@/lib/` (design/behaviours/browser.md) | `navigator.clipboard` in a screen, `window.open("", "_blank")`, a hand-built wa.me link, a hand-made download link, `sessionStorage` in a form |
+| `useRememberedRows`, `scrollStageToTop`, `ScrollToAnchor`, `useInBrowser` from the kit; `pageAfter` from `@/lib/list-board` (design/behaviours/lists-and-pages.md) | a rows cookie read in a list, `document.querySelector("[data-stage-scroll]")`, a hand-written first-page rule, `useSyncExternalStore` for a browser flag |
 
 The shell (#322) draws every staff route; ESLint refuses the old parts in every file under `app/staff/` (#332).
 

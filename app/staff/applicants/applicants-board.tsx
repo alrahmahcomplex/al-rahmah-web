@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import {
   Card,
@@ -17,8 +17,8 @@ import {
   Highlight,
   ListFoot,
   PageHeader,
-  parseRows,
   RowsChip,
+  scrollStageToTop,
   SearchField,
   Select,
   StatusChip,
@@ -31,12 +31,14 @@ import {
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
+  useRememberedRows,
 } from "@/components/kit"
 import {
   admissionMarks,
   listedValues,
   nameMarks,
   nextSort,
+  pageAfter,
   pageCount,
   pageKeeping,
   pageOf,
@@ -49,7 +51,6 @@ import { formatDate } from "@/lib/school-calendar"
 import type { AssignableStaff } from "@/lib/services/applicant-assignees"
 import { DAY_OR_BOARDING, LEAD_CLASSES, LEAD_STATUSES, type LeadClass, type LeadStatus, type SiblingFollowUp } from "@/lib/services/leads"
 
-import { LIST_ROWS_COOKIE, readCookie, sidebarCookie } from "../shell-cookies"
 import { ApplicantSheet, type SheetApplicant } from "./applicant-sheet"
 import { applicantsHref, narrowed, NOT_ASSIGNED, parseBoard, passes, sortRows, type ApplicantRow, type BoardState, type FilterKey, type SortKey } from "./board"
 import { ExportSheet } from "./export-sheet"
@@ -92,15 +93,6 @@ const REGISTER_HREF = "/staff/check-in/new"
 
 /** What the Class box says: the one class picked, or how many. */
 const classSummary = (picked: readonly string[]) => (picked.length === 1 ? picked[0] : `${picked.length} classes`)
-
-// Told when the Rows chip saves a new rows per page in its cookie.
-const rowsSaved = new Set<() => void>()
-const onRowsSaved = (listener: () => void) => {
-  rowsSaved.add(listener)
-  return () => {
-    rowsSaved.delete(listener)
-  }
-}
 
 /**
  * The Applicants list (prototype D7FoCbSoow7QWMMDAf1MVf v5, the standard list
@@ -151,7 +143,7 @@ export function ApplicantsBoard({
   const router = useRouter()
   const params = useSearchParams()
   // The cookie as the browser holds it now, so a list Back brings from the router's cache still shows what was picked last.
-  const rowsHere = useSyncExternalStore(onRowsSaved, () => parseRows(readCookie(document.cookie, LIST_ROWS_COOKIE)) ?? savedRows, () => savedRows)
+  const [rowsHere, rememberRows] = useRememberedRows(savedRows)
   // A Sibling follow-up list the page didn't read (it needs payments.view) is no filter at all.
   const state = useMemo(() => {
     const fromAddress = parseBoard(params, rowsHere)
@@ -161,8 +153,7 @@ export function ApplicantsBoard({
   const sibling = useMemo(() => (siblingIds ? new Set(siblingIds) : null), [siblingIds])
 
   const set = (changes: Partial<BoardState>) => {
-    // A new search or filter starts at the first page.
-    const page = "page" in changes ? changes.page! : changes.open !== undefined || changes.sort !== undefined ? state.page : 1
+    const page = pageAfter(changes, state.page)
     const next = { ...state, ...changes, page }
     // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
     window.history.replaceState(null, "", applicantsHref(year, next, null))
@@ -173,9 +164,7 @@ export function ApplicantsBoard({
 
   // A new rows per page keeps the first row on screen in view, and this computer remembers it.
   const setRows = (next: RowsPerPage) => {
-    document.cookie = sidebarCookie(LIST_ROWS_COOKIE, String(next))
-    set({ rows: next, page: pageKeeping(from, next) })
-    rowsSaved.forEach((listener) => listener())
+    rememberRows(next, () => set({ rows: next, page: pageKeeping(from, next) }))
   }
   const count = (key: FilterKey, test: (row: ApplicantRow) => boolean) => rows.filter((row) => passes(row, state, terms, sibling, key) && test(row)).length
 
@@ -618,7 +607,7 @@ export function ApplicantsBoard({
               pageCount: pageCount(shown.length, state.rows),
               onPage: (each) => {
                 set({ page: each })
-                document.querySelector("[data-stage-scroll]")?.scrollTo({ top: 0 })
+                scrollStageToTop()
               },
               previousLabel: "Previous page",
               nextLabel: "Next page",

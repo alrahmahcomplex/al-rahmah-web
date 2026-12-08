@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 
 import {
   ButtonLink,
@@ -13,8 +13,8 @@ import {
   Highlight,
   KeyValueList,
   ListFoot,
-  parseRows,
   RowsChip,
+  scrollStageToTop,
   SearchField,
   Section,
   Select,
@@ -27,13 +27,13 @@ import {
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
+  useRememberedRows,
 } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
-import { admissionMarks, listedValues, nameMarks, nextSort, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms, type ValuePick } from "@/lib/list-board"
+import { admissionMarks, listedValues, nameMarks, nextSort, pageAfter, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms, type ValuePick } from "@/lib/list-board"
 import { formatDate, tanzaniaTime } from "@/lib/school-calendar"
 import { LEAD_STATUSES } from "@/lib/services/leads"
 
-import { LIST_ROWS_COOKIE, readCookie, sidebarCookie } from "../../shell-cookies"
 import {
   agentRecordHref,
   FEE_VALUES,
@@ -63,15 +63,6 @@ const VALUE_COLUMNS: Record<ValueKey, { label: string; noun: string; clear: stri
   class: { label: "Class", noun: "classes", clear: "Show every class" },
   status: { label: "Status", noun: "statuses", clear: "Show every status" },
   fee: { label: "Interview fee", noun: "answers", clear: "Show paid and not paid" },
-}
-
-// Told when the Rows chip saves a new rows per page in its cookie.
-const rowsSaved = new Set<() => void>()
-const onRowsSaved = (listener: () => void) => {
-  rowsSaved.add(listener)
-  return () => {
-    rowsSaved.delete(listener)
-  }
 }
 
 /**
@@ -106,24 +97,21 @@ export function AgentStudents({
 }) {
   const router = useRouter()
   const params = useSearchParams()
-  const rowsHere = useSyncExternalStore(onRowsSaved, () => parseRows(readCookie(document.cookie, LIST_ROWS_COOKIE)) ?? savedRows, () => savedRows)
+  const [rowsHere, rememberRows] = useRememberedRows(savedRows)
   const state = useMemo(() => parseStudents(params, rowsHere), [params, rowsHere])
   const terms = useMemo(() => searchTerms(state.q), [state.q])
   // The year stays in the address only when it was asked for, so a shared link keeps it.
   const askedYear = params.get("year") ? year : null
 
   const set = (changes: Partial<StudentsState>) => {
-    // A new search or filter starts at the first page.
-    const page = "page" in changes ? changes.page! : changes.open !== undefined || changes.sort !== undefined ? state.page : 1
+    const page = pageAfter(changes, state.page)
     window.history.replaceState(null, "", agentRecordHref(agentId, askedYear, { ...state, ...changes, page }, null))
   }
 
   const shown = useMemo(() => sortStudents(rows.filter((row) => passes(row, state, terms)), state.sort), [rows, state, terms])
   const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)
   const setRows = (next: RowsPerPage) => {
-    document.cookie = sidebarCookie(LIST_ROWS_COOKIE, String(next))
-    set({ rows: next, page: pageKeeping(from, next) })
-    rowsSaved.forEach((listener) => listener())
+    rememberRows(next, () => set({ rows: next, page: pageKeeping(from, next) }))
   }
 
   // Each value column's list: the values of the rows the other filters leave, and any it has picked.
@@ -353,7 +341,7 @@ export function AgentStudents({
             pageCount: pageCount(shown.length, state.rows),
             onPage: (each) => {
               set({ page: each })
-              document.querySelector("[data-stage-scroll]")?.scrollTo({ top: 0 })
+              scrollStageToTop()
             },
             previousLabel: "Previous page",
             nextLabel: "Next page",

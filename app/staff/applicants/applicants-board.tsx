@@ -581,13 +581,21 @@ export function ApplicantsBoard({
                       : "No applicants match these filters."
                 }
                 hint={rows.length > 0 && search ? "Check the spelling, or search by the Admission Number." : undefined}
-                action={
-                  (rows.length > 0 || linkList) && (
-                    <span className="iv-acts">
-                      {search && <TextLink onClick={() => set({ q: "" })}>Clear the search</TextLink>}
-                      {on.length > 0 && <TextLink onClick={clearFilters}>Clear filters</TextLink>}
-                    </span>
-                  )
+                clear={
+                  rows.length > 0 || linkList
+                    ? [
+                        search && (
+                          <TextLink key="search" onClick={() => set({ q: "" })}>
+                            Clear the search
+                          </TextLink>
+                        ),
+                        on.length > 0 && (
+                          <TextLink key="filters" onClick={clearFilters}>
+                            Clear filters
+                          </TextLink>
+                        ),
+                      ]
+                    : undefined
                 }
               />
             }

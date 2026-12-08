@@ -29,12 +29,15 @@ import {
   GoBackOrHome,
   KeyValueList,
   ListRow,
+  LoadingLine,
   LoadingState,
   MessageBox,
+  MessageText,
   NamedField,
   Note,
   PageHeader,
   PasswordField,
+  ResultTag,
   RoundButton,
   RoundButtonLink,
   Section,
@@ -307,6 +310,7 @@ function ButtonStatesCard() {
         <TextLink>Edit</TextLink>
         <TextLink>Add</TextLink>
         <TextLink>Clear</TextLink>
+        <TextLink tap>Not known yet</TextLink>
       </div>
     </Card>
   )
@@ -1014,6 +1018,8 @@ function MessageBoxCard() {
         A ready message to send, which the person can change first. The text area grows with the text, and the code block’s copy button sits in its corner. When
         the browser refuses the clipboard, the message is selected so it can be copied by hand.
       </p>
+      <MessageText>{SAMPLE_MESSAGE}</MessageText>
+      <p className="kp-spec">A message that can’t be changed, shown as it will be sent, with its Share and Copy buttons under it.</p>
     </Card>
   )
 }
@@ -1042,6 +1048,11 @@ function ChipsCard() {
         <Tag tone="girls">Girls</Tag>
         <Tag tone="line">Mixed</Tag>
       </div>
+      <div className="kp-rowx">
+        {(["Passed", "Conditional", "Failed"] as const).map((r) => (
+          <ResultTag key={r} result={r} />
+        ))}
+      </div>
     </Card>
   )
 }
@@ -1051,6 +1062,9 @@ function NoteCard() {
     <Card id="note" title="Note">
       <Note>Next step: Release the result.</Note>
       <Note tone="good">The 10% sibling discount is on 2 students.</Note>
+      <Note tone="wait" title="Sibling request waiting.">
+        Sent by AMINA on 2 Dec. The Admissions Manager decides.
+      </Note>
       <Note tone="wait" icon="info">
         Sent from the Admission form. Check-in fills in the missing answers.
       </Note>
@@ -1070,6 +1084,11 @@ function EmptyStateCard() {
             Clear the filter
           </Button>
         }
+      />
+      <EmptyState
+        title="No one matching “AMINA” is on the 2027 list with these filters."
+        hint="Check the spelling, or search by the Admission Number."
+        clear={[<TextLink key="search">Clear the search</TextLink>, <TextLink key="filters">Clear filters</TextLink>]}
       />
       <EmptyState illustration="done" title="All caught up" hint="New work shows up here." />
       <EmptyState illustration="oops" title="Something went wrong" hint="Your answers are kept." action={<Button size="small">Try again</Button>} />
@@ -1141,6 +1160,7 @@ function LoadingStateCard() {
     <Card id="loading-state" title="Loading state">
       <LoadingState label="Finding the family…" />
       <LoadingState illustration="sending" label="Sending invites…" />
+      <LoadingLine>Reading the record…</LoadingLine>
     </Card>
   )
 }

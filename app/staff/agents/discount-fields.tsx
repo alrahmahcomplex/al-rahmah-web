@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { ChoiceTiles, Disclosure, Field, FieldError, KeyValueList, Note as KitNote, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
+import { ChoiceTiles, Disclosure, Field, FieldError, KeyValueList, LoadingLine, Note as KitNote, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import type { ImpactAnswer } from "./discount-actions"
@@ -52,26 +52,24 @@ export function MoneyField({
   const described = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined
   return (
     <div className="ag-field">
-      <div className="ag-money">
-        <span aria-hidden>TZS</span>
-        <Field
-          id={id}
-          placeholder="Amount off"
-          aria-label={label}
-          size="compact"
-          alignStart
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={50000}
-          step={500}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
-          invalid={Boolean(error)}
-          aria-describedby={described}
-        />
-      </div>
+      <Field
+        id={id}
+        placeholder="Amount off"
+        aria-label={label}
+        size="compact"
+        alignStart
+        unit="TZS"
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={50000}
+        step={500}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        invalid={Boolean(error)}
+        aria-describedby={described}
+      />
       {help && (
         <p id={`${id}-help`} className="ag-hint">
           {help}
@@ -99,9 +97,7 @@ export function DiscountImpact({ impact }: { impact: ImpactState | null }) {
   if (!impact) return null
   if (impact.status === "loading") {
     return (
-      <p role="status" className="ag-p ag-quiet">
-        Finding the families this changes…
-      </p>
+      <LoadingLine>Finding the families this changes…</LoadingLine>
     )
   }
   if (impact.status === "refused") {

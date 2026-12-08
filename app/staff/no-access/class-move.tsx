@@ -51,10 +51,7 @@ export function ClassMoveQuestion({
 }) {
   return (
     <div className="ns-move">
-      <Note tone="wait" role="alert">
-        <b>
-          {to} is in the {schoolOfClass(to)} school.
-        </b>{" "}
+      <Note tone="wait" role="alert" title={`${to} is in the ${schoolOfClass(to)} school.`}>
         You won’t see {studentName} after this.
       </Note>
       <div className="ns-move-act">

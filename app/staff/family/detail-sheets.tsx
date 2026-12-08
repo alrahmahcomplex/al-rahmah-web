@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { CapitalsBox, Icon as GuidedIcon, Reveal, TypeAheadField } from "@/components/guided-form"
 import { Button, ChoiceTiles, ClassPicker, FieldError, Note, Sheet, toast } from "@/components/kit"
-import { countriesSavedFirst, countryFlag, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
+import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
 import { SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
 import { DAY_OR_BOARDING, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
@@ -18,7 +18,6 @@ import { saveStudent, useSheetSave, type StudentDetails } from "./saving"
 
 const OUTSIDE_LABEL = "Outside Tanzania (Other Country)"
 const REGION_OPTIONS = regionsOutsideFirst(REGIONS).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? OUTSIDE_LABEL : r }))
-const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
 // The school's region and country boxes: the question is the box's name.
 const listLabels = (one: string, many: string) => ({
   field: `Which ${one} is the school in?`,
@@ -322,8 +321,7 @@ export function SchoolSheet({
                   if (next) setCountryPickedFor(schoolKey(name, region))
                   setProblem(null)
                 }}
-                lead={(value) => (value ? flag(value) : <GuidedIcon name="globe" small />)}
-                optionLead={flag}
+                flags
                 labels={listLabels("country", "countries")}
                 aria-describedby={problem ? `${id}-error` : undefined}
               />

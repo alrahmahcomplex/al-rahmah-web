@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 
-import { Button, Checkbox, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { Button, Checkbox, KeyValueList, LoadingLine, Note, Sheet, toast } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 
 import { readAgentSignIn, removeSignIn, type SignInAnswer } from "./sign-in-actions"
@@ -90,7 +90,7 @@ export function RemoveSignInSheet({ agent, open, onOpenChange }: { agent: Agent;
       }
     >
       <div className="ag-stack">
-        {signIn.status === "loading" && <p className="ag-p ag-quiet">Reading the sign-in…</p>}
+        {signIn.status === "loading" && <LoadingLine>Reading the sign-in…</LoadingLine>}
         {signIn.status === "refused" && (
           <Note tone="bad" role="alert">
             {signIn.message}

@@ -129,8 +129,8 @@ export function SiblingGroupCard({
       />
       {view.pending ? (
         <>
-          <Note tone="wait">
-            <b>Sibling request waiting.</b> Sent by {view.pending.requestedBy} on {view.pending.requestedOn}. Reason: Fathers’ names don’t
+          <Note tone="wait" title="Sibling request waiting.">
+            Sent by {view.pending.requestedBy} on {view.pending.requestedOn}. Reason: Fathers’ names don’t
             match.{view.canReview ? "" : " The Admissions Manager decides."}
           </Note>
           {view.canReview && (
@@ -467,8 +467,8 @@ export function SiblingReviewSheet({
         </form>
       ) : (
         <div className="sg-col">
-          <Note tone="wait">
-            <b>Fathers’ names don’t match.</b> Sibling of {sibling ? sibling.studentName : "a student in the group"}.
+          <Note tone="wait" title="Fathers’ names don’t match.">
+            Sibling of {sibling ? sibling.studentName : "a student in the group"}.
           </Note>
           {sibling && (
             <Compare

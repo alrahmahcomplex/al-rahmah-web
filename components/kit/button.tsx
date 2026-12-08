@@ -146,12 +146,17 @@ export function RoundButtonLink({ href, icon, label, size = 44, className, ...pr
   )
 }
 
-export type TextLinkProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & { children: ReactNode; ref?: Ref<HTMLButtonElement> }
+export type TextLinkProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
+  children: ReactNode
+  /** On its own line (Not known yet under a question): a 44px tall tap target with 14px at each side. */
+  tap?: boolean
+  ref?: Ref<HTMLButtonElement>
+}
 
 /** The underlined indigo text button ("Edit", "Add", "Clear"). */
-export function TextLink({ className, type = "button", ref, children, ...props }: TextLinkProps) {
+export function TextLink({ className, type = "button", tap, ref, children, ...props }: TextLinkProps) {
   return (
-    <button ref={ref} type={type} className={cn("kit-link", className)} {...props}>
+    <button ref={ref} type={type} className={cn("kit-link", className)} data-tap={tap ? "" : undefined} {...props}>
       {children}
     </button>
   )

@@ -101,16 +101,14 @@ export function RecordPayment({
       )}
       {saved && <Saved message={saved} />}
       {seatNote && (
-        <Note tone={seatNote.tone} role="status">
-          <span>
-            <b>{seatNote.title}</b> {seatNote.text}
-            {seatNote.stream && (
-              <>
-                {" "}
-                <b>{seatNote.stream}</b>.
-              </>
-            )}
-          </span>
+        <Note tone={seatNote.tone} role="status" title={seatNote.title}>
+          {seatNote.text}
+          {seatNote.stream && (
+            <>
+              {" "}
+              <b>{seatNote.stream}</b>.
+            </>
+          )}
         </Note>
       )}
     </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
 import { copyText } from "@/lib/clipboard"
@@ -87,5 +87,19 @@ export function MessageBox({ id, value, onChange, copyLabel, copiedMessage, copy
         <Icon name="copy" size={16} />
       </button>
     </div>
+  )
+}
+
+/**
+ * A ready message shown as it will be sent, which the person can't change:
+ * a Lavender Whisper block with the Share and Copy buttons under it (the
+ * Discount code app). `live` reads it out again when another message is
+ * picked in its place.
+ */
+export function MessageText({ live, lang, className, children }: { live?: boolean; lang?: string; className?: string; children: ReactNode }) {
+  return (
+    <p className={cn("kit-msgtext", className)} lang={lang} aria-live={live ? "polite" : undefined}>
+      {children}
+    </p>
   )
 }

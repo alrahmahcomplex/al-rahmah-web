@@ -2,7 +2,7 @@
 - A line illustration at 150px: `search` when nothing matches, `done` when nothing is due, `inbox` when no request waits, `notfound` when a page is not there.
 - A 15px Slate Ink title that says why it is empty.
 - A Slate Quiet line that says how to get something back.
-- At most one action.
+- At most one action. A list that is empty only because of its search or filters may instead show its two text links, Clear the search and Clear filters, side by side (`clear`), each only while it has something to clear.
 - It stands where the list would be, inside the same card.
 - Plain, specific words: "No applicant matches. Clear the filter to see everyone."
 

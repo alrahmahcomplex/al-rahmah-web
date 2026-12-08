@@ -118,8 +118,8 @@ function DiscountReviews() {
           </>
         }
       >
-        <Note tone="wait">
-          <b>{request.why}.</b> {request.detail}
+        <Note tone="wait" title={`${request.why}.`}>
+          {request.detail}
         </Note>
         <Note>Proof noted at the desk: {request.proof}</Note>
       </Sheet>

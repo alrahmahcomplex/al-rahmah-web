@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import type { InterviewResult } from "@/lib/services/interviews"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { cn } from "@/lib/utils"
 
@@ -36,5 +37,17 @@ export function Tag({ tone, className, children }: { tone?: TagTone; className?:
     <span className={cn("kit-chip", className)} data-tone={tone}>
       {children}
     </span>
+  )
+}
+
+/** An interview result's tag tone: Passed green, Conditional orange, Failed red. */
+export const RESULT_TONE = { Passed: "ok", Conditional: "wait", Failed: "bad" } as const satisfies Record<InterviewResult, TagTone>
+
+/** An interview result as a tag, the same on the Interviews list, the applicant's record and the top bar search (prototype v7). */
+export function ResultTag({ result, className }: { result: InterviewResult; className?: string }) {
+  return (
+    <Tag tone={RESULT_TONE[result]} className={className}>
+      {result}
+    </Tag>
   )
 }

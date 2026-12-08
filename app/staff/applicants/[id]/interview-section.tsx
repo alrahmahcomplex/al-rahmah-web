@@ -1,4 +1,4 @@
-import { Note } from "@/components/kit"
+import { Note, ResultTag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import {
@@ -11,7 +11,6 @@ import {
 import type { Lead } from "@/lib/services/leads"
 import { createClient } from "@/utils/supabase/server"
 
-import { ResultTag } from "../../interviews/result-tag"
 
 import { EarlierInterviews } from "./earlier-interviews"
 import { InterviewFeeControl } from "./interview-fee"

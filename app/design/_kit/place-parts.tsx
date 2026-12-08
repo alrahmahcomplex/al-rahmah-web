@@ -5,7 +5,7 @@ import { useId, useState } from "react"
 import { CapitalsBox, ChangeLink, ChoiceTiles, cleanName, Hint, Icon, LastNameChoice, ProgressBar, StudentNameBoxes, TypeAheadField, type StudentName } from "@/components/guided-form"
 import { Card } from "@/components/kit"
 import { studentFullName, type LastNameFrom } from "@/lib/names"
-import { COUNTRY_NAMES, countryFlag, OUTSIDE_TANZANIA, regionsOutsideFirst } from "@/lib/places"
+import { COUNTRY_NAMES, OUTSIDE_TANZANIA, regionsOutsideFirst } from "@/lib/places"
 
 import { REGIONS } from "./fixtures"
 
@@ -18,7 +18,6 @@ const LAST_NAME = { group: "Student’s last name", last: "Father’s last name"
 const OUTSIDE = "Outside Tanzania (Other Country)"
 const REGION_OPTIONS = regionsOutsideFirst(REGIONS).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? OUTSIDE : r }))
 const COUNTRY_OPTIONS = COUNTRY_NAMES.map((c) => ({ value: c, label: c }))
-const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
 
 const listLabels = (one: string, many: string) => ({
   field: one[0].toUpperCase() + one.slice(1),
@@ -81,8 +80,7 @@ export function PlaceListsCard() {
             options={COUNTRY_OPTIONS}
             value={country}
             onValueChange={setCountry}
-            lead={(v) => (v ? flag(v) : <Icon name="globe" small />)}
-            optionLead={flag}
+            flags
             labels={listLabels("country", "countries")}
           />
         )}

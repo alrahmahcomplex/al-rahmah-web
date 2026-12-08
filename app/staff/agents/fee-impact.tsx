@@ -1,4 +1,4 @@
-import { Note } from "@/components/kit"
+import { LoadingLine, Note } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 
@@ -13,7 +13,7 @@ export function FeeImpact({ impact }: { impact: ImpactState }) {
   const families = impact.status === "ready" ? impact.families : []
   return (
     <section aria-label="Fee impact" className="ag-stack" aria-busy={impact.status === "loading"}>
-      {impact.status === "loading" && <p className="ag-p ag-quiet">Finding the families this changes…</p>}
+      {impact.status === "loading" && <LoadingLine>Finding the families this changes…</LoadingLine>}
       {impact.status === "refused" && (
         <Note tone="bad" role="alert">
           {impact.message}

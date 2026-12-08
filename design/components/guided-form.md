@@ -2,6 +2,7 @@
 - The Admission form asks one question at a time through `components/guided-form/`. So do the staff flows the prototype shows as guided: registering students and check-in.
 - Small edits on a record (a fee, the father's name, the previous school) stay inline editors inside the record's sheet, as the prototype shows.
 - The README of `components/guided-form/` documents the props.
+- **Country lists** (`TypeAheadField flags`): each country starts with its flag. The box shows the picked country's flag, or a globe until one is picked.
 - **Continue:** a wide Go button ending in ›.
 - **Finished:** see States.
 

@@ -39,7 +39,7 @@ import {
 import { Icon } from "@/components/icons"
 import { wholeTzs } from "@/lib/format"
 import type { LastNameFrom } from "@/lib/names"
-import { countriesSavedFirst, countryFlag, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolKey } from "@/lib/places"
+import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolKey } from "@/lib/places"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
 import { orLost } from "@/lib/save"
 import { STUDENT_GENDERS, type DayOrBoarding, type LeadClass, type StudentGender } from "@/lib/services/leads"
@@ -86,7 +86,6 @@ const STUDENT_KEYS = ["firstName", "fatherFirst", "fatherMiddle", "fatherLast"] 
 
 const OUTSIDE_LABEL = "Outside Tanzania (Other Country)"
 const REGION_OPTIONS = regionsOutsideFirst(REGIONS).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? OUTSIDE_LABEL : r }))
-const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
 // The school's region and country boxes: the question is the box's name.
 const listLabels = (one: string, many: string) => ({
   field: `Which ${one} is the school in?`,
@@ -409,8 +408,7 @@ export function SchoolQuestion({
               value={country}
               invalid={!!error && out}
               aria-describedby={errId}
-              lead={(v) => (v ? flag(v) : <GuidedIcon name="globe" small />)}
-              optionLead={flag}
+              flags
               labels={COUNTRY_LABELS}
               onValueChange={(v) => {
                 setCountry(v)
@@ -426,7 +424,7 @@ export function SchoolQuestion({
         <GuidedReveal open={!!region && (!out || !!country || (!!needsCountry && type !== known?.type && sameSchoolName(name, known?.name)))}>
           <ContinuePill type="submit">Continue</ContinuePill>
         </GuidedReveal>
-        <TextLink className="rs-nk" onClick={onNotKnown}>
+        <TextLink tap className="rs-nk" onClick={onNotKnown}>
           Not known yet
         </TextLink>
       </form>
@@ -833,6 +831,7 @@ export function CustodianQuestion({
           </GuidedReveal>
           {!waOpen && (
             <TextLink
+              tap
               className="rs-nk"
               onClick={() => {
                 setWaOpen(true)

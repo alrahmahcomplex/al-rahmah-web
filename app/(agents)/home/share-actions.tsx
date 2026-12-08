@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom"
 
 import { continueToStudents, spendWelcome } from "@/app/discount-code/students/actions"
 import { Icon } from "@/components/icons"
-import { Button, ChipButtons, copyWithToast, FinishMark, Note, rainConfetti } from "@/components/kit"
+import { Button, ChipButtons, copyWithToast, FinishMark, MessageText, Note, rainConfetti } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { whatsAppShareHref } from "@/lib/whatsapp"
 
@@ -45,9 +45,7 @@ export function HomeMessagePicker({
         value={kind}
         onChange={(next) => setKind(next as MessageKind)}
       />
-      <p className="ag-msg" aria-live="polite">
-        {text}
-      </p>
+      <MessageText live>{text}</MessageText>
       <a href={whatsAppShareHref(text)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-ghost kit-slim">
         <Icon name="chat" />
         <span>{share.share}</span>

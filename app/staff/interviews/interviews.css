@@ -28,7 +28,6 @@
 
 .iv-fline { margin: -4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--gf-ink-soft); }
 .iv-fline b { color: var(--gf-ink); font-weight: 600; }
-.iv-acts { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
 
 .iv-sn { font-weight: 700; }
 .iv-nowrap { white-space: nowrap; }

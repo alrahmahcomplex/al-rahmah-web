@@ -153,10 +153,8 @@ export function GenderSheet({
           </fieldset>
           <p className="lr-hint">{genderHint({ studentName, gender })}</p>
           {warning && (
-            <Note tone="wait" role="status">
-              <span>
-                <b>{warning.title}</b> {warning.text}
-              </span>
+            <Note tone="wait" role="status" title={warning.title}>
+              {warning.text}
             </Note>
           )}
           {problem && (

@@ -90,6 +90,8 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
   display: inline; padding: 0; border: 0; background: none; cursor: pointer; color: var(--gf-indigo);
   font: 600 14px/1.5 var(--font-sans), system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px;
 }
+/* A text link standing on its own line, such as Not known yet under a question: the whole 44px row is its tap target. */
+.kit-link[data-tap] { display: inline-block; min-height: 44px; padding: 0 14px; }
 
 /* ---------- fields ---------- */
 .kit-field {
@@ -561,7 +563,9 @@ a.kit-row { border-radius: 14px; }
 .kit-empty-title { display: block; color: var(--gf-ink); font-size: 15px; font-weight: 600; margin-top: 10px; }
 .kit-empty p { margin: 0; }
 .kit-empty-act { margin-top: 14px; }
+.kit-empty-clear { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
 .kit-loading { display: grid; justify-items: center; gap: 12px; padding: 90px 0; color: var(--gf-ink-soft); font-weight: 600; text-align: center; }
+.kit-loadline { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-loading p { margin: 0; }
 .kit-done { display: flex; flex-direction: column; gap: 16px; text-align: center; }
 .kit-done-title {

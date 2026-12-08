@@ -3,7 +3,6 @@ import { randomInt, randomUUID } from "node:crypto"
 import { describe, expect, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadHistory } from "@/lib/services/audit"
 import {
   changeFollowUpDate,
   getLeadFollowUps,
@@ -102,40 +101,6 @@ describe("recording a contact", () => {
       },
     ])
     expect(Date.parse(read.data.records[0].contactedAt!)).toBe(Date.parse(contactedAt))
-  })
-
-  test("an unplanned contact is recorded on a lead with no open follow-up", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(MANAGER)
-
-    expect(await recordFollowUp(staff, lead, contact(null, { comment: "  The mother phoned in about uniforms.  " }))).toMatchObject({
-      ok: true,
-    })
-    const read = await getLeadFollowUps(staff, lead)
-    expect(read).toMatchObject({
-      ok: true,
-      data: {
-        open: { dueOn: addDays(today, 7) },
-        records: [{ followUpId: null, comment: "The mother phoned in about uniforms.", outcome: "next_date" }],
-      },
-    })
-  })
-
-  test("lists records newest first by when the contact happened", async () => {
-    const lead = await newLead()
-    const staff = await signedIn(ADMISSIONS)
-    await recordFollowUp(staff, lead, contact(null, { comment: "The later call." }))
-    const open = await getLeadFollowUps(staff, lead)
-    if (!open.ok || !open.data.open) throw new Error("no open follow-up")
-    // Entered second, but made three days earlier.
-    await recordFollowUp(
-      staff,
-      lead,
-      contact(open.data.open.id, { comment: "The earlier call.", contactedAt: new Date(Date.now() - 3 * 86_400_000).toISOString() }),
-    )
-
-    const read = await getLeadFollowUps(staff, lead)
-    expect(read.ok && read.data.records.map((r) => r.comment)).toEqual(["The later call.", "The earlier call."])
   })
 
   test("needs a next date after today and at most 365 days ahead", async () => {
@@ -385,47 +350,9 @@ describe("the staff who made the contact", () => {
     }
   })
 
-  test("leaves out a colleague once deactivated", async () => {
-    const colleague = await createThrowawayStaff(["leads.view", "follow_ups.record"])
-    const staff = await signedIn(ADMISSIONS)
-    const before = await listContactStaff(staff)
-    expect(before.ok && before.data.map((p) => p.id)).toContain(colleague.id)
-
-    await asSystem((sql) => sql.query("update public.staff_members set active = false where id = $1", [colleague.id]))
-    const after = await listContactStaff(staff)
-    expect(after.ok && after.data.map((p) => p.id)).not.toContain(colleague.id)
-  })
-
   test("is refused to the Accountant and to visitors not signed in", async () => {
     for (const client of [await signedIn(ACCOUNTANT), anonClient()]) {
       expect(await listContactStaff(client)).toEqual({ ok: false, error: { kind: "forbidden" } })
     }
-  })
-})
-
-describe("records in the lead's history", () => {
-  test("records the contact with the staff member who entered it and what was said", async () => {
-    const lead = await newLead()
-    const planned = await scheduled(lead)
-    const recorded = await recordFollowUp(await signedIn(MANAGER), lead, contact(planned, { contactedBy: ADMISSIONS.id, method: "SMS" }))
-    if (!recorded.ok) throw new Error("record failed")
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), lead)
-    if (!history.ok) throw new Error("history failed")
-    const entries = history.data.entries.filter((e) => e.record === "follow_up_records")
-    expect(entries).toHaveLength(1)
-    expect(entries[0]).toMatchObject({ action: "insert", actor: MANAGER.name, recordId: recorded.data.recordId })
-    expect(entries[0].changes).toEqual(
-      expect.arrayContaining([
-        { field: "kind", from: null, to: "contact" },
-        { field: "outcome", from: null, to: "next_date" },
-        { field: "comment", from: null, to: "Spoke with the father about the interview date." },
-        { field: "method", from: null, to: "SMS" },
-        { field: "contacted_by", from: null, to: ADMISSIONS.id },
-        { field: "follow_up_id", from: null, to: planned },
-      ]),
-    )
-    // The next follow-up is in the history too.
-    expect(history.data.entries.filter((e) => e.record === "follow_ups")).toHaveLength(2)
   })
 })

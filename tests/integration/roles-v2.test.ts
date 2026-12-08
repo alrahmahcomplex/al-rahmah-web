@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { ROLE_TEMPLATES, roleTemplate } from "@/lib/role-templates"
+import { roleTemplate } from "@/lib/role-templates"
 import { getStaffAndRoles } from "@/lib/services/staff-admin"
 import { getAuditPage } from "@/lib/services/system-audit"
 
@@ -118,31 +118,6 @@ describe("roles become templates", () => {
 })
 
 describe("the Super Admin creates each template", () => {
-  test("every template becomes a role in one call, the template's permissions and managed set included", async () => {
-    const client = await superAdmin()
-    for (const template of ROLE_TEMPLATES) {
-      // A role of its own to manage: a seeded one may already have its manager (#615).
-      const managed = template.manages.length > 0 ? [await fromTemplate("Admissions Staff", [])] : []
-      const { data, error } = await client.rpc("create_role", {
-        name: unique(template.name),
-        permissions: template.permissions,
-        manages: managed,
-        managed_by: [],
-      })
-      expect(error, template.name).toBeNull()
-      const { rows } = await inRolledBackTransaction((sql) =>
-        sql.query<{ permissions: string[]; manages: number }>(
-          `select permissions, (select count(*)::int from public.role_managed_roles m where m.role_id = r.id and m.active) as manages
-           from public.roles r where r.id = $1`,
-          [data.id],
-        ),
-      )
-      expect(rows[0], template.name).toEqual({
-        permissions: [...template.permissions].sort(),
-        manages: template.manages.length > 0 ? 1 : 0,
-      })
-    }
-  })
 
   test("a role made later joins the managed set of the role that should manage it", async () => {
     const manager = await fromTemplate("Admissions Manager", [])

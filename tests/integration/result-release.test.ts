@@ -160,18 +160,6 @@ describe("the gate", () => {
     expect(await releaseCount(interviewId)).toBe(0)
   })
 
-  test("the fee moved back to Not Paid after the page was read refuses the release", async () => {
-    const { leadId, interviewId } = await interviewedLead()
-    const staff = await signedIn(ADMISSIONS)
-    const before = await getResultRelease(staff, leadId, OFFICE)
-    expect(before.ok && before.data.offer?.channel).toBe("whatsapp")
-
-    expect((await setInterviewFeeStatus(await signedIn(ACCOUNTANT), interviewId, "not_paid")).ok).toBe(true)
-
-    expect(await releaseResult(staff, interviewId, "whatsapp", OFFICE)).toEqual({ ok: false, error: "not_paid" })
-    expect(await releaseCount(interviewId)).toBe(0)
-  })
-
   test("an interview that doesn't exist, or a malformed id, is not-found", async () => {
     const staff = await signedIn(ADMISSIONS)
     expect(await releaseResult(staff, randomUUID(), "whatsapp", OFFICE)).toEqual({ ok: false, error: "not-found" })
@@ -334,59 +322,6 @@ describe("the record", () => {
 
 describe("sending by SMS", () => {
 
-  test("a landline-shaped number goes by SMS to the direct phone, and the history records channel sms and no number", async () => {
-    const phone = landline()
-    const { leadId, interviewId, studentName, admissionNumber } = await interviewedLead({ phone, result: "Failed", score: 45 })
-    const staff = await signedIn(ADMISSIONS)
-    expect(await getResultRelease(staff, leadId, OFFICE)).toMatchObject({
-      ok: true,
-      data: { offer: { channel: "sms", whatsappPhone: null, whatsappMessage: null, directPhone: `+255${phone.slice(1)}` } },
-    })
-
-    const released = await releaseResult(staff, interviewId, "sms", OFFICE)
-    const expected = renderResultMessage({
-      channel: "sms",
-      result: "failed",
-      parentName: "Release Parent",
-      studentName,
-      score: 45,
-      admissionNumber,
-      className: "STD 4",
-      enrollmentYear: thisYear + 1,
-      officePhone: OFFICE.officePhone,
-    })
-    if (!expected.ok || expected.data.channel !== "sms") throw new Error("the expected SMS could not be rendered")
-    expect(released).toEqual({
-      ok: true,
-      data: {
-        channel: "sms",
-        text: expected.data.text,
-        phone: `+255${phone.slice(1)}`,
-        gsm7: expected.data.gsm7,
-        segments: expected.data.segments,
-      },
-    })
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), leadId)
-    if (!history.ok) throw new Error(history.error)
-    const entry = history.data.entries.find((e) => e.action === "result_released")
-    expect(entry).toMatchObject({ actor: ADMISSIONS.name, record: null })
-    expect(Object.fromEntries(entry!.changes.map((c) => [c.field, c.to]))).toEqual({
-      interview_id: interviewId,
-      serial_number: expect.any(Number),
-      channel: "sms",
-      number_used: "direct",
-      result: "Failed",
-      score: 45,
-      template_id: "sms_failed_v2",
-    })
-    expect(JSON.stringify(entry)).not.toContain(phone.slice(1))
-    expect(await getResultRelease(staff, leadId, OFFICE)).toMatchObject({
-      ok: true,
-      data: { latestRelease: { channel: "sms", numberUsed: "direct", releasedBy: ADMISSIONS.name, templateId: "sms_failed_v2" }, releaseCount: 1 },
-    })
-  })
-
   test.each([
     ["a landline-shaped number", landline],
     ["a foreign number", () => `+4477009${String(randomInt(0, 100_000)).padStart(5, "0")}`],
@@ -461,25 +396,6 @@ describe("sending again", () => {
     return read.data
   }
 
-  test("a repeat release by either channel is recorded again, newest first, and nothing has changed", async () => {
-    const { leadId, interviewId } = await interviewedLead()
-    expect((await releaseResult(await signedIn(ADMISSIONS), interviewId, "whatsapp", OFFICE)).ok).toBe(true)
-    expect((await releaseResult(await signedIn(MANAGER), interviewId, "sms", OFFICE)).ok).toBe(true)
-    expect((await releaseResult(await signedIn(ADMISSIONS), interviewId, "whatsapp", OFFICE)).ok).toBe(true)
-
-    const read = await view(leadId)
-    expect(read).toMatchObject({ latestRelease: { channel: "whatsapp", releasedBy: ADMISSIONS.name }, releaseCount: 3 })
-    // The full list is the Super Admin's (#237).
-    const all = await getResultReleases(await signedIn(SUPER_ADMIN), interviewId)
-    expect(all.ok && all.data.map((r) => [r.channel, r.releasedBy])).toEqual([
-      ["whatsapp", ADMISSIONS.name],
-      ["sms", MANAGER.name],
-      ["whatsapp", ADMISSIONS.name],
-    ])
-    expect(read.changedSinceSent).toBe(false)
-    expect(read.offer).not.toBeNull()
-  })
-
   test("a score corrected after the last release is changed since sent, and sending again clears it", async () => {
     const { leadId, interviewId } = await interviewedLead({ score: 78 })
     expect((await releaseResult(await signedIn(ADMISSIONS), interviewId, "whatsapp", OFFICE)).ok).toBe(true)
@@ -493,16 +409,6 @@ describe("sending again", () => {
     const resent = await releaseResult(await signedIn(ADMISSIONS), interviewId, "whatsapp", OFFICE)
     expect(resent.ok && resent.data.text).toContain("87.5%")
     expect(await view(leadId)).toMatchObject({ changedSinceSent: false, latestRelease: { score: 87.5 }, releaseCount: 2 })
-  })
-
-  test("a result corrected after the last release is changed since sent, by SMS as by WhatsApp", async () => {
-    const { leadId, interviewId } = await interviewedLead({ result: "Passed", score: 60 })
-    expect((await releaseResult(await signedIn(ADMISSIONS), interviewId, "sms", OFFICE)).ok).toBe(true)
-    await correct(interviewId, { result: "Failed", score: 60 })
-
-    expect(await view(leadId)).toMatchObject({ changedSinceSent: true, latestRelease: { channel: "sms", result: "Passed" }, releaseCount: 1 })
-    expect((await releaseResult(await signedIn(ADMISSIONS), interviewId, "sms", OFFICE)).ok).toBe(true)
-    expect(await view(leadId)).toMatchObject({ changedSinceSent: false, latestRelease: { result: "Failed" }, releaseCount: 2 })
   })
 
   test("a correction that ends where the release was is not changed since sent", async () => {

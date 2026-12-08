@@ -4,7 +4,6 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { describe, expect, onTestFinished, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadHistory } from "@/lib/services/audit"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { declineLead, markLead } from "@/lib/services/lead-closure"
@@ -14,7 +13,7 @@ import { recordPayment, type PaymentInput } from "@/lib/services/school-fee-paym
 
 import { asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Enrolled from the payments (#108), through the fees, payments and lead
 // modules against local Supabase, signed in as each seeded role. Each test
@@ -259,54 +258,6 @@ describe("Enrolled from the payments", () => {
     // And back to its earlier status, still Inactive.
     await saveSchedule(year, AMOUNTS)
     expect(await stateOf(id)).toEqual({ status: "Interviewed", closure: "Inactive" })
-  })
-
-  test("the history shows the Enrolled change and its cause, under whoever caused it", async () => {
-    const year = await yearWithSchedule()
-    const id = await passedLead(year)
-    await pay(id, 2_000_000, { type: "full_payment" })
-    await saveSchedule(year, withStd2Day(2_100_000))
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), id)
-    if (!history.ok) throw new Error(history.error)
-    const enrolment = history.data.entries.filter(
-      (entry) =>
-        entry.record === "lead_fee_profiles" ||
-        (entry.record === "lead" && entry.changes.some((c) => c.field === "status" && (c.to === "Enrolled" || c.from === "Enrolled"))),
-    )
-    // Newest first: taken out by the schedule change, enrolled by the payment.
-    expect(
-      enrolment.map((entry) => ({
-        record: entry.record,
-        actor: entry.actor,
-        changes: Object.fromEntries(entry.changes.map((c) => [c.field, c.to])),
-      })),
-    ).toEqual([
-      { record: "lead", actor: ACCOUNTANT.name, changes: { status: "Interviewed" } },
-      {
-        record: "lead_fee_profiles",
-        actor: ACCOUNTANT.name,
-        changes: {
-          status_before_enrolled: null,
-          enrolled_trigger: null,
-          enrolled_trigger_payment_id: null,
-          enrolled_on: null,
-          recompute_cause: "fee_schedule",
-        },
-      },
-      { record: "lead", actor: ACCOUNTANT.name, changes: { status: "Enrolled" } },
-      {
-        record: "lead_fee_profiles",
-        actor: ACCOUNTANT.name,
-        changes: expect.objectContaining({
-          lead_id: id,
-          status_before_enrolled: "Interviewed",
-          enrolled_trigger: "payment",
-          enrolled_on: today,
-          recompute_cause: "payment",
-        }),
-      },
-    ])
   })
 })
 

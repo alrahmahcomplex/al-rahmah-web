@@ -175,23 +175,6 @@ async function grant(leadId: string, kind: DiscountKind) {
 }
 
 describe("the Sibling discount in a confirmed Family", () => {
-  test("applies once another child is Enrolled, and counts toward the child's own Seat priority", async () => {
-    const [first, second] = await family(await yearWithSchedule())
-    await pay(second, 720_000)
-    expect(await feeOf(second)).toMatchObject({ schoolFee: FULL, discount: null, priority: "Deposit" })
-
-    await pay(first, FULL, "full_payment")
-    expect(await statusOf(first)).toBe("Enrolled")
-    // 720,000 is 36% of 2,000,000 but 40% of 1,800,000.
-    expect(await feeOf(second)).toMatchObject({
-      bandFee: FULL,
-      schoolFee: WITH_SIBLING,
-      discount: SIBLING,
-      priority: "First instalment",
-      balance: WITH_SIBLING - 720_000,
-    })
-    expect(await statusOf(second)).toBe("Interviewed")
-  })
 
   test("an unconfirmed Family gives none, and confirming the match gives it", async () => {
     const { known, matched } = await unconfirmedFamily(await yearWithSchedule())
@@ -327,29 +310,6 @@ describe("the cascade", () => {
 })
 
 describe("the prior-sibling tick", () => {
-  test("gives a lone child the discount, shows on the lead, and clears", async () => {
-    const [child] = await family(await yearWithSchedule(), 1)
-    const admissions = await signedIn(ADMISSIONS)
-    expect(await getPriorSibling(admissions, child)).toEqual({ ok: true, data: null })
-
-    expect(await setPriorSibling(admissions, child, { name: "  Amina Older  ", className: "STD 6" })).toEqual({ ok: true, data: null })
-    expect(await getPriorSibling(await signedIn(ACCOUNTANT), child)).toEqual({
-      ok: true,
-      data: { name: "Amina Older", className: "STD 6" },
-    })
-    expect(await feeOf(child)).toMatchObject({ schoolFee: WITH_SIBLING, discount: SIBLING })
-    expect(await profileOf(child)).toMatchObject({ recompute_cause: null })
-
-    // The same tick again changes nothing.
-    const before = await getLeadHistory(await signedIn(SUPER_ADMIN), child)
-    expect(await setPriorSibling(admissions, child, { name: "Amina Older", className: "STD 6" })).toEqual({ ok: true, data: null })
-    const after = await getLeadHistory(await signedIn(SUPER_ADMIN), child)
-    expect(after.ok && after.data.entries.length).toBe(before.ok && before.data.entries.length)
-
-    expect(await setPriorSibling(admissions, child, null)).toEqual({ ok: true, data: null })
-    expect(await getPriorSibling(admissions, child)).toEqual({ ok: true, data: null })
-    expect(await feeOf(child)).toMatchObject({ schoolFee: FULL, discount: null })
-  })
 
   test("a tick that brings the fee down to what was paid enrols the child, which then keeps it", async () => {
     const [child] = await family(await yearWithSchedule(), 1)

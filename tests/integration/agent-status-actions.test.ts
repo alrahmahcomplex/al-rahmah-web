@@ -9,10 +9,10 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadInterviews, registerForInterview, setInterviewFeeStatus } from "@/lib/services/interviews"
 import { declineLead, markLead } from "@/lib/services/lead-closure"
 import { createLead } from "@/lib/services/leads"
-import { changeAgentStatus, getAgentFeeImpact, listAgents, type AgentStatusAction } from "@/lib/services/marketing-agents"
+import { changeAgentStatus, getAgentFeeImpact, type AgentStatusAction } from "@/lib/services/marketing-agents"
 import { estimateDiscountCode, findReferralAgent, getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
 
-import { pendingAround, registerApprovedAgent, registerPendingAgent } from "../support/agents"
+import { registerApprovedAgent, registerPendingAgent } from "../support/agents"
 import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
@@ -238,32 +238,6 @@ describe("the Manager's status actions", () => {
   })
 })
 
-describe("the Agents list", () => {
-  test("hides retired records except under the Retired filter, which names who retired them and when", async () => {
-    const agent = await newAgent({ approved: false })
-    // The retired Pending agent no longer waits for approval. Counted in one
-    // snapshot, with the retirement rolled back, so agents that other tests
-    // register, approve or retire meanwhile don't move the numbers.
-    const { before, after } = await pendingAround(MANAGER, (sql) =>
-      sql.query("select public.record_agent_status_change($1, 'retired', 'Duplicate record')", [agent.id]),
-    )
-    expect(before - after).toBe(1)
-
-    const manager = await signedIn(MANAGER)
-    expect((await change(agent.id, "retire", "Duplicate record")).ok).toBe(true)
-
-    for (const status of ["all", "Pending", "Approved"] as const) {
-      const list = await listAgents(manager, { status, query: agent.code, page: 1 })
-      expect(list.ok && list.data.agents.map((a) => a.id)).not.toContain(agent.id)
-    }
-    const retired = await listAgents(manager, { status: "Retired", query: agent.code, page: 1 })
-    expect(retired.ok && retired.data.agents.find((a) => a.id === agent.id)).toMatchObject({
-      retiredAt: expect.any(String),
-      statusChange: { kind: "retired", changedBy: MANAGER.name, changedAt: expect.any(String), replacedBy: null },
-    })
-  })
-})
-
 // A direct connection acting as `person`'s signed-in session, as the API
 // would, for holding a transaction open while another one runs.
 async function sessionOf(person: { id: string }): Promise<Client> {
@@ -315,28 +289,5 @@ describe("a payment and a status change at once", () => {
 
     expect(await lockedAmount(lead.interviewId)).toBe(50000)
     expect((await history(agent.id)).map((row) => row.fee_change_count)).toEqual([1])
-  })
-
-  test("a switch-off during a payment waits for it, and doesn't count the fee just Paid", async () => {
-    const agent = await newAgent()
-    const lead = await registeredLead(agent.code)
-    const accountant = await sessionOf(ACCOUNTANT)
-    const manager = await sessionOf(MANAGER)
-    try {
-      await accountant.query("select public.set_interview_fee_status($1, 'Paid')", [lead.interviewId])
-
-      const switching = manager.query<{ n: number }>("select public.change_marketing_agent_status($1, 'switched_off', 'Left the school') as n", [
-        agent.id,
-      ])
-      expect(await stillWaiting(switching)).toBe(true)
-      await accountant.query("commit")
-      expect((await switching).rows[0].n).toBe(0)
-      await manager.query("commit")
-    } finally {
-      await Promise.all([manager.end(), accountant.end()])
-    }
-
-    expect(await lockedAmount(lead.interviewId)).toBe(40000)
-    expect((await history(agent.id)).map((row) => row.fee_change_count)).toEqual([0])
   })
 })

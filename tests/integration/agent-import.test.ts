@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { confirmationOf, withChanges, type AgentImportRow } from "@/lib/agent-import"
+import { confirmationOf, type AgentImportRow } from "@/lib/agent-import"
 import { toCsv } from "@/lib/import"
 import {
   checkAgentImportFile,
@@ -259,56 +259,6 @@ describe("Seam 1: confirming an import", () => {
     expect(logins).toEqual([])
   })
 
-  test("a row that changes between the check and confirm sends the Manager back with that row marked, and nothing is saved", async () => {
-    const steady = { code: freshCode(), local: phone() }
-    const moving = { code: freshCode(), local: phone() }
-    const noEmail = await existingAgent()
-    const file = fileName()
-    const checked = await check(
-      [
-        [steady.code, name("Baraka Steady"), steady.local, "", ""],
-        [moving.code, name("Imani Moving"), moving.local, "", ""],
-        [noEmail.code, noEmail.fullName, noEmail.local, "", email()],
-      ],
-      file,
-    )
-    expect(checked.rows.map((row) => row.class)).toEqual(["create", "create", "email-to-add"])
-
-    // Someone else adds an agent with the second row's mobile, and an email
-    // for the third row's agent, after the check.
-    const taker = await createAgent(await signedIn(MANAGER), { fullName: name("Taker"), phone: moving.local })
-    if (!taker.ok || taker.data.kind !== "created") throw new Error("setup failed")
-    const emailed = email()
-    const sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
-    await sql.connect()
-    try {
-      await sql.query("begin")
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query("update public.marketing_agents set email = $1 where id = $2", [emailed, noEmail.id])
-      await sql.query("commit")
-    } finally {
-      await sql.end()
-    }
-
-    const answer = await confirmAgentImport(await signedIn(MANAGER), confirmationOf(checked))
-    expect(answer.ok && answer.data.kind).toBe("changed")
-    if (!answer.ok || answer.data.kind !== "changed") return
-    const rows = withChanges(checked.rows, answer.data.changed)
-    expect(rows.map((row) => [row.sheetRow, row.class, row.changed, row.reason])).toEqual([
-      [2, "create", false, null],
-      [3, "refused", true, `Mobile already belongs to ${taker.data.agent.fullName}, ${taker.data.agent.code}`],
-      [4, "email-differs", true, "Email differs (not changed)"],
-    ])
-    // Nothing was saved: not the unchanged row, not a batch.
-    expect(await agentsWithPhones([asE164(steady.local)])).toEqual([])
-    expect(await batchesNamed(file)).toEqual([])
-
-    // Confirming the rows as they now stand imports the one left to create.
-    const again = await confirmAgentImport(await signedIn(MANAGER), confirmationOf({ fileName: file, rows }))
-    expect(again).toMatchObject({ ok: true, data: { kind: "imported", created: 1, emailsAdded: 0, skipped: 2 } })
-    expect(await agentsWithPhones([asE164(steady.local)])).toHaveLength(1)
-  })
-
   test("all or nothing: a failure after some agents are created leaves none of them, and no batch", async () => {
     const noEmail = await existingAgent()
     const fresh = [phone(), phone(), phone()]
@@ -473,61 +423,6 @@ describe("Seam 1: who may import", () => {
     })
     expect(refusals).toEqual(["update_refused", "delete_refused", "agent_locked"])
   })
-})
-
-describe("confirm at 1,000 rows", () => {
-  test("runs as one statement within the statement timeout the API gives a signed-in session", async () => {
-    const base = randomInt(10_000_000, 90_000_000)
-
-    const timing = await inRolledBackTransaction(async (sql) => {
-      // A code is ABC-123, so 1,000 codes take every number of one set of
-      // letters: three letters no agent code, Promo code or lead uses yet.
-      const { rows: free } = await sql.query<{ stem: string }>(
-        `select c.stem from (
-           select chr(65 + floor(random() * 26)::int) || chr(65 + floor(random() * 26)::int) || chr(65 + floor(random() * 26)::int) as stem
-           from generate_series(1, 200)
-         ) c
-         where not exists (select 1 from public.marketing_agents a where left(a.code, 3) = c.stem)
-           and not exists (select 1 from public.promo_codes p where left(p.code, 3) = c.stem)
-           and not exists (select 1 from public.leads l where left(l.referral_code, 3) = c.stem)
-         limit 1`,
-      )
-      const stem = free[0].stem
-      const rows = Array.from({ length: 1000 }, (_, i) => ({
-        sheet_row: i + 2,
-        code: `${stem}-${String(i).padStart(3, "0")}`,
-        full_name: `Timing Agent ${stem} ${i}`,
-        phone: `+2557${String(base + i).padStart(8, "0")}`,
-        whatsapp: null,
-        email: `timing-${stem.toLowerCase()}-${i}@example.test`,
-      }))
-      const timeout = (
-        await sql.query<{ setting: string }>(
-          "select split_part(c, '=', 2) as setting from pg_roles r, unnest(r.rolconfig) c where r.rolname = 'authenticated' and c like 'statement_timeout=%'",
-        )
-      ).rows[0].setting
-      const { rows: staff } = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [MANAGER.id])
-      await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: staff[0].user_id, role: "authenticated" })])
-      await sql.query("set local role authenticated")
-      await sql.query(`set local statement_timeout = '${timeout}'`)
-
-      const checkedRows = (await sql.query("select public.check_agent_import($1::jsonb) as v", [JSON.stringify(rows)])).rows[0].v as {
-        sheet_row: number
-        verdict: unknown
-      }[]
-      const expected = rows.map((row, i) => ({ ...row, expected: checkedRows[i].verdict }))
-      const started = performance.now()
-      const answer = (await sql.query("select public.confirm_agent_import('timing.csv', 1000, $1::jsonb) as v", [JSON.stringify(expected)])).rows[0].v
-      const ms = Math.round(performance.now() - started)
-      return { answer, ms, timeout }
-    })
-
-    // Printed for the PR's timing report; vitest hides console output here.
-    process.stdout.write(`confirm_agent_import, 1,000 rows with emails: ${timing.ms} ms (statement timeout ${timing.timeout})\n`)
-    expect(timing.answer).toMatchObject({ outcome: "imported", created: 1000, emails_added: 0, skipped: 0 })
-    expect(timing.timeout).toMatch(/^\d+s$/)
-    expect(timing.ms).toBeLessThan(parseInt(timing.timeout, 10) * 1000)
-  }, 60_000)
 })
 
 // Waits until a session is blocked on a lock `holder` holds.

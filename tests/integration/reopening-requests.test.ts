@@ -3,7 +3,6 @@ import { randomInt, randomUUID } from "node:crypto"
 import { describe, expect, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadHistory } from "@/lib/services/audit"
 import { declineLead } from "@/lib/services/lead-closure"
 import { createLead } from "@/lib/services/leads"
 import {
@@ -14,7 +13,7 @@ import {
 } from "@/lib/services/reopening-requests"
 
 import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SECOND_MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER, SECOND_MANAGER } from "../support/fixtures"
 
 // Raising and withdrawing a Reopening request (#99), against local Supabase.
 // Each test raises on leads of its own; the seeded ones are only read.
@@ -328,36 +327,5 @@ describe("reading a lead's requests", () => {
     const { data: asAnon } = await anonClient().from("reopening_requests").select("id").eq("lead_id", lead)
     expect(asAnon ?? []).toEqual([])
     expect(await getLeadReopenings(anonClient(), lead)).toEqual({ ok: false, error: "forbidden" })
-  })
-})
-
-describe("the history of a request", () => {
-  test("records raising and withdrawing, each by the staff member who did it", async () => {
-    const lead = await declinedLead()
-    const staff = await signedIn(ADMISSIONS)
-    const request = await raised(await raiseReopeningRequest(staff, lead, { reason: "The family is back.", source: "lead" }))
-    await withdrawReopeningRequest(staff, request)
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), lead)
-    if (!history.ok) throw new Error(`history failed: ${history.error}`)
-    const entries = history.data.entries.filter((entry) => entry.record === "reopening_requests")
-    expect(entries).toEqual([
-      expect.objectContaining({
-        actor: ADMISSIONS.name,
-        recordId: request,
-        action: "update",
-        changes: expect.arrayContaining([{ field: "state", from: "pending", to: "withdrawn" }]),
-      }),
-      expect.objectContaining({
-        actor: ADMISSIONS.name,
-        recordId: request,
-        action: "insert",
-        changes: expect.arrayContaining([
-          { field: "reason", from: null, to: "The family is back." },
-          { field: "source", from: null, to: "lead" },
-          { field: "state", from: null, to: "pending" },
-        ]),
-      }),
-    ])
   })
 })

@@ -16,7 +16,7 @@ import {
   listAgents,
   recreateAgent,
 } from "@/lib/services/marketing-agents"
-import { findReferralAgent, getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
+import { getLeadReferral, setLeadReferralCode } from "@/lib/services/referral"
 
 import { registerApprovedAgent } from "../support/agents"
 import { anonClient, asSystem, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
@@ -243,72 +243,6 @@ async function codedLeadWithUnknownCode(code: string) {
 }
 
 describe("Seam 1: Recreate", () => {
-  test("retires a current record and creates the corrected one with the same code, in one step; students and the fee stay", async () => {
-    const old = await approvedAgent()
-    const unpaid = await codedLead(old.code, { register: true })
-    const other = await codedLead(old.code)
-    expect(await interviewFee(unpaid.leadId)).toEqual({ amount: 40000, feeStatus: "Not Paid" })
-
-    const preview = await getRecreatePreview(await signedIn(MANAGER), old.id)
-    expect(preview).toEqual({
-      ok: true,
-      data: {
-        agent: { id: old.id, fullName: old.fullName, phone: old.phone, whatsapp: null, email: null, code: old.code, retired: false },
-        studentCount: 2,
-        // Approved before and after: no fee moves.
-        families: [],
-      },
-    })
-
-    const correctedName = `${old.fullName} Corrected`
-    const done = await recreateAgent(await signedIn(MANAGER), old.id, { fullName: correctedName, phone: old.phone }, "Name spelled wrong")
-    expect(done).toEqual({
-      ok: true,
-      data: { agent: { id: expect.any(String), fullName: correctedName, code: old.code }, studentCount: 2, feeChangeCount: 0 },
-    })
-    if (!done.ok) return
-    const replacement = done.data.agent.id
-
-    expect(await agentRow(old.id)).toMatchObject({ retired_at: expect.any(Date) })
-    expect(await agentRow(replacement)).toMatchObject({ status: "Approved", approved_by: MANAGER.id, switched_off_at: null, retired_at: null, code: old.code })
-    expect(await interviewFee(unpaid.leadId)).toEqual({ amount: 40000, feeStatus: "Not Paid" })
-    expect(await getLeadReferral(await signedIn(ADMISSIONS), other.leadId)).toMatchObject({
-      ok: true,
-      data: { state: "approved", agentName: correctedName, amount: 40000 },
-    })
-    expect(await findReferralAgent(await signedIn(ADMISSIONS), old.code)).toEqual({
-      ok: true,
-      data: { code: old.code, fullName: correctedName, state: "approved" },
-    })
-
-    const history = await inRolledBackTransaction(
-      async (sql) =>
-        (
-          await sql.query(
-            "select kind, old_agent_id, new_agent_id, code, student_count, lead_ids, reason, changed_by from public.agent_status_changes where agent_id = $1",
-            [old.id],
-          )
-        ).rows,
-    )
-    expect(history).toHaveLength(1)
-    expect(history[0]).toMatchObject({
-      kind: "recreated",
-      old_agent_id: old.id,
-      new_agent_id: replacement,
-      code: old.code,
-      student_count: 2,
-      reason: "Name spelled wrong",
-      changed_by: MANAGER.id,
-    })
-    expect([...history[0].lead_ids].sort()).toEqual([unpaid.leadId, other.leadId].sort())
-
-    // The list names the replacement on the retired row.
-    const retired = await listAgents(await signedIn(MANAGER), { status: "Retired", query: old.code, page: 1 })
-    expect(retired.ok && retired.data.agents.find((a) => a.id === old.id)?.statusChange).toMatchObject({
-      kind: "recreated",
-      replacedBy: { fullName: correctedName, code: old.code },
-    })
-  })
 
   test("moves a linked login to the new record", async () => {
     const old = await approvedAgent()

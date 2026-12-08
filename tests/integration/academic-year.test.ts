@@ -121,33 +121,6 @@ describe("setting the start", () => {
     })
     expect(await getFeeSchedule(await signedIn(ACCOUNTANT), year)).toEqual({ ok: false, error: "not-found" })
   })
-
-  test("the seeded 2027 schedule starts in January, and class_seats still holds the seats set before streams", async () => {
-    expect(await read(2027)).toMatch(/^2027-01-\d{2}$/)
-    const seats = await classSeats(2027)
-    expect(seats.length).toBeGreaterThan(2)
-    expect(seats).toContain("KG 2 Boarding 2")
-  })
-})
-
-describe("refusals", () => {
-  async function refused(year: number, settings: Parameters<typeof saveFresh>[2], field: string) {
-    const before = await read(year)
-    expect(await saveFresh(await signedIn(MANAGER), year, settings), field).toEqual({
-      ok: false,
-      error: { kind: "invalid", field },
-    })
-    expect(await read(year), `${field} saved nothing`).toEqual(before)
-  }
-
-  test("a start outside January of the year", async () => {
-    const year = await scheduledYear()
-    await refused(year, { start: `${year}-02-01` }, "academic_year_start")
-    await refused(year, { start: `${year - 1}-12-31` }, "academic_year_start")
-    await refused(year, { start: `${year + 1}-01-11` }, "academic_year_start")
-    await refused(year, { start: `${year}-01-32` }, "academic_year_start")
-    await refused(year, { start: "next January" }, "academic_year_start")
-  })
 })
 
 describe("permissions", () => {

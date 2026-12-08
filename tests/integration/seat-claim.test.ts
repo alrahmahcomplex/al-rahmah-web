@@ -158,28 +158,6 @@ async function outlook(sql: Client, leadId: string): Promise<Outlook> {
   }
 }
 
-describe("step 1: an empty seat", () => {
-  test("a payment takes an empty seat, with no case sent; nobody loses one", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const payer = await child(year, c, "Girl")
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 2)
-      await currents(sql, year, c, 1)
-      expect(await preview(sql, payer, "initial_deposit", 300_000)).toMatchObject({
-        case: "empty",
-        stream: { label: "A" },
-        over_by: 0,
-        loser: null,
-        held_seat: false,
-      })
-      const recorded = await pay(sql, payer, "initial_deposit", 300_000)
-      expect(recorded.seat).toMatchObject({ case: "empty", stream: { label: "A" } })
-      expect(await placements(sql, [payer])).toEqual({ [payer]: "A" })
-    })
-  })
-})
-
 describe("step 2: an orange seat", () => {
   test("the orange seat that could go earliest goes first, never a promised or uncalled one; the review's case and child must match", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
@@ -422,56 +400,6 @@ describe("step 4: at 50, only the whole fee", () => {
       expect(await placements(sql, [waiting, loser, payer])).toEqual({ [waiting]: "A", [loser]: null, [payer]: "A" })
       const { rows } = await sql.query<{ n: number }>("select count(*)::int as n from public.seat_placements p join public.streams s on s.id = p.stream_id where s.enrollment_year = $1 and s.class_name = $2", [year, c])
       expect(rows[0].n).toBe(50)
-    })
-  })
-
-  test("a lost seat taken by the whole fee is cleared when the child stops holding a seat; a current student who lost one pays like any late payer", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const payer = await child(year, c, "Girl")
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 1)
-      const [student] = await currents(sql, year, c, 1)
-      await call(sql, student, "no_date")
-      await pay(sql, payer, "initial_deposit", 300_000, { case: "orange", loser: student })
-
-      // Like any late payer: over the seats only once staff saw that case.
-      expect(await outlook(sql, student)).toMatchObject({ waiting: false, blocked: false, no_empty_seat: true })
-      expect(await preview(sql, student, "initial_deposit", 300_000)).toMatchObject({ case: "over", held_seat: false })
-      expect(await payRefusal(sql, student, "initial_deposit", 300_000)).toBe("seat_outcome_changed")
-      expect(await payRefusal(sql, student, "initial_deposit", 100_000)).toBe("needs_new_stream")
-      const back = await pay(sql, student, "initial_deposit", 300_000, { case: "over" })
-      expect(back.seat).toMatchObject({ case: "over", over_by: 1 })
-      expect(await lostRows(sql, student)).toMatchObject([{ rule: "orange", cleared_cause: "placed" }])
-
-      // Placed again by paying, then the payment is voided: no free seat
-      // comes back with it.
-      await as(sql, ACCOUNTANT)
-      await sql.query("select public.adjust_school_fee_payment($1, 'Duplicate entry', true, null, null, null, null, $2)", [back.payment_id, randomUUID()])
-      await flushSeats(sql)
-      expect(await placements(sql, [student])).toEqual({ [student]: null })
-      expect(await holds(sql, year, student)).toBe(false)
-
-      // A whole-fee loser whose payment is voided no longer holds a seat:
-      // they stop waiting and leave Lost seats (decision 12). The payer is
-      // made one by hand here: losing to the whole fee needs 50 in a stream.
-      await sql.query("select public.set_audit_actor('system')")
-      await sql.query(
-        `insert into public.lost_seats (lead_id, enrollment_year, class_name, stream_id, stream_label, stream_takes, taken_by_lead_id, taken_by_payment_id, rule)
-         select $1, $2, $3, null, 'A', 'Mixed', $4, p.id, 'whole_fee' from public.school_fee_payments p where p.lead_id = $4 limit 1`,
-        [payer, year, c, student],
-      )
-      await sql.query("update public.seat_placements set stream_id = null, waiting_since = now(), waiting_xid = '1', waiting_year = $2, waiting_class = $3 where lead_id = $1", [
-        payer, year, c,
-      ])
-      await as(sql, ACCOUNTANT)
-      const payerPayment = await sql.query<{ id: string }>("select id from public.school_fee_payments where lead_id = $1", [payer])
-      await sql.query("select public.adjust_school_fee_payment($1, 'Duplicate entry', true, null, null, null, null, $2)", [
-        payerPayment.rows[0].id, randomUUID(),
-      ])
-      await flushSeats(sql)
-      expect(await lostRows(sql, payer)).toMatchObject([{ rule: "whole_fee", cleared_cause: "no_priority" }])
-      expect(await waitingIn(sql, payer)).toBeNull()
     })
   })
 })

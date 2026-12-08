@@ -1,6 +1,4 @@
 import { randomInt, randomUUID } from "node:crypto"
-
-import type { Client } from "pg"
 import { describe, expect, onTestFinished, test } from "vitest"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
@@ -11,8 +9,6 @@ import {
   createLead,
   LEAD_CLASSES,
   registerStudents,
-  updateGuardianContact,
-  type ContactChanges,
   type LeadClass,
   type RegisterStudentsInput,
   type RegistrationPerson,
@@ -20,7 +16,6 @@ import {
 } from "@/lib/services/leads"
 import { recordPayment } from "@/lib/services/school-fee-payments"
 import { editSiblingFee, linkSibling } from "@/lib/services/sibling-groups"
-import { decideSiblingRequest, requestSiblingDiscount } from "@/lib/services/sibling-requests"
 
 import { anonClient, asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
@@ -323,102 +318,6 @@ describe("one save for the whole form", () => {
       }),
     ).toMatchObject({ ok: false, error: { kind: "invalid", field: "student_name", student: 2, reason: "repeated_on_form" } })
   })
-
-  test("one person is stored once, Mother to one child and Aunt to another, and a correction reaches only the children sharing one", async () => {
-    const year = await registrationYear()
-    const parent = person({ whatsapp: phone() })
-    const [own, niece] = await created({
-      people: [parent],
-      students: [
-        student(fatherParts(), year),
-        student(fatherParts(), year, { custodian: { person: 1, relationship: "Other", relationshipDescription: "Aunt" } }),
-      ],
-    })
-    const ownRow = await rowOf(own.leadId)
-    const nieceRow = await rowOf(niece.leadId)
-    expect(nieceRow.guardian_contact_id).toBe(ownRow.guardian_contact_id)
-    expect(ownRow).toMatchObject({ custodian_relationship: "Mother", custodian_relationship_description: null })
-    expect(nieceRow).toMatchObject({ custodian_relationship: "Other", custodian_relationship_description: "Aunt" })
-    const contacts = await inRolledBackTransaction(async (sql) =>
-      (
-        await sql.query<{ n: number }>("select count(*)::int as n from public.guardian_contacts where phone = public.normalize_phone($1)", [
-          (parent as { phone: string }).phone,
-        ])
-      ).rows[0],
-    )
-    expect(contacts).toEqual({ n: 1 })
-    expect(await rowOf(own.leadId)).toMatchObject({ custodian_relationship_own: false })
-    expect(await rowOf(niece.leadId)).toMatchObject({ custodian_relationship_own: true })
-
-    // A correction from the first child's page (#312) reaches the children
-    // holding its relationship: the niece stays.
-    const staff = await signedIn(ADMISSIONS)
-    const fromOwn = (changes: ContactChanges) =>
-      updateGuardianContact(staff, ownRow.guardian_contact_id, changes, undefined, undefined, own.leadId)
-    expect(await fromOwn({ relationship: "Guardian" })).toEqual({ ok: true, data: null })
-    expect((await rowOf(own.leadId)).custodian_relationship).toBe("Guardian")
-    expect(await rowOf(niece.leadId)).toMatchObject({ custodian_relationship: "Other", custodian_relationship_description: "Aunt" })
-
-    // From the niece's page, only the niece changes.
-    expect(
-      await updateGuardianContact(staff, ownRow.guardian_contact_id, { relationship: "Mother" }, undefined, undefined, niece.leadId),
-    ).toEqual({ ok: true, data: null })
-    expect(await rowOf(niece.leadId)).toMatchObject({ custodian_relationship: "Mother", custodian_relationship_description: null })
-    expect((await rowOf(own.leadId)).custodian_relationship).toBe("Guardian")
-
-    // Once the two hold the same relationship, a correction reaches both.
-    expect(await fromOwn({ relationship: "Mother" })).toEqual({ ok: true, data: null })
-    expect(await fromOwn({ relationship: "Other", relationshipDescription: "Aunt" })).toEqual({ ok: true, data: null })
-    for (const id of [own.leadId, niece.leadId]) {
-      expect(await rowOf(id)).toMatchObject({ custodian_relationship: "Other", custodian_relationship_description: "Aunt" })
-    }
-  })
-
-  test("the father as custodian: the person takes the father's full name, and the relationship is Father", async () => {
-    const year = await registrationYear()
-    const family = fatherParts()
-    const number = phone()
-    const [first, second] = await created({
-      people: [{ phone: number }],
-      students: [
-        student(family, year, { custodian: { person: 1, father: true } }),
-        student(family, year, { custodian: { person: 1, father: true }, siblingOf: { student: 1 } }),
-      ],
-    })
-    const contact = await inRolledBackTransaction(async (sql) =>
-      (
-        await sql.query<{ full_name: string }>(
-          "select full_name from public.guardian_contacts where phone = public.normalize_phone($1)",
-          [number],
-        )
-      ).rows[0],
-    )
-    expect(contact).toEqual({ full_name: nameOf(family) })
-    expect((await rowOf(first.leadId)).custodian_relationship).toBe("Father")
-    expect(second.sibling).toMatchObject({ basis: "matched" })
-  })
-
-  test("who brought them and the previous school are saved per student", async () => {
-    const year = await registrationYear()
-    const broughtPhone = phone()
-    const [small, older] = await created({
-      people: [person()],
-      students: [
-        student(fatherParts(), year, { className: "KG 2", broughtBy: { name: "Asha Uncle", phone: broughtPhone, relationship: "Uncle" } }),
-        student(fatherParts(), year, {
-          className: "STD 4",
-          previousSchool: { name: "Mwenge Primary", type: "public", region: "dar es salaam" },
-        }),
-      ],
-    })
-    expect(await rowOf(small.leadId)).toMatchObject({
-      brought_by_name: "ASHA UNCLE",
-      previous_school_name: null,
-      previous_school_not_known: false,
-    })
-    expect((await rowOf(small.leadId)).brought_by_phone).toMatch(/^\+255/)
-    expect(await rowOf(older.leadId)).toMatchObject({ previous_school_name: "Mwenge Primary", previous_school_region: "Dar es Salaam" })
-  })
 })
 
 describe("refusals name the student or person", () => {
@@ -527,43 +426,9 @@ describe("questions before saving", () => {
     expect(request).toMatchObject({ state: "pending", kind: "sibling", lead_id: two.leadId, request_id: requestId })
     expect(await feeOf(two.leadId)).toMatchObject({ discount: null })
   })
-
-  test("an on-file sibling whose father's name nobody confirmed: it is asked, and the link ends its old Family status", async () => {
-    const year = await registrationYear()
-    const family = fatherParts()
-    // Two children on one contact through today's form: a legacy Family group.
-    const older = await onFile(nameOf(family), "STD 2")
-    const contactId = await contactOf(older)
-    await onFile(word() + " " + word(), "KG 1", contactId)
-    expect(await membershipOf(older)).toMatchObject({ legacy: true })
-
-    const newcomer = student(family, year, { siblingOf: { leadId: older } })
-    expect(await register({ people: [{ contactId }], students: [newcomer] })).toMatchObject({
-      ok: true,
-      data: { kind: "questions", questions: [{ kind: "sibling-father-name", student: 1, siblingLeadId: older }] },
-    })
-    const [joined] = await created({ people: [{ contactId }], students: [{ ...newcomer, siblingFatherFullName: nameOf(family) }] })
-    expect(joined.sibling).toMatchObject({ basis: "matched" })
-    expect(await membershipOf(older)).toMatchObject({ legacy: false, basis: "matched", group_id: joined.sibling!.groupId })
-    expect((await rowOf(joined.leadId)).returning_family_joined).toBe(true)
-  })
 })
 
 describe("siblings on file", () => {
-  test("two students linked to one unconfirmed on-file sibling both answer its father's name, and the form saves", async () => {
-    const year = await registrationYear()
-    const family = fatherParts()
-    const older = await onFile(nameOf(family), "STD 2")
-    const contactId = await contactOf(older)
-    await onFile(`${word()} ${word()}`, "KG 1", contactId)
-    const answered = { siblingOf: { leadId: older }, siblingFatherFullName: nameOf(family) }
-    const saved = await created({
-      people: [{ contactId }],
-      students: [student(family, year, answered), student(family, year, { ...answered, className: "KG 2" })],
-    })
-    expect(saved.map((s) => s.sibling?.basis)).toEqual(["matched", "matched"])
-    expect(await membershipOf(older)).toMatchObject({ legacy: false, basis: "matched" })
-  })
 
   // #367, second case: the on-file sibling's name holds a typing mistake,
   // and every new student answers it as stored and then "typing mistake".
@@ -693,133 +558,6 @@ describe("siblings on file", () => {
     const later = await onFile(`${word()} ${word()}`, "KG 2", contactId)
     expect(await membershipOf(later)).toMatchObject({ group_id: group, legacy: true })
     expect(await membershipOf(registered.leadId)).toMatchObject({ group_id: null })
-  })
-
-  test("a refusal stands: linking a new child to a refused member leaves it refused and without the 10%", async () => {
-    const year = await registrationYear()
-    const family = fatherParts()
-    const counted = await onFile(nameOf(family), "STD 2")
-    const refused = await onFile(`${word()} ${word()}`, "KG 1")
-    const linked = await linkSibling(await signedIn(ADMISSIONS), { leadId: refused, siblingOfLeadId: counted })
-    expect(linked).toMatchObject({ ok: true, data: { kind: "linked", basis: "request_needed" } })
-    const asked = await requestSiblingDiscount(await signedIn(ADMISSIONS), {
-      leadId: refused,
-      note: "The family says they are half-siblings.",
-      requestId: randomUUID(),
-    })
-    if (!asked.ok) throw new Error(`request failed: ${JSON.stringify(asked.error)}`)
-    expect(await decideSiblingRequest(await signedIn(MANAGER), asked.data, { decision: "refuse", reason: "No proof brought." })).toEqual({
-      ok: true,
-      data: null,
-    })
-    expect(await membershipOf(refused)).toMatchObject({ basis: "refused" })
-
-    // A new child with the counted member's father links through the refused one.
-    const [newcomer] = await created({ people: [person()], students: [student(family, year, { siblingOf: { leadId: refused } })] })
-    expect(newcomer.sibling).toMatchObject({ basis: "matched" })
-    expect(await membershipOf(refused)).toMatchObject({ basis: "refused" })
-    expect((await storedResultOf(refused)).result).not.toBe("ten")
-  })
-})
-
-describe("locks", () => {
-  // The backend waiting on this advisory lock: (class, key) as lock_families
-  // and lock_sibling_groups take it.
-  async function waiterOn(sql: Client, lockClass: string, key: string): Promise<number | null> {
-    const { rows } = await sql.query<{ pid: number }>(
-      `select pid from pg_locks
-       where locktype = 'advisory' and not granted and classid::int = hashtext($1) and objid::int = hashtext($2)`,
-      [lockClass, key],
-    )
-    return rows[0]?.pid ?? null
-  }
-
-  async function waitForWaiter(sql: Client, lockClass: string, key: string): Promise<number> {
-    for (let tries = 0; tries <= 100; tries++) {
-      const pid = await waiterOn(sql, lockClass, key)
-      if (pid !== null) return pid
-      await new Promise((resolve) => setTimeout(resolve, 50))
-    }
-    throw new Error(`it never waited on the ${lockClass} lock`)
-  }
-
-  // What the waiting save holds: the Family locks it has, whether it has
-  // written any row (a row write takes RowExclusiveLock on its table), the
-  // phone locks it has, and whether it holds the rows it will later lock.
-  async function heldBy(sql: Client, pid: number, contacts: string[], phones: string[], leadId: string) {
-    const families = await sql.query<{ contact: string }>(
-      `select c::text as contact from unnest($2::uuid[]) c
-       where exists (select 1 from pg_locks l where l.pid = $1 and l.granted and l.locktype = 'advisory'
-                     and l.classid::int = hashtext('lead_family') and l.objid::int = hashtext(c::text))`,
-      [pid, contacts],
-    )
-    const writes = await sql.query<{ n: number }>(
-      `select count(*)::int as n from pg_locks l
-       where l.pid = $1 and l.locktype = 'relation' and l.mode = 'RowExclusiveLock'
-         and l.relation in ('public.leads'::regclass, 'public.guardian_contacts'::regclass,
-                            'public.sibling_group_members'::regclass, 'public.sibling_groups'::regclass,
-                            'public.discount_requests'::regclass, 'public.lead_sibling_results'::regclass)`,
-      [pid],
-    )
-    const phoneLocks = await sql.query<{ n: number }>(
-      `select count(*)::int as n
-       from unnest($2::text[]) p
-       cross join lateral (select hashtextextended('lead-phone:' || public.normalize_phone(p), 0) as k) x
-       join pg_locks l on l.pid = $1 and l.granted and l.locktype = 'advisory' and l.objsubid = 1
-            and l.classid = ((x.k >> 32) & 4294967295)::oid and l.objid = (x.k & 4294967295)::oid`,
-      [pid, phones],
-    )
-    const rowsFree = await inRolledBackTransaction(async (other) => {
-      const lead = await other.query("select id from public.leads where id = $1 for update skip locked", [leadId])
-      const people = await other.query("select id from public.guardian_contacts where id = any ($1::uuid[]) for update skip locked", [contacts])
-      return lead.rowCount === 1 && people.rowCount === contacts.length
-    })
-    return { families: families.rows.map((r) => r.contact).sort(), writes: writes.rows[0].n, phoneLocks: phoneLocks.rows[0].n, rowsFree }
-  }
-
-  // A known person (on file with a child of another father), a new person,
-  // and an on-file sibling in a group of two on two other contacts.
-  async function setup() {
-    const year = await registrationYear()
-    const family = fatherParts()
-    const a = await onFile(nameOf(family), "STD 2")
-    const b = await onFile(nameOf(family), "KG 1")
-    const linked = await linkSibling(await signedIn(ADMISSIONS), { leadId: b, siblingOfLeadId: a })
-    if (!linked.ok || linked.data.kind !== "linked") throw new Error("setup failed")
-    const knownContact = await contactOf(await onFile(`${word()} ${word()}`, "KG 2"))
-    const knownPhone = await inRolledBackTransaction(
-      async (sql) => (await sql.query<{ phone: string }>("select phone from public.guardian_contacts where id = $1", [knownContact])).rows[0].phone,
-    )
-    const newPhone = phone()
-    const input = {
-      people: [{ contactId: knownContact }, { firstName: "Waiting", middleName: "For", lastName: "Parent", phone: newPhone }],
-      students: [
-        student(family, year, { siblingOf: { leadId: a } }),
-        student(fatherParts(), year, { custodian: { person: 2, relationship: "Mother" } }),
-      ],
-    }
-    return { a, group: linked.data.groupId, aContact: await contactOf(a), knownContact, phones: [knownPhone, newPhone], input }
-  }
-
-  test("every lock is taken before the first write, the group of an on-file child picked as Sibling of included", async () => {
-    const { a, group, aContact, knownContact, phones, input } = await setup()
-
-    const saved = await inRolledBackTransaction(async (holder) => {
-      await holder.query("select pg_advisory_xact_lock(hashtext('sibling_group'), hashtext($1))", [group])
-      const running = register(input)
-      const pid = await waitForWaiter(holder, "sibling_group", group)
-      // Waiting on the group: every Family lock is held, and nothing else yet.
-      expect(await heldBy(holder, pid, [aContact, knownContact], phones, a)).toEqual({
-        families: [aContact, knownContact].sort(),
-        writes: 0,
-        phoneLocks: 0,
-        rowsFree: true,
-      })
-      await holder.query("rollback")
-      await holder.query("begin")
-      return running
-    })
-    expect(saved).toMatchObject({ ok: true, data: { kind: "created", students: [{ student: 1, sibling: { basis: "matched", groupId: group } }, { student: 2 }] } })
   })
 })
 

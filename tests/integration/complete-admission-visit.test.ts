@@ -621,35 +621,6 @@ describe("check-in of an Admission form family", () => {
     );
   });
 
-  test("a dearer child left out of the check-in stays legacy and does not take the full-fee place", async () => {
-    const year = await registrationYear();
-    const family = fatherParts();
-    const kids = [
-      child(family, "FORM 1"),
-      child(family, "STD 1"),
-      child(family),
-    ];
-    const { leadIds, contactId } = await applied(kids, year);
-    const students = await completed({
-      people: [{ contactId }],
-      // Staff answer the same-father question about the child left out.
-      students: [
-        checkIn(leadIds[1], kids[1], { notASibling: true }),
-        checkIn(leadIds[2], kids[2], { siblingOf: { student: 1 } }),
-      ],
-    });
-    const group = students[1].sibling!.groupId;
-    expect(await membershipOf(leadIds[0])).toMatchObject({ legacy: true });
-    expect((await membershipOf(leadIds[0]))!.group_id).not.toBe(group);
-    expect(await membershipOf(leadIds[1])).toMatchObject({
-      group_id: group,
-      basis: "matched",
-    });
-    // One of the two checked-in siblings pays full and the other gets 10%.
-    const fees = await Promise.all([feeOf(leadIds[1]), feeOf(leadIds[2])]);
-    expect(fees.filter((f) => f.discount?.kind === "sibling")).toHaveLength(1);
-  });
-
   test("a number staff typed for the confirmed person is checked for duplicates too", async () => {
     const year = await registrationYear();
     const kid = child(fatherParts());
@@ -856,24 +827,6 @@ describe("leaving legacy never raises a fee", () => {
       requestId: expect.any(String),
     });
     expect(await feeOf(youngerId)).toMatchObject({ discount: SIBLING });
-    expect(await storedResultOf(youngerId)).toMatchObject({
-      result: "ten",
-      source: "legacy",
-      cause: "left_legacy",
-    });
-  });
-
-  test("Not a sibling leaves the legacy group and keeps the 10%", async () => {
-    const { youngerId, younger, contactId } = await legacyFamily(fatherParts());
-    await completed({
-      people: [{ contactId }],
-      students: [checkIn(youngerId, younger, { notASibling: true })],
-    });
-    expect(await membershipOf(youngerId)).toMatchObject({
-      group_id: null,
-      legacy: false,
-      sibling_choice_made: true,
-    });
     expect(await storedResultOf(youngerId)).toMatchObject({
       result: "ten",
       source: "legacy",

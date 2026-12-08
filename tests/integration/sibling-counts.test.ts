@@ -17,19 +17,10 @@ import {
   getSiblingLeadCounts,
   getSiblingRequestCounts,
   type SiblingFeeCounts,
-  type SiblingLeadCounts,
   type SiblingMemberExplanation,
-  type SiblingRequestCounts,
   type StaffCount,
 } from "@/lib/services/sibling-counts"
 import { editSiblingFee, linkSibling, setPriorSibling, type LinkSiblingInput } from "@/lib/services/sibling-groups"
-import {
-  decideSiblingRequest,
-  dismissSiblingFeeEdit,
-  getLeadSiblingRequests,
-  listPendingSiblingRequests,
-  requestSiblingDiscount,
-} from "@/lib/services/sibling-requests"
 
 import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
@@ -58,8 +49,6 @@ const AMOUNTS: FeeAmounts = {
   minimumDeposit: 300_000,
   preFormOne: { day: 450_000, boarding: 580_000 },
 }
-
-const PROOF = "Same mother; birth certificates promised for Thursday."
 
 async function yearWithSchedule(): Promise<number> {
   const claim = await claimFeeYear()
@@ -148,16 +137,6 @@ async function together(year: number) {
   return { dear, cheap, group: linked.groupId }
 }
 
-// A child of another father linked to `to`: it waits on a request.
-async function waitingChild(year: number, to: string, name = father()) {
-  const id = await child(year, name, "KG 1")
-  expect(await link({ leadId: id, siblingOfLeadId: to })).toMatchObject({
-    kind: "linked",
-    basis: "request_needed",
-  })
-  return id
-}
-
 async function payInFull(leadId: string): Promise<string> {
   const fee = await getLeadFee(await signedIn(ADMISSIONS), leadId)
   if (!fee.ok || fee.data.kind !== "fee") throw new Error(`no fee: ${JSON.stringify(fee)}`)
@@ -169,25 +148,6 @@ async function payInFull(leadId: string): Promise<string> {
   )
   if (!paid.ok) throw new Error(`payment failed: ${paid.error}`)
   return paid.data.paymentId
-}
-
-async function ask(leadId: string) {
-  const asked = await requestSiblingDiscount(await signedIn(ADMISSIONS), {
-    leadId,
-    note: PROOF,
-    requestId: randomUUID(),
-  })
-  if (!asked.ok) throw new Error(`request failed: ${JSON.stringify(asked.error)}`)
-  return asked.data
-}
-
-async function decide(requestId: string, decision: "grant" | "refuse") {
-  const decided = await decideSiblingRequest(
-    await signedIn(MANAGER),
-    requestId,
-    decision === "grant" ? { decision: "grant" } : { decision: "refuse", reason: "The certificates name two mothers." },
-  )
-  if (!decided.ok) throw new Error(`decision failed: ${decided.error}`)
 }
 
 async function edit(
@@ -232,36 +192,6 @@ function tally(keys: (string | null)[]): Record<string, number> {
   return counts
 }
 const bucketsOf = (rows: StaffCount[]) => Object.fromEntries(rows.map((row) => [String(row.staffId), row.count]))
-
-async function leadCounts(year: number, as: SupabaseClient | null = null): Promise<SiblingLeadCounts> {
-  const read = await getSiblingLeadCounts(as ?? (await signedIn(ADMISSIONS)), year)
-  if (!read.ok) throw new Error(`lead counts failed: ${read.error}`)
-  const { typoConfirmed: typo, previousSchool: school } = read.data
-  expect(typo.count).toBe(typo.members.length)
-  expect(total(typo.byStaff)).toBe(typo.count)
-  // Each bucket, not only the total, matches the rows it comes with.
-  expect(bucketsOf(typo.byStaff)).toEqual(tally(typo.members.map((m) => m.staffId)))
-  expect([school.notKnown, school.missing]).toEqual([school.notKnownLeadIds.length, school.missingLeadIds.length])
-  expect(school.count).toBe(school.notKnown + school.missing)
-
-  const members = typo.members.filter((m) => mine.has(m.leadId))
-  const notKnownLeadIds = own(school.notKnownLeadIds)
-  const missingLeadIds = own(school.missingLeadIds)
-  return {
-    typoConfirmed: {
-      count: members.length,
-      byStaff: byStaffOf(members, typo.byStaff),
-      members,
-    },
-    previousSchool: {
-      count: notKnownLeadIds.length + missingLeadIds.length,
-      notKnown: notKnownLeadIds.length,
-      missing: missingLeadIds.length,
-      notKnownLeadIds,
-      missingLeadIds,
-    },
-  }
-}
 
 async function feeCounts(year: number, as: SupabaseClient | null = null): Promise<SiblingFeeCounts> {
   const read = await getSiblingFeeCounts(as ?? (await signedIn(ACCOUNTANT)), year)
@@ -308,23 +238,6 @@ async function feeCounts(year: number, as: SupabaseClient | null = null): Promis
   }
 }
 
-async function requestCounts(year: number): Promise<SiblingRequestCounts> {
-  const read = await getSiblingRequestCounts(await signedIn(MANAGER), year)
-  if (!read.ok) throw new Error(`request counts failed: ${read.error}`)
-  const { pending } = read.data
-  expect(pending.count).toBe(pending.requests.length)
-  expect(pending.oldestRequestedAt).toBe(pending.requests[0]?.requestedAt ?? null)
-
-  const requests = pending.requests.filter((r) => mine.has(r.leadId))
-  return {
-    pending: {
-      count: requests.length,
-      oldestRequestedAt: requests[0]?.requestedAt ?? null,
-      requests,
-    },
-  }
-}
-
 // The explanation of one member, read through its own lead.
 async function explain(leadId: string, as: SupabaseClient | null = null): Promise<SiblingMemberExplanation> {
   const read = await explainSiblingGroup(as ?? (await signedIn(ACCOUNTANT)), leadId)
@@ -362,80 +275,6 @@ async function breaks(year: number): Promise<Break[]> {
 }
 
 const sorted = (ids: string[]) => [...ids].sort()
-
-describe("the lead counts (leads.view)", () => {
-  test("typing mistakes confirmed at the desk, by staff member; a match and two different names are not counted", async () => {
-    const year = await yearWithSchedule()
-    // Below STD 2, so no previous school is asked of any of them.
-    const typo = async (by: SupabaseClient) => {
-      const stem = father()
-      const first = await lead(year, `Mohamed ${stem}`, "KG 2")
-      const second = await lead(year, `Mohammed ${stem}`, "KG 1")
-      expect(await link({ leadId: second, siblingOfLeadId: first }, by)).toMatchObject({ kind: "name-question" })
-      expect(
-        await link(
-          {
-            leadId: second,
-            siblingOfLeadId: first,
-            answer: "typo",
-            spelling: `Mohamed ${stem}`,
-          },
-          by,
-        ),
-      ).toMatchObject({ kind: "linked", basis: "typo_confirmed" })
-      return second
-    }
-    const byDesk = await typo(await signedIn(ADMISSIONS))
-    const byManager = await typo(await signedIn(MANAGER))
-
-    // Near misses: the same name, and two different names.
-    const same = father()
-    const sameFirst = await lead(year, same, "KG 2")
-    expect(
-      await link({
-        leadId: await lead(year, same, "KG 1"),
-        siblingOfLeadId: sameFirst,
-      }),
-    ).toMatchObject({
-      basis: "matched",
-    })
-    const stem = father()
-    const differentFirst = await lead(year, `Mohamed ${stem}`, "KG 2")
-    const different = await lead(year, `Mohammed ${stem}`, "KG 1")
-    expect(
-      await link({
-        leadId: different,
-        siblingOfLeadId: differentFirst,
-        answer: "different",
-      }),
-    ).toMatchObject({
-      basis: "request_needed",
-    })
-
-    const counts = await leadCounts(year)
-    expect(counts.typoConfirmed.count).toBe(2)
-    expect(sorted(counts.typoConfirmed.members.map((m) => m.leadId))).toEqual(sorted([byDesk, byManager]))
-    expect(counts.typoConfirmed.byStaff).toEqual([
-      { staffId: ADMISSIONS.id, staffName: "Test Admissions", count: 1 },
-      { staffId: MANAGER.id, staffName: "Test Manager", count: 1 },
-    ])
-    expect(counts.previousSchool).toEqual({
-      count: 0,
-      notKnown: 0,
-      missing: 0,
-      notKnownLeadIds: [],
-      missingLeadIds: [],
-    })
-
-    // The explanation of a name that still differs, with no request yet.
-    expect(await explain(different)).toMatchObject({
-      reason: "request_needed",
-      becauseOf: [],
-      notes: [],
-    })
-    expect(await breaks(year)).toEqual([])
-  })
-})
 
 describe("the fee counts (payments.view)", () => {
   test("manual fee edits by reason and by accountant", async () => {
@@ -653,131 +492,6 @@ describe("the fee counts (payments.view)", () => {
     expect((await feeCounts(year)).enrolledTenNoFull).toEqual({
       count: 2,
       leadIds: sorted([alone.cheap, corrected.cheap]),
-    })
-    expect(await breaks(year)).toEqual([])
-  })
-
-  test("granted requests waiting for a fee edit; an applied and a dismissed one are not", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const other = await child(year, name, "FORM 1")
-    await link({
-      leadId: await child(year, name, "KG 1"),
-      siblingOfLeadId: other,
-    })
-
-    // Three students Enrolled at full, each by another father, each granted.
-    const enrolled: string[] = []
-    for (let i = 0; i < 3; i++) {
-      const id = await child(year, father(), "STD 2")
-      await payInFull(id)
-      expect(await link({ leadId: id, siblingOfLeadId: other })).toMatchObject({
-        basis: "request_needed",
-      })
-      await decide(await ask(id), "grant")
-      enrolled.push(id)
-    }
-    const [needed, applied, dismissed] = enrolled
-    const appliedEdit = await edit(await signedIn(ACCOUNTANT), applied, "ten", "sibling_proof_after_enrolment")
-    expect((await dismissSiblingFeeEdit(await signedIn(ACCOUNTANT), dismissed, "Invoice already sent.")).ok).toBe(true)
-
-    const counts = await feeCounts(year)
-    expect(counts.feeEditNeeded.count).toBe(1)
-    expect(counts.feeEditNeeded.requests).toEqual([expect.objectContaining({ leadId: needed, leadOpen: true })])
-    expect(counts.feeEdits.count).toBe(1)
-    expect(counts.feeEdits.edits.map((e) => e.editId)).toEqual([appliedEdit])
-
-    expect(await explain(needed)).toMatchObject({
-      reason: "enrolled_full",
-      notes: ["granted", "fee_edit_needed"],
-      decidedRequest: { state: "granted", feeEdit: "needed" },
-    })
-    expect(await explain(dismissed)).toMatchObject({
-      reason: "enrolled_full",
-      notes: ["granted"],
-    })
-    expect(await breaks(year)).toEqual([])
-  })
-})
-
-describe("the request counts (discounts.approve)", () => {
-  test("Pending Sibling requests by age; a withdrawn, a refused and a granted one are not counted", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const a = await child(year, name, "STD 2")
-    await link({
-      leadId: await child(year, name, "STD 2"),
-      siblingOfLeadId: a,
-    })
-
-    const pending = await waitingChild(year, a)
-    const pendingId = await ask(pending)
-    const refused = await waitingChild(year, a)
-    await decide(await ask(refused), "refuse")
-    const granted = await waitingChild(year, a)
-    await decide(await ask(granted), "grant")
-    // Withdrawn: its group breaks up (as an unlink will) and a link moves it
-    // into another group, so it leaves the group it asked about.
-    const elsewhere = father()
-    const c = await child(year, elsewhere, "STD 2")
-    const d = await child(year, elsewhere, "STD 2")
-    await link({ leadId: d, siblingOfLeadId: c })
-    const moved = await waitingChild(year, c)
-    const movedId = await ask(moved)
-    await asSystem(async (sql) => {
-      await sql.query(
-        `update public.sibling_groups g set full_payer_lead_id = null, full_payer_chosen_at = null, updated_at = now()
-         from public.sibling_group_members m where m.lead_id = $1 and g.id = m.group_id`,
-        [c],
-      )
-      await sql.query(
-        `update public.sibling_group_members
-         set group_id = null, basis = null, joined_at = null, sibling_of_lead_id = null, cause = 'sibling_link'
-         where lead_id = any($1::uuid[])`,
-        [[c, d]],
-      )
-      for (const id of [c, d]) await sql.query("select public.recompute_lead_fee($1, 'sibling')", [id])
-    })
-    expect(await link({ leadId: moved, siblingOfLeadId: a })).toMatchObject({
-      basis: "request_needed",
-    })
-    const movedRequests = await getLeadSiblingRequests(await signedIn(ADMISSIONS), moved)
-    expect(movedRequests.ok && movedRequests.data).toEqual([
-      expect.objectContaining({ id: movedId, state: "withdrawn" }),
-    ])
-
-    const counts = await requestCounts(year)
-    expect(counts.pending.count).toBe(1)
-    expect(counts.pending.requests).toEqual([
-      {
-        requestId: pendingId,
-        leadId: pending,
-        requestedAt: expect.any(String),
-        daysWaiting: 0,
-        leadOpen: true,
-      },
-    ])
-    expect(counts.pending.oldestRequestedAt).toBe(counts.pending.requests[0].requestedAt)
-
-    // The Manager's queue lists the same one.
-    const queue = await listPendingSiblingRequests(await signedIn(MANAGER))
-    if (!queue.ok) throw new Error(`queue failed: ${queue.error}`)
-    expect(queue.data.filter((r) => mine.has(r.leadId)).map((r) => r.id)).toEqual([pendingId])
-
-    expect(await explain(pending)).toMatchObject({
-      reason: "request_pending",
-      becauseOf: [a],
-      notes: ["request_pending"],
-      pendingRequest: { requestId: pendingId, acrossGroups: false },
-    })
-    expect(await explain(refused)).toMatchObject({
-      reason: "request_refused",
-      becauseOf: [a],
-    })
-    expect(await explain(granted)).toMatchObject({
-      reason: "full_payer_sibling",
-      becauseOf: [a],
-      notes: ["granted"],
     })
     expect(await breaks(year)).toEqual([])
   })

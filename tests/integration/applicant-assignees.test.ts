@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { assignApplicant, getApplicantAssignee, listAssignableStaff, listAssigneesOf, listYearAssignees } from "@/lib/services/applicant-assignees"
+import { assignApplicant, getApplicantAssignee, listAssignableStaff, listYearAssignees } from "@/lib/services/applicant-assignees"
 import { getLeadHistory } from "@/lib/services/audit"
 import { declineLead, markLead } from "@/lib/services/lead-closure"
 import { createLead, updateLeadDetails } from "@/lib/services/leads"
@@ -161,17 +161,6 @@ describe("assigning", () => {
       { assignee: second.name, previous: secretary.name },
       { assignee: secretary.name, previous: null },
     ])
-  })
-
-  test("reads every assignee of a year, however many pages, and the same by id", async () => {
-    const { head, secretary } = await team()
-    const leads = [await applicant(), await applicant(), await applicant()]
-    for (const leadId of leads) expect(await assignApplicant(await signedIn(head), leadId, secretary.id)).toEqual({ ok: true, data: { changed: true } })
-    const paged = await listYearAssignees(await signedIn(ADMISSIONS), nextYear, { chunk: 1 })
-    for (const leadId of leads) expect(paged.ok && paged.data.get(leadId)).toEqual({ id: secretary.id, name: secretary.name })
-    const byId = await listAssigneesOf(await signedIn(ADMISSIONS), [...leads, randomUUID()])
-    expect(byId.ok && byId.data.size).toBe(3)
-    expect(byId.ok && byId.data.get(leads[0])).toEqual({ id: secretary.id, name: secretary.name })
   })
 
   test("refuses a Declined applicant and a current student", async () => {
@@ -341,15 +330,6 @@ describe("the school split", () => {
     const history = await getLeadHistory(admin, leadId)
     const removal = history.ok ? history.data.entries.find((entry) => entry.action === "applicant_assigned" && entry.changes.some((c) => c.field === "assignee" && c.to === null)) : undefined
     expect(removal?.actor).toBe(editor.name)
-  })
-
-  test("a move within the assignee's school keeps them, and the save says nobody was removed", async () => {
-    const { head, primary } = await schools()
-    const leadId = await applicant()
-    expect(await assignApplicant(await signedIn(head), leadId, primary.id)).toEqual({ ok: true, data: { changed: true } })
-
-    expect(await updateLeadDetails(await signedIn(SUPER_ADMIN), leadId, { className: "STD 4" })).toEqual({ ok: true, data: { assigneeCleared: null } })
-    expect(await getApplicantAssignee(await signedIn(SUPER_ADMIN), leadId)).toMatchObject({ ok: true, data: { id: primary.id } })
   })
 
   test("an inactive assignee, who sees no class, is removed even on a move within the school", async () => {

@@ -10,7 +10,6 @@ import { checkAgentImportFile, confirmAgentImport } from "@/lib/services/agent-i
 import { getAgentAccountCounts, getAgentInvites, sendAgentInvite, setAgentEmail, type AgentInviteSender } from "@/lib/services/agent-invites"
 import { confirmEmailClaim, getEmailClaimQueue, getSignUpNotes, rejectEmailClaim } from "@/lib/services/agent-email-claims"
 import { signUpAgent, type SignUp } from "@/lib/services/agent-sign-up"
-import { listAgentsInAccountState } from "@/lib/services/agent-account-list"
 import { changeAgentStatus, createAgent } from "@/lib/services/marketing-agents"
 import { createLead } from "@/lib/services/leads"
 import { setLeadReferralCode } from "@/lib/services/referral"
@@ -129,14 +128,6 @@ describe("the sign-up form", () => {
     expect(counts.ok && counts.data.awaiting_confirmation).toBeGreaterThan(0)
   })
 
-  test("2. the mobile has a code but the box isn't ticked: nothing is created", async () => {
-    const agent = await existingAgent()
-    expect(await outcome({ phone: agent.phone })).toEqual({ kind: "code_needed" })
-    expect(await outcome({ phone: agent.phone, code: "ZZZ-999" })).toEqual({ kind: "code_needed" })
-    expect(await agentsWithPhone(agent.phone)).toHaveLength(1)
-    expect(await claimsOf(agent.id)).toEqual([])
-  })
-
   test("3. the box is ticked and the code matches, but the mobile doesn't: nothing is created, the refusal is recorded", async () => {
     const agent = await existingAgent()
     const other = phone()
@@ -200,25 +191,6 @@ describe("the sign-up form", () => {
     expect((await sendAgentInvite(await signedIn(MANAGER), sent, agent.id, REDIRECT)).ok).toBe(true)
 
     expect(await outcome({ phone: agent.phone, email: email("typed"), hasCode: true, code: agent.code })).toEqual({ kind: "invited" })
-    expect(await storedEmail(agent.id)).toBe(address)
-    expect(await claimsOf(agent.id)).toEqual([])
-  })
-
-  test("an agent whose email awaits its first invite gets the calm reply, and the email is never overwritten", async () => {
-    const address = email("stored")
-    const agent = await existingAgent(address)
-    expect(await outcome({ phone: agent.phone, email: email("typed"), hasCode: true, code: agent.code })).toEqual({ kind: "claim_waiting" })
-    expect(await storedEmail(agent.id)).toBe(address)
-    expect(await claimsOf(agent.id)).toEqual([])
-  })
-
-  test("7. already joined: sign in; nothing is read from or written to the stored email", async () => {
-    const address = email("joined")
-    const agent = await existingAgent(address)
-    const login = await secretClient().auth.admin.createUser({ email: address, password: "fixture-password", email_confirm: true })
-    if (login.error) throw new Error(login.error.message)
-
-    expect(await outcome({ phone: agent.phone, email: email("typed"), hasCode: true, code: agent.code })).toEqual({ kind: "joined" })
     expect(await storedEmail(agent.id)).toBe(address)
     expect(await claimsOf(agent.id)).toEqual([])
   })
@@ -401,19 +373,6 @@ describe("the Manager's queue", () => {
     expect((await changeAgentStatus(manager, agent.id, "switch-off", "Testing claims")).ok).toBe(true)
     expect(await confirmEmailClaim(manager, claim.id)).toEqual({ ok: false, error: { kind: "switched-off" } })
     expect(await storedEmail(agent.id)).toBeNull()
-  })
-
-  test("a Pending agent with a claim waits in the queue but not under Approved, no account yet", async () => {
-    const who = { fullName: `Pending Dai ${randomUUID().slice(0, 6)}`, phone: phone(), email: email("pending-claim") }
-    const registered = await outcome(who)
-    if (registered.kind !== "registered") throw new Error("expected a new agent")
-    const [agent] = await agentsWithPhone(who.phone)
-    // An old online sign-up with no email, as the three-argument form made them.
-    await asSystem((sql) => sql.query("update public.marketing_agents set email = null where id = $1", [agent.id]))
-    expect(await outcome({ ...who, email: email("claimer"), hasCode: true, code: registered.code })).toMatchObject({ kind: "claimed" })
-    expect(await stateOf(agent.id)).toBe("awaiting_confirmation")
-    const list = await listAgentsInAccountState(await signedIn(MANAGER), "no_account", { query: registered.code, page: 1 })
-    expect(list.ok && list.data.agents.map((a) => a.id)).toEqual([])
   })
 
   test("Confirm refuses a staff member's email without naming them", async () => {

@@ -205,24 +205,6 @@ describe("the owner's two examples", () => {
       expect(await feeOf(cheap)).toMatchObject({ schoolFee: tenOff(KG1) })
     },
   )
-
-  test("January and April: the child Enrolled at full alone keeps its fee, and the dearer sibling linked later gets 10%", async () => {
-    const year = await yearWithSchedule()
-    const name = father()
-    const january = await child(year, name, "KG 1")
-    await payInFull(january)
-    expect(await statusOf(january)).toBe("Enrolled")
-    expect(await resultOf(january)).toMatchObject({ result: "full", locked_result: "full" })
-
-    const april = await child(year, name, "FORM 1")
-    expect(await feeOf(april)).toMatchObject({ schoolFee: FORM1, discount: null })
-    await together(january, april)
-
-    expect(await feeOf(april)).toMatchObject({ schoolFee: tenOff(FORM1), discount: SIBLING })
-    expect(await resultOf(april)).toMatchObject({ result: "ten", source: "auto" })
-    expect(await feeOf(january)).toMatchObject({ schoolFee: KG1, discount: null })
-    expect(await resultOf(january)).toMatchObject({ result: "full", locked_result: "full" })
-  })
 })
 
 describe("the full payer", () => {

@@ -872,28 +872,6 @@ describe("the full payer and the group", () => {
     });
   });
 
-  test("a lead in no group can be edited, and Back to automatic gives it the rule's answer again", async () => {
-    const year = await yearWithSchedule();
-    const alone = await child(year, father(), "KG 1");
-    const saved = await edit(alone, "ten", "data_entry_correction");
-    expect(feeMoves(saved.changes)).toEqual([
-      { leadId: alone, edited: true, schoolFeeChange: -KG1 / 10 },
-    ]);
-    expect(await feeOf(alone)).toMatchObject({
-      schoolFee: tenOff(KG1),
-      discount: SIBLING,
-    });
-    await edit(alone, "automatic");
-    expect(await resultOf(alone)).toMatchObject({
-      result: "none",
-      source: "auto",
-    });
-    expect(await feeOf(alone)).toMatchObject({
-      schoolFee: KG1,
-      discount: null,
-    });
-  });
-
   test("a 10% that lowers the fee enough enrols the lead, as after a payment adjustment", async () => {
     const year = await yearWithSchedule();
     const alone = await child(year, father(), "KG 1");

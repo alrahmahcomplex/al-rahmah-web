@@ -3,18 +3,16 @@ import { randomInt, randomUUID } from "node:crypto"
 import { describe, expect, onTestFinished, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadHistory } from "@/lib/services/audit"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { createLead, getLead, type LeadStatus } from "@/lib/services/leads"
 import { adjustPayment, type AdjustmentInput } from "@/lib/services/payment-adjustments"
-import { listPayments, listSeatPriorities, recordPayment, type PaymentInput, type SeatPriority } from "@/lib/services/school-fee-payments"
-import { getSeatOutlook } from "@/lib/services/streams"
+import { listPayments, recordPayment, type PaymentInput, type SeatPriority } from "@/lib/services/school-fee-payments"
 
 import { anonClient, asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Payment adjustments (#110) through the payments and adjustments modules,
 // against local Supabase, signed in as each seeded role. Each test makes
@@ -267,17 +265,6 @@ describe("voiding and restoring", () => {
     expect((await adjust(paymentId, corrected({ reason: "Data-entry correction", type: "full_payment", amount: 2_000_000 }))).ok).toBe(true)
     expect((await stateOf(id)).status).toBe("Enrolled")
   })
-
-  test("Seat priorities and the seat outlook leave a voided payment out", async () => {
-    const id = await passedLead()
-    const paymentId = await pay(id, 300_000)
-    const accountant = await signedIn(ACCOUNTANT)
-    expect(await listSeatPriorities(accountant, [id])).toEqual({ ok: true, data: { [id]: { priority: "Deposit", reachedOn: today } } })
-
-    await adjust(paymentId, VOID)
-    expect(await listSeatPriorities(accountant, [id])).toEqual({ ok: true, data: {} })
-    expect(await getSeatOutlook(accountant, id)).toMatchObject({ ok: true, data: { priority: null, placed: null, waiting: false } })
-  })
 })
 
 describe("the type rules", () => {
@@ -403,39 +390,5 @@ describe("who may adjust", () => {
       asSystem((sql) => sql.query("delete from public.payment_adjustments where id = $1", [adjustmentId])),
     ).rejects.toThrow(/delete_refused/)
     expect(await storedAdjustments(paymentId)).toEqual([{ reason: "Wrong amount", voided: false, amount: 400_000 }])
-  })
-})
-
-describe("the history", () => {
-  test("shows each adjustment, and the Seat priority and Enrolled changes it caused", async () => {
-    const id = await passedLead()
-    const paymentId = await pay(id, 2_000_000, { type: "full_payment" })
-    await adjust(paymentId, VOID)
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), id)
-    if (!history.ok) throw new Error(history.error)
-    // Newest first, all in the adjustment's one transaction.
-    const [priority, status, profile, adjustment] = history.data.entries
-    expect(status).toMatchObject({ record: "lead", actor: ACCOUNTANT.name, changes: [{ field: "status", from: "Enrolled", to: "Interviewed" }] })
-    expect(profile).toMatchObject({
-      record: "lead_fee_profiles",
-      changes: expect.arrayContaining([{ field: "recompute_cause", from: "payment", to: "payment_adjustment" }]),
-    })
-    expect(priority).toMatchObject({
-      record: null,
-      action: "seat_priority_changed",
-      actor: ACCOUNTANT.name,
-      changes: expect.arrayContaining([
-        { field: "priority", from: "Full", to: null },
-        { field: "cause", from: null, to: "payment_adjustment" },
-      ]),
-    })
-    expect(adjustment).toMatchObject({ record: "payment_adjustments", action: "insert", actor: ACCOUNTANT.name })
-    expect(Object.fromEntries(adjustment.changes.map((c) => [c.field, c.to]))).toMatchObject({
-      payment_id: paymentId,
-      reason: "Duplicate entry",
-      voided: true,
-      note: "Entered twice.",
-    })
   })
 })

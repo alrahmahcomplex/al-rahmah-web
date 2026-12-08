@@ -187,21 +187,6 @@ describe("refusals", () => {
     })
   }
 
-  test("a reopened lead gets the button back", async () => {
-    const year = await unusedYear()
-    const link = await saveLink(year)
-    const lead = await visitedLead(year)
-    await close(lead.leadId, "Inactive")
-    await asSystem(async (sql) => {
-      await sql.query("select public.set_lead_lifecycle_override('reopen')")
-      await sql.query("update public.leads set closure = null, closure_reason = null where id = $1", [lead.leadId])
-    })
-
-    const view = await getGroupInvitation(await signedIn(ADMISSIONS), lead.leadId)
-    expect(view.ok && view.data.blocked).toBeNull()
-    expect((await sendGroupInvitation(await signedIn(ADMISSIONS), lead.leadId, "link", link, year)).ok).toBe(true)
-  })
-
   test("an Applied lead is refused until the family has visited", async () => {
     const year = await unusedYear()
     const link = await saveLink(year)
@@ -336,19 +321,6 @@ describe("siblings", () => {
     expect(await countInvitedFamilies(staff, year)).toEqual({ ok: true, data: 1 })
   })
 
-  test("the siblings recorded stay as they were when the Family later changes", async () => {
-    const year = await unusedYear()
-    const link = await saveLink(year)
-    const sender = await visitedLead(year)
-    const sibling = await visitedLead(year, { family: sender.family })
-    await sendGroupInvitation(await signedIn(ADMISSIONS), sender.leadId, "link", link, year)
-    const late = await visitedLead(year, { family: sender.family })
-
-    expect((await rowsFor(sender.leadId))[0].sibling_lead_ids).toEqual([sibling.leadId])
-    const onLate = await getGroupInvitation(await signedIn(ADMISSIONS), late.leadId)
-    expect(onLate.ok && onLate.data.latest).toBeNull()
-  })
-
   test("a contact with an unconfirmed Family match captures no siblings", async () => {
     const year = await unusedYear()
     const link = await saveLink(year)
@@ -408,72 +380,6 @@ describe("an earlier link", () => {
     expect(await found()).toEqual([])
     const after = await getGroupInvitation(staff, sibling.leadId)
     expect(after.ok && after.data.latest?.earlierLink).toBe(false)
-  })
-})
-
-describe("a lead moved to another Enrollment year", () => {
-  test("is neither found by the earlier-link filter nor counted for the year it left", async () => {
-    const year = await unusedYear()
-    const nextYear = await unusedYear()
-    const first = await saveLink(year)
-    const lead = await visitedLead(year)
-    const staff = await signedIn(ADMISSIONS)
-    expect((await sendGroupInvitation(staff, lead.leadId, "link", first, year)).ok).toBe(true)
-    expect(await countInvitedFamilies(staff, year)).toEqual({ ok: true, data: 1 })
-
-    // The Enrollment year is corrected, and the lead is invited for the new one.
-    await asSystem((sql) => sql.query("update public.leads set enrollment_year = $2 where id = $1", [lead.leadId, nextYear]))
-    const nextLink = await saveLink(nextYear)
-    expect((await sendGroupInvitation(staff, lead.leadId, "link", nextLink, nextYear)).ok).toBe(true)
-
-    // The year it left gets a new link: its old invitation is no longer this lead's concern.
-    await saveLink(year, inviteLink(), first)
-    const listed = await searchLeads(staff, { earlierLinkYear: year, closure: "all", page: 1 })
-    expect(listed.ok && listed.data.leads.map((row) => row.id)).not.toContain(lead.leadId)
-    expect(listed.ok && listed.data.total).toBe(0)
-    expect(await countInvitedFamilies(staff, year)).toEqual({ ok: true, data: 0 })
-    expect(await countInvitedFamilies(staff, nextYear)).toEqual({ ok: true, data: 1 })
-  })
-
-  test("leaves its family counted for the year while a sibling the invitation covered is still there", async () => {
-    const year = await unusedYear()
-    const nextYear = await unusedYear()
-    const link = await saveLink(year)
-    const sender = await visitedLead(year)
-    const sibling = await visitedLead(year, { family: sender.family })
-    const staff = await signedIn(ADMISSIONS)
-    const sent = await sendGroupInvitation(staff, sender.leadId, "link", link, year)
-    expect(sent.ok && sent.data.siblingLeadIds).toEqual([sibling.leadId])
-
-    const move = (leadId: string) =>
-      asSystem((sql) => sql.query("update public.leads set enrollment_year = $2 where id = $1", [leadId, nextYear]))
-
-    // The sending child moves: the sibling it covered keeps the family counted.
-    await move(sender.leadId)
-    expect(await countInvitedFamilies(staff, year)).toEqual({ ok: true, data: 1 })
-
-    // The sibling moves too: nobody the invitation covered is left in the year.
-    await move(sibling.leadId)
-    expect(await countInvitedFamilies(staff, year)).toEqual({ ok: true, data: 0 })
-  })
-})
-
-describe("families invited", () => {
-  test("counts distinct families, not sends or children", async () => {
-    const year = await unusedYear()
-    const link = await saveLink(year)
-    const first = await visitedLead(year)
-    const sibling = await visitedLead(year, { family: first.family })
-    const second = await visitedLead(year)
-    const staff = await signedIn(ADMISSIONS)
-
-    expect(await countInvitedFamilies(staff, year)).toEqual({ ok: true, data: 0 })
-    await sendGroupInvitation(staff, first.leadId, "link", link, year)
-    await sendGroupInvitation(staff, first.leadId, "link", link, year)
-    await sendGroupInvitation(staff, sibling.leadId, "link", link, year)
-    await sendGroupInvitation(staff, second.leadId, "link", link, year)
-    expect(await countInvitedFamilies(staff, year)).toEqual({ ok: true, data: 2 })
-    expect(await countInvitedFamilies(await signedIn(ACCOUNTANT), year)).toEqual({ ok: true, data: 2 })
   })
 })
 

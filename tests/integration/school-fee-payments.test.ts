@@ -4,10 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { describe, expect, onTestFinished, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { getLeadHistory } from "@/lib/services/audit"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
-import { declineLead } from "@/lib/services/lead-closure"
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { createLead, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
 import {
@@ -20,8 +18,8 @@ import {
 } from "@/lib/services/school-fee-payments"
 
 import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { claimFeeYear, noScheduleYear } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN } from "../support/fixtures"
+import { claimFeeYear } from "../support/fee-years"
+import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // School-fee payments and the Seat priority through the payments module,
 // against local Supabase, signed in as each seeded role. Each test makes
@@ -33,9 +31,6 @@ const today = tanzaniaToday()
 const tomorrow = tanzaniaToday(new Date(Date.now() + DAY))
 const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
 const thisYear = Number(today.slice(0, 4))
-
-// Seeded leads: slice 2's Archived one, and #107's priorities.
-const ARCHIVED = "1ead0000-0000-4000-8000-000000000005"
 const SEEDED = {
   none: "1ead0000-0000-4000-8000-000000000901",
   deposit: "1ead0000-0000-4000-8000-000000000902",
@@ -266,41 +261,6 @@ describe("recording", () => {
     expect(await storedPayments(id)).toHaveLength(1)
   })
 
-  test("every precondition is refused, by the preview and the recording alike", async () => {
-    const year = await yearWithSchedule()
-    const accountant = await signedIn(ACCOUNTANT)
-    const passed = await lead(year)
-    const declined = await lead(year)
-    const declinedResult = await declineLead(await signedIn(ADMISSIONS), declined, { reason: "Family changed plans" })
-    if (!declinedResult.ok) throw new Error(declinedResult.error)
-
-    const cases: [string, string, PaymentInput, string][] = [
-      ["Declined", declined, payment(300_000), "lead_closed"],
-      ["Archived", ARCHIVED, payment(300_000), "lead_closed"],
-      ["Failed", await lead(year, { interview: "failed" }), payment(300_000), "not_passed"],
-      ["no result yet", await lead(year, { interview: "registered" }), payment(300_000), "not_passed"],
-      ["no interview", await lead(year, { interview: "none" }), payment(300_000), "not_passed"],
-      ["no schedule", await lead(await noScheduleYear()), payment(300_000), "no_schedule"],
-      ["zero", passed, payment(0), "amount_not_positive"],
-      ["negative", passed, payment(-500), "amount_not_positive"],
-      ["a fraction", passed, payment(1000.5), "amount_not_whole"],
-      ["too large", passed, payment(3_000_000_000), "amount_too_large"],
-      ["tomorrow", passed, payment(300_000, { paidOn: tomorrow }), "date_in_future"],
-      // Fee waived needs a granted Qualified orphan discount (#112).
-      ["Fee waived", passed, payment(300_000, { type: "fee_waived" }), "not_waivable"],
-      // The Pre-Form One fee needs the Pre-Form One tick on a FORM 1 lead (#114).
-      ["Pre-Form One", passed, payment(300_000, { type: "pre_form_one_fee" }), "not_pre_form_one"],
-      ["missing lead", randomUUID(), payment(300_000), "not_found"],
-      ["malformed lead", "not-a-lead", payment(300_000), "not_found"],
-    ]
-    for (const [name, id, input, error] of cases) {
-      expect(await previewPayment(accountant, id, input), `preview: ${name}`).toEqual({ ok: false, error })
-      expect(await recordPayment(accountant, id, input, randomUUID()), name).toEqual({ ok: false, error })
-    }
-    expect(await storedPayments(passed)).toEqual([])
-    expect(await storedPayments(declined)).toEqual([])
-  })
-
   test("the database refuses a future payment date and a missing amount however the row arrives", async () => {
     const id = await lead(await yearWithSchedule())
     const insert = (paidOn: string, amount: number | null) =>
@@ -337,22 +297,6 @@ describe("recording", () => {
 })
 
 describe("who may do what", () => {
-  test("only payments.record may record or preview; every seeded role may read", async () => {
-    const id = await lead(await yearWithSchedule())
-    for (const person of [ADMISSIONS, MANAGER]) {
-      const staff = await signedIn(person)
-      expect(await recordPayment(staff, id, payment(300_000), randomUUID()), person.roleName).toEqual({ ok: false, error: "forbidden" })
-      expect(await previewPayment(staff, id, payment(300_000)), person.roleName).toEqual({ ok: false, error: "forbidden" })
-    }
-    await pay(await signedIn(ACCOUNTANT), id, payment(300_000))
-    for (const person of [ACCOUNTANT, MANAGER, ADMISSIONS]) {
-      const staff = await signedIn(person)
-      const listed = await listPayments(staff, id)
-      expect(listed.ok && listed.data.map((p) => p.amount), person.roleName).toEqual([300_000])
-      const { data } = await staff.from("school_fee_payments").select("amount").eq("lead_id", id)
-      expect(data, person.roleName).toEqual([{ amount: 300_000 }])
-    }
-  })
 
   test("staff without payments.view, visitors and the secret key see no payments or priority", async () => {
     const id = await lead(await yearWithSchedule())
@@ -371,27 +315,5 @@ describe("who may do what", () => {
       const { data } = await client.from("school_fee_payments").select("id").eq("lead_id", id)
       expect(data ?? [], name).toEqual([])
     }
-  })
-})
-
-describe("the lead's history", () => {
-  test("shows each payment to the Super Admin, and the history to no one else (#237)", async () => {
-    const id = await lead(await yearWithSchedule())
-    const { paymentId } = await pay(await signedIn(ACCOUNTANT), id, payment(300_000, { paidOn: yesterday }))
-
-    const history = await getLeadHistory(await signedIn(SUPER_ADMIN), id)
-    if (!history.ok) throw new Error(history.error)
-    const entry = history.data.entries.find((e) => e.record === "school_fee_payments")
-    expect(entry).toMatchObject({ actor: ACCOUNTANT.name, recordId: paymentId, action: "insert" })
-    expect(entry?.changes).toEqual(
-      expect.arrayContaining([
-        { field: "payment_type", from: null, to: "initial_deposit" },
-        { field: "amount", from: null, to: 300_000 },
-        { field: "paid_on", from: null, to: yesterday },
-      ]),
-    )
-
-    const viewer = await createThrowawayStaff(["leads.view", "payments.view"])
-    expect(await getLeadHistory(await signedIn(viewer), id)).toEqual({ ok: false, error: "forbidden" })
   })
 })

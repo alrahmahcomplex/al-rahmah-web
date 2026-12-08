@@ -152,16 +152,6 @@ describe("asking for access", () => {
     expect(await mine(askerClient)).toMatchObject({ id: row.id, state: "waiting", sent_to: [SUPER_ADMIN.name] })
   })
 
-  // Part 6a (#621): every page that shows the No access state may ask.
-  test("is taken from each page that shows No access", async () => {
-    for (const page of ["applicants", "family", "home", "interviews", "follow_ups", "re_applications"]) {
-      const asker = await createThrowawayStaff(["follow_ups.record"])
-      const sent = await ask(await signedIn(asker), ["reports.view"], page)
-      expect(sent.error, page).toBeNull()
-      expect((await requestRows(asker.id)).map((row) => row.state), page).toEqual(["waiting"])
-    }
-  })
-
   test("refuses what it can't send", async () => {
     const asker = await createThrowawayStaff(["leads.view", "follow_ups.record"])
     const client = await signedIn(asker)

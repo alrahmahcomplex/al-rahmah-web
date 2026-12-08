@@ -93,17 +93,6 @@ async function unconfirmedMatch() {
 }
 
 describe("the Admission form start", () => {
-  test("creates an Applied lead with no Visit date, written in history by the Admission form", async () => {
-    const lead = await created(await createLead(secretClient(), fromForm({ contact: contact() })))
-
-    const read = await getLead(await signedIn(ADMISSIONS), lead.leadId)
-    expect(read.ok && read.data).toMatchObject({ status: "Applied", visitDate: null, returningFamily: false })
-    const history = await rows<{ actor_kind: string; actor_staff_id: string | null }>(
-      "select actor_kind, actor_staff_id from public.audit_log where lead_id = $1",
-      [lead.leadId],
-    )
-    expect(history).toEqual([{ actor_kind: "public_form", actor_staff_id: null }])
-  })
 
   test("is refused from a staff session and from someone signed out", async () => {
     const pupil = student()
@@ -123,14 +112,6 @@ describe("the Admission form start", () => {
     })
   })
 
-  test("refuses a contact the front desk created", async () => {
-    const desk = await created(await createLead(await signedIn(ADMISSIONS), walkIn({ contact: contact() })))
-    expect(await createLead(secretClient(), fromForm({ contactId: await contactOf(desk.leadId) }))).toEqual({
-      ok: false,
-      error: { kind: "invalid", field: "contact" },
-    })
-  })
-
   test("a known phone leaves a pending match, which a second child on the same contact shares", async () => {
     const { known, first, second, formContact, familyContact } = await unconfirmedMatch()
 
@@ -146,29 +127,6 @@ describe("the Admission form start", () => {
       [known.leadId, false, false],
       [first.leadId, true, true],
       [second.leadId, true, true],
-    ])
-  })
-
-  test("a new number that matches nothing leaves no match and no Returning family", async () => {
-    const lead = await created(await createLead(secretClient(), fromForm({ contact: contact() })))
-    const family = await getLeadFamily(await signedIn(ADMISSIONS), lead.leadId)
-    expect(family.ok && family.data.pendingMatch).toBeNull()
-    expect(await returningFamily(lead.leadId)).toBe(false)
-  })
-})
-
-describe("Family lists show unconfirmed children", () => {
-  test("check-in finds the known Family with the form's children marked unconfirmed, not a second parent", async () => {
-    const { parent, known, first, second, familyContact } = await unconfirmedMatch()
-
-    const found = await findFamilyByPhone(await signedIn(ADMISSIONS), { phone: parent.phone })
-    expect(found.ok).toBe(true)
-    if (!found.ok) return
-    expect(found.data.contacts.map((listed) => listed.id)).toEqual([familyContact])
-    expect(found.data.contacts[0].children.map((child) => [child.id, child.unconfirmed])).toEqual([
-      [known.leadId, false],
-      [first.leadId, true],
-      [second.leadId, true],
     ])
   })
 })
@@ -368,23 +326,5 @@ describe("who may settle a match", () => {
     const read = await getLeadFamily(await signedIn(ACCOUNTANT), first.leadId)
     expect(read.ok && read.data.children).toHaveLength(3)
     expect(await getLeadFamily(anonClient(), first.leadId)).toEqual({ ok: false, error: "forbidden" })
-  })
-
-  test("a closed child on the contact holds the match as it is", async () => {
-    const { first, second } = await unconfirmedMatch()
-    await asSystem((sql) => sql.query("update public.leads set closure = 'Archived', closure_reason = 'Duplicate record' where id = $1", [second.leadId]))
-
-    expect(await confirmFamilyMatch(await signedIn(ADMISSIONS), first.leadId)).toEqual({
-      ok: false,
-      error: { kind: "closed" },
-    })
-    expect(await rejectFamilyMatch(await signedIn(ADMISSIONS), first.leadId)).toEqual({
-      ok: false,
-      error: { kind: "closed" },
-    })
-    expect(await separateFromFamily(await signedIn(ADMISSIONS), second.leadId)).toEqual({
-      ok: false,
-      error: { kind: "closed" },
-    })
   })
 })

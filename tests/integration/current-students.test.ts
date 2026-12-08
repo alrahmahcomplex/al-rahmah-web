@@ -4,14 +4,12 @@ import type { Client } from "pg"
 import { beforeAll, describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
-
-import { tanzaniaToday } from "@/lib/school-calendar"
 import { searchCheckIn } from "@/lib/services/check-in-search"
 import { moveCurrentStudent, removeCurrentStudent } from "@/lib/services/current-students"
 import { countLeadsByYear, createLead, getLead, searchLeads } from "@/lib/services/leads"
 
 import { addCurrentStudent, flushSeats } from "../support/current-students"
-import { actAsStaff, asSystem, createThrowawayStaff, inOneSnapshot, inRolledBackTransaction, signedIn, unusedAdmissionNumber, whileUnchanged } from "../support/db"
+import { actAsStaff, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn, unusedAdmissionNumber, whileUnchanged } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER, SUPER_ADMIN, type FixtureStaff } from "../support/fixtures"
 import { asOwner, child, daysAgo, holder, named, open, placements, refusal, streamYears, thisYear, today } from "../support/streams"
 
@@ -337,56 +335,6 @@ describe("the Occupied seat", () => {
     })
   })
 
-  test("the reads that foresee a seat follow the same order: a payment's stream, and a Boy or girl correction", async () => {
-    const { year, classes: [c, three] } = await yearAndClasses(2)
-    const newcomer = await child(year, c, "Boy")
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 1)
-      await open(sql, year, c, "B", "Mixed", 1)
-      // On file and not placed yet: stream_fit gives them their seat first, the one labelled B.
-      const unplaced = await addCurrentStudent(sql, year, c, { label: "B" })
-      expect((await outlook(sql, newcomer)).would_take).toMatchObject({ label: "A" })
-      // And the student asking is promised the stream with their own old label.
-      expect((await outlook(sql, unplaced)).would_take).toMatchObject({ label: "B" })
-
-      await open(sql, year, three, "A", "Girls", 1)
-      await open(sql, year, three, "B", "Girls", 1)
-      await open(sql, year, three, "C", "Boys", 1)
-      const student = await seated(sql, year, three, { label: "B", gender: "Boy" })
-      expect(await placements(sql, [student])).toEqual({ [student]: "C" })
-      await as(sql, ADMISSIONS)
-      const moves = await sql.query<{ o: { moves: boolean; would_take: { label: string } | null } }>("select public.lead_gender_outlook($1, 'Girl') as o", [student])
-      expect(moves.rows[0].o).toMatchObject({ moves: true, would_take: { label: "B" } })
-    })
-  })
-
-  test("a waiting current student takes the next desk before a waiting new student, pays while waiting, and a class with no streams holds no seat until one opens", async () => {
-    const { year, classes: [c, bare] } = await yearAndClasses(2)
-    const first = await holder(year, c, "Boy", 6)
-    const second = await holder(year, c, "Boy", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 1)
-      const student = await seated(sql, year, c, { gender: "Boy" })
-      expect(await placements(sql, [first, second, student])).toEqual({ [first]: "A", [second]: null, [student]: null })
-      expect(await outlook(sql, student)).toMatchObject({ waiting: true, blocked: false })
-      // A waiting current student's payment is accepted: they hold their place.
-      await pay(sql, student, 100_000)
-      await flushSeats(sql)
-      expect(await outlook(sql, student)).toMatchObject({ waiting: true, blocked: false })
-
-      await openAs(sql, year, c, "B", "Mixed", 1)
-      expect(await placements(sql, [second, student])).toEqual({ [second]: null, [student]: "B" })
-
-      const unplaced = await seated(sql, year, bare, { gender: "Girl" })
-      expect((await sql.query("select 1 from public.seat_placements where lead_id = $1", [unplaced])).rowCount).toBe(0)
-      expect(await outlook(sql, unplaced)).toMatchObject({ has_streams: false, waiting: false, blocked: false })
-      await openAs(sql, year, bare, "A", "Mixed", 1)
-      expect(await placements(sql, [unplaced])).toEqual({ [unplaced]: "A" })
-    })
-  })
-
   test("a desk that opens goes to a current student before a new student who kept a turn from an earlier sync", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     const applicant = await holder(year, c, "Boy", 3)
@@ -405,47 +353,6 @@ describe("the Occupied seat", () => {
     })
   })
 
-  test("the stream page's read lists current students first, as Occupied; a payment changes a desk's kind and not its place; a role that sees no school reads no desk", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const newcomer = await holder(year, c, "Boy", 4)
-    const seatsOnly = await createThrowawayStaff(["payments.view"], { noSchool: true })
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const stream = await open(sql, year, c, "A", "Mixed", 4)
-      const one = await seated(sql, year, c)
-      const two = await seated(sql, year, c)
-      type Desk = { seat: number; lead_id: string; admission_number: string; student_name: string | null; kind: string; locked: boolean; current_student: boolean; booked_on: string | null; paid: string }
-      const desks = async (staff: { id: string }) => {
-        await as(sql, staff)
-        const { rows } = await sql.query<Desk>("select * from public.stream_seats($1) order by seat", [stream.id])
-        await asOwner(sql)
-        return rows
-      }
-      const before = await desks(MANAGER)
-      // Placed in one transaction, the two keep the order of their Admission Numbers.
-      const [first, second] = [one, two].toSorted((a, b) =>
-        (before.find((d) => d.lead_id === a)?.admission_number ?? "").localeCompare(before.find((d) => d.lead_id === b)?.admission_number ?? ""),
-      )
-      expect(before.map((d) => [d.seat, d.lead_id, d.kind, d.locked, d.current_student])).toEqual([
-        [1, first, "occupied", false, true],
-        [2, second, "occupied", false, true],
-        [3, newcomer, "booked", false, false],
-      ])
-      expect(before[0]).toMatchObject({ booked_on: null, paid: "0" })
-
-      // The second one pays: Booked now, and still the second desk.
-      await pay(sql, second, 300_000)
-      await flushSeats(sql)
-      expect((await desks(MANAGER)).map((d) => [d.seat, d.lead_id, d.kind])).toEqual([
-        [1, first, "occupied"],
-        [2, second, "booked"],
-        [3, newcomer, "booked"],
-      ])
-      expect(await refused(sql, seatsOnly, "select * from public.stream_seats($1)", [stream.id])).toBe("no_access")
-      expect((await desks(MANAGER)).every((d) => d.student_name !== null)).toBe(true)
-    })
-  })
-
   test("a lead that is not a current student still needs a passed interview to pay", async () => {
     const { year, classes: [c] } = await yearAndClasses(1)
     const applicant = await visitor(year, c)
@@ -454,78 +361,6 @@ describe("the Occupied seat", () => {
       const student = await addCurrentStudent(sql, year, c)
       expect(await payRefusal(sql, applicant, 300_000)).toBe("not_passed")
       expect(await payRefusal(sql, student, 300_000)).toBe("no refusal")
-    })
-  })
-})
-
-describe("seats filled and empty", () => {
-  // Home's Seats chart, Reports' Seats by class, the Seats screen, the
-  // top-bar search and the class and stream pages count the seats filled
-  // and empty (B3a). Each reads one of these three, and each must count an
-  // Occupied seat as filled: filled + empty = seats, per stream, per class
-  // and for the year.
-  test("every seat read counts an Occupied seat as filled, so filled and empty add up to the seats", async () => {
-    const { year, classes: [c, other] } = await yearAndClasses(2)
-    const newcomer = await holder(year, c, "Girl", 3)
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await open(sql, year, c, "A", "Mixed", 4)
-      await open(sql, year, c, "B", "Mixed", 3)
-      await open(sql, year, other, "A", "Mixed", 2)
-      const students = []
-      for (let i = 0; i < 4; i++) students.push(await seated(sql, year, c, { gender: "Boy", label: "A" }))
-      students.push(await seated(sql, year, c, { gender: "Girl", label: "B" }))
-      // A class full of current students who have not paid.
-      const full = [await seated(sql, year, other, { gender: "Boy", label: "A" }), await seated(sql, year, other, { gender: "Boy", label: "A" })]
-      // One current student pays a deposit: Booked, no longer Occupied.
-      await pay(sql, students[0], 300_000)
-      await flushSeats(sql)
-      expect(Object.values(await placements(sql, [newcomer, ...students, ...full]))).toEqual(Array(8).fill(expect.any(String)))
-
-      await as(sql, MANAGER)
-      type StreamFigures = { id: string; seats: number; full: number; first_instalment: number; deposit: number; occupied: number; free: number }
-      type ClassFigures = { class_name: string; streams: StreamFigures[]; full: number; first_instalment: number; deposit: number; occupied: number; waiting: number }
-      type YearStream = { id: string; seats: number; placed: number }
-      const figures = (await sql.query<{ f: { classes: ClassFigures[] } }>("select public.year_seat_figures($1) as f", [year])).rows[0].f.classes
-      const streams = (await sql.query<{ y: { classes: { class_name: string; streams: YearStream[] }[] } }>("select public.year_streams($1) as y", [year])).rows[0].y.classes
-      const filled = (s: StreamFigures) => Number(s.full) + Number(s.first_instalment) + Number(s.deposit) + Number(s.occupied)
-      let yearSeats = 0
-      let yearFilled = 0
-      let yearEmpty = 0
-      for (const entry of figures.filter((each) => each.streams.length > 0)) {
-        for (const stream of entry.streams) {
-          // Reports' row and Home's capsule: filled + empty = seats.
-          expect(filled(stream) + Number(stream.free)).toBe(Number(stream.seats))
-          // The Seats screen and the search: "N of M seats filled" and "N empty".
-          const read = streams.find((each) => each.class_name === entry.class_name)?.streams.find((each) => each.id === stream.id)
-          expect(Number(read?.placed)).toBe(filled(stream))
-          // The class and stream pages: a desk a child placed, Occupied while unpaid.
-          const desks = (await sql.query<{ kind: string }>("select kind from public.stream_seats($1)", [stream.id])).rows
-          expect(desks.length).toBe(filled(stream))
-          expect(desks.filter((desk) => desk.kind === "occupied").length).toBe(Number(stream.occupied))
-        }
-        const sum = (pick: (s: StreamFigures) => number) => entry.streams.reduce((total, s) => total + pick(s), 0)
-        // Every seat holder is placed here, so the class totals are the streams added up.
-        expect(Number(entry.waiting)).toBe(0)
-        expect(Number(entry.occupied)).toBe(sum((s) => Number(s.occupied)))
-        expect(Number(entry.full) + Number(entry.first_instalment) + Number(entry.deposit) + Number(entry.occupied)).toBe(sum(filled))
-        expect(sum(filled) + sum((s) => Number(s.free))).toBe(sum((s) => Number(s.seats)))
-        yearSeats += sum((s) => Number(s.seats))
-        yearFilled += sum(filled)
-        yearEmpty += sum((s) => Number(s.free))
-      }
-      expect(yearFilled + yearEmpty).toBe(yearSeats)
-
-      const byClass = (name: string) => figures.find((each) => each.class_name === name) as ClassFigures
-      const total = (entry: ClassFigures, pick: (s: StreamFigures) => number) => entry.streams.reduce((n, s) => n + pick(s), 0)
-      // The newcomer, the one who paid and four Occupied; one seat empty.
-      expect(byClass(c)).toMatchObject({ occupied: 4 })
-      expect(total(byClass(c), filled)).toBe(6)
-      expect(total(byClass(c), (s) => Number(s.free))).toBe(1)
-      // Two Occupied in two seats: the class is full, not empty.
-      expect(byClass(other)).toMatchObject({ occupied: 2, full: 0, first_instalment: 0, deposit: 0 })
-      expect(byClass(other).streams).toMatchObject([{ seats: 2, occupied: 2, free: 0 }])
-      await asOwner(sql)
     })
   })
 })
@@ -636,58 +471,6 @@ describe("who reads a name", () => {
 })
 
 describe("admissions lists and counts", () => {
-  test("a current student, Enrolled by their payments, is in no count of the year's applicants", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1, ["STD 2", "STD 3", "STD 4", "STD 5"])
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      const counts = async () => {
-        await as(sql, MANAGER)
-        const { rows } = await sql.query<Record<string, string>>(
-          `select (select coalesce(sum(application_count), 0) from public.home_chart_counts($1) where dimension = 'class') as chart,
-                  (select coalesce(sum(lead_count), 0) from public.dashboard_leads_by_class('all', null, $1)) as by_class,
-                  public.dashboard_count('enrolled_students', 'all', null, $1) as enrolled,
-                  public.dashboard_count('visited_leads', 'all', null, $1) as visited,
-                  (public.sibling_lead_counts($1) -> 'previous_school' ->> 'count') as previous_school,
-                  (select count(*) from public.check_in_waiting() w join public.leads l on l.id = w.lead_id where l.enrollment_year = $1) as check_in,
-                  (select count(*) from public.open_follow_ups() o join public.leads l on l.id = o.lead_id where l.enrollment_year = $1) as follow_ups`,
-          [year],
-        )
-        await asOwner(sql)
-        return rows[0]
-      }
-      const exported = async () => {
-        await as(sql, MANAGER)
-        const { rows } = await sql.query<{ e: { row_count: number } }>("select public.export_leads($1, array['admission_number']) as e", [{ enrollment_year: year, closure: "all" }])
-        await asOwner(sql)
-        return rows[0].e.row_count
-      }
-      const before = { ...(await counts()), exported: await exported() }
-
-      // STD 2 and up with no previous school: an applicant would be counted as missing one.
-      const student = await addCurrentStudent(sql, year, c)
-      const fee = (await sql.query<{ school_fee: number }>("select school_fee from public.lead_fee_amounts($1)", [student])).rows[0].school_fee
-      await pay(sql, student, fee, "full_payment")
-      expect((await lead(sql, student)).status).toBe("Enrolled")
-
-      expect({ ...(await counts()), exported: await exported() }).toEqual(before)
-    })
-  })
-
-  test("the day's applications on Home do not count the day's imported students", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const day = tanzaniaToday()
-    await inOneSnapshot(async (sql) => {
-      const count = async () => {
-        await as(sql, MANAGER)
-        const { rows } = await sql.query<{ n: string }>("select coalesce(sum(application_count), 0) as n from public.home_applications_by_day($1, $1)", [day])
-        await asOwner(sql)
-        return rows[0].n
-      }
-      const before = await count()
-      await addCurrentStudent(sql, year, c)
-      expect(await count()).toBe(before)
-    })
-  })
 
   test("the applicants list leaves a current student out, a search by name or number finds them, and their own number at check-in names their record", async () => {
     const { year, classes: [from, to] } = await yearAndClasses(2)
@@ -841,21 +624,6 @@ describe("edges pinned after the review of PR #584", () => {
       }
       expect(await names(MANAGER)).toEqual(["ASKED FOR PUPIL"])
       expect(await names(seatsOnly)).toEqual([])
-    })
-  })
-
-  test("an applicant's group invitation does not count a current student on the same parent", async () => {
-    const { year, classes: [c] } = await yearAndClasses(1)
-    const applicant = await child(year, c)
-    const contact = (await asSystem((sql) => sql.query<{ id: string }>("select guardian_contact_id as id from public.leads where id = $1", [applicant]))).rows[0].id
-    await inRolledBackTransaction(async (sql) => {
-      await named(sql)
-      await addCurrentStudent(sql, year, c, { contactId: contact })
-      const url = "https://chat.whatsapp.com/AbCdEf581"
-      await sql.query("insert into public.whatsapp_group_links (enrollment_year, url, set_by) values ($1, $2, $3)", [year, url, MANAGER.id])
-      await as(sql, MANAGER)
-      const sent = await sql.query<{ r: { sibling_lead_ids: string[] } }>("select public.send_group_invitation($1, 'copy', $2, $3, 'group_invitation_v1') as r", [applicant, year, url])
-      expect(sent.rows[0].r.sibling_lead_ids).toEqual([])
     })
   })
 

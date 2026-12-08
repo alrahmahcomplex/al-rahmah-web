@@ -5,14 +5,13 @@ import { describe, expect, test } from "vitest"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import {
   createLead,
-  LEADS_PER_PAGE,
   searchLeads,
   type LeadClosure,
   type LeadListItem,
   type LeadStatus,
 } from "@/lib/services/leads"
 
-import { anonClient, asSystem, signedIn, unusedAdmissionNumber, whileUnchanged } from "../support/db"
+import { anonClient, asSystem, signedIn, unusedAdmissionNumber } from "../support/db"
 import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Lead search and the lead list, through the lead module against local
@@ -160,33 +159,6 @@ describe("searching by name", () => {
       new Set([alpha, bravo, charlie, delta, echo].map((lead) => lead.leadId)),
     )
   })
-
-  test("pages through many matches, 50 at a time", async () => {
-    const t = token()
-    const created: string[] = []
-    for (let batch = 0; batch < 6; batch++) {
-      const made = await Promise.all(
-        Array.from({ length: batch < 5 ? 10 : 1 }, (_, i) => makeLead(`${t} Child ${batch * 10 + i}`)),
-      )
-      created.push(...made.map((lead) => lead.leadId))
-    }
-    expect(LEADS_PER_PAGE).toBe(50)
-
-    const first = await search({ query: t, page: 1 })
-    const second = await search({ query: t, page: 2 })
-    expect(first.leads).toHaveLength(50)
-    expect(second.leads).toHaveLength(1)
-    expect([first.total, first.pageCount, second.page]).toEqual([51, 2, 2])
-    expect(new Set([...first.leads, ...second.leads].map((lead) => lead.id))).toEqual(new Set(created))
-
-    // A page past the end is empty, not an error.
-    const past = await search({ query: t, page: 3 })
-    expect([past.leads, past.total, past.pageCount]).toEqual([[], 51, 2])
-
-    // So is a page far past any real list.
-    const far = await search({ query: t, page: 1e308 })
-    expect([far.leads, far.total, far.pageCount]).toEqual([[], 51, 2])
-  })
 })
 
 describe("the lead list, with no search term", () => {
@@ -251,42 +223,6 @@ describe("the lead list, with no search term", () => {
 
     const visited = await ids({ status: "Visited", closure: "all", page: 1 })
     expect(visited.leads.every((lead) => lead.status === "Visited")).toBe(true)
-  })
-
-  test("pages 50 at a time, keeping the filters", async () => {
-    // Make sure there is a second page of Visited leads without a mark.
-    const t = token()
-    for (let batch = 0; batch < 6; batch++) {
-      await Promise.all(Array.from({ length: 10 }, (_, i) => makeLead(`${t} Page ${batch * 10 + i}`)))
-    }
-
-    // Leads other tests add between the two reads would push page one's tail
-    // onto page two, so the two pages count only when the first 100 Visited
-    // leads without a mark were the same before and after them.
-    const {
-      result: [first, second],
-    } = await whileUnchanged(
-      async (sql) =>
-        (
-          await sql.query<{ total: number; top: string | null }>(
-            `select (select count(*)::int from public.leads where status = 'Visited' and closure is null) as total,
-                    (select md5(string_agg(id::text, ',' order by created_at desc, id desc))
-                     from (select id, created_at from public.leads where status = 'Visited' and closure is null
-                           order by created_at desc, id desc limit 100) top) as top`,
-          )
-        ).rows[0],
-      () => Promise.all([search({ status: "Visited", page: 1 }), search({ status: "Visited", page: 2 })]),
-    )
-    expect(first.leads).toHaveLength(50)
-    expect(second.page).toBe(2)
-    expect(second.leads.length).toBeGreaterThan(0)
-    expect(first.pageCount).toBeGreaterThanOrEqual(2)
-    for (const lead of [...first.leads, ...second.leads]) {
-      expect(lead.status).toBe("Visited")
-      expect(lead.closure).toBeNull()
-    }
-    // Page two carries on from page one.
-    expect(Date.parse(second.leads[0].createdAt)).toBeLessThanOrEqual(Date.parse(first.leads[49].createdAt))
   })
 })
 

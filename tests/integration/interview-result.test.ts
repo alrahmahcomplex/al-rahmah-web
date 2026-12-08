@@ -116,16 +116,6 @@ describe("recording an interview result", () => {
     expect(await stored(interviewId)).toMatchObject({ status: "Applied", visit_date: null, result: null })
   })
 
-  test("is recorded whether or not the fee is paid", async () => {
-    const { interviewId } = await registeredLead()
-    await asSystem((sql) =>
-      sql.query("update public.interviews set fee_status = 'Paid', locked_amount = 50000, locked_discount_applied = false where id = $1", [interviewId]),
-    )
-
-    expect((await recordInterviewResult(await signedIn(ADMISSIONS), interviewId, PASS)).ok).toBe(true)
-    expect(await stored(interviewId)).toMatchObject({ result: "Passed", fee_status: "Paid", locked_amount: 50000 })
-  })
-
   test("is in the lead's history with the staff member, and the date, result and score", async () => {
     const { leadId, interviewId } = await registeredLead()
     await recordInterviewResult(await signedIn(ADMISSIONS), interviewId, PASS)

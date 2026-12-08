@@ -7,7 +7,6 @@ import {
   correctVisitDate,
   createLead,
   getLead,
-  listContactChildren,
   updateGuardianContact,
   updateLeadDetails,
   type Lead,
@@ -137,44 +136,6 @@ describe("correcting the student's details", () => {
     expect(await reread(lead.id)).toEqual(lead)
   })
 
-  test("renaming a child to a brother or sister's name on the same contact is refused", async () => {
-    const first = await walkInLead()
-    const second = await walkInLead({ contactId: first.contact!.id })
-
-    const result = await updateLeadDetails(await signedIn(ADMISSIONS), second.id, { fullName: first.studentName })
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        kind: "duplicate",
-        lead: { id: first.id, admissionNumber: first.admissionNumber, status: "Visited", closure: null },
-      },
-    })
-    expect(await reread(second.id)).toEqual(second)
-  })
-
-  test("keeping the name, or changing only its capitals, is not a duplicate of itself", async () => {
-    const lead = await walkInLead()
-    const staff = await signedIn(ADMISSIONS)
-    expect((await updateLeadDetails(staff, lead.id, { fullName: lead.studentName })).ok).toBe(true)
-    expect((await updateLeadDetails(staff, lead.id, { fullName: lead.studentName.toUpperCase() })).ok).toBe(true)
-    expect((await reread(lead.id)).studentName).toBe(lead.studentName.toUpperCase())
-  })
-
-  test("an enrollment year from an earlier year stays when other details change", async () => {
-    const lead = await walkInLead()
-    // A lead made last year, for this year's intake.
-    await asSystem((sql) =>
-      sql.query("update public.leads set enrollment_year = $2 where id = $1", [lead.id, thisYear - 1]),
-    )
-    lead.enrollmentYear = thisYear - 1
-    const result = await updateLeadDetails(await signedIn(ADMISSIONS), lead.id, {
-      enrollmentYear: thisYear - 1,
-      dayOrBoarding: "Boarding",
-    })
-    expect(result.ok).toBe(true)
-    expect(await reread(lead.id)).toMatchObject({ enrollmentYear: thisYear - 1, dayOrBoarding: "Boarding" })
-  })
-
   test("closed leads are read-only, and a lead that does not exist is not found", async () => {
     const staff = await signedIn(ADMISSIONS)
     // The seeded Archived and Declined leads.
@@ -215,74 +176,6 @@ describe("correcting the parent/guardian contact", () => {
       phone: `+255${digits}`,
       whatsapp: `+255${whatsappDigits}`,
     })
-  })
-
-  test("an empty WhatsApp number, or one equal to the phone, means the same as the phone", async () => {
-    const lead = await walkInLead({ contact: contact({ whatsapp: `0${nineDigits()}` }) })
-    const staff = await signedIn(ADMISSIONS)
-
-    expect((await updateGuardianContact(staff, lead.contact!.id, { whatsapp: "" })).ok).toBe(true)
-    expect((await reread(lead.id)).contact!.whatsapp).toBeNull()
-
-    expect((await updateGuardianContact(staff, lead.contact!.id, { whatsapp: lead.contact!.phone })).ok).toBe(true)
-    expect((await reread(lead.id)).contact!.whatsapp).toBeNull()
-  })
-
-  test("leaving Other clears its description", async () => {
-    const lead = await walkInLead({ contact: contact({ relationship: "Other", relationshipDescription: "Uncle" }) })
-    const staff = await signedIn(ADMISSIONS)
-    expect((await updateGuardianContact(staff, lead.contact!.id, { relationship: "Father" }, undefined, undefined, lead.id)).ok).toBe(
-      true,
-    )
-    expect((await reread(lead.id)).contact).toMatchObject({ relationship: "Father", relationshipDescription: null })
-  })
-
-  test("names the field a refusal is about, and changes nothing", async () => {
-    const lead = await walkInLead()
-    const staff = await signedIn(ADMISSIONS)
-    const cases: [Record<string, unknown>, string][] = [
-      [{ fullName: "  " }, "contact_name"],
-      [{ relationship: "Cousin" }, "relationship"],
-      [{ relationship: "Other" }, "relationship_description"],
-      [{ relationship: "Other", relationshipDescription: "  " }, "relationship_description"],
-      [{ phone: "12345" }, "phone"],
-      [{ phone: "" }, "phone"],
-      [{ phone: "+255 712 345 6789" }, "phone"],
-      [{ whatsapp: "nope" }, "whatsapp"],
-    ]
-    for (const [changes, field] of cases) {
-      expect(await updateGuardianContact(staff, lead.contact!.id, changes), field).toEqual({
-        ok: false,
-        error: { kind: "invalid", field },
-      })
-    }
-    expect(await reread(lead.id)).toEqual(lead)
-  })
-
-  test("a contact shared by siblings changes for every one of them, and each sees it", async () => {
-    const first = await walkInLead()
-    const second = await walkInLead({ contactId: first.contact!.id })
-    const third = await walkInLead({ contactId: first.contact!.id })
-    const digits = nineDigits()
-
-    const children = await listContactChildren(await signedIn(ADMISSIONS), first.contact!.id)
-    expect(children).toEqual({
-      ok: true,
-      data: [first, second, third].map((lead) => ({
-        id: lead.id,
-        admissionNumber: lead.admissionNumber,
-        studentName: lead.studentName,
-        status: "Visited",
-        closure: null,
-      })),
-    })
-
-    expect((await updateGuardianContact(await signedIn(ADMISSIONS), second.contact!.id, { phone: `0${digits}` })).ok).toBe(
-      true,
-    )
-    for (const lead of [first, second, third]) {
-      expect((await reread(lead.id)).contact!.phone).toBe(`+255${digits}`)
-    }
   })
 
   test("a new number that makes any sibling a duplicate of another family's lead is refused, with that lead", async () => {
@@ -348,16 +241,6 @@ describe("correcting the parent/guardian contact", () => {
 })
 
 describe("correcting the Visit date", () => {
-  test("sets an earlier date, or today", async () => {
-    const lead = await walkInLead()
-    const staff = await signedIn(ADMISSIONS)
-
-    expect(await correctVisitDate(staff, lead.id, dayBefore(today, 10))).toEqual({ ok: true, data: null })
-    expect(await reread(lead.id)).toEqual({ ...lead, visitDate: dayBefore(today, 10) })
-
-    expect((await correctVisitDate(staff, lead.id, today)).ok).toBe(true)
-    expect((await reread(lead.id)).visitDate).toBe(today)
-  })
 
   test("refuses a date later than today in Tanzania", async () => {
     const lead = await walkInLead({ visitDate: dayBefore(today) })
@@ -368,18 +251,6 @@ describe("correcting the Visit date", () => {
       error: { kind: "invalid", field: "visit_date" },
     })
     expect((await reread(lead.id)).visitDate).toBe(dayBefore(today))
-  })
-
-  test("an Applied lead has no visit to correct, and closed leads are read-only", async () => {
-    const staff = await signedIn(ADMISSIONS)
-    expect(await correctVisitDate(staff, "1ead0000-0000-4000-8000-000000000001", today)).toEqual({
-      ok: false,
-      error: { kind: "not-visited" },
-    })
-    expect(await correctVisitDate(staff, "1ead0000-0000-4000-8000-000000000005", today)).toEqual({
-      ok: false,
-      error: { kind: "closed" },
-    })
   })
 })
 

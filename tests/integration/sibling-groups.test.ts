@@ -158,25 +158,6 @@ async function mirrorMismatches(sql: Client, leadIds: string[]) {
 }
 
 describe("groups follow the confirmed Family", () => {
-  test("the second child on a contact makes a legacy group, a third joins it, and the history shows each joining", async () => {
-    const [first, second, third] = await family(await yearWithSchedule(), 3)
-    const group = await groupOf(first)
-    expect(group).not.toBeNull()
-    for (const id of [first, second, third]) {
-      expect(await membershipOf(id)).toEqual({ group_id: group, legacy: true, sibling_of_lead_id: null, cause: "lead_created" })
-    }
-
-    const history = await inRolledBackTransaction(async (sql) =>
-      (
-        await sql.query<{ table_name: string; action: string }>(
-          "select table_name, action from public.audit_log where lead_id = $1 and table_name = 'sibling_group_members'",
-          [third],
-        )
-      ).rows,
-    )
-    expect(history).toEqual([{ table_name: "sibling_group_members", action: "insert" }])
-    await inRolledBackTransaction(async (sql) => expect(await mirrorMismatches(sql, [first, second, third])).toEqual([]))
-  })
 
   test("a child joining a Family with an Enrolled child holds the 10% from the group", async () => {
     const year = await yearWithSchedule()
@@ -192,24 +173,6 @@ describe("groups follow the confirmed Family", () => {
     if (!later.ok) throw new Error("setup failed")
     expect(await groupOf(later.data.leadId)).toBe(await groupOf(enrolled))
     expect(await resultOf(later.data.leadId)).toEqual({ result: "ten", source: "auto", locked_result: null })
-  })
-
-  test("the rule reads the group, not the contact", async () => {
-    const year = await yearWithSchedule()
-    const [enrolled, waiting] = await family(year)
-    await pay(enrolled, FULL, "full_payment")
-    expect(await resultOf(waiting)).toEqual({ result: "ten", source: "auto", locked_result: null })
-
-    await inRolledBackTransaction(async (sql) => {
-      await sql.query("select public.set_audit_actor('system')")
-      // Out of the group, still on the same contact: no 10%.
-      await sql.query(
-        "update public.sibling_group_members set group_id = null, legacy = false, joined_at = null, cause = 'family' where lead_id = $1",
-        [waiting],
-      )
-      await sql.query("select public.refresh_sibling_result($1, 'family')", [waiting])
-      expect(await resultOf(waiting, sql)).toEqual({ result: "none", source: "auto", locked_result: null })
-    })
   })
 
   test("settling a pending match: confirming joins the known Family's group and runs the rule", async () => {

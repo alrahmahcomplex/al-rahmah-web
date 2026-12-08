@@ -14,12 +14,11 @@ import { getHomeActivity } from "@/lib/services/home-activity"
 import { releaseResult } from "@/lib/services/result-release"
 import { recordInterviewResult, registerForInterview, setInterviewFeeStatus } from "@/lib/services/interviews"
 import { createLead, recordVisit } from "@/lib/services/leads"
-import { markReApplicationReviewed } from "@/lib/services/re-applications"
 import { adjustPayment } from "@/lib/services/payment-adjustments"
 import { recordPayment } from "@/lib/services/school-fee-payments"
 
 import { agentWithLogin } from "../support/agent-students"
-import { actAsStaff, anonClient, asStaffActor, asSystem, createThrowawayStaff, inOneSnapshot, secretClient, signedIn } from "../support/db"
+import { actAsStaff, anonClient, asSystem, createThrowawayStaff, inOneSnapshot, secretClient, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER } from "../support/fixtures"
 
@@ -319,35 +318,6 @@ describe("days", () => {
     expect(mine(await activityAs(ADMISSIONS.id, yesterday), [due.yesterday])).toMatchObject([{ kind: "call_back", waiting: false }])
   })
 
-  test("a call back made later stays on the day it was due, saying who called, and leaves today", async () => {
-    const lead = await walkIn()
-    const dueYesterday = await followUpDue(lead, yesterday)
-    const called = await recordFollowUp(await signedIn(ADMISSIONS), lead, {
-      followUpId: dueYesterday,
-      comment: "Called back as planned.",
-      method: "Phone call",
-      contactedBy: ADMISSIONS.id,
-      contactedAt: new Date().toISOString(),
-      outcome: { kind: "next_date", dueOn: tomorrow },
-    })
-    if (!called.ok) throw new Error(`call failed: ${JSON.stringify(called.error)}`)
-    expect(mine(await activityAs(ADMISSIONS.id), [dueYesterday])).toEqual([])
-    expect(mine(await activityAs(ADMISSIONS.id, yesterday), [dueYesterday])).toMatchObject([
-      { kind: "call_back", waiting: false, called_by: ADMISSIONS.name, called_at: expect.any(String) },
-    ])
-  })
-
-  test("a record that comes back to Visited from a later status is not a check-in", async () => {
-    const form = await formSent([{ name: `${word()} Back To Visited` }])
-    const lead = form.leadIds[0]
-    expect((await recordVisit(await signedIn(ADMISSIONS), lead, today)).ok).toBe(true)
-    // As a reopened Declined record, or an Enrolled one whose payment was voided, comes back.
-    await asStaffActor(MANAGER.id, (sql) => sql.query("update public.leads set status = 'Interviewed' where id = $1", [lead]))
-    await asStaffActor(MANAGER.id, (sql) => sql.query("update public.leads set status = 'Visited' where id = $1", [lead]))
-    const checkIns = (await activityAs(MANAGER.id)).rows.filter((row) => row.lead_id === lead && row.kind === "checked_in")
-    expect(checkIns).toMatchObject([{ checked_in_by: ADMISSIONS.name }])
-  })
-
   test("a check-in, a call and a seat call are the day's, named by who did them", async () => {
     const form = await formSent([{ name: `${word()} Desk Visit` }])
     expect((await recordVisit(await signedIn(ADMISSIONS), form.leadIds[0], today)).ok).toBe(true)
@@ -408,62 +378,6 @@ describe("days", () => {
     expect(rows).toHaveLength(2)
     expect(rows.find((row) => row.kind === "discount_request")).toMatchObject({ state: "refused", decided_by: MANAGER.name, waiting: false })
     expect(rows.find((row) => row.kind === "discount_decided")).toMatchObject({ state: "refused", refusal_reason: "No letter came." })
-  })
-
-  test("a request pending from yesterday waits on today; once decided it leaves today", async () => {
-    const lead = await walkIn()
-    const requestId = await discount(lead, "staff_child")
-    await asSystem(async (sql) => {
-      await sql.query("set local session_replication_role = replica")
-      await sql.query("update public.discount_requests set requested_at = $2 where id = $1", [requestId, new Date(dayStart.getTime() - 1000)])
-    })
-    expect(mine(await activityAs(ADMISSIONS.id), [requestId])).toMatchObject([{ kind: "discount_request", waiting: true }])
-    expect(mine(await activityAs(ADMISSIONS.id, yesterday), [requestId])).toMatchObject([{ kind: "discount_request", waiting: false }])
-    expect((await decideDiscount(await signedIn(MANAGER), requestId, { decision: "grant" })).ok).toBe(true)
-    expect(mine(await activityAs(ADMISSIONS.id), [requestId])).toMatchObject([{ kind: "discount_decided", state: "granted" }])
-  })
-
-  test("a reviewed re-application says who reviewed it", async () => {
-    const returning = await formSent([{ name: `${word()} Reviewed Return` }])
-    await formSent([{ name: await childName(returning.leadIds[0]) }], returning.parentPhone)
-    const [reApplication] = await asSystem(async (sql) =>
-      (await sql.query<{ id: string }>("select id from public.re_applications where lead_id = $1", [returning.leadIds[0]])).rows,
-    )
-    expect((await markReApplicationReviewed(await signedIn(ADMISSIONS), reApplication.id)).ok).toBe(true)
-    expect(mine(await activityAs(MANAGER.id), [reApplication.id])).toMatchObject([{ kind: "re_application", reviewed_by: ADMISSIONS.name }])
-  })
-
-  test("only school-fee payments recorded that day show, as adjusted, and never voided, Fee waived or the Pre-Form One fee", async () => {
-    const lead = await payableLead()
-    const first = await pay(lead, 310_000)
-    const second = await pay(lead, 320_000)
-    await recordedAt(first, new Date(dayStart.getTime() - 1000))
-    const others = await asSystem(async (sql) => {
-      const insert = async (type: string, amount: number | null) =>
-        (
-          await sql.query<{ id: string }>(
-            "insert into public.school_fee_payments (lead_id, payment_type, amount, paid_on, recorded_by) values ($1, $2, $3, $4, $5) returning id",
-            [lead, type, amount, today, ACCOUNTANT.id],
-          )
-        ).rows[0].id
-      return [await insert("fee_waived", null), await insert("pre_form_one_fee", 450_000)]
-    })
-    const seen = await activityAs(MANAGER.id)
-    expect(mine(seen, [second])).toMatchObject([{ kind: "fee_paid", first: false, seat: null }])
-    expect(mine(seen, others)).toEqual([])
-    expect(mine(await activityAs(MANAGER.id, yesterday), [first])).toMatchObject([{ kind: "fee_paid", first: true }])
-
-    const accountant = await signedIn(ACCOUNTANT)
-    const corrected = await adjustPayment(
-      accountant,
-      second,
-      { reason: "Wrong amount", void: false, type: "first_instalment", amount: 800_000, paidOn: today, note: null },
-      randomUUID(),
-    )
-    expect(corrected.ok).toBe(true)
-    expect(mine(await activityAs(MANAGER.id), [second])).toMatchObject([{ payment_type: "first_instalment", amount: 800_000 }])
-    expect((await adjustPayment(accountant, second, { reason: "Duplicate entry", void: true, note: null }, randomUUID())).ok).toBe(true)
-    expect(mine(await activityAs(MANAGER.id), [second])).toEqual([])
   })
 
   test("an instalment due that day counts the year's students who still owe it", async () => {

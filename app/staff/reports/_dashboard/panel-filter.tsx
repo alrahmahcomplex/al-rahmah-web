@@ -3,13 +3,10 @@
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
-import { Popover } from "@/components/kit"
+import { Calendar, Popover, RoundButton, Select } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { DashboardFilters, Period, PeriodKind } from "@/lib/services/dashboard"
 
-import { FilterButton } from "../../_form-parts/filter-button"
-import { MenuChoiceList } from "../../_form-parts/choice-list"
-import { DayPicker } from "../../_form-parts/day-picker"
 import { anchorFor, filtersKey, isFiltered, mondayOf, panelHref } from "./filters"
 
 const PERIOD_LABELS: Record<PeriodKind, string> = {
@@ -111,14 +108,14 @@ export function PanelFilter({
   return (
     <Popover
       trigger={
-        <FilterButton label={`Filter ${title}`} on={isFiltered(shown, defaultYear)} />
+        <RoundButton icon="filter" label={`Filter ${title}`} on={isFiltered(shown, defaultYear)} size={40} />
       }
       title={title}
       closeLabel="Close"
     >
       <div className="rp-filter">
         <div>
-          <MenuChoiceList
+          <Select
             id={`${id}-period`}
             aria-label="Period"
             prefix="Period"
@@ -129,10 +126,9 @@ export function PanelFilter({
         </div>
 
         {(period.kind === "date" || period.kind === "week") && (
-          <DayPicker
-            kind={period.kind}
-            anchor={period.anchor}
-            weekStart={period.kind === "week" ? mondayOf(period.anchor) : undefined}
+          <Calendar
+            mode={period.kind === "week" ? "week" : "day"}
+            value={period.anchor}
             onPick={(date) => setPeriod({ kind: period.kind, anchor: period.kind === "week" ? mondayOf(date) : date } as Period)}
           />
         )}
@@ -140,17 +136,17 @@ export function PanelFilter({
         {(period.kind === "month" || period.kind === "year") && (
           <div className="rp-pair">
             {period.kind === "month" && (
-              <MenuChoiceList
+              <Select
                 aria-label="Month"
-                className="grow"
+                className="rp-grow"
                 options={MONTHS.map((name, i) => ({ value: String(i + 1).padStart(2, "0"), label: name }))}
                 value={period.anchor.slice(5, 7)}
                 onValueChange={(month) => setPeriod({ kind: "month", anchor: `${period.anchor.slice(0, 4)}-${month}-01` })}
               />
             )}
-            <MenuChoiceList
+            <Select
               aria-label="Year"
-              className="grow"
+              className="rp-grow"
               options={yearOptions}
               value={period.anchor.slice(0, 4)}
               onValueChange={(year) =>
@@ -165,7 +161,7 @@ export function PanelFilter({
         )}
 
         <div>
-          <MenuChoiceList
+          <Select
             id={`${id}-year`}
             aria-label="Enrollment year"
             prefix="Enrollment year"

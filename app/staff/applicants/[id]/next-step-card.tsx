@@ -1,11 +1,10 @@
-import { ButtonLink } from "@/components/kit"
+import { ButtonLink, Card } from "@/components/kit"
 import { nextStepText } from "@/lib/lead-next-step"
 import { schoolLevelOf } from "@/lib/result-messages"
 import { formatDate } from "@/lib/school-calendar"
 import type { Lead } from "@/lib/services/leads"
 import type { StaffMember } from "@/lib/services/staff-auth"
 
-import { LEAD_CARD } from "./lead-card"
 import { readInterviews } from "./lead-reads"
 import { MarkAgreement } from "./mark-agreement"
 import { readNextStep } from "./next-step-read"
@@ -45,11 +44,11 @@ export async function NextStepCard({
   const agreementInterview = current?.result === "Conditional" && current.agreementSignedAt === null ? current.id : null
 
   return (
-    <section
+    <Card
       id="lead-next-step"
       // A fixed name, so the step's wording never matches a panel's name.
       aria-label="Next step"
-      className={`${LEAD_CARD} lr-step`}
+      className="lr-card lr-step"
     >
       <div>
         <h2 className="kit-card-title">{text ? `Next step: ${text.title}` : "Next step"}</h2>
@@ -91,6 +90,6 @@ export async function NextStepCard({
           }
         />
       )}
-    </section>
+    </Card>
   )
 }

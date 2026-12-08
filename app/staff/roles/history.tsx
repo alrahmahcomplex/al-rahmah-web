@@ -1,15 +1,14 @@
+import { Disclosure } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import type { Result } from "@/lib/services/result"
 import type { HistoryEntry } from "@/lib/services/staff-admin"
-
-import { Disclosure } from "../_form-parts/disclosure"
 
 // Every staff-and-role change and invite, newest first. Collapsed by default,
 // because it answers "who did this?" and is not part of every visit.
 export function History({ result }: { result: Result<HistoryEntry[], "forbidden" | "unavailable"> }) {
   return (
     <div className="ro-history">
-      <Disclosure label="History">
+      <Disclosure label="History" variant="plain">
         {!result.ok ? (
           <p className="ro-history-err">History could not be loaded. Try again in a moment.</p>
         ) : result.data.length === 0 ? (

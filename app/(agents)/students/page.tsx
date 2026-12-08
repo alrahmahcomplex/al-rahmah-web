@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { Card, FilterMenu, ListRow, Note, PageHeader, Tag, pageTitle, type FilterMenuOption } from "@/components/kit"
+import { ButtonLink, Card, FilterMenu, ListRow, Note, PageHeader, Tag, pageTitle, type FilterMenuOption } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { getAgentStudents, type AgentStudentStatus } from "@/lib/services/agent-students"
 import { createClient } from "@/utils/supabase/server"
@@ -168,13 +168,9 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
           </div>
         )}
         {!preview && matched > students.length && shown < MAX_SHOWN && (
-          <Link
-            href={studentsHref({ q: search || null, step, n: shown + PAGE_SIZE })}
-            scroll={false}
-            className="kit-btn kit-ghost ag-more"
-          >
+          <ButtonLink href={studentsHref({ q: search || null, step, n: shown + PAGE_SIZE })} scroll={false} variant="ghost" className="ag-more">
             {studentsCopy.more}
-          </Link>
+          </ButtonLink>
         )}
         {!preview && matched > students.length && shown >= MAX_SHOWN && <p className="ag-empty-line">{studentsCopy.searchForMore}</p>}
       </Card>

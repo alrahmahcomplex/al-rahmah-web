@@ -7,6 +7,7 @@ import {
   AccessRequestCard,
   Button,
   Card,
+  Checkbox,
   Field,
   FieldError,
   Note,
@@ -23,7 +24,6 @@ import { orLost } from "@/lib/save"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
 import { refusal, type PermissionOption } from "@/lib/services/staff-admin"
 
-import { TickBox } from "../_form-parts/tick-box"
 import { staffAnchor } from "../_new-shell/search-anchors"
 import { askedWhen, requestAdds } from "./access-requests"
 import {
@@ -274,7 +274,7 @@ export function RolePane({
     const noteId = `${checkboxId}-note`
     return (
       <li key={permission.name}>
-        <TickBox
+        <Checkbox
           id={checkboxId}
           checked={held}
           disabled={busy || !role.permissionsEditable}
@@ -487,7 +487,7 @@ export function RolePane({
                 const changed = on !== option.checked
                 return (
                   <li key={option.id}>
-                    <TickBox
+                    <Checkbox
                       id={checkboxId}
                       checked={on}
                       // A retired role can only be taken out of the set.

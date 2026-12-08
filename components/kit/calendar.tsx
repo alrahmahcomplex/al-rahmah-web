@@ -84,7 +84,7 @@ export type MonthGridProps = {
  * the chosen day indigo. Arrow keys move by a day or a week, PageUp and
  * PageDown by a month. In week mode the chosen week is one indigo band with
  * rounded ends and the week under the pointer a Lavender Mist band.
- * On react-day-picker, as components/ui/calendar.tsx is.
+ * On react-day-picker.
  */
 export function MonthGrid({ mode = "day", value, onPick, min, max, autoFocus, words: wordsProp, className }: MonthGridProps) {
   const words = { ...DATE_WORDS, ...wordsProp }

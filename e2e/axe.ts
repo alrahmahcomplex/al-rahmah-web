@@ -2,10 +2,8 @@ import AxeBuilder from "@axe-core/playwright"
 import { expect, type Locator, type Page } from "@playwright/test"
 
 // The one axe helper for the staff app (#322). It reports every finding but
-// the two the owner accepted:
-// - white on Sunrise Orange #ee7300 (DESIGN.md, The ShuleFasta Button Rule);
-// - the old look's destructive badge (components/ui/badge, variant
-//   "destructive"), until its screen converts.
+// the one the owner accepted: white on Sunrise Orange #ee7300 (DESIGN.md,
+// The ShuleFasta Button Rule).
 
 /** Waits until an overlay has finished opening, so colours are not caught mid-fade. */
 export async function settled(overlay: Locator) {
@@ -40,9 +38,7 @@ export async function axeProblems(page: Page, include?: string): Promise<string[
     violation.nodes
       .filter((node) => {
         if (violation.id !== "color-contrast") return true
-        const whiteOnOrange = node.any.some((check) => check.data?.fgColor === "#ffffff" && check.data?.bgColor === "#ee7300")
-        const destructiveBadge = /data-variant="destructive"/.test(node.html) && /data-slot="badge"/.test(node.html)
-        return !whiteOnOrange && !destructiveBadge
+        return !node.any.some((check) => check.data?.fgColor === "#ffffff" && check.data?.bgColor === "#ee7300")
       })
       .map((node) => `${violation.id}: ${node.target.join(" ")}`),
   )

@@ -56,7 +56,7 @@ function describedBy(own: string | undefined, hintId: string, hint: ReactNode, l
  * 7px corners that fills indigo, with a white tick that grows in, and its
  * label and hint to the right. The whole row is the target, 44px high on a
  * touch screen. A tick box is saved with its form; a Switch takes effect at
- * once. On base-ui's Checkbox, as components/ui/checkbox.tsx is.
+ * once. On base-ui's Checkbox.
  */
 export function Checkbox({ id, label, hint, checked, indeterminate, onCheckedChange, name, defaultChecked, value, disabled, required, className, ref, ...aria }: TickProps) {
   const hintId = useId()

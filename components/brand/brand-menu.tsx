@@ -39,6 +39,11 @@ export type BrandMenuProps = {
    * there and the new cookie picks the other copy (components/page-language.tsx).
    */
   returnTo?: CachedPublicPath
+  /**
+   * The design site's card only: a pick calls this instead of posting to
+   * `setLanguage`, so the demo never sets the visitor's `lang` cookie.
+   */
+  onLanguage?: (language: Language) => void
 }
 
 /**
@@ -50,7 +55,7 @@ export type BrandMenuProps = {
  * Escape and an outside click close it; Tab stays inside while it is open;
  * focus goes back to the button.
  */
-export function BrandMenu({ language, labels, onClearForm, buttonRef, returnTo }: BrandMenuProps) {
+export function BrandMenu({ language, labels, onClearForm, buttonRef, returnTo, onLanguage }: BrandMenuProps) {
   const switchInPlace = useSwitchInPlace()
   const menuId = useId()
   const [open, setOpen] = useState(false)
@@ -121,7 +126,20 @@ export function BrandMenu({ language, labels, onClearForm, buttonRef, returnTo }
           <Icon name="globe" small />
           <span>{labels.language}</span>
         </p>
-        <form action={setLanguage} onSubmit={returnTo ? switchInPlace : undefined}>
+        <form
+          action={setLanguage}
+          onSubmit={
+            onLanguage
+              ? (event) => {
+                  event.preventDefault()
+                  const picked = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value")
+                  if (picked === "sw" || picked === "en") onLanguage(picked)
+                }
+              : returnTo
+                ? switchInPlace
+                : undefined
+          }
+        >
           {returnTo ? <input type="hidden" name="return_to" value={returnTo} /> : null}
           <div role="group" aria-label={labels.language} className="flex w-full rounded-full border border-blue-600/22 bg-white p-[3px]">
             {LANGUAGE_OPTIONS.map(({ lang, label }) => {

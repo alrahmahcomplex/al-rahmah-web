@@ -50,7 +50,7 @@ export function AccessRequestCard({
   className?: string
 }) {
   return (
-    <div role="region" aria-label="Access request" className={cn("kit-ask", className)}>
+    <div role="region" aria-label={`Access request from ${name}`} className={cn("kit-ask", className)}>
       <Avatar initials={initials(name)} size={36} />
       <div className="kit-ask-t">
         <b>{name} asks for access</b>

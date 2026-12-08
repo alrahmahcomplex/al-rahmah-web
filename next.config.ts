@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
       "./components/icons/**/*",
       "./components/illustrations/**/*",
       "./components/guided-form/**/*",
+      "./components/brand/**/*",
     ],
   },
   experimental: {

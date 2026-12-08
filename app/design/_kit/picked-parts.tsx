@@ -3,9 +3,11 @@
 import { useId, useRef, useState, type FormEvent } from "react"
 
 import {
+  AgentCodeBox,
   CallOffice,
   CodeBox,
   ConfirmationNumber,
+  FatherNameBoxes,
   FieldError,
   FullNameBox,
   hasTwoNames,
@@ -134,7 +136,7 @@ export function TimelineCard() {
 
 /** The name boxes and the code box, which open the kit page's last grid. */
 export function NamesCard() {
-  const ids = { person: useId(), student: useId(), who: useId(), whoError: useId(), code: useId() }
+  const ids = { person: useId(), student: useId(), father: useId(), who: useId(), whoError: useId(), code: useId(), agentCode: useId() }
   const [whoError, setWhoError] = useState("")
   const check = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -143,7 +145,11 @@ export function NamesCard() {
   }
   return (
     <Card id="names-codes" title="Names and codes" data-bento="full">
-      <p className="kp-spec">Names are typed in capitals. Space moves to the next box, a pasted full name spreads across the boxes, and Backspace in an empty box goes back.</p>
+      <p className="kp-spec">
+        Names are typed in capitals. Space moves to the next box, a pasted full name spreads across the boxes, and Backspace in an empty box goes back. The rules are
+        in <code>typing.ts</code>: <code>cleanName</code>, <code>hasTwoNames</code>, <code>typeInNameBox</code>, <code>formatCode</code> and{" "}
+        <code>formatAgentCode</code>.
+      </p>
       <form className="kp-fpg" data-kit-form="names" noValidate onSubmit={check}>
         <div className="kp-fpc">
           <h3 id={ids.person}>Agent or custodian</h3>
@@ -152,6 +158,10 @@ export function NamesCard() {
         <div className="kp-fpc">
           <h3 id={ids.student}>Student</h3>
           <StudentNameBoxes id={ids.student + "-n"} aria-labelledby={ids.student} labels={{ ...NAME_LABELS, student: "Student’s name", father: "Father’s name" }} required={false} />
+        </div>
+        <div className="kp-fpc">
+          <h3 id={ids.father}>Father, on his own</h3>
+          <FatherNameBoxes id={ids.father + "-n"} aria-labelledby={ids.father} labels={NAME_LABELS} required={false} />
         </div>
         <div className="kp-fpc">
           <h3>Who brought the students</h3>
@@ -173,6 +183,11 @@ export function NamesCard() {
           <h3>Discount code</h3>
           <CodeBox id={ids.code} name="code" placeholder="Discount code, e.g. ABC-123" aria-label="Discount code" />
           <p className="kp-spec">Capitals and the hyphen by themselves: AAN132 becomes AAN-132.</p>
+        </div>
+        <div className="kp-fpc">
+          <h3>An agent’s code</h3>
+          <AgentCodeBox id={ids.agentCode} name="agent_code" placeholder="Agent’s code, e.g. ABC-123" aria-label="Agent’s code" />
+          <p className="kp-spec">Three letters, the hyphen by itself, then three digits; anything else is dropped.</p>
         </div>
       </form>
     </Card>

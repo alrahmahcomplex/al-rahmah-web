@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 
-import { ChangeLink, GuidedHead, Icon as GuidedIcon, OfferPill, SummaryRow } from "@/components/guided-form"
+import { ChangeLink, GuidedHead, GuidedNote, Icon as GuidedIcon, NoticeBox, OfferPill, SummaryRow } from "@/components/guided-form"
 import { ProgressBar, type ProgressGroup } from "@/components/guided-form/progress-bar"
 import { Icon, ICONS, type IconName } from "@/components/icons"
 import { Illustration, type IllustrationName } from "@/components/illustrations"
@@ -59,6 +59,7 @@ import { CodeChipCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCa
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
+import { BottomSheetCard, BrandTopBarCard, CodePickerCard, GuidedIcons, OfferPriceCard, SwitchRowCard } from "./guided-parts"
 import "@/components/kit/folding-button.css"
 
 import "./kit-page.css"
@@ -197,6 +198,10 @@ function IconsCard() {
         </span>
       </div>
       <p className="kp-spec">16 in small buttons and rows, 20 in buttons and fields, 24 on their own. On indigo, white with a light orange detail in use.</p>
+      <p className="kp-spec">
+        The guided form’s own <code>Icon</code> (see Guided form) draws the same set with both lines in the text colour, for the public forms. <code>small</code> is 16px.
+      </p>
+      <GuidedIcons />
     </Card>
   )
 }
@@ -338,6 +343,9 @@ function FieldsCard() {
       <p className="kp-spec">In a table cell the line is <code>small</code>: 12.5px and at most 32ch wide, as in a re-application&apos;s Apply column.</p>
       <Field size="compact" alignStart unit="TZS" inputMode="numeric" placeholder="Amount" aria-label="Amount in TZS" />
       <p className="kp-spec">An amount keeps its unit inside the box, quiet, at the start.</p>
+      <p className="kp-spec">
+        The public forms draw the same box with the guided form’s own <code>FieldInput</code> (see Guided form). A staff screen uses <code>Field</code>.
+      </p>
       <NamedField id="kp-named-empty" name="Label" icon="tag" placeholder="C" />
       <NamedField id="kp-named-filled" name="Seats" icon="seats" inputMode="numeric" defaultValue="40" />
       <NamedField id="kp-named-score" name="Score" icon="reports" size="compact" unit="%" inputMode="numeric" defaultValue="78" />
@@ -497,6 +505,15 @@ function GuidedFormCard() {
   return (
     <Card id="guided-form" title="Guided form" data-bento="full">
       <GuidedDemo />
+      <p className="kp-spec">
+        The guided form draws its own <code>Icon</code>: the kit&apos;s set, both lines in the text colour; <code>small</code> is 16px.
+      </p>
+      <GuidedIcons />
+      <p className="kp-spec">
+        On a phone the box being typed in stays above the keyboard: <code>KeepFocusInView</code> in the root layout does it for every page, and{" "}
+        <code>keepInView</code> scrolls one part into view. Folds take <code>foldMs()</code>, none under reduced motion, and <code>buzz()</code> gives a short
+        vibration where the phone has one.
+      </p>
     </Card>
   )
 }
@@ -600,6 +617,9 @@ function SummaryRowsCard() {
         <li className="gf-item">
           <SummaryRow stacked label="Class · from the Admission form" value="STD 5 · 2027" />
         </li>
+        <GuidedNote>
+          <NoticeBox>A free row in the stack, such as a note, is a GuidedNote.</NoticeBox>
+        </GuidedNote>
         <li className="gf-item">
           <SummaryRow stacked value="AMINA JUMA SALIM · FORM 1" sub="Without a label, the answer sits on the top line beside Change." action={<ChangeLink small>Change</ChangeLink>} />
         </li>
@@ -1274,6 +1294,11 @@ const CARDS: Record<string, () => ReactNode> = {
   "top-bar-swap": TopBarSwapCard,
   "key-hint": KeyHintCard,
   "search-results": SearchResultsCard,
+  "brand-top-bar": BrandTopBarCard,
+  "bottom-sheet": BottomSheetCard,
+  "code-picker": CodePickerCard,
+  "offer-price": OfferPriceCard,
+  "switch-row": SwitchRowCard,
 }
 
 /** Every card exists for every part of the catalogue (tests/unit/design-site-catalog.test.ts). */

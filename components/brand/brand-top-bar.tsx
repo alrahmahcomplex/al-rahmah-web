@@ -28,6 +28,8 @@ export type BrandTopBarProps = {
   menuButtonRef?: RefObject<HTMLButtonElement | null>
   /** On a page served from Vercel's cache, its public address (see `BrandMenu`). */
   returnTo?: CachedPublicPath
+  /** The design site's card only: a pick calls this, and the page's own language is left alone (see `BrandMenu`). */
+  onLanguage?: (language: Language) => void
   className?: string
 }
 
@@ -45,6 +47,7 @@ export function BrandTopBar({
   showLanguagePrompt = false,
   menuButtonRef,
   returnTo,
+  onLanguage,
   className,
 }: BrandTopBarProps) {
   // A pick made on this page load set the cookie, so a copy built for no
@@ -56,9 +59,10 @@ export function BrandTopBar({
 
   return (
     <header className={cn("gf-top", className)}>
-      <DocumentLanguage language={language} />
+      {/* The design site's card (onLanguage) leaves the page's language alone. */}
+      {onLanguage ? null : <DocumentLanguage language={language} />}
       {/* A page rendered per request reads the cookie, so it reports the language. */}
-      {returnTo ? null : <SyncPageLanguage language={language} />}
+      {returnTo || onLanguage ? null : <SyncPageLanguage language={language} />}
       <a className="gf-mark-link" href={HOME_URL} aria-label={words.home}>
         <Image className="gf-mark" src="/brand/logo-round.png" alt="" width={44} height={44} priority />
       </a>
@@ -72,7 +76,7 @@ export function BrandTopBar({
       >
         {BADGE_TEXT[variant]}
       </span>
-      <BrandMenu language={language} labels={words} onClearForm={onClearForm} buttonRef={buttonRef} returnTo={returnTo} />
+      <BrandMenu language={language} labels={words} onClearForm={onClearForm} buttonRef={buttonRef} returnTo={returnTo} onLanguage={onLanguage} />
       {/* Always mounted: it reads `show` once, so the cookie that setLanguage sets
           mid-confirmation doesn't cut the confirmation or the shrink short. */}
       <LanguagePrompt show={showLanguagePrompt && !chosen} language={language} menuButtonRef={buttonRef} inPlace={!!returnTo} />

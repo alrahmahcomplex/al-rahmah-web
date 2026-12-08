@@ -26,6 +26,7 @@ import {
   TextLink,
   toast,
 } from "@/components/kit"
+import { Confetti } from "@/components/guided-form"
 import { wholeTzs } from "@/lib/format"
 
 import {
@@ -725,6 +726,7 @@ export function ToastCard() {
 /** The finish mark, drawn again with its confetti each time Play it is pressed. */
 export function FinishCard() {
   const [round, setRound] = useState(0)
+  const [burst, setBurst] = useState(0)
   const mark = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
@@ -741,6 +743,14 @@ export function FinishCard() {
       <Button variant="ghost" size="small" style={{ alignSelf: "flex-start" }} onClick={() => setRound((n) => n + 1)}>
         Play it
       </Button>
+      <p className="kp-spec">
+        The Admission form keeps its own burst, the guided form’s <code>Confetti</code>: 70 pieces in orange and indigo from the tick, 820 ms after the finish screen opens,
+        falling for 2.6 s. Here it plays at once.
+      </p>
+      <Button variant="ghost" size="small" style={{ alignSelf: "flex-start" }} onClick={() => setBurst((n) => n + 1)}>
+        Play the Admission form’s burst
+      </Button>
+      {burst > 0 && <Confetti key={burst} originRef={mark} delay={0} />}
     </Card>
   )
 }

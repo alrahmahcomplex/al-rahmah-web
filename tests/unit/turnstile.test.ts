@@ -91,10 +91,22 @@ describe("verifyTurnstile", () => {
     await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: false, error: "failed" })
   })
 
+  it("fails a token with no action when real keys are in use", async () => {
+    fetchMock.mockResolvedValueOnce(answer({ ...PASSED, action: undefined }))
+
+    await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: false, error: "failed" })
+  })
+
   it("fails a token solved on another hostname", async () => {
     fetchMock.mockResolvedValueOnce(answer({ ...PASSED, hostname: "copycat.example" }))
 
     await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: false, error: "failed" })
+  })
+
+  it("fails when the request's host is unknown", async () => {
+    fetchMock.mockResolvedValueOnce(answer(PASSED))
+
+    await expect(verifyTurnstile({ ...INPUT, hostname: null })).resolves.toEqual({ ok: false, error: "failed" })
   })
 
   it("refuses the form and logs an error when Production runs on a test secret", async () => {

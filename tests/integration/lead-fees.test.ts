@@ -3,9 +3,9 @@ import { randomInt, randomUUID } from "node:crypto"
 import { describe, expect, onTestFinished, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
-import { BAND_CLASSES, FEE_BANDS, saveFeeAmounts, type FeeAmounts, type FeeSchedule } from "@/lib/services/fees"
+import { BAND_CLASSES, FEE_BANDS, getFeeSchedule, saveFeeAmounts, type FeeAmounts, type FeeSchedule } from "@/lib/services/fees"
 import { getLeadFee, type LeadFee } from "@/lib/services/lead-fees"
-import { createLead, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
+import { createLead, updateLeadDetails, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
 
 import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear, noScheduleYear } from "../support/fee-years"
@@ -104,6 +104,9 @@ function expectedFee(
   }
 }
 
+// A lead with no Fee schedule still has the Pre-Form One tick and payments.
+const NO_PROGRAMME = { ticked: false, offered: false, applies: false, fee: null, paid: 0, balance: null }
+
 describe("the School fee", () => {
   test("is the band fee for the lead's class and Day or boarding, in every band", async () => {
     const year = await yearWithSchedule()
@@ -140,6 +143,43 @@ describe("the School fee", () => {
     expect(boarding.ok && boarding.data.kind === "fee" && boarding.data.instalments.map((i) => i.amount)).toEqual([
       407_407, 407_407, 419_753,
     ])
+  })
+})
+
+describe("correcting the lead", () => {
+  test("a corrected class or Day or boarding changes the fee straight away", async () => {
+    const year = await yearWithSchedule()
+    const id = await lead(year, "STD 2", "Day")
+    const staff = await signedIn(ADMISSIONS)
+
+    expect((await updateLeadDetails(staff, id, { className: "FORM 3" })).ok).toBe(true)
+    expect(await getLeadFee(staff, id)).toEqual({
+      ok: true,
+      data: expectedFee(amounts(), year, "secondary", "Day", 2_800_000),
+    })
+
+    expect((await updateLeadDetails(staff, id, { dayOrBoarding: "Boarding" })).ok).toBe(true)
+    expect(await getLeadFee(staff, id)).toEqual({
+      ok: true,
+      data: expectedFee(amounts(), year, "secondary", "Boarding", 4_300_000),
+    })
+  })
+
+  test("a corrected enrollment year takes that year's schedule, or none", async () => {
+    const id = await lead(await yearWithSchedule(), "STD 5", "Boarding")
+    const staff = await signedIn(ADMISSIONS)
+
+    // The years the screen offers; some may hold a schedule, some not.
+    for (const year of [thisYear, thisYear + 1, thisYear + 2]) {
+      expect((await updateLeadDetails(staff, id, { enrollmentYear: year })).ok, String(year)).toBe(true)
+      const schedule = await getFeeSchedule(staff, year)
+      expect(await getLeadFee(staff, id), String(year)).toEqual({
+        ok: true,
+        data: schedule.ok
+          ? expectedFee(schedule.data, year, "primary_upper", "Boarding", schedule.data.bands.primary_upper.boarding)
+          : { kind: "no-schedule", year, preFormOne: NO_PROGRAMME },
+      })
+    }
   })
 })
 

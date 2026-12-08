@@ -205,6 +205,21 @@ describe("Enrolled from the payments", () => {
     expect((await stateOf(id)).status).toBe("Enrolled")
   })
 
+  test("a class correction takes the lead back below the line, and back again", async () => {
+    const id = await passedLead(await yearWithSchedule())
+    await pay(id, 2_000_000, { type: "full_payment" })
+    expect((await stateOf(id)).status).toBe("Enrolled")
+
+    const admissions = await signedIn(ADMISSIONS)
+    const moved = await updateLeadDetails(admissions, id, { className: "FORM 1" })
+    expect(moved).toEqual({ ok: true, data: { assigneeCleared: null } })
+    expect((await stateOf(id)).status).toBe("Interviewed")
+    expect(await profileOf(id)).toMatchObject({ enrolled_trigger: null, recompute_cause: "lead_details" })
+
+    expect(await updateLeadDetails(admissions, id, { className: "STD 2" })).toEqual({ ok: true, data: { assigneeCleared: null } })
+    expect((await stateOf(id)).status).toBe("Enrolled")
+  })
+
   test("a Declined lead is left unchanged and keeps its payments", async () => {
     const year = await yearWithSchedule()
     const id = await passedLead(year)

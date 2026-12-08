@@ -186,4 +186,13 @@ describe("Enrolled after a reopening", () => {
     expect(await statusOf(lead)).toBe("Interviewed")
     expect(await causeOf(lead)).toEqual({ recompute_cause: "reopening", enrolled_trigger: null })
   })
+
+  test("a correction to the class still recomputes as lead details", async () => {
+    const lead = await interviewedLead(await yearWithSchedule(), "Passed")
+    expect(await pay(lead, FULL)).toMatchObject({ ok: true })
+    // FORM 1 Day costs more (TZS 2,800,000), so Full is lost.
+    await asSystem((sql) => sql.query("update public.leads set class_name = 'FORM 1' where id = $1", [lead]))
+    expect(await statusOf(lead)).toBe("Interviewed")
+    expect(await causeOf(lead)).toMatchObject({ recompute_cause: "lead_details" })
+  })
 })

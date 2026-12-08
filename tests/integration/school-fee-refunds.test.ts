@@ -460,6 +460,25 @@ describe("refunds at the same time as other writes", () => {
     expect(await committed("select amount from public.school_fee_refunds where lead_id = $1", [lost])).toEqual([{ amount: 100_000 }])
   })
 
+  test("a payment first: the refund waits and may give back what it added", async () => {
+    const { lost } = await committedLostChild()
+    const result = await race(
+      { staff: ACCOUNTANT, query: PAY, params: [lost, "first_instalment", 200_000, today, randomUUID()] },
+      { staff: ACCOUNTANT, query: REFUND, params: [lost, 500_000, today, null, randomUUID()] },
+    )
+    expect(result).toEqual({ first: "no refusal", second: "no refusal" })
+    expect(await committed("select total_paid::int from public.lead_fee_crossings($1)", [lost])).toEqual([{ total_paid: 0 }])
+  })
+
+  test("a refund first: the payment waits and finds the application closed", async () => {
+    const { lost } = await committedLostChild()
+    const result = await race(
+      { staff: ACCOUNTANT, query: REFUND, params: [lost, 300_000, today, null, randomUUID()] },
+      { staff: ACCOUNTANT, query: PAY, params: [lost, "first_instalment", 200_000, today, randomUUID()] },
+    )
+    expect(result).toEqual({ first: "no refusal", second: "lead_closed" })
+  })
+
   test("an adjustment first: the refund waits and is refused what the void took away", async () => {
     const { lost } = await committedLostChild()
     const [payment] = await committed("select id from public.school_fee_payments where lead_id = $1", [lost])

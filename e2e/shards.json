@@ -15,6 +15,7 @@
     "school-fee-payments.spec.ts": 6.8,
     "seats.spec.ts": 3.1,
     "staff-password-reset.spec.ts": 15,
-    "staff-roles.spec.ts": 42.1
+    "staff-roles.spec.ts": 42.1,
+    "staff-test.spec.ts": 0.8
   }
 }

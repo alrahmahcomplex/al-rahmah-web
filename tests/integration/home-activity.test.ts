@@ -6,6 +6,7 @@ import { describe, expect, onTestFinished, test, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 
 import { tanzaniaToday } from "@/lib/school-calendar"
+import { decideDiscount, requestDiscount } from "@/lib/services/discounts"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { getHomeActivity } from "@/lib/services/home-activity"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
@@ -15,7 +16,7 @@ import { recordPayment } from "@/lib/services/school-fee-payments"
 import { agentWithLogin } from "../support/agent-students"
 import { actAsStaff, anonClient, asSystem, createThrowawayStaff, inOneSnapshot, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
-import { ACCOUNTANT, ADMISSIONS, DEACTIVATED } from "../support/fixtures"
+import { ACCOUNTANT, ADMISSIONS, DEACTIVATED, MANAGER } from "../support/fixtures"
 
 // Home's Activity log by day (prototype HVYEGfBB17CBXUgsa3Byps v2):
 // home_activity against local Supabase, read as each role, and the three
@@ -118,6 +119,37 @@ async function pay(leadId: string, amount: number) {
   return recorded.data.paymentId
 }
 
+async function discount(leadId: string, kind: "staff_child" | "qualified_orphan", note = "Asked at the desk.") {
+  const request = await requestDiscount(await signedIn(ADMISSIONS), leadId, kind, note, randomUUID())
+  if (!request.ok) throw new Error(`request failed: ${JSON.stringify(request.error)}`)
+  return request.data
+}
+
+// A pending Sibling request, written straight in: the request form's own
+// checks (a Family, the fathers' names) are other files' tests.
+async function siblingRequest(leadId: string, siblingOf: string | null = null, note = "Brother in STD 5.") {
+  return asSystem(async (sql) => {
+    await sql.query("set local session_replication_role = replica")
+    const { rows } = await sql.query<{ id: string }>(
+      `with g as (insert into public.sibling_groups (cause) values ('lead_created') returning id)
+       insert into public.discount_requests (lead_id, kind, note, requested_by, request_id, group_id, sibling_of_lead_id)
+       select $1, 'sibling', $2, $3, gen_random_uuid(), g.id, $4 from g returning id`,
+      [leadId, note, ADMISSIONS.id, siblingOf],
+    )
+    return rows[0].id
+  })
+}
+
+async function refuseSibling(requestId: string) {
+  await asSystem(async (sql) => {
+    await sql.query("set local session_replication_role = replica")
+    await sql.query(
+      "update public.discount_requests set state = 'refused', decided_by = $2, decided_at = now(), refusal_reason = 'No proof.' where id = $1",
+      [requestId, MANAGER.id],
+    )
+  })
+}
+
 describe("what each role sees", () => {
   test("leads.view alone sees no payment; a role that sees no school sees nothing; a deactivated member, an agent and anon are refused", async () => {
     const feeLead = await payableLead()
@@ -136,5 +168,77 @@ describe("what each role sees", () => {
     expect(asAgent.error?.message).toBe("not_permitted")
     const asAnon = await anonClient().rpc("home_activity", { day: today, row_offset: 0, row_limit: 10 })
     expect(asAnon.error?.code).toBe("42501")
+  })
+})
+
+describe("#431 Remind the manager", () => {
+  test("refuses a Sibling request, a decided one, an unknown one, staff without leads.edit, a role that sees no school, and anon", async () => {
+    const admissions = await signedIn(ADMISSIONS)
+    const sibling = await siblingRequest(await walkIn())
+    expect((await admissions.rpc("remind_discount_manager", { request_id: sibling })).error?.message).toBe("wrong_kind")
+    const decided = await discount(await walkIn(), "staff_child")
+    expect((await decideDiscount(await signedIn(MANAGER), decided, { decision: "grant" })).ok).toBe(true)
+    expect((await admissions.rpc("remind_discount_manager", { request_id: decided })).error?.message).toBe("decided")
+    expect((await admissions.rpc("remind_discount_manager", { request_id: randomUUID() })).error?.message).toBe("not_found")
+
+    const pending = await discount(await walkIn(), "staff_child")
+    expect((await (await signedIn(ACCOUNTANT)).rpc("remind_discount_manager", { request_id: pending })).error?.message).toBe("forbidden")
+    const editOnly = await createThrowawayStaff(["leads.edit"], { noSchool: true })
+    expect((await (await signedIn(editOnly)).rpc("remind_discount_manager", { request_id: pending })).error?.message).toBe("no_access")
+    expect((await anonClient().rpc("remind_discount_manager", { request_id: pending })).error?.code).toBe("42501")
+    expect(mine(await activityAs(MANAGER.id), [pending])).toMatchObject([{ reminded_at: null }])
+  })
+})
+
+describe("#432 Ask the parents for proof", () => {
+  test("refuses a template that is not the channel's, another kind, a decided request, staff who may not ask, and anon", async () => {
+    const requestId = await siblingRequest(await walkIn())
+    const admissions = await signedIn(ADMISSIONS)
+    for (const [channel, template_id, field] of [
+      ["sms", "whatsapp_sibling_proof_v1", "template_id"],
+      ["email", "email_sibling_proof_v1", "channel"],
+    ] as const) {
+      const { error } = await admissions.rpc("record_sibling_proof_ask", { request_id: requestId, channel, template_id })
+      expect(error?.message).toBe("invalid")
+      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field })
+    }
+    const staffChild = await discount(await walkIn(), "staff_child")
+    expect((await admissions.rpc("sibling_proof_draft", { request_id: staffChild })).error?.message).toBe("wrong_kind")
+    expect(
+      (await admissions.rpc("record_sibling_proof_ask", { request_id: staffChild, channel: "sms", template_id: "sms_sibling_proof_v1" })).error?.message,
+    ).toBe("wrong_kind")
+
+    const accountant = await signedIn(ACCOUNTANT)
+    expect((await accountant.rpc("sibling_proof_draft", { request_id: requestId })).error?.message).toBe("forbidden")
+    expect(
+      (await accountant.rpc("record_sibling_proof_ask", { request_id: requestId, channel: "sms", template_id: "sms_sibling_proof_v1" })).error?.message,
+    ).toBe("forbidden")
+    expect((await anonClient().rpc("sibling_proof_draft", { request_id: requestId })).error?.code).toBe("42501")
+
+    await refuseSibling(requestId)
+    expect((await admissions.rpc("sibling_proof_draft", { request_id: requestId })).error?.message).toBe("decided")
+  })
+})
+
+describe("#433 Announce in group", () => {
+  test("refuses staff without leads.edit and payments.view, a bad channel or template, an unknown payment, and anon", async () => {
+    const lead = await payableLead()
+    const paymentId = await pay(lead, 400_000)
+    const ask = { payment_id: paymentId, channel: "copy", template_id: "fee_announcement_v1" }
+    expect((await (await signedIn(ACCOUNTANT)).rpc("record_fee_announcement", ask)).error?.message).toBe("forbidden")
+    const editOnly = await createThrowawayStaff(["leads.view", "leads.edit"])
+    expect((await (await signedIn(editOnly)).rpc("record_fee_announcement", ask)).error?.message).toBe("forbidden")
+    expect((await anonClient().rpc("record_fee_announcement", ask)).error?.code).toBe("42501")
+
+    const admissions = await signedIn(ADMISSIONS)
+    for (const [channel, template_id, field] of [
+      ["sms", "fee_announcement_v1", "channel"],
+      ["copy", "fee_announcement_v2", "template_id"],
+    ] as const) {
+      const { error } = await admissions.rpc("record_fee_announcement", { payment_id: paymentId, channel, template_id })
+      expect(error?.message).toBe("invalid")
+      expect(JSON.parse(error?.details ?? "{}")).toEqual({ field })
+    }
+    expect((await admissions.rpc("record_fee_announcement", { ...ask, payment_id: randomUUID() })).error?.message).toBe("not_found")
   })
 })

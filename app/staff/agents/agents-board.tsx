@@ -1,7 +1,7 @@
 "use client"
 
 import { useSearchParams } from "next/navigation"
-import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 
 import {
   ButtonLink,
@@ -17,23 +17,23 @@ import {
   ListFoot,
   Note,
   PageHeader,
-  parseRows,
   RowsChip,
+  scrollStageToTop,
   SearchField,
   StickyTools,
   Table,
   Tag,
   TextLink,
+  useRememberedRows,
   ValuePanel,
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
 } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
-import { listedValues, nameMarks, nextSort, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms } from "@/lib/list-board"
+import { listedValues, nameMarks, nextSort, pageAfter, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms } from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"
 
-import { LIST_ROWS_COOKIE, readCookie, sidebarCookie } from "../shell-cookies"
 import { AgentSheet } from "./agent-sheet"
 import {
   ACCOUNT_KINDS,
@@ -84,15 +84,6 @@ const VALUE_COLUMNS: Record<ValueKey, { label: string; noun: string; show?: (val
 /** What the Status box says: the one status picked, or how many. */
 const statusSummary = (picked: readonly string[]) => (picked.length === 1 ? picked[0] : `${picked.length} statuses`)
 
-// Told when the Rows chip saves a new rows per page in its cookie.
-const rowsSaved = new Set<() => void>()
-const onRowsSaved = (listener: () => void) => {
-  rowsSaved.add(listener)
-  return () => {
-    rowsSaved.delete(listener)
-  }
-}
-
 export type InviteBatchSetup = { batchLimit: number; budget: string | null; blocked: string | null }
 
 /**
@@ -134,23 +125,20 @@ export function AgentsBoard({
   invites: InviteBatchSetup
 }) {
   const params = useSearchParams()
-  const rowsHere = useSyncExternalStore(onRowsSaved, () => parseRows(readCookie(document.cookie, LIST_ROWS_COOKIE)) ?? savedRows, () => savedRows)
+  const [rowsHere, rememberRows] = useRememberedRows(savedRows)
   const state = useMemo(() => parseBoard(params, rowsHere), [params, rowsHere])
   const terms = useMemo(() => searchTerms(state.q), [state.q])
   const [changingStandard, setChangingStandard] = useState(false)
 
   const set = (changes: Partial<BoardState>) => {
-    // A new search or filter starts at the first page.
-    const page = "page" in changes ? changes.page! : changes.open !== undefined || changes.sort !== undefined ? state.page : 1
+    const page = pageAfter(changes, state.page)
     window.history.replaceState(null, "", agentsListHref({ ...state, ...changes, page }, null))
   }
 
   const shown = useMemo(() => sortRows(rows.filter((row) => passes(row, state, terms)), state.sort), [rows, state, terms])
   const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)
   const setRows = (next: RowsPerPage) => {
-    document.cookie = sidebarCookie(LIST_ROWS_COOKIE, String(next))
-    set({ rows: next, page: pageKeeping(from, next) })
-    rowsSaved.forEach((listener) => listener())
+    rememberRows(next, () => set({ rows: next, page: pageKeeping(from, next) }))
   }
   const count = (key: FilterKey, test: (row: AgentRow) => boolean) => rows.filter((row) => passes(row, state, terms, key) && test(row)).length
 
@@ -544,7 +532,7 @@ export function AgentsBoard({
               pageCount: pageCount(shown.length, state.rows),
               onPage: (each) => {
                 set({ page: each })
-                document.querySelector("[data-stage-scroll]")?.scrollTo({ top: 0 })
+                scrollStageToTop()
               },
               previousLabel: "Previous page",
               nextLabel: "Next page",

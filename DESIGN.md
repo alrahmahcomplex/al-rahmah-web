@@ -86,6 +86,7 @@ One design language for parents and staff: an open invitation, from the Admissio
 - [Behaviours](design/behaviours.md)
   - [Copy, share, download and drafts](design/behaviours/browser.md)
   - [Formatting](design/behaviours/formatting.md)
+  - [Lists and pages](design/behaviours/lists-and-pages.md)
   - [Saving and lookups](design/behaviours/saving-and-lookups.md)
 - [Do's and Don'ts](design/dos-and-donts.md)
   - [Do:](design/dos-and-donts/do.md)

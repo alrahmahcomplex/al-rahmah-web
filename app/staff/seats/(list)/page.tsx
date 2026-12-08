@@ -1,13 +1,12 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Note, PageHeader, pageTitle, Tabs } from "@/components/kit"
+import { Note, PageHeader, pageTitle, ScrollToAnchor, Tabs } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { listFeeSchedules } from "@/lib/services/fees"
 import { getYearStreamChildren, getYearStreams } from "@/lib/services/streams"
 import { createClient } from "@/utils/supabase/server"
 
-import { ScrollToAnchor } from "../../_new-shell/scroll-to-anchor"
 import { parseScheduleYear } from "../../fees/years"
 import StaffForbidden from "../../forbidden"
 import { requireStaff } from "../../session"

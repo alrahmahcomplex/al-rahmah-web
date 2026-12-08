@@ -1,14 +1,13 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Note, PageHeader, pageTitle } from "@/components/kit"
+import { Note, PageHeader, pageTitle, ScrollToAnchor } from "@/components/kit"
 import { EVERY_ROLE_PERMISSIONS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { getWaitingAccessRequests } from "@/lib/services/access-requests"
 import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-admin"
 import { managesStaff } from "@/lib/services/staff-auth"
 import { createClient } from "@/utils/supabase/server"
 
-import { ScrollToAnchor } from "../_new-shell/scroll-to-anchor"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
 import { givablePermissions } from "./access-requests"

@@ -2,9 +2,9 @@
 
 import { Dialog } from "@base-ui/react/dialog"
 import { usePathname } from "next/navigation"
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 
-import { RoundButton, ScrollBar, Toaster } from "@/components/kit"
+import { RoundButton, ScrollBar, Toaster, useInBrowser } from "@/components/kit"
 
 import { currentNavHref } from "../navigation"
 import { SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE, clearedSidebarCookie, sidebarCookie } from "../shell-cookies"
@@ -34,7 +34,6 @@ const TITLE_LEFT = 50
 const TITLE_WIDTH_GUESS = 132
 
 let canvas: CanvasRenderingContext2D | null = null
-const noSubscribe = () => () => {}
 
 type Parts = {
   root: HTMLDivElement
@@ -144,7 +143,7 @@ export function NewShell({
   const [limits, setLimits] = useState<SidebarLimits | null>(null)
   const [resizing, setResizing] = useState(false)
   // False while the server's HTML is shown, true once the shell has hydrated.
-  const live = useSyncExternalStore(noSubscribe, () => true, () => false)
+  const live = useInBrowser()
 
   const rootRef = useRef<HTMLDivElement>(null)
   const asideRef = useRef<HTMLElement>(null)

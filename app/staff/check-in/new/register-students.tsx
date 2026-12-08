@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { ChangeLink, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, ContinuePill, useKeepFocusInView, type ProgressGroup } from "@/components/guided-form"
-import { Button, ButtonLink, GuidedTask, Note, PageHeader, Sheet, TextLink, toast } from "@/components/kit"
+import { Button, ButtonLink, GuidedTask, Note, PageHeader, Sheet, TextLink, toast, useInBrowser } from "@/components/kit"
 import { wholeTzs } from "@/lib/format"
 import { OUTSIDE_TANZANIA, sameSchoolName } from "@/lib/places"
 import type { LeadClass, RegistrationQuestion } from "@/lib/services/leads"
@@ -162,11 +162,9 @@ const nextKey = (a?: Answers) => {
   return lastKey
 }
 
-const noSubscribe = () => () => {}
-
 /** The form reads this tab's draft as it starts, so it draws in the browser only. */
 export function RegisterStudents(props: RegisterStudentsProps) {
-  const browser = useSyncExternalStore(noSubscribe, () => true, () => false)
+  const browser = useInBrowser()
   return browser ? <RegisterForm {...props} /> : null
 }
 

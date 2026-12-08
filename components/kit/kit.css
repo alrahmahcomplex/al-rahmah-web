@@ -231,8 +231,6 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 
 /* ---------- page header ---------- */
 .kit-ph { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; margin-bottom: 26px; }
-/* flush: the page's own gap spaces the header, as on Audit. */
-.kit-ph[data-flush] { margin-bottom: 0; }
 .kit-ph > div:first-child { flex: 1 1 320px; min-width: 0; }
 .kit-ph-title {
   margin: 0; font: italic 800 28px/1.15 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: -0.01em; color: var(--gf-indigo); text-wrap: balance;
@@ -245,7 +243,6 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 @media (max-width: 860px) { .kit-ph-title { font-size: 24px; } }
 /* On a phone the actions come after the subtitle, so the title and what it is stay together. */
 @media (max-width: 719px) { .kit-ph-act { order: 4; } }
-/* The title's line: earlier pages as links, the title, then an optional count pill of the title's height. */
 /* PageHeader actionsStay: the actions stay beside the title on a phone too, the subtitle under both. */
 .kit-ph[data-act="stay"] { align-items: center; margin-bottom: 18px; }
 .kit-ph[data-act="stay"] .kit-ph-act { margin-left: auto; order: 0; }
@@ -256,6 +253,9 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
   .kit-ph[data-act="stay"] .kit-ph-act { flex: none; }
   .kit-ph[data-act="stay"] .kit-ph-sub { margin-top: -4px; }
 }
+/* flush: the page's own gap spaces the header, as on Audit; it wins over actionsStay's 18px too. */
+.kit-ph[data-flush] { margin-bottom: 0; }
+/* The title's line: earlier pages as links, the title, then an optional count pill of the title's height. */
 .kit-ph-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
 .kit-ph-trail {
   font: italic 800 28px/1.15 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: -0.01em; color: var(--gf-ink-soft); text-decoration: none; border-radius: 8px;

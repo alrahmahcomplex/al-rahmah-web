@@ -49,7 +49,7 @@ export const PARTS: readonly Part[] = [
   // Foundations
   { id: "colour", title: "Colour", group: "Foundations", summary: "Rahmah Indigo, Sunrise Orange, the lavenders, slate text and the status tints, as --gf-* tokens.", files: ["app/tokens.css"], rules: ["Primary", "Secondary", "Tertiary", "Neutral", "The page wash", "Named Rules"] },
   { id: "type", title: "Type", group: "Foundations", summary: "Exo, always italic, for headings, questions and actions; Geist for reading text and what people type.", files: ["app/tokens.css", "app/layout.tsx"], rules: ["Hierarchy"] },
-  { id: "icons", title: "Icons", group: "Foundations", summary: "Set 1, two lines: indigo at rest, the detail orange in use. Never drawn in a page.", files: ["components/icons/icon.tsx", "components/icons/icons.css", "components/icons/registry.tsx", "components/icons/index.ts", FORM("icons.tsx")], rules: ["Icons"] },
+  { id: "icons", title: "Icons", group: "Foundations", summary: "Set 1, two lines: indigo at rest, the detail orange in use. Never drawn in a page.", files: ["components/icons/icon.tsx", "components/icons/icons.css", "components/icons/registry.tsx", "components/icons/index.ts"], rules: ["Icons"] },
   { id: "illustrations", title: "Illustrations", group: "Foundations", summary: "Style C line drawings for empty, loading, working, error, no-access and not-found moments.", files: ["components/illustrations/illustration.tsx", "components/illustrations/illustrations.css", "components/illustrations/index.ts"], rules: ["Illustrations"] },
 
   // Actions
@@ -81,7 +81,7 @@ export const PARTS: readonly Part[] = [
   { id: "date-choice", title: "Date choice", group: "Inputs", summary: "A day to show, or any day: the Select's pill with the calendar icon, the month calendar, and the reset (Any date) and Today at its foot.", files: [KIT("list-tools.tsx")], rules: ["Inputs"] },
 
   // Forms and steps
-  { id: "guided-form", title: "Guided form", group: "Forms and steps", summary: "One question at a time, answers folding into summary rows, ending on the finish mark.", files: [KIT("guided-task.tsx"), FORM("stack.tsx"), FORM("controls.tsx"), FORM("guided-form.css"), FORM("README.md"), FORM("keep-in-view.ts"), FORM("motion.ts")], rules: ["Guided form"] },
+  { id: "guided-form", title: "Guided form", group: "Forms and steps", summary: "One question at a time, answers folding into summary rows, ending on the finish mark.", files: [KIT("guided-task.tsx"), FORM("stack.tsx"), FORM("controls.tsx"), FORM("guided-form.css"), FORM("README.md"), FORM("keep-in-view.ts"), FORM("motion.ts"), FORM("icons.tsx")], rules: ["Guided form"] },
   { id: "stepper", title: "Stepper: chip bar", group: "Forms and steps", summary: "The progress bar: Back, groups of chips, and the section chip.", files: [FORM("progress-bar.tsx")], rules: ["Guided form"] },
   { id: "stepper-reset", title: "Stepper: Start over on the right", group: "Forms and steps", summary: "The chip bar with Start over at its right end.", files: [FORM("progress-bar.tsx")], rules: ["Guided form"] },
   { id: "answers-change", title: "Answers with Change", group: "Forms and steps", summary: "A key-value list whose rows each take a Change action.", files: [KIT("details.tsx")], rules: ["Lists"] },

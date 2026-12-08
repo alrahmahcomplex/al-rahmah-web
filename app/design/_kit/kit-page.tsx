@@ -199,7 +199,7 @@ function IconsCard() {
       </div>
       <p className="kp-spec">16 in small buttons and rows, 20 in buttons and fields, 24 on their own. On indigo, white with a light orange detail in use.</p>
       <p className="kp-spec">
-        The guided form’s <code>Icon</code> draws the same set with both lines in the text colour, for the public forms. <code>small</code> is 16px.
+        The guided form’s own <code>Icon</code> (see Guided form) draws the same set with both lines in the text colour, for the public forms. <code>small</code> is 16px.
       </p>
       <div className="kp-rowx" data-icons="guided">
         {(["user", "phone", "clock", "globe", "trash"] as const).map((name) => (

@@ -18,6 +18,7 @@ import { expect, test } from "./staff-test"
 // The seeded Approved agent, whose sheet carries every action but Approve.
 const SEEDED = "BARAKA JUMA NJOROGE"
 const SEEDED_CODE = "BJN-402"
+const SEEDED_ID = "a4a4a4a4-0000-4000-8000-000000000002"
 
 async function open(page: Page, url: string) {
   await signInOnce(page, MANAGER.email, MANAGER.password)
@@ -110,6 +111,18 @@ for (const width of [1280, 390]) {
       await checkSheet(page, `Retire ${SEEDED}?`, `agents-retire-${width}`, 1)
     })
 
+    test("an agent's record, its Details and a student's sheet", { tag: "@nightly" }, async ({ page }) => {
+      await open(page, `/staff/agents/${SEEDED_ID}`)
+      // The seeded agent's student, ADMSN-90431 Asha Referral (supabase/seeds/40_agents.sql).
+      await expect(page.getByRole("row", { name: /^ASHA REFERRAL, ADMSN-90431: open the student$/ })).toBeVisible()
+      expect(await axeProblems(page)).toEqual([])
+      await shot(page, `agent-record-${width}`)
+      await page.getByRole("button", { name: "Details" }).filter({ visible: true }).click()
+      await checkSheet(page, page.getByRole("dialog", { name: SEEDED, exact: true }), `agent-record-details-${width}`)
+      await page.getByRole("row", { name: /^ASHA REFERRAL, ADMSN-90431: open the student$/ }).click()
+      await checkSheet(page, "ASHA REFERRAL", `agent-record-student-${width}`)
+    })
+
     test("Approve on a Pending agent's sheet", { tag: "@nightly" }, async ({ page }) => {
       const fullName = `Look Pending ${randomUUID().slice(0, 6)}`
       const { code } = await registerPendingAgent({ fullName, phone: `07${String(randomInt(10_000_000, 100_000_000))}` })
@@ -169,6 +182,6 @@ for (const width of [1280, 390]) {
   })
 }
 
-test("the four screens open in the new shell", async ({ page }) => {
-  for (const url of ["/staff/agents", "/staff/agents/import", "/staff/promo-codes", "/staff/group-links"]) await open(page, url)
+test("the five screens open in the new shell", async ({ page }) => {
+  for (const url of ["/staff/agents", `/staff/agents/${SEEDED_ID}`, "/staff/agents/import", "/staff/promo-codes", "/staff/group-links"]) await open(page, url)
 })

@@ -45,3 +45,8 @@ export function firstLastInitials(name: string): string {
 export function wholeTzs(amount: number): string {
   return tzs(Math.round(amount))
 }
+
+// Seconds as minutes and seconds: 75 is "1:15", 9 is "0:09".
+export function formatSeconds(total: number): string {
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`
+}

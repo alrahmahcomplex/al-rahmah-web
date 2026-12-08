@@ -1,6 +1,5 @@
-import { prefersReducedMotion } from "@/components/guided-form/motion"
-
 import "./kit.css"
+import { prefersReducedMotion } from "./reduced-motion"
 
 // Our colours only (DESIGN.md, Confetti): orange, indigo and green, each with its light partner.
 const COLOURS = ["--gf-orange", "--gf-confetti-peach", "--gf-indigo", "--gf-confetti-violet", "--gf-green", "--gf-confetti-mint"]

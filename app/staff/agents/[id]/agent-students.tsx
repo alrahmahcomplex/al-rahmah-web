@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { useMemo, useState, type ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 
 import {
   ButtonLink,
@@ -23,6 +23,7 @@ import {
   StickyTools,
   Table,
   TextLink,
+  useLastShown,
   useRememberedRows,
   ValuePanel,
   type FilterChoice,
@@ -365,9 +366,7 @@ export function AgentStudents({
 /** A student's short sheet (prototype v8): who they are, their custodian, the interview fee, and Open full record. */
 function StudentSheet({ student, year, onOpenChange }: { student: StudentRow | null; year: number; onOpenChange: (open: boolean) => void }) {
   // The sheet keeps the last student while it slides out.
-  const [last, setLast] = useState(student)
-  if (student && student !== last) setLast(student)
-  const row = student ?? last
+  const row = useLastShown(student)
   if (!row) return null
   return (
     <Sheet

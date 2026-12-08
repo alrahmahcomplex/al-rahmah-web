@@ -16,6 +16,8 @@ import {
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
+import { useCountdown } from "@/components/kit"
+import { formatSeconds } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { orLost } from "@/lib/save"
@@ -414,7 +416,7 @@ function Sms({
   const answer = useRef<CheckStatus | null>(null)
   const [note, setNote] = useState<CheckStatus | null>(null)
   const [noSms, setNoSms] = useState(false)
-  const left = useCountdown(step.sentAt)
+  const left = useCountdown(step.sentAt, RESEND_SECONDS)
 
   async function check(code: string): Promise<ConfirmationResult> {
     setNote(null)
@@ -490,7 +492,7 @@ function Sms({
         <ContinuePill variant="ghost" onClick={onResend} disabled={pending || left > 0} pending={pending} className="disabled:opacity-60" data-send-again>
           {left > 0 ? (
             <>
-              {copy.sendAgainIn} <span className="tabular-nums">{`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
+              {copy.sendAgainIn} <span className="tabular-nums">{formatSeconds(left)}</span>
             </>
           ) : note?.status === "expired-number" ? (
             copy.sendNew
@@ -517,15 +519,6 @@ function Sms({
       </div>
     </>
   )
-}
-
-function useCountdown(from: number): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [])
-  return Math.min(RESEND_SECONDS, Math.max(0, Math.ceil((from + RESEND_SECONDS * 1000 - now) / 1000)))
 }
 
 function Password({

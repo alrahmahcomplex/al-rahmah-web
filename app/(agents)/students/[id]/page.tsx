@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
-import { Card, KeyValueList, PageHeader, StepTrack, pageTitle, type StepTrackItem } from "@/components/kit"
+import { Card, KeyValueList, MessageText, PageHeader, StepTrack, pageTitle, type StepTrackItem } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
 import { getAgentStudent } from "@/lib/services/agent-students"
@@ -91,7 +91,7 @@ export default async function AgentStudentDetailPage({ params }: Props) {
 
         {student.reminder && reminderMessage && (
           <Card title={copy.remindLine[student.reminder.step]}>
-            <p className="ag-msg">{reminderMessage}</p>
+            <MessageText>{reminderMessage}</MessageText>
             <StudentReminderActions language={language} message={reminderMessage} />
           </Card>
         )}

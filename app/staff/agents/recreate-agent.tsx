@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Checkbox, Note, TextArea, toast } from "@/components/kit"
+import { Button, Checkbox, LoadingLine, Note, TextArea, toast } from "@/components/kit"
 import type { RecreatePreview } from "@/lib/services/marketing-agents"
 
 import { readRecreatePreview, recreateMarketingAgent, type AgentDraftInput } from "./actions"
@@ -113,7 +113,7 @@ export function useRecreateForm({
       : `Retires this record and creates a corrected one holding ${code}, Approved and switched on, in one step. The retired record stays for history.`,
     body: (
       <form id={formId} className="ag-stack" onSubmit={confirm} noValidate>
-        {preview.status === "loading" && <p className="ag-p ag-quiet">Reading the record…</p>}
+        {preview.status === "loading" && <LoadingLine>Reading the record…</LoadingLine>}
         {preview.status === "refused" && (
           <Note tone="bad" role="alert">
             {preview.message}

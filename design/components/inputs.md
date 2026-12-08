@@ -65,6 +65,7 @@
 - The code block's 30px copy button sits 10px in from the top-right corner, on Paper with a thin line. 52px of right padding keeps the text from running under it.
 - The person can change the message before sending it.
 - Copying confirms with a toast. When the browser refuses the clipboard, the message is selected so it can be copied by hand.
+- A message the person can't change (the Discount code app's share and reminder messages) is `MessageText`: a Lavender Whisper block, 18px corners, 14px × 16px padding, 14.5px/1.5 ink, with its Share and Copy buttons under it.
 
 **Choice list** (`Select`)
 - The pill field as a button with a turning chevron. It opens its own list.

@@ -362,21 +362,14 @@ export function StreamsView({
 
         {fresh &&
           (who.manages ? (
-            <Note>
-              <b>
-                {plan.length} {plan.length === 1 ? "stream" : "streams"} from {year - 1} can come up.
-              </b>
-            </Note>
+            <Note title={`${plan.length} ${plan.length === 1 ? "stream" : "streams"} from ${year - 1} can come up.`} />
           ) : (
             <Note>
               {year} has {streamCount === 1 ? "one stream" : `${streamCount} streams`} so far. Only the Admissions Manager can bring up last year’s streams.
             </Note>
           ))}
         {who.manages && zero > 0 && (
-          <Note tone="wait">
-            <b>
-              {zero} {zero === 1 ? "stream has" : "streams have"} 0 seats.
-            </b>{" "}
+          <Note tone="wait" title={`${zero} ${zero === 1 ? "stream has" : "streams have"} 0 seats.`}>
             Children can’t take a seat in them until you type the seats. Use the pencil on each.
           </Note>
         )}

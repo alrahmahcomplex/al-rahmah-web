@@ -2,10 +2,10 @@
 
 import { useId, useMemo, useState, useTransition } from "react"
 
-import { Icon as GuidedIcon, TypeAheadField } from "@/components/guided-form"
+import { TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
 import { Button, ChipButtons, ChoiceTiles, Field, Tag, TextLink, toast } from "@/components/kit"
-import { countriesSavedFirst, countryFlag, countryNeed, OUTSIDE_TANZANIA, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
+import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
 import type { LeadClass } from "@/lib/services/leads"
@@ -157,7 +157,6 @@ const COUNTRY_LABELS = {
   list: "Countries",
   none: (q: string) => `No country matches “${q}”.`,
 }
-const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
 
 export function PreviousSchoolRow({
   leadId,
@@ -330,8 +329,7 @@ export function PreviousSchoolRow({
                   if (next) setCountryPickedFor(schoolKey(name, region ?? ""))
                   setError(null)
                 }}
-                lead={(value) => (value ? flag(value) : <GuidedIcon name="globe" small />)}
-                optionLead={flag}
+                flags
                 labels={COUNTRY_LABELS}
               />
             </div>

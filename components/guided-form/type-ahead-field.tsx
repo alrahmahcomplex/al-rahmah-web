@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
+import { countryFlag } from "@/lib/places"
 import { cn } from "@/lib/utils"
 
 import { Icon } from "./icons"
@@ -39,6 +40,8 @@ export type TypeAheadFieldProps = {
   lead?: (value: string) => ReactNode
   /** Drawn before each option in the list, such as a flag. */
   optionLead?: (value: string) => ReactNode
+  /** A list of countries: each option starts with its flag, and the box with the picked country's flag, or a globe while none is picked. Takes the place of `lead` and `optionLead`. */
+  flags?: boolean
   labels: TypeAheadLabels
   invalid?: boolean
   "aria-describedby"?: string
@@ -93,20 +96,29 @@ function focusBeside(box: HTMLElement | null, backwards: boolean) {
  * top that works the same way. Only a whole option counts: anything else
  * typed leaves `value` empty, so the caller can ask for one from the list.
  */
+/** A country's flag, in the colour emoji font. */
+const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
+
+/** The country box's lead: the picked country's flag, or a globe while none is picked. */
+const countryLead = (country: string) => (country ? flag(country) : <Icon name="globe" small />)
+
 export function TypeAheadField({
   id,
   options,
   pinned,
   value,
   onValueChange,
-  lead,
-  optionLead,
+  lead: givenLead,
+  optionLead: givenOptionLead,
+  flags,
   labels,
   invalid,
   compact,
   className,
   ...aria
 }: TypeAheadFieldProps) {
+  const lead = flags ? countryLead : givenLead
+  const optionLead = flags ? flag : givenOptionLead
   const own = useId()
   const boxId = id ?? `${own}-box`
   const listId = `${own}-list`

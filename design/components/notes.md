@@ -4,3 +4,4 @@
 - In the staff look (the kit's `Note`) it also has a thin line in its own colour: indigo at 28%, green at 38%, orange at 42%, red at 38% (v38).
 - Never filled.
 - A note says one thing and what to do about it.
+- A note may open with a bold sentence (`title`) that names the thing; the rest runs on after it on the same line, at 400.

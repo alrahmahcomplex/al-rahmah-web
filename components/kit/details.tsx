@@ -67,25 +67,39 @@ const NOTE_ICON: Record<NoteTone, IconName> = { info: "info", good: "check", wai
 /**
  * A note (DESIGN.md, Notes): one thing and what to do about it, on a tint.
  * Give it a role when it reports something: `status` for news that can wait,
- * `alert` for a failure the person must see now.
+ * `alert` for a failure the person must see now. `title` is the bold first
+ * sentence ("Sibling request waiting."); the rest runs on after it.
  */
 export function Note({
   tone = "info",
   icon,
   role,
+  title,
   className,
   children,
 }: {
   tone?: NoteTone
   icon?: IconName
   role?: "status" | "alert" | "note"
+  /** The bold first sentence, on the same line as `children`. */
+  title?: ReactNode
   className?: string
-  children: ReactNode
+  children?: ReactNode
 }) {
+  const rest = children === undefined || children === null || children === false || children === "" ? null : children
   return (
     <div role={role} className={cn("kit-note", className)} data-tone={tone === "info" ? undefined : tone}>
       <Icon name={icon ?? NOTE_ICON[tone]} />
-      <span>{children}</span>
+      <span>
+        {title === undefined ? (
+          rest
+        ) : (
+          <>
+            <b>{title}</b>
+            {rest !== null && <> {rest}</>}
+          </>
+        )}
+      </span>
     </div>
   )
 }

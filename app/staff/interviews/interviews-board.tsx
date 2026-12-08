@@ -16,6 +16,7 @@ import {
   Highlight,
   ListFoot,
   PageHeader,
+  ResultTag,
   RowsChip,
   scrollStageToTop,
   SearchField,
@@ -59,7 +60,6 @@ import {
 import { InterviewSheet } from "./interview-sheet"
 import { recordFromInterviews } from "./record-link"
 import "./interviews.css"
-import { ResultTag } from "./result-tag"
 import { useSendMany } from "./send-many"
 
 const RESULT_CHOICES: { value: InterviewResultFilter; label: string }[] = [
@@ -451,13 +451,21 @@ export function InterviewsBoard({
                       : "No interviews match these filters."
                 }
                 hint={rows.length > 0 && search ? "Check the spelling, or search by the Admission Number." : undefined}
-                action={
-                  rows.length > 0 && (
-                    <span className="iv-acts">
-                      {search && <TextLink onClick={() => set({ q: "" })}>Clear the search</TextLink>}
-                      {on.length > 0 && <TextLink onClick={clearFilters}>Clear filters</TextLink>}
-                    </span>
-                  )
+                clear={
+                  rows.length > 0
+                    ? [
+                        search && (
+                          <TextLink key="search" onClick={() => set({ q: "" })}>
+                            Clear the search
+                          </TextLink>
+                        ),
+                        on.length > 0 && (
+                          <TextLink key="filters" onClick={clearFilters}>
+                            Clear filters
+                          </TextLink>
+                        ),
+                      ]
+                    : undefined
                 }
               />
             }

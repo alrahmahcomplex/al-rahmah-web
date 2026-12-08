@@ -55,9 +55,7 @@ export async function FollowUpSection({
           {followUps.data.needsDate && (
             // A standing notice, not an announcement: the panel's status
             // messages stay the only live region.
-            <Note tone="wait" role="note">
-              <b>Reopened: set the next follow-up date</b>
-            </Note>
+            <Note tone="wait" role="note" title="Reopened: set the next follow-up date" />
           )}
           {followUps.data.open ? (
             <OpenFollowUp followUp={followUps.data.open} today={today} leadOpen={open} />

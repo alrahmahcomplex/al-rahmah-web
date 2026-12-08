@@ -425,8 +425,8 @@ export function RolePane({
             <fieldset className="kit-sec ro-school">
               <legend className="kit-sec-title">Which school’s data</legend>
               {!SCHOOL_PERMISSIONS.some((school) => shown.includes(school.name)) && (
-                <Note tone="wait">
-                  <b>This role can’t see any school’s data.</b> Select one, or both.
+                <Note tone="wait" title="This role can’t see any school’s data.">
+                  Select one, or both.
                 </Note>
               )}
               <ul className="ro-ticks">

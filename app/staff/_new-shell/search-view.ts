@@ -1,5 +1,6 @@
 import type { IconName } from "@/components/icons"
 import type { TagTone } from "@/components/kit"
+import { RESULT_TONE } from "@/components/kit/chips"
 import { spacedPhone, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
@@ -102,7 +103,7 @@ export function searchViewGroups(query: string, results: StaffSearchResults): Se
       results.interviews.rows.map((interview) => {
         const { title } = student(interview.student.studentName, interview.student.admissionNumber)
         const tags: SearchViewTag[] = []
-        if (interview.result) tags.push({ label: interview.result, tone: interview.result === "Passed" ? "ok" : interview.result === "Conditional" ? "wait" : "bad" })
+        if (interview.result) tags.push({ label: interview.result, tone: RESULT_TONE[interview.result] })
         if (interview.score !== null) tags.push({ label: `${interview.score}%`, tone: "line" })
         return {
           key: `interview-${interview.id}`,

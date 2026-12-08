@@ -507,13 +507,21 @@ export function AgentsBoard({
                       : "No agents match these filters."
                 }
                 hint={rows.length > 0 && search ? "Search a name, a code or a mobile." : undefined}
-                action={
-                  rows.length > 0 && (
-                    <span className="iv-acts">
-                      {search && <TextLink onClick={() => set({ q: "" })}>Clear the search</TextLink>}
-                      {on.length > 0 && <TextLink onClick={clearFilters}>Clear filters</TextLink>}
-                    </span>
-                  )
+                clear={
+                  rows.length > 0
+                    ? [
+                        search && (
+                          <TextLink key="search" onClick={() => set({ q: "" })}>
+                            Clear the search
+                          </TextLink>
+                        ),
+                        on.length > 0 && (
+                          <TextLink key="filters" onClick={clearFilters}>
+                            Clear filters
+                          </TextLink>
+                        ),
+                      ]
+                    : undefined
                 }
               />
             }

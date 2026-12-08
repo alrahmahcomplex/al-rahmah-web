@@ -317,12 +317,18 @@ export function AgentStudents({
               <EmptyState
                 illustration="search"
                 title={search ? `No student matches “${search}”${on.length ? " with these filters." : "."}` : "No students match these filters."}
-                action={
-                  <span className="iv-acts">
-                    {search && <TextLink onClick={() => set({ q: "" })}>Clear the search</TextLink>}
-                    {on.length > 0 && <TextLink onClick={clearFilters}>Clear filters</TextLink>}
-                  </span>
-                }
+                clear={[
+                  search && (
+                    <TextLink key="search" onClick={() => set({ q: "" })}>
+                      Clear the search
+                    </TextLink>
+                  ),
+                  on.length > 0 && (
+                    <TextLink key="filters" onClick={clearFilters}>
+                      Clear filters
+                    </TextLink>
+                  ),
+                ]}
               />
             )
           }

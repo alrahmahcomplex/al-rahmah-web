@@ -27,10 +27,8 @@ export async function readSeatCard(supabase: SupabaseClient, lead: Lead, staff: 
     return {
       outlook,
       card: (
-        <Note tone="wait">
-          <span>
-            <b>{note.title}</b> {note.text}
-          </span>
+        <Note tone="wait" title={note.title}>
+          {note.text}
         </Note>
       ),
     }
@@ -46,10 +44,8 @@ export async function readSeatCard(supabase: SupabaseClient, lead: Lead, staff: 
       outlook,
       card: (
         <div className="lr-form">
-          <Note tone="bad">
-            <span>
-              <b>{note.title}</b> {note.text}
-            </span>
+          <Note tone="bad" title={note.title}>
+            {note.text}
           </Note>
           {staff.permissions.includes("academic_years.manage") ? (
             year.ok && (

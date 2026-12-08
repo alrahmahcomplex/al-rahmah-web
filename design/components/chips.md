@@ -21,3 +21,4 @@
 
 - The lifecycle colours mean only lifecycle.
 - Other tags on a lead (Returning family, Initially declined, Seat priority) use the Line chip, and so does a Mixed stream.
+- An interview result is a tag (`ResultTag`): Passed takes the "ok" tag, Conditional the Waiting tag, Failed the "bad" tag.

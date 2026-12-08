@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 
-import { ButtonLink, type KeyValueItem, KeyValueList, Note, Section, Sheet, SkeletonBlock, Tag, useLastShown } from "@/components/kit"
+import { ButtonLink, type KeyValueItem, KeyValueList, Note, ResultTag, Section, Sheet, SkeletonBlock, Tag, useLastShown } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -11,7 +11,6 @@ import { InterviewFeeControl } from "../applicants/[id]/interview-fee"
 import { InterviewResultEditor } from "../applicants/[id]/interview-result"
 import "../applicants/[id]/lead.css"
 import type { BoardRow } from "./board"
-import { ResultTag } from "./result-tag"
 import { loadInterviewSheet, type SheetOutcome } from "./sheet-actions"
 
 // The interview's details while they load (#510): Interview, its S/N, the

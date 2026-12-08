@@ -41,11 +41,12 @@ export function ChartCard({
   // The tab shown, as the tabs show it: the first when the one picked has gone.
   const active = (tabs.find((tab) => tab.kind === picked) ?? tabs[0])?.kind
   return (
-    <Card className="hm-chart" aria-label="Charts">
+    <Card flat className="hm-chart" aria-label="Charts">
       {tabs.length > 0 && (
         <TabSwitch
           label="Charts"
-          className="hm-ch-tabs"
+          fill
+          compact
           onChange={setPicked}
           tabs={tabs.map((tab) => ({ value: tab.kind, label: TAB_NAMES[tab.kind], panel: <ChartPanel key={tab.kind} tab={tab} /> }))}
         />

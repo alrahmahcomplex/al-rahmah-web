@@ -9,6 +9,7 @@ import { RoundButton, ScrollBar, Toaster, useInBrowser } from "@/components/kit"
 import { currentNavHref } from "../navigation"
 import { SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE, clearedSidebarCookie, sidebarCookie } from "../shell-cookies"
 import type { ShellProps, ShellSections } from "../shell-types"
+import "@/components/kit/rise.css"
 import "./new-shell.css"
 import { rememberScroll, savedScroll } from "./scroll-memory"
 import { SidebarBoundary, SidebarContent } from "./sidebar"
@@ -403,7 +404,7 @@ export function NewShell({
           <div ref={stageRef} className="ns-stage">
             {/* data-stage-scroll and --kit-stage-pt: the guided form scrolls this area and pins its progress bar to its top (#321). */}
             <div ref={scrollRef} className="ns-scroll" data-stage-scroll="" tabIndex={-1}>
-              <main ref={pageRef} className="ns-page">
+              <main ref={pageRef} className="ns-page" data-rise="page">
                 {children}
               </main>
             </div>

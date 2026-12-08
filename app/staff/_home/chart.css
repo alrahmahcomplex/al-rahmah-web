@@ -5,12 +5,8 @@
 /* The card ends level with the last stat card (v40's bento): it fills its
    grid cell, and the chart takes the height left under the tabs. Its own
    width, not the window's, decides when labels stand up. */
-.hm-chart { flex: 1; display: flex; flex-direction: column; padding: 18px 20px; box-shadow: none; container: hm-chart / inline-size; }
+.hm-chart { flex: 1; display: flex; flex-direction: column; container: hm-chart / inline-size; }
 .hm-ch-none { margin: 12px 0 0; color: var(--gf-ink-soft); }
-.hm-ch-tabs { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-/* The kit's track flexes along a row; in this column it keeps its own height. */
-.hm-ch-tabs .kit-track { flex: none; margin-bottom: 4px; }
-.hm-ch-tabs .kit-tabpanel { flex: 1; display: flex; flex-direction: column; }
 
 /* ---------- along the bottom: the Seats key, and the year list on the right ---------- */
 .hm-ch-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
@@ -125,7 +121,6 @@
 /* A narrow card (phones): the labels under the marks stand up, one per mark,
    hanging from the axis. The Seats capsules stand theirs up themselves. */
 @container hm-chart (max-width: 520px) {
-  .hm-ch-tabs .kit-track-tab { font-size: 11.5px; padding: 0 2px; }
   .hm-ch-x, .hm-ch-cols { gap: 3px; }
   .hm-ch-x span {
     justify-self: center; align-self: start; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left;

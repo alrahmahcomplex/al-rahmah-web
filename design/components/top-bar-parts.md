@@ -25,7 +25,8 @@
 - A group shows 3 rows, then "Show N more" (indigo Geist 600 13px with the `down` icon) for the rest of what came back.
 - A row is 52px: the page's icon in a 36px Lavender Whisper disc, the name in Geist 600 14.5px with the matched letters marked (Search match), one quiet 12.5px line, and the page's own tags at its end.
 - The row pointed at or moved to takes the Whisper fill. Its disc turns Paper with a thin line, and its icon's detail turns orange.
-- A Lavender Chrome foot names the keys in 20px keycaps: ↑ ↓ move, Enter open, Esc close (not on a phone).
+- A Lavender Chrome foot names the keys in 20px keycaps: ↑ ↓ move, Enter open, Esc close (not on a phone). `keys="wide"` shows it only wider than 860px, as the top bar and Home's Find a family do.
+- `trailingOnPhone={false}` leaves out each row's tags at 860px and narrower, as Home's Find a family does.
 - While the first search runs: a 14px spinner and "Searching…".
 - When nothing matches: the kit EmptyState with its `search` picture, "Nothing matches “…”." and "Check the spelling, or try part of a name or a code."
 - Choosing a row opens it where it lives and empties the box.

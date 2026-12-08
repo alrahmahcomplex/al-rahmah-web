@@ -57,7 +57,10 @@ const TIPS = [
 export function TabsCard() {
   return (
     <Card id="tabs" title="Tabs: sliding track" data-bento="full">
-      <p className="kp-spec">Sections of one record. One indigo pill slides to the chosen tab; the arrow keys move along.</p>
+      <p className="kp-spec">
+        Sections of one record. One indigo pill slides to the chosen tab; the arrow keys move along. <code>fill</code> takes the height left in a column card
+        and <code>compact</code> shrinks the tabs to 11.5px in a container 520px or narrower, as on Home&apos;s chart.
+      </p>
       <TabSwitch label="Record sections" tabs={RECORD_TABS.map((t) => ({ value: t, label: t, panel: <p className="kp-spec">Showing: {t}</p> }))} />
     </Card>
   )

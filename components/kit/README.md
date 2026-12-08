@@ -63,7 +63,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
 | `Sheet`, `InlineEditor` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
 | `Popover`, `PopoverClose` | `ui/popover`, `ui/dropdown-menu` |
-| `SearchResults` | a hand-made list of search results under a search box |
+| `SearchResults` (`keys="wide"`, `trailingOnPhone`) | a hand-made list of search results under a search box, or screen CSS that hides its key foot or tags on a phone |
 | `KeyHint`, `KeyCap` | a bare `<kbd>`, a shortcut written out in words |
 | `toast` and `Toaster` from the kit | `toast` from `sonner`, `ui/sonner` |
 | `Seat`, `SeatDrawing`, `Padlock` | a desk, a seat number or a padlock drawn in a page |
@@ -81,7 +81,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `useRememberedRows`, `scrollStageToTop`, `ScrollToAnchor`, `useInBrowser` from the kit; `pageAfter` from `@/lib/list-board` (design/behaviours/lists-and-pages.md) | a rows cookie read in a list, `document.querySelector("[data-stage-scroll]")`, a hand-written first-page rule, `useSyncExternalStore` for a browser flag |
 | `useOpenWithToday`, `useFreshOpen`, `useLastShown`, `focusNextFrame`, `answerAgain`, `useCountdown`, `prefersReducedMotion` from the kit; `laterDay` and `formatSeconds` from `@/lib/` (design/behaviours/sheets-and-focus.md) | a hand-written Opening… transition, a `laterOf` and an opening counter, a remembered row in a sheet, `requestAnimationFrame` focus, a re-pick click handler, a `setInterval` countdown, a `matchMedia` reduced-motion check |
 
-The shell (#322) draws every staff route; ESLint refuses the old parts in every file under `app/staff/` (#332).
+The shell (#322) draws every staff route; ESLint refuses the old parts in every file under `app/staff/` (#332). Its page column carries `data-rise="page"` (`rise.css`), so each block of a page rises on a page change; mark a narrow column or a grid `data-rise="group"` to stagger its own blocks.
 
 ## Buttons
 
@@ -93,6 +93,7 @@ The shell (#322) draws every staff route; ESLint refuses the old parts in every 
 <Button variant="ghost" size="slim" icon="copy" onClick={copy}>Copy message</Button>  {/* 52px pill, 16px: plain actions stacked in a card */}
 <Button variant="warn" size="small" onClick={withdraw}>Withdraw request</Button>
 <ButtonLink href="/staff/applicants" size="wide" chevron>Open Applicants</ButtonLink>
+<ButtonLink href={`${PORTAL_ORIGIN}/auth`} variant="ghost" size="slim" chevron wrap>Open the staff portal</ButtonLink>  {/* wrap: a long label takes a second line, centred */}
 <RoundButton icon="back" label="Back" />            {/* 44px; 40 for the top bar, 36 to close a sheet */}
 <TextLink onClick={edit}>Edit</TextLink>
 ```
@@ -207,6 +208,7 @@ The parts the owner picked on v38's Design system page (#402). Their styles are 
 ```tsx
 <Tabs label="Application sections" tabs={tabs} current={href} scroll={false}><TextLink>Clear search</TextLink></Tabs>
 <TabSwitch label="Charts" tabs={[{ value: "week", label: "This week", panel: <WeekChart /> }]} value={tab} onChange={setTab} />
+<TabSwitch label="Charts" fill compact tabs={…} />  {/* Home's chart: fills a column card; 11.5px tabs in a container 520px or narrower */}
 <Pagination label="Applicant pages" page={page} pageCount={12} href={(p) => `/staff/applicants?page=${p}`} previousLabel="Previous page" nextLabel="Next page" pageLabel={(p) => `Page ${p}`} />
 <Avatar initials="RM" name="Rehema M." size={40} tone="orange" />
 <AvatarGroup people={people} label="Rehema M., Asha Saidi and 5 others" />
@@ -277,7 +279,7 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 </StatCard>
 ```
 
-`PageHeader` is the page's one `h1`; its `actions` sit on the title's row, a `subtitle` under both. `tags` puts a record's status tags after the title. `back={{ fallback, within: "/staff" }}` puts the 40px Round Back (`BackButton`) left of the title: it returns to the page before it in the tab when that page is under `within`, and follows `fallback` otherwise; `school="primary" | "secondary"` puts the School tag after the count, for someone who sees one school only. `flush` drops the space under it, for a page whose own gap spaces its parts (Audit); its `SkeletonHeader` takes `flush` too. A client part deeper down adds an action to its slot with `<PageActions>`. A `Card` with a title is a region named by it. `TaskCard` is the one lifted card on a page.
+`PageHeader` is the page's one `h1`; its `actions` sit on the title's row, a `subtitle` under both. `tags` puts a record's status tags after the title. `back={{ fallback, within: "/staff" }}` puts the 40px Round Back (`BackButton`) left of the title: it returns to the page before it in the tab when that page is under `within`, and follows `fallback` otherwise; `school="primary" | "secondary"` puts the School tag after the count, for someone who sees one school only. `flush` drops the space under it, for a page whose own gap spaces its parts (Audit); its `SkeletonHeader` takes `flush` too. A client part deeper down adds an action to its slot with `<PageActions>`. `actionsStay` keeps the actions right of the title at every width, with the subtitle under both, 18px above the page: the Agents app's headers. A `Card` with a title is a region named by it; `flat` drops its shadow and keeps it 18px 20px inside at every width (Home's chart), and `list` makes it 8px above and below for a card that holds only rows. `TaskCard` is the one lifted card on a page.
 
 `ListRow` is a link with `href`, a button with `onClick`, a plain row otherwise; `icon` draws the featured disc, `leading` takes a Line tag instead. `Table` takes `columns` (`header`, `cell`, `align: "end"` for money, which never wraps, with `wrap` for counts that may hold words, `rowHeader` for the cell that names its row, such as a name) and `rows`; `onOpen` makes rows focusable, opened by click or Enter, named by `rowLabel`. `total` adds the bold total row. `more={{ rows, label }}` keeps rows under a fold row at the end; `stack` turns each row into a block on a phone, each cell under its column's `stackLabel`. `KeyValueList` items take a `reason` line and `numeric`; in a hand-written `dl.kit-kv`, a `<small>` in a key is the key's own reason line. `Section` heads a part of a card or sheet. `Timeline` lists what happened, newest first, as the prototype v38 Design system page draws it: each item has a `title`, a `meta` line (who and when), an optional `tone` (`ok` green, `wait` orange; indigo otherwise) and children below, such as the fields an edit changed; `label` names the list. `Note tone="info" | "good" | "wait" | "bad"` takes a `role`: `status` for news, `alert` for a failure. Each tone is a faint tint with a thin line in its own colour.
 

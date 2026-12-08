@@ -2,7 +2,7 @@ import { signOutLocalAndReturn } from "@/app/actions/session"
 import { COPY as DISCOUNT_COPY } from "@/app/discount-code/copy"
 import { AuthHeading } from "@/components/auth-card"
 import { Icon } from "@/components/icons"
-import { Note } from "@/components/kit"
+import { ButtonLink, Note } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
 import { AGENTS_HOST, AGENTS_ORIGIN } from "@/lib/site-hosts"
@@ -43,13 +43,9 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
         {AGENTS_HOST}
       </p>
 
-      <a
-        href={`${AGENTS_ORIGIN}/auth?from=moved`}
-        className="kit-btn kit-go kit-slim"
-      >
-        <span>{copy.movedGo}</span>
-        <Icon name="right" size={18} />
-      </a>
+      <ButtonLink href={`${AGENTS_ORIGIN}/auth?from=moved`} size="slim" chevron>
+        {copy.movedGo}
+      </ButtonLink>
 
       <Note>{copy.movedTip}</Note>
 

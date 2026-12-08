@@ -37,6 +37,11 @@
 .kit-sr-wait { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 16px; color: var(--kit-quiet, var(--gf-quiet)); font-size: 13px; }
 .kit-sr-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gf-mist); border-top-color: var(--gf-indigo); animation: kit-sr-spin 0.8s linear infinite; }
 @keyframes kit-sr-spin { to { transform: rotate(360deg); } }
+/* No keyboard to hint at on a phone (keys="wide"), and no room for a row's tag (trailingOnPhone={false}). */
+@media (max-width: 860px) {
+  .kit-sr[data-keys="wide"] .kit-sr-foot { display: none; }
+  .kit-sr[data-phone-end="hide"] .kit-sr-end { display: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .kit-sr, .kit-sr-spin { animation: none; }

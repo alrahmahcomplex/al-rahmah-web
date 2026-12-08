@@ -1,0 +1,18 @@
+/* The page rise (design/states/motion.md, Page change). The shell marks its
+   page column data-rise="page": each top-level block rises 10px and fades in
+   over 460ms, starting 0, 50, 100 and 140ms in. Inside a narrow column or a
+   grid, a page marks the container data-rise="group" and its blocks start 0,
+   70, 130 and 180ms in instead. Off under reduced motion. */
+[data-rise="page"] > *, [data-rise="page"] [data-rise="group"] > * { animation: kit-rise 460ms var(--gf-ease-out) both; }
+[data-rise="page"] > :nth-child(2) { animation-delay: 50ms; }
+[data-rise="page"] > :nth-child(3) { animation-delay: 100ms; }
+[data-rise="page"] > :nth-child(n + 4) { animation-delay: 140ms; }
+[data-rise="page"] [data-rise="group"] > :nth-child(2) { animation-delay: 70ms; }
+[data-rise="page"] [data-rise="group"] > :nth-child(3) { animation-delay: 130ms; }
+[data-rise="page"] [data-rise="group"] > :nth-child(n + 4) { animation-delay: 180ms; }
+@keyframes kit-rise { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-rise="page"] > *, [data-rise="page"] [data-rise="group"] > * { animation: none; }
+}
+html.rm [data-rise="page"] > *, html.rm [data-rise="page"] [data-rise="group"] > * { animation: none; }

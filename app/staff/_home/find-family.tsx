@@ -295,6 +295,8 @@ export function FindFamily() {
           emptyHint={empty.hint}
           emptyAction={"action" in empty ? empty.action : undefined}
           words={WORDS}
+          keys="wide"
+          trailingOnPhone={false}
           className="hm-results"
         />
       )}

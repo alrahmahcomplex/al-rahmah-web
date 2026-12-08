@@ -77,7 +77,7 @@ export function Confirmation({
       </ul>
 
       {smsTo && (
-        <NoticeBox icon="smscode" className="w-full text-[15px]">
+        <NoticeBox icon="smscode" size="large" className="w-full">
           {copy.smsSending(outcomes.length).before}
           <b className="whitespace-nowrap">{smsTo}</b>
           {copy.smsSending(outcomes.length).after}

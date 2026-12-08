@@ -154,7 +154,7 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
   return (
     <>
       <PageHeader
-        className="ag-ph"
+        actionsStay
         title={studentsCopy.hello(firstName(agent.data.fullName))}
         actions={
           <CodeChip

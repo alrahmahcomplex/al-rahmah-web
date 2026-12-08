@@ -9,8 +9,7 @@ import { LINK_REQUEST_COPY } from "@/app/discount-code/link-request-copy"
 import { ExpiredLink } from "@/app/discount-code/link-request-form"
 import { AuthHeading } from "@/components/auth-card"
 import { AUTH_SUBMIT, PasswordField } from "@/components/auth-fields"
-import { Icon } from "@/components/icons"
-import { FinishMark, Note } from "@/components/kit"
+import { ButtonLink, FinishMark, Note } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { AGENTS_ORIGIN, PORTAL_ORIGIN } from "@/lib/site-hosts"
@@ -69,10 +68,9 @@ export function ResetPasswordForm({
             {words.after}
           </span>
         </Note>
-        <a href={href} className="kit-btn kit-go kit-slim">
-          <span>{cta}</span>
-          <Icon name="right" size={18} />
-        </a>
+        <ButtonLink href={href} size="slim" chevron>
+          {cta}
+        </ButtonLink>
       </div>
     )
   }

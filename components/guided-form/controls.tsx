@@ -13,7 +13,18 @@ import "./guided-form.css"
  * `small`: 13px regular weight on the top line of a `SummaryRow stacked`, with
  * an invisible hit area keeping a ~44px touch target.
  */
-export function ChangeLink({ className, children, type = "button", small = false, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { small?: boolean }) {
+export function ChangeLink({
+  className,
+  children,
+  type = "button",
+  small = false,
+  tone,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  small?: boolean
+  /** `quiet`: slate words for a lesser action beside a heading, such as Remove on a student's card. */
+  tone?: "quiet"
+}) {
   return (
     <button
       type={type}
@@ -21,6 +32,7 @@ export function ChangeLink({ className, children, type = "button", small = false
         small
           ? "relative inline-flex flex-none cursor-pointer items-center gap-1 text-[13px] leading-[1.35] font-normal whitespace-nowrap text-blue-600 underline decoration-1 underline-offset-[3px] outline-none before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-[''] hover:decoration-2 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
           : "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[15px] font-semibold whitespace-nowrap text-blue-600 underline decoration-blue-600/35 underline-offset-4 transition-colors outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring) active:scale-[0.97] max-[380px]:whitespace-normal",
+        tone === "quiet" && "text-slate-600",
         className,
       )}
       {...props}
@@ -211,11 +223,15 @@ export type ContinuePillProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "c
   icon?: IconName
   /** Shows a spinner and marks the button busy; clicks still reach `onClick`, so guard there. */
   pending?: boolean
+  /** `inline`: the ghost pill at its own width and 52px high, beside a field, as Check code; full width under 381px. */
+  size?: "inline"
+  /** Fades to 60% while disabled, as Send again during its countdown. */
+  dimDisabled?: boolean
   ref?: Ref<HTMLButtonElement>
 }
 
 /** The full-width pill that moves the form on (`.btn.btn-go.wide`, or `.btn-ghost`). Exo italic. */
-export function ContinuePill({ variant = "go", icon, pending, className, children, type = "button", ref, ...props }: ContinuePillProps) {
+export function ContinuePill({ variant = "go", icon, pending, size, dimDisabled, className, children, type = "button", ref, ...props }: ContinuePillProps) {
   const go = variant === "go"
   return (
     <button
@@ -228,6 +244,8 @@ export function ContinuePill({ variant = "go", icon, pending, className, childre
         go
           ? "gf-go min-h-13 bg-orange-500 text-white hover:bg-orange-600 active:bg-orange-600"
           : "gf-ghost min-h-16 rounded-[24px] border-[1.5px] border-blue-600/45 bg-transparent text-blue-600 transition-[background,transform] hover:bg-blue-50 active:scale-[0.96]",
+        size === "inline" && "min-h-13 w-auto flex-none rounded-full px-[18px] text-base max-[380px]:w-full",
+        dimDisabled && "disabled:opacity-60",
         className,
       )}
       {...props}
@@ -247,10 +265,25 @@ const NOTICE_TONES = {
 } as const
 
 /** A tinted note (`.notice`): good, wait, bad or info, with a small icon. Left-aligned. */
-export function NoticeBox({ tone = "info", icon, role, children, className }: { tone?: keyof typeof NOTICE_TONES; icon?: IconName | ReactNode; role?: "alert" | "status" | "note"; children: ReactNode; className?: string }) {
+export function NoticeBox({
+  tone = "info",
+  icon,
+  role,
+  size,
+  children,
+  className,
+}: {
+  tone?: keyof typeof NOTICE_TONES
+  icon?: IconName | ReactNode
+  role?: "alert" | "status" | "note"
+  /** `large`: 15px words, for a note that is the screen's main message, as on the confirmation. */
+  size?: "large"
+  children: ReactNode
+  className?: string
+}) {
   const glyph = typeof icon === "string" ? <Icon name={icon as IconName} small className="mt-px" /> : (icon ?? <Icon name={tone === "good" ? "check" : "alert"} small className="mt-px" />)
   return (
-    <p role={role} className={cn("m-0 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-left text-sm", NOTICE_TONES[tone], className)}>
+    <p role={role} className={cn("m-0 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-left text-sm", NOTICE_TONES[tone], size === "large" && "text-[15px]", className)}>
       {glyph}
       <span>{children}</span>
     </p>

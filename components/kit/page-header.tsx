@@ -36,6 +36,7 @@ export function PageHeader({
   tags,
   level = 1,
   flush,
+  actionsStay,
   className,
 }: {
   title: ReactNode
@@ -61,6 +62,11 @@ export function PageHeader({
   level?: 1 | 2
   /** No space under the header: the page's own gap spaces it, as on Audit. Give its SkeletonHeader `flush` too. */
   flush?: boolean
+  /**
+   * The actions stay right of the title at every width, the subtitle under
+   * both, and the header is 18px above the page: the Agents app's headers.
+   */
+  actionsStay?: boolean
   className?: string
 }) {
   const Heading = level === 1 ? "h1" : "h2"
@@ -68,7 +74,7 @@ export function PageHeader({
   // line up with the title rather than with the title and subtitle together.
   // It comes before the actions in the page's order, as on a phone's screen.
   return (
-    <header className={cn("kit-ph", className)} data-flush={flush ? "" : undefined}>
+    <header className={cn("kit-ph", className)} data-flush={flush ? "" : undefined} data-act={actionsStay ? "stay" : undefined}>
       <div>
         <div className="kit-ph-line">
           {back && <BackButton {...back} size={40} className="kit-ph-back" />}

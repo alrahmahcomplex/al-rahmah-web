@@ -2,7 +2,6 @@
    log: a timeline in five columns, full width under Home's grid. */
 
 .kit-card.hm-al { padding: 20px 22px 16px; }
-.hm-al .kit-card-cap { margin-bottom: 10px; }
 .al-cols, .al-r { display: grid; grid-template-columns: 56px 40px minmax(170px, 1fr) minmax(0, 2fr) 190px; gap: 14px; align-items: center; }
 .al-cols { padding: 0 10px 8px; border-bottom: var(--gf-stroke) solid var(--gf-mist); font-size: 12px; font-weight: 600; color: var(--gf-quiet); }
 .al { margin: 0; padding: 0; list-style: none; }

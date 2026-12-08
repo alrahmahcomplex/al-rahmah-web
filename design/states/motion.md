@@ -5,7 +5,7 @@
 
 | Moment | Motion |
 |---|---|
-| Page change | Each block of the page rises 10px and fades in over 460ms. Top-level blocks start 0, 50, 100 and 140ms in. Blocks inside a narrow column or a grid start 0, 70, 130 and 180ms in. |
+| Page change | Each block of the page rises 10px and fades in over 460ms. Top-level blocks start 0, 50, 100 and 140ms in. Blocks inside a narrow column or a grid start 0, 70, 130 and 180ms in. The shell's page column carries `data-rise="page"`; a page marks such a column or grid `data-rise="group"` (`components/kit/rise.css`). |
 | Hover and colour | 280ms on `cubic-bezier(0.16, 1, 0.3, 1)` (`--gf-ease-out`). |
 | Press | Scale 0.92 (round), 0.96 (pill), 0.98 (row) in 140ms. |
 | Question folds | 300ms (`--gf-fold`) on the ease-out curve. |

@@ -16,6 +16,7 @@ import {
   type AgentImportKey,
   type AgentImportRow,
 } from "@/lib/agent-import"
+import { downloadCsv } from "@/lib/download"
 import { counted, formatCount } from "@/lib/format"
 import { IMPORT_LIMITS, importFileMessage } from "@/lib/import"
 
@@ -56,19 +57,6 @@ type Step =
   // round counts the confirms that found changed rows.
   | { name: "check"; fileName: string; rows: AgentImportRow[]; changedCount: number; round: number }
   | { name: "done"; fileName: string; rows: AgentImportRow[]; batchId: string; created: number; emailsAdded: number; skipped: number }
-
-// Saves a CSV built here in the browser; nothing is stored on the server. The
-// byte-order mark lets Excel read the names' accents.
-function download(fileName: string, text: string) {
-  const url = URL.createObjectURL(new Blob(["﻿", text], { type: "text/csv;charset=utf-8" }))
-  const link = document.createElement("a")
-  link.href = url
-  link.download = fileName
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
-}
 
 function refusedFileName(fileName: string) {
   return `${fileName.replace(/\.csv$/i, "")}-refused-rows.csv`
@@ -155,7 +143,7 @@ function Upload({ onUpload, pending }: { onUpload: (form: FormData) => void; pen
       <Card title="1. Fill in the template">
         <div className="ag-card-body">
           <div>
-            <Button variant="ghost" onClick={() => download("agents-template.csv", AGENT_IMPORT_TEMPLATE)}>
+            <Button variant="ghost" onClick={() => downloadCsv("agents-template.csv", AGENT_IMPORT_TEMPLATE)}>
               Download the template
             </Button>
           </div>
@@ -271,7 +259,7 @@ function CheckScreen({
             {pending ? "Saving…" : canConfirm ? confirmLabel(summary) : "Nothing to import"}
           </Button>
           {refusedCount > 0 && (
-            <Button variant="ghost" onClick={() => download(refusedFileName(check.fileName), refusedAgentRowsCsv(check.rows))}>
+            <Button variant="ghost" onClick={() => downloadCsv(refusedFileName(check.fileName), refusedAgentRowsCsv(check.rows))}>
               Download refused rows ({formatCount(refusedCount)})
             </Button>
           )}
@@ -354,7 +342,7 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
             See the agents this import created
           </ButtonLink>
           {refusedCount > 0 && (
-            <Button variant="ghost" size="wide" onClick={() => download(refusedFileName(result.fileName), refusedAgentRowsCsv(result.rows))}>
+            <Button variant="ghost" size="wide" onClick={() => downloadCsv(refusedFileName(result.fileName), refusedAgentRowsCsv(result.rows))}>
               Download refused rows ({formatCount(refusedCount)})
             </Button>
           )}

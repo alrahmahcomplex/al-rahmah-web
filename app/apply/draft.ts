@@ -1,6 +1,7 @@
 import { MAX_CHILDREN } from "@/lib/admission-form"
 import { LAST_NAME_FROM, type LastNameFrom } from "@/lib/names"
 import { DAY_OR_BOARDING, LEAD_CLASSES, RELATIONSHIPS, STUDENT_GENDERS } from "@/lib/services/leads"
+import { readTabItem, removeTabItem, writeTabItem } from "@/lib/tab-storage"
 
 // The Admission form's draft, kept in the tab's sessionStorage so Back, a
 // reload, or an in-app browser that reloads after the parent switches to
@@ -86,14 +87,6 @@ export function emptyChild(card: number): ChildDraft {
 const DONE_KEY = /^((name|gender|class|board)-[1-8]|more|pname|rel|phone|code|fee)$/
 const MAX_DONE = MAX_CHILDREN * 4 + 6
 
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage
-  } catch {
-    return null
-  }
-}
-
 function text(value: unknown): string {
   return typeof value === "string" ? value.slice(0, MAX_TEXT) : ""
 }
@@ -166,11 +159,7 @@ export function parseDraft(raw: string | null, years: readonly number[]): Draft 
 }
 
 export function readDraft(years: readonly number[]): Draft | null {
-  try {
-    return parseDraft(storage()?.getItem(DRAFT_KEY) ?? null, years)
-  } catch {
-    return null
-  }
+  return readTabItem(DRAFT_KEY, (raw) => parseDraft(raw, years))
 }
 
 // Whether the parent has typed or picked anything yet. An untouched form
@@ -188,44 +177,32 @@ export function isEmptyDraft(draft: Draft): boolean {
 }
 
 export function writeDraft(draft: Draft) {
-  try {
-    const store = storage()
-    if (!store) return
-    if (isEmptyDraft(draft)) {
-      store.removeItem(DRAFT_KEY)
-      return
-    }
+  // An empty draft removes the stored one. Storage full or blocked: the form
+  // carries on without a draft.
+  writeTabItem(DRAFT_KEY, () => {
+    if (isEmptyDraft(draft)) return null
     const { parent, children, discountCode, linkCode, done } = draft
-    store.setItem(
-      DRAFT_KEY,
-      JSON.stringify({
-        version: VERSION,
-        parent,
-        children: children.map(({ firstName, fatherFirst, fatherMiddle, fatherLast, lastNameFrom, gender, className, enrollmentYear, dayOrBoarding }) => ({
-          firstName,
-          fatherFirst,
-          fatherMiddle,
-          fatherLast,
-          lastNameFrom,
-          gender,
-          className,
-          enrollmentYear,
-          dayOrBoarding,
-        })),
-        discountCode,
-        linkCode,
-        done,
-      }),
-    )
-  } catch {
-    // Storage full or blocked: the form carries on without a draft.
-  }
+    return JSON.stringify({
+      version: VERSION,
+      parent,
+      children: children.map(({ firstName, fatherFirst, fatherMiddle, fatherLast, lastNameFrom, gender, className, enrollmentYear, dayOrBoarding }) => ({
+        firstName,
+        fatherFirst,
+        fatherMiddle,
+        fatherLast,
+        lastNameFrom,
+        gender,
+        className,
+        enrollmentYear,
+        dayOrBoarding,
+      })),
+      discountCode,
+      linkCode,
+      done,
+    })
+  })
 }
 
 export function clearDraft() {
-  try {
-    storage()?.removeItem(DRAFT_KEY)
-  } catch {
-    // Blocked storage holds no draft to clear.
-  }
+  removeTabItem(DRAFT_KEY)
 }

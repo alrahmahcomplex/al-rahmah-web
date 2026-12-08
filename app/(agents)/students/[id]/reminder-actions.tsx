@@ -1,10 +1,11 @@
 "use client"
 
 import { Icon } from "@/components/icons"
-import { Button, toast } from "@/components/kit"
+import { Button, copyWithToast } from "@/components/kit"
 import type { Language } from "@/lib/language"
+import { whatsAppShareHref } from "@/lib/whatsapp"
 
-import { AGENTS_COPY, DISCOUNT_COPY, STUDENTS_COPY, whatsAppHref } from "../../copy"
+import { AGENTS_COPY, DISCOUNT_COPY, STUDENTS_COPY } from "../../copy"
 
 /**
  * Reminder actions on /students/[id] (prototype v5, #539): orange Open
@@ -17,17 +18,12 @@ export function StudentReminderActions({ language, message }: { language: Langua
   const share = DISCOUNT_COPY[language]
 
   async function copySms() {
-    try {
-      await navigator.clipboard.writeText(message)
-      toast(copy.smsCopied, { tone: "good" })
-    } catch {
-      toast(share.copyFailed, { tone: "bad" })
-    }
+    await copyWithToast(message, copy.smsCopied, share.copyFailed)
   }
 
   return (
     <div className="ag-acts">
-      <a href={whatsAppHref(message)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go kit-slim">
+      <a href={whatsAppShareHref(message)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go kit-slim">
         <Icon name="chat" />
         <span>{studentsCopy.openWhatsApp}</span>
       </a>

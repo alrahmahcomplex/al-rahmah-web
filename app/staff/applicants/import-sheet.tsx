@@ -16,6 +16,7 @@ import {
   Tag,
   TextLink,
 } from "@/components/kit"
+import { downloadCsv } from "@/lib/download"
 import { IMPORT_LIMITS, importFileMessage } from "@/lib/import"
 import {
   STUDENT_IMPORT_TEMPLATE,
@@ -83,19 +84,6 @@ const TEMPLATE_COLUMNS: [string, string][] = [
   ["Discount code", "CODE. The Marketing Agent or Promo code is found from it"],
   ["Status", "CUSTOMER JOURNEY"],
 ]
-
-// Saves a CSV built here in the browser; nothing is stored on the server. The
-// byte-order mark lets Excel read the names' accents.
-function download(fileName: string, text: string) {
-  const url = URL.createObjectURL(new Blob(["﻿", text], { type: "text/csv;charset=utf-8" }))
-  const link = document.createElement("a")
-  link.href = url
-  link.download = fileName
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
-}
 
 // Import on the Applicants list, for staff with leads.import: upload a CSV
 // of the admissions workbook, review every row, create the applicants all or
@@ -201,7 +189,7 @@ export function ImportSheet({ staffName }: { staffName: string }) {
                 <Button
                   variant="ghost"
                   size="wide"
-                  onClick={() => download(skippedFileName(step.fileName), refusedStudentRowsCsv(step.rows))}
+                  onClick={() => downloadCsv(skippedFileName(step.fileName), refusedStudentRowsCsv(step.rows))}
                 >
                   {skippedRowsLabel(skippedInFile)}
                 </Button>
@@ -278,7 +266,7 @@ function Upload({ checking, onFile }: { checking: string | null; onFile: (file: 
 
       <p className="ap-small">
         Start from the template so the columns match.{" "}
-        <TextLink onClick={() => download("students-import-template.csv", STUDENT_IMPORT_TEMPLATE)}>Download template</TextLink>
+        <TextLink onClick={() => downloadCsv("students-import-template.csv", STUDENT_IMPORT_TEMPLATE)}>Download template</TextLink>
       </p>
 
       <Disclosure variant="boxed" label="Columns in the template">

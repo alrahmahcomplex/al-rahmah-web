@@ -7,8 +7,9 @@ import { referralLink } from "@/lib/agent-registration"
 import { tzs } from "@/lib/format"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 import type { PromoCode } from "@/lib/services/promo-codes"
+import { whatsAppShareHref } from "@/lib/whatsapp"
 
-import { SHARE_KINDS, SHARE_LANGUAGES, shareMessage, whatsAppHref, withLink, type ShareKind, type ShareLanguage } from "./share-messages"
+import { SHARE_KINDS, SHARE_LANGUAGES, shareMessage, withLink, type ShareKind, type ShareLanguage } from "./share-messages"
 
 export const SHARE_HINT = "Send parents the link. The code fills itself in."
 const COPY_FAILED = "Couldn’t copy. The text is selected: press Ctrl+C."
@@ -127,7 +128,7 @@ export function ShareButton({ share }: { share: ShareState }) {
 export function ShareFoot({ share }: { share: ShareState }) {
   return (
     <>
-      <ButtonLink href={whatsAppHref(share.message)} target="_blank" rel="noopener noreferrer" size="wide" icon="chat">
+      <ButtonLink href={whatsAppShareHref(share.message)} target="_blank" rel="noopener noreferrer" size="wide" icon="chat">
         Share on WhatsApp
       </ButtonLink>
       <Button

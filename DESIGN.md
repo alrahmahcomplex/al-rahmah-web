@@ -84,6 +84,7 @@ One design language for parents and staff: an open invitation, from the Admissio
   - [Motion](design/states/motion.md)
   - [App icon](design/states/app-icon.md)
 - [Behaviours](design/behaviours.md)
+  - [Copy, share, download and drafts](design/behaviours/browser.md)
   - [Formatting](design/behaviours/formatting.md)
   - [Saving and lookups](design/behaviours/saving-and-lookups.md)
 - [Do's and Don'ts](design/dos-and-donts.md)

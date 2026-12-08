@@ -1,3 +1,5 @@
+import { readTabItem, removeTabItem, tabStorage, writeTabItem } from "@/lib/tab-storage"
+
 import type { DiscountCodeState } from "./outcome"
 
 // Where the person is in choosing how to sign in (owner, prototype v5, 25 Nov
@@ -20,14 +22,6 @@ export type Started = Extract<DiscountCodeState, { status: "self-confirm" }>
 export type SavedStep = { at: "choose" } | { at: "sms"; masked: string | null; onRecord: boolean; sentAt: number } | { at: "ask-email" } | { at: "password"; phone: string }
 // `startedAt`: when the server opened the attempt, which lives 60 minutes from then.
 export type SavedFlow = { started: Started; startedAt: number; step: SavedStep; smsOff: boolean }
-
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage
-  } catch {
-    return null
-  }
-}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const text = (value: unknown, max: number) => (typeof value === "string" && value.length <= max ? value : null)
@@ -104,28 +98,18 @@ export function parseFlow(raw: string | null, now = Date.now()): SavedFlow | nul
 }
 
 export function readFlow(): SavedFlow | null {
-  try {
-    const store = storage()
-    const saved = parseFlow(store?.getItem(FLOW_KEY) ?? null)
-    if (!saved) store?.removeItem(FLOW_KEY)
+  return readTabItem(FLOW_KEY, (raw) => {
+    const saved = parseFlow(raw)
+    if (!saved) tabStorage()?.removeItem(FLOW_KEY)
     return saved
-  } catch {
-    return null
-  }
+  })
 }
 
+// Storage full or blocked: a reload starts the form again, as before.
 export function writeFlow(flow: SavedFlow) {
-  try {
-    storage()?.setItem(FLOW_KEY, JSON.stringify({ version: VERSION, ...flow }))
-  } catch {
-    // Storage full or blocked: a reload starts the form again, as before.
-  }
+  writeTabItem(FLOW_KEY, () => JSON.stringify({ version: VERSION, ...flow }))
 }
 
 export function clearFlow() {
-  try {
-    storage()?.removeItem(FLOW_KEY)
-  } catch {
-    // Blocked storage holds nothing to clear.
-  }
+  removeTabItem(FLOW_KEY)
 }

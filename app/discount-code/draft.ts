@@ -1,3 +1,5 @@
+import { readTabItem, removeTabItem, writeTabItem } from "@/lib/tab-storage"
+
 // The Discount code form's draft (#503 slice 4d, prototype v63), kept in the
 // tab's sessionStorage as the Admission form keeps its own (app/apply/draft.ts):
 // a reload, Back, or an in-app browser that reloads after the person switches
@@ -30,14 +32,6 @@ export type DiscountCodeDraft = {
   code: string
   // The questions answered, in the form's own names.
   answered: DraftStep[]
-}
-
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage
-  } catch {
-    return null
-  }
 }
 
 const text = (value: unknown, max = MAX_TEXT) => (typeof value === "string" ? value.slice(0, max) : "")
@@ -73,11 +67,7 @@ export function parseDraft(raw: string | null): DiscountCodeDraft | null {
 }
 
 export function readDraft(): DiscountCodeDraft | null {
-  try {
-    return parseDraft(storage()?.getItem(DRAFT_KEY) ?? null)
-  } catch {
-    return null
-  }
+  return readTabItem(DRAFT_KEY, parseDraft)
 }
 
 // Whether anything is typed or picked yet. An untouched form keeps no draft.
@@ -91,23 +81,11 @@ export function isEmptyDraft(draft: DiscountCodeDraft): boolean {
 }
 
 export function writeDraft(draft: DiscountCodeDraft) {
-  try {
-    const store = storage()
-    if (!store) return
-    if (isEmptyDraft(draft)) {
-      store.removeItem(DRAFT_KEY)
-      return
-    }
-    store.setItem(DRAFT_KEY, JSON.stringify({ version: VERSION, ...draft }))
-  } catch {
-    // Storage full or blocked: the form carries on without a draft.
-  }
+  // An empty draft removes the stored one. Storage full or blocked: the form
+  // carries on without a draft.
+  writeTabItem(DRAFT_KEY, () => (isEmptyDraft(draft) ? null : JSON.stringify({ version: VERSION, ...draft })))
 }
 
 export function clearDraft() {
-  try {
-    storage()?.removeItem(DRAFT_KEY)
-  } catch {
-    // Blocked storage holds no draft to clear.
-  }
+  removeTabItem(DRAFT_KEY)
 }

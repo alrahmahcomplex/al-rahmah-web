@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
+import { copyText } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
 
 import "./agents-parts.css"
@@ -49,10 +50,9 @@ export function CodeBlock({ children, copyValue, copyLabel, copiedMessage, copyF
 
   async function copy() {
     if (copyValue === null) return
-    try {
-      await navigator.clipboard.writeText(copyValue)
+    if (await copyText(copyValue)) {
       toast(copiedMessage, { tone: "good" })
-    } catch {
+    } else {
       setByHand((n) => n + 1)
       toast(copyFailedMessage, { tone: "bad" })
     }

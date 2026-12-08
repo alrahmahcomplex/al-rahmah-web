@@ -3,7 +3,8 @@
 import { useId, useRef, useState, useTransition } from "react"
 
 import { Icon } from "@/components/icons"
-import { Button, ButtonLink, Card, DateChoice, EmptyState, KeyValueList, Note, Pagination, Sheet, toast, type KeyValueItem } from "@/components/kit"
+import { Button, ButtonLink, Card, copyWithToast, DateChoice, EmptyState, KeyValueList, Note, Pagination, Sheet, toast, type KeyValueItem } from "@/components/kit"
+import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
 
@@ -184,14 +185,12 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   function sendProofByWhatsApp(requestId: string) {
     if (busy.current) return
     busy.current = true
-    const tab = window.open("", "_blank")
-    if (tab) tab.opener = null
+    const tab = openBlankTab()
     takeStep(async () => {
       try {
         const outcome = await askForSiblingProof(requestId, "whatsapp")
         if (outcome.status === "done" && outcome.link) {
-          if (tab && !tab.closed) tab.location.href = outcome.link
-          else window.open(outcome.link, "_blank", "noopener")
+          if (!sendTab(tab, outcome.link)) window.open(outcome.link, "_blank", "noopener")
           finished("Recorded. Send the message in WhatsApp.")
         } else {
           tab?.close()
@@ -225,14 +224,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   }
 
   async function copy(text: string, what: string) {
-    try {
-      await navigator.clipboard.writeText(text)
-      toast(`${what} copied.`, { tone: "good" })
-      return true
-    } catch {
-      toast(`The ${what.toLowerCase()} could not be copied. Select it and copy it by hand.`, { tone: "bad" })
-      return false
-    }
+    return copyWithToast(text, `${what} copied.`, `The ${what.toLowerCase()} could not be copied. Select it and copy it by hand.`)
   }
 
   // Announce in group opens WhatsApp inside the click to pick the parents'
@@ -241,16 +233,14 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   function announce(step: Extract<ActivityStep, { type: "announce" }>, channel: "whatsapp" | "copy") {
     if (busy.current) return
     busy.current = true
-    const tab = channel === "whatsapp" && step.whatsappHref ? window.open("", "_blank") : null
-    if (tab) tab.opener = null
+    const tab = channel === "whatsapp" && step.whatsappHref ? openBlankTab() : null
     takeStep(async () => {
       if (channel === "copy" && !(await copy(step.message, "Message"))) return
       try {
         const outcome = await announceFee(step.paymentId, channel, step.templateId)
         if (outcome.status === "done") {
           if (channel === "whatsapp" && step.whatsappHref) {
-            if (tab && !tab.closed) tab.location.href = step.whatsappHref
-            else window.open(step.whatsappHref, "_blank", "noopener")
+            if (!sendTab(tab, step.whatsappHref)) window.open(step.whatsappHref, "_blank", "noopener")
           }
           finished(channel === "whatsapp" ? "Recorded. Pick the parents’ group in WhatsApp." : "Recorded. Paste the message in the parents’ group.")
         } else {

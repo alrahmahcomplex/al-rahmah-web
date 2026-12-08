@@ -1,5 +1,6 @@
 "use client"
 
+import { saveFile } from "@/lib/download"
 import { buildWhatsAppLink } from "@/lib/whatsapp"
 
 // Sharing the Class picture (#581; the lead's call): on a phone, the
@@ -18,17 +19,6 @@ function onPhone(file: File, text: string): boolean {
   } catch {
     return false
   }
-}
-
-function save(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement("a")
-  link.href = url
-  link.download = fileName
-  document.body.append(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
 export async function shareClassPicture({ picture, fileName, message }: { picture: Blob; fileName: string; message: string }): Promise<ShareOutcome> {
@@ -53,7 +43,7 @@ export async function shareClassPicture({ picture, fileName, message }: { pictur
   try {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": picture })])
   } catch {
-    save(picture, fileName)
+    saveFile(picture, fileName, 10_000)
     outcome = "saved"
   }
   window.open(link.data, "_blank", "noopener,noreferrer")

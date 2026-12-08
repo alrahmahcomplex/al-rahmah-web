@@ -14,9 +14,10 @@ import { getAgentUser } from "@/lib/services/agent-auth"
 import { pendingAgentCode } from "@/lib/services/agent-self-confirm"
 import { verifiedUserId } from "@/lib/services/auth-session"
 import { getAgentStudents } from "@/lib/services/agent-students"
+import { whatsAppShareHref } from "@/lib/whatsapp"
 import { createClient } from "@/utils/supabase/server"
 
-import { ACCOUNT_COPY, AGENTS_COPY, DISCOUNT_COPY, discountWords, firstName, STUDENTS_COPY, whatsAppHref } from "../copy"
+import { ACCOUNT_COPY, AGENTS_COPY, DISCOUNT_COPY, discountWords, firstName, STUDENTS_COPY } from "../copy"
 import { shownYears, withYear, yearFrom, yearList } from "../year"
 import { HomeMessagePicker, OfficeCallLine, WaitingCodeView, WelcomeFinishView } from "./share-actions"
 import { HomeYearChip } from "./year-chip"
@@ -168,7 +169,7 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
       />
 
       {messages && (
-        <a href={whatsAppHref(messages.parent)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go ag-wa">
+        <a href={whatsAppShareHref(messages.parent)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go ag-wa">
           <Icon name="chat" />
           <span>{copy.shareWa}</span>
         </a>

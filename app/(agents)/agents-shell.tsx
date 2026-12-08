@@ -12,6 +12,7 @@ import type { ShellItem } from "@/app/staff/shell-types"
 import { Icon } from "@/components/icons"
 import {
   Button,
+  copyWithToast,
   Field,
   KeyValueList,
   ListRow,
@@ -21,7 +22,6 @@ import {
   RoundButton,
   Sheet,
   TopBarHomeOrBack,
-  toast,
 } from "@/components/kit"
 import { LanguageSwitch } from "@/components/language-switch"
 import { initials } from "@/lib/format"
@@ -157,12 +157,7 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
 
   async function copyReferralLink() {
     if (!profile?.referralUrl) return
-    try {
-      await navigator.clipboard.writeText(profile.referralUrl)
-      toast(share.copied, { tone: "good" })
-    } catch {
-      toast(share.copyFailed, { tone: "bad" })
-    }
+    await copyWithToast(profile.referralUrl, share.copied, share.copyFailed)
   }
 
   return (

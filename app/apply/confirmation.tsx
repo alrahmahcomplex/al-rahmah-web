@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react"
 
-import { ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
+import { CallOffice, ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
 import { copyText } from "@/lib/clipboard"
 import { formatCount, tzs } from "@/lib/format"
@@ -109,16 +109,7 @@ export function Confirmation({
         </OfferNote>
       )}
 
-      <div className="flex flex-col items-center">
-        <p className="m-0 text-sm text-slate-600">{copy.call}</p>
-        <a
-          href={`tel:${officePhone.replaceAll(" ", "")}`}
-          className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-exo text-lg font-bold text-blue-600 italic outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
-        >
-          <Icon name="phone" />
-          {officePhone}
-        </a>
-      </div>
+      <CallOffice label={copy.call} phone={officePhone} />
 
       <ChangeLink onClick={onAgain}>{copy.again}</ChangeLink>
     </div>

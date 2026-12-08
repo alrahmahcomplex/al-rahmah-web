@@ -84,12 +84,18 @@ export function Button({ variant, size, icon, chevron, pending, className, child
   )
 }
 
-export type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "href"> & Look & { href: string; children: ReactNode }
+export type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "href"> &
+  Look & {
+    href: string
+    children: ReactNode
+    /** As next/link's: false keeps the scroll position, for a link that only shows more of the same page. */
+    scroll?: boolean
+  }
 
 /** A link drawn as a kit button, for a next step that is a page ("Open Applicants"). */
-export function ButtonLink({ variant, size, icon, chevron, className, children, href, ...props }: ButtonLinkProps) {
+export function ButtonLink({ variant, size, icon, chevron, className, children, href, scroll, ...props }: ButtonLinkProps) {
   return (
-    <Link href={href} {...props} className={lookClass({ variant, size }, className)}>
+    <Link href={href} scroll={scroll} {...props} className={lookClass({ variant, size }, className)}>
       <Inside icon={icon} chevron={chevron}>
         {children}
       </Inside>

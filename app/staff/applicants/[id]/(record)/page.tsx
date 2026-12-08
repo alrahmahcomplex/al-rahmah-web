@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import type { ComponentProps } from "react"
 
-import { Bento, ButtonLink, Note, pageTitle } from "@/components/kit"
+import { Bento, ButtonLink, Card, Note, pageTitle } from "@/components/kit"
 import { declinedReasonsFor, marksAllowed } from "@/lib/services/lead-closure"
 import { getLead, isClosed } from "@/lib/services/leads"
 import { getLeadImportMark } from "@/lib/services/student-import"
@@ -18,7 +18,6 @@ import { MissingStudent, StudentNoAccessPage } from "../../../no-access/student"
 import { requireStaff } from "../../../session"
 import { ClosedLeadBanner } from "../closed-lead-banner"
 import { CurrentStudentPage } from "../current-student-page"
-import { LEAD_CARD } from "../lead-card"
 import { LeadHeader } from "../lead-header"
 import { LeadTabs } from "../lead-tabs"
 import { mayDelete } from "../../../_delete-records/words"
@@ -124,9 +123,9 @@ export default async function LeadPage({
       <Bento columns={2}>
         {LEAD_PANELS.filter((panel) => panel.tab === tab && (open || panel.readOnlyWhenClosed)).map(
           ({ key, wide, Panel }) => (
-            <div key={key} className={LEAD_CARD} data-bento={wide ? "full" : undefined}>
+            <Card key={key} className="lr-card" data-bento={wide ? "full" : undefined}>
               <Panel lead={lead.data} staff={staff} open={open} />
-            </div>
+            </Card>
           ),
         )}
       </Bento>

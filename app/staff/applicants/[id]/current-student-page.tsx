@@ -1,4 +1,4 @@
-import { Bento, ButtonLink, KeyValueList, Note, StatusChip, Tag } from "@/components/kit"
+import { Bento, ButtonLink, Card, KeyValueList, Note, StatusChip, Tag } from "@/components/kit"
 import { firstLastInitials } from "@/lib/format"
 import { getMovedUpFrom } from "@/lib/services/current-students"
 import { getLeadFamily, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
@@ -14,7 +14,6 @@ import { schoolsSeen } from "../../no-access/needs"
 import { CurrentStudentActions, type CurrentStudentSheet } from "./current-student-sheets"
 import { CURRENT_STUDENT_TABS, currentStudentTab, movedUpLine, seatChip } from "./current-student-words"
 import { FamilySection } from "./family-section"
-import { LEAD_CARD } from "./lead-card"
 import { readFee } from "./lead-reads"
 import { LeadMoreMenu } from "./lead-more-menu"
 import { LeadTabs } from "./lead-tabs"
@@ -86,7 +85,7 @@ async function RecordFeeCard({ lead, staff }: { lead: Lead; staff: StaffMember }
   // Something left to pay, or a waived fee whose Fee waived payment is not recorded yet (no Seat priority).
   const due = fee.ok && fee.data.kind === "fee" && (fee.data.balance > 0 || fee.data.priority === null)
   return (
-    <section aria-label="Record the School fee" className={`${LEAD_CARD} lr-step`}>
+    <Card aria-label="Record the School fee" className="lr-card lr-step">
       <div>
         <h2 className="kit-card-title">Record the School fee</h2>
         <p className="kit-card-cap">{line}</p>
@@ -96,7 +95,7 @@ async function RecordFeeCard({ lead, staff }: { lead: Lead; staff: StaffMember }
           Record a payment
         </ButtonLink>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -210,9 +209,9 @@ export async function CurrentStudentPage({
 
       <Bento columns={2}>
         {PANELS.filter((panel) => panel.tab === shown).map(({ key, wide, Panel }) => (
-          <div key={key} className={LEAD_CARD} data-bento={wide ? "full" : undefined}>
+          <Card key={key} className="lr-card" data-bento={wide ? "full" : undefined}>
             <Panel lead={lead} staff={staff} open={open} seat={seat} />
-          </div>
+          </Card>
         ))}
       </Bento>
     </div>

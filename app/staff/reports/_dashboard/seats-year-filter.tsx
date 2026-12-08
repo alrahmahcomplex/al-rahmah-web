@@ -3,10 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
-import { Popover } from "@/components/kit"
+import { Popover, RoundButton, Select } from "@/components/kit"
 
-import { FilterButton } from "../../_form-parts/filter-button"
-import { MenuChoiceList } from "../../_form-parts/choice-list"
 import { SEATS_YEAR_KEY, seatsHref } from "./filters"
 
 // The filter button on Seats by class and its one list, the Enrollment
@@ -34,14 +32,14 @@ export function SeatsYearFilter({ year, years }: { year: number; years: number[]
   return (
     <Popover
       trigger={
-        <FilterButton label="Filter Seats by class" on={searchParams.has(SEATS_YEAR_KEY)} />
+        <RoundButton icon="filter" label="Filter Seats by class" on={searchParams.has(SEATS_YEAR_KEY)} size={40} />
       }
       title="Seats by class"
       closeLabel="Close"
     >
       <div className="rp-filter">
         <div>
-          <MenuChoiceList
+          <Select
             id="seats-filter-year"
             aria-label="Enrollment year"
             prefix="Enrollment year"

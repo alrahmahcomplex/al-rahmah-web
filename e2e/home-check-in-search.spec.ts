@@ -80,6 +80,7 @@ let visited: Form
 
 test.beforeAll(async () => {
   family = await sentForm(["AMINATA", "HAMISI"], token)
+  await sentForm(["NEEMA"], token)
   visited = await sentForm(["JUMA"], token)
   const done = await recordVisit(await signedIn(ADMISSIONS), visited.ids[0], tanzaniaToday())
   if (!done.ok) throw new Error(`visit failed: ${JSON.stringify(done.error)}`)

@@ -26,7 +26,7 @@ export async function finishedMoving(page: Page) {
     .toBe(0)
 }
 
-/** Axe's findings as "rule: target", less the two accepted ones; `include` narrows the scan, as to an open overlay. */
+/** Axe's findings as "rule: target", less the accepted one; `include` narrows the scan, as to an open overlay. */
 export async function axeProblems(page: Page, include?: string): Promise<string[]> {
   await finishedMoving(page)
   // A sheet opened from a sheet leaves two overlays: wait for each.

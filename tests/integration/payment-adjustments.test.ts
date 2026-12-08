@@ -8,7 +8,8 @@ import { recordInterviewResult, registerForInterview } from "@/lib/services/inte
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { createLead, getLead, type LeadStatus } from "@/lib/services/leads"
 import { adjustPayment, type AdjustmentInput } from "@/lib/services/payment-adjustments"
-import { listPayments, recordPayment, type PaymentInput, type SeatPriority } from "@/lib/services/school-fee-payments"
+import { listPayments, listSeatPriorities, recordPayment, type PaymentInput, type SeatPriority } from "@/lib/services/school-fee-payments"
+import { getSeatOutlook } from "@/lib/services/streams"
 
 import { anonClient, asSystem, inRolledBackTransaction, signedIn } from "../support/db"
 import { claimFeeYear } from "../support/fee-years"
@@ -264,6 +265,17 @@ describe("voiding and restoring", () => {
 
     expect((await adjust(paymentId, corrected({ reason: "Data-entry correction", type: "full_payment", amount: 2_000_000 }))).ok).toBe(true)
     expect((await stateOf(id)).status).toBe("Enrolled")
+  })
+
+  test("Seat priorities and the seat outlook leave a voided payment out", async () => {
+    const id = await passedLead()
+    const paymentId = await pay(id, 300_000)
+    const accountant = await signedIn(ACCOUNTANT)
+    expect(await listSeatPriorities(accountant, [id])).toEqual({ ok: true, data: { [id]: { priority: "Deposit", reachedOn: today } } })
+
+    await adjust(paymentId, VOID)
+    expect(await listSeatPriorities(accountant, [id])).toEqual({ ok: true, data: {} })
+    expect(await getSeatOutlook(accountant, id)).toMatchObject({ ok: true, data: { priority: null, placed: null, waiting: false } })
   })
 })
 

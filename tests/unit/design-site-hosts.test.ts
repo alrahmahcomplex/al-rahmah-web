@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 
 import { DESIGN_COOKIE } from "@/lib/design-site/cookie"
 import { designToken } from "@/lib/design-site/token"
-import { DESIGN_ORIGIN, designRewrites } from "@/lib/site-hosts"
+import { DESIGN_ORIGIN, designRewrites, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import nextConfig from "@/next.config"
 
 // design.alrahmahcomplex.or.tz (design site, prototype v6): its addresses,
@@ -49,5 +49,11 @@ describe("design.alrahmahcomplex.or.tz", () => {
     expect(getRewrittenUrl(await open(`${DESIGN}/`, { cookies: { [DESIGN_COOKIE]: TOKEN } }))).toBe(`${DESIGN}/design-unlock`)
     expect(getRewrittenUrl(await open(`${LOCAL}/design/connect`, { cookies: { [DESIGN_COOKIE]: TOKEN } }))).toBe(`${LOCAL}/design-unlock`)
     for (const page of DOCS_PAGES) expect(getRewrittenUrl(await open(`${DESIGN}${page}`, { cookies: { [DESIGN_COOKIE]: TOKEN } })), page).toBe(`${DESIGN}/design-unlock`)
+  })
+
+  it("is kept out of search results", async () => {
+    const response = await open(`${DESIGN}/`)
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow")
+    expect((await open(`${PUBLIC_ORIGIN}/`)).headers.get("x-robots-tag")).toBeNull()
   })
 })

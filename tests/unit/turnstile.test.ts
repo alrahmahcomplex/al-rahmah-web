@@ -178,6 +178,19 @@ describe("verifyTurnstile", () => {
     expect(console.error).toHaveBeenCalled()
   })
 
+  it("fails closed as unavailable when Cloudflare answers with a server error twice", async () => {
+    fetchMock.mockResolvedValue(new Response("Bad gateway", { status: 502 }))
+
+    await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: false, error: "unavailable" })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("fails closed as unavailable when the answer isn't JSON", async () => {
+    fetchMock.mockResolvedValue(new Response("<html>", { status: 200 }))
+
+    await expect(verifyTurnstile(INPUT)).resolves.toEqual({ ok: false, error: "unavailable" })
+  })
+
   it.each(["missing-input-secret", "invalid-input-secret", "bad-request"])(
     "is unavailable, without a retry, when Cloudflare reports %s",
     async (code) => {

@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from "vitest"
 
 vi.mock("server-only", () => ({}))
 
-import { confirmationOf, type AgentImportRow } from "@/lib/agent-import"
+import { confirmationOf, withChanges, type AgentImportRow } from "@/lib/agent-import"
 import { toCsv } from "@/lib/import"
 import {
   checkAgentImportFile,
@@ -259,6 +259,56 @@ describe("Seam 1: confirming an import", () => {
     expect(logins).toEqual([])
   })
 
+  test("a row that changes between the check and confirm sends the Manager back with that row marked, and nothing is saved", async () => {
+    const steady = { code: freshCode(), local: phone() }
+    const moving = { code: freshCode(), local: phone() }
+    const noEmail = await existingAgent()
+    const file = fileName()
+    const checked = await check(
+      [
+        [steady.code, name("Baraka Steady"), steady.local, "", ""],
+        [moving.code, name("Imani Moving"), moving.local, "", ""],
+        [noEmail.code, noEmail.fullName, noEmail.local, "", email()],
+      ],
+      file,
+    )
+    expect(checked.rows.map((row) => row.class)).toEqual(["create", "create", "email-to-add"])
+
+    // Someone else adds an agent with the second row's mobile, and an email
+    // for the third row's agent, after the check.
+    const taker = await createAgent(await signedIn(MANAGER), { fullName: name("Taker"), phone: moving.local })
+    if (!taker.ok || taker.data.kind !== "created") throw new Error("setup failed")
+    const emailed = email()
+    const sql = new Client({ connectionString: process.env.SUPABASE_DB_URL })
+    await sql.connect()
+    try {
+      await sql.query("begin")
+      await sql.query("select public.set_audit_actor('system')")
+      await sql.query("update public.marketing_agents set email = $1 where id = $2", [emailed, noEmail.id])
+      await sql.query("commit")
+    } finally {
+      await sql.end()
+    }
+
+    const answer = await confirmAgentImport(await signedIn(MANAGER), confirmationOf(checked))
+    expect(answer.ok && answer.data.kind).toBe("changed")
+    if (!answer.ok || answer.data.kind !== "changed") return
+    const rows = withChanges(checked.rows, answer.data.changed)
+    expect(rows.map((row) => [row.sheetRow, row.class, row.changed, row.reason])).toEqual([
+      [2, "create", false, null],
+      [3, "refused", true, `Mobile already belongs to ${taker.data.agent.fullName}, ${taker.data.agent.code}`],
+      [4, "email-differs", true, "Email differs (not changed)"],
+    ])
+    // Nothing was saved: not the unchanged row, not a batch.
+    expect(await agentsWithPhones([asE164(steady.local)])).toEqual([])
+    expect(await batchesNamed(file)).toEqual([])
+
+    // Confirming the rows as they now stand imports the one left to create.
+    const again = await confirmAgentImport(await signedIn(MANAGER), confirmationOf({ fileName: file, rows }))
+    expect(again).toMatchObject({ ok: true, data: { kind: "imported", created: 1, emailsAdded: 0, skipped: 2 } })
+    expect(await agentsWithPhones([asE164(steady.local)])).toHaveLength(1)
+  })
+
   test("all or nothing: a failure after some agents are created leaves none of them, and no batch", async () => {
     const noEmail = await existingAgent()
     const fresh = [phone(), phone(), phone()]
@@ -287,6 +337,21 @@ describe("Seam 1: confirming an import", () => {
     }
     expect(await agentsWithPhones(fresh.map(asE164))).toEqual([])
     expect(await batchesNamed(file)).toEqual([])
+  })
+
+  test("the database re-checks what it is sent: unnormalised values and repeated values are refused", async () => {
+    const local = phone()
+    const checked = await check([[freshCode(), name("Rashidi Import"), local, "", ""]])
+    const [row] = checked.rows
+    const tampered = (change: Partial<AgentImportRow["normalized"]>, extra: AgentImportRow[] = []) =>
+      confirmationOf({ fileName: checked.fileName, rows: [{ ...row, normalized: { ...row.normalized, ...change } }, ...extra] })
+    const manager = await signedIn(MANAGER)
+    expect(await confirmAgentImport(manager, tampered({ mobile: local }))).toEqual({ ok: false, error: { kind: "invalid" } })
+    expect(await confirmAgentImport(manager, tampered({ code: row.normalized.code!.toLowerCase() }))).toEqual({ ok: false, error: { kind: "invalid" } })
+    expect(await confirmAgentImport(manager, tampered({ fullName: ` ${row.normalized.fullName}` }))).toEqual({ ok: false, error: { kind: "invalid" } })
+    const twin = { ...row, sheetRow: 3, normalized: { ...row.normalized, mobile: asE164(phone()) } }
+    expect(await confirmAgentImport(manager, tampered({}, [twin]))).toEqual({ ok: false, error: { kind: "invalid" } })
+    expect(await agentsWithPhones([asE164(local)])).toEqual([])
   })
 
   test("checking the same file again after a saved confirm finds every row already present, and confirming creates nothing", async () => {
@@ -371,6 +436,24 @@ describe("only three names and an ABC-123 code (#463)", () => {
     expect(await fill(null)).toBe("agent_locked")
     expect(await fill(randomUUID())).toBe("agent_locked")
     expect(await fill("self")).toBe("filled")
+  })
+
+  test("the database refuses a row with fewer than three names or no code, whatever the browser sent", async () => {
+    const send = (row: Record<string, unknown>) =>
+      inRolledBackTransaction(async (sql) => {
+        const { rows: staff } = await sql.query<{ user_id: string }>("select user_id from public.staff_members where id = $1", [MANAGER.id])
+        await sql.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: staff[0].user_id, role: "authenticated" })])
+        await sql.query("set local role authenticated")
+        return sql
+          .query("select public.check_agent_import($1::jsonb)", [
+            JSON.stringify([{ sheet_row: 2, code: freshCode(), full_name: "Asha Juma Ali", phone: null, whatsapp: null, email: null, ...row }]),
+          ])
+          .then(() => "checked", (error: { message: string; detail?: string }) => `${error.message} ${error.detail ?? ""}`)
+      })
+    expect(await send({})).toBe("checked")
+    expect(await send({ full_name: "Asha Juma" })).toMatch(/^invalid .*"field": "full_name"/)
+    expect(await send({ code: null })).toMatch(/^invalid .*"field": "code"/)
+    expect(await send({ code: "AJ-123" })).toMatch(/^invalid .*"field": "code"/)
   })
 })
 

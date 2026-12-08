@@ -6,6 +6,7 @@ import { describe, expect, onTestFinished, test } from "vitest"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { saveFeeAmounts, type FeeAmounts } from "@/lib/services/fees"
 import { recordInterviewResult, registerForInterview } from "@/lib/services/interviews"
+import { declineLead } from "@/lib/services/lead-closure"
 import { getLeadFee } from "@/lib/services/lead-fees"
 import { createLead, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
 import {
@@ -18,7 +19,7 @@ import {
 } from "@/lib/services/school-fee-payments"
 
 import { anonClient, asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn } from "../support/db"
-import { claimFeeYear } from "../support/fee-years"
+import { claimFeeYear, noScheduleYear } from "../support/fee-years"
 import { ACCOUNTANT, ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // School-fee payments and the Seat priority through the payments module,
@@ -31,6 +32,9 @@ const today = tanzaniaToday()
 const tomorrow = tanzaniaToday(new Date(Date.now() + DAY))
 const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
 const thisYear = Number(today.slice(0, 4))
+
+// Seeded leads: slice 2's Archived one, and #107's priorities.
+const ARCHIVED = "1ead0000-0000-4000-8000-000000000005"
 const SEEDED = {
   none: "1ead0000-0000-4000-8000-000000000901",
   deposit: "1ead0000-0000-4000-8000-000000000902",
@@ -121,6 +125,28 @@ async function storedPayments(leadId: string) {
 }
 
 describe("Seat priority", () => {
+  test.each([
+    { paid: 299_999, priority: null },
+    { paid: 300_000, priority: "Deposit" },
+    { paid: 300_001, priority: "Deposit" },
+    { paid: 799_999, priority: "Deposit" },
+    { paid: 800_000, priority: "First instalment" },
+    { paid: 800_001, priority: "First instalment" },
+    { paid: 1_999_999, priority: "First instalment" },
+    { paid: 2_000_000, priority: "Full" },
+    { paid: 2_000_001, priority: "Full" },
+  ])("a TZS 2,000,000 fee with $paid paid has priority $priority", async ({ paid, priority }) => {
+    const id = await lead(await yearWithSchedule())
+    const recorded = await pay(await signedIn(ACCOUNTANT), id, payment(paid, { paidOn: yesterday }))
+    // A class with no streams: no seat changes (#590).
+    expect(recorded).toEqual({ paymentId: expect.any(String), totalPaid: paid, priority, seat: expect.objectContaining({ case: "none" }) })
+    expect(await priorityOf(id)).toEqual({
+      priority,
+      reachedOn: priority === null ? null : yesterday,
+      totalPaid: paid,
+      balance: 2_000_000 - paid,
+    })
+  })
 
   test("First instalment is compared exactly, not against the rounded instalment", async () => {
     // 40% of 1,000,003 is 400,001.2: the rounded first instalment is 400,001,
@@ -259,6 +285,41 @@ describe("recording", () => {
     // The same id with a different payment is refused, and records nothing.
     expect(await recordPayment(accountant, id, payment(350_000), requestId)).toEqual({ ok: false, error: "unavailable" })
     expect(await storedPayments(id)).toHaveLength(1)
+  })
+
+  test("every precondition is refused, by the preview and the recording alike", async () => {
+    const year = await yearWithSchedule()
+    const accountant = await signedIn(ACCOUNTANT)
+    const passed = await lead(year)
+    const declined = await lead(year)
+    const declinedResult = await declineLead(await signedIn(ADMISSIONS), declined, { reason: "Family changed plans" })
+    if (!declinedResult.ok) throw new Error(declinedResult.error)
+
+    const cases: [string, string, PaymentInput, string][] = [
+      ["Declined", declined, payment(300_000), "lead_closed"],
+      ["Archived", ARCHIVED, payment(300_000), "lead_closed"],
+      ["Failed", await lead(year, { interview: "failed" }), payment(300_000), "not_passed"],
+      ["no result yet", await lead(year, { interview: "registered" }), payment(300_000), "not_passed"],
+      ["no interview", await lead(year, { interview: "none" }), payment(300_000), "not_passed"],
+      ["no schedule", await lead(await noScheduleYear()), payment(300_000), "no_schedule"],
+      ["zero", passed, payment(0), "amount_not_positive"],
+      ["negative", passed, payment(-500), "amount_not_positive"],
+      ["a fraction", passed, payment(1000.5), "amount_not_whole"],
+      ["too large", passed, payment(3_000_000_000), "amount_too_large"],
+      ["tomorrow", passed, payment(300_000, { paidOn: tomorrow }), "date_in_future"],
+      // Fee waived needs a granted Qualified orphan discount (#112).
+      ["Fee waived", passed, payment(300_000, { type: "fee_waived" }), "not_waivable"],
+      // The Pre-Form One fee needs the Pre-Form One tick on a FORM 1 lead (#114).
+      ["Pre-Form One", passed, payment(300_000, { type: "pre_form_one_fee" }), "not_pre_form_one"],
+      ["missing lead", randomUUID(), payment(300_000), "not_found"],
+      ["malformed lead", "not-a-lead", payment(300_000), "not_found"],
+    ]
+    for (const [name, id, input, error] of cases) {
+      expect(await previewPayment(accountant, id, input), `preview: ${name}`).toEqual({ ok: false, error })
+      expect(await recordPayment(accountant, id, input, randomUUID()), name).toEqual({ ok: false, error })
+    }
+    expect(await storedPayments(passed)).toEqual([])
+    expect(await storedPayments(declined)).toEqual([])
   })
 
   test("the database refuses a future payment date and a missing amount however the row arrives", async () => {

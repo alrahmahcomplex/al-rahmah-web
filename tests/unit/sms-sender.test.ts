@@ -134,4 +134,48 @@ describe("smsSender on the demo sites", () => {
     })
   }
 
+  test("the demo never calls Beem for an invented number, and answers as if it went", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    await withBeem(async (fetchMock) => {
+      const send = smsSender({ ...KEYS, NEXT_PUBLIC_SITE_BASE_DOMAIN: "demo.alrahmahcomplex.or.tz" })
+      for (const to of INVENTED) await expect(send(to, "x")).resolves.toEqual({ ok: true, data: { requestId: "demo-not-sent" } })
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(info).toHaveBeenCalledTimes(INVENTED.length)
+    })
+  })
+
+  // What the app calls: smsSender() reads the deployment's own environment,
+  // and its base domain is fixed when the module loads.
+  for (const [name, domain, sent] of [
+    ["production", undefined, true],
+    ["the demo", "demo.alrahmahcomplex.or.tz", false],
+  ] as const) {
+    test(`smsSender() with no arguments on ${name} ${sent ? "sends" : "skips"} an invented number`, async () => {
+      vi.spyOn(console, "info").mockImplementation(() => {})
+      for (const [key, value] of Object.entries(KEYS)) vi.stubEnv(key, value)
+      vi.stubEnv("NEXT_PUBLIC_SITE_BASE_DOMAIN", domain)
+      vi.resetModules()
+      try {
+        const fresh = await import("@/lib/services/sms")
+        await withBeem(async (fetchMock) => {
+          await expect(fresh.smsSender()("255700000601", "x")).resolves.toEqual({
+            ok: true,
+            data: { requestId: sent ? "7" : "demo-not-sent" },
+          })
+          expect(fetchMock).toHaveBeenCalledTimes(sent ? 1 : 0)
+        })
+      } finally {
+        vi.unstubAllEnvs()
+        vi.resetModules()
+      }
+    })
+  }
+
+  test("the demo's skip doesn't depend on the keys", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const send = smsSender({ NEXT_PUBLIC_SITE_BASE_DOMAIN: "demo.alrahmahcomplex.or.tz" })
+    await expect(send("255700000601", "x")).resolves.toEqual({ ok: true, data: { requestId: "demo-not-sent" } })
+    await expect(send("255712345123", "x")).resolves.toEqual({ ok: false, error: "beem_keys_missing" })
+  })
 })

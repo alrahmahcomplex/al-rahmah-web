@@ -1,4 +1,5 @@
-
+import type { NextConfig } from "next"
+import { unstable_getResponseFromNextConfig } from "next/experimental/testing/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { baseDomainFrom } from "@/lib/site-hosts"
@@ -9,6 +10,21 @@ import { baseDomainFrom } from "@/lib/site-hosts"
 // same app on their own hosts.
 
 vi.mock("server-only", () => ({}))
+const DEMO = "demo.alrahmahcomplex.or.tz"
+
+type Hosts = typeof import("@/lib/site-hosts")
+
+// The app as a deployment with this setting builds it. `undefined` is a
+// deployment that sets nothing.
+async function deployment(baseDomain: string | undefined) {
+  vi.resetModules()
+  if (baseDomain === undefined) vi.stubEnv("NEXT_PUBLIC_SITE_BASE_DOMAIN", undefined)
+  else vi.stubEnv("NEXT_PUBLIC_SITE_BASE_DOMAIN", baseDomain)
+  const hosts: Hosts = await import("@/lib/site-hosts")
+  const nextConfig: NextConfig = (await import("@/next.config")).default
+  const open = (url: string, options?: { cookies?: Record<string, string> }) => unstable_getResponseFromNextConfig({ url, nextConfig, ...options })
+  return { hosts, nextConfig, open }
+}
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -44,5 +60,33 @@ describe("the setting's value", () => {
     `${"a".repeat(61)}.${"b".repeat(61)}.${"c".repeat(61)}.${"d".repeat(57)}.com`,
   ])("refuses %j", (value) => {
     expect(() => baseDomainFrom(value)).toThrow(/NEXT_PUBLIC_SITE_BASE_DOMAIN must be a domain name/)
+  })
+})
+
+describe("a deployment that sets nothing (production)", () => {
+
+  it("sends no noindex header of its own: only the design site's", async () => {
+    const { hosts, nextConfig } = await deployment(undefined)
+
+    expect(hosts.copyDeploymentHeaders()).toEqual([])
+    expect(await nextConfig.headers?.()).toEqual([
+      { source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "design\\.alrahmahcomplex\\.or\\.tz" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ])
+  })
+})
+
+describe("a deployment on demo.alrahmahcomplex.or.tz", () => {
+
+  it("keeps every page out of search results, on its own hosts and its vercel.app address", async () => {
+    const { open } = await deployment(DEMO)
+
+    for (const url of [`https://${DEMO}/`, `https://${DEMO}/apply`, `https://portal.${DEMO}/auth`, `https://agents.${DEMO}/discount-code`, `https://design.${DEMO}/`, "https://al-rahmah-demo.vercel.app/"]) {
+      expect((await open(url)).headers.get("x-robots-tag"), url).toBe("noindex, nofollow")
+    }
   })
 })

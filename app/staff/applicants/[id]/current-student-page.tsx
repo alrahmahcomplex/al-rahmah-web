@@ -148,7 +148,7 @@ export async function CurrentStudentPage({
     <div className="lr-page">
       <header className="lr-head">
         <div className="lr-head-who">
-          <span aria-hidden="true" className="lr-firstLastInitials">
+          <span aria-hidden="true" className="lr-initials">
             {firstLastInitials(lead.studentName)}
           </span>
           <div className="min-w-0">

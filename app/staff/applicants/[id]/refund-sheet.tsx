@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, DateField, Field, KeyValueList, Note, Sheet, TextArea, toast } from "@/components/kit"
-import { formatCount } from "@/lib/format"
+import { formatCount, tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { RefundInput, RefundPreview } from "@/lib/services/school-fee-refunds"
@@ -172,14 +172,14 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
             items={[
               {
                 key: "Refund",
-                value: `TZS ${formatCount(reviewed.preview.amount)}`,
+                value: `${tzs(reviewed.preview.amount)}`,
                 reason: `Paid back ${formatDate(reviewed.preview.refundedOn)}`,
                 numeric: true,
               },
               {
                 key: "Total paid after",
-                value: `TZS ${formatCount(reviewed.preview.totalPaidAfter)}`,
-                reason: `now TZS ${formatCount(reviewed.preview.totalPaid)}`,
+                value: `${tzs(reviewed.preview.totalPaidAfter)}`,
+                reason: `now ${tzs(reviewed.preview.totalPaid)}`,
                 numeric: true,
               },
               {

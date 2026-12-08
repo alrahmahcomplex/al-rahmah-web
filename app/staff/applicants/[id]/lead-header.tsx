@@ -46,7 +46,7 @@ export function LeadHeader({
     <header className="lr-head">
       <div className="lr-head-who">
         <BackButton fallback={back} within="/staff" pageParams={RECORD_STEPS} className="kit-ph-back lr-back" />
-        <span aria-hidden="true" className="lr-firstLastInitials">
+        <span aria-hidden="true" className="lr-initials">
           {firstLastInitials(lead.studentName)}
         </span>
         <div className="min-w-0">

@@ -1,4 +1,4 @@
-import { formatCount } from "@/lib/format"
+import { tzs } from "@/lib/format"
 import type { Enrolment } from "@/lib/services/lead-fees"
 import { PAYMENT_TYPE_NAMES } from "@/lib/services/school-fee-payments"
 
@@ -9,5 +9,5 @@ export function enrolledBy(enrolment: Enrolment): string {
   if (enrolment.by.kind === "academic-year-start") return "By the Academic-year start"
   const type = PAYMENT_TYPE_NAMES[enrolment.by.type]
   if (enrolment.by.amount === null) return `By ${type}`
-  return `By the ${type} of TZS ${formatCount(enrolment.by.amount)}`
+  return `By the ${type} of ${tzs(enrolment.by.amount)}`
 }

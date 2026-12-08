@@ -4,7 +4,7 @@ import type { Permission } from "@/lib/permissions"
 import type { ActivityLead, ActivityRow, Done, FollowUpMethod } from "@/lib/services/home-activity"
 import type { Relationship } from "@/lib/services/leads"
 import type { PaymentType } from "@/lib/services/school-fee-payments"
-import { formatCount } from "@/lib/format"
+import { tzs } from "@/lib/format"
 import { tanzaniaClock, tanzaniaToday } from "@/lib/school-calendar"
 import { buildWhatsAppLink } from "@/lib/whatsapp"
 
@@ -348,7 +348,7 @@ export function activityView(row: ActivityRow, context: ActivityContext): Activi
         task: "Refund recorded",
         who: row.studentName,
         about: row.className,
-        details: joined(`TZS ${formatCount(row.amount)} refunded.`, sentence(row.note)),
+        details: joined(`${tzs(row.amount)} refunded.`, sentence(row.note)),
         action: null,
         recordedBy: row.recordedBy,
       }
@@ -463,7 +463,7 @@ function feePaidView(row: Extract<ActivityRow, { kind: "fee_paid" }>, context: A
     task: "School fee paid",
     who: row.studentName,
     about: row.className,
-    details: joined(`TZS ${formatCount(row.amount)}, ${PAYMENT_WORDS[row.paymentType]}.`, first),
+    details: joined(`${tzs(row.amount)}, ${PAYMENT_WORDS[row.paymentType]}.`, first),
     action,
     more: null,
     done: row.announced ? `Announced by ${staff(row.announced.by)}` : null,

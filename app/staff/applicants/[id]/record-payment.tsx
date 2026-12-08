@@ -3,7 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react"
 
 import { Button, Note, Tag } from "@/components/kit"
-import { formatCount } from "@/lib/format"
+import { formatCount, tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
 import {
@@ -234,7 +234,7 @@ function PaymentForm({
         <dl className="kit-kv">
           <dt>Payment</dt>
           <dd>
-            {input.amount === null ? PAYMENT_TYPE_NAMES[input.type] : `${PAYMENT_TYPE_NAMES[input.type]}, TZS ${formatCount(input.amount)}`}
+            {input.amount === null ? PAYMENT_TYPE_NAMES[input.type] : `${PAYMENT_TYPE_NAMES[input.type]}, ${tzs(input.amount)}`}
             <small>Paid {formatDate(input.paidOn)}</small>
           </dd>
           {input.type === "pre_form_one_fee" ? (

@@ -1,4 +1,4 @@
-import { formatCount } from "@/lib/format"
+import { tzs } from "@/lib/format"
 import type { AdjustedPayment, AdjustmentError } from "@/lib/services/payment-adjustments"
 
 
@@ -14,7 +14,7 @@ export type AdjustPaymentOutcome = { status: "adjusted"; message: string } | Adj
 export function adjustedPaymentOutcome({ totalPaid, priority }: AdjustedPayment, voided: boolean): AdjustPaymentOutcome {
   const seat = priority === null ? "No Seat priority." : `Seat priority: ${priority}.`
   const done = voided ? "Payment voided." : "Adjustment saved."
-  return { status: "adjusted", message: `${done} Total paid is TZS ${formatCount(totalPaid)}. ${seat}` }
+  return { status: "adjusted", message: `${done} Total paid is ${tzs(totalPaid)}. ${seat}` }
 }
 
 export function adjustmentRefusal(error: AdjustmentError): AdjustmentRefusal {

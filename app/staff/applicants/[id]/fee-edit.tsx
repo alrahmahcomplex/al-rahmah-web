@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
 import { Button, ButtonLink, ChipButtons, ChoiceTiles, Field, LoadingState, Note, Tag, TextLink, toast } from "@/components/kit"
-import { formatCount } from "@/lib/format"
+import { tzs } from "@/lib/format"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { FEE_EDIT_REASONS } from "@/lib/sibling-sentences"
 import type { SiblingFeeEditReason, SiblingFeeEditValue } from "@/lib/services/sibling-groups"
@@ -22,7 +22,6 @@ import "./lead.css"
 // place, under the row. The prototype is
 // https://claude.ai/artifact/P6NEbzyxA9JpdKjFzu6z6U (version 2).
 
-const tzs = (amount: number) => `TZS ${formatCount(amount)}`
 
 /** "Granted: fee edit needed", at the top of the School fee. */
 export function FeeEditNeededTag({ fee }: { fee: SiblingFeeFacts }) {

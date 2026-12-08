@@ -1,4 +1,4 @@
-import { formatCount } from "@/lib/format"
+import { formatCount, tzs } from "@/lib/format"
 import type { LeadClass, StudentGender } from "@/lib/services/leads"
 import type { SeatClaim, SeatLoser } from "@/lib/services/school-fee-payments"
 import type { SeatOutlook, SeatStream, StreamTakes } from "@/lib/services/streams"
@@ -39,7 +39,7 @@ const takesChild = (takes: StreamTakes, gender: StudentGender | null) =>
 export function bookedSentence(outlook: Pick<SeatOutlook, "booksAt" | "booksKind">): string | null {
   if (outlook.booksKind === "deposit") return "A seat is booked once the deposit is paid."
   if ((outlook.booksKind === "first_share" || outlook.booksKind === "full") && outlook.booksAt !== null) {
-    return `A seat is booked once TZS ${formatCount(outlook.booksAt)} is paid.`
+    return `A seat is booked once ${tzs(outlook.booksAt)} is paid.`
   }
   return null
 }
@@ -113,7 +113,7 @@ export function belowBookingNote(
   const other = wouldTake?.takes === "Boys" ? "boy" : wouldTake?.takes === "Girls" ? "girl" : "child"
   const pays = booksKind === "deposit" ? "pays the deposit first" : "pays first"
   return {
-    title: `TZS ${formatCount(amount)} recorded. ${booked}`.trim(),
+    title: `${tzs(amount)} recorded. ${booked}`.trim(),
     text:
       `${first} has paid ${formatCount(totalPaid)} of ${of}, so ${w.he} has no seat yet. ` +
       `If another ${other} ${pays} and takes the last seat, ${first}’s next payment waits until a stream has room. ` +
@@ -200,7 +200,7 @@ export function seatMoveNote(child: SeatChild, claim: Claimed): string | null {
   }
   if (claim.case === "whole_fee" && claim.loser) {
     const { totalPaid, schoolFee } = claim.loser
-    const paid = totalPaid !== null && schoolFee !== null ? `: TZS ${formatCount(totalPaid)} of TZS ${formatCount(schoolFee)}` : ""
+    const paid = totalPaid !== null && schoolFee !== null ? `: ${tzs(totalPaid)} of ${tzs(schoolFee)}` : ""
     return `${everyAtFifty(child)} This payment of the whole fee takes the seat of ${loserName(claim.loser)}, who paid least${paid}.`
   }
   return null
@@ -219,11 +219,11 @@ export function overLine(stream: { seats: number }, overBy: number): string {
  * the deposit, TZS 300,000, or more can take a seat now."
  */
 export function atFiftyNote(child: SeatChild, balance: number): string {
-  return `${everyAtFifty(child)} Only the whole fee, TZS ${formatCount(balance)}, can take a seat now.`
+  return `${everyAtFifty(child)} Only the whole fee, ${tzs(balance)}, can take a seat now.`
 }
 
 export function belowDepositNote(child: SeatChild, outlook: Pick<SeatOutlook, "booksAt" | "booksKind">): string {
-  const amount = outlook.booksAt === null ? "" : outlook.booksKind === "deposit" ? `the deposit, TZS ${formatCount(outlook.booksAt)}, ` : `TZS ${formatCount(outlook.booksAt)} `
+  const amount = outlook.booksAt === null ? "" : outlook.booksKind === "deposit" ? `the deposit, ${tzs(outlook.booksAt)}, ` : `${tzs(outlook.booksAt)} `
   return `No empty seat ${sideOf(child)}. Only ${amount || "the deposit "}or more can take a seat now.`
 }
 

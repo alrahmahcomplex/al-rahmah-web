@@ -1,6 +1,5 @@
 import { LEAD_CLASSES, type LeadClass, type StudentGender } from "@/lib/services/leads"
 import type { ClassStreams, Stream, StreamRequest, StreamTakes, WaitingChild } from "@/lib/services/streams"
-import { tanzaniaClock } from "@/lib/school-calendar"
 
 // The Seats screen's own reading of a year's streams (#449, prototype v42).
 // The database decides every seat (ADR 0008); these only shape what the
@@ -235,11 +234,6 @@ export function bringUpPlan(previous: readonly ClassStreams[], current: readonly
     rows.push({ source, toClass, label, renamed })
   }
   return rows
-}
-
-/** A moment as Tanzania's clock shows it: "09:40". */
-export function tanzaniaTime(iso: string): string {
-  return tanzaniaClock(iso)
 }
 
 // ---------------------------------------------------------------------------

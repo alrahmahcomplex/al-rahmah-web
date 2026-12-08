@@ -13,9 +13,9 @@
 --   gives the code to a new record, the students follow it there and the
 --   retired record lists none, as #184 and #187 settled; if that new record
 --   retires in turn, it alone keeps them. leads.referral_code is stored
---   normalised, so a key has two spellings, ABC-123 and ABC123, and both use
---   the referral_code index (as agent_code_carriers reads them). Internal: no
---   API role may call it.
+--   normalised, so a key has two spellings, ABC-123 and ABC123; both
+--   branches read both through the referral_code index, as
+--   agent_code_carriers does. Internal: no API role may call it.
 -- - lead_count reads through it, so the list's Applicants column and the
 --   record page agree, retired records included. Its school filter and
 --   leads.view check are unchanged.
@@ -42,7 +42,7 @@ set search_path = ''
 as $$
     select l.*
     from public.agent_for_code(agent.code) a
-    join public.leads l on l.referral_code = a.code
+    join public.leads l on l.referral_code = any (array[a.code, public.discount_code_key(a.code)])
     where agent.retired_at is null
       and a.id = agent.id
       and not l.current_student

@@ -49,6 +49,11 @@ test("the Manager opens an agent's record, switches the year and opens a student
   await page.getByRole("combobox", { name: "Enrollment year" }).click()
   await page.getByRole("option", { name: new RegExp(`^${lastYear}`) }).click()
   await expect(page).toHaveURL(new RegExp(`/staff/agents/${agent.id}\\?year=${lastYear}$`))
+  // The year is the record's own step: Back returns to the list as it was.
+  await page.getByRole("link", { name: "Back to Marketing Agents" }).click()
+  await expect(page).toHaveURL(new RegExp(`/staff/agents\\?q=${agent.code}`))
+  await page.goForward()
+  await expect(page).toHaveURL(new RegExp(`/staff/agents/${agent.id}\\?year=${lastYear}$`))
   const lastTable = page.getByRole("table", { name: `Students for ${lastYear}` })
   const row = lastTable.getByRole("row", { name: /^BARAKA REKODI .*: open the student$/ })
   await expect(row).toHaveCount(1)

@@ -155,6 +155,30 @@ describe("agent_record_students", () => {
     expect(byId[seeded.leads.secondaryNow]).toMatchObject({ fee_paid: false, amount_off: 0 })
   })
 
+  test("a paid interview at the full fee takes nothing off, and a newer unpaid retake counts as not paid", async () => {
+    const { seeded, answer } = await inRolledBackTransaction(async (sql) => {
+      const seeded = await seed(sql)
+      await sql.query("set local session_replication_role = replica")
+      // The secondary student paid in full; the primary one is retaking, not yet paid.
+      await sql.query(
+        `insert into public.interviews (lead, serial_number, serial_year, registered_at, registered_by, fee_status, locked_amount, locked_discount_applied)
+         values ($1, $2, $3, now(), $4, 'Paid', public.interview_fee(false), false)`,
+        [seeded.leads.secondaryNow, randomInt(50_000, 99_999), thisYear, ADMISSIONS.id],
+      )
+      await sql.query(
+        `insert into public.interviews (lead, serial_number, serial_year, registered_at, registered_by)
+         values ($1, $2, $3, now() + interval '1 day', $4)`,
+        [seeded.leads.primaryNow, randomInt(50_000, 99_999), thisYear, ADMISSIONS.id],
+      )
+      await sql.query("set local session_replication_role = origin")
+      await actAsStaff(sql, SUPER_ADMIN.id)
+      return { seeded, answer: await read(sql, seeded.agentId, thisYear) }
+    })
+    const byId = Object.fromEntries(answer.students.map((s) => [s.id, s]))
+    expect(byId[seeded.leads.secondaryNow]).toMatchObject({ fee_paid: true, amount_off: 0 })
+    expect(byId[seeded.leads.primaryNow]).toMatchObject({ fee_paid: false, amount_off: 0 })
+  })
+
   test("a retired record lists the students carrying its code, and lead_count agrees", async () => {
     const { seeded, answer, count } = await inRolledBackTransaction(async (sql) => {
       const seeded = await seed(sql)
@@ -218,6 +242,21 @@ describe("agent_record_students", () => {
     expect(first.students).toEqual([])
     expect(second.students.map((s) => s.id).sort()).toEqual([seeded.leads.primaryNow, seeded.leads.secondaryNow].sort())
     expect(counts).toEqual({ first: 0, second: 4 })
+  })
+
+  test("agent_record_leads is internal: no signed-in role, visitor or secret key may call it", async () => {
+    const grants = await inRolledBackTransaction(async (sql) => {
+      const { rows } = await sql.query(
+        `select r.rolname, has_function_privilege(r.rolname, 'public.agent_record_leads(public.marketing_agents)', 'execute') as can
+         from pg_roles r where r.rolname in ('anon', 'authenticated', 'service_role') order by r.rolname`,
+      )
+      return rows
+    })
+    expect(grants).toEqual([
+      { rolname: "anon", can: false },
+      { rolname: "authenticated", can: false },
+      { rolname: "service_role", can: false },
+    ])
   })
 
   // Every staff role holds leads.view (20270307100100_school_split_on.sql),

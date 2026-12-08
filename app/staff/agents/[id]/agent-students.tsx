@@ -290,7 +290,8 @@ export function AgentStudents({
             className="iv-year"
             value={String(year)}
             options={years.map((each) => ({ value: String(each.year), label: String(each.year), hint: `· ${each.count} ${each.count === 1 ? "student" : "students"}` }))}
-            onValueChange={(value) => router.push(agentRecordHref(agentId, Number(value)))}
+            // Replaced, as the table's own state is: Back goes to the page before the record.
+            onValueChange={(value) => router.replace(agentRecordHref(agentId, Number(value)))}
           />
           <FilterGroupsMenu
             title="Filter students by"

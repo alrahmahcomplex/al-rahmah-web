@@ -112,8 +112,9 @@ for (const width of [1280, 390]) {
     })
 
     test("an agent's record, its Details and a student's sheet", { tag: "@nightly" }, async ({ page }) => {
-      await open(page, `/staff/agents/${SEEDED_ID}`)
-      // The seeded agent's student, ADMSN-90431 Asha Referral (supabase/seeds/40_agents.sql).
+      // The seeded agent's student, ADMSN-90431 Asha Referral, applying for 2027
+      // (supabase/seeds/40_agents.sql): the year is pinned, as the default moves on 1 June.
+      await open(page, `/staff/agents/${SEEDED_ID}?year=2027`)
       await expect(page.getByRole("row", { name: /^ASHA REFERRAL, ADMSN-90431: open the student$/ })).toBeVisible()
       expect(await axeProblems(page)).toEqual([])
       await shot(page, `agent-record-${width}`)

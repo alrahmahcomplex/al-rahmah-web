@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button, CopyButton, KeyFacts, PageHeader, RoundButton, Tag, type KeyFact, type RowsPerPage } from "@/components/kit"
+import { Button, CopyButton, KeyFacts, Note, PageHeader, RoundButton, Tag, type KeyFact, type RowsPerPage } from "@/components/kit"
 
 import { SendInviteButton } from "../agent-invite"
 import { AgentMore, AgentSheet, invitable, type AgentDialog, type EditStep } from "../agent-sheet"
@@ -98,7 +98,8 @@ export function AgentRecord({
           value: <Tag tone={accountTag.tone}>{accountTag.label}</Tag>,
           action: invitable(agent, canApprove) && <SendInviteButton agent={agent} email={agent.email} everSent={agent.everSent} link />,
         }
-      : { name: "Account", value: agent.retired ? "Removed" : "After approval", quiet: true },
+      : // With the emails unread, an agent's account is unknown, not waiting for approval.
+        { name: "Account", value: agent.retired ? "Removed" : emailUnknown ? "Not loaded" : "After approval", quiet: true },
   ]
 
   const yearCount = years.find((each) => each.year === year)?.count ?? 0
@@ -132,6 +133,11 @@ export function AgentRecord({
           </>
         }
       />
+      {emailUnknown && (
+        <Note tone="bad" role="alert" className="ag-rec-facts">
+          This agent&apos;s email and account could not be loaded, so Approve and Edit agent are off. Reload the page in a moment.
+        </Note>
+      )}
       <KeyFacts facts={facts} className="ag-rec-facts" />
       <AgentStudents
         agentId={agent.id}

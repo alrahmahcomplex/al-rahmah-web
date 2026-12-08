@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { Button, Card, EmptyState, Field, FieldError, ListRow, Note, PageHeader, pageTitle } from "@/components/kit"
-import { formatCount } from "@/lib/format"
+import { tzs } from "@/lib/format"
 import { currentAdmissionYear, formatDate } from "@/lib/school-calendar"
 import { listFeeSchedules } from "@/lib/services/fees"
 import { createClient } from "@/utils/supabase/server"
@@ -71,7 +71,7 @@ export default async function FeeSchedulesPage({ searchParams }: { searchParams:
                     caption={
                       <>
                         Instalments {schedule.split.first} / {schedule.split.second} / {schedule.split.third}%, first due{" "}
-                        {formatDate(schedule.dueDates.first)} · Minimum deposit TZS {formatCount(schedule.minimumDeposit)}
+                        {formatDate(schedule.dueDates.first)} · Minimum deposit {tzs(schedule.minimumDeposit)}
                       </>
                     }
                   />

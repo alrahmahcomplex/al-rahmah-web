@@ -57,9 +57,9 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
           <KeyValueList
             className="fs-kv-end"
             items={[
-              { key: "Minimum Initial deposit", value: `${tzs(schedule.minimumDeposit)}`, numeric: true },
-              { key: "Pre-Form One programme, Day", value: `${tzs(schedule.preFormOne.day)}`, numeric: true },
-              { key: "Pre-Form One programme, Boarding", value: `${tzs(schedule.preFormOne.boarding)}`, numeric: true },
+              { key: "Minimum Initial deposit", value: tzs(schedule.minimumDeposit), numeric: true },
+              { key: "Pre-Form One programme, Day", value: tzs(schedule.preFormOne.day), numeric: true },
+              { key: "Pre-Form One programme, Boarding", value: tzs(schedule.preFormOne.boarding), numeric: true },
             ]}
           />
         </div>

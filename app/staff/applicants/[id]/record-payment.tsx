@@ -3,7 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react"
 
 import { Button, Note, Tag } from "@/components/kit"
-import { formatCount, tzs } from "@/lib/format"
+import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
 import {
@@ -241,14 +241,14 @@ function PaymentForm({
             <>
               <dt>Pre-Form One paid after</dt>
               <dd className="kit-num">
-                TZS {formatCount(preview.preFormOne.paidAfter)}
-                <small>now TZS {formatCount(preview.preFormOne.paid)}</small>
+                {tzs(preview.preFormOne.paidAfter)}
+                <small>now {tzs(preview.preFormOne.paid)}</small>
               </dd>
               {preview.preFormOne.balanceAfter !== null && (
                 <>
                   <dt>Pre-Form One balance after</dt>
                   <dd className="kit-num">
-                    TZS {formatCount(preview.preFormOne.balanceAfter)}
+                    {tzs(preview.preFormOne.balanceAfter)}
                   </dd>
                 </>
               )}
@@ -256,7 +256,7 @@ function PaymentForm({
               <dd>
                 Unchanged
                 <small>
-                  Total paid TZS {formatCount(preview.totalPaid)}, Seat priority {preview.priority ?? "none"}
+                  Total paid {tzs(preview.totalPaid)}, Seat priority {preview.priority ?? "none"}
                 </small>
               </dd>
             </>
@@ -264,11 +264,11 @@ function PaymentForm({
             <>
               <dt>Total paid after</dt>
               <dd className="kit-num">
-                TZS {formatCount(preview.totalPaidAfter)}
-                <small>now TZS {formatCount(preview.totalPaid)}</small>
+                {tzs(preview.totalPaidAfter)}
+                <small>now {tzs(preview.totalPaid)}</small>
               </dd>
               <dt>Balance after</dt>
-              <dd className="kit-num">TZS {formatCount(preview.balanceAfter)}</dd>
+              <dd className="kit-num">{tzs(preview.balanceAfter)}</dd>
               <dt>Seat priority after</dt>
               <dd>
                 {preview.priorityAfter ?? "None"}

@@ -6,6 +6,6 @@ import { PAYMENT_TYPE_NAMES, type PaymentValues } from "@/lib/services/school-fe
 // A payment's type, amount and date in one line: "Initial deposit, TZS
 // 300,000, paid 25 Sep 2026".
 export function paymentSummary(values: PaymentValues): string {
-  const amount = values.amount === null ? "waived" : `${tzs(values.amount)}`
+  const amount = values.amount === null ? "waived" : tzs(values.amount)
   return `${PAYMENT_TYPE_NAMES[values.type]}, ${amount}, paid ${formatDate(values.paidOn)}`
 }

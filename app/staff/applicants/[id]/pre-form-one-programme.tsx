@@ -1,4 +1,4 @@
-import { formatCount, tzs } from "@/lib/format"
+import { tzs } from "@/lib/format"
 import type { DayOrBoarding } from "@/lib/services/leads"
 import type { PreFormOne } from "@/lib/services/lead-fees"
 
@@ -49,14 +49,14 @@ export function PreFormOneProgramme({
             <small>{dayOrBoarding ? `${dayOrBoarding}, no discount` : "No discount"}</small>
           </dt>
           <dd className="kit-num">
-            {programme.fee === null ? <span className="lr-quiet">No fee schedule</span> : `${tzs(programme.fee)}`}
+            {programme.fee === null ? <span className="lr-quiet">No fee schedule</span> : tzs(programme.fee)}
           </dd>
           <dt>Pre-Form One paid</dt>
-          <dd className="kit-num">TZS {formatCount(programme.paid)}</dd>
+          <dd className="kit-num">{tzs(programme.paid)}</dd>
           {programme.balance !== null && (
             <>
               <dt>Pre-Form One balance</dt>
-              <dd className="kit-num">TZS {formatCount(programme.balance)}</dd>
+              <dd className="kit-num">{tzs(programme.balance)}</dd>
             </>
           )}
         </dl>

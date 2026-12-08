@@ -1,5 +1,5 @@
 import { Note } from "@/components/kit"
-import { formatCount } from "@/lib/format"
+import { formatCount, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { FEE_DISCOUNT_NAMES } from "@/lib/services/discounts"
 import { BAND_NAMES } from "@/lib/services/fees"
@@ -114,11 +114,11 @@ export async function SchoolFeeSection({
               )}
               {byHand && <small>{byHand.charAt(0).toUpperCase() + byHand.slice(1)}</small>}
             </dt>
-            <dd className="kit-num">TZS {formatCount(fee.data.schoolFee)}</dd>
+            <dd className="kit-num">{tzs(fee.data.schoolFee)}</dd>
             <dt>Total paid</dt>
-            <dd className="kit-num">TZS {formatCount(fee.data.totalPaid)}</dd>
+            <dd className="kit-num">{tzs(fee.data.totalPaid)}</dd>
             <dt>Balance</dt>
-            <dd className="kit-num">TZS {formatCount(fee.data.balance)}</dd>
+            <dd className="kit-num">{tzs(fee.data.balance)}</dd>
             <dt>
               Seat priority
               {fee.data.priorityReachedOn && <small>Since {formatDate(fee.data.priorityReachedOn)}</small>}

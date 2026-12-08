@@ -172,13 +172,13 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
             items={[
               {
                 key: "Refund",
-                value: `${tzs(reviewed.preview.amount)}`,
+                value: tzs(reviewed.preview.amount),
                 reason: `Paid back ${formatDate(reviewed.preview.refundedOn)}`,
                 numeric: true,
               },
               {
                 key: "Total paid after",
-                value: `${tzs(reviewed.preview.totalPaidAfter)}`,
+                value: tzs(reviewed.preview.totalPaidAfter),
                 reason: `now ${tzs(reviewed.preview.totalPaid)}`,
                 numeric: true,
               },

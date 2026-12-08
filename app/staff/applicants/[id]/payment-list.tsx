@@ -1,5 +1,5 @@
 import { Tag } from "@/components/kit"
-import { formatCount, tzs } from "@/lib/format"
+import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
 import type { PaymentAdjustment } from "@/lib/services/payment-adjustments"
 import { PAYMENT_TYPE_NAMES, type SchoolFeePayment } from "@/lib/services/school-fee-payments"
@@ -48,7 +48,7 @@ export function PaymentList({
               Paid back {formatDate(refund.refundedOn)}. Recorded by {by(refund.recordedBy, refund.recordedAt)}.
             </p>
           </div>
-          <p className="lr-num lr-strong shrink-0 text-right">TZS {formatCount(refund.amount)}</p>
+          <p className="lr-num lr-strong shrink-0 text-right">{tzs(refund.amount)}</p>
         </li>
       ))}
       {payments.map((payment) => {
@@ -77,7 +77,7 @@ export function PaymentList({
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <p className={`lr-num text-right ${payment.effective === null ? "lr-quiet line-through" : "lr-strong"}`}>
-                  {shown.amount === null ? "Waived" : `${tzs(shown.amount)}`}
+                  {shown.amount === null ? "Waived" : tzs(shown.amount)}
                 </p>
                 {canAdjust && (
                   <AdjustPayment

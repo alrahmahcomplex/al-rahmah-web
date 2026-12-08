@@ -123,18 +123,20 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
         {
           header: "Seats",
           align: "end",
+          wrap: true,
           cell: (row) =>
             row.kind === "total" && row.entry.streams.length === 0 ? <span className="rp-quiet">Seats not set</span> : figure(row, (s) => s.seats),
         },
-        { header: "Full", align: "end", cell: (row) => figure(row, (s) => s.full, (e) => e.full) },
-        { header: "First instalment", align: "end", cell: (row) => figure(row, (s) => s.firstInstalment, (e) => e.firstInstalment) },
-        { header: "Deposit", align: "end", cell: (row) => figure(row, (s) => s.deposit, (e) => e.deposit) },
+        { header: "Full", align: "end", wrap: true, cell: (row) => figure(row, (s) => s.full, (e) => e.full) },
+        { header: "First instalment", align: "end", wrap: true, cell: (row) => figure(row, (s) => s.firstInstalment, (e) => e.firstInstalment) },
+        { header: "Deposit", align: "end", wrap: true, cell: (row) => figure(row, (s) => s.deposit, (e) => e.deposit) },
         // Current students who have not paid (#581): their seats are filled, so
         // a stream's figures add up to its seats.
-        { header: "Current students", align: "end", cell: (row) => figure(row, (s) => s.occupied, (e) => e.occupied) },
+        { header: "Current students", align: "end", wrap: true, cell: (row) => figure(row, (s) => s.occupied, (e) => e.occupied) },
         {
           header: "Empty",
           align: "end",
+          wrap: true,
           cell: (row) =>
             row.kind === "total" && row.entry.streams.length === 0 ? (
               <>
@@ -151,6 +153,7 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
         {
           header: "Over",
           align: "end",
+          wrap: true,
           cell: (row) => (row.kind === "class" || (row.kind === "total" && row.entry.streams.length === 0) ? null : <Flagged row={row} pick={(s) => s.over} when={(n) => n > 0} dash />),
         },
       ]}

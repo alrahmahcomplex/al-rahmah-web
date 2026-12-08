@@ -77,7 +77,7 @@ export function ApplyFatherName({
         </Button>
       )}
       {requested && <small className="ra-sub">Sibling request sent</small>}
-      {error && <FieldError id={errorId} message={error} alignStart />}
+      {error && <FieldError id={errorId} message={error} alignStart small />}
       {sheets}
     </div>
   )

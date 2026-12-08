@@ -530,12 +530,12 @@ export function ApplicantsBoard({
             <Select
               aria-label="Enrollment year"
               prefix="Enrollment year"
-              className="iv-year"
+              fit
               value={String(year)}
               options={years.map((each) => ({ value: String(each.year), label: String(each.year), hint: `· ${each.count} ${each.count === 1 ? "applicant" : "applicants"}` }))}
               onValueChange={(value) => router.push(applicantsHref(Number(value)))}
             />
-            <ChipPicker label="Class" hint={CLASS_HINT} options={CLASS_CHOICES} value={pickedClasses} onChange={setClasses} summary={classSummary} clearLabel="Show every class" />
+            <ChipPicker grow label="Class" hint={CLASS_HINT} options={CLASS_CHOICES} value={pickedClasses} onChange={setClasses} summary={classSummary} clearLabel="Show every class" />
             <DateChoice label="Applied on" value={state.date} onChange={(date) => set({ date })} formatDay={formatDate} today={today} />
             <FilterGroupsMenu
               title="Filter applicants by"

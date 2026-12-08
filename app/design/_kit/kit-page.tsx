@@ -305,9 +305,20 @@ function ButtonStatesCard() {
 
 function ChipButtonsCard() {
   const [payment, setPayment] = useState<string | null>(null)
+  const [language, setLanguage] = useState<string | null>("English")
   return (
     <Card id="chip-buttons" title="Chip buttons">
       <ChipButtons label="What kind of payment is it?" options={PAYMENT_KINDS.map((k) => ({ value: k, label: k }))} value={payment} onChange={setPayment} />
+      <ChipButtons
+        align="start"
+        label="Language"
+        options={["English", "Kiswahili"].map((k) => ({ value: k, label: k }))}
+        value={language}
+        onChange={setLanguage}
+      />
+      <p className="kp-spec">
+        The rows are centred. Under a label on the left, as in a Promo code&apos;s share view, they start at the left (<code>align=&quot;start&quot;</code>).
+      </p>
     </Card>
   )
 }
@@ -323,6 +334,8 @@ function FieldsCard() {
       <Field icon="mail" type="email" placeholder="Email (optional)" aria-label="Email (optional)" />
       <Field defaultValue="Not a name" invalid aria-label="Example field with an error" aria-describedby="kp-field-error" />
       <FieldError id="kp-field-error" alignStart message="Type the full name, at least two names." />
+      <FieldError id="kp-field-error-small" alignStart small message="The change could not be confirmed. Reload the page." />
+      <p className="kp-spec">In a table cell the line is <code>small</code>: 12.5px and at most 32ch wide, as in a re-application&apos;s Apply column.</p>
       <Field size="compact" alignStart unit="TZS" inputMode="numeric" placeholder="Amount" aria-label="Amount in TZS" />
       <p className="kp-spec">An amount keeps its unit inside the box, quiet, at the start.</p>
       <NamedField id="kp-named-empty" name="Label" icon="tag" placeholder="C" />
@@ -631,7 +644,8 @@ function PageHeaderCard() {
         (<code>trail</code>), as on a record opened from a list. For someone who sees one school, the School tag follows the count at its size
         (<code>school</code>). A record&apos;s status tags follow the title (<code>tags</code>). <code>back</code> puts the Round Back (<code>BackButton</code>) left
         of the title; no word, no line under the title. The actions sit on the title&apos;s row, even with a line of facts under it; on a phone they come
-        after that line.
+        after that line. <code>flush</code> drops the 26px under the header, for a page that spaces its parts with its own gap, as Audit does; its
+        <code>SkeletonHeader</code> takes <code>flush</code> too.
       </p>
     </Card>
   )
@@ -767,7 +781,8 @@ function TableCard() {
       <p className="kp-spec">
         Rows can wait under a fold row at the end (<code>more</code>), which opens and closes them as a Disclosure does. A table of a few columns
         compared side by side can stack on a phone (<code>stack</code>): one block a row, its name on top, each other cell under its column&apos;s
-        words (<code>stackLabel</code>).
+        words (<code>stackLabel</code>). An <code>end</code> column never wraps, as money must not; a column of counts that may hold words, such as
+        Reports&apos; &ldquo;Seats not set&rdquo;, takes <code>wrap</code> so the table fits a phone.
       </p>
     </Card>
   )
@@ -995,6 +1010,11 @@ function ChipsCard() {
         <Tag tone="wait">Not known yet</Tag>
         <Tag>Year 2027</Tag>
         <Tag tone="taken">Taken and locked</Tag>
+      </div>
+      <div className="kp-rowx">
+        <Tag tone="boys">Boys</Tag>
+        <Tag tone="girls">Girls</Tag>
+        <Tag tone="line">Mixed</Tag>
       </div>
     </Card>
   )

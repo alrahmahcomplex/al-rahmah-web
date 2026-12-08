@@ -428,6 +428,7 @@ export function AgentsBoard({
               className="iv-search"
             />
             <ChipPicker
+              grow
               label="Status"
               hint={MANY_HINT}
               options={STATUS_CHOICES}

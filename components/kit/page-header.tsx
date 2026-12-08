@@ -35,6 +35,7 @@ export function PageHeader({
   school,
   tags,
   level = 1,
+  flush,
   className,
 }: {
   title: ReactNode
@@ -58,6 +59,8 @@ export function PageHeader({
   tags?: ReactNode
   /** 1 on a page. 2 only where the header is shown as an example, as on the kit page. */
   level?: 1 | 2
+  /** No space under the header: the page's own gap spaces it, as on Audit. Give its SkeletonHeader `flush` too. */
+  flush?: boolean
   className?: string
 }) {
   const Heading = level === 1 ? "h1" : "h2"
@@ -65,7 +68,7 @@ export function PageHeader({
   // line up with the title rather than with the title and subtitle together.
   // It comes before the actions in the page's order, as on a phone's screen.
   return (
-    <header className={cn("kit-ph", className)}>
+    <header className={cn("kit-ph", className)} data-flush={flush ? "" : undefined}>
       <div>
         <div className="kit-ph-line">
           {back && <BackButton {...back} size={40} className="kit-ph-back" />}

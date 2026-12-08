@@ -123,6 +123,9 @@
   .kit-chippick .kit-sel-v { flex: 1 1 auto; min-width: 0; text-align: left; }
   .kit-chippick[data-on] .kit-sel-pre { display: none; }
 }
+/* grow: on a phone, in a toolbar's row under the search, the pill takes the room the other tools leave, so it keeps one
+   size whatever is picked (prototype XmeNSdGyrZk4HWkgc7nJnW v15). */
+@media (max-width: 860px) { .kit-sel.kit-chippick[data-grow] { flex: 1 1 0; min-width: 0; max-width: none; } }
 /* Narrow phones: less inner room, so the longest class name fits whole; the narrowest keep only the value. */
 @media (max-width: 380px) { .kit-sel.kit-chippick { gap: 2px; padding: 0 6px 0 10px; } }
 @media (max-width: 360px) { .kit-chippick .kit-sel-pre { display: none; } }

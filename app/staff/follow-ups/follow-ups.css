@@ -42,7 +42,6 @@
 
 /* Orange seats and Lost seats (#590): plain rows, the latest call's chip
    and Record the call at the end; on a phone they go under the caption. */
-.fu-seat-row .kit-row { align-items: center; }
 .fu-seat-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; flex: none; }
 .fu-seat-name { color: inherit; text-decoration: none; text-underline-offset: 3px; border-radius: 4px; }
 .fu-seat-name:hover { color: var(--gf-indigo); text-decoration: underline; }

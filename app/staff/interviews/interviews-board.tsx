@@ -388,12 +388,13 @@ export function InterviewsBoard({
             <Select
               aria-label="Enrollment year"
               prefix="Enrollment year"
-              className="iv-year"
+              fit
               value={String(year)}
               options={years.map((each) => ({ value: String(each.year), label: String(each.year), hint: `· ${each.count} ${each.count === 1 ? "interview" : "interviews"}` }))}
               onValueChange={(value) => router.push(interviewsHref(Number(value)))}
             />
             <ChipPicker
+              grow
               label="Class"
               hint={CLASS_HINT}
               options={chips.classes}

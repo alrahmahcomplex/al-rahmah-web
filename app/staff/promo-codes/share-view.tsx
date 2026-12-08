@@ -52,14 +52,14 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
   const link = share.link!
   const linkMissing = !share.message.includes(link)
   return (
-    <div className="ag-stack ag-share">
+    <div className="ag-stack">
       <CodeBlock label="Link for parents" copyValue={link} copyLabel="Copy link" copiedMessage="Link copied" copyFailedMessage={COPY_FAILED}>
         {link}
       </CodeBlock>
       <div className="ag-stack">
         <p className="ag-label">Message</p>
-        <ChipButtons label="Message" options={SHARE_KINDS} value={share.kind} onChange={(value) => share.setKind(value as ShareKind)} />
-        <ChipButtons label="Language" options={SHARE_LANGUAGES} value={share.language} onChange={(value) => share.setLanguage(value as ShareLanguage)} />
+        <ChipButtons align="start" label="Message" options={SHARE_KINDS} value={share.kind} onChange={(value) => share.setKind(value as ShareKind)} />
+        <ChipButtons align="start" label="Language" options={SHARE_LANGUAGES} value={share.language} onChange={(value) => share.setLanguage(value as ShareLanguage)} />
       </div>
       <div className="ag-stack">
         <MessageBox

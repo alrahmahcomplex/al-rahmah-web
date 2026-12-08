@@ -2,21 +2,18 @@
 .iv-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
 /* One row, edge to edge: the search takes what the year, Class, the date and Filter leave.
-   The year box fits its words (prototype XmeNSdGyrZk4HWkgc7nJnW v6). */
+   The year box fits its words (Select `fit`, prototype XmeNSdGyrZk4HWkgc7nJnW v6). */
 .iv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .iv-search { flex: 1 1 260px; }
-.iv-toolbar .iv-year { flex: none; width: auto; gap: 8px; padding-right: 12px; }
 @media (max-width: 860px) {
   .iv-search { flex-basis: 100%; }
-  /* On a phone the tools sit in one row under the search, as wide as it: the Class box takes the room the year, the date
-     and Filter leave, so it keeps one size whatever is picked (prototype XmeNSdGyrZk4HWkgc7nJnW v15). */
+  /* On a phone the tools sit in one row under the search, as wide as it: the Class box (ChipPicker `grow`) takes the room
+     the year, the date and Filter leave, so it keeps one size whatever is picked (prototype XmeNSdGyrZk4HWkgc7nJnW v15). */
   .iv-toolbar { gap: 8px; }
-  .iv-toolbar .kit-sel.kit-chippick { flex: 1 1 0; min-width: 0; max-width: none; }
 }
 /* Narrow phones (375px and under): tighter, so the longest class name fits in the Class box. */
 @media (max-width: 380px) {
   .iv-toolbar { gap: 6px; }
-  .iv-toolbar .iv-year { gap: 4px; padding: 0 8px 0 14px; }
 }
 
 /* The list's skeleton (board-skeleton.tsx): its blocks take the tools' sizes, here beside the tools' own rules. */

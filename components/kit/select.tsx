@@ -47,6 +47,8 @@ export type SelectProps = {
   valueText?: string
   /** Which edge of the box the open list lines up with. The chip's list lines up with its right edge unless this says start. */
   align?: "start" | "end"
+  /** The field size only: as wide as its words, for a list's toolbar (the Enrollment year beside the search). */
+  fit?: boolean
   className?: string
   ref?: Ref<HTMLButtonElement>
 }
@@ -77,6 +79,7 @@ export function Select({
   size = "field",
   valueText,
   align,
+  fit,
   className,
   ref,
   ...aria
@@ -160,6 +163,7 @@ export function Select({
         // The caller's own invalid state wins; otherwise "required and nothing chosen" after a send.
         aria-invalid={(invalid ?? (aria["aria-invalid"] === undefined ? missing : aria["aria-invalid"] === true || aria["aria-invalid"] === "true")) || undefined}
         data-empty={chosen ? undefined : ""}
+        data-fit={fit && size === "field" ? "" : undefined}
         onPointerDown={() => {
           byPointer.current = true
         }}

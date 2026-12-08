@@ -39,6 +39,7 @@ export function HomeMessagePicker({
   return (
     <div className="ag-picker">
       <ChipButtons
+        align="start"
         label={copy.pickMessage}
         options={(["parent", "group", "short"] as const).map((value) => ({ value, label: copy.messages[value] }))}
         value={kind}

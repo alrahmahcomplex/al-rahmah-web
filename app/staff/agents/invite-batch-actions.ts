@@ -31,7 +31,7 @@ export async function sendMarketingAgentInviteBatch(importBatchId: string | null
   }
 
   const result = await sendInviteBatch(supabase, agentInviteSender(), await agentSetPasswordUrl(), { config, importBatchId })
-  revalidatePath("/staff/agents")
+  revalidatePath("/staff/agents", "layout")
   const counts = async (batchId: string) => {
     const report = await getInviteBatchReport(supabase, { batchId })
     return report.ok && report.data ? report.data.counts : null

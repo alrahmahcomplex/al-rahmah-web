@@ -205,6 +205,15 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   },
   // Remove this sign-in (#503): the seeded agent is joined, so the staff
   // sample reads and removes a real sign-in, rolled back.
+  // One agent's students for one year, for the agent's record page (#670):
+  // staff with leads.view, only students of the schools they see, and the
+  // others as counts. The canary carries the agent's code.
+  "public.agent_record_students(agent_id uuid, year integer)": {
+    roles: ["authenticated"],
+    args: { agent_id: "'a4a4a4a4-0000-4000-8000-000000000002'", year: "2027" },
+    agent: { refused: "not_permitted" },
+    canarySetup: "update public.leads set referral_code = 'BJN-402' where id = 'ca9a0000-0000-4000-8000-000000000001'",
+  },
   "public.agent_sign_in(agent_id uuid)": {
     roles: ["authenticated"],
     args: { agent_id: "'a4a4a4a4-0000-4000-8000-000000000003'" },

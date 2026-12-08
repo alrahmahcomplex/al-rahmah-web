@@ -39,7 +39,7 @@ export async function confirmAgentEmailClaim(claimId: string, agentName: string,
   const invite = await sendAgentInvite(client.supabase, agentInviteSender(), confirmed.data.agentId, await agentSetPasswordUrl(), {
     expectedEmail: confirmed.data.email,
   })
-  revalidatePath("/staff/agents")
+  revalidatePath("/staff/agents", "layout")
   return confirmedOutcome({ fullName: typeof agentName === "string" ? agentName : "the agent" }, confirmed.data.email, invite)
 }
 
@@ -49,6 +49,6 @@ export async function rejectAgentEmailClaim(claimId: string): Promise<ClaimOutco
   if (!client.ok) return { status: "refused", message: claimRefusal(client.error) }
   const rejected = await rejectEmailClaim(client.supabase, claimId)
   if (!rejected.ok) return { status: "refused", message: claimRefusal(rejected.error) }
-  revalidatePath("/staff/agents")
+  revalidatePath("/staff/agents", "layout")
   return { status: "done", message: "Claim rejected. The record's email stays empty." }
 }

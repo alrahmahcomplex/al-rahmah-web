@@ -95,6 +95,8 @@ export const SKELETON_ROUTES: SkeletonRoute[] = [
   { loading: "app/staff/fees/(list)/loading.tsx", path: "/staff/fees" },
   { loading: "app/staff/fees/[year]/loading.tsx", path: "/staff/fees/2027", from: "/staff/fees" },
   { loading: "app/staff/agents/(list)/loading.tsx", path: "/staff/agents" },
+  // The seeded agent BJN-402 and its student for 2027 (supabase/seeds/40_agents.sql), the year pinned.
+  { loading: "app/staff/agents/[id]/loading.tsx", path: "/staff/agents/a4a4a4a4-0000-4000-8000-000000000002?year=2027", from: "/staff/agents" },
   // Earlier imports shows once an import has run; the fixture makes sure one has.
   { loading: "app/staff/agents/import/loading.tsx", path: "/staff/agents/import", from: "/staff/agents", fixture: "earlier-agent-import" },
   { loading: "app/staff/promo-codes/loading.tsx", path: "/staff/promo-codes" },

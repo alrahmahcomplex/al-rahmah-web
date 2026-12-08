@@ -13,6 +13,7 @@ export const ROUTE_LOOKS = {
   "/staff": "new",
   "/staff/[...rest]": "new",
   "/staff/agents": "new",
+  "/staff/agents/[id]": "new",
   "/staff/agents/import": "new",
   "/staff/applicants": "new",
   "/staff/applicants/[id]": "new",

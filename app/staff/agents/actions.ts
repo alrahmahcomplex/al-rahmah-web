@@ -183,11 +183,11 @@ export async function createMarketingAgent(input: AgentDraftInput): Promise<Crea
   const result = await createAgent(client.supabase, draftOf(input))
   // Only the agents list changes. The bell counts no agents (nav-counts.ts).
   if (!result.ok) {
-    if (result.error.kind === "uncertain") revalidatePath("/staff/agents")
+    if (result.error.kind === "uncertain") revalidatePath("/staff/agents", "layout")
     return { status: "refused", ...createRefusal(result.error) }
   }
   if (result.data.kind !== "created") return { status: "conflict", conflict: result.data }
-  revalidatePath("/staff/agents")
+  revalidatePath("/staff/agents", "layout")
   return { status: "created", message: createdMessage(result.data.agent) }
 }
 

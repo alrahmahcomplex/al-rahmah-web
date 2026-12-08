@@ -33,8 +33,9 @@ export type MarketingAgent = {
   approvedAt: string | null
   // The approving staff member's name, looked up now. Null while Pending.
   approvedBy: string | null
-  // How many leads carry the agent's code. None for a retired record, whose
-  // leads follow the code.
+  // How many leads carry the agent's code, in the schools the caller sees
+  // (agent_record_leads): a retired record counts the leads its code
+  // brought, as the record page lists them.
   leadCount: number
   // When the agent was switched off, while they are; set once retired.
   switchedOffAt: string | null
@@ -228,6 +229,21 @@ export async function listAllAgents(supabase: SupabaseClient): Promise<Result<Ma
     if ((data ?? []).length < WHOLE_LIST_CHUNK) break
   }
   return withNames(supabase, rows)
+}
+
+// One agent, retired or not, as the list reads them, for the agent's record
+// page (#670). Null when there is no such agent, or the caller lacks
+// leads.view (row-level security shows them none).
+export async function getAgent(supabase: SupabaseClient, agentId: string): Promise<Result<MarketingAgent | null, "unavailable">> {
+  if (!UUID.test(agentId)) return { ok: true, data: null }
+  const { data, error } = await supabase.from("marketing_agents").select(AGENT_COLUMNS).eq("id", agentId).maybeSingle().overrideTypes<AgentRow, { merge: false }>()
+  if (error) {
+    console.error("Could not read the Marketing Agent", error)
+    return { ok: false, error: "unavailable" }
+  }
+  if (!data) return { ok: true, data: null }
+  const agents = await withNames(supabase, [data])
+  return agents.ok ? { ok: true, data: agents.data[0] } : agents
 }
 
 // A function that answers rows for a list of agent ids, called for at most

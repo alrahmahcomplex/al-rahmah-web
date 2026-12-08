@@ -66,7 +66,7 @@ export async function saveAgentDiscount(
   // No sidebar count follows an amount. The Promo code sheet compares with
   // the highest agent amount.
   if (result.ok) {
-    revalidatePath("/staff/agents")
+    revalidatePath("/staff/agents", "layout")
     revalidatePath("/staff/promo-codes")
   }
   return agentDiscountOutcome(result, shown.code, amount ?? shown.standard)
@@ -87,7 +87,7 @@ export async function saveStandardDiscount(amount: number, reason: string): Prom
   if (!client.ok) return { status: "refused", message: discountRefusal(client.error) }
   const result = await setStandardDiscount(client.supabase, amount, reason.trim())
   if (result.ok) {
-    revalidatePath("/staff/agents")
+    revalidatePath("/staff/agents", "layout")
     revalidatePath("/staff/promo-codes")
   }
   return standardDiscountOutcome(result, amount)

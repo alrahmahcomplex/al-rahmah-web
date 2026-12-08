@@ -1,0 +1,100 @@
+import "server-only"
+
+import type { SupabaseClient } from "@supabase/supabase-js"
+
+import { tanzaniaToday } from "@/lib/school-calendar"
+import { getSignUpNotes, type QueueClaim, type QueueEntry, type SignUpNote } from "@/lib/services/agent-email-claims"
+import { getAgentInvites } from "@/lib/services/agent-invites"
+import { getSignInRemovals } from "@/lib/services/agent-sign-in-removal"
+import type { MarketingAgent } from "@/lib/services/marketing-agents"
+import type { Result } from "@/lib/services/result"
+
+import { accountKind, batchable, type AgentRow, type StatusTag } from "./board"
+import { removedLine, statusChangeLine } from "./outcome"
+
+/**
+ * The rows the list and an agent's record page show (#669, #670): each
+ * agent with their account, the notes their sheet shows and their waiting
+ * email claims. `queue` is the email claim queue, read beside the agents.
+ */
+export async function readAgentRows(
+  supabase: SupabaseClient,
+  agents: readonly MarketingAgent[],
+  queue: Result<QueueEntry[], unknown>,
+): Promise<{ rows: AgentRow[]; emailUnknown: boolean; claimsUnknown: boolean }> {
+  const ids = agents.map((agent) => agent.id)
+  const [invites, signUpNotes, removals] = await Promise.all([
+    inChunks(ids, (chunk) => getAgentInvites(supabase, chunk)),
+    inChunks(ids, (chunk) => getSignUpNotes(supabase, chunk)),
+    inChunks(ids, (chunk) => getSignInRemovals(supabase, chunk)),
+  ])
+  const claims = new Map<string, QueueClaim[]>()
+  if (queue.ok) for (const entry of queue.data) claims.set(entry.agentId, entry.claims)
+
+  const rows: AgentRow[] = agents.map((agent) => {
+    const note = invites.ok ? invites.data.get(agent.id) : undefined
+    const retired = agent.retiredAt !== null
+    const switchedOff = agent.switchedOffAt !== null
+    const tag: StatusTag = retired ? "Retired" : switchedOff ? "Switched off" : agent.status
+    const failed = note?.lastAttempt && note.lastAttempt.result !== "sent" ? note.lastAttempt.at : null
+    const removed = removals.ok ? removals.data.get(agent.id) : undefined
+    const typed = signUpNotes.ok ? typedCodeLine(signUpNotes.data.get(agent.id)) : null
+    return {
+      id: agent.id,
+      fullName: agent.fullName.toUpperCase(),
+      storedName: agent.fullName,
+      code: agent.code,
+      phone: agent.phone,
+      whatsapp: agent.whatsapp,
+      email: note?.email ?? null,
+      status: agent.status,
+      tag,
+      retired,
+      switchedOff,
+      account: accountKind({ status: agent.status, retired }, note),
+      sentAt: note?.sentAt ?? null,
+      failedAt: failed,
+      joined: note?.joined ?? false,
+      everSent: Boolean(note?.sentAt),
+      batchable: batchable(tag, note),
+      registeredAt: agent.registeredAt,
+      registeredOn: tanzaniaToday(new Date(agent.registeredAt)),
+      imported: agent.importBatchId !== null,
+      importBatchId: agent.importBatchId,
+      approvedBy: agent.approvedBy,
+      approvedAt: agent.approvedAt,
+      ownDiscount: agent.interviewDiscount,
+      discount: agent.discountAmount,
+      leadCount: agent.leadCount,
+      notes: [typed, statusChangeLine(agent), removed ? removedLine(removed) : null].filter((line): line is string => line !== null),
+      claims: claims.get(agent.id) ?? [],
+    }
+  })
+  return { rows, emailUnknown: !invites.ok, claimsUnknown: !queue.ok }
+}
+
+// The per-agent reads answer at most 1000 rows a call (PostgREST's limit),
+// so a long list is read in parts and put back together.
+const CHUNK = 500
+async function inChunks<T, E>(ids: string[], read: (chunk: string[]) => Promise<Result<Map<string, T>, E>>): Promise<Result<Map<string, T>, E>> {
+  const parts = []
+  for (let from = 0; from < ids.length; from += CHUNK) parts.push(read(ids.slice(from, from + CHUNK)))
+  const merged = new Map<string, T>()
+  for (const part of await Promise.all(parts)) {
+    if (!part.ok) return part
+    for (const [id, value] of part.data) merged.set(id, value)
+  }
+  return { ok: true, data: merged }
+}
+
+// A code typed at sign-up that the record didn't get (#193), and why: never
+// adopted, because someone holds or held it, or applicants carry it.
+function typedCodeLine(note: SignUpNote | undefined): string | null {
+  if (!note) return null
+  const reasons = [
+    note.holder ? `it belongs to ${note.holder.fullName} (${note.holder.code})` : null,
+    note.retiredHolder ? "a retired record held it" : null,
+    note.leadCount > 0 ? `${note.leadCount} ${note.leadCount === 1 ? "applicant carries" : "applicants carry"} it` : null,
+  ].filter(Boolean)
+  return `Typed ${note.typedCode} at sign-up, not used${reasons.length > 0 ? `: ${reasons.join("; ")}` : ""}.`
+}

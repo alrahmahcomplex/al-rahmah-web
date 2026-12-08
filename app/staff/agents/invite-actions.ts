@@ -34,7 +34,7 @@ export async function sendMarketingAgentInvite(agentId: string, email: string): 
     expectedEmail: email,
   })
   // Every attempt is recorded, so the badge and its line change either way.
-  revalidatePath("/staff/agents")
+  revalidatePath("/staff/agents", "layout")
   return inviteOutcome(result)
 }
 
@@ -46,6 +46,6 @@ export async function saveMarketingAgentEmail(agentId: string, email: string): P
   const client = await approver()
   if (!client.ok) return emailOutcome(client)
   const result = await setAgentEmail(client.supabase, agentId, email)
-  if (result.ok) revalidatePath("/staff/agents")
+  if (result.ok) revalidatePath("/staff/agents", "layout")
   return emailOutcome(result)
 }

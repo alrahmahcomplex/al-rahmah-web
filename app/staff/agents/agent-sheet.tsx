@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from "react"
 
-import { Button, KeyValueList, Note, Popover, PopoverClose, Section, Sheet, Tag, TextLink } from "@/components/kit"
+import { Button, ButtonLink, KeyValueList, Note, Popover, PopoverClose, Section, Sheet, Tag, TextLink } from "@/components/kit"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
 
 import { DeleteRecordSheet } from "../_delete-records/delete-sheet"
+import { agentRecordHref } from "./[id]/students-board"
 import { SendInviteButton } from "./agent-invite"
 import { AgentStatusSheet } from "./agent-status-actions"
 import { ApproveAgentSheet } from "./approve-agent"
@@ -22,10 +23,18 @@ const WHEN = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: 
 const DAY = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Dar_es_Salaam" })
 const when = (iso: string) => WHEN.format(new Date(iso))
 
-// The accounts an invite can go to from the sheet.
-const INVITABLE: readonly AccountKind[] = ["not_invited", "failed", "invited", "expired"]
+// The accounts an invite can go to.
+export const INVITABLE: readonly AccountKind[] = ["not_invited", "failed", "invited", "expired"]
 
-type Dialog = "approve" | "switch" | "retire" | "remove" | "delete" | "discount" | null
+export type AgentDialog = "approve" | "switch" | "retire" | "remove" | "delete" | "discount" | null
+
+/** The Edit step: the agent, and a count that opens the boxes afresh each time Edit is pressed. */
+export type EditStep = { id: string; edit: number }
+
+/** Whether Send invite is the agent's next step: staff who approve, an agent switched on, an email, and an invite still to go or go again. */
+export function invitable(row: AgentRow, canApprove: boolean): row is AgentRow & { email: string } {
+  return canApprove && !row.switchedOff && row.email !== null && row.account !== null && INVITABLE.includes(row.account)
+}
 
 /** The Account section's line under the tag (prototype v8). */
 export function accountLine(row: AgentRow): string {
@@ -50,11 +59,71 @@ export function accountLine(row: AgentRow): string {
 }
 
 /**
- * An agent's side sheet (#669, spec #666 decision 15, prototype v8): the
- * NAME and its Status tag in the head; the email claim, details, account,
- * discount and applicants in the body; the actions in a foot pinned to the
- * bottom. Edit agent opens as a step of the same sheet, with Back. Viewers
- * get no actions; a retired agent only Delete, for staff who delete records.
+ * The More button and its list (decision 15): Switch off or on, Retire,
+ * Remove sign-in for a joined agent, then Delete for staff who delete
+ * records. A retired agent's holds only Delete. `onEdit` puts Edit agent on
+ * top, for a Pending agent in the sheet. Null when it would hold nothing.
+ */
+export function AgentMore({
+  row,
+  canApprove,
+  canDelete,
+  onPick,
+  onEdit,
+}: {
+  row: AgentRow
+  canApprove: boolean
+  canDelete: boolean
+  onPick: (dialog: Exclude<AgentDialog, null>) => void
+  onEdit?: () => void
+}) {
+  const items: ReactNode[] = []
+  const item = (key: string, label: string, run: () => void, bad = false) => (
+    <PopoverClose
+      key={key}
+      render={
+        <Button variant={bad ? "bad" : "ghost"} onClick={run}>
+          {label}
+        </Button>
+      }
+    />
+  )
+  if (canApprove && !row.retired) {
+    if (onEdit) items.push(item("edit", "Edit agent", onEdit))
+    items.push(item("switch", row.switchedOff ? "Switch on" : "Switch off", () => onPick("switch")))
+    items.push(item("retire", "Retire", () => onPick("retire")))
+    if (row.joined) items.push(item("remove", "Remove sign-in", () => onPick("remove"), true))
+  }
+  // Delete records needs agents.approve too (mayDelete).
+  if (canDelete) items.push(item("delete", "Delete", () => onPick("delete"), true))
+  if (items.length === 0) return null
+  return (
+    <Popover
+      size="narrow"
+      trigger={
+        <Button variant="ghost" aria-label={`More for ${row.fullName}`}>
+          More
+        </Button>
+      }
+      title="More actions"
+      closeLabel="Close"
+    >
+      <div className="flex flex-col gap-2">{items}</div>
+    </Popover>
+  )
+}
+
+/**
+ * An agent's side sheet (#669, #670, spec #666 decisions 15 and 19,
+ * prototype v8): the NAME and its Status tag in the head; the email claim,
+ * details, account, discount and applicants in the body; the actions in a
+ * foot pinned to the bottom, Open full record on top. Edit agent opens as a
+ * step of the same sheet, with Back. Viewers get only Open full record; a
+ * retired agent also a More holding Delete, for staff who delete records.
+ *
+ * `bare` is the record page's Details: no foot and no Applicants section,
+ * since the page has both. The record page drives the Edit step and the
+ * dialogs through `step` and `dialog`; the list leaves them to the sheet.
  */
 export function AgentSheet({
   agent,
@@ -66,6 +135,12 @@ export function AgentSheet({
   standard,
   emailUnknown,
   claimsUnknown,
+  bare = false,
+  step: stepAsked,
+  onStepChange,
+  dialog: dialogAsked,
+  onDialogChange,
+  deleteAfter = null,
 }: {
   agent: AgentRow | null
   open: boolean
@@ -80,14 +155,25 @@ export function AgentSheet({
   emailUnknown: boolean
   // The waiting email claims couldn't be read.
   claimsUnknown: boolean
+  bare?: boolean
+  step?: EditStep | null
+  onStepChange?: (step: EditStep | null) => void
+  dialog?: AgentDialog
+  onDialogChange?: (dialog: AgentDialog) => void
+  // Where to go once the agent is deleted: the list, from the record page.
+  deleteAfter?: string | null
 }) {
   // The sheet keeps the last agent while it slides out.
   const [shown, setShown] = useState(agent)
   if (agent && agent !== shown) setShown(agent)
   const row = agent ?? shown
-  const [step, setStep] = useState<{ id: string; edit: number } | null>(null)
+  const [ownStep, setOwnStep] = useState<EditStep | null>(null)
+  const step = stepAsked === undefined ? ownStep : stepAsked
+  const setStep = onStepChange ?? setOwnStep
   const editing = step !== null && row !== null && step.id === row.id
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [ownDialog, setOwnDialog] = useState<AgentDialog>(null)
+  const dialog = dialogAsked === undefined ? ownDialog : dialogAsked
+  const setDialog = onDialogChange ?? setOwnDialog
 
   const edit = useEditAgent(
     row
@@ -108,42 +194,16 @@ export function AgentSheet({
     onOpenChange(false)
   }
 
-  const moreItems: ReactNode[] = []
-  const item = (key: string, label: string, run: () => void, bad = false) => (
-    <PopoverClose
-      key={key}
-      render={
-        <Button variant={bad ? "bad" : "ghost"} onClick={run}>
-          {label}
-        </Button>
-      }
-    />
+  const more = (
+    <AgentMore row={row} canApprove={canApprove} canDelete={canDelete} onPick={setDialog} onEdit={pending && !emailUnknown ? startEdit : undefined} />
   )
-  if (canApprove && !row.retired) {
-    if (pending && !emailUnknown) moreItems.push(item("edit", "Edit agent", startEdit))
-    moreItems.push(item("switch", row.switchedOff ? "Switch on" : "Switch off", () => setDialog("switch")))
-    moreItems.push(item("retire", "Retire", () => setDialog("retire")))
-    if (row.joined) moreItems.push(item("remove", "Remove sign-in", () => setDialog("remove"), true))
-  }
-  // Delete records needs agents.approve too (mayDelete).
-  if (canDelete) moreItems.push(item("delete", "Delete", () => setDialog("delete"), true))
-  const more =
-    moreItems.length > 0 ? (
-      <Popover
-        size="narrow"
-        trigger={
-          <Button variant="ghost" aria-label={`More for ${row.fullName}`}>
-            More
-          </Button>
-        }
-        title="More actions"
-        closeLabel="Close"
-      >
-        <div className="flex flex-col gap-2">{moreItems}</div>
-      </Popover>
-    ) : null
+  const openRecord = (variant: "go" | "ghost") => (
+    <ButtonLink href={agentRecordHref(row.id, null)} variant={variant} size={variant === "go" ? "wide" : undefined}>
+      Open full record
+    </ButtonLink>
+  )
 
-  // The foot (decision 15): one orange button at most. Open full record comes back on top with the record page (#670).
+  // The foot (decision 15): one orange button at most, Open full record on top.
   const foot = editing ? (
     <>
       {edit.save}
@@ -151,22 +211,31 @@ export function AgentSheet({
         Cancel
       </Button>
     </>
-  ) : !canApprove || row.retired ? (
-    more && <div className="ag-sheet-row">{more}</div>
+  ) : bare ? null : !canApprove || row.retired ? (
+    <>
+      {openRecord("go")}
+      {row.retired && canDelete && <div className="ag-sheet-row">{more}</div>}
+    </>
   ) : pending ? (
     <>
       <Button size="wide" icon="check" onClick={() => setDialog("approve")} disabled={emailUnknown}>
         Approve
       </Button>
-      {more && <div className="ag-sheet-row">{more}</div>}
+      <div className="ag-sheet-row">
+        {openRecord("ghost")}
+        {more}
+      </div>
     </>
   ) : (
-    <div className="ag-sheet-row">
-      <Button variant="ghost" icon="pen" onClick={startEdit} disabled={emailUnknown}>
-        Edit agent
-      </Button>
-      {more}
-    </div>
+    <>
+      {openRecord("go")}
+      <div className="ag-sheet-row">
+        <Button variant="ghost" icon="pen" onClick={startEdit} disabled={emailUnknown}>
+          Edit agent
+        </Button>
+        {more}
+      </div>
+    </>
   )
 
   const discountAgent: DiscountAgent = {
@@ -251,9 +320,7 @@ export function AgentSheet({
                   <Tag tone={accountTag.tone}>{accountTag.label}</Tag>
                   <small>{accountLine(row)}</small>
                 </div>
-                {canApprove && !row.switchedOff && row.email && row.account && INVITABLE.includes(row.account) && (
-                  <SendInviteButton agent={who} email={row.email} everSent={row.everSent} />
-                )}
+                {invitable(row, canApprove) && <SendInviteButton agent={who} email={row.email} everSent={row.everSent} />}
               </Section>
             )}
             <Section title="Interview discount">
@@ -267,17 +334,19 @@ export function AgentSheet({
                 )}
               </p>
             </Section>
-            <Section title="Applicants">
-              {row.leadCount > 0 ? (
-                <p className="ag-p">
-                  {row.leadCount} {row.leadCount === 1 ? "applicant carries" : "applicants carry"} <span className="ag-mono">{row.code}</span>.
-                </p>
-              ) : (
-                <p className="ag-p ag-quiet">
-                  None carry <span className="ag-mono">{row.code}</span> yet.
-                </p>
-              )}
-            </Section>
+            {!bare && (
+              <Section title="Applicants">
+                {row.leadCount > 0 ? (
+                  <p className="ag-p">
+                    {row.leadCount} {row.leadCount === 1 ? "applicant carries" : "applicants carry"} <span className="ag-mono">{row.code}</span>.
+                  </p>
+                ) : (
+                  <p className="ag-p ag-quiet">
+                    None carry <span className="ag-mono">{row.code}</span> yet.
+                  </p>
+                )}
+              </Section>
+            )}
           </>
         )}
       </Sheet>
@@ -313,7 +382,7 @@ export function AgentSheet({
           onOpenChange={(next) => {
             setDialog(next ? "delete" : null)
           }}
-          after={null}
+          after={deleteAfter}
         />
       )}
       {standard !== null && canManageDiscounts && (

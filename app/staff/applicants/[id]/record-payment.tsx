@@ -3,6 +3,7 @@
 import { useState, useTransition, type ReactNode } from "react"
 
 import { Button, Note, Tag } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
 import {
   PAYMENT_TYPE_NAMES,
@@ -167,12 +168,7 @@ function PaymentForm({
     // action as something it refuses.
     const input: PaymentInput = { type: type as RecordablePaymentType, amount: waived ? null : parseAmount(amount), paidOn }
     startTransition(async () => {
-      let outcome: PreviewOutcome
-      try {
-        outcome = await previewSchoolFeePayment(leadId, input)
-      } catch {
-        outcome = { ...LOST_REQUEST, message: "The payment could not be checked. Check your connection and try again." }
-      }
+      const outcome: PreviewOutcome = await orLost(() => previewSchoolFeePayment(leadId, input), { ...LOST_REQUEST, message: "The payment could not be checked. Check your connection and try again." })
       // Set after the await inside a transition of its own, so the answer
       // and the end of `pending` show in one render (React 19).
       startTransition(() => {

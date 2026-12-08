@@ -3,12 +3,12 @@
 import { useId, useState, useTransition } from "react"
 
 import { Note } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 
 import { Checkbox } from "./form-controls"
 import { setPreFormOneAction } from "./pre-form-one-actions"
 import { PRE_FORM_ONE_HINT, PRE_FORM_ONE_LABEL, type PreFormOneOutcome } from "./pre-form-one-outcome"
 
-const LOST_REQUEST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 
 // The Pre-Form One tick on the School fee panel (#114). It saves as soon as
 // it changes. `canTick` lets staff tick it (leads.edit, an open FORM 1 lead);
@@ -33,12 +33,7 @@ export function PreFormOneTick({
   function toggle(next: boolean) {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: PreFormOneOutcome
-      try {
-        outcome = await setPreFormOneAction(leadId, next)
-      } catch {
-        outcome = { status: "refused", message: LOST_REQUEST }
-      }
+      const outcome: PreFormOneOutcome = await orLost(() => setPreFormOneAction(leadId, next), { status: "refused", message: SAVE_LOST })
       if (outcome.status === "refused") setRefusal(outcome.message)
     })
   }

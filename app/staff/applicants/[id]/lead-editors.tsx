@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
 import { Button, ChoiceTiles, Field as KitField, Note, TextLink, toast, type FieldProps } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
   DAY_OR_BOARDING,
@@ -33,7 +34,7 @@ export function Input(props: FieldProps) {
 const LOST_REQUEST: CorrectionOutcome = {
   status: "refused",
   field: null,
-  message: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved.",
+  message: SAVE_LOST,
 }
 
 type Unsaved = Exclude<CorrectionOutcome, { status: "saved" }>
@@ -47,12 +48,7 @@ export function useCorrection(onSaved: (outcome: Extract<CorrectionOutcome, { st
   function save(action: () => Promise<CorrectionOutcome>) {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: CorrectionOutcome
-      try {
-        outcome = await action()
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: CorrectionOutcome = await orLost(() => action(), LOST_REQUEST)
       if (outcome.status === "saved") onSaved(outcome)
       else setRefusal(outcome)
     })

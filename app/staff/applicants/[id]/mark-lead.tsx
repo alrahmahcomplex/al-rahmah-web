@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, Note, Sheet } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { CLOSURE_NOTE_MAX, CLOSURE_REASONS, type ClosureReason, type MarkMove } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
 
@@ -55,12 +56,7 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
     setMissing(false)
     setRefusal(null)
     startTransition(async () => {
-      let outcome: MarkOutcome
-      try {
-        outcome = await markLeadAction(lead.id, mark, reason, note)
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: MarkOutcome = await orLost(() => markLeadAction(lead.id, mark, reason, note), LOST_REQUEST)
       if (outcome.status === "refused") setRefusal(outcome.message)
       else setOpen(false)
     })

@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, DateField, Field, KeyValueList, Note, Sheet, TextArea, toast } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { RefundInput, RefundPreview } from "@/lib/services/school-fee-refunds"
 
@@ -85,12 +86,7 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
     setRefusal(null)
     const input: RefundInput = { amount: parseAmount(amount), refundedOn, note: note.trim() || null }
     startTransition(async () => {
-      let outcome: RefundPreviewOutcome
-      try {
-        outcome = await previewRefundAction(child.leadId, { amount: input.amount, refundedOn: input.refundedOn })
-      } catch {
-        outcome = refundRefusal("unavailable", "checked")
-      }
+      const outcome: RefundPreviewOutcome = await orLost(() => previewRefundAction(child.leadId, { amount: input.amount, refundedOn: input.refundedOn }), refundRefusal("unavailable", "checked"))
       // Set after the await inside a transition of its own, so the answer
       // and the end of `pending` show in one render (React 19).
       startTransition(() => {
@@ -106,12 +102,7 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
     const sent = refundRequest(request, input, () => crypto.randomUUID())
     setRequest(sent)
     startTransition(async () => {
-      let outcome: RecordRefundOutcome
-      try {
-        outcome = await recordRefundAction(child.leadId, input, sent.id)
-      } catch {
-        outcome = refundRefusal("unavailable", "recorded")
-      }
+      const outcome: RecordRefundOutcome = await orLost(() => recordRefundAction(child.leadId, input, sent.id), refundRefusal("unavailable", "recorded"))
       if (outcome.status === "recorded") {
         onClose()
         toast("Refund recorded")

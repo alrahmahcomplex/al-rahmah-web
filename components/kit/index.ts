@@ -22,6 +22,7 @@ export { EmptyState, FinishedState, FinishMark, LoadingState, SkeletonBlock, Ske
 export { BackButton, type BackButtonProps } from "./back-button"
 export { GoBackOrHome, type GoBackOrHomeProps } from "./go-back-or-home"
 export { cameFromNote, noteFor, PageTrail, useCameFromApp, useGoBack, type PageNote } from "./use-came-from-app"
+export { useLatestAnswer } from "./use-latest-answer"
 export { NoAccess, type AccessRequestState } from "./no-access"
 export { OtherSchoolCard, OtherSchoolLine, SCHOOL_NAME, type School } from "./school"
 export { SIBLING_FEE_RULE, SiblingRows, type SiblingRow, type SiblingRowOther, type SiblingRowSeen } from "./sibling-rows"

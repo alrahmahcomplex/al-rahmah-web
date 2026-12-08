@@ -6,6 +6,7 @@ import { Icon as GuidedIcon, TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
 import { Button, ChipButtons, ChoiceTiles, Field, Tag, TextLink, toast } from "@/components/kit"
 import { countriesSavedFirst, countryFlag, countryNeed, OUTSIDE_TANZANIA, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
 import type { LeadClass } from "@/lib/services/leads"
 
@@ -22,7 +23,6 @@ import "./lead.css"
 // "One name, or two?" before anything is saved; one that no longer matches
 // says what changed and offers the Sibling request (father-flow.tsx).
 
-const LOST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 const NAME_LABELS = { first: "First name", middle: "Middle name", last: "Last name" }
 
 export const clean = (part: string) => part.trim().replace(/\s+/g, " ").toUpperCase()
@@ -209,12 +209,7 @@ export function PreviousSchoolRow({
   function save(input: Parameters<typeof savePreviousSchool>[1], message: string) {
     setError(null)
     startTransition(async () => {
-      let outcome: Awaited<ReturnType<typeof savePreviousSchool>>
-      try {
-        outcome = await savePreviousSchool(leadId, input)
-      } catch {
-        outcome = { status: "refused", message: LOST }
-      }
+      const outcome: Awaited<ReturnType<typeof savePreviousSchool>> = await orLost(() => savePreviousSchool(leadId, input), { status: "refused", message: SAVE_LOST })
       if (outcome.status === "refused") return setError(outcome.message)
       setEditing(false)
       toast(message)

@@ -3,6 +3,7 @@
 import { useId, useRef, useState, useTransition } from "react"
 
 import { Button, ChoiceTiles, Note, Sheet, TextLink, toast } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import { STUDENT_GENDERS, type LeadClass, type StudentGender } from "@/lib/services/leads"
 import type { GenderOutlook } from "@/lib/services/streams"
 
@@ -20,7 +21,6 @@ import { firstName, genderHint, genderMoveWarning } from "./seat-text"
 // moves). When that answer can't be read, the server action answers "nothing
 // moves" only if it has confirmed that streams are off.
 
-const LOST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 // When what the change does to the seat can’t be read and streams are not confirmed off, nothing is saved unwarned.
 const UNREAD = "Some details could not be read. Reload the page and try again."
 // The student was deleted since the page opened (#644).
@@ -110,19 +110,14 @@ export function GenderSheet({
         setMove({ ...outlook, for: answer })
         if (outlook.moves && outlook.placed) return
       }
-      let outcome: CorrectionOutcome
-      try {
-        outcome = await correctGender(leadId, answer)
-      } catch {
-        outcome = { status: "refused", field: null, message: LOST }
-      }
+      const outcome: CorrectionOutcome = await orLost(() => correctGender(leadId, answer), { status: "refused", field: null, message: SAVE_LOST })
       if (outcome.status === "saved") {
         setOpen(false)
         toast(`Saved: ${answer}.`)
         onSaved?.()
         return
       }
-      setProblem(outcome.status === "refused" ? outcome.message : LOST)
+      setProblem(outcome.status === "refused" ? outcome.message : SAVE_LOST)
     })
   }
 

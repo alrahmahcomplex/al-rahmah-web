@@ -18,6 +18,7 @@ import {
   Tag,
 } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
+import { orLost } from "@/lib/save"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
 import { refusal, type PermissionOption } from "@/lib/services/staff-admin"
 
@@ -153,12 +154,7 @@ export function RolePane({
     const sent = changes
     const sentCount = count
     startSaving(async () => {
-      let answer: ChangeOutcome & { answered?: string[] }
-      try {
-        answer = await saveRole(role.id, sent)
-      } catch {
-        answer = { ok: false, message: "The connection dropped before the changes reached the database." }
-      }
+      const answer: ChangeOutcome & { answered?: string[] } = await orLost(() => saveRole(role.id, sent), { ok: false, message: "The connection dropped before the changes reached the database." })
       // In the same transition as the refreshed role the save brings back, so
       // the boxes never show the old saved state in between.
       startSaving(() => {

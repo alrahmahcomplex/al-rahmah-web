@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, ChoiceTiles, Note, Sheet } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { CONTACT_METHODS, type ContactStaff } from "@/lib/services/follow-ups"
 import { DECLINE_EXPLANATION_MAX, type DeclinedReason } from "@/lib/services/lead-closure"
@@ -137,12 +138,7 @@ function useSave(onDone: (message: string) => void) {
   function save(send: () => Promise<FollowUpOutcome>) {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: FollowUpOutcome
-      try {
-        outcome = await send()
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: FollowUpOutcome = await orLost(() => send(), LOST_REQUEST)
       if (outcome.status === "saved") onDone(outcome.message)
       else setRefusal(outcome)
     })

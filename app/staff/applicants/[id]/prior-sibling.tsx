@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, Note } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import { PRIOR_SIBLING_NAME_MAX, type PriorSibling } from "@/lib/services/sibling-groups"
 
@@ -11,7 +12,6 @@ import { Field, Input } from "./lead-editors"
 import { setPriorSiblingAction } from "./prior-sibling-actions"
 import { PRIOR_SIBLING_HINT, PRIOR_SIBLING_LABEL, type PriorSiblingOutcome } from "./prior-sibling-outcome"
 
-const LOST_REQUEST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 
 type Refusal = Extract<PriorSiblingOutcome, { status: "refused" }>
 
@@ -30,12 +30,7 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
   function save(next: { name: string; className: string } | null) {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: PriorSiblingOutcome
-      try {
-        outcome = await setPriorSiblingAction(leadId, next)
-      } catch {
-        outcome = { status: "refused", field: null, message: LOST_REQUEST }
-      }
+      const outcome: PriorSiblingOutcome = await orLost(() => setPriorSiblingAction(leadId, next), { status: "refused", field: null, message: SAVE_LOST })
       if (outcome.status === "done") setEditing(false)
       else setRefusal(outcome)
     })

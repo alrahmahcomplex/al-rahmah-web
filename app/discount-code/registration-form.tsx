@@ -32,6 +32,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { agentCodePrefix, agentFullName, agentRegistrationProblem, type AgentDraft, type AgentField } from "@/lib/agent-registration"
 import { discountCodeShareLink } from "@/lib/discount-code-share"
 import type { Language } from "@/lib/language"
+import { orLost } from "@/lib/save"
 import { cn } from "@/lib/utils"
 
 import { clearDraft, readDraft, writeDraft } from "./draft"
@@ -341,12 +342,7 @@ export function DiscountCodeForm({
     setProblem(null)
     const sentIn = round.current
     startSending(async () => {
-      let result: DiscountCodeState
-      try {
-        result = await registerAsAgent({ status: "idle" }, data)
-      } catch {
-        result = { status: "unavailable" }
-      }
+      const result: DiscountCodeState = await orLost(() => registerAsAgent({ status: "idle" }, data), { status: "unavailable" })
       if (round.current !== sentIn) return
       if (result.status === "registered" || result.status === "claimed") {
         // Sent and done: a reload opens an empty form.
@@ -392,12 +388,7 @@ export function DiscountCodeForm({
     data.set("has_code", entries.hasCode ? "yes" : "no")
     data.set("code", entries.code)
     const sentIn = round.current
-    let result: DiscountCodeState
-    try {
-      result = await registerAsAgent({ status: "idle" }, data)
-    } catch {
-      result = { status: "unavailable" }
-    }
+    const result: DiscountCodeState = await orLost(() => registerAsAgent({ status: "idle" }, data), { status: "unavailable" })
     // The form was cleared meanwhile: nothing more to show.
     if (round.current !== sentIn) return null
     switch (result.status) {

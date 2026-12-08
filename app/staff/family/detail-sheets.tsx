@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { CapitalsBox, Icon as GuidedIcon, Reveal, TypeAheadField } from "@/components/guided-form"
 import { Button, ChoiceTiles, ClassPicker, FieldError, Note, Sheet, toast } from "@/components/kit"
 import { countriesSavedFirst, countryFlag, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
+import { SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
 import { DAY_OR_BOARDING, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
 
@@ -13,7 +14,7 @@ import type { School } from "@/lib/services/no-access"
 import { CLASS_LEVELS, REGIONS } from "../check-in/new/model"
 import { ClassMoveQuestion, leavesSight, movedMessage, noLongerAssigned } from "../no-access/class-move"
 import { savePreviousSchool } from "../applicants/[id]/sibling-actions"
-import { LOST, saveStudent, useSheetSave, type StudentDetails } from "./saving"
+import { saveStudent, useSheetSave, type StudentDetails } from "./saving"
 
 const OUTSIDE_LABEL = "Outside Tanzania (Other Country)"
 const REGION_OPTIONS = regionsOutsideFirst(REGIONS).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? OUTSIDE_LABEL : r }))
@@ -235,7 +236,7 @@ export function SchoolSheet({
           })
           return outcome.status === "saved" ? outcome : { status: "refused", field: null, message: outcome.message }
         } catch {
-          return { status: "refused", field: null, message: LOST }
+          return { status: "refused", field: null, message: SAVE_LOST }
         }
       },
       () => {

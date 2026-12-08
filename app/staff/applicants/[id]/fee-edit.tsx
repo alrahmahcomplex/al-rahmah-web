@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
 import { Button, ButtonLink, ChipButtons, ChoiceTiles, Field, LoadingState, Note, Tag, TextLink, toast } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import { FEE_EDIT_REASONS } from "@/lib/sibling-sentences"
 import type { SiblingFeeEditReason, SiblingFeeEditValue } from "@/lib/services/sibling-groups"
 
@@ -21,7 +22,6 @@ import "./lead.css"
 // place, under the row. The prototype is
 // https://claude.ai/artifact/P6NEbzyxA9JpdKjFzu6z6U (version 2).
 
-const LOST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 const tzs = (amount: number) => `TZS ${formatShillings(amount)}`
 
 /** "Granted: fee edit needed", at the top of the School fee. */
@@ -178,12 +178,7 @@ function FeeEditForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
     if (preview?.status !== "ready") return
     setError(null)
     startTransition(async () => {
-      let outcome: Awaited<ReturnType<typeof saveFeeEdit>>
-      try {
-        outcome = await saveFeeEdit(leadId, value, reason, note, requestId)
-      } catch {
-        outcome = { status: "refused", message: LOST }
-      }
+      const outcome: Awaited<ReturnType<typeof saveFeeEdit>> = await orLost(() => saveFeeEdit(leadId, value, reason, note, requestId), { status: "refused", message: SAVE_LOST })
       if (outcome.status === "refused") return setError(outcome.message)
       onSaved("Fee saved. The change and its reason are in the audit log.")
     })
@@ -300,12 +295,7 @@ function KeepFeeForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
     if (reason.trim() === "") return setError("Write why the fee stays as it is.")
     setError(null)
     startTransition(async () => {
-      let outcome: Awaited<ReturnType<typeof leaveFeeAsItIs>>
-      try {
-        outcome = await leaveFeeAsItIs(leadId, reason)
-      } catch {
-        outcome = { status: "refused", message: LOST }
-      }
+      const outcome: Awaited<ReturnType<typeof leaveFeeAsItIs>> = await orLost(() => leaveFeeAsItIs(leadId, reason), { status: "refused", message: SAVE_LOST })
       if (outcome.status === "refused") return setError(outcome.message)
       onSaved("Saved. The fee stays as it is.")
     })

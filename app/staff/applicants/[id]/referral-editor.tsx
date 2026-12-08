@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect, useRef, useState, useTransition } from "react"
+import { useState, useTransition } from "react"
 
-import { Button, Note, Sheet } from "@/components/kit"
+import { Button, Note, Sheet, useLatestAnswer } from "@/components/kit"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
+import { orLost, SAVE_LOST } from "@/lib/save"
 
 import { Field, Input, Saved } from "./lead-editors"
 import { lookUpReferralCode, saveLeadReferralCode } from "./referral-actions"
@@ -11,7 +12,7 @@ import { referralLookupNote, usableCode, type ReferralLookup, type ReferralOutco
 
 const LOST_REQUEST: ReferralOutcome = {
   status: "refused",
-  message: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved.",
+  message: SAVE_LOST,
 }
 
 // How long typing pauses before the code is looked up.
@@ -40,12 +41,7 @@ export function ReferralEditor({
     setRefusal(null)
     setSaved(null)
     startTransition(async () => {
-      let outcome: ReferralOutcome
-      try {
-        outcome = await saveLeadReferralCode(leadId, code)
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: ReferralOutcome = await orLost(() => saveLeadReferralCode(leadId, code), LOST_REQUEST)
       if (outcome.status === "saved") {
         onSaved()
         setSaved(outcome.message)
@@ -211,25 +207,8 @@ function CodeForm({
 // code never replaces the answer to the latest one. New Student's Referral
 // code field uses it too, with no `leadId`, since its application is new.
 export function useCodeLookup(typed: string, leadId?: string): ReferralLookup {
-  const [lookup, setLookup] = useState<{ typed: string; result: ReferralLookup } | null>(null)
-  const latest = useRef(typed)
-
-  useEffect(() => {
-    latest.current = typed
-    if (typed.trim() === "") return
-    const timer = setTimeout(async () => {
-      let result: ReferralLookup
-      try {
-        result = await lookUpReferralCode(typed, leadId)
-      } catch {
-        result = { status: "unavailable" }
-      }
-      if (latest.current === typed) setLookup({ typed, result })
-    }, LOOKUP_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [typed, leadId])
-
-  if (typed.trim() === "") return { status: "empty" }
-  if (!lookup || lookup.typed !== typed) return { status: "checking" }
-  return lookup.result
+  const asked = typed.trim() !== ""
+  const result = useLatestAnswer<ReferralLookup>(`${leadId ?? ""}|${typed}`, asked, () => lookUpReferralCode(typed, leadId), { status: "unavailable" }, LOOKUP_DELAY_MS)
+  if (!asked) return { status: "empty" }
+  return result ?? { status: "checking" }
 }

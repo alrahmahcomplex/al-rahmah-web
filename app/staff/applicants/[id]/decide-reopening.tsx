@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, ChoiceTiles, Note, Sheet } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX } from "@/lib/services/reopening-requests"
 
 import { TextArea } from "./form-controls"
@@ -46,12 +47,7 @@ function useDecision() {
   function send(decide: () => Promise<DecisionOutcome>, done: () => void) {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: DecisionOutcome
-      try {
-        outcome = await decide()
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: DecisionOutcome = await orLost(() => decide(), LOST_REQUEST)
       if (outcome.status === "refused") setRefusal(outcome.message)
       else done()
     })

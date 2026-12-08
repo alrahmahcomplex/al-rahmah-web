@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 
 import { Button, TextLink, toast } from "@/components/kit"
+import { orLost } from "@/lib/save"
 
 import { sendMarketingAgentInvite } from "./invite-actions"
 import "./agents.css"
@@ -21,12 +22,7 @@ export function SendInviteButton({ agent, email, everSent, link = false }: { age
   function send() {
     setRefusal(null)
     startTransition(async () => {
-      let outcome
-      try {
-        outcome = await sendMarketingAgentInvite(agent.id, email)
-      } catch {
-        outcome = { status: "refused" as const, message: "Invite not sent: the request was lost. Reload the page to see whether it went." }
-      }
+      const outcome = await orLost(() => sendMarketingAgentInvite(agent.id, email), { status: "refused" as const, message: "Invite not sent: the request was lost. Reload the page to see whether it went." })
       if (outcome.status === "sent") toast(outcome.message)
       else if (link) toast(outcome.message, { tone: "bad" })
       else setRefusal(outcome.message)

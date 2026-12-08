@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
 import type { LastNameFrom, StudentNameParts } from "@/lib/names"
+import { SAVE_LOST } from "@/lib/save"
 import type { DayOrBoarding, LeadClass } from "@/lib/services/leads"
 
 import { correctStudent } from "../applicants/[id]/actions"
@@ -13,7 +14,6 @@ import type { CorrectionOutcome } from "../applicants/[id]/correction-outcome"
 // Server Actions, permissions and audit. They refresh the record's page, so
 // the Family page refreshes itself after each save.
 
-export const LOST = "The change could not be confirmed. Check your connection, reload the page and see whether it was saved."
 
 /** What a refused correction says, in one sentence. */
 export function refusalText(outcome: Exclude<CorrectionOutcome, { status: "saved" }>): string {
@@ -45,7 +45,7 @@ export async function saveStudent(
       dayOrBoarding: change.dayOrBoarding,
     })
   } catch {
-    return { status: "refused", field: null, message: LOST }
+    return { status: "refused", field: null, message: SAVE_LOST }
   }
 }
 

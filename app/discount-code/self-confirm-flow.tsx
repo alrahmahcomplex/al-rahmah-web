@@ -18,6 +18,7 @@ import {
 } from "@/components/guided-form"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
+import { orLost } from "@/lib/save"
 import { cn } from "@/lib/utils"
 
 import { ACCOUNT_COPY } from "./account-copy"
@@ -121,12 +122,7 @@ export function SelfConfirmFlow({
   function sendNumber() {
     setProblem(null)
     startWork(async () => {
-      let sent: NumberStatus
-      try {
-        sent = await sendSelfConfirmNumber(started.attempt)
-      } catch {
-        sent = { status: "unavailable" }
-      }
+      const sent: NumberStatus = await orLost(() => sendSelfConfirmNumber(started.attempt), { status: "unavailable" })
       if (sent.status === "sent") return setStep({ at: "sms", masked: sent.masked, onRecord: sent.onRecord, sentAt: Date.now() })
       if (sent.status === "no-sms") {
         // No SMS can go to this mobile now: the choice again, with email only.
@@ -193,12 +189,7 @@ export function SelfConfirmFlow({
     if (started.emailClaim) return sendClaim(address, field)
     startWork(async () => {
       if (started.newAgent) {
-        let set
-        try {
-          set = await setNewAgentEmailAction(started.attempt, address)
-        } catch {
-          set = { status: "unavailable" as const }
-        }
+        const set = await orLost(() => setNewAgentEmailAction(started.attempt, address), { status: "unavailable" as const })
         if (set.status === "registered") {
           clearFlow()
           onFinished?.()
@@ -427,12 +418,7 @@ function Sms({
 
   async function check(code: string): Promise<ConfirmationResult> {
     setNote(null)
-    let checked: CheckStatus
-    try {
-      checked = await checkSelfConfirmNumber(attempt, code)
-    } catch {
-      checked = { status: "unavailable" }
-    }
+    const checked: CheckStatus = await orLost(() => checkSelfConfirmNumber(attempt, code), { status: "unavailable" })
     answer.current = checked
     return checked.status === "right" ? "ok" : "bad"
   }

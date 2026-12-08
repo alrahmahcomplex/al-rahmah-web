@@ -4,12 +4,13 @@ import { useId, useState } from "react"
 
 import { PersonNameBoxes, type PersonName } from "@/components/guided-form/names"
 import { Button, ChoiceTiles, Field, FieldError, Note, Sheet, toast } from "@/components/kit"
+import { SAVE_LOST } from "@/lib/save"
 import type { ContactChanges, Relationship } from "@/lib/services/leads"
 
 import { correctContact } from "../applicants/[id]/actions"
 import type { CorrectionOutcome } from "../applicants/[id]/correction-outcome"
 import { personParts } from "../check-in/[id]/model"
-import { LOST, useSheetSave } from "./saving"
+import { useSheetSave } from "./saving"
 
 // Change the custodian (#512, prototype v54): their name, relationship to the
 // students and mobile numbers, in one save through the record's own contact
@@ -106,7 +107,7 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
         try {
           return await correctContact(custodian.contactId, changes, custodian.children.map((c) => c.id), first.leadId)
         } catch {
-          return { status: "refused", field: null, message: LOST }
+          return { status: "refused", field: null, message: SAVE_LOST }
         }
       },
       () => {

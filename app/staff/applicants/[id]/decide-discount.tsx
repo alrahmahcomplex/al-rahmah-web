@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, Note, Sheet } from "@/components/kit"
+import { orLost } from "@/lib/save"
 import { DISCOUNT_TEXT_MAX } from "@/lib/services/discounts"
 
 import { decideDiscountAction } from "./discount-actions"
@@ -55,12 +56,7 @@ export function useDiscountDecision(leadId: string, requestId: string) {
   function send(decide: () => Promise<DiscountOutcome>, done: () => void) {
     setRefusal(null)
     startTransition(async () => {
-      let outcome: DiscountOutcome
-      try {
-        outcome = await decide()
-      } catch {
-        outcome = LOST_REQUEST
-      }
+      const outcome: DiscountOutcome = await orLost(() => decide(), LOST_REQUEST)
       if (outcome.status === "refused") setRefusal(outcome.message)
       else done()
     })

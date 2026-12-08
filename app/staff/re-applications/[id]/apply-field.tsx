@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useId, useState, useTransition } from "react"
 
 import { Button, FieldError, toast } from "@/components/kit"
+import { orLost, SAVE_LOST } from "@/lib/save"
 import type { AppliedField } from "@/lib/services/re-application-apply"
 
 import type { CorrectionOutcome } from "../../applicants/[id]/correction-outcome"
@@ -13,7 +14,7 @@ import { applyAction } from "./apply-actions"
 const LOST_REQUEST: CorrectionOutcome = {
   status: "refused",
   field: null,
-  message: "The change could not be confirmed. Check your connection, reload the page and see whether it was saved.",
+  message: SAVE_LOST,
 }
 
 // Apply, on a field that differed: writes what the family sent to the lead or
@@ -36,12 +37,7 @@ export function ApplyField({
   function apply() {
     setOutcome(null)
     startTransition(async () => {
-      let answer: CorrectionOutcome
-      try {
-        answer = await applyAction(reApplicationId, field, contactChildren)
-      } catch {
-        answer = LOST_REQUEST
-      }
+      const answer: CorrectionOutcome = await orLost(() => applyAction(reApplicationId, field, contactChildren), LOST_REQUEST)
       if (answer.status === "saved") toast(`${label} applied to the application.`, { tone: "good" })
       else setOutcome(answer)
     })

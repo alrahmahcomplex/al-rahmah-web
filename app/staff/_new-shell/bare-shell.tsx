@@ -1,6 +1,7 @@
 import Image from "next/image"
 import type { ReactNode } from "react"
 
+import "@/components/kit/rise.css"
 import "./new-shell.css"
 
 /**
@@ -25,7 +26,7 @@ export function BareShell({ brandSubtitle, children }: { brandSubtitle: string; 
         </header>
         <div className="ns-stage">
           <div className="ns-scroll" data-stage-scroll="">
-            <main className="ns-page ns-page-centre">{children}</main>
+            <main className="ns-page ns-page-centre" data-rise="page">{children}</main>
           </div>
         </div>
       </div>

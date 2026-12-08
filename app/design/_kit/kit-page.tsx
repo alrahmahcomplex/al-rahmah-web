@@ -263,9 +263,13 @@ function ButtonsCard() {
       <Button variant="ghost" size="slim" icon="copy">
         Copy message
       </Button>
+      <Button variant="ghost" size="slim" chevron wrap>
+        This account is for staff. Open the staff portal
+      </Button>
       <p className="kp-spec">
         One orange button per screen: the next step. Everything else is outlined; only the orange action is ever filled. A red outline closes or removes; a dark
-        orange outline is a step back that can be undone. Slim is the 52px pill for plain actions stacked in a card.
+        orange outline is a step back that can be undone. Slim is the 52px pill for plain actions stacked in a card; <code>wrap</code> lets a long label
+        take a second line, centred.
       </p>
     </Card>
   )
@@ -659,12 +663,13 @@ function PageHeaderCard() {
           </Button>
         }
       />
+      <PageHeader level={2} actionsStay title="Students" subtitle="12 students for 2027." actions={<Tag tone="line">2027</Tag>} />
       <p className="kp-spec">
         The title can take a count, in a pill of its height (<code>count</code>), and the pages before it, each a link
         (<code>trail</code>), as on a record opened from a list. For someone who sees one school, the School tag follows the count at its size
         (<code>school</code>). A record&apos;s status tags follow the title (<code>tags</code>). <code>back</code> puts the Round Back (<code>BackButton</code>) left
         of the title; no word, no line under the title. The actions sit on the title&apos;s row, even with a line of facts under it; on a phone they come
-        after that line. <code>flush</code> drops the 26px under the header, for a page that spaces its parts with its own gap, as Audit does; its
+        after that line, unless <code>actionsStay</code> keeps them beside the title (the Agents app). <code>flush</code> drops the 26px under the header, for a page that spaces its parts with its own gap, as Audit does; its
         <code>SkeletonHeader</code> takes <code>flush</code> too.
       </p>
     </Card>
@@ -892,7 +897,8 @@ function CardsChipsCard() {
         <Tag tone="wait">Waiting</Tag>
       </div>
       <p className="kp-spec">
-        White card, <code>0.75px</code> indigo line at 22%, a soft indigo shadow. Only the card that holds the task is lifted.
+        White card, <code>0.75px</code> indigo line at 22%, a soft indigo shadow. Only the card that holds the task is lifted. <code>flat</code> drops the
+        shadow and keeps 18px 20px inside at every width (Home&apos;s chart); <code>list</code> is 8px above and below, for a card of rows only.
       </p>
       <Note tone="good">Fathers’ names match. The 10% sibling discount applies by itself.</Note>
       <Note tone="wait">Fathers’ names don’t match. Ask for proof.</Note>
@@ -1192,7 +1198,9 @@ function ShellCard() {
       <p className="kp-spec">
         Every site’s frame, the one this page sits in. A white frame holds the top bar and one rounded stage with a thin outline; every page sits inside the stage. The
         sidebar opens with its pages in 38px rows, 4px apart, and folds to a 60px rail of icons in 38px circles; on a phone it is a drawer. A page with sections lists
-        them under its row, in groups that open one at a time, and the section on screen is marked as the page scrolls.
+        them under its row, in groups that open one at a time, and the section on screen is marked as the page scrolls. On a page change each block of the page
+        rises 10px and fades in (<code>data-rise=&quot;page&quot;</code> on the page column); a column or grid marked <code>data-rise=&quot;group&quot;</code>{" "}
+        staggers its own blocks.
       </p>
     </Card>
   )

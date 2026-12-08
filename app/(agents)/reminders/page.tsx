@@ -30,7 +30,7 @@ export default async function AgentsRemindersPage() {
       {reminders.length === 0 ? (
         <Note>{studentsCopy.emptyNote}</Note>
       ) : (
-        <Card className="ag-list-card">
+        <Card list>
           {reminders.map((item) => (
             <ListRow
               key={item.id}

@@ -142,7 +142,7 @@ export function questionItems(p: QuestionsProps): ReactElement[] {
     const label = firstName(child) || copy.student(index + 1)
     if (compact) {
       items.push(
-        <GuidedNote key={`cs:${child.card}`} className="[&>.gf-item-in]:py-0">
+        <GuidedNote key={`cs:${child.card}`} flush>
           <SummaryRow
             stacked
             icon={<User className="size-[15px]" aria-hidden />}
@@ -165,7 +165,7 @@ export function questionItems(p: QuestionsProps): ReactElement[] {
             <h3 id={`kh-${child.card}`} tabIndex={-1} className="m-0 min-w-0 text-[15px] font-semibold text-slate-800 [overflow-wrap:anywhere] outline-none">
               {label}
             </h3>
-            <ChangeLink small className="ml-auto text-slate-600" aria-label={copy.removeNamed(studentName(child) || copy.student(index + 1))} onClick={() => p.on.removeStudent(child.card)}>
+            <ChangeLink small tone="quiet" className="ml-auto" aria-label={copy.removeNamed(studentName(child) || copy.student(index + 1))} onClick={() => p.on.removeStudent(child.card)}>
               {copy.removeStudent}
             </ChangeLink>
           </div>
@@ -780,7 +780,7 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
             onValueChange={p.on.code}
             onBlur={p.on.codeBlur}
           />
-          <ContinuePill variant="ghost" className="min-h-13 w-auto flex-none rounded-full px-[18px] text-base max-[380px]:w-full" onClick={p.on.codeCheck}>
+          <ContinuePill variant="ghost" size="inline" onClick={p.on.codeCheck}>
             {copy.codeCheck}
           </ContinuePill>
         </div>

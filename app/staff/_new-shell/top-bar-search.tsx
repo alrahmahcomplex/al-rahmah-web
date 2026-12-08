@@ -313,6 +313,7 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
             onPoint={(id) => setActive(items.findIndex((item) => item.id === id))}
             emptyTitle={state === "failed" ? "The search could not be run." : `Nothing matches “${typed}”.`}
             emptyHint={state === "failed" ? "Try again in a moment." : "Check the spelling, or try part of a name or a code."}
+            keys="wide"
             className="ns-results"
             style={{ position: "fixed", ...place }}
           />,

@@ -108,7 +108,8 @@ export function SearchResultsCard() {
         The popover under the top bar search, after the first letter typed: a group per page, the page you are on first, 3 rows and “Show N more”, with “Open in …”
         where the page has its own search. The row pointed at or moved to takes the Whisper fill and its icon’s detail turns orange; the typed letters use the search
         match. While the first search runs it says Searching…; when nothing matches it holds the kit EmptyState with its search picture, and at most one action, such as Home’s Open the record for an
-        applicant already checked in.
+        applicant already checked in. <code>keys=&quot;wide&quot;</code> shows the keys only wider than 860px, and <code>trailingOnPhone={"{false}"}</code> leaves out
+        the tags at 860px and narrower, as Home’s Find a family does.
       </p>
     </Card>
   )

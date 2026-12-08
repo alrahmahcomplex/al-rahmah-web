@@ -489,7 +489,7 @@ function Sms({
       )}
       <div className="flex flex-col items-center gap-3">
         {/* Outlined across the card, with its countdown (the approved prototype v58). */}
-        <ContinuePill variant="ghost" onClick={onResend} disabled={pending || left > 0} pending={pending} className="disabled:opacity-60" data-send-again>
+        <ContinuePill variant="ghost" onClick={onResend} disabled={pending || left > 0} pending={pending} dimDisabled data-send-again>
           {left > 0 ? (
             <>
               {copy.sendAgainIn} <span className="tabular-nums">{formatSeconds(left)}</span>

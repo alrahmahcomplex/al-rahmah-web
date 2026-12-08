@@ -30,10 +30,12 @@ type Look = {
   icon?: IconName
   /** Ends the label with the `right` chevron. A Continue button always has it. */
   chevron?: boolean
+  /** A long label wraps to a second line, centred, instead of staying on one. */
+  wrap?: boolean
 }
 
-function lookClass({ variant = "go", size = "default" }: Look, className?: string) {
-  return cn("kit-btn", VARIANT_CLASS[variant], size === "small" && "kit-sm", size === "wide" && "kit-wide", size === "slim" && "kit-slim", className)
+function lookClass({ variant = "go", size = "default", wrap }: Look, className?: string) {
+  return cn("kit-btn", VARIANT_CLASS[variant], size === "small" && "kit-sm", size === "wide" && "kit-wide", size === "slim" && "kit-slim", wrap && "kit-wrap", className)
 }
 
 function Inside({ icon, chevron, children }: { icon?: IconName; chevron?: boolean; children: ReactNode }) {
@@ -59,7 +61,7 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "childre
   }
 
 /** The kit's one button (DESIGN.md, Buttons): Go, Ghost, Bad and Warn; Small, Wide and Slim. Exo 600 italic in a full pill. */
-export function Button({ variant, size, icon, chevron, pending, className, children, type = "button", onClick, ref, ...props }: ButtonProps) {
+export function Button({ variant, size, icon, chevron, wrap, pending, className, children, type = "button", onClick, ref, ...props }: ButtonProps) {
   const refuse = pending || props["aria-disabled"] === true || props["aria-disabled"] === "true"
   return (
     <button
@@ -68,7 +70,7 @@ export function Button({ variant, size, icon, chevron, pending, className, child
       {...props}
       aria-busy={pending || undefined}
       aria-disabled={refuse || undefined}
-      className={lookClass({ variant, size }, className)}
+      className={lookClass({ variant, size, wrap }, className)}
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
         if (refuse) {
           event.preventDefault()
@@ -93,9 +95,9 @@ export type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "chi
   }
 
 /** A link drawn as a kit button, for a next step that is a page ("Open Applicants"). */
-export function ButtonLink({ variant, size, icon, chevron, className, children, href, scroll, ...props }: ButtonLinkProps) {
+export function ButtonLink({ variant, size, icon, chevron, wrap, className, children, href, scroll, ...props }: ButtonLinkProps) {
   return (
-    <Link href={href} scroll={scroll} {...props} className={lookClass({ variant, size }, className)}>
+    <Link href={href} scroll={scroll} {...props} className={lookClass({ variant, size, wrap }, className)}>
       <Inside icon={icon} chevron={chevron}>
         {children}
       </Inside>

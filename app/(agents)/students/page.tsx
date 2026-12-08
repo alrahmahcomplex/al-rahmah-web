@@ -104,7 +104,7 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
   const header =
     search || isCurrent ? (
       <PageHeader
-        className="ag-ph"
+        actionsStay
         title={copy.navStudents}
         subtitle={subtitle}
         actions={
@@ -116,7 +116,7 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
       />
     ) : (
       <PageHeader
-        className="ag-ph"
+        actionsStay
         title={String(year)}
         trail={[{ label: copy.navStudents, href: "/students" }]}
         subtitle={subtitle}
@@ -128,7 +128,7 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
     total === 0 && !search ? (
       <Note>{copy.emptyYear(year)}</Note>
     ) : (
-      <Card className="ag-list-card">
+      <Card list>
         {matched === 0 ? (
           <p className="ag-empty-line">{studentsCopy.noMatch}</p>
         ) : (

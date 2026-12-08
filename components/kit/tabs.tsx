@@ -116,6 +116,8 @@ export function TabSwitch<V extends string>({
   value: valueProp,
   defaultValue,
   onChange,
+  fill,
+  compact,
   className,
 }: {
   /** Names the tablist, such as "Charts". */
@@ -124,6 +126,10 @@ export function TabSwitch<V extends string>({
   value?: V
   defaultValue?: V
   onChange?: (value: V) => void
+  /** Takes the height left in a column card: the track keeps its own height and the panel grows, as on Home's chart. */
+  fill?: boolean
+  /** In a container 520px wide or less, 11.5px tabs with 2px sides, so five tabs fit a phone. */
+  compact?: boolean
   className?: string
 }) {
   const [own, setOwn] = useState<V | undefined>(defaultValue ?? tabs[0]?.value)
@@ -152,7 +158,7 @@ export function TabSwitch<V extends string>({
 
   const shown = tabs[at]
   return (
-    <div className={className}>
+    <div className={className} data-tabs-fill={fill ? "" : undefined} data-tabs-compact={compact ? "" : undefined}>
       <div role="tablist" aria-label={label} className="kit-track" style={trackStyle(tabs.length, at)} onKeyDown={onKeyDown}>
         <span className="kit-track-pill" aria-hidden="true" />
         {tabs.map((tab, i) => (

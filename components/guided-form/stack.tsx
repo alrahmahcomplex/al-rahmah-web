@@ -200,10 +200,21 @@ export function GuidedHead({ children, aside, leaving, instant, as: Tag = "h3", 
 }
 
 /** A free row in the stack, e.g. a `NoticeBox` or a student's folded line (`li.item.note`). */
-export function GuidedNote({ children, leaving, instant, className }: ItemProps & { children: ReactNode; className?: string }) {
+export function GuidedNote({
+  children,
+  leaving,
+  instant,
+  flush,
+  className,
+}: ItemProps & {
+  children: ReactNode
+  /** No space above and below inside the row, for a row that brings its own, as a student's card. */
+  flush?: boolean
+  className?: string
+}) {
   const motion = useItemMotion(leaving, instant)
   return (
-    <li className={cn("gf-item gf-note", motion, className)} inert={leaving || undefined}>
+    <li className={cn("gf-item gf-note", motion, flush && "[&>.gf-item-in]:py-0", className)} inert={leaving || undefined}>
       <div className="gf-item-in">{children}</div>
     </li>
   )

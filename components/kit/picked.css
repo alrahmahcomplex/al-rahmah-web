@@ -26,6 +26,13 @@
 /* The text follows the pill, which can be ahead of aria-current while a page loads. */
 .kit-track-tab[data-on] { color: var(--gf-paper); }
 .kit-tabpanel { margin-top: 14px; }
+/* TabSwitch fill and compact (Home's chart card). */
+[data-tabs-fill] { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+[data-tabs-fill] > .kit-track { flex: none; margin-bottom: 4px; }
+[data-tabs-fill] > .kit-tabpanel { flex: 1; display: flex; flex-direction: column; }
+@container (max-width: 520px) {
+  [data-tabs-compact] .kit-track-tab { font-size: 11.5px; padding: 0 2px; }
+}
 .kit-tabpanel:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 4px; border-radius: 14px; }
 
 /* ---------- pagination: numbered pills, the current page in indigo ---------- */

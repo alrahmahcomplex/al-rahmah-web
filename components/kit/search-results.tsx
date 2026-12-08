@@ -77,8 +77,10 @@ export type SearchResultsProps = {
   emptyHint?: ReactNode
   /** The empty state's one action, such as "Open the record". A press on it keeps the focus in the search box. */
   emptyAction?: ReactNode
-  /** The ↑ ↓ Enter Esc line under the results. Leave it out on a phone. */
-  keys?: boolean
+  /** The ↑ ↓ Enter Esc line under the results. `"wide"` shows it only above 860px, where there is a keyboard. */
+  keys?: boolean | "wide"
+  /** A row's trailing tag. False hides it at 860px and under, where there is no room for it. */
+  trailingOnPhone?: boolean
   words?: Partial<SearchResultsWords>
   className?: string
   style?: CSSProperties
@@ -103,6 +105,7 @@ export function SearchResults({
   emptyHint,
   emptyAction,
   keys = true,
+  trailingOnPhone = true,
   words: given,
   className,
   style,
@@ -110,7 +113,14 @@ export function SearchResults({
 }: SearchResultsProps) {
   const words = { ...WORDS, ...given }
   return (
-    <div ref={ref} className={cn("kit-sr", className)} style={style} onMouseDown={(event) => event.preventDefault()}>
+    <div
+      ref={ref}
+      className={cn("kit-sr", className)}
+      style={style}
+      data-keys={keys === "wide" ? "wide" : undefined}
+      data-phone-end={trailingOnPhone ? undefined : "hide"}
+      onMouseDown={(event) => event.preventDefault()}
+    >
       {/* A listbox only while it holds rows; the waiting and empty lines are status messages. */}
       <div className="kit-sr-body" role={state === "results" ? "listbox" : undefined} id={id} aria-label={state === "results" ? words.label : undefined}>
         {state === "waiting" && (

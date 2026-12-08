@@ -871,7 +871,7 @@ const OUTLINED_PILL =
 
 function Note({ tone, children }: { tone: "wait" | "info"; children: ReactNode }) {
   return (
-    <NoticeBox tone={tone} className="w-full text-[15px]">
+    <NoticeBox tone={tone} size="large" className="w-full">
       {children}
     </NoticeBox>
   )

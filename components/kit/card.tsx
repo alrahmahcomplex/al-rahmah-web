@@ -24,10 +24,14 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   fill?: boolean
   /** The bottom edge of a filling card, such as a `SaveBar`. */
   foot?: ReactNode
+  /** No shadow, and 18px 20px inside at every width: a card level with the flat cards beside it, as Home's chart. */
+  flat?: boolean
+  /** 8px above and below, the sides as ever: a card that holds only a list of rows. */
+  list?: boolean
 }
 
 /** A resting white card: 24px corners, the thin Indigo Line, the Card shadow. */
-export function Card({ title, caption, titleId, fill, foot, className, children, ...props }: CardProps) {
+export function Card({ title, caption, titleId, fill, foot, flat, list, className, children, ...props }: CardProps) {
   const madeId = useId()
   const headingId = titleId ?? madeId
   const bodyRef = useRef<HTMLDivElement | null>(null)
@@ -51,7 +55,13 @@ export function Card({ title, caption, titleId, fill, foot, className, children,
   )
   if (!fill) {
     return (
-      <section aria-labelledby={title ? headingId : undefined} className={cn("kit-card", className)} {...props}>
+      <section
+        aria-labelledby={title ? headingId : undefined}
+        className={cn("kit-card", className)}
+        data-flat={flat ? "" : undefined}
+        data-list={list ? "" : undefined}
+        {...props}
+      >
         {content}
       </section>
     )

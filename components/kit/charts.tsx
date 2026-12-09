@@ -323,7 +323,12 @@ export function Spark({ points, label }: { points: readonly { key: string; value
         />
       ))}
       {tip && hovered !== null && (
-        <span className="kit-ch-tip kit-spark-tip" aria-hidden="true" style={{ left: `${tip.left}%`, top: `${tip.top}%` }}>
+        <span
+          className="kit-ch-tip kit-spark-tip"
+          aria-hidden="true"
+          data-edge={hovered === 0 ? "start" : hovered === shape.dots.length - 1 ? "end" : undefined}
+          style={{ left: `${tip.left}%`, top: `${tip.top}%` }}
+        >
           <b className="kit-num">{points[hovered].value}</b>
           <small>{points[hovered].words}</small>
         </span>

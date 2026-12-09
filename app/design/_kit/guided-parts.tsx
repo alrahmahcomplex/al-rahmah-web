@@ -19,7 +19,7 @@ export function BrandTopBarCard() {
     <Card id="brand-top-bar" title="Brand top bar" data-bento="full">
       <p className="kp-spec">
         Above the card on the public form pages: the round logo linking to alrahmahcomplex.or.tz, the indigo badge, and the Menu. The Menu holds Kiswahili | English
-        and, on a page with a form, the red clear-the-form item, which asks once before it clears. The badge says AL-RAHMAH SCHOOLS for parents and AL-RAHMAH
+        and, on a page with a form, the red clear-the-form item, which opens the page&apos;s Start over sheet. The badge says AL-RAHMAH SCHOOLS for parents and AL-RAHMAH
         COMPLEX for code holders.
       </p>
       <ChipButtons

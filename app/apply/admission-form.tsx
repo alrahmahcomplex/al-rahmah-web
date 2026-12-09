@@ -734,11 +734,11 @@ export function AdmissionFormSteps({
 
   // Start over, on the left on the first question and on the right after, and
   // the menu's "Clear the whole form": a toast on an empty form, the sheet
-  // otherwise.
+  // otherwise (always on the result, so its Admission Numbers never go unasked).
   function askStartOver() {
     const f = formRef.current
     const empty = f.done.size === 0 && f.discountCode === startingCode && isEmptyDraft({ parent: f.parent, children: f.children, discountCode: "", linkCode: "", done: [] })
-    if (empty) toast(copy.nothingToClear)
+    if (empty && !confirmed) toast(copy.nothingToClear)
     else setSheet({ kind: "start-over" })
   }
 
@@ -771,7 +771,7 @@ export function AdmissionFormSteps({
     }, afterFold())
   }
 
-  // Start over or "Clear the whole form" after a send: a new form at once (v38).
+  // Start over after a send: a new form at once (v38).
   function newForm() {
     restart()
     toast(copy.newFormToast)
@@ -957,7 +957,7 @@ export function AdmissionFormSteps({
         language={language}
         showLanguagePrompt={showLanguagePrompt}
         returnTo="/apply"
-        onClearForm={confirmed ? newForm : askStartOver}
+        onClearForm={askStartOver}
       />
       <h1 className="sr-only">{copy.title}</h1>
       <section className="rounded-[32px] bg-white px-5 py-6 shadow-[0_30px_80px_-15px] shadow-blue-600/25 sm:rounded-[40px] sm:px-7 sm:py-8 max-[330px]:rounded-[26px] max-[330px]:px-3">

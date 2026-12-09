@@ -8,12 +8,12 @@ import "./kit.css"
 /**
  * A short list that scrolls inside its sheet once it is taller than 12rem
  * (Marketing Agents, Promo codes: the families a discount change moves). Each
- * item is a line over a quiet caption, 13.5px, with a Lavender Mist line
- * between items.
+ * item is a line over a quiet caption, 13.5px, in the kit's row lists
+ * (EntryList): 11px rows, a Lavender Mist line between them.
  */
 export function CompactList({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul aria-label={label} className="kit-compact">
+    <ul aria-label={label} className="kit-entries kit-compact">
       {children}
     </ul>
   )

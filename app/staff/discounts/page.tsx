@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { CaptionCut, Card, EmptyState, ListRow, Note, PageHeader, pageTitle, RowEnd, Tag } from "@/components/kit"
+import { CaptionCut, Card, EmptyState, EntryList, ListRow, Note, PageHeader, pageTitle, RowEnd, Tag } from "@/components/kit"
 import { listPendingDiscountRequests } from "@/lib/services/discounts"
 import { listPendingSiblingRequests } from "@/lib/services/sibling-requests"
 import { firstName } from "@/lib/sibling-group-view"
@@ -55,7 +55,7 @@ export default async function DiscountRequestsPage() {
           {requests.data.length === 0 && siblings.length === 0 ? (
             <EmptyState illustration="inbox" title="No discount requests are waiting." />
           ) : (
-            <ol aria-label="Pending discount requests" className="dr-list">
+            <EntryList ordered aria-label="Pending discount requests">
               {siblings.map((request) => {
                 const waiting = daysBetween(tanzaniaToday(new Date(request.requestedAt)), today)
                 const sibling = request.siblingOfLeadId
@@ -141,7 +141,7 @@ export default async function DiscountRequestsPage() {
                   </li>
                 )
               })}
-            </ol>
+            </EntryList>
           )}
         </Card>
       )}

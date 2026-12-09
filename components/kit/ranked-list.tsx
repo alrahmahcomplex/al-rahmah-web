@@ -5,9 +5,9 @@ import { Icon } from "@/components/icons"
 
 import "./kit.css"
 
-/** Children in order (Seats' waiting list): a Mist line between rows. */
+/** Children in order (Seats' waiting list): rows of the kit's row lists (EntryList), a Mist line between them. */
 export function RankedList({ children }: { children: ReactNode }) {
-  return <ol className="kit-ranked">{children}</ol>
+  return <ol className="kit-entries kit-ranked">{children}</ol>
 }
 
 /**
@@ -46,9 +46,9 @@ export function RankedRow({
   )
 }
 
-/** Children a change moves, in a box with 16px corners (a stream that changes who it takes). */
+/** Children a change moves (a stream that changes who it takes): rows of the kit's row lists, no box. */
 export function MoveList({ children }: { children: ReactNode }) {
-  return <ol className="kit-moves">{children}</ol>
+  return <ol className="kit-entries kit-moves">{children}</ol>
 }
 
 /** One child in a MoveList: place, name, and where they go, or "No seat yet" in Red (`to` null). */
@@ -71,9 +71,9 @@ export function MoveRow({ rank, name, to, none = "No seat yet" }: { rank: ReactN
   )
 }
 
-/** Things that move up one step (Bring up streams): a Mist line between rows. */
+/** Things that move up one step (Bring up streams): rows of the kit's row lists, a Mist line between them. */
 export function BringList({ children }: { children: ReactNode }) {
-  return <ol className="kit-bring">{children}</ol>
+  return <ol className="kit-entries kit-bring">{children}</ol>
 }
 
 /** One row of a BringList: from, the up arrow, to in 600, a tag, a quiet line, and a note in Sunrise Deep on a line of its own. */

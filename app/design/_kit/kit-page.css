@@ -19,6 +19,8 @@
 .kp-icsz > .kp-on-indigo { padding: 8px 12px; border-radius: 14px; background: var(--gf-indigo); color: var(--gf-paper); }
 .kp-icsz > .kp-on-indigo small { color: var(--gf-paper); }
 .kp-ds .kit-card { display: flex; flex-direction: column; gap: 12px; }
+/* The gap already gives a list its 12px under the title. */
+.kp-ds .kit-card > :is(.kit-card-title, .kit-card-cap) + .kit-entries { margin-top: 0; }
 /* A StepCard demo keeps its row: the rule above would stack it. */
 .kp-ds .kit-card.kit-step { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .kp-ds .kit-ph { margin-bottom: 0; }

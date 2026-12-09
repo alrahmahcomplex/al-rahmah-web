@@ -1,0 +1,56 @@
+import type { ReactNode } from "react"
+
+import { Icon, type IconName } from "@/components/icons"
+import { cn } from "@/lib/utils"
+
+import "./kit.css"
+
+export type StatusTone = "bad" | "good" | "wait"
+
+const STATUS_ICON: Record<StatusTone, IconName> = { bad: "alert", good: "check", wait: "alert" }
+const STATUS_ROLE: Record<StatusTone, "alert" | "status" | undefined> = { bad: "alert", good: "status", wait: undefined }
+
+/**
+ * One line that says how something went (DESIGN.md, Notes → Status line):
+ * an error (`bad`, red), a saved or sent message (`good`, green) or a
+ * warning (`wait`, orange). 14px, weight 500, a 16px icon. It stays where it
+ * is until the person leaves or changes something; it is not a toast.
+ *
+ * An error is `role="alert"` and a saved line `role="status"` unless `role`
+ * says otherwise (`false` for none). With no words it draws nothing but keeps
+ * its live region, so a saved line can stay mounted and speak when it fills.
+ * `centred` for a centred card, as on the public sign-in pages.
+ */
+export function StatusLine({
+  tone = "bad",
+  centred,
+  role,
+  id,
+  className,
+  children,
+}: {
+  tone?: StatusTone
+  centred?: boolean
+  role?: "alert" | "status" | "note" | false
+  id?: string
+  className?: string
+  children?: ReactNode
+}) {
+  const empty = children === undefined || children === null || children === false || children === ""
+  return (
+    <p
+      id={id}
+      role={role === false ? undefined : (role ?? STATUS_ROLE[tone])}
+      className={cn("kit-status", className)}
+      data-tone={tone}
+      data-align={centred ? "center" : undefined}
+    >
+      {!empty && (
+        <>
+          <Icon name={STATUS_ICON[tone]} size={16} />
+          <span>{children}</span>
+        </>
+      )}
+    </p>
+  )
+}

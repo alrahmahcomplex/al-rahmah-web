@@ -35,6 +35,7 @@ import {
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
+  StatusLine,
 } from "@/components/kit"
 import {
   admissionMarks,
@@ -512,9 +513,7 @@ export function ApplicantsBoard({
       />
       <div className="iv-stack">
         {stepsMissing && (
-          <p className="ap-warn" role="alert">
-            Some next steps could not be worked out. Try again in a moment.
-          </p>
+          <StatusLine>Some next steps could not be worked out. Try again in a moment.</StatusLine>
         )}
         <StickyTools>
           <ToolsRow>

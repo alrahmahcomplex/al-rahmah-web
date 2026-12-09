@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, TextLink, toast } from "@/components/kit"
+import { Button, StatusLine, TextLink, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import { sendMarketingAgentInvite } from "./invite-actions"
@@ -45,9 +45,9 @@ export function SendInviteButton({ agent, email, everSent, link = false }: { age
         </Button>
       </div>
       {refusal && (
-        <p role="alert" className="ag-error">
+        <StatusLine>
           {refusal}
-        </p>
+        </StatusLine>
       )}
     </div>
   )

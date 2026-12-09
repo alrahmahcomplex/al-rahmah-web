@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { ButtonLink, Note, WaitingRequest } from "@/components/kit"
+import { ButtonLink, Note, StatusLine, WaitingRequest } from "@/components/kit"
 import { getLeadClosure } from "@/lib/services/lead-closure"
 import type { Lead } from "@/lib/services/leads"
 import { needsRetakeChoice, type ReopeningRequest } from "@/lib/services/reopening-requests"
@@ -123,7 +123,7 @@ async function Decide({ lead, requestId }: { lead: Lead; requestId: string }) {
   const supabase = await createClient()
   const closure = await getLeadClosure(supabase, lead.id)
   if (!closure.ok) {
-    return <p className="lr-error">Approve and Reject could not be loaded. Reload the page to try again.</p>
+    return <StatusLine role={false}>Approve and Reject could not be loaded. Reload the page to try again.</StatusLine>
   }
   const statusBefore = closure.data.decline?.statusBefore ?? null
   return (

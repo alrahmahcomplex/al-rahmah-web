@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { AffectedList, Button, ChoiceTiles, Field as KitField, Note, TextLink, toast, type FieldProps } from "@/components/kit"
+import { AffectedList, Button, ChoiceTiles, Field as KitField, Note, StatusLine, TextLink, toast, type FieldProps } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
@@ -59,9 +59,9 @@ export function useCorrection(onSaved: (outcome: Extract<CorrectionOutcome, { st
 
 export function Saved({ message }: { message: string | null }) {
   return (
-    <p role="status" className="lr-saved">
+    <StatusLine tone="good">
       {message}
-    </p>
+    </StatusLine>
   )
 }
 

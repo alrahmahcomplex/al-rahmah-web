@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note } from "@/components/kit"
+import { Button, Note, StatusLine } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
@@ -54,7 +54,7 @@ export function SendGroupInvitation({ leadId, year, url }: Omit<Props, "message"
         </Button>
       </div>
       {outcome?.status === "sent" && (
-        <p role="status" className="lr-saved">
+        <StatusLine tone="good">
           {blockedLink ? (
             <>
               Recorded as sent. The browser blocked the WhatsApp tab:{" "}
@@ -66,7 +66,7 @@ export function SendGroupInvitation({ leadId, year, url }: Omit<Props, "message"
           ) : (
             "Recorded as sent. WhatsApp opened in a new tab: press send there."
           )}
-        </p>
+        </StatusLine>
       )}
       <Refusal outcome={outcome} />
     </div>
@@ -99,9 +99,9 @@ export function CopyGroupInvitation({ leadId, year, url, message }: Props) {
         </Button>
       </div>
       {outcome?.status === "sent" && (
-        <p role="status" className="lr-saved">
+        <StatusLine tone="good">
           Copied and recorded as sent. Paste it into a message to the family.
-        </p>
+        </StatusLine>
       )}
       <Refusal outcome={outcome} />
     </div>

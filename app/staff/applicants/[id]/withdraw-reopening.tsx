@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Sheet } from "@/components/kit"
+import { Button, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import { withdrawReopeningAction } from "./reopening-actions"
@@ -37,9 +37,9 @@ export function WithdrawReopening({ leadId, requestId }: { leadId: string; reque
         {pending ? "Withdrawing…" : "Withdraw"}
       </Button>
       {refusal && (
-        <p role="alert" className="lr-error">
+        <StatusLine>
           {refusal}
-        </p>
+        </StatusLine>
       )}
 
       <Sheet

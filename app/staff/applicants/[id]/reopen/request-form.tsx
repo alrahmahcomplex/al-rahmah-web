@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, Note, TextArea } from "@/components/kit"
+import { Button, Note, StatusLine, TextArea } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX, type ReopeningSource } from "@/lib/services/reopening-requests"
 
@@ -63,9 +63,9 @@ export function RequestReopeningForm({ leadId, source }: { leadId: string; sourc
           Required. A Manager reads this before deciding.
         </p>
         {missing && (
-          <p id={errorId} role="alert" className="lr-error">
+          <StatusLine id={errorId}>
             Write why the family is back.
-          </p>
+          </StatusLine>
         )}
       </div>
       {refusal && (

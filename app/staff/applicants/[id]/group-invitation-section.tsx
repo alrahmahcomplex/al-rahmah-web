@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { ButtonLink, Note } from "@/components/kit"
+import { ButtonLink, Note, StatusLine } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { getGroupInvitation, type GroupInvitationView } from "@/lib/services/group-invitations"
 import { createClient } from "@/utils/supabase/server"
@@ -30,7 +30,7 @@ export async function GroupInvitationSection({ lead, open }: LeadPanelProps) {
           {view.data.latest ? (
             <div className="flex flex-col gap-1">
               <p className="kit-text">{sentLine(view.data.latest)}</p>
-              {view.data.latest.earlierLink && <p className="lr-warn font-medium">{EARLIER_LINK_TEXT}</p>}
+              {view.data.latest.earlierLink && <StatusLine tone="wait">{EARLIER_LINK_TEXT}</StatusLine>}
             </div>
           ) : (
             <p className="lr-quiet">No invitation sent yet.</p>

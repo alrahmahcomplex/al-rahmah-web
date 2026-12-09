@@ -15,8 +15,6 @@
 /* Boy or girl with Give the answer or Change beside it (#449). */
 .lr-answer { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .lr-sub { margin: 0; font: italic 800 15px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
-.lr-saved { margin: 0; font-size: 14px; font-weight: 600; color: var(--gf-green); }
-.lr-saved:empty { display: none; }
 .lr-error { margin: 0; font-size: 14px; font-weight: 500; color: var(--gf-red); }
 a.lr-link {
   color: var(--gf-indigo); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px;
@@ -30,7 +28,6 @@ a.lr-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offse
   border-radius: 16px; background: var(--gf-whisper); color: var(--gf-indigo-night); padding: 12px 14px;
   font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
 }
-.lr-warn { margin: 0; font-size: 14px; color: var(--gf-orange-deep); }
 
 /* ---------- lists ---------- */
 .lr-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; font-size: 14px; }

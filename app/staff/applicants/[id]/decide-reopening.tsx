@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, Note, Sheet } from "@/components/kit"
+import { Button, ChoiceTiles, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX } from "@/lib/services/reopening-requests"
 
@@ -123,9 +123,9 @@ function ApproveReopening({ leadId, requestId, studentName, admissionNumber, con
             />
           )}
           {missing && (
-            <p id={errorId} role="alert" className="lr-error">
+            <StatusLine id={errorId}>
               Choose whether the applicant retakes the interview.
-            </p>
+            </StatusLine>
           )}
           {refusal && (
             <Note tone="bad" role="alert">
@@ -214,9 +214,9 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
             </p>
           </div>
           {missing && (
-            <p id={errorId} role="alert" className="lr-error">
+            <StatusLine id={errorId}>
               Write why the request is rejected.
-            </p>
+            </StatusLine>
           )}
           {refusal && (
             <Note tone="bad" role="alert">

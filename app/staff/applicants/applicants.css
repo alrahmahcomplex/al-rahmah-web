@@ -31,7 +31,6 @@
 .ap-due { display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
 .ap-due[data-late] small { color: var(--gf-red); font-weight: 600; }
 .ap-assignee { display: block; }
-.ap-warn { margin: 0; font-size: 13.5px; color: var(--gf-red); }
 
 /* The side sheet's Assignee: the name, Assign or Change, and the staff to pick from. */
 .ap-assign { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }

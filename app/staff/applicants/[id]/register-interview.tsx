@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, InsetBox, Note } from "@/components/kit"
+import { Button, InsetBox, Note, StatusLine } from "@/components/kit"
 
 import { registerInterview } from "./interview-actions"
 import type { RegisterOutcome } from "./interview-outcome"
@@ -62,9 +62,9 @@ export function RegisterInterview({
         </InsetBox>
       )}
       {outcome?.status === "registered" && (
-        <p role="status" className="lr-saved">
+        <StatusLine tone="good">
           {outcome.message}
-        </p>
+        </StatusLine>
       )}
       {outcome?.status === "refused" && (
         <Note tone="bad" role="alert">{outcome.message}</Note>

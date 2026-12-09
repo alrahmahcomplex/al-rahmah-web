@@ -1,4 +1,4 @@
-import { InsetBox, KeyValueList } from "@/components/kit"
+import { InsetBox, KeyValueList, StatusLine } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import type { DayOrBoarding } from "@/lib/services/leads"
 import type { PreFormOne } from "@/lib/services/lead-fees"
@@ -39,9 +39,9 @@ export function PreFormOneProgramme({
         canClear={canEdit}
       />
       {programme.ticked && !programme.applies && (
-        <p role="note" className="lr-warn">
+        <StatusLine tone="wait" role="note">
           {PRE_FORM_ONE_NOT_APPLYING}
-        </p>
+        </StatusLine>
       )}
       {(programme.ticked || programme.paid > 0) && (
         <KeyValueList

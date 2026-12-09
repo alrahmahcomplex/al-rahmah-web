@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Note, Sheet } from "@/components/kit"
+import { Button, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DISCOUNT_TEXT_MAX } from "@/lib/services/discounts"
 
@@ -132,9 +132,9 @@ export function RefuseReason({
         </p>
       </div>
       {missing && (
-        <p id={errorId} role="alert" className="lr-error">
+        <StatusLine id={errorId}>
           Write why the discount is refused.
-        </p>
+        </StatusLine>
       )}
     </>
   )

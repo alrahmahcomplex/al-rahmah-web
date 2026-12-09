@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Note, Sheet } from "@/components/kit"
+import { Button, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { CLOSURE_NOTE_MAX, CLOSURE_REASONS, type ClosureReason, type MarkMove } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -119,9 +119,9 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
           </p>
         </div>
         {missing && (
-          <p id={errorId} role="alert" className="lr-error">
+          <StatusLine id={errorId}>
             Choose a reason.
-          </p>
+          </StatusLine>
         )}
         {refusal && (
           <Note tone="bad" role="alert">

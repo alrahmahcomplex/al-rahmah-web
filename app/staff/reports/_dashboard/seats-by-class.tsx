@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { Card, EmptyState, Table, TableFigure, Tag } from "@/components/kit"
+import { Card, EmptyState, StatusLine, Table, TableFigure, Tag } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import type { ClassStreamFigures, SeatFiguresByClass, StreamSeatFigures } from "@/lib/services/dashboard"
 import type { Result } from "@/lib/services/result"
@@ -39,7 +39,7 @@ export function SeatsByClassPanel({
         filter={seats.ok && year !== null ? <SeatsYearFilter year={year} years={seats.data.years} /> : undefined}
       />
       {!seats.ok ? (
-        <p className="rp-err">These seats could not be loaded. Try again in a moment.</p>
+        <StatusLine role={false}>These seats could not be loaded. Try again in a moment.</StatusLine>
       ) : year === null ? (
         <EmptyState title="No fee schedule yet" />
       ) : (

@@ -53,7 +53,7 @@ fieldset.kit-sec > legend + * { clear: both; }
 .ro-history-list p { margin: 0; }
 .ro-history-list time { display: block; color: var(--gf-quiet); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 @media (min-width: 640px) { .ro-history-list time { display: inline; margin-left: 8px; } }
-.ro-history-err { margin: 8px 0 0; color: var(--gf-red); font-size: 14px; }
+.ro-history .kit-status.ro-history-err { margin-top: 8px; }
 
 /* A name sheet's field. */
 .ro-sheet-form { display: flex; flex-direction: column; gap: 6px; text-align: left; }

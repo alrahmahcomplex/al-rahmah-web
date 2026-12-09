@@ -11,7 +11,6 @@
 .rp-quiet { color: var(--gf-quiet); }
 .rp-link { align-self: flex-start; color: var(--gf-indigo); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px; }
 .rp-link:focus-visible { outline: 3px solid rgb(9 0 187 / 0.45); outline-offset: 2px; }
-.rp-err { margin: 0; color: var(--gf-ink-soft); font-size: 14px; }
 
 /* The filter popover's parts. */
 .rp-pair { display: flex; gap: 8px; }

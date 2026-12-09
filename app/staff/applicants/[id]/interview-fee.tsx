@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note } from "@/components/kit"
+import { Button, Note, StatusLine } from "@/components/kit"
 import type { InterviewFeeStatus } from "@/lib/services/interviews"
 
 import { setFeeStatus } from "./interview-actions"
@@ -48,9 +48,9 @@ export function InterviewFeeControl({
         </Button>
       </div>
       {outcome?.status === "saved" && (
-        <p role="status" className="lr-saved">
+        <StatusLine tone="good">
           {outcome.message}
-        </p>
+        </StatusLine>
       )}
       {outcome?.status === "refused" && (
         <Note tone="bad" role="alert">{outcome.message}</Note>

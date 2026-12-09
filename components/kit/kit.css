@@ -191,6 +191,16 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-err .gf-ic { margin-top: 2px; }
 .kit-err[data-size="small"] p { font-size: 12.5px; max-width: 32ch; }
 
+/* The status line (DESIGN.md, Notes → Status line): an error, a saved message or a warning, one look (#508 step 1). */
+.kit-status { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 14px; line-height: 1.45; font-weight: 500; color: var(--gf-red); }
+.kit-status:empty { display: none; }
+.kit-status > .gf-ic { flex: none; margin-top: 2px; color: currentColor; }
+.kit-status > span { min-width: 0; }
+.kit-status[data-tone="good"] { color: var(--gf-green); }
+.kit-status[data-tone="wait"] { color: var(--gf-orange-deep); }
+.kit-status[data-align="center"] { display: block; text-align: center; }
+.kit-status[data-align="center"] > .gf-ic { display: inline-block; vertical-align: -3px; margin: 0 6px 0 0; }
+
 /* ---------- chip buttons and filter pills ---------- */
 .kit-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .kit-chips[data-align="start"] { justify-content: flex-start; }
@@ -1345,8 +1355,6 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 /* A read-only view with Edit on top and the saved line (Fee schedule), as it looks today. */
 .kit-rwe { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .kit-rwe-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.kit-rwe-saved { margin: 0; color: var(--gf-green); font-size: 14px; font-weight: 600; }
-.kit-rwe-saved:empty { display: none; }
 
 /* An outlined box inside a card holding one item, such as the current interview: the summary box's 20px corners and the Indigo Line, as it looks today. */
 .kit-inset { display: flex; flex-direction: column; gap: 12px; border: 1.5px solid var(--gf-line); border-radius: 20px; padding: 14px 16px; min-width: 0; }

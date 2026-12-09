@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage, TileGrid } from "@/components/kit"
 
 import "./reports.css"
 
@@ -12,13 +12,13 @@ export default function Loading() {
       <SkeletonHeader title={160} />
       <div className="rp-dash">
         <SkeletonBlock width={110} height={20} />
-        <div className="rp-grid">
+        <TileGrid>
           {Array.from({ length: 6 }, (_, index) => (
-            <SkeletonBlock key={index} height={281} shape="card" className="rp-tile" />
+            <SkeletonBlock key={index} height={281} shape="card" className="kit-tiles-tile" />
           ))}
-          <SkeletonBlock shape="card" className="rp-side rp-skel-side" />
-          <SkeletonBlock height={600} shape="card" className="rp-wide" />
-        </div>
+          <SkeletonBlock shape="card" className="kit-tiles-side rp-skel-side" />
+          <SkeletonBlock height={600} shape="card" className="kit-tiles-wide" />
+        </TileGrid>
       </div>
       <SkeletonBlock shape="card" className="rp-sib rp-skel-sib" />
     </SkeletonPage>

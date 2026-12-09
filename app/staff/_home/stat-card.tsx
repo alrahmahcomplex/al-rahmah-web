@@ -1,48 +1,19 @@
 "use client"
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useId, useState } from "react"
+import { useState } from "react"
 
-import { MonthGrid, Popover, RoundButton, StatCard as KitStatCard, StatCardHoverButton } from "@/components/kit"
+import { MonthGrid, Popover, RoundButton, Spark as KitSpark, StatCard as KitStatCard, StatCardHoverButton } from "@/components/kit"
 
-import { sparkShape, SPARK_HEIGHT, SPARK_WIDTH } from "./spark"
 import { mondayOf, shortDay, type StatCard as StatCardData } from "./stats"
 
 /** The 7 days ending on the day or week shown, with the number of a day on hover. */
 function Spark({ days }: { days: StatCardData["days"] }) {
-  // useId can hold characters a url(#…) reference does not take.
-  const id = `spark${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
-  const [hovered, setHovered] = useState<number | null>(null)
-  const shape = sparkShape(days.map((day) => day.value))
-  const spoken = `Last 7 days. ${days.map((day) => `${shortDay(day.date)}: ${day.value}`).join(", ")}`
-  const tip = hovered === null ? null : shape.dots[hovered]
   return (
-    <div className="hm-spark" onMouseLeave={() => setHovered(null)}>
-      <svg viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={spoken}>
-        <defs>
-          <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" className="hm-spark-glow" />
-            <stop offset="1" className="hm-spark-fade" />
-          </linearGradient>
-        </defs>
-        <path d={shape.area} fill={`url(#${id}-fill)`} />
-        <path d={shape.line} className="hm-spark-line" vectorEffect="non-scaling-stroke" />
-      </svg>
-      {shape.dots.map((dot, i) => (
-        <i
-          key={days[i].date}
-          aria-hidden="true"
-          data-last={i === shape.dots.length - 1 ? "" : undefined}
-          style={{ left: `${dot.left}%`, top: `${dot.top}%` }}
-          onMouseEnter={() => setHovered(i)}
-        />
-      ))}
-      {tip && hovered !== null && (
-        <span className="hm-tip" aria-hidden="true" style={{ left: `${tip.left}%`, top: `${tip.top}%` }}>
-          {days[hovered].value}
-        </span>
-      )}
-    </div>
+    <KitSpark
+      points={days.map((day) => ({ key: day.date, value: day.value }))}
+      label={`Last 7 days. ${days.map((day) => `${shortDay(day.date)}: ${day.value}`).join(", ")}`}
+    />
   )
 }
 

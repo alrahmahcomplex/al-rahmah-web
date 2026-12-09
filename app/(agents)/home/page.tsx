@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import type { OffReason } from "@/app/discount-code/account-copy"
 import { WELCOME_COOKIE } from "@/app/discount-code/students/welcome"
 import { Icon } from "@/components/icons"
-import { Card, CodeChip, ListRow, Note, PageHeader, TaskCard, pageTitle } from "@/components/kit"
+import { Card, CodeChip, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, pageTitle } from "@/components/kit"
 import { referralLink, requestOrigin } from "@/lib/agent-registration"
 import { getLanguage, type Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
@@ -203,24 +203,12 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
                 <Note>{copy.emptyYearHome(year)}</Note>
               </div>
             ) : (
-              <div className="ag-stats">
-                <Link href={studentsHref()} className="ag-stat">
-                  <small>{copy.allApplied}</small>
-                  <b>{total}</b>
-                </Link>
-                <Link href={studentsHref("Interviewed")} className="ag-stat">
-                  <small>{studentsCopy.statuses.Interviewed}</small>
-                  <b>{steps.Interviewed}</b>
-                </Link>
-                <Link href={studentsHref("Enrolled")} className="ag-stat" data-tone="enrolled">
-                  <small>{studentsCopy.statuses.Enrolled}</small>
-                  <b>{steps.Enrolled}</b>
-                </Link>
-                <Link href={studentsHref("Declined")} className="ag-stat" data-tone="declined">
-                  <small>{studentsCopy.statuses.Declined}</small>
-                  <b>{steps.Declined}</b>
-                </Link>
-              </div>
+              <StatTiles className="ag-stats">
+                <StatTile href={studentsHref()} label={copy.allApplied} value={total} />
+                <StatTile href={studentsHref("Interviewed")} label={studentsCopy.statuses.Interviewed} value={steps.Interviewed} />
+                <StatTile href={studentsHref("Enrolled")} label={studentsCopy.statuses.Enrolled} value={steps.Enrolled} tone="good" />
+                <StatTile href={studentsHref("Declined")} label={studentsCopy.statuses.Declined} value={steps.Declined} tone="bad" />
+              </StatTiles>
             )}
           </Card>
 

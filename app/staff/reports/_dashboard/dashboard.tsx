@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { CountFigure, TileGrid } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadsByClass, getMetricCounts, getSeatFiguresByClass, listEnrollmentYears, type DashboardMetric } from "@/lib/services/dashboard"
@@ -60,7 +61,7 @@ export async function Dashboard({
       <h2 id="dashboard-heading" className="kit-sec-title">
         Dashboard
       </h2>
-      <div className="rp-grid">
+      <TileGrid>
         {tiles.map((tile) => (
           <DashboardPanel
             key={tile.key}
@@ -70,15 +71,10 @@ export async function Dashboard({
             defaultYear={defaultYear}
             enrollmentYears={enrollmentYears}
             searchParams={query}
-            className="rp-tile"
+            className="kit-tiles-tile"
           >
             {tile.count.ok ? (
-              <div>
-                <p className="rp-count" data-testid={`${tile.key}-count`}>
-                  {formatCount(tile.count.data)}
-                </p>
-                <p className="rp-cap">{tile.counts}</p>
-              </div>
+              <CountFigure value={formatCount(tile.count.data)} caption={tile.counts} data-testid={`${tile.key}-count`} />
             ) : (
               <p className="rp-err">This count could not be loaded. Try again in a moment.</p>
             )}
@@ -92,7 +88,7 @@ export async function Dashboard({
           defaultYear={defaultYear}
           enrollmentYears={enrollmentYears}
           searchParams={query}
-          className="rp-side"
+          className="kit-tiles-side"
         >
           {byClass.ok ? (
             <LeadsByClassTable counts={byClass.data} />
@@ -105,10 +101,10 @@ export async function Dashboard({
           <SeatsByClassPanel
             seats={seats}
             canOpenSeats={canOpenSeats}
-            className="rp-wide"
+            className="kit-tiles-wide"
           />
         )}
-      </div>
+      </TileGrid>
     </section>
   )
 }

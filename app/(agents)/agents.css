@@ -9,26 +9,8 @@
 .ag-wa { width: 100%; min-height: 56px; font-size: 17px; margin: 0 0 18px; }
 
 /* ---------- stat tiles on /home ---------- */
-.ag-stats {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px;
-}
-@media (max-width: 860px) { .ag-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ag-stat {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 14px 16px;
-  border-radius: 20px; border: var(--gf-stroke) solid var(--gf-line); background: var(--gf-chrome);
-  text-decoration: none; color: inherit; min-width: 0;
-  transition: border-color var(--gf-t-med), background var(--gf-t-med), transform var(--gf-t-fast) var(--gf-ease-out);
-}
-.ag-stat:hover { border-color: var(--gf-line-strong); background: var(--gf-whisper); transform: translateY(-1px); }
-.ag-stat:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
-.ag-stat small { font-size: 13px; font-weight: 500; color: var(--gf-ink-soft); line-height: 1.3; }
-.ag-stat b {
-  font: italic 800 32px/1 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo);
-  font-variant-numeric: tabular-nums;
-}
-.ag-stat[data-tone="enrolled"] b { color: var(--gf-green); }
-.ag-stat[data-tone="declined"] b { color: var(--gf-red); }
-@media (prefers-reduced-motion: reduce) { .ag-stat:hover { transform: none; } }
+/* The kit StatTiles, 12px under the year chip. */
+.ag-stats { margin-top: 12px; }
 
 /* ---------- the admission year (prototype 93qdTgmXvcfSSBWa8Pw13G v3) ---------- */
 .ag-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

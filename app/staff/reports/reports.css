@@ -1,30 +1,12 @@
-/* Reports: the dashboard's grid, its count cards and their filters (DESIGN.md, Cards and Lists). */
+/* Reports: the dashboard's cards and their filters (DESIGN.md, Cards and Lists); the grid and the counts are the kit's TileGrid and CountFigure. */
 .rp-dash { display: flex; flex-direction: column; gap: 12px; }
 .rp-dash > .kit-sec-title { margin: 0; }
-/* The kit's bento rule (#455), drawn here because the table stands beside the
-   tiles: cards in a row are as tall as each other, and a lone last tile spans
-   both tile columns. */
-.rp-grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 14px; }
-@media (min-width: 640px) {
-  .rp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rp-grid > :nth-child(odd of .rp-tile):nth-last-child(1 of .rp-tile) { grid-column: 1 / span 2; }
-  /* Under the tiles, Applicants by enrollment class and Seats by class take the width. */
-  .rp-side, .rp-wide { grid-column: 1 / -1; }
-}
-@media (min-width: 1024px) {
-  /* The tile rows share the table's height evenly, so the table ends level with the last tile. */
-  .rp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 1fr); }
-  /* Applicants by enrollment class stands in the right-hand column, beside the tiles. */
-  .rp-side { grid-column: 3; grid-row: 1 / span 3; }
-}
-
 /* A panel: its card title and period on the left, the filter on the right. */
 .rp-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .rp-head { display: flex; align-items: flex-start; gap: 12px; }
 .rp-head > div { flex: 1; min-width: 0; }
 .rp-head .kit-card-title { margin: 0; }
 .rp-period { margin: 2px 0 0; color: var(--gf-quiet); font-size: 12.5px; }
-.rp-count { margin: 4px 0 0; font: 600 30px/1.2 var(--font-sans), system-ui, sans-serif; color: var(--gf-ink); font-variant-numeric: tabular-nums; }
 .rp-cap { margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
 .rp-quiet { color: var(--gf-quiet); }
 .rp-link { align-self: flex-start; color: var(--gf-indigo); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px; }

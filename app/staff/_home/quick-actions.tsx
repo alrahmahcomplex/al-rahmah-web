@@ -1,7 +1,5 @@
-import Link from "next/link"
-
-import { Icon, type IconName } from "@/components/icons"
-import { Bento } from "@/components/kit"
+import type { IconName } from "@/components/icons"
+import { Bento, LinkTile } from "@/components/kit"
 
 export type QuickAction = { href: string; icon: IconName; title: string; caption?: string }
 
@@ -17,16 +15,7 @@ export function QuickActions({ actions }: { actions: QuickAction[] }) {
     <nav aria-label="Quick actions" className="hm-qa">
       <Bento columns={3}>
         {actions.map((action) => (
-          <Link key={action.href} href={action.href} className="hm-q">
-            <span className="hm-q-disc">
-              <Icon name={action.icon} featured />
-            </span>
-            <span className="hm-q-text">
-              <b>{action.title}</b>
-              {action.caption && <small>{action.caption}</small>}
-            </span>
-            <Icon name="right" className="hm-q-chev" />
-          </Link>
+          <LinkTile key={action.href} href={action.href} icon={action.icon} title={action.title} caption={action.caption} />
         ))}
       </Bento>
     </nav>

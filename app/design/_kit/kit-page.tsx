@@ -2181,7 +2181,7 @@ function NoteCard() {
       </Note>
       <p className="kp-spec">
         <code>AffectedList</code>: the children a change also reaches, a bulleted list with each Admission Number in tabular figures, at the size of the text
-        around it. Used on one screen: a student&apos;s record (a Family step, a shared parent).
+        around it. A student&apos;s record (a Family step, a shared parent) and the Family page&apos;s custodian sheet.
       </p>
     </Card>
   )

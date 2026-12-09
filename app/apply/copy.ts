@@ -26,9 +26,7 @@ type Copy = {
   back: string
   reset: string
   resetDone: string
-  cleared: string
   // Start over (prototype v38): the sheet with answers, the toasts.
-  startOverSheet: { title: string; body: string; warning: string; yes: string; no: string; close: string }
   nothingToClear: string
   newFormToast: string
   progressFinished: string
@@ -187,15 +185,6 @@ export const COPY: Record<Language, Copy> = {
     back: "Rudi",
     reset: "Anza upya",
     resetDone: "Fomu imeanza upya.",
-    cleared: "Fomu imefutwa. Anza upya.",
-    startOverSheet: {
-      title: "Uanze upya?",
-      body: "Kila ulichoandika kwenye fomu hii kitafutwa.",
-      warning: "Hili haliwezi kurudishwa. Utaanza tena kutoka swali la kwanza.",
-      yes: "Ndiyo, futa fomu",
-      no: "Hapana, acha majibu yangu",
-      close: "Funga",
-    },
     nothingToClear: "Hakuna cha kufuta bado. Fomu iko tupu.",
     newFormToast: "Fomu mpya iko tayari.",
     progressFinished: "Imetumwa.",
@@ -375,15 +364,6 @@ export const COPY: Record<Language, Copy> = {
     back: "Back",
     reset: "Start over",
     resetDone: "The form has started over.",
-    cleared: "The form is cleared. Start again.",
-    startOverSheet: {
-      title: "Start over?",
-      body: "Everything typed on this form will be cleared.",
-      warning: "This can't be undone. You start again from the first question.",
-      yes: "Yes, clear the form",
-      no: "No, keep my answers",
-      close: "Close",
-    },
     nothingToClear: "Nothing to clear yet. The form is empty.",
     newFormToast: "A new form is ready.",
     progressFinished: "Sent.",

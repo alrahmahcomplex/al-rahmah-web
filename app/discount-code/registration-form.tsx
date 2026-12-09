@@ -304,9 +304,11 @@ export function DiscountCodeForm({
 
   const nothingYet = answered.size === 0 && codeAnswer === null && !whatsappOn && Object.values(draft).every((v) => v === "" || v === false)
 
-  // Start over on the first question: a toast on an empty form, the sheet otherwise.
+  // Start over on the first question, and the menu's "Futa fomu yote": a toast
+  // on an empty form, the sheet otherwise (always on the result and the
+  // self-confirm steps, which a clear leaves for an empty form).
   function askStartOver() {
-    if (nothingYet) toast(copy.nothingToClear)
+    if (nothingYet && !done && !selfConfirm) toast(copy.nothingToClear)
     else setConfirming(true)
   }
 
@@ -421,7 +423,19 @@ export function DiscountCodeForm({
     }
   }
 
-  const topBar = <BrandTopBar variant="complex" language={language} showLanguagePrompt={showLanguagePrompt} onClearForm={startOver} />
+  const topBar = <BrandTopBar variant="complex" language={language} showLanguagePrompt={showLanguagePrompt} onClearForm={askStartOver} />
+  // The menu's "Futa fomu yote" opens it on every screen; the round Start over button on the form.
+  const startOverSheet = (
+    <StartOverSheet
+      words={START_OVER_WORDS[language]}
+      open={confirming}
+      onClose={() => setConfirming(false)}
+      onClear={() => {
+        startOver()
+        toast(copy.clearedToast)
+      }}
+    />
+  )
 
   if (selfConfirm) {
     return (
@@ -461,6 +475,7 @@ export function DiscountCodeForm({
             setDone(registered)
           }}
         />
+        {startOverSheet}
       </>
     )
   }
@@ -475,6 +490,7 @@ export function DiscountCodeForm({
           officePhone={officePhone}
           headingRef={heading}
         />
+        {startOverSheet}
       </>
     )
   }
@@ -826,15 +842,7 @@ export function DiscountCodeForm({
         </p>
       </section>
 
-      <StartOverSheet
-        words={START_OVER_WORDS[language]}
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        onClear={() => {
-          startOver()
-          toast(copy.clearedToast)
-        }}
-      />
+      {startOverSheet}
     </>
   )
 }

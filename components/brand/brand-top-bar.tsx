@@ -18,7 +18,7 @@ export type BrandTopBarProps = {
   /** "schools" on parent-facing pages, "complex" on staff- and agent-facing ones. */
   variant: BadgeVariant
   language: Language
-  /** When given, the menu offers "Futa fomu yote" and calls this after the visitor confirms. */
+  /** When given, the menu offers "Futa fomu yote" and calls this; the page opens its Start over sheet. */
   onClearForm?: () => void
   /** Overrides for the words in `BRAND_COPY[language]`. */
   labels?: Partial<BrandCopy>

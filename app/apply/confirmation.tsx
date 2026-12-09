@@ -1,20 +1,17 @@
 "use client"
 
-import { useEffect, useRef, useState, type RefObject } from "react"
+import { useRef, type RefObject } from "react"
 
 import { CallOffice, ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
-import { Icon } from "@/components/icons"
-import { Note, selectToCopy, toast } from "@/components/kit"
-import { copyText } from "@/lib/clipboard"
+import { ButtonLink, CopyResult, FinishedState, Note } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { whatsAppShareHref } from "@/lib/whatsapp"
 
 import type { FormCopy } from "./copy"
-import "./apply.css"
 
-// The screen after a send: the success tick and confetti, each student's
-// Admission Number with a copy button, the line naming the phone the numbers
-// are texted to, the limited-time offer when a code
+// The screen after a send, on the kit FinishedState: the finish mark and
+// confetti, each student's Admission Number with Copy, the line naming the
+// phone the numbers are texted to, the limited-time offer when a code
 // brought the fee down, the office phone and "Fill in another form".
 
 type Outcome = { fullName: string; admissionNumber: string }
@@ -50,34 +47,25 @@ export function Confirmation({
   const lines = outcomes.map((child) => `${child.fullName}: ${child.admissionNumber}`).join("\n")
 
   return (
-    <div className="flex flex-col items-center gap-3.5 py-2 text-center">
-      <span ref={mark} className="block">
-        <svg className="apply-done-mark size-[84px]" viewBox="0 0 84 84" aria-hidden="true">
-          <circle cx="42" cy="42" r="40" />
-          <path d="M26 43l11 11 21-23" />
-        </svg>
-      </span>
+    <FinishedState
+      className="py-2"
+      title={copy.doneTitle}
+      titleRef={headingRef}
+      markRef={mark}
+      hint={<span className="text-[15px] text-slate-600">{outcomes.length > 1 ? copy.keepNumbers : copy.keepNumber}</span>}
+      resultsLook="stacked"
+      rise
+      results={outcomes.map((child) => ({
+        label: (
+          <>
+            <span>{child.fullName}</span> · <span>{copy.admissionNumber}</span>
+          </>
+        ),
+        value: child.admissionNumber,
+        action: <CopyResult value={child.admissionNumber} label={copy.copy} copied={copy.copied} ariaLabel={`${copy.copy} ${child.admissionNumber}`} failed={copy.copyFailed} />,
+      }))}
+    >
       <Confetti originRef={mark} />
-      <h2 ref={headingRef} tabIndex={-1} className="m-0 font-exo text-[26px] leading-[1.18] font-extrabold text-balance text-blue-600 italic outline-none">
-        {copy.doneTitle}
-      </h2>
-      <p className="m-0 text-[15px] text-slate-600">{outcomes.length > 1 ? copy.keepNumbers : copy.keepNumber}</p>
-
-      <ul className="m-0 flex w-full list-none flex-col gap-2.5 p-0">
-        {outcomes.map((child, index) => (
-          <li key={child.admissionNumber} className="apply-number flex items-center gap-3 rounded-[20px] bg-blue-50 py-3.5 pr-3.5 pl-[18px] text-left" style={{ animationDelay: `${520 + index * 90}ms` }}>
-            <div className="min-w-0">
-              <p className="m-0 text-sm text-slate-600 [overflow-wrap:anywhere]">
-                <span>{child.fullName}</span> · <span>{copy.admissionNumber}</span>
-              </p>
-              <p data-admission-number className="m-0 font-exo text-2xl font-extrabold tracking-[0.02em] break-all text-blue-600 italic tabular-nums">
-                {child.admissionNumber}
-              </p>
-            </div>
-            <CopyButton copy={copy} text={child.admissionNumber} />
-          </li>
-        ))}
-      </ul>
 
       {smsTo && (
         <NoticeBox icon="smscode" size="large" className="w-full">
@@ -93,16 +81,9 @@ export function Confirmation({
         </Note>
       )}
 
-      <a
-        href={whatsAppShareHref(copy.whatsappText(lines))}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-icon-host=""
-        className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-[24px] border-[1.5px] border-blue-600/45 px-6 font-exo text-lg font-semibold text-blue-600 italic no-underline outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring) active:scale-[0.96]"
-      >
-        <Icon name="chat" />
+      <ButtonLink href={whatsAppShareHref(copy.whatsappText(lines))} newTab variant="ghost" size="slim" icon="chat" wrap>
         {copy.whatsappSelf}
-      </a>
+      </ButtonLink>
 
       {savedTotal > 0 && (
         <OfferNote centred title={copy.doneOfferTitle(tzs(savedTotal))}>
@@ -114,33 +95,9 @@ export function Confirmation({
 
       <CallOffice label={copy.call} phone={officePhone} />
 
-      <ChangeLink onClick={onAgain}>{copy.again}</ChangeLink>
-    </div>
-  )
-}
-
-function CopyButton({ copy, text }: { copy: FormCopy; text: string }) {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const timer = window.setTimeout(() => setCopied(false), 1600)
-    return () => window.clearTimeout(timer)
-  }, [copied])
-  return (
-    <ChangeLink
-      className="ml-auto"
-      aria-label={`${copy.copy} ${text}`}
-      data-icon-host=""
-      onClick={async (event) => {
-        const row = event.currentTarget.closest("li")
-        // A refused copy (an old in-app browser): a red toast, and the number is selected to copy by hand.
-        if (await copyText(text)) return setCopied(true)
-        selectToCopy(row?.querySelector("[data-admission-number]"))
-        toast(copy.copyFailed, { tone: "bad" })
-      }}
-    >
-      <Icon name="copy" size={16} />
-      <span aria-live="polite">{copied ? copy.copied : copy.copy}</span>
-    </ChangeLink>
+      <div>
+        <ChangeLink onClick={onAgain}>{copy.again}</ChangeLink>
+      </div>
+    </FinishedState>
   )
 }

@@ -3,12 +3,14 @@ import type { Metadata } from "next"
 import { AdmissionFormSteps } from "@/app/apply/admission-form"
 import { COPY } from "@/app/apply/copy"
 import { defaultYear } from "@/app/apply/flow"
+import { PUBLIC_WASH } from "@/components/brand/brand-card"
 import { Toaster } from "@/components/kit"
 import { PageMain } from "@/components/page-language"
 import { admissionYears } from "@/lib/admission-form"
 import { isLanguageState, LANGUAGE_STATES, languageOfState, promptNeededInState, type LanguageState } from "@/lib/language-state"
 import { OFFICE_PHONE } from "@/lib/office"
 import { tanzaniaToday } from "@/lib/school-calendar"
+import { cn } from "@/lib/utils"
 
 // The public Admission form, at `/apply`. Like the home page it reads no
 // Supabase and stays out of the proxy matcher, so it loads with Supabase down;
@@ -53,7 +55,7 @@ export default async function ApplyPage({ params }: Props) {
   const years = admissionYears()
 
   return (
-    <PageMain language={language} className="min-h-dvh bg-gradient-to-br from-blue-50 via-blue-100/50 to-white px-4 py-4 sm:px-8 sm:py-6">
+    <PageMain language={language} className={cn("min-h-dvh px-4 py-4 sm:px-8 sm:py-6", PUBLIC_WASH)}>
       <div className="mx-auto flex w-full max-w-[480px] min-w-0 flex-col gap-4">
         <AdmissionFormSteps
           language={language}

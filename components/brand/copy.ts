@@ -12,10 +12,6 @@ export type BrandCopy = {
   /** Label above the language control, and the control's group name. */
   language: string
   clearForm: string
-  clearQuestion: string
-  clearBody: string
-  clearYes: string
-  clearNo: string
 }
 
 export const BRAND_COPY: Record<Language, BrandCopy> = {
@@ -24,20 +20,12 @@ export const BRAND_COPY: Record<Language, BrandCopy> = {
     menu: "Menyu",
     language: "Lugha",
     clearForm: "Futa fomu yote",
-    clearQuestion: "Futa majibu yote?",
-    clearBody: "Kila jibu kwenye fomu hii litafutwa kwenye simu hii.",
-    clearYes: "Ndiyo, futa",
-    clearNo: "Hapana",
   },
   en: {
     home: "Al-Rahmah home page",
     menu: "Menu",
     language: "Language",
     clearForm: "Clear the whole form",
-    clearQuestion: "Clear every answer?",
-    clearBody: "Every answer on this form will be removed from this phone.",
-    clearYes: "Yes, clear",
-    clearNo: "No, keep",
   },
 }
 

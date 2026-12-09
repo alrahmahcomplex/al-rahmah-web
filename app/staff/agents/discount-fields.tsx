@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { ChoiceTiles, Disclosure, Field, FieldError, KeyValueList, LoadingLine, Note as KitNote, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
+import { ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, KeyValueList, LoadingLine, Note as KitNote, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import type { ImpactAnswer } from "./discount-actions"
@@ -112,22 +112,27 @@ export function DiscountImpact({ impact }: { impact: ImpactState | null }) {
   return (
     <Disclosure variant="boxed" label={impactSummary(families.length)}>
       <div className="ag-fold">
-        <ul aria-label="Families not yet Paid" className="ag-families">
+        <CompactList label="Families not yet Paid">
           {families.map((family) => (
-            <li key={family.leadId}>
-              <span className="ag-strong">
-                {family.studentName}, {family.className}
-              </span>
-              <small>
-                {family.contactName} ·{" "}
-                <a href={`tel:${family.contactPhone}`} className="ag-tel">
-                  {family.contactPhone}
-                </a>{" "}
-                · {tzs(family.feeNow)} → {tzs(family.feeAfter)}
-              </small>
-            </li>
+            <CompactItem
+              key={family.leadId}
+              title={
+                <span className="ag-strong">
+                  {family.studentName}, {family.className}
+                </span>
+              }
+              caption={
+                <>
+                  {family.contactName} ·{" "}
+                  <a href={`tel:${family.contactPhone}`} className="ag-tel">
+                    {family.contactPhone}
+                  </a>{" "}
+                  · {tzs(family.feeNow)} → {tzs(family.feeAfter)}
+                </>
+              }
+            />
           ))}
-        </ul>
+        </CompactList>
         <p className="ag-p">{PAID_KEEP}</p>
         <p className="ag-p">
           Tell each family:{" "}

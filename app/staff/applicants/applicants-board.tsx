@@ -13,9 +13,11 @@ import {
   DatePanel,
   EmptyState,
   FilterGroupsMenu,
+  FilterLine,
   FoldingButton,
   Highlight,
   ListFoot,
+  NameCell,
   PageHeader,
   RowsChip,
   scrollStageToTop,
@@ -27,6 +29,7 @@ import {
   Tag,
   TextLink,
   toast,
+  ToolsRow,
   useRememberedRows,
   ValuePanel,
   type FilterChoice,
@@ -313,17 +316,12 @@ export function ApplicantsBoard({
       ariaSort: ariaSort("name"),
       rowHeader: true,
       cell: (row) => (
-        <span className="iv-student">
-          <span className="iv-student-top">
-            <span className="iv-name" data-closed={row.closed ? "" : undefined}>
-              <Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />
-            </span>
-            {row.closed?.text && <Tag tone="line">{row.closed.text}</Tag>}
-          </span>
-          <span className="iv-adm">
-            <Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />
-          </span>
-        </span>
+        <NameCell
+          name={<Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />}
+          tags={row.closed?.text && <Tag tone="line">{row.closed.text}</Tag>}
+          caption={<Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />}
+          closed={!!row.closed}
+        />
       ),
     },
     {
@@ -519,13 +517,12 @@ export function ApplicantsBoard({
           </p>
         )}
         <StickyTools>
-          <div className="iv-toolbar">
+          <ToolsRow>
             <SearchField
               value={state.q}
               onChange={(q) => set({ q })}
               label={`Search the ${year} applicants by name or Admission Number`}
               placeholder="Search a name or Admission Number"
-              className="iv-search"
             />
             <Select
               aria-label="Enrollment year"
@@ -545,13 +542,10 @@ export function ApplicantsBoard({
                 { key: "db", label: "Day or boarding", look: "grid", options: DB_CHOICES, value: state.db, onChange: setDb },
               ]}
             />
-          </div>
+          </ToolsRow>
 
           {on.length > 0 && (
-            <p className="iv-fline">
-              Filtered by <b>{on.join(" · ")}</b>
-              <TextLink onClick={clearFilters}>Clear filters</TextLink>
-            </p>
+            <FilterLine filters={on} onClear={clearFilters} />
           )}
           <p className="sr-only" aria-live="polite">
             {matching ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : ""}

@@ -13,8 +13,10 @@ import {
   DatePanel,
   EmptyState,
   FilterGroupsMenu,
+  FilterLine,
   Highlight,
   ListFoot,
+  NameCell,
   Note,
   PageHeader,
   RowsChip,
@@ -24,6 +26,7 @@ import {
   Table,
   Tag,
   TextLink,
+  ToolsRow,
   useRememberedRows,
   ValuePanel,
   type FilterChoice,
@@ -268,16 +271,11 @@ export function AgentsBoard({
       ariaSort: ariaSort("name"),
       rowHeader: true,
       cell: (row) => (
-        <span className="iv-student">
-          <span className="iv-student-top">
-            <span className="iv-name" data-closed={row.retired ? "" : undefined}>
-              <Highlight text={row.fullName} marks={nameMarks(row.fullName, terms)} />
-            </span>
-          </span>
-          <span className="iv-adm">
-            {row.phone ? <Highlight text={spacedPhone(row.phone)} marks={phoneMarks(row, spacedPhone(row.phone), terms)} /> : "No mobile"}
-          </span>
-        </span>
+        <NameCell
+          name={<Highlight text={row.fullName} marks={nameMarks(row.fullName, terms)} />}
+          caption={row.phone ? <Highlight text={spacedPhone(row.phone)} marks={phoneMarks(row, spacedPhone(row.phone), terms)} /> : "No mobile"}
+          closed={!!row.retired}
+        />
       ),
     },
     {
@@ -419,13 +417,12 @@ export function AgentsBoard({
           </Note>
         )}
         <StickyTools>
-          <div className="iv-toolbar">
+          <ToolsRow>
             <SearchField
               value={state.q}
               onChange={(q) => set({ q })}
               label="Search agents by name, code or mobile"
               placeholder="Search a name, code or mobile"
-              className="iv-search"
             />
             <ChipPicker
               grow
@@ -472,13 +469,10 @@ export function AgentsBoard({
                 },
               ]}
             />
-          </div>
+          </ToolsRow>
 
           {on.length > 0 && (
-            <p className="iv-fline">
-              Filtered by <b>{on.join(" · ")}</b>
-              <TextLink onClick={clearFilters}>Clear filters</TextLink>
-            </p>
+            <FilterLine filters={on} onClear={clearFilters} />
           )}
           <p className="sr-only" aria-live="polite">
             {matching ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : ""}

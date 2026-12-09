@@ -4,7 +4,7 @@ import { useId, useMemo, useState, useTransition } from "react"
 
 import { TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
-import { Button, ChipButtons, ChoiceTiles, Field, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ChipButtons, ChoiceTiles, Field, KeyValueList, Tag, TextLink, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -93,24 +93,30 @@ export function FatherNameRow({
 
   return (
     <div className="fs-row">
-      <dl className="kit-kv">
-        <dt>Father’s full name</dt>
-        <dd>
-          {father ? <span>{father}</span> : <Tag tone="line">Not recorded yet</Tag>}
-          {canEdit && !editing && (
-            <TextLink
-              aria-label="Edit father’s full name"
-              onClick={() => {
-                setParts(partsOf(father))
-                setError(null)
-                setEditing(true)
-              }}
-            >
-              Edit
-            </TextLink>
-          )}
-        </dd>
-      </dl>
+      <KeyValueList
+        items={[
+          {
+            key: "Father’s full name",
+            value: (
+              <>
+                {father ? <span>{father}</span> : <Tag tone="line">Not recorded yet</Tag>}
+                {canEdit && !editing && (
+                  <TextLink
+                    aria-label="Edit father’s full name"
+                    onClick={() => {
+                      setParts(partsOf(father))
+                      setError(null)
+                      setEditing(true)
+                    }}
+                  >
+                    Edit
+                  </TextLink>
+                )}
+              </>
+            ),
+          },
+        ]}
+      />
       {editing && (
         <form noValidate onSubmit={submit} className="fs-form" aria-label="Edit father’s full name">
           <FatherNameBoxes
@@ -236,25 +242,31 @@ export function PreviousSchoolRow({
 
   return (
     <div className="fs-row">
-      <dl className="kit-kv">
-        <dt>Previous school</dt>
-        <dd>
-          {!asked ? (
-            <span className="lr-quiet">Not asked below STD 2</span>
-          ) : known ? (
-            <span>{schoolLine(known)}</span>
-          ) : school?.kind === "not-known" ? (
-            <Tag tone="wait">Not known yet</Tag>
-          ) : (
-            <Tag tone="bad">Missing</Tag>
-          )}
-          {asked && canEdit && !editing && (
-            <TextLink aria-label={known ? "Edit previous school" : "Add previous school"} onClick={open}>
-              {known ? "Edit" : "Add"}
-            </TextLink>
-          )}
-        </dd>
-      </dl>
+      <KeyValueList
+        items={[
+          {
+            key: "Previous school",
+            value: (
+              <>
+                {!asked ? (
+                  <span className="lr-quiet">Not asked below STD 2</span>
+                ) : known ? (
+                  <span>{schoolLine(known)}</span>
+                ) : school?.kind === "not-known" ? (
+                  <Tag tone="wait">Not known yet</Tag>
+                ) : (
+                  <Tag tone="bad">Missing</Tag>
+                )}
+                {asked && canEdit && !editing && (
+                  <TextLink aria-label={known ? "Edit previous school" : "Add previous school"} onClick={open}>
+                    {known ? "Edit" : "Add"}
+                  </TextLink>
+                )}
+              </>
+            ),
+          },
+        ]}
+      />
       {editing && (
         <form noValidate onSubmit={submit} className="fs-form" aria-label="Previous school">
           <Field

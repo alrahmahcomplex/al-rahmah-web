@@ -13,8 +13,10 @@ import {
   DatePanel,
   EmptyState,
   FilterGroupsMenu,
+  FilterLine,
   Highlight,
   ListFoot,
+  NameCell,
   PageHeader,
   ResultTag,
   RowsChip,
@@ -25,6 +27,7 @@ import {
   Table,
   Tag,
   TextLink,
+  ToolsRow,
   useRememberedRows,
   ValuePanel,
   type FilterChoice,
@@ -274,17 +277,12 @@ export function InterviewsBoard({
       ariaSort: ariaSort("name"),
       rowHeader: true,
       cell: (row) => (
-        <span className="iv-student">
-          <span className="iv-student-top">
-            <span className="iv-name" data-closed={row.closed ? "" : undefined}>
-              <Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />
-            </span>
-            {row.closed && <Tag tone={row.closed.declined ? "bad" : "line"}>{row.closed.text}</Tag>}
-          </span>
-          <span className="iv-adm">
-            <Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />
-          </span>
-        </span>
+        <NameCell
+          name={<Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />}
+          tags={row.closed && <Tag tone={row.closed.declined ? "bad" : "line"}>{row.closed.text}</Tag>}
+          caption={<Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />}
+          closed={!!row.closed}
+        />
       ),
     },
     {
@@ -377,13 +375,12 @@ export function InterviewsBoard({
       <PageHeader title="Interviews" count={rows.length} countLabel={`${rows.length} ${rows.length === 1 ? "interview" : "interviews"} for ${year}`} />
       <div className="iv-stack">
         <StickyTools>
-          <div className="iv-toolbar">
+          <ToolsRow>
             <SearchField
               value={state.q}
               onChange={(q) => set({ q })}
               label={`Search the ${year} interviews by name or Admission Number`}
               placeholder="Search a name or Admission Number"
-              className="iv-search"
             />
             <Select
               aria-label="Enrollment year"
@@ -413,13 +410,10 @@ export function InterviewsBoard({
                 { key: "sent", label: "Result sent", look: "grid", options: chips.sent, value: state.sent, onChange: setSent },
               ]}
             />
-          </div>
+          </ToolsRow>
 
           {on.length > 0 && (
-            <p className="iv-fline">
-              Filtered by <b>{on.join(" · ")}</b>
-              <TextLink onClick={clearFilters}>Clear filters</TextLink>
-            </p>
+            <FilterLine filters={on} onClear={clearFilters} />
           )}
           <p className="sr-only" aria-live="polite">
             {matching ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : ""}

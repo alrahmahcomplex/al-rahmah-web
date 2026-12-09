@@ -1,4 +1,4 @@
-import { Note, ResultTag } from "@/components/kit"
+import { KeyValueList, Note, ResultTag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import {
@@ -106,55 +106,37 @@ function CurrentInterview({
         The S/N is the place on the {interview.enrollmentYear} interview list. It is not the Admission Number, which
         stays {admissionNumber}.
       </p>
-      <dl className="kit-kv">
-        <dt>Registered on</dt>
-        <dd>{formatDate(registeredOn)}</dd>
-        <dt>Interview fee</dt>
-        <dd>{interview.feeStatus}</dd>
-        {/* Live until the fee is Paid, then the amount locked at that moment. */}
-        <dt>{paid ? "Amount paid" : "Amount to pay"}</dt>
-        <dd>
-          <span>{tzs(interview.amount)}</span>
-          {interview.discountApplied && (
-            <small>Includes the Referral code discount.</small>
-          )}
-          {paid && <small>Locked when the fee was marked Paid.</small>}
-        </dd>
-        {interview.result === null ? (
-          <>
-            <dt>Result</dt>
-            <dd>No result yet</dd>
-          </>
-        ) : (
-          <>
-            <dt>Interview date</dt>
-            <dd>{interview.interviewDate && formatDate(interview.interviewDate)}</dd>
-            <dt>Result</dt>
-            <dd>
-              <ResultTag result={interview.result} />
-            </dd>
-            <dt>Score</dt>
-            <dd>{interview.score}%</dd>
-            <dt>Next action</dt>
-            <dd>{interview.nextAction}</dd>
-            {interview.result === "Conditional" && (
-              <>
-                <dt>Agreement</dt>
-                <dd>
-                  {interview.agreementSignedAt === null ? (
-                    "Not signed yet"
-                  ) : (
-                    <>
-                      Signed on {formatDate(tanzaniaToday(new Date(interview.agreementSignedAt)))}
-                      {agreement?.signedBy && <small>marked by {agreement.signedBy}</small>}
-                    </>
-                  )}
-                </dd>
-              </>
-            )}
-          </>
-        )}
-      </dl>
+      <KeyValueList
+        items={[
+          { key: "Registered on", value: formatDate(registeredOn) },
+          { key: "Interview fee", value: interview.feeStatus },
+          // Live until the fee is Paid, then the amount locked at that moment.
+          {
+            key: paid ? "Amount paid" : "Amount to pay",
+            value: <span>{tzs(interview.amount)}</span>,
+            reason: [interview.discountApplied && "Includes the Referral code discount.", paid && "Locked when the fee was marked Paid."],
+          },
+          ...(interview.result === null
+            ? [{ key: "Result", value: "No result yet" }]
+            : [
+                { key: "Interview date", value: interview.interviewDate && formatDate(interview.interviewDate) },
+                { key: "Result", value: <ResultTag result={interview.result} /> },
+                { key: "Score", value: <>{interview.score}%</> },
+                { key: "Next action", value: interview.nextAction },
+                ...(interview.result === "Conditional"
+                  ? [
+                      interview.agreementSignedAt === null
+                        ? { key: "Agreement", value: "Not signed yet" }
+                        : {
+                            key: "Agreement",
+                            value: <>Signed on {formatDate(tanzaniaToday(new Date(interview.agreementSignedAt)))}</>,
+                            reason: agreement?.signedBy && <>marked by {agreement.signedBy}</>,
+                          },
+                    ]
+                  : []),
+              ]),
+        ]}
+      />
       {canMarkFee && (
         // Kept across the refresh after a change, so its confirmation stays.
         <InterviewFeeControl key={interview.id} leadId={leadId} interviewId={interview.id} feeStatus={interview.feeStatus} />

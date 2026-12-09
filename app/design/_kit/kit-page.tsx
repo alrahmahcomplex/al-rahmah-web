@@ -17,6 +17,8 @@ import {
   ChoiceTiles,
   ClassPicker,
   CodeBlock,
+  CompactItem,
+  CompactList,
   DateField,
   DateTimeField,
   DefaultTile,
@@ -33,11 +35,14 @@ import {
   LoadingState,
   MessageBox,
   MessageText,
+  NameCell,
   NamedField,
   Note,
   PageHeader,
   PasswordField,
   ResultTag,
+  ReviewRow,
+  ReviewRows,
   RoundButton,
   RoundButtonLink,
   Section,
@@ -687,7 +692,12 @@ function FilterTableCard({ linkFilter }: { linkFilter: string }) {
   const filterHref = (f: string) => (f === "All" ? page : `${page}?filter=${f}`)
   return (
     <Card id="filter-table" title="Filter pills and table" data-bento="full">
-      <FilterPills label="Filter by status" options={FILTERS.map((f) => ({ value: f, label: f }))} value={filter} onChange={setFilter}>
+      <FilterPills
+        label="Filter by status"
+        options={FILTERS.map((f) => ({ value: f, label: f, count: f === "All" ? undefined : APPLICANTS.filter((a) => a.status === f).length }))}
+        value={filter}
+        onChange={setFilter}
+      >
         <Tag tone="line">Previous school not known yet</Tag>
         <TextLink onClick={() => setFilter("All")}>Clear</TextLink>
       </FilterPills>
@@ -725,6 +735,9 @@ function FilterTableCard({ linkFilter }: { linkFilter: string }) {
         current={filterHref(FILTERS.includes(linkFilter) ? linkFilter : "All")}
         scroll={false}
       />
+      <p className="kp-spec">
+        A pill may carry a count after its words (<code>count</code>), in tabular figures, as Import agents&apos; &ldquo;Refused 3&rdquo;.
+      </p>
     </Card>
   )
 }
@@ -807,6 +820,23 @@ function TableCard() {
           { header: "Sent by the family", stackLabel: "Sent", cell: (r) => (r.differs ? <b>{r.sent}</b> : r.sent) },
         ]}
       />
+      <Table
+        label="Interviews"
+        rows={NAME_CELLS}
+        rowKey={(r) => r.number}
+        columns={[
+          {
+            header: "Student",
+            rowHeader: true,
+            cell: (r) => <NameCell name={r.name} caption={r.number} closed={!!r.closed} tags={r.closed && <Tag tone="bad">{r.closed}</Tag>} />,
+          },
+          { header: "Class", cell: (r) => r.cls },
+        ]}
+      />
+      <p className="kp-spec">
+        The standard list page&apos;s name cell (<code>NameCell</code>): the name in 600 Ink with any tags after it, and a quiet 12.5px line under it, such as the
+        Admission Number or a mobile. A closed row&apos;s name turns Slate Soft. Used on Applicants, Interviews, Marketing Agents and an agent&apos;s students.
+      </p>
       <p className="kp-spec">
         Rows can wait under a fold row at the end (<code>more</code>), which opens and closes them as a Disclosure does. A table of a few columns
         compared side by side can stack on a phone (<code>stack</code>): one block a row, its name on top, each other cell under its column&apos;s
@@ -816,6 +846,11 @@ function TableCard() {
     </Card>
   )
 }
+
+const NAME_CELLS = [
+  { name: "AMINA JUMA MRISHO", number: "AR-2027-0142", cls: "FORM 1", closed: null },
+  { name: "HAMISI ALLY BAKARI", number: "AR-2027-0098", cls: "STD 3", closed: "Declined" },
+]
 
 const COMPARED = [
   { field: "Father’s full name", stored: "OMARI JUMA SALIM", sent: "OMARI JUMANNE SALIM", differs: true },
@@ -943,7 +978,7 @@ function ApplicantDetail({ a }: { a: Applicant }) {
         <Section title="School fee">
           <KeyValueList
             items={[
-              { key: "Fee this year", value: a.fee, reason: "Full fee", numeric: true },
+              { key: "Fee this year", keyReason: "Band 2, Boarding", value: a.fee, reason: "Full fee", numeric: true },
               { key: "Paid so far", value: a.paid, numeric: true },
             ]}
           />
@@ -971,6 +1006,77 @@ function SectionsCard() {
           </div>
         ))}
       </div>
+      <p className="kp-spec">
+        A key may take 12.5px lines under it (<code>keyReason</code>), such as the fee band under Annual fee, and a value its reason lines (<code>reason</code>);
+        each is its own line. A Text link such as Edit may follow a value inside it.
+      </p>
+    </Card>
+  )
+}
+
+const FAMILIES = [
+  { name: "AMINA JUMA MRISHO, FORM 1", contact: "MWANAISHA JUMA", phone: "+255 712 345 678", now: "TZS 1,450,000", after: "TZS 1,350,000" },
+  { name: "HAMISI ALLY BAKARI, STD 3", contact: "ALLY BAKARI", phone: "+255 754 112 233", now: "TZS 980,000", after: "TZS 900,000" },
+  { name: "ZAINAB OMARI SALIM, KG 2", contact: "OMARI SALIM", phone: "+255 683 400 500", now: "TZS 720,000", after: "TZS 660,000" },
+]
+
+function CompactListCard() {
+  return (
+    <Card id="compact-list" title="Compact list">
+      <CompactList label="Families not yet Paid">
+        {FAMILIES.map((f) => (
+          <CompactItem
+            key={f.name}
+            title={<b>{f.name}</b>}
+            caption={
+              <>
+                {f.contact} · <a href={`tel:${f.phone.replaceAll(" ", "")}`}>{f.phone}</a> · {f.now} → {f.after}
+              </>
+            }
+          />
+        ))}
+      </CompactList>
+      <p className="kp-spec">
+        A short list inside a sheet: a 13.5px line over a 12.5px quiet caption, 8px above and below, a Lavender Mist line between items. Taller than 12rem, it scrolls
+        inside the sheet. Used on Marketing Agents and Promo codes: the families a discount change moves.
+      </p>
+    </Card>
+  )
+}
+
+function ReviewRowsCard() {
+  return (
+    <Card id="review-rows" title="Import check rows" data-bento="full">
+      <ReviewRows label="Rows">
+        <ReviewRow
+          label="Row 4"
+          title="Row 4"
+          tags={<Tag tone="ok">New</Tag>}
+          pairs={[
+            { key: "name", label: "Full name", value: "amina  juma → AMINA JUMA" },
+            { key: "phone", label: "Mobile", value: "0712345678 → +255 712 345 678" },
+          ]}
+        />
+        <ReviewRow
+          label="Row 9"
+          title="Row 9"
+          changed
+          tags={
+            <>
+              <Tag tone="bad">Refused</Tag>
+              <Tag tone="wait">Changed since you checked</Tag>
+            </>
+          }
+          reason="This mobile belongs to another agent."
+          pairs={[{ key: "phone", label: "Mobile", value: "0754112233" }]}
+          foot="Stored: HAMISI ALLY BAKARI, HA-014, +255 754 112 233, no email"
+        />
+      </ReviewRows>
+      <p className="kp-spec">
+        One card a row of an uploaded sheet, 10px apart: 20px corners, a 1.5px Indigo Line, 12px × 16px inside. &ldquo;Row 4&rdquo; in 600 with its tags, the reason
+        it is refused, each value as uploaded and as it will be saved, and a quiet line under them. A row that changed since it was checked is Orange Tint inside a
+        Sunrise Orange line. Used on one screen: Import agents.
+      </p>
     </Card>
   )
 }
@@ -1275,6 +1381,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "filter-menu": FilterMenuCard,
   "link-rows": LinkRowsCard,
   "sections-kv": SectionsCard,
+  "compact-list": CompactListCard,
+  "review-rows": ReviewRowsCard,
   accordion: AccordionCard,
   timeline: TimelineCard,
   "seat-tiles": SeatTilesCard,

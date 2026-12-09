@@ -4,9 +4,12 @@
 - **Table figure:** a figure that needs attention in a table cell, such as no empty seat or children over the seats, is Red and bold. A cell with none shows "–".
 - **Ticking rows** (`Table pick`, family SMS prototype KA76QVeYBjdbNQn6RD63t9, screen 5): a 48px first column with the tick box before each row that can be ticked; other rows have none. The heading's box ticks every such row on show, or clears them, and shows a white dash on indigo when only some are. A box never opens its row. A ticked row is on Lavender Whisper. A `most` caps how many tick at once; the other boxes turn off once it is reached.
 - **Selection bar** (`SelectionBar`): over a table with ticked rows, under the toolbar. Lavender Whisper inside a thin indigo line, 20px corners. On the left what is ticked, its count bold in Indigo Night ("**3 selected** · about 6 SMS"); then the Small action and a ghost Clear. While the action works, it says how far it has got ("**Sending 2 of 6…** Keep this page open until it finishes.") over an 8px progress bar filling indigo on Lavender Mist, and offers nothing.
-- **Key-value list:** a grid of `minmax(110px, 0.8fr) minmax(0, 1.4fr)`, 8px × 14px gaps, 14px. The key in Slate Quiet, the value 600. A reason line under a value is 12.5px Slate Quiet.
+- **Key-value list:** a grid of `minmax(110px, 0.8fr) minmax(0, 1.4fr)`, 8px × 14px gaps, 14px. The key in Slate Quiet, the value 600. A reason line under a value is 12.5px Slate Quiet; a key may take its own 12.5px lines too (`keyReason`), such as the fee band under Annual fee.
 - **Section:** inside a card or sheet. 14px padding, a 1px Lavender Mist line between sections, a Section title on top.
-- **Filter pills:** 36px outlined pills with a 13px indigo label, in a row above a list, `aria-pressed`. Pressed: indigo with white Exo 700 italic.
+- **Filter pills:** 36px outlined pills with a 13px indigo label, in a row above a list, `aria-pressed`. Pressed: indigo with white Exo 700 italic. A count after the words (`count`) is in tabular figures.
+- **Name cell** (`NameCell`, the standard list page): the name in 600 Ink, any tags after it on the same line, and under it, 3px down, a 12.5px 500 Slate Quiet line (the Admission Number, a mobile). A closed row's name is Slate Soft.
+- **Compact list** (`CompactList`, Marketing Agents and Promo codes): in a sheet, 13.5px lines over 12.5px quiet captions, 8px above and below, a Lavender Mist line between. Past 12rem it scrolls inside the sheet.
+- **Import check rows** (`ReviewRows`, Import agents): one card a row, 10px apart, 20px corners, a 1.5px Indigo Line, 12px × 16px inside, 14px. The row in 600 and its tags, the reason, then each value as uploaded and as it will be saved, keys in Slate Quiet, and a 12.5px quiet line last. Changed since the check: Orange Tint inside a Sunrise Orange line.
 - **Search match:** the letters a search matched, in Orange Tint with Sunrise Deep text, 4px corners. Only what matched, never the whole name.
 - **Date choice:** the Select's 44px pill with the calendar icon. It opens the month calendar, with Any date (text link) and Today (small ghost) at its foot. A picked day turns the pill Lavender Whisper with the indigo line. One day at a time. A last day (`max`) greys out the days after it: a log of what happened offers today and earlier. On a phone it is a 40px round white button with the calendar alone, like Filter, with a 44px tap area. A picked day shows only the orange dot. The button's name still says the day.
 - **List foot:** under a long list. On the left: "Showing 1–50 of 142 interviews" in Slate Soft with the numbers in Ink. On the right: the page numbers. On a phone the words, then the page numbers under them, both centred. With a search or filter on, it counts the matches. The rows on show ("1–50") sit in the Rows chip.
@@ -28,6 +31,7 @@
 - A round 32px Clear shows once something is typed. Escape clears too.
 - A Select may name itself inside its pill (`prefix`, Slate Quiet 13px, hidden on a phone) and add a quiet note to each choice in its open list (`hint`).
 - The list changes on every letter typed. There is no Search button.
+- The row is `ToolsRow`; the search is its first part.
 - On a phone the search takes the first line. The rest share one row under it, as wide as the search: the year's pill with its value alone, the chip picker taking the room left (so it keeps one size), the round date button and Filter.
 - Chip picker on a phone: its name and value close together. Once something is picked, the value alone. At 380px and under it takes less inner room so the longest class name fits; at 360px and under, always the value alone.
 
@@ -74,4 +78,4 @@
 - Several choices: wrapping 32px chips, or tick-box rows.
 - Foot: Clear filters and Done.
 - A choice applies at once.
-- A line under the toolbar says what is on ("Filtered by …"), with Clear filters.
+- A line under the toolbar says what is on ("Filtered by …"), with Clear filters (`FilterLine`): 13.5px Slate Soft, the filters in 600 Ink.

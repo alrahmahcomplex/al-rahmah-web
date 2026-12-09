@@ -1,3 +1,4 @@
+import { KeyValueList } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import type { DayOrBoarding } from "@/lib/services/leads"
 import type { PreFormOne } from "@/lib/services/lead-fees"
@@ -43,23 +44,18 @@ export function PreFormOneProgramme({
         </p>
       )}
       {(programme.ticked || programme.paid > 0) && (
-        <dl className="kit-kv">
-          <dt>
-            Pre-Form One fee
-            <small>{dayOrBoarding ? `${dayOrBoarding}, no discount` : "No discount"}</small>
-          </dt>
-          <dd className="kit-num">
-            {programme.fee === null ? <span className="lr-quiet">No fee schedule</span> : tzs(programme.fee)}
-          </dd>
-          <dt>Pre-Form One paid</dt>
-          <dd className="kit-num">{tzs(programme.paid)}</dd>
-          {programme.balance !== null && (
-            <>
-              <dt>Pre-Form One balance</dt>
-              <dd className="kit-num">{tzs(programme.balance)}</dd>
-            </>
-          )}
-        </dl>
+        <KeyValueList
+          items={[
+            {
+              key: "Pre-Form One fee",
+              keyReason: dayOrBoarding ? `${dayOrBoarding}, no discount` : "No discount",
+              value: programme.fee === null ? <span className="lr-quiet">No fee schedule</span> : tzs(programme.fee),
+              numeric: true,
+            },
+            { key: "Pre-Form One paid", value: tzs(programme.paid), numeric: true },
+            ...(programme.balance !== null ? [{ key: "Pre-Form One balance", value: tzs(programme.balance), numeric: true }] : []),
+          ]}
+        />
       )}
     </section>
   )

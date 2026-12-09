@@ -11,6 +11,7 @@ import {
   EmptyState,
   FilterChoices,
   FilterGroupsMenu,
+  FilterLine,
   Highlight,
   ListFoot,
   RowsChip,
@@ -18,6 +19,7 @@ import {
   Select,
   Table,
   TextLink,
+  ToolsRow,
   type RowsPerPage,
   type SortDirection,
 } from "@/components/kit"
@@ -295,8 +297,9 @@ export function ListToolbarCard() {
   const [day, setDay] = useState("")
   return (
     <Card id="list-toolbar" title="List toolbar" data-bento="full">
-      <div className="kp-toolbar">
-        <SearchField value={q} onChange={setQ} label="Search the example list" placeholder="Search a name or Admission Number" className="kp-grow" />
+      <div className="kp-tools">
+        <ToolsRow>
+        <SearchField value={q} onChange={setQ} label="Search the example list" placeholder="Search a name or Admission Number" />
         <Select
           aria-label="Enrollment year"
           prefix="Enrollment year"
@@ -317,15 +320,19 @@ export function ListToolbarCard() {
           onClear={() => {}}
           groups={[{ key: "result", label: "Result", hint: "You can select multiple results.", many: true, look: "grid", wideFirst: 2, options: RESULT_CHIPS, value: [], onChange: () => {} }]}
         />
+        </ToolsRow>
+        {classes.length > 0 && <FilterLine filters={classes} onClear={() => setClasses([])} />}
       </div>
       <p className="kp-spec">
-        One row, edge to edge: the search field takes the room the others leave. The year&apos;s Select fits its words
+        One row, edge to edge (<code>ToolsRow</code>): the search field takes the room the others leave. The year&apos;s Select fits its words
         (<code>fit</code>); it names itself inside the pill (<code>prefix</code>) and adds a quiet note to each choice in its list (<code>hint</code>). The chip
         picker follows it. On a page, wrap the row (and the filter line) in <code>StickyTools</code>: once the title scrolls away,
         it stays at the top of the stage, and a <code>sticky</code> Table keeps its headings just under it while the rows scroll.
         On a phone the search takes the first line and the rest share one row under it, as wide as the search: the year&apos;s pill
         shows the value alone, the chip picker takes the room left (<code>grow</code>), and the date choice is a round calendar button like Filter,
-        with the orange dot once a day is picked.
+        with the orange dot once a day is picked. Under the row, once a filter is on, <code>FilterLine</code> says what is on (&ldquo;Filtered
+        by <b>FORM 1</b>&rdquo;, 13.5px Slate Soft, the filters in 600 Ink) with Clear filters; without filters it holds one line of its own in the same
+        style, as Interviews&apos; &ldquo;Tick results that are ready to send&rdquo;. Pick a class to see it.
       </p>
     </Card>
   )

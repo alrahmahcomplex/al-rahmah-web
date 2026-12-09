@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { useState, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
-import { Button, Note, SelectionBar, Sheet, Tag, type TablePick } from "@/components/kit"
+import { Button, FilterLine, Note, SelectionBar, Sheet, Tag, type TablePick } from "@/components/kit"
 import type { ResultSmsBudget } from "@/lib/services/result-sms"
 
 import type { BoardRow } from "./board"
@@ -219,7 +219,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
   } else if (n > 0) {
     bar = ask(`Send ${plural(n, "result", "results")} by SMS`, "smscode")
   } else if (rows.some(canTick)) {
-    bar = <p className="iv-fline">Tick results that are ready to send them by SMS together.</p>
+    bar = <FilterLine>Tick results that are ready to send them by SMS together.</FilterLine>
   }
 
   const counts = (result: string) => ticked.filter((row) => row.result === result).length

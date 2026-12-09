@@ -379,3 +379,22 @@ export function TableFigure({ tone, children }: { tone?: "bad"; children: ReactN
     </span>
   )
 }
+
+/**
+ * A row's name cell on the standard list page (DESIGN.md, Lists): the name in
+ * 600 Ink with any tags after it, and a quiet line under it, such as the
+ * Admission Number or the mobile. A closed row's name turns Slate Soft.
+ */
+export function NameCell({ name, caption, tags, closed }: { name: ReactNode; caption: ReactNode; tags?: ReactNode; closed?: boolean }) {
+  return (
+    <span className="kit-namecell">
+      <span className="kit-namecell-top">
+        <span className="kit-namecell-name" data-closed={closed ? "" : undefined}>
+          {name}
+        </span>
+        {tags}
+      </span>
+      <span className="kit-namecell-cap">{caption}</span>
+    </span>
+  )
+}

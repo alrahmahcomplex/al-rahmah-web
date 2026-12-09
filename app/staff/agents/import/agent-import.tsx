@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, FilePicker, FilterPills, FinishedState, Note, Tag, type TagTone, TaskCard } from "@/components/kit"
+import { Button, ButtonLink, Card, FilePicker, FilterPills, FinishedState, Note, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard } from "@/components/kit"
 import {
   AGENT_IMPORT_CLASSES,
   AGENT_IMPORT_COLUMNS,
@@ -240,19 +240,16 @@ function CheckScreen({
           onChange={(value) => setFilter(value as typeof filter)}
           options={filters.map((f) => ({
             value: f.value,
-            label: (
-              <>
-                {f.label} <span className="ag-num">{formatCount(f.count)}</span>
-              </>
-            ),
+            label: f.label,
+            count: formatCount(f.count),
           }))}
         />
 
-        <ol aria-label="Rows" className="ag-import-rows">
+        <ReviewRows label="Rows">
           {shown.map((row) => (
             <RowCard key={row.sheetRow} row={row} />
           ))}
-        </ol>
+        </ReviewRows>
 
         <div className="ag-import-foot">
           <Button onClick={onConfirm} pending={pending} disabled={!pending && !canConfirm}>
@@ -273,44 +270,52 @@ function CheckScreen({
 }
 
 function RowCard({ row }: { row: AgentImportRow }) {
+  const pairs = VALUE_KEYS.flatMap(({ key, label, normalized }) => {
+    const original = row.original[key]
+    const saved = row.normalized[normalized]
+    if (original.trim() === "" && saved === null) return []
+    return [
+      {
+        key,
+        label,
+        value: (
+          <>
+            {/* Spaces kept, so extra ones show. */}
+            <span className="ag-mono ag-pre">{original}</span>
+            {saved !== null && saved !== original && (
+              <>
+                {" "}
+                <span aria-hidden="true">→</span>
+                <span className="sr-only">saved as</span> <span className="ag-mono ag-strong">{saved}</span>
+              </>
+            )}
+          </>
+        ),
+      },
+    ]
+  })
   return (
-    <li aria-label={`Row ${row.sheetRow}`} className="ag-import-row" data-changed={row.changed ? "" : undefined}>
-      <div className="ag-row">
-        <span className="ag-strong">Row {row.sheetRow}</span>
-        <Tag tone={CLASS_TONES[row.class]}>{CLASS_LABELS[row.class]}</Tag>
-        {row.changed && <Tag tone="wait">Changed since you checked</Tag>}
-      </div>
-      {row.reason && <p className="ag-p ag-wrap ag-gap-top">{row.reason}</p>}
-      <dl>
-        {VALUE_KEYS.map(({ key, label, normalized }) => {
-          const original = row.original[key]
-          const saved = row.normalized[normalized]
-          if (original.trim() === "" && saved === null) return null
-          return (
-            <div key={key} className="contents">
-              <dt>{label}</dt>
-              <dd>
-                {/* Spaces kept, so extra ones show. */}
-                <span className="ag-mono ag-pre">{original}</span>
-                {saved !== null && saved !== original && (
-                  <>
-                    {" "}
-                    <span aria-hidden="true">→</span>
-                    <span className="sr-only">saved as</span> <span className="ag-mono ag-strong">{saved}</span>
-                  </>
-                )}
-              </dd>
-            </div>
-          )
-        })}
-      </dl>
-      {row.agent && (
-        <p className="ag-small ag-quiet ag-wrap ag-gap-top">
-          Stored: {row.agent.fullName}, {row.agent.code}, {row.agent.phone ?? "no mobile"}
-          {row.agent.email ? `, ${row.agent.email}` : ", no email"}
-        </p>
-      )}
-    </li>
+    <ReviewRow
+      label={`Row ${row.sheetRow}`}
+      title={`Row ${row.sheetRow}`}
+      changed={row.changed}
+      tags={
+        <>
+          <Tag tone={CLASS_TONES[row.class]}>{CLASS_LABELS[row.class]}</Tag>
+          {row.changed && <Tag tone="wait">Changed since you checked</Tag>}
+        </>
+      }
+      reason={row.reason}
+      pairs={pairs}
+      foot={
+        row.agent && (
+          <>
+            Stored: {row.agent.fullName}, {row.agent.code}, {row.agent.phone ?? "no mobile"}
+            {row.agent.email ? `, ${row.agent.email}` : ", no email"}
+          </>
+        )
+      }
+    />
   )
 }
 

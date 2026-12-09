@@ -7,7 +7,7 @@ import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
 import "./agents-parts.css"
-import { Button, RoundButton } from "./button"
+import { Button, RoundButton, TextLink } from "./button"
 import { MonthGrid } from "./calendar"
 import "./kit.css"
 import "./list-tools.css"
@@ -690,5 +690,35 @@ export function ListFoot({ summary, pagination }: { summary: ReactNode; paginati
       <p className="kit-lfoot-t">{summary}</p>
       {pagination && <Pagination {...pagination} />}
     </div>
+  )
+}
+
+/**
+ * The list toolbar's row (DESIGN.md, Lists, List toolbar): the search first,
+ * taking the room the Selects, the chip picker, the date choice and Filter
+ * leave; on a phone the search takes a line of its own and the rest share the
+ * row under it. A loading skeleton puts its blocks in the same row.
+ */
+export function ToolsRow({ children }: { children: ReactNode }) {
+  return <div className="kit-tools-row">{children}</div>
+}
+
+/**
+ * The line under a list's tools saying what is on (DESIGN.md, Lists, Filter
+ * button with groups): "Filtered by **Class 1 · Passed**" and Clear filters.
+ * Without `filters` it holds a line of its own in the same words' style.
+ */
+export function FilterLine({ filters, onClear, children }: { filters?: readonly string[]; onClear?: () => void; children?: ReactNode }) {
+  return (
+    <p className="kit-fline">
+      {filters ? (
+        <>
+          Filtered by <b>{filters.join(" · ")}</b>
+          {onClear && <TextLink onClick={onClear}>Clear filters</TextLink>}
+        </>
+      ) : (
+        children
+      )}
+    </p>
   )
 }

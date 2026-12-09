@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { ButtonLink, Note, StatusLine, WaitingRequest } from "@/components/kit"
+import { ButtonLink, EntryList, Note, StatusLine, SubHeading, WaitingRequest } from "@/components/kit"
 import { getLeadClosure } from "@/lib/services/lead-closure"
 import type { Lead } from "@/lib/services/leads"
 import { needsRetakeChoice, type ReopeningRequest } from "@/lib/services/reopening-requests"
@@ -64,13 +64,13 @@ export async function ReopeningSection({ lead, staff }: LeadPanelProps) {
             />
           )}
           {reopenings.data.decided.length > 0 && (
-            <div className={reopenings.data.pending ? "lr-part" : "flex flex-col gap-3"}>
-              <h3 className="lr-sub">Earlier requests</h3>
-              <ul className="lr-list">
+            <div className={reopenings.data.pending ? "kit-part" : "flex flex-col gap-3"}>
+              <SubHeading>Earlier requests</SubHeading>
+              <EntryList>
                 {reopenings.data.decided.map((request) => (
                   <EarlierRequest key={request.id} request={request} />
                 ))}
-              </ul>
+              </EntryList>
             </div>
           )}
         </div>

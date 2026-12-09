@@ -1,4 +1,4 @@
-import { Disclosure, StatusLine } from "@/components/kit"
+import { Disclosure, EntryList, EntryMeta, StatusLine } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import type { Result } from "@/lib/services/result"
 import type { HistoryEntry } from "@/lib/services/staff-admin"
@@ -14,13 +14,15 @@ export function History({ result }: { result: Result<HistoryEntry[], "forbidden"
         ) : result.data.length === 0 ? (
           <p className="ro-plain ro-quiet">No changes yet.</p>
         ) : (
-          <ol aria-label="History" className="ro-history-list">
+          <EntryList ordered aria-label="History" className="ro-history-list">
             {result.data.map((entry) => (
-              <li key={entry.id}>
-                <p>
+              <li key={entry.id} className="flex flex-col gap-1">
+                <p className="m-0">
                   <b>{entry.actor}</b> {entry.summary}
-                  <time dateTime={entry.at}>{tanzaniaTime(entry.at)}</time>
                 </p>
+                <EntryMeta>
+                  <time dateTime={entry.at}>{tanzaniaTime(entry.at)}</time>
+                </EntryMeta>
                 {entry.changes.length > 0 && (
                   <ul className="ro-changes">
                     {entry.changes.map((change) => (
@@ -33,7 +35,7 @@ export function History({ result }: { result: Result<HistoryEntry[], "forbidden"
                 )}
               </li>
             ))}
-          </ol>
+          </EntryList>
         )}
       </Disclosure>
     </div>

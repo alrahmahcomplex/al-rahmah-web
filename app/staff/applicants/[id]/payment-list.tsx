@@ -1,4 +1,4 @@
-import { MoneyRow, Tag } from "@/components/kit"
+import { EntryList, MoneyRow, Tag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
 import type { PaymentAdjustment } from "@/lib/services/payment-adjustments"
@@ -36,7 +36,7 @@ export function PaymentList({
 }) {
   const today = tanzaniaToday()
   return (
-    <ul aria-label="Payments" className="lr-list">
+    <EntryList aria-label="Payments">
       {refunds.map((refund) => (
         <MoneyRow
           key={refund.id}
@@ -100,6 +100,6 @@ export function PaymentList({
           />
         )
       })}
-    </ul>
+    </EntryList>
   )
 }

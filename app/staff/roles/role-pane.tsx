@@ -778,7 +778,7 @@ function InviteForm({ role, pending, run }: { role: RoleView; pending: boolean; 
       <h3 id={`${nameId}-heading`} className="kit-sec-title">
         Invite someone to {role.name}
       </h3>
-      <fieldset disabled={pending || blocked} aria-describedby={blocked ? blockedId : undefined}>
+      <fieldset className="kit-dim" disabled={pending || blocked} aria-describedby={blocked ? blockedId : undefined}>
         <div className="ro-form-fields">
           <Field id={nameId} name="fullName" size="compact" alignStart required autoComplete="off" placeholder="Full name" aria-label="Full name" />
           <Field id={emailId} name="email" type="email" size="compact" alignStart icon="mail" required autoComplete="off" placeholder="Email" aria-label="Email" />

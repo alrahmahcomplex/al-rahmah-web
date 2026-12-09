@@ -2,10 +2,10 @@
 
 import { useId, useMemo, useState, useTransition } from "react"
 
-import { TypeAheadField } from "@/components/guided-form"
+import { Icon as GuidedIcon, TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
-import { Button, ChipButtons, ChoiceTiles, Field, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
-import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
+import { Button, ChoiceTiles, Field, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
+import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
 import type { LeadClass } from "@/lib/services/leads"
@@ -154,15 +154,10 @@ export function FatherNameRow({
 const schoolLine = (school: Extract<LeadPreviousSchool, { kind: "school" }>) =>
   `${school.name} · ${school.type === "private" ? "Private" : "Public"} · ${school.region === OUTSIDE_TANZANIA && school.country ? school.country : school.region}`
 
-// The country of a school Outside Tanzania, as on the Family page (#511).
-const COUNTRY_LABELS = {
-  field: "Which country is the school in?",
-  placeholder: "Type or choose a country",
-  showAll: "Show all countries",
-  search: "Search countries",
-  list: "Countries",
-  none: (q: string) => `No country matches “${q}”.`,
-}
+// The region and the country, as Check in and the Family sheet ask them (#508 step 1, #511).
+const REGION_OPTIONS = regionOptions(REGIONS)
+const REGION_LABELS = schoolPlaceLabels("region", "regions")
+const COUNTRY_LABELS = schoolPlaceLabels("country", "countries")
 
 export function PreviousSchoolRow({
   leadId,
@@ -188,16 +183,11 @@ export function PreviousSchoolRow({
   const [countryPickedFor, setCountryPickedFor] = useState<string | null>(null)
   const [countryTouched, setCountryTouched] = useState(false)
   const countryOptions = useMemo(() => countriesSavedFirst(known?.country).map((c) => ({ value: c, label: c })), [known?.country])
-  const [find, setFind] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const refreshed = useRefreshed(onChanged)
   const errorId = useId()
   const nameId = useId()
-
-  const t = find.trim().toLowerCase()
-  const shown = (t ? REGIONS.filter((r) => r.toLowerCase().includes(t)) : REGIONS).slice(0, 6)
-  if (region && !shown.includes(region)) shown.unshift(region)
 
   function open() {
     setName(known?.name ?? "")
@@ -206,7 +196,6 @@ export function PreviousSchoolRow({
     setCountry(known?.country ?? "")
     setCountryPickedFor(null)
     setCountryTouched(false)
-    setFind("")
     setError(null)
     setEditing(true)
   }
@@ -297,29 +286,21 @@ export function PreviousSchoolRow({
               setError(null)
             }}
           />
-          <Field
-            size="compact"
-            alignStart
-            placeholder="Type to find a region"
-            aria-label="Find a region"
-            autoComplete="off"
-            value={find}
-            onChange={(event) => setFind(event.target.value)}
+          <TypeAheadField
+            id={`${nameId}-region`}
+            compact
+            options={REGION_OPTIONS}
+            pinned={OUTSIDE_TANZANIA}
+            value={region ?? ""}
+            onValueChange={(next) => {
+              setRegion(next || null)
+              // Only a region in Tanzania clears the country: retyping Outside Tanzania keeps it.
+              if (next !== "" && next !== OUTSIDE_TANZANIA) setCountry("")
+              setError(null)
+            }}
+            lead={() => <GuidedIcon name="pin" small />}
+            labels={REGION_LABELS}
           />
-          {shown.length > 0 ? (
-            <ChipButtons
-              label="Regions"
-              options={shown.map((r) => ({ value: r, label: r }))}
-              value={region}
-              onChange={(r) => {
-                setRegion(r)
-                if (r !== OUTSIDE_TANZANIA) setCountry("")
-                setError(null)
-              }}
-            />
-          ) : (
-            <p className="lr-hint">No region by that name.</p>
-          )}
           {region === OUTSIDE_TANZANIA && (
             // Typing in the country box counts as changing it, even when the text matches no country yet.
             <div

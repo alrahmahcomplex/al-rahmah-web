@@ -232,6 +232,26 @@ export function regionsOutsideFirst(regions: readonly string[]): string[] {
   return [...regions.filter((r) => r === OUTSIDE_TANZANIA), ...regions.filter((r) => r !== OUTSIDE_TANZANIA).sort(byName)]
 }
 
+/** Outside Tanzania as the region type-ahead names it. */
+export const OUTSIDE_TANZANIA_LABEL = "Outside Tanzania (Other Country)"
+
+/** The region type-ahead's options: {@link regionsOutsideFirst}, Outside Tanzania under its long name. */
+export function regionOptions(regions: readonly string[]): { value: string; label: string }[] {
+  return regionsOutsideFirst(regions).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? OUTSIDE_TANZANIA_LABEL : r }))
+}
+
+/** A school's region or country type-ahead words: the question is the box's name. */
+export function schoolPlaceLabels(one: string, many: string) {
+  return {
+    field: `Which ${one} is the school in?`,
+    placeholder: `Type or choose a ${one}`,
+    showAll: `Show all ${many}`,
+    search: `Search ${many}`,
+    list: many[0].toUpperCase() + many.slice(1),
+    none: (q: string) => `No ${one} matches “${q}”.`,
+  }
+}
+
 /** The country list with the school's saved country first, so confirming it again is one tap (#511). */
 export function countriesSavedFirst(saved: string | null | undefined): string[] {
   return saved && COUNTRY_NAMES.includes(saved) ? [saved, ...COUNTRY_NAMES.filter((c) => c !== saved)] : [...COUNTRY_NAMES]

@@ -2,12 +2,12 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Note } from "@/components/kit"
+import { Button, Note, Switch } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import { PRIOR_SIBLING_NAME_MAX, type PriorSibling } from "@/lib/services/sibling-groups"
 
-import { Checkbox, Select } from "./form-controls"
+import { Select } from "./form-controls"
 import { Field, Input } from "./lead-editors"
 import { setPriorSiblingAction } from "./prior-sibling-actions"
 import { PRIOR_SIBLING_HINT, PRIOR_SIBLING_LABEL, type PriorSiblingOutcome } from "./prior-sibling-outcome"
@@ -20,7 +20,7 @@ type Refusal = Extract<PriorSiblingOutcome, { status: "refused" }>
 // Unticking clears it at once. Staff without leads.edit, and everyone on a
 // closed lead, see the tick and the sibling without changing them.
 export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string; sibling: PriorSibling | null; canEdit: boolean }) {
-  const checkboxId = useId()
+  const switchId = useId()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState("")
   const [className, setClassName] = useState<LeadClass | "">("")
@@ -60,8 +60,8 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
     <div className="lr-card">
       <div className="flex items-start gap-2 text-sm">
         <div className="min-w-0 flex-1">
-          <Checkbox
-            id={checkboxId}
+          <Switch
+            id={switchId}
             checked={sibling !== null || editing}
             disabled={!canEdit || pending}
             onCheckedChange={toggle}

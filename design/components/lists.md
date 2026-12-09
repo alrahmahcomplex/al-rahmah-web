@@ -100,3 +100,7 @@
 
 **Stopped step track** (`StepTrackStopped`)
 - When a student's steps stopped (Declined), the step track gives way to the word in red, Exo 800 italic 22px, with why under it.
+
+**Dated entries** (`EntryList`, `EntryMeta`)
+- A ruled list: 14px entries, 11px above and below each, a Mist line between them, none above the first or below the last.
+- An entry's date or time sits on its own 12.5px Slate Quiet line in tabular figures, never at the end of the sentence. Contacts, Earlier dates, payments and Staff and roles' history use it.

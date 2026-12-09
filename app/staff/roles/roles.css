@@ -43,16 +43,11 @@ fieldset.kit-sec > legend + * { clear: both; }
 @media (min-width: 640px) { .ro-form-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ro-form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .ro-form-foot p { margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
-.ro-form fieldset:disabled { opacity: 0.7; }
 
 /* History. */
 .ro-history { padding-top: 14px; border-top: 1px solid var(--gf-mist); }
-.ro-history-list { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; }
-.ro-history-list > li { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; }
-.ro-history-list > li + li { border-top: 1px solid var(--gf-mist); }
-.ro-history-list p { margin: 0; }
-.ro-history-list time { display: block; color: var(--gf-quiet); font-size: 12.5px; font-variant-numeric: tabular-nums; }
-@media (min-width: 640px) { .ro-history-list time { display: inline; margin-left: 8px; } }
+/* The kit EntryList (#508 step 1), 8px under the History fold. */
+.kit-entries.ro-history-list { margin: 16px 0 8px; }
 .ro-history .kit-status.ro-history-err { margin-top: 8px; }
 
 /* A name sheet's field. */

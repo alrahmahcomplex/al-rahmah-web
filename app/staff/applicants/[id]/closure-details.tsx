@@ -1,4 +1,4 @@
-import { KeyValueList, StatusLine, type KeyValueItem } from "@/components/kit"
+import { KeyValueList, StatusLine, SubHeading, type KeyValueItem } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadClosure, type LeadClosureMark } from "@/lib/services/lead-closure"
 import { createClient } from "@/utils/supabase/server"
@@ -17,9 +17,9 @@ export async function ClosedLeadDetails({ leadId }: { leadId: string }) {
   if (decline && mark) {
     return (
       <>
-        <h3 className="lr-sub">Declined</h3>
+        <SubHeading>Declined</SubHeading>
         <DeclineFacts decline={decline} />
-        <h3 className="lr-sub">{mark.mark}</h3>
+        <SubHeading>{mark.mark}</SubHeading>
         <ClosureFacts closure={mark} />
       </>
     )

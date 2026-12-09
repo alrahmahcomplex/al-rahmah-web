@@ -1,4 +1,4 @@
-import { Note } from "@/components/kit"
+import { CardPart, Note, SubHeading } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { OFFICE_PHONE } from "@/lib/office"
 import { normalizeTanzanianMobile } from "@/lib/phone"
@@ -47,10 +47,10 @@ export async function ResultReleaseSection({ leadId }: { leadId: string }) {
   const beem = view.ok && view.data.offer ? beemSms(view.data.offer) : null
 
   return (
-    <section aria-labelledby="result-release" className="lr-part">
-      <h3 id="result-release" className="lr-sub">
+    <CardPart as="section" aria-labelledby="result-release">
+      <SubHeading id="result-release">
         Result release
-      </h3>
+      </SubHeading>
       {!view.ok ? (
         <Note tone="bad" role="alert">The result release could not be loaded. Try again in a moment.</Note>
       ) : (
@@ -123,6 +123,6 @@ export async function ResultReleaseSection({ leadId }: { leadId: string }) {
           )}
         </>
       )}
-    </section>
+    </CardPart>
   )
 }

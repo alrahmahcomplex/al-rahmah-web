@@ -2,7 +2,8 @@
 
 /* ---------- ChangePreview: "Before you save", one plain row per person, the name and status on the left, the value on the right ---------- */
 .kit-cpv { border: 0.75px solid var(--gf-line); border-radius: 18px; padding: 10px 12px 4px; }
-.kit-cpv-h { margin: 0 0 2px; font: italic 800 14px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
+/* The title is the kit SubHeading (15px since #508 step 1), 2px over the rows. */
+.kit-sub.kit-cpv-h { margin: 0 0 2px; }
 .kit-cpv-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .kit-cpv-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 2px; border-top: 1px solid var(--gf-mist); }
 .kit-cpv-list li:first-child { border-top: 0; }

@@ -22,6 +22,8 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   unitAt?: "start" | "end"
   /** Draws the red outline and sets aria-invalid. Pair it with a FieldError linked by aria-describedby. */
   invalid?: boolean
+  /** `code`: a code box, at most 12rem, in capitals with a little letter-spacing; the placeholder stays in ordinary letters. */
+  width?: "code"
   ref?: Ref<HTMLInputElement>
 }
 
@@ -30,7 +32,7 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
  * No label above it: its words are the placeholder, and it is named by
  * aria-label with the same words, or by the open question's title.
  */
-export function Field({ size = "full", icon, alignStart, alignEnd, unit, unitAt = "start", invalid, className, ref, ...props }: FieldProps) {
+export function Field({ size = "full", icon, alignStart, alignEnd, unit, unitAt = "start", invalid, width, className, ref, ...props }: FieldProps) {
   const input = (
     <input
       ref={ref}
@@ -38,6 +40,7 @@ export function Field({ size = "full", icon, alignStart, alignEnd, unit, unitAt 
       aria-invalid={invalid || props["aria-invalid"] || undefined}
       data-size={size === "full" ? undefined : size}
       data-align={alignStart || size === "search" ? "start" : alignEnd ? "end" : undefined}
+      data-width={width}
       className={cn("kit-field", className)}
     />
   )

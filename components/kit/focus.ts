@@ -4,45 +4,58 @@ import { prefersReducedMotion } from "./reduced-motion"
 
 // Focus moves the screens make by hand (kit inventory #508, step 4).
 
+/** Where to put the keyboard: a ref, or a function that finds the element. */
+export type FocusTarget = RefObject<HTMLElement | null> | (() => HTMLElement | null | undefined)
+
+const found = (target: FocusTarget) => (typeof target === "function" ? target() : target.current)
+
+// A sheet sliding away keeps its parts on the page until it has gone.
+const closing = (element: Element) => Boolean(element.closest("[role=dialog][data-ending-style], [role=dialog][data-closed]"))
+
+// The keyboard is on the page or on the sheet itself, not on a part someone chose.
+function fellOut(): boolean {
+  const active = document.activeElement
+  return !active || active === document.body || active.getAttribute("role") === "dialog"
+}
+
 /**
- * Focuses the first of `refs` on the page, once this render has drawn it.
- * Inside a sheet, a pressed button that goes sends the keyboard to the page,
- * and the sheet then focuses itself in the next frame: the part takes the
- * keyboard back one frame later.
+ * Moves the keyboard once this render has drawn the element. Inside a sheet,
+ * a pressed button that goes sends the keyboard to the page, and the sheet
+ * then focuses itself in a frame of its own: so a frame later the element
+ * takes the keyboard back, but only if it fell there, never from a part the
+ * person has moved to since, nor into a sheet that is closing.
  */
-export function focusNextFrame(...refs: RefObject<HTMLElement | null>[]): void {
-  const first = () => refs.find((ref) => ref.current?.isConnected)?.current
+function focusSettled(element: () => HTMLElement | null | undefined): void {
   requestAnimationFrame(() => {
-    first()?.focus()
+    const first = element()
+    if (first && !closing(first)) first.focus()
     requestAnimationFrame(() => {
-      const shown = first()
-      if (shown && document.activeElement !== shown) shown.focus()
+      const shown = element()
+      if (shown && document.activeElement !== shown && fellOut() && !closing(shown)) shown.focus()
     })
   })
 }
 
+/** Focuses the first of `targets` on the page, once this render has drawn it. */
+export function focusNextFrame(...targets: FocusTarget[]): void {
+  focusSettled(() => targets.map(found).find((element) => element?.isConnected))
+}
+
 /**
  * A sheet's new step or result: the keyboard goes to the sheet's title once
- * the step has drawn, so a screen reader reads it and the next Tab starts in
- * the new step. `from` is anything inside the sheet, even a part the step removes.
+ * the step has drawn, so a screen reader reads the new title and the next Tab
+ * starts in the new step. `from` is anything inside the sheet, even a part
+ * the step removes.
  */
 export function focusSheetTitle(from: Element): void {
   const sheet = from.closest<HTMLElement>("[role=dialog]")
-  const title = () => {
+  focusSettled(() => {
     // A step that draws the sheet afresh replaces it: then the sheet open now.
-    const open = sheet?.isConnected ? sheet : [...document.querySelectorAll<HTMLElement>("[role=dialog]")].at(-1)
+    const open = sheet?.isConnected
+      ? sheet
+      : [...document.querySelectorAll<HTMLElement>("[role=dialog]:not([data-ending-style]):not([data-closed])")].at(-1)
     return open?.querySelector<HTMLElement>(".kit-sheet-title")
-  }
-  // Focus moves before `from` goes, so the dialog never sees focus fall to the page.
-  title()?.focus()
-  // A step that redraws the title loses it anyway: the dialog then focuses itself
-  // in the next frame, so the title takes it back one frame later.
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      const shown = title()
-      if (shown && document.activeElement !== shown) shown.focus()
-    }),
-  )
+  })
 }
 
 /**

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useCallback, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, CodeText, focusSheetTitle, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, focusNextFrame, focusSheetTitle, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import type { AgentCheck, AgentConflict } from "@/lib/services/marketing-agents"
@@ -59,7 +59,7 @@ export function CreateAgent() {
   const checkId = useId()
   const backToForm = useCallback(() => {
     setStep({ name: "form" })
-    requestAnimationFrame(() => document.getElementById(checkId)?.focus())
+    focusNextFrame(() => document.getElementById(checkId))
   }, [checkId])
   const formId = useId()
   const recreate = useRecreateForm({

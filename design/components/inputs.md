@@ -2,7 +2,7 @@
 - **Pill field:** 52px, thin Indigo Line, Paper, 17px Geist, centred text, orange caret, 20px padding (48px with a field icon, which sits 18px in, Rahmah Indigo). Focus: solid indigo outline and a 4px indigo ring at 12%. Invalid (`aria-invalid="true"`): Alert Red outline and a 4px red ring at 10%, with an error line under the field. The error line folds open, has `role="alert"` and says what to do.
 - **Left-aligned fields** (`alignStart`): for long free text and the search field.
 - **Compact field:** 44px, 15px.
-- **Code box** (`code`, or `width="code"` at most 12rem): every code box is monospace capitals with a little letter-spacing; the grey words stay in ordinary letters. 44px, or 52px where the form's boxes are 52px (Edit agent's named box). Its line under it is a `FieldHint inset`: 12.5px, 20px in, Ink when it names what the code found, red when it refuses. Promo codes, Add Marketing Agent, Edit agent and the applicant record's Referral code.
+- **Code box** (`code`, or `width="code"` at most 12rem): every code box is monospace capitals with a little letter-spacing; the grey words stay in ordinary letters. 44px, or 52px where the form's boxes are 52px (Edit agent's named box). Its line under it is a `FieldHint inset`: 12.5px, 20px in, Ink when it names what the code found, red when it refuses. Promo codes keeps the hint as it is and puts a refusal under it in the red error line (`FieldError`), read out at once. Promo codes, Add Marketing Agent, Edit agent and the applicant record's Referral code.
 - **A name in capitals** (`caps`): a previous school's name. Shown in capitals with a little letter-spacing, saved in capitals; the grey words stay in ordinary letters.
 - **A tick that saves at once is a Switch.** A tick box waits for a Save button.
 - **A form switched off as a whole** (a `fieldset` with `kit-dim`) dims once to 0.7; its buttons fade with it, not again.
@@ -104,5 +104,5 @@
 - It goes in a GET form, so Enter in the box opens the year too. An error goes under the row as a FieldError. WhatsApp groups and Fee schedule use it.
 
 **Hint line and choice name** (`FieldHint`, `FieldLegend`)
-- A hint is 12.5px Slate Quiet at 1.4, no margin, under what it explains, and the field's `aria-describedby` names it. On a tinted box it takes the box's `--kit-quiet`. Under a code box it is `inset` (20px in) and may be `tone="ink"` or `tone="bad"`.
-- A group of choices is named by 13px Geist 600 Ink, the `legend` of `ChoiceTiles`.
+- A hint is 12.5px Slate Quiet at 1.4, no margin, under what it explains, and the field's `aria-describedby` names it. Every hint is this one: no screen keeps its own copy. The space above it is the form's gap. On a tinted box it takes the box's `--kit-quiet`. Under a code box it is `inset` (20px in) and may be `tone="ink"` or `tone="bad"`.
+- A group of choices is named by 13px Geist 600 Ink, the `legend` of `ChoiceTiles`. A group of fields with a heading's weight, such as Fees' Instalments, takes the section title (`kit-sec-title`) as its `legend`.

@@ -168,7 +168,7 @@ function ScheduleForm({
       }}
     >
       <fieldset>
-        <legend className="fs-legend">Annual school fees, in TZS</legend>
+        <legend className="kit-sec-title">Annual school fees, in TZS</legend>
         <FieldTable
           label="Annual school fees, in TZS"
           columns={DAY_AND_BOARDING}
@@ -189,7 +189,7 @@ function ScheduleForm({
       </fieldset>
 
       <fieldset>
-        <legend className="fs-legend">Instalments</legend>
+        <legend className="kit-sec-title">Instalments</legend>
         <FieldTable
           label="Instalments"
           shortNames
@@ -222,7 +222,7 @@ function ScheduleForm({
       </fieldset>
 
       <fieldset>
-        <legend className="fs-legend">Deposit and programmes, in TZS</legend>
+        <legend className="kit-sec-title">Deposit and programmes, in TZS</legend>
         <NamedField
           id={depositId}
           name="Deposit"

@@ -12,6 +12,7 @@ import { AMOUNT_HINT, feeBecomes, LOCKED_NOTE, parseAmount, plural, REASON_MISSI
 import { checkPromoCode, createPromo, readPromoImpact, updatePromo } from "./actions"
 import {
   CODE_FIXED,
+  CODE_HELP,
   CODE_INVALID,
   codeCheckLine,
   comparisonNote,
@@ -321,6 +322,8 @@ function EditablePromo({
   }
 
   const codeLine = isNew ? codeCheckLine(check) : { text: CODE_FIXED, problem: false }
+  // The hint stays put; a problem with the code shows under it in the kit's red line.
+  const codeError = errors.code ?? (codeLine.problem ? codeLine.text : undefined)
   const compare = amount !== null && highestAgentAmount !== null ? comparisonNote(amount, highestAgentAmount) : null
   const stateNote = isNew ? null : shareStateNote(promo)
   // One orange button: Share while nothing is being edited, Save once something is.
@@ -388,13 +391,14 @@ function EditablePromo({
                 setCode(event.target.value)
                 clear("code")
               }}
-              invalid={Boolean(errors.code || codeLine.problem)}
-              aria-describedby={`${ids}-code-help`}
+              invalid={codeError !== undefined}
+              aria-describedby={codeError !== undefined ? `${ids}-code-help ${ids}-code-err` : `${ids}-code-help`}
               code
             />
-            <FieldHint id={`${ids}-code-help`} role={isNew ? "status" : undefined} inset tone={errors.code || codeLine.problem ? "bad" : undefined}>
-              {errors.code ?? codeLine.text}
+            <FieldHint id={`${ids}-code-help`} role={isNew ? "status" : undefined} inset>
+              {codeError !== undefined ? CODE_HELP : codeLine.text}
             </FieldHint>
+            <FieldError id={`${ids}-code-err`} alignStart message={codeError} />
           </div>
           <div className="ag-stack">
             <MoneyField

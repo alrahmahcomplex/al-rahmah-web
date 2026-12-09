@@ -1788,7 +1788,7 @@ function ShellCard() {
         <BrandLockup subtitle="Admissions Portal" />
       </div>
       <p className="kp-spec">
-        <code>BrandLockup</code>: the round logo and the school&apos;s name over the site&apos;s, at the top of the sidebar and on the bare shell. The shell places it.
+        <code>BrandLockup</code>: the round logo and the school&apos;s name over the site&apos;s, at the top of the sidebar and on the bare shell. The shell places it. Its code is in <code>components/kit/brand-lockup.tsx</code>.
       </p>
     </Card>
   )

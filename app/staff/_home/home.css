@@ -9,10 +9,6 @@
 /* Home lays out by its own width, not the window, so an open sidebar never
    squeezes the check-in bar. */
 .hm { container: hm / inline-size; display: flex; flex-direction: column; gap: 18px; max-width: 1120px; margin: 0 auto; }
-.hm-date {
-  margin: 0; font: italic 700 13px/1 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--gf-orange-deep);
-}
 
 /* ---------- the top row: the check-in bar, and Register students as wide as the stat cards ---------- */
 .hm-top { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; margin-top: -4px; }

@@ -12,6 +12,8 @@ import {
   Bento,
   Button,
   ButtonLink,
+  CallRow,
+  CaptionCut,
   Card,
   ChipButtons,
   ChoiceTiles,
@@ -19,10 +21,13 @@ import {
   CodeBlock,
   CompactItem,
   CompactList,
+  ContactBlock,
+  ContactPeople,
   DateField,
   DateTimeField,
   DefaultTile,
   EmptyState,
+  Eyebrow,
   Field,
   FieldError,
   FieldTable,
@@ -35,6 +40,7 @@ import {
   LoadingState,
   MessageBox,
   MessageText,
+  MoneyRow,
   NameCell,
   NamedField,
   Note,
@@ -45,6 +51,7 @@ import {
   ReviewRows,
   RoundButton,
   RoundButtonLink,
+  RowEnd,
   Section,
   SkeletonBlock,
   SkeletonHeader,
@@ -54,6 +61,9 @@ import {
   Tag,
   TaskCard,
   TextLink,
+  TotalBand,
+  Trail,
+  WaitingRequest,
 } from "@/components/kit"
 import { useDesignPage } from "@/app/design/design-href"
 import { tanzaniaToday } from "@/lib/school-calendar"
@@ -165,11 +175,16 @@ function ColourCard() {
 function TypeCard() {
   return (
     <Card id="type" title="Type">
+      <Eyebrow>Wednesday 9 December</Eyebrow>
       <div className="kp-question">Mwanafunzi anaitwa nani?</div>
       <p className="kp-spec">
         Headings and questions: <code>Exo 800 italic</code>. Buttons and the current tab: <code>Exo 600–700 italic</code>. Exo is never upright.
       </p>
       <p className="kp-reading">Reading text, tables and what people type are Geist, upright, so long names stay easy to read.</p>
+      <p className="kp-spec">
+        A line above a page&apos;s first part (<code>Eyebrow</code>): Exo 700 italic 13px in capitals, 0.06em apart, Sunrise Deep. Used on one screen: Home&apos;s
+        date.
+      </p>
     </Card>
   )
 }
@@ -833,6 +848,30 @@ function TableCard() {
           { header: "Class", cell: (r) => r.cls },
         ]}
       />
+      <Table
+        label="School fees"
+        flush
+        rows={FLUSH_FEES}
+        rowKey={(r) => r.name}
+        columns={[
+          {
+            header: "Student",
+            rowHeader: true,
+            cell: (r) => (
+              <>
+                <b>{r.name}</b>
+                <small>{r.detail}</small>
+              </>
+            ),
+          },
+          { header: "School fee", cell: (r) => <b>{r.fee}</b>, align: "end" },
+        ]}
+        total={["New student this year", "TZS 1,450,000"]}
+      />
+      <p className="kp-spec">
+        <code>flush</code> keeps the table inside its column instead of 8px past each side, and puts each <code>small</code> in a cell on a line of its own. Used on
+        one screen: Register students&apos; fee step.
+      </p>
       <p className="kp-spec">
         The standard list page&apos;s name cell (<code>NameCell</code>): the name in 600 Ink with any tags after it, and a quiet 12.5px line under it, such as the
         Admission Number or a mobile. A closed row&apos;s name turns Slate Soft. Used on Applicants, Interviews, Marketing Agents and an agent&apos;s students.
@@ -846,6 +885,8 @@ function TableCard() {
     </Card>
   )
 }
+
+const FLUSH_FEES = [{ name: "AMINA JUMA MRISHO", detail: "FORM 1 · Day · new student", fee: "TZS 1,450,000" }]
 
 const NAME_CELLS = [
   { name: "AMINA JUMA MRISHO", number: "AR-2027-0142", cls: "FORM 1", closed: null },
@@ -866,14 +907,14 @@ function ListRowCard() {
           key={d.name}
           icon="discounts"
           title={`${d.name} · ${d.kind}`}
-          caption={`${d.why} · ${d.by}`}
+          caption={<CaptionCut text={d.why} after={`· ${d.by}`} />}
           trailing={
-            <>
+            <RowEnd>
               <Tag tone="wait">Waiting</Tag>
               <Button variant="ghost" size="small">
                 Review
               </Button>
-            </>
+            </RowEnd>
           }
         />
       ))}
@@ -887,6 +928,11 @@ function ListRowCard() {
           onClick={c.checkIn ? () => {} : undefined}
         />
       ))}
+      <ListRow title="Brothers and sisters not yet linked" caption="Applicants this year with a sibling on file" href="#list-row" count="12" />
+      <p className="kp-spec">
+        A note too long for the row is cut short with an ellipsis and who asked follows it, or wraps below (<code>CaptionCut</code>). Several things at the end sit
+        8px apart (<code>RowEnd</code>). A row can end in a count, Exo 800 italic 20px Indigo (<code>count</code>), as Reports&apos; sibling rows do.
+      </p>
     </Card>
   )
 }
@@ -1076,6 +1122,117 @@ function ReviewRowsCard() {
         One card a row of an uploaded sheet, 10px apart: 20px corners, a 1.5px Indigo Line, 12px × 16px inside. &ldquo;Row 4&rdquo; in 600 with its tags, the reason
         it is refused, each value as uploaded and as it will be saved, and a quiet line under them. A row that changed since it was checked is Orange Tint inside a
         Sunrise Orange line. Used on one screen: Import agents.
+      </p>
+    </Card>
+  )
+}
+
+function ContactBlockCard() {
+  return (
+    <Card id="contact-block" title="Custodians">
+      <ContactBlock
+        name="HALIMA ALLY JUMA"
+        relation="Mother"
+        action={<TextLink aria-label="Change the custodian HALIMA ALLY JUMA">Change</TextLink>}
+        caption="Custodian of Amina and Baraka"
+        phones="+255 712 345 678 · WhatsApp +255 712 345 678"
+      />
+      <ContactPeople label="Brought on the visit by" names={["HALIMA ALLY JUMA"]} />
+      <TotalBand label="Total" amount="2,900,000" />
+      <p className="kp-spec">
+        A person to reach (<code>ContactBlock</code>): the user icon, the name in 600 Ink, &ldquo;· relationship&rdquo; in Ink Soft and a 13px action at the end;
+        a quiet 12.5px line; the phone icon and the numbers in tabular figures. A Lavender Mist line comes between blocks, none under the card&apos;s title.{" "}
+        <code>ContactPeople</code> lists names under a quiet label. <code>TotalBand</code> is a total on the Chip Peach band with 18px corners, the amount at 17px.
+        Used on one screen: Family.
+      </p>
+    </Card>
+  )
+}
+
+function WaitingRequestCard() {
+  return (
+    <Card id="waiting-request" title="Waiting request">
+      <WaitingRequest
+        label="Pending discount request"
+        tag="Waiting"
+        title="Sibling discount"
+        strong
+        hint="Requested by you on 7 Dec 2026. Waiting for the Admissions Manager."
+        note={"Her brother is in FORM 3.\nThe father's name is spelt two ways."}
+      >
+        <div className="kp-rowx">
+          <Button size="small">Approve</Button>
+          <Button variant="ghost" size="small">
+            Reject
+          </Button>
+        </div>
+      </WaitingRequest>
+      <p className="kp-spec">
+        A request waiting for a Manager, on the record: the Waiting tag beside its first line (600 when it names the request), who asked and when in quiet
+        12.5px, the note as it was written, line breaks kept, then the buttons, 8px apart. Used on one screen: the applicant&apos;s record (discounts and
+        reopening).
+      </p>
+    </Card>
+  )
+}
+
+function MoneyRowCard() {
+  return (
+    <Card id="money-row" title="Payment rows">
+      <ul aria-label="Payments" className="kp-money">
+        <MoneyRow
+          title="School fee"
+          tags={<Tag tone="line">Adjusted</Tag>}
+          caption="Paid 2 Dec 2026."
+          amount="TZS 700,000"
+          action={
+            <Button variant="ghost" size="small">
+              Adjust
+            </Button>
+          }
+          trailLabel="Original entry and adjustments"
+          trail={
+            <>
+              <li>Original entry: School fee, TZS 750,000, 1 Dec 2026. Recorded by REHEMA M., 10:42.</li>
+              <li>Wrong amount: School fee, TZS 700,000, 2 Dec 2026. Adjusted by REHEMA M., 11:05.</li>
+            </>
+          }
+        />
+        <MoneyRow title="Interview fee" tags={<Tag tone="bad">Void</Tag>} caption="No longer counts toward Total paid." amount="TZS 30,000" voided />
+      </ul>
+      <Trail label="Changes">
+        <li>Class: STD 2 → STD 3</li>
+      </Trail>
+      <p className="kp-spec">
+        A payment or refund (<code>MoneyRow</code>): its name in 600 with tags, a quiet 12.5px line, and the amount at the end in 600 with an action under it. An
+        amount that no longer counts is quiet and struck out. Its <code>Trail</code> lists the original entry and each change in quiet 12.5px after a Lavender
+        Mist line on the left; the record&apos;s History uses the same trail for each change. Used on one screen: the applicant&apos;s record.
+      </p>
+    </Card>
+  )
+}
+
+function CallRowCard() {
+  return (
+    <Card id="call-row" title="Follow-up row" data-bento="full">
+      <ul className="kp-money">
+        <CallRow
+          icon="followups"
+          name="AMINA JUMA MRISHO"
+          href="#call-row"
+          number="AR-2027-0142"
+          chip={<StatusChip status="Interviewed" />}
+          line="FORM 1 · 2027"
+          when={{ date: "2026-12-09", dateText: "9 Dec 2026", tag: <Tag tone="bad">2 days late</Tag> }}
+          note="Call after 5 pm."
+          last="Last call 2 Dec: no answer"
+          person={{ name: "HALIMA ALLY JUMA", phone: "+255712345678", phoneText: "0712 345 678" }}
+        />
+      </ul>
+      <p className="kp-spec">
+        A row to call about (<code>CallRow</code>): the name is a link that covers the whole row, which tints Chrome on hover; the Admission Number and the status
+        chip follow it. Quiet lines under it, the date in 600 Ink with its tag, the note in Ink as written. The person to call sits at the end, the number a{" "}
+        <code>tel:</code> link above the row&apos;s own link. On a phone the person goes under the caption. Used on one screen: Follow-ups.
       </p>
     </Card>
   )
@@ -1383,6 +1540,10 @@ const CARDS: Record<string, () => ReactNode> = {
   "sections-kv": SectionsCard,
   "compact-list": CompactListCard,
   "review-rows": ReviewRowsCard,
+  "contact-block": ContactBlockCard,
+  "waiting-request": WaitingRequestCard,
+  "money-row": MoneyRowCard,
+  "call-row": CallRowCard,
   accordion: AccordionCard,
   timeline: TimelineCard,
   "seat-tiles": SeatTilesCard,

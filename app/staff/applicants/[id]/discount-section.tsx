@@ -1,4 +1,4 @@
-import { Note, Tag } from "@/components/kit"
+import { Note, WaitingRequest } from "@/components/kit"
 import { DISCOUNT_KINDS, getLeadDiscounts, type DiscountRequest } from "@/lib/services/discounts"
 import { getPriorSibling } from "@/lib/services/sibling-groups"
 import { createClient } from "@/utils/supabase/server"
@@ -93,18 +93,21 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
 
 function PendingRequest({ request, mine, decide }: { request: DiscountRequest; mine: boolean; decide: React.ReactNode }) {
   return (
-    <div role="group" className="flex flex-col gap-2" aria-label="Pending discount request">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Tag tone="wait">{DISCOUNT_STATE_LABELS.pending}</Tag>
-        <p className="lr-text lr-strong">{discountLabel(request.kind)}</p>
-      </div>
-      <p className="lr-hint">
-        Requested by {mine ? "you" : (request.requestedBy ?? "a staff member")} on {dayOf(request.requestedAt)}. Waiting for the
-        Admissions Manager.
-      </p>
-      <p className="lr-text lr-pre">{request.note}</p>
+    <WaitingRequest
+      label="Pending discount request"
+      tag={DISCOUNT_STATE_LABELS.pending}
+      title={discountLabel(request.kind)}
+      strong
+      hint={
+        <>
+          Requested by {mine ? "you" : (request.requestedBy ?? "a staff member")} on {dayOf(request.requestedAt)}. Waiting for the
+          Admissions Manager.
+        </>
+      }
+      note={request.note}
+    >
       {decide}
-    </div>
+    </WaitingRequest>
   )
 }
 

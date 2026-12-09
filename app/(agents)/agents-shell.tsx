@@ -18,6 +18,7 @@ import {
   ListRow,
   MenuProfileRow,
   Popover,
+  PopoverRows,
   ProfileHeader,
   RoundButton,
   Sheet,
@@ -103,7 +104,7 @@ export function AgentsBell({ language, recent }: { language: Language; recent: r
         {recent.length === 0 ? (
           <p className="ns-pop-line">{copy.noNews}</p>
         ) : (
-          <div className="ns-requests" onClick={closeOnLink}>
+          <PopoverRows onClick={closeOnLink}>
             {recent.map((item) => (
               <ListRow
                 key={item.id}
@@ -113,7 +114,7 @@ export function AgentsBell({ language, recent }: { language: Language; recent: r
                 href={`/students/${item.id}`}
               />
             ))}
-          </div>
+          </PopoverRows>
         )}
       </Popover>
       {unread > 0 && (

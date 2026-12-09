@@ -100,6 +100,12 @@ export type TableProps<Row> = {
   stack?: boolean
   /** Ticking rows: a box column before the others. */
   pick?: TablePick<Row>
+  /**
+   * The table keeps inside its column instead of reaching 8px past each side,
+   * and each `small` in a cell sits on a line of its own: a table inside a
+   * guided question, such as Register students' fees.
+   */
+  flush?: boolean
   className?: string
 }
 
@@ -175,6 +181,7 @@ export function Table<Row>({
   more,
   stack = false,
   pick,
+  flush = false,
   className,
 }: TableProps<Row>) {
   const [moreOpen, setMoreOpen] = useState(false)
@@ -342,6 +349,7 @@ export function Table<Row>({
     <div
       ref={body}
       className={cn("kit-tw", className)}
+      data-flush={flush ? "" : undefined}
       role={onOpen ? undefined : "region"}
       aria-label={onOpen ? undefined : label}
       tabIndex={onOpen ? undefined : 0}

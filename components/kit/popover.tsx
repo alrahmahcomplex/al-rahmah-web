@@ -1,7 +1,7 @@
 "use client"
 
 import { Popover as BasePopover } from "@base-ui/react/popover"
-import type { ReactElement, ReactNode } from "react"
+import type { MouseEvent, ReactElement, ReactNode } from "react"
 
 import type { IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -127,5 +127,18 @@ export function FilterPopover({
     <Popover trigger={<RoundButton icon="filter" label={label} on={on} size={40} />} title={title} closeLabel={closeLabel}>
       <div className="kit-filterpop">{children}</div>
     </Popover>
+  )
+}
+
+/**
+ * The rows of a popover's list (the bell's requests): it scrolls inside the
+ * popover once it is taller than the window, and the page under it stays put.
+ * `onClick` sees every click inside, so a click on a row's link can close the popover.
+ */
+export function PopoverRows({ onClick, children }: { onClick?: (event: MouseEvent<HTMLDivElement>) => void; children: ReactNode }) {
+  return (
+    <div className="kit-pop-rows" onClick={onClick}>
+      {children}
+    </div>
   )
 }

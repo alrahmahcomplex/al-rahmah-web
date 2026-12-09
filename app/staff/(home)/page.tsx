@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { FoldingButton, Note, pageTitle } from "@/components/kit"
+import { Eyebrow, FoldingButton, Note, pageTitle } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { countPendingDiscountRequests } from "@/lib/services/discounts"
 import { getOverdueCount } from "@/lib/services/follow-ups"
@@ -60,7 +60,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
       <div className="hm" data-rise="group">
         <HomeNotices notices={notices} />
         <h1 className="sr-only">Home</h1>
-        <p className="hm-date">{homeDate(today)}</p>
+        <Eyebrow>{homeDate(today)}</Eyebrow>
         <div className="hm-body">
           <div className="hm-main">
             <NoAccessCard
@@ -136,7 +136,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
     <div className="hm" data-rise="group">
       <HomeNotices notices={notices} />
       <h1 className="sr-only">Home</h1>
-      <p className="hm-date">{homeDate(today)}</p>
+      <Eyebrow>{homeDate(today)}</Eyebrow>
       {(canView || canRegister) && (
         <div className="hm-top">
           {canView ? <FindFamily /> : <span />}

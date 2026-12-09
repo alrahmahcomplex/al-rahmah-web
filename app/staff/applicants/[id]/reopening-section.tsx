@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { ButtonLink, Note, Tag } from "@/components/kit"
+import { ButtonLink, Note, WaitingRequest } from "@/components/kit"
 import { getLeadClosure } from "@/lib/services/lead-closure"
 import type { Lead } from "@/lib/services/leads"
 import { needsRetakeChoice, type ReopeningRequest } from "@/lib/services/reopening-requests"
@@ -94,22 +94,24 @@ function PendingRequest({
   decide: ReactNode
 }) {
   return (
-    <div role="group" className="flex flex-col gap-2" aria-label="Pending reopening request">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Tag tone="wait">{STATE_LABELS.pending}</Tag>
-        <p className="lr-text">
+    <WaitingRequest
+      label="Pending reopening request"
+      tag={STATE_LABELS.pending}
+      title={
+        <>
           Requested by {mine ? "you" : request.requestedBy} on {dayOf(request.requestedAt)}
-        </p>
-      </div>
-      <p className="lr-hint">From the {SOURCE_LABELS[request.source].toLowerCase()}. Waiting for a Manager.</p>
-      <p className="lr-text lr-pre">{request.reason}</p>
+        </>
+      }
+      hint={`From the ${SOURCE_LABELS[request.source].toLowerCase()}. Waiting for a Manager.`}
+      note={request.reason}
+    >
       {mine && canWithdraw && (
         <div>
           <WithdrawReopening leadId={leadId} requestId={request.id} />
         </div>
       )}
       {decide}
-    </div>
+    </WaitingRequest>
   )
 }
 

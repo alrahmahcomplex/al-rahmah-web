@@ -2,8 +2,7 @@
 
 import { useState } from "react"
 
-import { Icon } from "@/components/icons"
-import { Card, TextLink } from "@/components/kit"
+import { Card, ContactBlock, ContactPeople, TextLink } from "@/components/kit"
 import type { Relationship } from "@/lib/services/leads"
 import { list } from "@/lib/sibling-sentences"
 
@@ -41,34 +40,29 @@ export function CustodiansCard({ custodians, broughtBy }: { custodians: Custodia
   // Each Change mounts the sheet afresh, so it starts from the custodian as they are now.
   const [session, setSession] = useState(0)
   return (
-    <Card title="Custodians" className="fam-side">
+    <Card title="Custodians">
       {custodians.map((c) => {
         const line = relationshipLine(c.members)
         const members = withRelationships(c.members)
         const children = members && c.children
         return (
-        <div key={c.contactId} className="fam-c">
-          <div className="fam-c-t">
-            <Icon name="user" size={16} />
-            <b>{c.fullName}</b>
-            {line && <span>· {line}</span>}
-            {children && (
+        <ContactBlock
+          key={c.contactId}
+          name={c.fullName}
+          relation={line}
+          action={
+            children && (
               <TextLink aria-label={`Change the custodian ${c.fullName}`} onClick={() => {
                   setSession((n) => n + 1)
                   setEditing(c.contactId)
                 }}>
                 Change
               </TextLink>
-            )}
-          </div>
-          <small>Custodian of {list(c.members.map((m) => m.firstName), "and")}</small>
-          <div className="fam-c-p kit-num">
-            <Icon name="phone" size={16} />
-            <span>
-              {c.phone}
-              {c.whatsapp ? ` · WhatsApp ${c.whatsapp}` : ""}
-            </span>
-          </div>
+            )
+          }
+          caption={`Custodian of ${list(c.members.map((m) => m.firstName), "and")}`}
+          phones={`${c.phone}${c.whatsapp ? ` · WhatsApp ${c.whatsapp}` : ""}`}
+        >
           {members && children && (
             <CustodianSheet
               key={session}
@@ -77,17 +71,10 @@ export function CustodiansCard({ custodians, broughtBy }: { custodians: Custodia
               onOpenChange={(open) => setEditing(open ? c.contactId : null)}
             />
           )}
-        </div>
+        </ContactBlock>
         )
       })}
-      {broughtBy.length > 0 && (
-        <div className="fam-c">
-          <small>Brought on the visit by</small>
-          {broughtBy.map((who) => (
-            <b key={who}>{who}</b>
-          ))}
-        </div>
-      )}
+      {broughtBy.length > 0 && <ContactPeople label="Brought on the visit by" names={broughtBy} />}
     </Card>
   )
 }

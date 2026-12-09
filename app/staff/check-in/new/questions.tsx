@@ -1121,7 +1121,7 @@ export function FeesQuestion({ answers, preview, onOk }: { answers: Answers; pre
       <QuestionTitle>{siblings ? "Check the fees and the sibling discount" : "Check the fees"}</QuestionTitle>
       {siblings ? (
         <Table
-          className="rs-fees"
+          flush
           label="School fees and the sibling discount"
           rows={preview.rows}
           rowKey={(r) => r.key}
@@ -1140,7 +1140,7 @@ export function FeesQuestion({ answers, preview, onOk }: { answers: Answers; pre
         />
       ) : (
         <Table
-          className="rs-fees"
+          flush
           label="School fees"
           rows={preview.rows}
           rowKey={(r) => r.key}

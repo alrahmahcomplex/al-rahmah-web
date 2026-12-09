@@ -124,7 +124,7 @@ export async function SiblingFollowUp({ supabase, permissions }: { supabase: Sup
             title={row.title}
             caption={row.caption}
             href={row.href}
-            trailing={<b className="rp-sib-n kit-num">{formatCount(row.count)}</b>}
+            count={formatCount(row.count)}
           />
         ))}
       </div>

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ButtonRow, ChoiceTiles, FieldLegend, NamedField, Note, useOpenWithToday } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, FieldLegend, InPlaceForm, NamedField, Note, useOpenWithToday } from "@/components/kit"
 import type { InterviewResult } from "@/lib/services/interviews"
 
 import { visitDateToday } from "./actions"
@@ -112,9 +112,8 @@ function ResultForm({
   }
 
   return (
-    <form
+    <InPlaceForm
       aria-label={correcting ? "Correct result" : "Record result"}
-      className="lr-form lr-inline"
       onSubmit={(event) => {
         event.preventDefault()
         save()
@@ -184,6 +183,6 @@ function ResultForm({
           Cancel
         </Button>
       </ButtonRow>
-    </form>
+    </InPlaceForm>
   )
 }

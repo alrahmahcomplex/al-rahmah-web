@@ -17,8 +17,6 @@ a.lr-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offse
 /* ---------- forms ---------- */
 .lr-form { display: flex; flex-direction: column; gap: 16px; max-width: 36rem; }
 .kit-sheet-body .lr-form { max-width: none; }
-/* A form that opens in place under a card's content, below the kit's dashed line. */
-.lr-inline { padding-top: 14px; border-top: 1px dashed var(--gf-line); }
 .lr-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 /* A value under a tick box, such as the chosen sibling: Ink at normal weight,
    lined up with the label (the 22px box and its 12px gap). */
@@ -34,7 +32,6 @@ a.lr-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offse
 
 /* The father's full name and the previous school under Student (#310). */
 .fs-row { display: flex; flex-direction: column; gap: 12px; }
-.fs-form { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--gf-line); }
 .fs-nk { align-self: center; }
 .fs-rows { display: flex; flex-direction: column; gap: 8px; margin-top: -6px; }
 

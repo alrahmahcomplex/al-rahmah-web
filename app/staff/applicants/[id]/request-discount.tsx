@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ButtonRow, Note, useFreshOpen, useFreshState } from "@/components/kit"
+import { Button, ButtonRow, InPlaceForm, Note, useFreshOpen, useFreshState } from "@/components/kit"
 import { DISCOUNT_TEXT_MAX, type DiscountKind } from "@/lib/services/discounts"
 
 import { requestDiscountAction } from "./discount-actions"
@@ -55,7 +55,7 @@ export function RequestDiscount({ leadId, kinds }: { leadId: string; kinds: read
   }
 
   return (
-    <form aria-label="Request discount" className="lr-form lr-inline" onSubmit={send}>
+    <InPlaceForm aria-label="Request discount" onSubmit={send}>
       {refusal && (
         <Note tone="bad" role="alert">
           {refusal}
@@ -94,6 +94,6 @@ export function RequestDiscount({ leadId, kinds }: { leadId: string; kinds: read
           Cancel
         </Button>
       </ButtonRow>
-    </form>
+    </InPlaceForm>
   )
 }

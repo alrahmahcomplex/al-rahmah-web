@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react"
 
 import {
   Button,
+  ButtonRow,
   Calendar,
   Card,
   Checkbox,
@@ -11,7 +12,10 @@ import {
   DateTimeField,
   Disclosure,
   FilePicker,
+  FieldHint,
   FilterPopover,
+  InPlaceForm,
+  NamedField,
   RoundButton,
   Select,
   Sheet,
@@ -351,6 +355,51 @@ export function ListInPopoverCard() {
           Apply
         </Button>
       </form>
+    </Card>
+  )
+}
+
+/**
+ * The form that opens in place on a record's card (`InPlaceForm`, #508 step 7):
+ * the record's Edit fee, Record visit and Record payment all take this look.
+ */
+export function InPlaceFormCard() {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <Card id="in-place-form" title="Form in place">
+      <div>
+        <Button variant="ghost" size="small" aria-expanded={open} onClick={() => setOpen(true)}>
+          Edit fee
+        </Button>
+        {open && (
+          <InPlaceForm
+            aria-label="Edit fee"
+            onSubmit={(event) => {
+              event.preventDefault()
+              setOpen(false)
+              toast("Fee saved.")
+            }}
+          >
+            <NamedField id={`${id}-fee`} name="Fee" icon="fees" unit="TZS" inputMode="numeric" defaultValue="1,200,000" aria-describedby={`${id}-fee-hint`} />
+            <FieldHint id={`${id}-fee-hint`}>The fee for the whole year.</FieldHint>
+            <TextArea aria-label="Reason" placeholder="Reason" rows={2} />
+            <ButtonRow>
+              <Button type="submit" size="small">
+                Save
+              </Button>
+              <Button variant="ghost" size="small" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+            </ButtonRow>
+          </InPlaceForm>
+        )}
+      </div>
+      <p className="kp-spec">
+        <code>InPlaceForm</code>: under a dashed line, 14px below it, its parts 14px apart, at most 36rem wide (a sheet&apos;s full
+        width inside a sheet). Save and Cancel sit 8px apart on the left (<code>ButtonRow</code>). A short confirm in place stays
+        the centred <code>InlineEditor</code>.
+      </p>
     </Card>
   )
 }

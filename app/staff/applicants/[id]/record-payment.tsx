@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonRow, KeyValueList, Note, Tag, useOpenWithToday } from "@/components/kit"
+import { Button, ButtonRow, InPlaceForm, KeyValueList, Note, Tag, useOpenWithToday } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -215,7 +215,7 @@ function PaymentForm({
   if (reviewed) {
     const { input, preview, seat, requestId } = reviewed
     return (
-      <section aria-label="Review payment" className="lr-form lr-inline">
+      <InPlaceForm as="section" aria-label="Review payment">
         {siblingNote}
         <p className="kit-text font-semibold">Check this payment before you confirm it. Once recorded, it can&apos;t be changed.</p>
         {refusalAlert}
@@ -287,14 +287,13 @@ function PaymentForm({
             label="Ask the Manager to open a new stream instead"
           />
         )}
-      </section>
+      </InPlaceForm>
     )
   }
 
   return (
-    <form
+    <InPlaceForm
       aria-label="Record payment"
-      className="lr-form lr-inline"
       onSubmit={(event) => {
         event.preventDefault()
         review()
@@ -359,7 +358,7 @@ function PaymentForm({
           Cancel
         </Button>
       </ButtonRow>
-    </form>
+    </InPlaceForm>
   )
 }
 

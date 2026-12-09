@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ButtonRow, FieldHint, Note, Sheet, useLatestAnswer } from "@/components/kit"
+import { Button, ButtonRow, FieldHint, InPlaceForm, Note, Sheet, useLatestAnswer } from "@/components/kit"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
 import { orLost, SAVE_LOST } from "@/lib/save"
 
@@ -150,8 +150,7 @@ function CodeForm({
   const unchanged = (found !== null && found.code === current) || keptDeleted
 
   return (
-    <form
-      className="lr-form lr-inline"
+    <InPlaceForm
       onSubmit={(event) => {
         event.preventDefault()
         if (found && !unchanged) onSave(found.code)
@@ -201,7 +200,7 @@ function CodeForm({
           Cancel
         </Button>
       </ButtonRow>
-    </form>
+    </InPlaceForm>
   )
 }
 

@@ -4,7 +4,7 @@ import { useId, useMemo, useState, useTransition } from "react"
 
 import { Icon as GuidedIcon, TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
-import { Button, ButtonRow, ChoiceTiles, EmptyValue, Field, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, EmptyValue, Field, InPlaceForm, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -118,7 +118,7 @@ export function FatherNameRow({
         ]}
       />
       {editing && (
-        <form noValidate onSubmit={submit} className="fs-form" aria-label="Edit father’s full name">
+        <InPlaceForm noValidate onSubmit={submit} aria-label="Edit father’s full name">
           <FatherNameBoxes
             id={`${leadId}-father`}
             labels={NAME_LABELS}
@@ -136,7 +136,7 @@ export function FatherNameRow({
               {error}
             </StatusLine>
           )}
-          <ButtonRow centre>
+          <ButtonRow>
             <Button type="submit" size="small" pending={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
@@ -144,7 +144,7 @@ export function FatherNameRow({
               Cancel
             </Button>
           </ButtonRow>
-        </form>
+        </InPlaceForm>
       )}
       {sheets}
     </div>
@@ -258,7 +258,7 @@ export function PreviousSchoolRow({
         ]}
       />
       {editing && (
-        <form noValidate onSubmit={submit} className="fs-form" aria-label="Previous school">
+        <InPlaceForm noValidate onSubmit={submit} aria-label="Previous school">
           <Field
             id={nameId}
             size="compact"
@@ -334,7 +334,7 @@ export function PreviousSchoolRow({
               {error}
             </StatusLine>
           )}
-          <ButtonRow centre>
+          <ButtonRow>
             <Button type="submit" size="small" pending={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
@@ -345,7 +345,7 @@ export function PreviousSchoolRow({
           <TextLink className="fs-nk" onClick={() => !pending && save({ kind: "not-known" }, "Saved as Not known yet.")}>
             Not known yet
           </TextLink>
-        </form>
+        </InPlaceForm>
       )}
     </div>
   )

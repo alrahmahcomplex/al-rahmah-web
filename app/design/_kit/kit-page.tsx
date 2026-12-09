@@ -177,7 +177,7 @@ import { CheckInBarCard, ChipPickerCard, ColumnHeaderCard, DateChoiceCard, Filte
 import { AccountMenuCard, BellCard, PersonPillCard, QuietRoundButton, TopBarSearchCard } from "./shell-parts"
 import { CodeChipCard, DeclinedStepCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
-import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
+import { FormPartsCard, InPlaceFormCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
 import { BottomSheetCard, BrandTopBarCard, CodePickerCard, GuidedIcons, OfferPriceCard, SwitchRowCard } from "./guided-parts"
 import "@/components/kit/folding-button.css"
@@ -2583,6 +2583,7 @@ const CARDS: Record<string, () => ReactNode> = {
   figures: FiguresCard,
   "price-change": PriceChangeCard,
   "year-band": YearBandCard,
+  "in-place-form": InPlaceFormCard,
   "task-title": TaskTitleCard,
   "guided-subhead": GuidedSubHeadCard,
   "fee-summary": FeeSummaryCard,

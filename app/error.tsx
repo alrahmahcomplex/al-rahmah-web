@@ -27,7 +27,7 @@ export default function ErrorPage({ error, retry }: { error: Error & { digest?: 
           </p>
           <Button size="wide" icon="reset" onClick={() => retry()} className="mt-8">
             <span lang="sw">Jaribu tena</span>
-            <span aria-hidden="true">·</span>
+            {" "}<span aria-hidden="true">·</span>{" "}
             <span>Try again</span>
           </Button>
           {error.digest && <p className="mt-4 font-mono text-xs text-slate-500">Reference: {error.digest}</p>}

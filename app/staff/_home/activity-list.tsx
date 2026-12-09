@@ -2,7 +2,24 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, CardHead, copyWithToast, DateChoice, EmptyState, KeyValueList, LogList, LogRow, Note, Pagination, Sheet, toast, type KeyValueItem } from "@/components/kit"
+import {
+  Button,
+  ButtonLink,
+  Card,
+  CardHead,
+  copyWithToast,
+  DateChoice,
+  EmptyState,
+  KeyValueList,
+  LogList,
+  LogRow,
+  Note,
+  Pagination,
+  Sheet,
+  StatusLine,
+  toast,
+  type KeyValueItem,
+} from "@/components/kit"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -50,6 +67,8 @@ type SheetView =
   | { mode: "details" }
   | { mode: "proof"; requestId: string; draft: ProofDraft | null; error: string | null; sms: { text: string; phone: string } | null }
   | { mode: "announce"; step: Extract<ActivityStep, { type: "announce" }> }
+  // Recorded, but the browser blocked the WhatsApp tab: the link to open by hand.
+  | { mode: "blocked"; title: string; link: string; then: string }
 
 /**
  * Home's Activity log (prototype HVYEGfBB17CBXUgsa3Byps v2): what happened
@@ -147,6 +166,15 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     reload()
   }
 
+  // A step recorded and sent to WhatsApp: the tab opened in the click goes to
+  // the link. If the browser blocked it, the sheet stays open with the link to
+  // open by hand, as the applicant record does.
+  function sentToWhatsApp(tab: Window | null, link: string, title: string, then: string, message: string) {
+    if (sendTab(tab, link)) return finished(message)
+    setSheet((now) => ({ ...now, view: { mode: "blocked", title, link, then } }))
+    reload()
+  }
+
   function remind(requestId: string) {
     if (busy.current) return
     busy.current = true
@@ -189,8 +217,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
       try {
         const outcome = await askForSiblingProof(requestId, "whatsapp")
         if (outcome.status === "done" && outcome.link) {
-          if (!sendTab(tab, outcome.link)) window.open(outcome.link, "_blank", "noopener")
-          finished("Recorded. Send the message in WhatsApp.")
+          sentToWhatsApp(tab, outcome.link, "Ask the parents for proof", "press send there.", "Recorded. Send the message in WhatsApp.")
         } else {
           tab?.close()
           toast(outcome.status === "refused" ? outcome.message : STEP_LOST, { tone: "bad" })
@@ -222,8 +249,11 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     })
   }
 
-  async function copy(text: string, what: string) {
-    return copyWithToast(text, `${what} copied.`, `The ${what.toLowerCase()} could not be copied. Select it and copy it by hand.`)
+  // The message and the number on screen, selected when the browser refuses a copy.
+  const messageRef = useRef<HTMLParagraphElement>(null)
+  const numberRef = useRef<HTMLSpanElement>(null)
+  async function copy(text: string, what: string, shown: HTMLElement | null) {
+    return copyWithToast(text, `${what} copied.`, `The ${what.toLowerCase()} could not be copied. Select it and copy it by hand.`, shown)
   }
 
   // Announce in group opens WhatsApp inside the click to pick the parents'
@@ -234,14 +264,13 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     busy.current = true
     const tab = channel === "whatsapp" && step.whatsappHref ? openBlankTab() : null
     takeStep(async () => {
-      if (channel === "copy" && !(await copy(step.message, "Message"))) return
+      if (channel === "copy" && !(await copy(step.message, "Message", messageRef.current))) return
       try {
         const outcome = await announceFee(step.paymentId, channel, step.templateId)
         if (outcome.status === "done") {
           if (channel === "whatsapp" && step.whatsappHref) {
-            if (!sendTab(tab, step.whatsappHref)) window.open(step.whatsappHref, "_blank", "noopener")
-          }
-          finished(channel === "whatsapp" ? "Recorded. Pick the parents’ group in WhatsApp." : "Recorded. Paste the message in the parents’ group.")
+            sentToWhatsApp(tab, step.whatsappHref, "Announce in group", "pick the parents’ group there.", "Recorded. Pick the parents’ group in WhatsApp.")
+          } else finished("Recorded. Paste the message in the parents’ group.")
         } else {
           tab?.close()
           toast(outcome.message, { tone: "bad" })
@@ -333,13 +362,17 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     sheetHint = draft ? `To ${draft.to}${!sms && draft.maskedPhone ? ` · ${draft.maskedPhone}` : ""}` : whoLine(open)
     sheetBody = sms ? (
       <div className="al-msg">
-        <p className="al-msg-k">SMS to {sms.phone}</p>
-        <p className="al-msg-t">{sms.text}</p>
+        <p className="al-msg-k">
+          SMS to <span ref={numberRef}>{sms.phone}</span>
+        </p>
+        <p ref={messageRef} className="al-msg-t">
+          {sms.text}
+        </p>
         <div className="al-msg-acts">
-          <Button variant="ghost" size="small" icon="copy" onClick={() => copy(sms.text, "SMS")}>
+          <Button variant="ghost" size="small" icon="copy" onClick={() => copy(sms.text, "SMS", messageRef.current)}>
             Copy the SMS
           </Button>
-          <Button variant="ghost" size="small" icon="copy" onClick={() => copy(sms.phone, "Number")}>
+          <Button variant="ghost" size="small" icon="copy" onClick={() => copy(sms.phone, "Number", numberRef.current)}>
             Copy the number
           </Button>
         </div>
@@ -385,7 +418,9 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     sheetBody = (
       <div className="al-msg">
         <p className="al-msg-k">Message for the parents’ WhatsApp group</p>
-        <p className="al-msg-t">{step.message}</p>
+        <p ref={messageRef} className="al-msg-t">
+          {step.message}
+        </p>
         <Note tone="info" icon="info" className="al-sheet-note">
           Name and class only. Never the amount.
         </Note>
@@ -403,6 +438,23 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
         </Button>
         {back}
       </>
+    )
+  } else if (open && sheetView.mode === "blocked") {
+    sheetTitle = sheetView.title
+    sheetHint = whoLine(open)
+    sheetBody = (
+      <StatusLine tone="good">
+        Recorded. The browser blocked the WhatsApp tab:{" "}
+        <a href={sheetView.link} target="_blank" rel="noopener noreferrer" className="kit-link">
+          open WhatsApp
+        </a>{" "}
+        and {sheetView.then}
+      </StatusLine>
+    )
+    sheetFoot = (
+      <Button variant="ghost" size="wide" onClick={closeSheet}>
+        Done
+      </Button>
     )
   }
 

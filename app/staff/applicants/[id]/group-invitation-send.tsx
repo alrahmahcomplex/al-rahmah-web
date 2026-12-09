@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note, StatusLine } from "@/components/kit"
+import { Button, Note, StatusLine, toast } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
@@ -15,10 +15,8 @@ const LOST_REQUEST: InvitationOutcome = {
   message: "Sending could not be confirmed. Check your connection, reload the page and see whether it shows as sent.",
 }
 
-const COPY_FAILED: InvitationOutcome = {
-  status: "refused",
-  message: "The invitation could not be copied, so nothing was recorded. Try again.",
-}
+// The invitation isn't on screen to select, so the red toast says what happened and to try again.
+const COPY_FAILED = "The invitation could not be copied, so nothing was recorded. Try again."
 
 type Props = { leadId: string; year: number; url: string; message: string }
 
@@ -83,7 +81,7 @@ export function CopyGroupInvitation({ leadId, year, url, message }: Props) {
     setOutcome(null)
     startTransition(async () => {
       if (!(await copyText(message))) {
-        setOutcome(COPY_FAILED)
+        toast(COPY_FAILED, { tone: "bad" })
         return
       }
       const result: InvitationOutcome = await orLost(() => sendInvitation(leadId, "copy", year, url), LOST_REQUEST)

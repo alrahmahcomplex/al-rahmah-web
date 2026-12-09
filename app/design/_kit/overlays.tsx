@@ -181,20 +181,6 @@ function OneScreenParts() {
           Next step
         </Button>
       </div>
-      <p className="kp-spec">
-        <code>SheetFootCount</code>: a quiet line above the foot’s button saying what it acts on, read out when it changes. Used on one screen: Export applicants.
-      </p>
-      <SheetFootCount>120 rows, 14 columns</SheetFootCount>
-      <p className="kp-spec">
-        <code>SheetDeleteSection</code>: a sheet’s last part, under a line, with the button that deletes, or a note saying why it can’t. Used on one screen: a stream’s
-        pencil sheet on Seats.
-      </p>
-      <SheetDeleteSection>
-        <Button variant="bad" size="small">
-          Delete this stream
-        </Button>
-      </SheetDeleteSection>
-      <SheetDeleteSection note="Only an empty stream can be deleted. 3 children are placed in Form 1 A." />
     </>
   )
 }
@@ -919,6 +905,36 @@ function Popovers() {
         The bell&apos;s rows sit in <code>PopoverRows</code>, which scrolls inside the popover once the list is taller than the window, without scrolling the page
         under it.
       </p>
+    </Card>
+  )
+}
+
+/** Export applicants' count line above the foot's button, the one SheetFootCount (#508, a part used once gets its own card). */
+export function SheetFootCountCard() {
+  return (
+    <Card id="sheet-foot-summary" title="Sheet foot count">
+      <p className="kp-spec">
+        <code>SheetFootCount</code>: a quiet line above the foot’s button saying what it acts on, read out when it changes. Used on one screen: Export applicants.
+      </p>
+      <SheetFootCount>120 rows, 14 columns</SheetFootCount>
+    </Card>
+  )
+}
+
+/** A stream's delete section on Seats, the one SheetDeleteSection (#508, a part used once gets its own card). */
+export function SheetDeleteSectionCard() {
+  return (
+    <Card id="danger-section" title="Delete section in a sheet">
+      <p className="kp-spec">
+        <code>SheetDeleteSection</code>: a sheet’s last part, under a line, with the button that deletes, or a note saying why it can’t. Used on one screen: a stream’s
+        pencil sheet on Seats.
+      </p>
+      <SheetDeleteSection>
+        <Button variant="bad" size="small">
+          Delete this stream
+        </Button>
+      </SheetDeleteSection>
+      <SheetDeleteSection note="Only an empty stream can be deleted. 3 children are placed in Form 1 A." />
     </Card>
   )
 }

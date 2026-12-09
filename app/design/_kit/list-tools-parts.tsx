@@ -54,7 +54,6 @@ const classSummary = (picked: readonly string[]) => (picked.length === 1 ? picke
 
 export function SearchFieldCard() {
   const [q, setQ] = useState("ami")
-  const [bar, setBar] = useState("")
   return (
     <Card id="search-field" title="Search field with Clear">
       <SearchField value={q} onChange={setQ} label="Search the example list" placeholder="Search a name or Admission Number" />
@@ -62,6 +61,15 @@ export function SearchFieldCard() {
         The compact field with the search icon. The list changes on every letter, with no Search button; the round × shows once
         something is typed, and it and Escape clear the field and keep the cursor in it.
       </p>
+    </Card>
+  )
+}
+
+/** Home's check-in bar, the one LabelledSearchBar (#508, a part used once gets its own card). */
+export function CheckInBarCard() {
+  const [bar, setBar] = useState("")
+  return (
+    <Card id="check-in-bar" title="Check-in bar">
       <LabelledSearchBar
         icon="checkin"
         label="Check in a family"

@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode, type RefObject } from "react"
 
-import { ActionMenu, ActionMenuItem, Button, ButtonLink, CodeText, FieldHint, KeyValueList, Note, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
+import { ActionMenu, ActionMenuItem, Button, ButtonLink, CodeText, FieldHint, focusNextFrame, focusSheetTitle, KeyValueList, Note, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 import { tanzaniaDay, tanzaniaTime } from "@/lib/school-calendar"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
@@ -68,12 +68,15 @@ export function AgentMore({
   canDelete,
   onPick,
   onEdit,
+  triggerRef,
 }: {
   row: AgentRow
   canApprove: boolean
   canDelete: boolean
   onPick: (dialog: Exclude<AgentDialog, null>) => void
   onEdit?: () => void
+  /** The More button, for the sheet to put the keyboard back on it. */
+  triggerRef?: RefObject<HTMLButtonElement | null>
 }) {
   const items: ReactNode[] = []
   const item = (key: string, label: string, run: () => void, bad = false) => (
@@ -93,7 +96,7 @@ export function AgentMore({
   return (
     <ActionMenu
       trigger={
-        <Button variant="ghost" aria-label={`More for ${row.fullName}`}>
+        <Button ref={triggerRef} variant="ghost" aria-label={`More for ${row.fullName}`}>
           More
         </Button>
       }
@@ -160,6 +163,8 @@ export function AgentSheet({
   const setStep = onStepChange ?? setOwnStep
   const editing = step !== null && row !== null && step.id === row.id
   const [ownDialog, setOwnDialog] = useState<AgentDialog>(null)
+  const editRef = useRef<HTMLButtonElement>(null)
+  const moreRef = useRef<HTMLButtonElement>(null)
   const dialog = dialogAsked === undefined ? ownDialog : dialogAsked
   const setDialog = onDialogChange ?? setOwnDialog
 
@@ -174,7 +179,16 @@ export function AgentSheet({
   if (!row) return null
   const who = { id: row.id, fullName: row.fullName, code: row.code }
   const pending = row.status === "Pending" && !row.retired
-  const startEdit = () => setStep({ id: row.id, edit: (step?.edit ?? 0) + 1 })
+  // Edit is a step: its title takes the keyboard, and Back or Cancel puts it
+  // on the button that opened it (Edit agent, or More for a Pending agent).
+  const startEdit = (from: Element) => {
+    setStep({ id: row.id, edit: (step?.edit ?? 0) + 1 })
+    focusSheetTitle(from)
+  }
+  const endEdit = () => {
+    setStep(null)
+    focusNextFrame(pending ? moreRef : editRef)
+  }
   const close = (next: boolean) => {
     if (next) return onOpenChange(true)
     if (edit.pending) return
@@ -183,7 +197,7 @@ export function AgentSheet({
   }
 
   const more = (
-    <AgentMore row={row} canApprove={canApprove} canDelete={canDelete} onPick={setDialog} onEdit={pending && !emailUnknown ? startEdit : undefined} />
+    <AgentMore row={row} canApprove={canApprove} canDelete={canDelete} onPick={setDialog} onEdit={pending && !emailUnknown ? () => moreRef.current && startEdit(moreRef.current) : undefined} triggerRef={moreRef} />
   )
   const openRecord = (variant: "go" | "ghost") => (
     <ButtonLink href={agentRecordHref(row.id, null)} variant={variant} size={variant === "go" ? "wide" : undefined}>
@@ -195,7 +209,7 @@ export function AgentSheet({
   const foot = editing ? (
     <>
       {edit.save}
-      <Button variant="ghost" size="wide" onClick={() => setStep(null)} aria-disabled={edit.pending}>
+      <Button variant="ghost" size="wide" onClick={endEdit} aria-disabled={edit.pending}>
         Cancel
       </Button>
     </>
@@ -218,7 +232,7 @@ export function AgentSheet({
     <>
       {openRecord("go")}
       <div className="ag-sheet-row">
-        <Button variant="ghost" icon="pen" onClick={startEdit} disabled={emailUnknown}>
+        <Button ref={editRef} variant="ghost" icon="pen" onClick={(event) => startEdit(event.currentTarget)} disabled={emailUnknown}>
           Edit agent
         </Button>
         {more}
@@ -247,7 +261,7 @@ export function AgentSheet({
         title={editing ? `Edit ${row.fullName}` : row.fullName}
         chips={editing ? undefined : <Tag tone={STATUS_TONE[row.tag]}>{row.tag}</Tag>}
         closeLabel="Close"
-        onBack={editing ? () => setStep(null) : undefined}
+        onBack={editing ? endEdit : undefined}
         foot={foot || undefined}
         className="ag-sheet"
       >

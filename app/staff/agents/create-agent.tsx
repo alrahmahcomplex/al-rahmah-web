@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useCallback, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, CodeText, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, focusNextFrame, focusSheetTitle, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import type { AgentCheck, AgentConflict } from "@/lib/services/marketing-agents"
@@ -55,7 +55,12 @@ export function CreateAgent() {
   }
 
   const close = useCallback(() => setOpen(false), [])
-  const backToForm = useCallback(() => setStep({ name: "form" }), [])
+  // Back to the form puts the keyboard on Check details, the button that opened the steps after it.
+  const checkRef = useRef<HTMLButtonElement>(null)
+  const backToForm = useCallback(() => {
+    setStep({ name: "form" })
+    focusNextFrame(checkRef)
+  }, [])
   const formId = useId()
   const recreate = useRecreateForm({
     active: open && step.name === "recreate",
@@ -70,6 +75,7 @@ export function CreateAgent() {
   function check(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setRefusal(null)
+    const form = event.currentTarget
     const checked = draft
     const version = edits.current
     startTransition(async () => {
@@ -77,10 +83,12 @@ export function CreateAgent() {
       if (edits.current !== version) return
       if (answer.status === "refused") return setRefusal(answer)
       setStep(answer.status === "ready" ? { name: "check", check: answer.check, checked } : { name: "conflict", conflict: answer.conflict })
+      // The new step's title takes the keyboard; the form is still on the page until this renders.
+      focusSheetTitle(form)
     })
   }
 
-  function create(checked: AgentDraftInput) {
+  function create(checked: AgentDraftInput, from: HTMLElement) {
     setRefusal(null)
     startTransition(async () => {
       const answer = await orLost(() => createMarketingAgent(checked), { status: "refused" as const, message: AGENT_LOST })
@@ -90,7 +98,10 @@ export function CreateAgent() {
         if (answer.field) setStep({ name: "form" })
         return
       }
-      if (answer.status === "conflict") return setStep({ name: "conflict", conflict: answer.conflict })
+      if (answer.status === "conflict") {
+        setStep({ name: "conflict", conflict: answer.conflict })
+        return focusSheetTitle(from)
+      }
       toast(answer.message)
       setOpen(false)
     })
@@ -115,7 +126,7 @@ export function CreateAgent() {
             ),
             foot: (
               <>
-                <Button type="submit" form={formId} size="wide" disabled={busy || draft.fullName.trim() === "" || draft.phone.trim() === ""}>
+                <Button ref={checkRef} type="submit" form={formId} size="wide" disabled={busy || draft.fullName.trim() === "" || draft.phone.trim() === ""}>
                   {pending ? "Checking…" : "Check details"}
                 </Button>
                 <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={busy}>
@@ -157,10 +168,10 @@ export function CreateAgent() {
               ),
               foot: (
                 <>
-                  <Button size="wide" onClick={() => create(step.checked)} disabled={busy}>
+                  <Button size="wide" onClick={(event) => create(step.checked, event.currentTarget)} disabled={busy}>
                     {pending ? "Saving…" : "Create agent"}
                   </Button>
-                  <Button variant="ghost" size="wide" onClick={() => setStep({ name: "form" })} aria-disabled={busy}>
+                  <Button variant="ghost" size="wide" onClick={backToForm} aria-disabled={busy}>
                     Edit
                   </Button>
                 </>
@@ -168,7 +179,7 @@ export function CreateAgent() {
             }
           : conflictParts(step.conflict, {
               onOpenRecord: close,
-              onBack: () => setStep({ name: "form" }),
+              onBack: backToForm,
               onRecreate: (agentId, code) => setStep({ name: "recreate", agentId, code }),
             })
 

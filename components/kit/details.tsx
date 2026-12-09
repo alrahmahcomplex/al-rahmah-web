@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -91,10 +91,13 @@ export function Note({
   title,
   className,
   children,
+  ref,
 }: {
   tone?: NoteTone
   icon?: IconName
   role?: "status" | "alert" | "note"
+  /** For a step's result that takes the keyboard (focusNextFrame); the note then takes focus without a ring, as a sheet's title does. */
+  ref?: Ref<HTMLDivElement>
   /** The bold first sentence, on the same line as `children`. */
   title?: ReactNode
   className?: string
@@ -103,7 +106,7 @@ export function Note({
   const none = (n: ReactNode) => n === undefined || n === null || n === false || n === ""
   const rest = none(children) ? null : children
   return (
-    <div role={role} className={cn("kit-note", className)} data-tone={tone === "info" ? undefined : tone}>
+    <div ref={ref} tabIndex={ref ? -1 : undefined} role={role} className={cn("kit-note", className)} data-tone={tone === "info" ? undefined : tone}>
       <Icon name={icon ?? NOTE_ICON[tone]} />
       <span>
         {none(title) ? (

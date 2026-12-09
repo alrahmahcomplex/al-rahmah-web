@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -16,6 +16,7 @@ export function SelectionBar({
   actions,
   progress,
   className,
+  ref,
 }: {
   /** "<b>3 selected</b> · about 6 SMS", or while it works, "<b>Sending 2 of 6…</b> Keep this page open until it finishes." */
   children: ReactNode
@@ -24,10 +25,12 @@ export function SelectionBar({
   /** How many of how many are done; the bar is named by the words. */
   progress?: { done: number; total: number }
   className?: string
+  /** For the work that takes the keyboard once its button goes (focusNextFrame); the bar then takes focus without a ring. */
+  ref?: Ref<HTMLDivElement>
 }) {
   const share = progress && progress.total > 0 ? Math.min(1, progress.done / progress.total) : 0
   return (
-    <div className={cn("kit-selbar", className)} role={progress ? "status" : undefined}>
+    <div ref={ref} tabIndex={ref ? -1 : undefined} className={cn("kit-selbar", className)} role={progress ? "status" : undefined}>
       <span className="kit-selbar-t">{children}</span>
       {actions && !progress && <span className="kit-selbar-acts">{actions}</span>}
       {progress && (

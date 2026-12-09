@@ -6,6 +6,7 @@ import { Button, ChipButtons, ClassPicture, classPictureImage, MessageBox, Note,
 import { classPictureWords } from "@/lib/class-picture"
 import type { Language } from "@/lib/languages"
 import { classMessage } from "@/lib/seat-map"
+import { WHATSAPP_TOO_LONG } from "@/lib/whatsapp"
 
 import { shareClassPicture } from "../../../share-class"
 
@@ -90,7 +91,7 @@ export function ShareClassSheet({
       const outcome = await shareClassPicture({ picture: ready, fileName: `${short.toLowerCase().replace(/\s+/g, "-")}-${year}.png`, message })
       if (outcome === "copied") toast("Picture copied. Paste it in the chat.", { tone: "good" })
       if (outcome === "saved") toast("Picture saved. Attach it in the chat.", { tone: "good" })
-      if (outcome === "too_long") toast("The message is too long for WhatsApp. Shorten it and try again.", { tone: "bad" })
+      if (outcome === "too_long") toast(WHATSAPP_TOO_LONG, { tone: "bad" })
     } catch (error) {
       console.error("Could not share the class", error)
       toast("Couldn’t share the class. Try again.", { tone: "bad" })

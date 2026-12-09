@@ -1681,7 +1681,7 @@ function CallRowCard() {
         A row to call about (<code>CallRow</code>): the name is a link that covers the whole row, which tints Chrome on hover; the Admission Number and the status
         chip follow it. Quiet lines under it, the date in 600 Ink with its tag, the note in Ink as written. The person to call sits at the end, the number a{" "}
         <code>tel:</code> link above the row&apos;s own link. On a phone the person goes under the caption. The rows sit in a <code>CallList</code>, one of the Lists of rows;
-        a <code>CallGroup</code> puts them under a Section title, such as Today and Later, 14px down, with a line between groups. Used on one screen:
+        a <code>CallGroup</code> puts them under a Section title, such as Today and Later, 12px down, with a line between groups. Used on one screen:
         Follow-ups.
       </p>
     </Card>

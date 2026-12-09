@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { afterFold, focusSheetTitle } from "@/components/kit/focus"
 import { answerAgain, answerPause } from "@/components/kit/repick"
 import { selectToCopy } from "@/components/kit/copy-with-toast"
+import { writeListAddress } from "@/components/kit/list-address"
+import { scrollCardToTop } from "@/components/kit/stage-scroll"
+import { isSearchShortcut } from "@/components/kit/use-search-shortcut"
 
 // The behaviours #508 step 4 made one rule each.
 
@@ -123,5 +126,43 @@ describe("focusSheetTitle", () => {
     dialog.setAttribute("data-ending-style", "")
     next()
     expect(document.activeElement).toBe(other)
+  })
+})
+
+describe("one-screen parts moved into the kit", () => {
+  const key = (over: Partial<KeyboardEvent> = {}) => ({ key: "S", shiftKey: true, ctrlKey: false, metaKey: false, altKey: false, ...over })
+
+  it("Shift+S comes to the search only when the person isn't typing", () => {
+    const button = document.createElement("button")
+    const box = document.createElement("input")
+    const tick = document.createElement("input")
+    tick.type = "checkbox"
+    expect(isSearchShortcut(key(), button)).toBe(true)
+    expect(isSearchShortcut(key(), tick)).toBe(true)
+    expect(isSearchShortcut(key(), null)).toBe(true)
+    expect(isSearchShortcut(key(), box)).toBe(false)
+    expect(isSearchShortcut(key(), document.createElement("textarea"))).toBe(false)
+    expect(isSearchShortcut(key({ ctrlKey: true }), button)).toBe(false)
+    expect(isSearchShortcut(key({ key: "s", shiftKey: false }), button)).toBe(false)
+  })
+
+  it("a list's change goes into the address with the page it leads to", () => {
+    const state = { q: "", sort: "name", page: 3 }
+    const href = (next: typeof state) => `/list?q=${next.q}&sort=${next.sort}&page=${next.page}`
+    writeListAddress(state, { q: "ali" }, href)
+    expect(window.location.pathname + window.location.search).toBe("/list?q=ali&sort=name&page=1")
+    writeListAddress(state, { sort: "date" }, href)
+    expect(window.location.search).toBe("?q=&sort=date&page=3")
+    writeListAddress(state, { page: 5 }, href)
+    expect(window.location.search).toBe("?q=&sort=name&page=5")
+  })
+
+  it("a card's body goes back to its top", () => {
+    document.body.innerHTML = `<div class="kit-card-body"><div><span id="inside"></span></div></div>`
+    const body = document.querySelector<HTMLElement>(".kit-card-body")!
+    body.scrollTop = 120
+    scrollCardToTop(document.getElementById("inside"))
+    expect(body.scrollTop).toBe(0)
+    expect(() => scrollCardToTop(null)).not.toThrow()
   })
 })

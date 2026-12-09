@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
 import { createPortal } from "react-dom"
 
-import { Highlight, SearchResults, StatusChip, Tag, TopBarSearchField, type SearchResultGroup, type SearchResultRow, type ShellItem } from "@/components/kit"
+import { Highlight, SearchResults, StatusChip, Tag, TopBarSearchField, type SearchResultGroup, type SearchResultRow, type ShellItem, useSearchShortcut } from "@/components/kit"
 
 import { currentNavHref } from "../navigation"
 import { searchStaffAppAction } from "./search-actions"
@@ -27,21 +27,6 @@ const PANEL_WIDTH = 560
 const EDGE = 16
 
 const KEYS = [{ label: "Shift", icon: "shift" as const }, { label: "S" }]
-
-// Where Shift+S types a capital S instead of coming to the search.
-const NOT_TYPING = new Set(["button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit"])
-function isTypingIn(element: Element | null): boolean {
-  if (!element) return false
-  if (element instanceof HTMLElement && element.isContentEditable) return true
-  const tag = element.tagName
-  if (tag === "TEXTAREA" || tag === "SELECT") return true
-  return tag === "INPUT" && !NOT_TYPING.has((element as HTMLInputElement).type)
-}
-
-/** Whether a key press is the search's shortcut: Shift+S with no Ctrl, Meta or Alt, while not typing in a box. */
-export function isSearchShortcut(event: Pick<globalThis.KeyboardEvent, "key" | "shiftKey" | "ctrlKey" | "metaKey" | "altKey">, focused: Element | null): boolean {
-  return event.key === "S" && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && !isTypingIn(focused)
-}
 
 type Found = { query: string; groups: SearchViewGroup[] } | { query: string; failed: true }
 
@@ -110,16 +95,7 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
     return () => clearTimeout(timer)
   }, [typed])
 
-  // Shift+S, wherever the person is not typing.
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented || !isSearchShortcut(event, document.activeElement)) return
-      event.preventDefault()
-      inputRef.current?.focus()
-    }
-    document.addEventListener("keydown", onKey)
-    return () => document.removeEventListener("keydown", onKey)
-  }, [])
+  useSearchShortcut(inputRef)
 
   const open = focused && typed !== ""
   const current = currentNavHref(pathname, pages.map((page) => page.href))

@@ -16,6 +16,6 @@
 
 **The Reduced Motion Rule.** Under `prefers-reduced-motion: reduce` the tokens collapse (fast 1ms, medium 120ms, slow 160ms, fold 0ms, fade 120ms, sidebar 1ms). The page rise, label roll, illustration bob, number cheer, bubbles, confetti and the skeleton sheen are off. Sheets fade in place and do not slide. Every new animation adds its reduced-motion rule in the same change.
 
-- The `motion` library (pinned at 14.6.0) loads only through `MotionProvider` (`components/motion-provider.tsx`) in the staff layout, with `MotionConfig reducedMotion="user"`.
+- The `motion` library (pinned at 14.6.0) loads only through `MotionProvider` (`components/kit/motion-provider.tsx`) in the staff layout, with `MotionConfig reducedMotion="user"`.
 - CSS transitions do the rest.
 - No parallax, no page-load choreography beyond the rise, no 3D.

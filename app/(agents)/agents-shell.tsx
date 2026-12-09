@@ -33,7 +33,7 @@ import type { Language } from "@/lib/language"
 import type { AgentRecentChange } from "@/lib/services/agent-students"
 
 import "./agents.css"
-import { countUnreadRecent, openedAtFor, readLastOpenedAt, subscribeLastOpenedAt, writeLastOpenedAt } from "./bell-state"
+import { countUnreadRecent, openedAtFor, readLastOpenedAt, subscribeLastOpenedAt, writeLastOpenedAt } from "@/components/kit/shell/bell-seen"
 import { ACCOUNT_COPY, AGENTS_COPY, DISCOUNT_COPY, STUDENTS_COPY } from "./copy"
 
 const SSR_BELL_SNAPSHOT = "__ssr__"

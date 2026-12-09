@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 
 import type { ShellItem } from "@/components/kit/shell/types"
 import { parseSidebarCookies, SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE } from "@/components/kit/shell/cookies"
-import { MotionProvider } from "@/components/motion-provider"
+import { MotionProvider } from "@/components/kit/motion-provider"
 import { PORTAL_APP_METADATA, PORTAL_THEME_COLOR } from "@/lib/portal-app"
 import { managesStaff } from "@/lib/services/staff-auth"
 import { IS_DEMO_SITE } from "@/lib/site-hosts"

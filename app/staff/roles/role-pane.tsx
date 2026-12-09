@@ -17,6 +17,7 @@ import {
   Popover,
   PopoverClose,
   SaveBar,
+  scrollCardToTop,
   Section,
   Sheet,
   Tag,
@@ -180,8 +181,7 @@ export function RolePane({
           })
         }
       })
-      const body = bodyTop.current?.closest(".kit-card-body")
-      if (body) body.scrollTop = 0
+      scrollCardToTop(bodyTop.current)
     })
   }
 

@@ -33,8 +33,9 @@ import {
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
+  writeListAddress,
 } from "@/components/kit"
-import { listedValues, pageAfter, pickedValues, pickFrom, pickWords } from "@/lib/list-board"
+import { listedValues, pickedValues, pickFrom, pickWords } from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"
 import type { InterviewFeeStatus } from "@/lib/services/interviews"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -136,12 +137,8 @@ export function InterviewsBoard({
   const terms = useMemo(() => searchTerms(state.q), [state.q])
   const many = useSendMany(rows)
 
-  const set = (changes: Partial<BoardState>) => {
-    const page = pageAfter(changes, state.page)
-    const next = { ...state, ...changes, page }
-    // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
-    window.history.replaceState(null, "", interviewsHref(year, next, null))
-  }
+  // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
+  const set = (changes: Partial<BoardState>) => writeListAddress(state, changes, (next) => interviewsHref(year, next, null))
 
   const shown = useMemo(() => sortRows(rows.filter((row) => passes(row, state, terms)), state.sort), [rows, state, terms])
   const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)

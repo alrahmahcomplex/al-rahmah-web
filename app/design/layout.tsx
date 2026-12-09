@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { MotionProvider } from "@/components/motion-provider"
+import { MotionProvider } from "@/components/kit/motion-provider"
 
 import { DesignShell } from "./design-shell"
 

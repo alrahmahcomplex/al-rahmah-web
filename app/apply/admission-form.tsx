@@ -5,8 +5,8 @@ import { toast } from "sonner"
 
 import { BrandTopBar } from "@/components/brand"
 import { buzz, GuidedStack, ProgressBar, prefersReducedMotion, revealStep, useKeepFocusInView } from "@/components/guided-form"
-import { afterFold, answerPause } from "@/components/kit"
-import type { TurnstileWidgetHandle } from "@/components/turnstile-widget"
+import { afterFold, answerPause, LiveAnnouncer, useAnnouncer } from "@/components/kit"
+import type { TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { usePageLanguage } from "@/components/page-language"
 import { admissionYears, childNameKey, MAX_CHILDREN, type FieldProblem, type FormField, type NamePart } from "@/lib/admission-form"
 import { formatCount } from "@/lib/format"
@@ -284,7 +284,7 @@ export function AdmissionFormSteps({
   const [interacted, setInteracted] = useState(false)
   const [instant, setInstant] = useState(false)
   const [sheet, setSheet] = useState<Sheet>(null)
-  const [announcement, setAnnouncement] = useState("")
+  const { announcement, announce } = useAnnouncer()
   const turnstile = useRef<TurnstileWidgetHandle>(null)
   const doneHeading = useRef<HTMLHeadingElement>(null)
   const lastPointer = useRef(0)
@@ -437,11 +437,6 @@ export function AdmissionFormSteps({
     window.addEventListener("popstate", onPopState)
     return () => window.removeEventListener("popstate", onPopState)
   }, [confirmed, years])
-
-  function announce(text: string) {
-    setAnnouncement("")
-    window.setTimeout(() => setAnnouncement(text), 40)
-  }
 
   function focusSoon(selector: string) {
     window.setTimeout(() => focusIn(document, selector), 30)
@@ -1094,9 +1089,7 @@ export function AdmissionFormSteps({
           </>
         )}
       </section>
-      <p className="sr-only" aria-live="polite">
-        {announcement}
-      </p>
+      <LiveAnnouncer text={announcement} />
       <ClassSheet
         copy={copy}
         open={sheet?.kind === "class"}

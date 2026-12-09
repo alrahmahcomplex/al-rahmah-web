@@ -462,6 +462,8 @@ function EditablePromo({
         </form>
         {!isNew && (
           <StateChange
+            // The sheet's Cancel remounts it with the form, closing an open confirm.
+            key={round}
             promo={promo}
             pending={statePending}
             disabled={pending}

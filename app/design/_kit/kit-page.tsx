@@ -1719,7 +1719,7 @@ function LogListCard() {
           openLabel="AMINA JUMA MRISHO applied, by the family online. Open the details"
           details="FORM 1 · Day · 2027"
           end={
-            <Button variant="ghost" size="small">
+            <Button variant="ghost" size="small" wrap>
               Book the interview
             </Button>
           }

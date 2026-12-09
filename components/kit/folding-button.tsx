@@ -24,7 +24,7 @@ export type FoldingButtonProps = {
   // The icon before the label, and the folded button's only content.
   icon?: IconName
   // `wide` fills its place at 52px and 18px (Home's Register students).
-  size?: ButtonSize
+  size?: Exclude<ButtonSize, "slim">
   // Classes for the button's place, which keeps its room in the layout.
   className?: string
 } & (

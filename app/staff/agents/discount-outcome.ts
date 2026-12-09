@@ -1,4 +1,4 @@
-import { tzs } from "@/lib/format"
+import { counted, tzs } from "@/lib/format"
 import type { DiscountImpactError, DiscountWriteError } from "@/lib/services/discount-codes"
 import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 
@@ -9,8 +9,9 @@ import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 export const INTERVIEW_FEE = 50_000
 export const DISCOUNT_REASON_MAX = 500
 
+// "1 unpaid fee", "1,284 unpaid fees".
 export function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? "" : "s"}`
+  return counted(count, word)
 }
 
 // A typed amount as whole shillings, or null when it is not 0 to 50,000.

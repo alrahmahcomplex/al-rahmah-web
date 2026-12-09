@@ -17,7 +17,7 @@ import {
   type ConfirmationResult,
 } from "@/components/guided-form"
 import { useCountdown } from "@/components/kit"
-import { formatSeconds } from "@/lib/format"
+import { formatSeconds, localMobile } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { orLost } from "@/lib/save"
@@ -61,7 +61,6 @@ const RESEND_SECONDS = 60
 const TITLE = "font-exo text-[26px] leading-[1.18] font-extrabold tracking-[-0.01em] text-balance text-blue-600 italic outline-none"
 
 // "+255712345123" as the person types it: 0712345123.
-const localMobile = (phone: string) => (phone.startsWith("+255") ? `0${phone.slice(4)}` : phone)
 
 // `onFinished` runs once the email is on its way or the password form is sent:
 // the form's draft is no longer needed (#503 slice 4d). Without

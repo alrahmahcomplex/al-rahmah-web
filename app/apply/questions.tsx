@@ -94,7 +94,7 @@ export type QuestionsProps = {
     // Enter, or a click on The father again: answers the custodian question.
     custodianAgain: (event: React.MouseEvent | React.KeyboardEvent) => void
     // A tap on a choice answers the question, even on the one already picked.
-    tapChoice: (key: StepKey, event: React.MouseEvent) => void
+    tapChoice: (key: StepKey, event: React.MouseEvent | React.KeyboardEvent) => void
     code: (value: string) => void
     codeBlur: () => void
     codeCheck: () => void
@@ -364,7 +364,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
       const hintId = `h-gender-${child.card}`
       return (
         <>
-          <div onClick={(event) => p.on.tapChoice(key, event)}>
+          <div onClick={(event) => p.on.tapChoice(key, event)} onKeyDown={(event) => p.on.tapChoice(key, event)}>
             <ChoiceTiles
               name={`gender-${child.card}`}
               legend={
@@ -441,7 +441,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
       const error = p.message("day_or_boarding", index)
       return (
         <>
-          <div onClick={(event) => p.on.tapChoice(key, event)}>
+          <div onClick={(event) => p.on.tapChoice(key, event)} onKeyDown={(event) => p.on.tapChoice(key, event)}>
           <ChoiceTiles
             name={`board-${child.card}`}
             legend={<QuestionTitle id={titleId}>{copy.boardingQ(firstName(child))}</QuestionTitle>}
@@ -532,7 +532,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
       const custodian = [parent.firstName, parent.lastName].map(namePart).filter(Boolean).join(" ")
       return (
         <>
-          <div onClick={(event) => p.on.tapChoice(key, event)}>
+          <div onClick={(event) => p.on.tapChoice(key, event)} onKeyDown={(event) => p.on.tapChoice(key, event)}>
           <ChoiceTiles
             name="relationship"
             legend={<QuestionTitle id={titleId}>{children.length > 1 ? copy.relQMany(custodian) : copy.relQ(custodian, one)}</QuestionTitle>}

@@ -1,9 +1,9 @@
 "use client"
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useId, useState, useTransition } from "react"
+import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, FieldHint, KeyValueList, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, FieldHint, focusNextFrame, focusSheetTitle, KeyValueList, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DECLINE_EXPLANATION_MAX, type DeclinedReason } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -51,6 +51,8 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
   const hintId = useId()
   const errorId = useId()
   const formId = useId()
+  // Back puts the keyboard on Continue, the button that opened the confirm step.
+  const continueRef = useRef<HTMLButtonElement>(null)
 
   function changeOpen(next: boolean) {
     // A decline on its way finishes whatever the dialog does.
@@ -77,6 +79,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
     setMissing(null)
     setRefusal(null)
     setStep("confirm")
+    focusSheetTitle(event.currentTarget)
   }
 
   function decline() {
@@ -112,7 +115,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
       foot={
         step === "choose" ? (
           <>
-            <Button type="submit" form={formId} size="wide" chevron>
+            <Button ref={continueRef} type="submit" form={formId} size="wide" chevron>
               Continue
             </Button>
             <Button variant="ghost" size="wide" onClick={() => changeOpen(false)}>
@@ -124,7 +127,15 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
             <Button variant="bad" size="wide" onClick={decline} pending={pending}>
               {pending ? "Declining…" : "Decline application"}
             </Button>
-            <Button variant="ghost" size="wide" onClick={() => setStep("choose")} aria-disabled={pending || undefined}>
+            <Button
+              variant="ghost"
+              size="wide"
+              onClick={() => {
+                setStep("choose")
+                focusNextFrame(continueRef)
+              }}
+              aria-disabled={pending || undefined}
+            >
               Back
             </Button>
           </>

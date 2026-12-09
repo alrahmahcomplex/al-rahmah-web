@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { CapitalsBox, Icon as GuidedIcon, Reveal, TypeAheadField } from "@/components/guided-form"
-import { Button, ChoiceTiles, ClassPicker, FieldError, LockedFields, Note, Sheet, toast } from "@/components/kit"
+import { answerPause, Button, ChoiceTiles, ClassPicker, FieldError, LockedFields, Note, Sheet, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -23,7 +23,6 @@ const REGION_OPTIONS = regionOptions(REGIONS)
 // lead record's own action. The card mounts each sheet afresh for every edit,
 // so a sheet starts from the record as it is now.
 
-const PICK_MS = 240
 
 export function ClassSheet({
   details,
@@ -158,7 +157,7 @@ export function BoardingSheet({ details, open, onOpenChange }: { details: Studen
                     setProblem(reason)
                   },
                 )
-              }, PICK_MS)
+              }, answerPause())
             }}
           />
         </LockedFields>

@@ -33,8 +33,15 @@ export function defaultSeatsYear(years: readonly number[], today: string = tanza
 
 // A YYYY-MM-DD date as a reader would say it, such as "29 Sep 2026".
 export function formatDate(date: string): string {
+  return formatDateIn(date, "en")
+}
+
+// The same in the reader's language: Kiswahili for the agents app, such as "29 Sep 2026" in English.
+export function formatDateIn(date: string, language: "en" | "sw"): string {
   const [year, month, day] = date.split("-").map(Number)
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+  // Not a YYYY-MM-DD: shown as it came, rather than throwing.
+  if (!year || !month || !day) return date
+  return new Intl.DateTimeFormat(language === "sw" ? "sw-TZ" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
     new Date(Date.UTC(year, month - 1, day)),
   )
 }

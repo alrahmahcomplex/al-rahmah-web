@@ -42,6 +42,9 @@ export function whatsAppShareHref(text: string): string {
 
 export type WhatsAppLinkError = "invalid_number" | "invalid_text" | "too_long"
 
+// What a red toast says when a message staff typed or picked is too long for a wa.me link.
+export const WHATSAPP_TOO_LONG = "The message is too long for WhatsApp. Shorten it and try again."
+
 // A wa.me link with the text typed in. With digits (from pickWhatsAppNumber)
 // it opens that chat; without, the sender picks the chat. encodeURIComponent,
 // never a hand-built query, since a raw `+` reads as a space.

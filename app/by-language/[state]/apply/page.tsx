@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { AdmissionFormSteps } from "@/app/apply/admission-form"
 import { COPY } from "@/app/apply/copy"
 import { defaultYear } from "@/app/apply/flow"
+import { Toaster } from "@/components/kit"
 import { PageMain } from "@/components/page-language"
 import { admissionYears } from "@/lib/admission-form"
 import { isLanguageState, LANGUAGE_STATES, languageOfState, promptNeededInState, type LanguageState } from "@/lib/language-state"
@@ -62,6 +63,8 @@ export default async function ApplyPage({ params }: Props) {
           showLanguagePrompt={promptNeededInState(state)}
         />
       </div>
+      {/* The kit's toasts (a refused copy); the root layout's Toaster keeps the form's others until step 8 of #508. */}
+      <Toaster />
     </PageMain>
   )
 }

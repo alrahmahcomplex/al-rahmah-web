@@ -1,6 +1,7 @@
 import type { Language } from "@/lib/language"
 import type { AgentStudent, AgentStudentStatus, ReminderStep } from "@/lib/services/agent-students"
 import type { InterviewResult } from "@/lib/services/interviews"
+import { formatDateIn } from "@/lib/school-calendar"
 
 // An interview result in Swahili, on a student's card. Conditional is the
 // wording the owner approved on 2026-11-27 (prototype v7).
@@ -191,17 +192,6 @@ export const STUDENTS_COPY: Record<Language, Copy> = {
   },
 }
 
-// The date as the agent reads it, from the database's YYYY-MM-DD.
-export function formatChangeDate(date: string, language: Language): string {
-  const [year, month, day] = date.split("-").map(Number)
-  return new Intl.DateTimeFormat(language === "sw" ? "sw-TZ" : "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(year, month - 1, day)))
-}
-
 // The lines of one card, below the name: the status (with "not active" when
 // a closure mark is set), the Declined reason, the interview line and the
 // date of the last change.
@@ -212,7 +202,7 @@ export function cardLines(student: AgentStudent, language: Language): string[] {
   if (student.declinedReason) lines.push(copy.declinedReasons[student.declinedReason] ?? student.declinedReason)
   if (student.result) lines.push(copy.result(student.result.outcome, student.result.score))
   else if (student.interviewRegistered) lines.push(copy.resultPending)
-  lines.push(copy.lastChange(formatChangeDate(student.lastChange, language)))
+  lines.push(copy.lastChange(formatDateIn(student.lastChange, language)))
   return lines
 }
 

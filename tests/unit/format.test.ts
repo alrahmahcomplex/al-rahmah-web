@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { counted, firstLastInitials, formatCount, initials, spacedPhone, tzs, wholeTzs } from "@/lib/format"
-import { formatDate, tanzaniaClock, tanzaniaDay, tanzaniaDayMonth, tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
+import { counted, firstLastInitials, formatCount, initials, localMobile, spacedPhone, tzs, wholeTzs } from "@/lib/format"
+import { formatDate, formatDateIn, tanzaniaClock, tanzaniaDay, tanzaniaDayMonth, tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
 
 // The shared formatters replaced copies that each screen kept (#508, step 4).
 // Each check compares a shared formatter with the copy it replaced, so no
@@ -56,6 +56,12 @@ describe("phones and initials", () => {
       expect(spacedPhone(phone)).toBe(old(phone))
     }
     expect(spacedPhone("+255700000401")).toBe("+255 700 000 401")
+  })
+
+  it("writes a stored +255 mobile as people here do, 0712 345 678, and leaves any other as it is", () => {
+    expect(localMobile("+255712345678")).toBe("0712 345 678")
+    expect(localMobile("+255612345678")).toBe("0612 345 678")
+    for (const phone of ["0712345678", "+25571234567", "+447700900123", ""]) expect(localMobile(phone)).toBe(phone)
   })
 
   it("takes up to two initials as the top bar and the access request did", () => {
@@ -120,5 +126,21 @@ describe("times in Tanzania", () => {
     for (const day of ["2026-01-01", "2026-09-06", "2026-12-31", "2028-02-29"]) {
       expect(formatDate(day)).toBe(promo.format(new Date(`${day}T00:00:00Z`)))
     }
+  })
+})
+
+describe("dates in two languages", () => {
+  it("writes a day in English or Kiswahili as the agents app's two copies did", () => {
+    const old = (date: string, language: "en" | "sw") => {
+      const [y, m, d] = date.split("-").map(Number)
+      return new Intl.DateTimeFormat(language === "sw" ? "sw-TZ" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+        new Date(Date.UTC(y, m - 1, d)),
+      )
+    }
+    for (const date of ["2026-01-01", "2026-12-06", "2028-02-29"]) {
+      for (const language of ["en", "sw"] as const) expect(formatDateIn(date, language)).toBe(old(date, language))
+    }
+    expect(formatDate("2026-12-06")).toBe("6 Dec 2026")
+    expect(formatDateIn("not a date", "sw")).toBe("not a date")
   })
 })

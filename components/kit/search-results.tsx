@@ -1,5 +1,7 @@
+"use client"
+
 import Link from "next/link"
-import type { CSSProperties, ReactNode, Ref } from "react"
+import { useEffect, useRef, type CSSProperties, type ReactNode, type Ref } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -112,6 +114,20 @@ export function SearchResults({
   ref,
 }: SearchResultsProps) {
   const words = { ...WORDS, ...given }
+  const bodyRef = useRef<HTMLDivElement>(null)
+
+  // The active row stays in view as the arrows move, with 8px of space above
+  // and below, and only the list scrolls: the page never moves.
+  useEffect(() => {
+    const body = bodyRef.current
+    const row = activeId ? document.getElementById(activeId) : null
+    if (!body || !row || !body.contains(row)) return
+    const top = row.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientTop + body.scrollTop
+    const bottom = top + row.offsetHeight
+    if (top < body.scrollTop) body.scrollTop = top - 8
+    else if (bottom > body.scrollTop + body.clientHeight) body.scrollTop = bottom - body.clientHeight + 8
+  }, [activeId])
+
   return (
     <div
       ref={ref}
@@ -122,7 +138,7 @@ export function SearchResults({
       onMouseDown={(event) => event.preventDefault()}
     >
       {/* A listbox only while it holds rows; the waiting and empty lines are status messages. */}
-      <div className="kit-sr-body" role={state === "results" ? "listbox" : undefined} id={id} aria-label={state === "results" ? words.label : undefined}>
+      <div ref={bodyRef} className="kit-sr-body" role={state === "results" ? "listbox" : undefined} id={id} aria-label={state === "results" ? words.label : undefined}>
         {state === "waiting" && (
           <p role="status" className="kit-sr-wait">
             <span className="kit-sr-spin" aria-hidden="true" />

@@ -1,5 +1,5 @@
 import { emailTakenMessage } from "@/lib/email-in-use"
-import { tzs } from "@/lib/format"
+import { localMobile, tzs } from "@/lib/format"
 import { normalizeTanzanianMobile } from "@/lib/phone"
 import { SAVE_LOST } from "@/lib/save"
 import type { AgentEditError, AgentEditField } from "@/lib/services/agent-edit"
@@ -262,11 +262,9 @@ export const EMAIL_LOCKED = "Only the agent can change this now."
 export const RETIRED_CODE = "That code was used before and can’t be given again."
 
 // A mobile as staff type it: 0712 000 118.
-function localMobile(typed: string): string {
+function typedMobile(typed: string): string {
   const stored = normalizeTanzanianMobile(typed)
-  if (!stored) return typed.trim()
-  const digits = stored.slice(4)
-  return `0${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`
+  return stored ? localMobile(stored) : typed.trim()
 }
 
 const EDIT_REFUSED: Record<"forbidden" | "not-found" | "retired" | "no-change" | "uncertain" | "signed-out", string> = {
@@ -283,7 +281,7 @@ export function editRefusal(error: AgentEditError | { kind: "signed-out" }): Edi
     case "invalid":
       return { message: EDIT_FIELD_HINTS[error.field], field: error.field }
     case "phone-taken":
-      return { message: `${localMobile(error.phone)} belongs to another agent.`, field: "phone" }
+      return { message: `${typedMobile(error.phone)} belongs to another agent.`, field: "phone" }
     case "code-carried":
       return { message: codeCarriedLine(error.students), field: "code" }
     case "code-recreated":

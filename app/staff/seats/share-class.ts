@@ -43,7 +43,7 @@ export async function shareClassPicture({ picture, fileName, message }: { pictur
   try {
     await navigator.clipboard.write([new ClipboardItem({ "image/png": picture })])
   } catch {
-    saveFile(picture, fileName, 10_000)
+    saveFile(picture, fileName)
     outcome = "saved"
   }
   window.open(link.data, "_blank", "noopener,noreferrer")

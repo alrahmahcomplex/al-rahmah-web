@@ -1,11 +1,10 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { useState } from "react"
-
 import { FilterPopover, Select } from "@/components/kit"
 
 import { SEATS_YEAR_KEY, seatsHref } from "./filters"
+import { useLatestPick } from "./latest-pick"
 
 // The filter button on Seats by class and its one list, the Enrollment
 // year, offering the years with a Fee schedule. A change goes into the
@@ -14,18 +13,12 @@ export function SeatsYearFilter({ year, years }: { year: number; years: number[]
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // The year as the list shows it: a change shows at once, before the
-  // page for it arrives, and the page's year takes over when one arrives.
-  const [shown, setShown] = useState(year)
-  const [arrived, setArrived] = useState(year)
-  if (year !== arrived) {
-    setArrived(year)
-    setShown(year)
-  }
+  // The year as the list shows it: the latest pick stays until its page
+  // arrives, as on the other panels' filters.
+  const [shown, pick] = useLatestPick(year, String)
 
   function choose(next: number) {
-    if (next === shown) return
-    setShown(next)
+    if (!pick(next)) return
     router.push(seatsHref(new URLSearchParams(searchParams), next), { scroll: false })
   }
 

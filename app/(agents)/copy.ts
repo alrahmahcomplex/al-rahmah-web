@@ -158,13 +158,3 @@ export const AGENTS_COPY: Record<Language, AgentsCopy> = {
 
 export const PROGRESS_STEPS: readonly AgentStudentStatus[] = ["Applied", "Visited", "Interviewed", "Enrolled"]
 
-export function formatTanzaniaDate(isoDate: string, language: Language): string {
-  const [y, m, d] = isoDate.split("-").map(Number)
-  if (!y || !m || !d) return isoDate
-  return new Intl.DateTimeFormat(language === "sw" ? "sw-TZ" : "en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(y, m - 1, d)))
-}

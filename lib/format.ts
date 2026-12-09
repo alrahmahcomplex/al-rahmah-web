@@ -23,6 +23,12 @@ export function spacedPhone(phone: string): string {
   return match ? `+255 ${match[1]} ${match[2]} ${match[3]}` : phone
 }
 
+/** A stored Tanzanian mobile as people write it here: "+255712345678" is "0712 345 678". Anything else stays as it is. */
+export function localMobile(phone: string): string {
+  const match = /^\+255(\d{3})(\d{3})(\d{3})$/.exec(phone)
+  return match ? `0${match[1]} ${match[2]} ${match[3]}` : phone
+}
+
 /** Up to two initials, from the first two words: "Test Admissions" is "TA", "ZAINABU ALI MSHAMU" is "ZA". */
 export function initials(name: string): string {
   return name

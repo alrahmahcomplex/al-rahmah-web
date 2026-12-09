@@ -1,10 +1,10 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
-import { Button, FilterLine, Note, SelectionBar, Sheet, Tag, type TablePick } from "@/components/kit"
+import { Button, FilterLine, focusNextFrame, Note, SelectionBar, Sheet, Tag, type TablePick } from "@/components/kit"
 import type { ResultSmsBudget } from "@/lib/services/result-sms"
 
 import type { BoardRow } from "./board"
@@ -62,6 +62,10 @@ export function useSendMany(rows: readonly BoardRow[]) {
   })
   const fits = budget ? Math.min(ticked.length, Math.floor(budget.leftToday / SMS_EACH)) : ticked.length
   const busy = step === "sending"
+  // Send closes the sheet and its button goes, so the keyboard goes to the
+  // bar while it sends, then to the note that says how it went.
+  const barRef = useRef<HTMLDivElement>(null)
+  const noteRef = useRef<HTMLDivElement>(null)
 
   async function confirm() {
     let read: ResultSmsBudget | null = null
@@ -81,6 +85,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
     const tally: Run = { done: 0, total: fits, sent: 0, notSent: 0, cannot: 0, refused: 0, over: 0 }
     setStep("sending")
     setRun({ ...tally })
+    focusNextFrame(barRef)
     setMarks((now) => new Map([...now, ...queue.slice(0, fits).map((row) => mark(row, "waiting"))]))
     const left = new Map(picked)
     for (const row of queue) {
@@ -133,6 +138,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
     setMarks((now) => new Map([...now].filter(([id, made]) => !(made.outcome === "waiting" && untried.has(id)))))
     setRun({ ...tally })
     setStep("done")
+    focusNextFrame(noteRef)
     // The Result sent column and the ready rows, read again.
     router.refresh()
   }
@@ -186,7 +192,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
   let bar: ReactNode = null
   if (step === "sending" && run) {
     bar = (
-      <SelectionBar progress={{ done: run.done, total: run.total }}>
+      <SelectionBar ref={barRef} progress={{ done: run.done, total: run.total }}>
         <b>
           Sending {run.done} of {run.total}…
         </b>{" "}
@@ -210,7 +216,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
     if (run.over > 0) lines.push(`${run.over} didn't fit in today's limit and ${run.over === 1 ? "stays" : "stay"} ticked for tomorrow.`)
     bar = (
       <>
-        <Note tone={failed > 0 ? "bad" : "good"} role={failed > 0 ? "alert" : "status"}>
+        <Note ref={noteRef} tone={failed > 0 ? "bad" : "good"} role={failed > 0 ? "alert" : "status"}>
           {lines.join(" ")}
         </Note>
         {n > 0 && ask(`Try again for ${n}`, "reset")}
@@ -227,6 +233,8 @@ export function useSendMany(rows: readonly BoardRow[]) {
     <Sheet
       open={step === "confirm"}
       onOpenChange={(open) => !open && setStep(run ? "done" : "pick")}
+      // Send closes it with its opener gone: the keyboard goes to what took its place.
+      finalFocus={step === "sending" ? barRef : step === "done" ? noteRef : undefined}
       title={`Send ${plural(n, "result", "results")} by SMS?`}
       closeLabel="Close"
       foot={

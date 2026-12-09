@@ -46,8 +46,10 @@ export function PromoCodes({
   const [statePending, startStateChange] = useTransition()
   const promo = sheet.id === "new" ? null : (shown.find((code) => code.id === sheet.id) ?? null)
 
-  // ?open=<id> opens that code's sheet, as the top bar search does. Closing
-  // the sheet takes it out of the address, so the same code can open again.
+  // ?open=<id> opens that code's sheet, as the top bar search does, and
+  // opening a code puts it there, as the other lists do, so a reload or a
+  // shared address opens the same sheet. Closing the sheet takes it out of
+  // the address, so the same code can open again.
   const asked = useSearchParams().get("open")
   const [openedFor, setOpenedFor] = useState<string | null>(null)
   if (asked !== openedFor) {
@@ -63,12 +65,16 @@ export function PromoCodes({
 
   function openSheet(id: string | "new") {
     setStateRefusal(null)
+    // A code opens through its address, as the other lists do: the check
+    // above opens the sheet once the address arrives.
+    if (id !== "new" && id !== asked) return window.history.replaceState(null, "", `/staff/promo-codes?open=${encodeURIComponent(id)}`)
     setSheet((current) => ({ id, opening: current.opening + 1, open: true }))
   }
 
   function closeSheet() {
     setSheet((current) => ({ ...current, open: false }))
-    if (asked) window.history.replaceState(null, "", "/staff/promo-codes")
+    // The address is read afresh: `asked` can lag a change of address still on its way.
+    if (new URLSearchParams(window.location.search).has("open")) window.history.replaceState(null, "", "/staff/promo-codes")
   }
 
   function changeOpen(open: boolean) {

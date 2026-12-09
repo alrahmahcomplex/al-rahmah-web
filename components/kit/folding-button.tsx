@@ -8,6 +8,7 @@ import { Icon, type IconName } from "@/components/icons"
 
 import { Button, ButtonLink, type ButtonSize } from "./button"
 import "./folding-button.css"
+import { prefersReducedMotion } from "./reduced-motion"
 
 const FOLD_MS = 420
 const UNFOLD_MS = 380
@@ -56,7 +57,7 @@ export function FoldingButton({ href, onClick, label, icon = "plus", size = "def
 
     let folded = false
     let frame = 0
-    const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const still = prefersReducedMotion
     const boxOf = (el: Element): Box => {
       const s = stage.getBoundingClientRect()
       const r = el.getBoundingClientRect()

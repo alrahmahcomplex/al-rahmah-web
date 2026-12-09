@@ -119,7 +119,7 @@ export function ExportSheet({
         return
       }
       const fileName = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ?? "applicants.csv"
-      saveFile(file, fileName, 60_000)
+      saveFile(file, fileName)
       const exported = Number(response.headers.get("X-Row-Count"))
       toast(`Exported ${counted(exported, "applicant")}. Recorded in the audit history.`)
       setOpen(false)

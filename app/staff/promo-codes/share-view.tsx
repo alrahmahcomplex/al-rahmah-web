@@ -2,12 +2,12 @@
 
 import { useId, useState } from "react"
 
-import { Button, ButtonLink, ChipButtons, CodeBlock, FieldHint, FieldLegend, MessageBox, Note } from "@/components/kit"
+import { Button, ButtonLink, ChipButtons, CodeBlock, FieldHint, FieldLegend, focusSheetTitle, MessageBox, Note, toast } from "@/components/kit"
 import { referralLink } from "@/lib/agent-registration"
 import { tzs } from "@/lib/format"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 import type { PromoCode } from "@/lib/services/promo-codes"
-import { whatsAppShareHref } from "@/lib/whatsapp"
+import { buildWhatsAppLink, WHATSAPP_TOO_LONG } from "@/lib/whatsapp"
 
 import { SHARE_KINDS, SHARE_LANGUAGES, shareMessage, withLink, type ShareKind, type ShareLanguage } from "./share-messages"
 
@@ -105,11 +105,6 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
   )
 }
 
-// Switching views keeps the sheet open, so focus goes to its title, as when it opened.
-function focusSheetTitle(from: HTMLElement) {
-  from.closest<HTMLElement>("[role=dialog]")?.querySelector<HTMLElement>(".kit-sheet-title")?.focus()
-}
-
 export function ShareButton({ share }: { share: ShareState }) {
   return (
     <Button
@@ -126,9 +121,23 @@ export function ShareButton({ share }: { share: ShareState }) {
 }
 
 export function ShareFoot({ share }: { share: ShareState }) {
+  // A message too long for a wa.me link is refused here, as Seats and Home do,
+  // and the broken link is never in the address either.
+  const whatsapp = buildWhatsAppLink(share.message)
   return (
     <>
-      <ButtonLink href={whatsAppShareHref(share.message)} target="_blank" rel="noopener noreferrer" size="wide" icon="chat">
+      <ButtonLink
+        href={whatsapp.ok ? whatsapp.data : "#"}
+        target="_blank"
+        rel="noopener noreferrer"
+        size="wide"
+        icon="chat"
+        onClick={(event) => {
+          if (whatsapp.ok) return
+          event.preventDefault()
+          if (whatsapp.error === "too_long") toast(WHATSAPP_TOO_LONG, { tone: "bad" })
+        }}
+      >
         Share on WhatsApp
       </ButtonLink>
       <Button

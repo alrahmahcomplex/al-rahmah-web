@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useTransition, type ReactNode } from "react"
+import { useRef, useState, useTransition, type ReactNode, type RefObject } from "react"
 
-import { Button, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, Note, selectToCopy, Sheet, StatusLine, toast } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { spacedPhone } from "@/lib/format"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
@@ -315,6 +315,8 @@ export function SendResult({
 }
 
 function SmsToSend({ text, phone, note }: { text: string; phone: string; note: string | null }) {
+  const numberRef = useRef<HTMLSpanElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
   return (
     <div className="kit-card-stack">
       <StatusLine tone="good">
@@ -322,35 +324,42 @@ function SmsToSend({ text, phone, note }: { text: string; phone: string; note: s
       </StatusLine>
       <div className="flex flex-wrap items-center gap-2">
         <p className="kit-text">
-          To <span className="font-medium">{spacedPhone(phone)}</span>
+          To{" "}
+          <span ref={numberRef} className="font-medium">
+            {spacedPhone(phone)}
+          </span>
         </p>
-        <CopyButton label="Copy number" value={phone} />
+        <CopyButton label="Copy number" value={phone} shown={numberRef} />
       </div>
-      <div role="group" aria-label="SMS text" className="lr-quote">
+      <div ref={textRef} role="group" aria-label="SMS text" className="lr-quote">
         {text}
       </div>
       {note && <StatusLine tone="wait">{note}</StatusLine>}
       <div>
-        <CopyButton label="Copy text" value={text} />
+        <CopyButton label="Copy text" value={text} shown={textRef} />
       </div>
     </div>
   )
 }
 
-function CopyButton({ label, value }: { label: string; value: string }) {
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null)
+// A refused copy says so in a red toast and selects the text on screen, to copy by hand.
+function CopyButton({ label, value, shown }: { label: string; value: string; shown: RefObject<HTMLElement | null> }) {
+  const [copied, setCopied] = useState(false)
 
   async function copy() {
-    setCopied((await copyText(value)) ? "yes" : "failed")
+    if (await copyText(value)) return setCopied(true)
+    setCopied(false)
+    selectToCopy(shown.current)
+    toast("Could not copy. Select it and copy by hand.", { tone: "bad" })
   }
 
   return (
     <span className="inline-flex items-center gap-2">
-      <Button variant="ghost" size="small" icon={copied === "yes" ? "check" : undefined} onClick={copy}>
+      <Button variant="ghost" size="small" icon={copied ? "check" : undefined} onClick={copy}>
         {label}
       </Button>
       <span aria-live="polite" className="lr-quiet">
-        {copied === "yes" ? "Copied" : copied === "failed" ? "Could not copy. Select it and copy by hand." : ""}
+        {copied ? "Copied" : ""}
       </span>
     </span>
   )

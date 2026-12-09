@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react"
 
 import { CallOffice, ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
-import { Note } from "@/components/kit"
+import { Note, selectToCopy, toast } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { formatCount, tzs } from "@/lib/format"
 import { whatsAppShareHref } from "@/lib/whatsapp"
@@ -70,7 +70,9 @@ export function Confirmation({
               <p className="m-0 text-sm text-slate-600 [overflow-wrap:anywhere]">
                 <span>{child.fullName}</span> · <span>{copy.admissionNumber}</span>
               </p>
-              <p className="m-0 font-exo text-2xl font-extrabold tracking-[0.02em] break-all text-blue-600 italic tabular-nums">{child.admissionNumber}</p>
+              <p data-admission-number className="m-0 font-exo text-2xl font-extrabold tracking-[0.02em] break-all text-blue-600 italic tabular-nums">
+                {child.admissionNumber}
+              </p>
             </div>
             <CopyButton copy={copy} text={child.admissionNumber} />
           </li>
@@ -129,9 +131,12 @@ function CopyButton({ copy, text }: { copy: FormCopy; text: string }) {
       className="ml-auto"
       aria-label={`${copy.copy} ${text}`}
       data-icon-host=""
-      onClick={async () => {
-        // No clipboard (an old in-app browser): the number stays on screen to write down.
-        if (await copyText(text)) setCopied(true)
+      onClick={async (event) => {
+        const row = event.currentTarget.closest("li")
+        // A refused copy (an old in-app browser): a red toast, and the number is selected to copy by hand.
+        if (await copyText(text)) return setCopied(true)
+        selectToCopy(row?.querySelector("[data-admission-number]"))
+        toast(copy.copyFailed, { tone: "bad" })
       }}
     >
       <Icon name="copy" size={16} />

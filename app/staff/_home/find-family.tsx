@@ -93,17 +93,6 @@ export function FindFamily() {
   const at = open && items.length > 0 ? Math.min(active, items.length - 1) : -1
   const activeId = at >= 0 ? items[at].id : null
 
-  // The active row stays in view as the arrows move, inside the list only: the page never scrolls.
-  useEffect(() => {
-    const body = listRef.current?.querySelector<HTMLElement>(".kit-sr-body")
-    const row = activeId ? document.getElementById(activeId) : null
-    if (!body || !row) return
-    const top = row.offsetTop - body.offsetTop
-    const bottom = top + row.offsetHeight
-    if (top < body.scrollTop) body.scrollTop = top - 8
-    else if (bottom > body.scrollTop + body.clientHeight) body.scrollTop = bottom - body.clientHeight + 8
-  }, [activeId])
-
   function clear() {
     latest.current++
     setTyped("")

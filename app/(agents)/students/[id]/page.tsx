@@ -4,10 +4,11 @@ import { notFound, redirect } from "next/navigation"
 import { Card, CardPart, KeyValueList, MessageText, Note, PageHeader, StepTrack, StepTrackStopped, pageTitle, type StepTrackItem } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
+import { formatDateIn } from "@/lib/school-calendar"
 import { getAgentStudent } from "@/lib/services/agent-students"
 import { createClient } from "@/utils/supabase/server"
 
-import { AGENTS_COPY, firstName, formatTanzaniaDate, PROGRESS_STEPS, STUDENTS_COPY } from "../../copy"
+import { AGENTS_COPY, firstName, PROGRESS_STEPS, STUDENTS_COPY } from "../../copy"
 import { StudentReminderActions } from "./reminder-actions"
 
 type Props = { params: Promise<{ id: string }> }
@@ -80,7 +81,7 @@ export default async function AgentStudentDetailPage({ params }: Props) {
               items={[
                 { key: copy.classLabel, value: student.className },
                 { key: copy.interviewLabel, value: interviewText },
-                { key: copy.changedLabel, value: formatTanzaniaDate(student.lastChange, language) },
+                { key: copy.changedLabel, value: formatDateIn(student.lastChange, language) },
               ]}
             />
           </CardPart>

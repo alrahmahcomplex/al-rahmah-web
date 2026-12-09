@@ -3,14 +3,13 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
-import { copyText } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
 
 import "./agents-parts.css"
+import { copyWithToast } from "./copy-with-toast"
 import "./kit.css"
 import "./message-box.css"
 import { TextArea } from "./text-area"
-import { toast } from "./toast"
 
 export type MessageBoxProps = {
   id: string
@@ -61,13 +60,7 @@ export function MessageBox({ id, value, onChange, copyLabel, copiedMessage, copy
   }, [value])
 
   async function copy() {
-    if (await copyText(value)) {
-      toast(copiedMessage, { tone: "good" })
-    } else {
-      ref.current?.focus()
-      ref.current?.select()
-      toast(copyFailedMessage, { tone: "bad" })
-    }
+    await copyWithToast(value, copiedMessage, copyFailedMessage, ref.current)
   }
 
   return (

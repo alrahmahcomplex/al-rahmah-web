@@ -26,6 +26,7 @@ import {
   SummaryRow,
   type PersonName,
 } from "@/components/guided-form"
+import { answerPause, selectToCopy, toast as kitToast } from "@/components/kit"
 import { rainConfetti } from "@/components/kit/confetti"
 import { FinishMark } from "@/components/kit/states"
 import { buttonVariants } from "@/components/ui/button"
@@ -88,7 +89,6 @@ const FIELD_STEP: Record<AgentField, Step> = { full_name: "name", phone: "phone"
 // 3); Code holds the email (when asked), the question, the code box and the review.
 const YOU_STEPS = 3
 // How long a picked tile shows its tick before the form moves on.
-const TILE_PAUSE_MS = 240
 
 // Answers that aren't a problem with the form: shown calmly.
 const CALM = new Set<Notice>(["claim-waiting", "invited", "joined"])
@@ -281,7 +281,7 @@ export function DiscountCodeForm({
     setCodeAnswer(answer)
     setProblem(null)
     window.clearTimeout(tileTimer.current)
-    tileTimer.current = window.setTimeout(() => next("has", answer, answer === "yes" ? "code" : undefined), TILE_PAUSE_MS)
+    tileTimer.current = window.setTimeout(() => next("has", answer, answer === "yes" ? "code" : undefined), answerPause())
   }
 
   function startOver() {
@@ -888,14 +888,19 @@ function Confirmation({
   officePhone: string
   headingRef: React.RefObject<HTMLHeadingElement | null>
 }) {
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null)
+  const [copied, setCopied] = useState(false)
+  const linkRef = useRef<HTMLParagraphElement>(null)
   const mark = useRef<HTMLSpanElement>(null)
   // The kit's finish confetti, once the mark's tick has drawn (DESIGN.md, Confetti).
   useEffect(() => rainConfetti(mark.current), [])
   const shareHref = discountCodeShareLink(copy.shareText(done.code, done.link, discountWords(done.discount)))
 
+  // A refused copy: a red toast, and the link is selected to copy by hand.
   async function copyLink() {
-    setCopied((await copyText(done.link)) ? "yes" : "failed")
+    if (await copyText(done.link)) return setCopied(true)
+    setCopied(false)
+    selectToCopy(linkRef.current)
+    kitToast(copy.copyFailed, { tone: "bad" })
   }
 
   return (
@@ -918,12 +923,12 @@ function Confirmation({
 
       <div className="flex w-full flex-col gap-3 text-left">
         <p className="text-sm font-semibold text-slate-700">{copy.linkLabel}</p>
-        <p className="-mt-1.5 rounded-2xl bg-[#f8f7fd] px-4 py-3 font-mono text-sm break-all text-slate-800 ring-1 ring-blue-600/15 select-all">
+        <p ref={linkRef} className="-mt-1.5 rounded-2xl bg-[#f8f7fd] px-4 py-3 font-mono text-sm break-all text-slate-800 ring-1 ring-blue-600/15 select-all">
           {done.link}
         </p>
         <button type="button" onClick={copyLink} className={OUTLINED_PILL}>
-          {copied === "yes" ? <Check className="size-5" aria-hidden /> : <Copy className="size-5" aria-hidden />}
-          {copied === "yes" ? copy.copied : copy.copy}
+          {copied ? <Check className="size-5" aria-hidden /> : <Copy className="size-5" aria-hidden />}
+          {copied ? copy.copied : copy.copy}
         </button>
         {/* Outlined like Copy link: the one orange button is the way on (owner's pick D3). */}
         {shareHref && (
@@ -932,8 +937,8 @@ function Confirmation({
             {copy.share}
           </a>
         )}
-        <p aria-live="polite" className={cn("text-sm text-red-600", copied !== "failed" && "sr-only")}>
-          {copied === "failed" ? copy.copyFailed : copied === "yes" ? copy.copied : ""}
+        <p aria-live="polite" className="sr-only">
+          {copied ? copy.copied : ""}
         </p>
       </div>
 

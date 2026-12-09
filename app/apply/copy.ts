@@ -161,6 +161,8 @@ type Copy = {
   smsSending: (n: number) => { before: string; after: string }
   copy: string
   copied: string
+  /** Said in a red toast when the browser refuses the copy; the number is then selected. */
+  copyFailed: string
   whatsappSelf: string
   whatsappText: (lines: string) => string
   doneOfferTitle: (amount: string) => string
@@ -345,6 +347,7 @@ export const COPY: Record<Language, Copy> = {
     smsSending: (n) => ({ before: n > 1 ? "Tunakutumia namba hizi kwa SMS kwenda " : "Tunakutumia namba hii kwa SMS kwenda ", after: "." }),
     copy: "Nakili",
     copied: "Imenakiliwa",
+    copyFailed: "Hatukuweza kunakili. Bonyeza namba kwa muda kisha uinakili.",
     whatsappSelf: "Jitumie kwenye WhatsApp",
     whatsappText: (lines) => `Al-Rahmah Complex · Namba ya Udahili\n${lines}`,
     doneOfferTitle: (amount) => `Punguzo lako la ${amount} linakusubiri`,
@@ -532,6 +535,7 @@ export const COPY: Record<Language, Copy> = {
     smsSending: (n) => ({ before: n > 1 ? "We're also sending them by SMS to " : "We're also sending it by SMS to ", after: "." }),
     copy: "Copy",
     copied: "Copied",
+    copyFailed: "We couldn't copy it. Press and hold the number to copy it.",
     whatsappSelf: "Send to my WhatsApp",
     whatsappText: (lines) => `Al-Rahmah Complex · Admission Number\n${lines}`,
     doneOfferTitle: (amount) => `Your ${amount} discount is waiting`,

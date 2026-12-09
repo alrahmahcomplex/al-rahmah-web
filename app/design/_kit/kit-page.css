@@ -172,3 +172,12 @@
 /* The rail beside a pane: a filling card needs a height to fill. */
 .kp-rail { display: flex; flex-direction: column; height: 260px; }
 .kp-rail > .kit-card-wrap { flex: 1; }
+
+/* Behaviours: a helper's call and what it gives; the list card's address. */
+.kp-outs { display: flex; flex-direction: column; gap: 6px; }
+.kp-out { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 7px 10px; border-radius: 10px; background: var(--gf-chrome); font-size: 13px; }
+.kp-out span { font: 12px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-ink-soft); }
+.kp-out output { font-weight: 600; color: var(--gf-indigo); overflow-wrap: anywhere; }
+.kp-addr { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--gf-chrome); border: 1px solid var(--gf-mist); font-size: 12.5px; color: var(--gf-ink-soft); overflow-wrap: anywhere; }
+.kp-addr .gf-ic { width: 16px; height: 16px; flex: none; }
+.kp-addr b { color: var(--gf-indigo); }

@@ -23,6 +23,9 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Button` (`variant`, `size`, `pending`), `ButtonLink` | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive` |
 | `RoundButton` | `ui/button` with `size="icon"` |
 | `TextLink` | an underlined `ui/button` `variant="link"` |
+| `QuietLink` (a quiet 44px-tall link under a centred status line, indigo and underlined on hover) | a plain `Link` restyled under a sign-in error |
+| `CallOffice` (a centred label over the office number as a phone link with its icon) | a hand-made "Call the office" line |
+| `CodeText` (a code in mono, as typed) | a code in a screen's own mono span |
 | `Field` (its words inside, as the placeholder), `NamedField` (name inside the box, for a box that opens filled; `words` for a name, mobile or email; `locked` with its reason), `FieldError` | `ui/input`, `auth-fields`, a label above the box |
 | `FieldTable` | a label on every box of a grid of boxes |
 | `YearPicker` (the 8rem year box and a small ghost button, "Open year" unless `button` says otherwise; takes a field's props) | a hand-made year box and button (WhatsApp groups, Fee schedule) |

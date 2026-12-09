@@ -66,7 +66,7 @@ export const PARTS: readonly Part[] = [
   { id: "chip-buttons", title: "Chip buttons", group: "Actions", summary: "40px pills for many short options; pressed indigo.", files: [KIT("choices.tsx")], rules: ["Choices"] },
 
   // Inputs
-  { id: "fields", title: "Fields", group: "Inputs", summary: "The 52px pill field with its words inside, no label above: with an icon, a unit, an error line; the named field, for a number, a date or words, and the named date.", files: [KIT("field.tsx"), KIT("date-field.tsx"), KIT("kit.css")], rules: ["Inputs"] },
+  { id: "fields", title: "Fields", group: "Inputs", summary: "The 52px pill field with its words inside, no label above: with an icon, a unit, an error line; the named field, for a number, a date or words, and the named date; the code box in monospace capitals with its line, and a name in capitals.", files: [KIT("field.tsx"), KIT("date-field.tsx"), KIT("kit.css")], rules: ["Inputs"] },
   { id: "compact-fields", title: "Compact and search fields", group: "Inputs", summary: "The 44px compact field and the 40px top-bar search.", files: [KIT("field.tsx")], rules: ["Inputs"] },
   { id: "field-table", title: "Boxes in columns", group: "Inputs", summary: "Boxes in a grid: one heading for each column and a name at the start of each row, so no box needs a label of its own.", files: [KIT("field-table.tsx"), KIT("kit.css")], rules: ["Inputs"] },
   { id: "year-picker", title: "Year box", group: "Inputs", summary: "A compact box 8rem wide with the year centred, and a small ghost Open year beside it, in a GET form. WhatsApp groups and Fee schedule.", files: [KIT("year-picker.tsx"), KIT("field.tsx"), KIT("kit.css")], rules: ["Inputs"] },
@@ -88,6 +88,7 @@ export const PARTS: readonly Part[] = [
   { id: "date-choice", title: "Date choice", group: "Inputs", summary: "A day to show, or any day: the Select's pill with the calendar icon, the month calendar, and the reset (Any date) and Today at its foot.", files: [KIT("list-tools.tsx")], rules: ["Inputs"] },
 
   // Forms and steps
+  { id: "year-band", title: "Joining-year band", group: "Forms and steps", summary: "The band over a class question: the calendar icon, \"Joining in 2027\" in Indigo Night and a 44px Change Year. Register students and the Admission form.", files: [KIT("year-band.tsx"), KIT("kit.css")], rules: ["Guided form"] },
   { id: "guided-form", title: "Guided form", group: "Forms and steps", summary: "One question at a time, answers folding into summary rows, ending on the finish mark.", files: [KIT("guided-task.tsx"), FORM("stack.tsx"), FORM("controls.tsx"), FORM("guided-form.css"), FORM("README.md"), FORM("keep-in-view.ts"), FORM("motion.ts"), FORM("icons.tsx")], rules: ["Guided form"] },
   { id: "stepper", title: "Stepper: chip bar", group: "Forms and steps", summary: "The progress bar: Back, groups of chips, and the section chip.", files: [FORM("progress-bar.tsx")], rules: ["Guided form"] },
   { id: "stepper-reset", title: "Stepper: Start over on the right", group: "Forms and steps", summary: "The chip bar with Start over at its right end.", files: [FORM("progress-bar.tsx")], rules: ["Guided form"] },
@@ -157,7 +158,7 @@ export const PARTS: readonly Part[] = [
   { id: "call-office", title: "Call the office", group: "Actions", summary: "The office's number for someone who gets stuck: a quiet 14px line, then the number as an 18px Exo call link with the phone icon. The Admission form, the agents' Home and the public pages.", files: [KIT("call-office.tsx"), "components/guided-form/controls.tsx"], rules: ["Buttons"] },
   { id: "code-text", title: "Code in a line", group: "Layout and lists", summary: "An agent's or a Promo code inside a sentence or as a value: mono 600 in Indigo, the size of its line.", files: [KIT("code-text.tsx"), KIT("kit.css")], rules: ["Chips"] },
   { id: "code-block", title: "Code block", group: "Layout and lists", summary: "A command or a few lines of settings, with a copy button.", files: [KIT("code-block.tsx"), KIT("kit.css")], rules: ["Cards"] },
-  { id: "message-box", title: "Message box", group: "Inputs", summary: "A ready message to send, which the person can change, with a copy button; and a fixed message shown as it will be sent.", files: [KIT("message-box.tsx"), KIT("message-box.css")], rules: ["Inputs"] },
+  { id: "message-box", title: "Message box", group: "Inputs", summary: "A ready message to send, which the person can change, with a copy button; a fixed message shown as it will be sent; and words staff read out to a family under their Small line.", files: [KIT("message-box.tsx"), KIT("message-box.css")], rules: ["Inputs"] },
 
   // Feedback
   { id: "search-match", title: "Search match", group: "Feedback", summary: "The letters a search matched, marked in light orange.", files: [KIT("list-tools.tsx")], rules: ["Lists"] },

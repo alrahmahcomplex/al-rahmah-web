@@ -96,3 +96,17 @@ export function MessageText({ live, lang, className, children }: { live?: boolea
     </p>
   )
 }
+
+/**
+ * Words staff read out to a family (#508 step 2): the `label` in Small
+ * ("Read this to each family:"), then the words in the message box, 6px
+ * down. Switch a code back on, and Change an agent's discount.
+ */
+export function ReadOut({ label, lang, children }: { label: ReactNode; lang?: string; children: ReactNode }) {
+  return (
+    <div className="kit-readout">
+      <p className="kit-small">{label}</p>
+      <MessageText lang={lang}>{children}</MessageText>
+    </div>
+  )
+}

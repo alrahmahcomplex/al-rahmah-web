@@ -2,7 +2,8 @@
 - **Pill field:** 52px, thin Indigo Line, Paper, 17px Geist, centred text, orange caret, 20px padding (48px with a field icon, which sits 18px in, Rahmah Indigo). Focus: solid indigo outline and a 4px indigo ring at 12%. Invalid (`aria-invalid="true"`): Alert Red outline and a 4px red ring at 10%, with an error line under the field. The error line folds open, has `role="alert"` and says what to do.
 - **Left-aligned fields** (`alignStart`): for long free text and the search field.
 - **Compact field:** 44px, 15px.
-- **Code box** (`width="code"`): at most 12rem, in capitals with a little letter-spacing; the grey words stay in ordinary letters.
+- **Code box** (`code`, or `width="code"` at most 12rem): every code box is monospace capitals with a little letter-spacing; the grey words stay in ordinary letters. 44px, or 52px where the form's boxes are 52px (Edit agent's named box). Its line under it is a `FieldHint inset`: 12.5px, 20px in, Ink when it names what the code found, red when it refuses. Promo codes, Add Marketing Agent, Edit agent and the applicant record's Referral code.
+- **A name in capitals** (`caps`): a previous school's name. Shown in capitals with a little letter-spacing, saved in capitals; the grey words stay in ordinary letters.
 - **A tick that saves at once is a Switch.** A tick box waits for a Save button.
 - **A form switched off as a whole** (a `fieldset` with `kit-dim`) dims once to 0.7; its buttons fade with it, not again.
 - **Top-bar search:** 40px. It rests on Lavender Chrome and turns Paper on focus. A 17px search icon 14px in, 40px left padding. It searches the whole staff app (Top bar parts).
@@ -70,6 +71,7 @@
 - The person can change the message before sending it.
 - Copying confirms with a toast. When the browser refuses the clipboard, the message is selected so it can be copied by hand.
 - A message the person can't change (the Discount code app's share and reminder messages) is `MessageText`: a Lavender Whisper block, 18px corners, 14px × 16px padding, 14.5px/1.5 ink, with its Share and Copy buttons under it.
+- **Words to read out** (`ReadOut`): "Read this to each family:" in Small, then the words in the `MessageText` block, 6px down. Switch a code back on, and Change an agent's discount.
 
 **Choice list** (`Select`)
 - The pill field as a button with a turning chevron. It opens its own list.
@@ -102,5 +104,5 @@
 - It goes in a GET form, so Enter in the box opens the year too. An error goes under the row as a FieldError. WhatsApp groups and Fee schedule use it.
 
 **Hint line and choice name** (`FieldHint`, `FieldLegend`)
-- A hint is 12.5px Slate Quiet at 1.4, no margin, under what it explains, and the field's `aria-describedby` names it. On a tinted box it takes the box's `--kit-quiet`.
+- A hint is 12.5px Slate Quiet at 1.4, no margin, under what it explains, and the field's `aria-describedby` names it. On a tinted box it takes the box's `--kit-quiet`. Under a code box it is `inset` (20px in) and may be `tone="ink"` or `tone="bad"`.
 - A group of choices is named by 13px Geist 600 Ink, the `legend` of `ChoiceTiles`.

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { Change, ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, FieldHint, KeyValueList, LoadingLine, Note as KitNote, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
+import { Change, ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, FieldHint, KeyValueList, LoadingLine, Note as KitNote, ReadOut, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import type { ImpactAnswer } from "./discount-actions"
@@ -134,12 +134,9 @@ export function DiscountImpact({ impact }: { impact: ImpactState | null }) {
           ))}
         </CompactList>
         <p className="ag-p">{PAID_KEEP}</p>
-        <p className="ag-p">
-          Tell each family:{" "}
-          <span lang="sw" className="ag-strong">
-            “{familyNotice(families)}”
-          </span>
-        </p>
+        <ReadOut label="Read this to each family:" lang="sw">
+          {familyNotice(families)}
+        </ReadOut>
       </div>
     </Disclosure>
   )

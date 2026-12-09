@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note, Sheet, useLatestAnswer } from "@/components/kit"
+import { Button, FieldHint, Note, Sheet, useLatestAnswer } from "@/components/kit"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
 import { orLost, SAVE_LOST } from "@/lib/save"
 
@@ -176,13 +176,14 @@ function CodeForm({
               width="code"
             />
             {/* Names the agent as the code is typed. */}
-            <p
+            <FieldHint
               id={`${id}-agent`}
               role="status"
-              className={found || keptDeleted ? "kit-text" : lookup.status === "none" || lookup.status === "found" ? "lr-error" : "kit-quiet"}
+              inset
+              tone={found || keptDeleted ? "ink" : lookup.status === "none" || lookup.status === "found" ? "bad" : undefined}
             >
               {unchanged ? `${referralLookupNote(lookup)} (the application's current code)` : referralLookupNote(lookup)}
-            </p>
+            </FieldHint>
             {/* A code staff save records that the family was told (#182). */}
             {typed.trim() && (
               <p id={`${id}-reminder`} data-notice-version="staff_reminder" className="kit-text">

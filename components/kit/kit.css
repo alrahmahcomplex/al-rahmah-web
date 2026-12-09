@@ -105,6 +105,15 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 }
 /* A text link standing on its own line, such as Not known yet under a question: the whole 44px row is its tap target. */
 .kit-link[data-tap] { display: inline-block; min-height: 44px; padding: 0 14px; }
+/* The joining-year band over a class question (YearBand): Change Year's 44px target, its words centred in it. */
+.kit-yearband {
+  display: flex; align-items: center; gap: 10px; border-radius: 18px; background: var(--gf-whisper); padding: 10px 10px 10px 16px;
+  text-align: left; font-size: 15px; color: var(--gf-indigo-night); --kit-quiet: var(--gf-quiet-on-tint);
+}
+.kit-yearband > .gf-ic { flex: none; }
+.kit-yearband > span { min-width: 0; }
+.kit-yearband > .kit-link { display: inline-flex; align-items: center; margin-left: auto; }
+@media (max-width: 380px) { .kit-yearband { flex-wrap: wrap; justify-content: center; } .kit-yearband > .kit-link { margin-left: 0; } }
 /* The quiet link under a centred card's line (QuietLink, Forgot your password?). */
 .kit-link[data-quiet] { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); text-decoration: none; }
 .kit-link[data-quiet]:hover { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 4px; }
@@ -123,8 +132,12 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 /* The Readable Field Rule: what people type is at least 16px on a phone. */
 .kit-field[data-size="compact"] { height: 44px; font-size: 16px; }
 /* A code box (#508 step 1): at most 12rem, capitals, a little letter-spacing; the placeholder in ordinary letters. */
-.kit-field[data-width="code"] { max-width: 12rem; text-transform: uppercase; letter-spacing: 0.03em; }
-.kit-field[data-width="code"]::placeholder { text-transform: none; letter-spacing: 0; }
+.kit-field[data-width="code"] { max-width: 12rem; }
+/* A name in capitals (`caps`): capitals, a little letter-spacing, the placeholder in ordinary letters. */
+.kit-field[data-caps] { text-transform: uppercase; letter-spacing: 0.03em; }
+/* A code box (`code`, or `width="code"`): monospace capitals, the placeholder in ordinary letters. */
+.kit-field:is([data-width="code"], [data-code]) { font-family: var(--font-mono), ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+.kit-field:is([data-width="code"], [data-code], [data-caps])::placeholder { font-family: var(--font-sans), system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
 /* The year box (YearPicker): 8rem, the year centred in even figures, its small ghost button beside it. */
 .kit-field[data-width="year"] { width: 8rem; font-variant-numeric: tabular-nums; }
 .kit-yearrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -1477,6 +1490,10 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 
 /* A field's hint line and a choice group's name (FieldHint, FieldLegend). */
 .kit-hint { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); }
+/* Under a left-aligned box (`inset`): in line with the box's words, 20px in. A line that names what was found is Ink; one that refuses, red. */
+.kit-hint[data-inset] { padding-left: 20px; }
+.kit-hint[data-tone="ink"] { color: var(--gf-ink); }
+.kit-hint[data-tone="bad"] { color: var(--gf-red); font-weight: 500; }
 .kit-legend { font-size: 13px; font-weight: 600; color: var(--gf-ink); }
 
 /* A step's bar or result note that a script gives the keyboard to: no ring, as a sheet's title (focusNextFrame). */

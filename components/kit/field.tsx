@@ -24,6 +24,10 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   invalid?: boolean
   /** `code`: a code box, at most 12rem, in capitals with a little letter-spacing; the placeholder stays in ordinary letters. `year`: 8rem, even figures (the YearPicker box). */
   width?: "code" | "year"
+  /** A code box at its full width (a Promo code, an agent's code): monospace capitals, the placeholder in ordinary letters. `width="code"` gives the same look at most 12rem wide. */
+  code?: boolean
+  /** A name in capitals, as a previous school's name: shown in capitals with a little letter-spacing, the placeholder in ordinary letters. Save the value in capitals too. */
+  caps?: boolean
   ref?: Ref<HTMLInputElement>
 }
 
@@ -32,7 +36,7 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
  * No label above it: its words are the placeholder, and it is named by
  * aria-label with the same words, or by the open question's title.
  */
-export function Field({ size = "full", icon, alignStart, alignEnd, unit, unitAt = "start", invalid, width, className, ref, ...props }: FieldProps) {
+export function Field({ size = "full", icon, alignStart, alignEnd, unit, unitAt = "start", invalid, width, code, caps, className, ref, ...props }: FieldProps) {
   const input = (
     <input
       ref={ref}
@@ -41,6 +45,8 @@ export function Field({ size = "full", icon, alignStart, alignEnd, unit, unitAt 
       data-size={size === "full" ? undefined : size}
       data-align={alignStart || size === "search" ? "start" : alignEnd ? "end" : undefined}
       data-width={width}
+      data-code={code ? "" : undefined}
+      data-caps={caps ? "" : undefined}
       className={cn("kit-field", className)}
     />
   )
@@ -81,7 +87,7 @@ export function FieldError({ id, message, alignStart, small }: { id: string; mes
   )
 }
 
-export type NamedFieldProps = Omit<FieldProps, "icon" | "alignStart" | "alignEnd" | "size" | "unit" | "unitAt" | "id"> & {
+export type NamedFieldProps = Omit<FieldProps, "icon" | "alignStart" | "alignEnd" | "size" | "unit" | "unitAt" | "id" | "caps" | "width"> & {
   id: string
   /** One short word, shown inside the box on the left and used as the field's label. */
   name: string
@@ -109,7 +115,7 @@ export type NamedFieldProps = Omit<FieldProps, "icon" | "alignStart" | "alignEnd
  * Pair it with a hint or FieldError under the box, linked by
  * aria-describedby; a locked box draws its own reason.
  */
-export function NamedField({ id, name, icon, size = "full", unit, words, locked, invalid, className, ref, ...props }: NamedFieldProps) {
+export function NamedField({ id, name, icon, size = "full", unit, words, locked, invalid, code, className, ref, ...props }: NamedFieldProps) {
   const whyId = `${id}-why`
   const isLocked = locked !== undefined && locked !== null && locked !== false
   const describedBy = [props["aria-describedby"], isLocked ? whyId : undefined].filter(Boolean).join(" ") || undefined
@@ -125,6 +131,7 @@ export function NamedField({ id, name, icon, size = "full", unit, words, locked,
         aria-describedby={describedBy}
         aria-invalid={invalid || props["aria-invalid"] || undefined}
         data-size={size === "compact" ? "compact" : undefined}
+        data-code={code ? "" : undefined}
         className={cn("kit-field", className)}
       />
       {unit && !isLocked && (

@@ -75,7 +75,7 @@ export function AgentFields({
               spellCheck={false}
               required={field === "full_name" || field === "phone"}
               disabled={disabled}
-              className={field === "code" ? "ag-mono ag-upper ag-code-field" : undefined}
+              code={field === "code"}
               // On a short phone the keyboard can cover the field; keep it in view.
               onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
               // A code is ABC-123, with the hyphen added by itself.
@@ -86,12 +86,19 @@ export function AgentFields({
               aria-describedby={invalid ? `${id}-${field}-error` : hint ? `${id}-${field}-hint` : undefined}
             />
             {invalid ? (
-              <p id={`${id}-${field}-error`} className="ag-error">
-                {refused?.message}
-              </p>
+              field === "code" ? (
+                // A code box's refusal stays in line with its hint, 20px in, as on Promo codes.
+                <FieldHint id={`${id}-${field}-error`} inset tone="bad">
+                  {refused?.message}
+                </FieldHint>
+              ) : (
+                <p id={`${id}-${field}-error`} className="ag-error">
+                  {refused?.message}
+                </p>
+              )
             ) : (
               hint && (
-                <FieldHint id={`${id}-${field}-hint`}>
+                <FieldHint id={`${id}-${field}-hint`} inset={field === "code"}>
                   {hint}
                 </FieldHint>
               )

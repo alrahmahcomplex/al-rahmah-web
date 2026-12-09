@@ -1,4 +1,4 @@
-import { Change, CompactItem, CompactList, LoadingLine, Note } from "@/components/kit"
+import { Change, CompactItem, CompactList, LoadingLine, Note, ReadOut } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 
@@ -48,10 +48,9 @@ export function FeeImpact({ impact }: { impact: ImpactState }) {
                   />
                 ))}
               </CompactList>
-              <div className="ag-read">
-                <p className="ag-small ag-quiet">Read this to each family:</p>
-                <p lang="sw">{familyLine(families[0])}</p>
-              </div>
+              <ReadOut label="Read this to each family:" lang="sw">
+                {familyLine(families[0])}
+              </ReadOut>
             </>
           )}
         </>

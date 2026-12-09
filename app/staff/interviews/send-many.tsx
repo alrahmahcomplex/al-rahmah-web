@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation"
 import { useRef, useState, type ReactNode } from "react"
 
-import { Icon } from "@/components/icons"
 import { Button, FilterLine, focusNextFrame, Note, SelectionBar, Sheet, Tag, type TablePick } from "@/components/kit"
 import type { ResultSmsBudget } from "@/lib/services/result-sms"
 
@@ -278,15 +277,13 @@ export function useSendMany(rows: readonly BoardRow[]) {
     const outcome = outcomeOf(row)
     if (outcome === "sent")
       return (
-        <Tag tone="ok">
-          <Icon name="check" size={16} />
+        <Tag tone="ok" icon="check">
           Sent now
         </Tag>
       )
     if (outcome === "failed")
       return (
-        <Tag tone="bad">
-          <Icon name="alert" size={16} />
+        <Tag tone="bad" icon="alert">
           Didn&apos;t go
         </Tag>
       )

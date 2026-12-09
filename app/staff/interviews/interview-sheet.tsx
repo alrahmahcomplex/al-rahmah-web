@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 
-import { ButtonLink, type KeyValueItem, KeyValueList, Note, ResultTag, Section, Sheet, SheetSkeleton, Tag, useLastShown } from "@/components/kit"
+import { ButtonLink, type KeyValueItem, KeyFigure, KeyValueList, Note, ResultTag, Section, Sheet, SheetSkeleton, Tag, TagRow, useLastShown } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -68,11 +68,11 @@ export function InterviewSheet({
       hint={current ? `${current.admissionNumber} · ${current.className} · ${current.dayOrBoarding}` : undefined}
       chips={
         current && (
-          <span className="iv-chips">
+          <TagRow>
             {current.result ? <ResultTag result={current.result} /> : <Tag tone="line">No result yet</Tag>}
             <Tag tone={current.feeStatus === "Paid" ? "ok" : "wait"}>Interview fee {current.feeStatus}</Tag>
             {current.closed && <Tag tone={current.closed.declined ? "bad" : "line"}>{current.closed.text}</Tag>}
-          </span>
+          </TagRow>
         )
       }
       closeLabel="Close"
@@ -147,14 +147,9 @@ function Details({
         <Note tone={row.closed.declined ? "bad" : "info"}>This application is {row.closed.text.toLowerCase()}. It stays on the list, so its S/N is never given again.</Note>
       )}
       <Section title="Interview">
-        <div className="iv-sn-big">
-          <span className="iv-quiet">Interview S/N</span>
-          <b>{interview.serialNumber}</b>
-          <span>for {interview.enrollmentYear}</span>
-        </div>
-        <p className="kit-small">
+        <KeyFigure label="Interview S/N" value={interview.serialNumber} after={<span>for {interview.enrollmentYear}</span>}>
           Number {interview.serialNumber} on the {interview.enrollmentYear} interview list. Each year&apos;s list starts again at 1.
-        </p>
+        </KeyFigure>
         <KeyValueList items={items} />
         {changeable && canMarkFee && <InterviewFeeControl key={`fee-${interview.id}`} leadId={row.leadId} interviewId={interview.id} feeStatus={interview.feeStatus} />}
         {changeable && canRecord && (

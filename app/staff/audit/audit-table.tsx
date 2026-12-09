@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { ButtonLink, KeyValueList, Section, Sheet, Table, Tag, type TableColumn } from "@/components/kit"
+import { ButtonLink, Change, KeyValueList, Section, Sheet, Table, Tag, type TableColumn } from "@/components/kit"
 
 import type { DescribedAuditEntry } from "../_audit-words"
 
@@ -99,17 +99,7 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
                     items={selected.changes.map((change) => ({
                       key: change.label,
                       value:
-                        change.from !== null ? (
-                          <>
-                            <span className="au-was">{change.from}</span>
-                            <span className="au-arrow" aria-label="changed to">
-                              →
-                            </span>
-                            {change.to}
-                          </>
-                        ) : (
-                          change.to
-                        ),
+                        change.from !== null ? <Change was={change.from} now={change.to} /> : change.to,
                     }))}
                   />
                 )}

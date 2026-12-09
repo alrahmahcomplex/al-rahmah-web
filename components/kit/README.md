@@ -45,7 +45,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `LinkBox` (a saved link in mono on Lavender Whisper under its 13.5px label) | a link shown as plain text in a card (WhatsApp groups) |
 | `FilePicker` | a bare `<input type="file">` |
 | `FilterPills` | `ui/button` toggles, tabs |
-| `StatusChip`, `Tag`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, a status word coloured in a screen, a hand-made New pill |
+| `StatusChip`, `Tag`, `TagRow`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, an icon put inside a tag by hand, a screen's own row of chips, a status word coloured in a screen, a hand-made New pill |
+| `KeyFigure`, `Change` | a big number or date sized in a screen, its label beside or missing; an old value and an arrow styled in a screen |
 | `Card`, `CardHead`, `CardStack`, `TaskCard`, `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `RecordHeader`, `RecordSince`, `RecordHeaderSkeleton` | a hand-made header on a student's record: initials, name, chips, the facts line and the actions |
@@ -267,7 +268,7 @@ In a list's toolbar, a filter that takes several choices is a `ChipPicker`: the 
 
 ## Chips
 
-`StatusChip status="Visited"` for a lead's status or closure mark, the only place a status is styled. `Tag tone="wait" | "ok" | "bad" | "line" | "taken" | "boys" | "girls"` for everything else; other tags on a lead use `line`, a Taken seat `taken`, who a stream takes `boys`, `girls` or `line` (Mixed), and a plain fact (a year, a count) no tone.
+`StatusChip status="Visited"` for a lead's status or closure mark, the only place a status is styled. `Tag tone="wait" | "ok" | "bad" | "line" | "taken" | "boys" | "girls"` for everything else; other tags on a lead use `line`, a Taken seat `taken`, who a stream takes `boys`, `girls` or `line` (Mixed), and a plain fact (a year, a count) no tone. `Tag icon="check"` puts a 14px icon before the words in the tag's own colour. Chips side by side go in a `TagRow`, 6px apart; `RecordHeader` puts its chips in one.
 
 ## Cards, header and lists
 

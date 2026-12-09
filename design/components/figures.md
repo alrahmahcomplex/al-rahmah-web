@@ -1,0 +1,12 @@
+### Figures
+**Key figure** (`KeyFigure`)
+- One number or date a card or a sheet is about: an Interview S/N, the next follow-up, a referral code.
+- The label above in 13px Slate Quiet, the figure in Geist 600 22px tabular figures, then its tag or word 10px after it, wrapping under it on a phone.
+- Lines under it in 13px Slate Quiet, 4px down. A line that matters, such as a follow-up's note, stays Ink at that size.
+- A screen never sets a figure's size itself.
+
+**Was → now** (`Change`)
+- A value that changed: the old value and the arrow in Slate Quiet, weight 400, the new value 600 Ink, the size of its line.
+- The arrow is drawn, 4px each side; a screen reader hears "changed to", or "saved as" where that fits.
+- Used in the Audit log, a student's history, Staff and roles' History, the agents' import and a discount's families.
+- A seat move keeps its arrow icon (Seat map).

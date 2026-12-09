@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { Icon, type IconName } from "@/components/icons"
 import type { InterviewResult } from "@/lib/services/interviews"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { cn } from "@/lib/utils"
@@ -32,13 +33,22 @@ export function StatusChip({ status, className }: { status: LeadStatus | LeadClo
   )
 }
 
-/** A 24px tag: Waiting, Paid, Overdue, a time. The lifecycle tints mean only lifecycle, so other tags on a lead use `line`. */
-export function Tag({ tone, className, children }: { tone?: TagTone; className?: string; children: ReactNode }) {
+/**
+ * A 24px tag: Waiting, Paid, Overdue, a time. The lifecycle tints mean only lifecycle, so other tags on a lead use `line`.
+ * An `icon` sits before the words at 14px, 4px from them, in the tag's own colour.
+ */
+export function Tag({ tone, icon, className, children }: { tone?: TagTone; icon?: IconName; className?: string; children: ReactNode }) {
   return (
-    <span className={cn("kit-chip", className)} data-tone={tone}>
+    <span className={cn("kit-chip", className)} data-tone={tone} data-icon-tone={icon ? "inherit" : undefined}>
+      {icon && <Icon name={icon} size={16} />}
       {children}
     </span>
   )
+}
+
+/** Status chips and tags side by side, 6px apart, wrapping: a side sheet's head, a record's title. */
+export function TagRow({ className, children }: { className?: string; children: ReactNode }) {
+  return <span className={cn("kit-tagrow", className)}>{children}</span>
 }
 
 /** An interview result's tag tone: Passed green, Conditional orange, Failed red. */

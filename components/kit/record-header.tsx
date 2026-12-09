@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { Avatar, InitialsDisc } from "./avatar"
 import { BackButton, type BackButtonProps } from "./back-button"
 import { Card } from "./card"
+import { TagRow } from "./chips"
 import { SkeletonBlock } from "./states"
 import "./kit.css"
 import "./record-header.css"
@@ -44,7 +45,7 @@ export function RecordHeader({
         <div className="min-w-0">
           <div className="kit-rh-title">
             <h1 className="kit-ph-title">{title}</h1>
-            {chips}
+            {chips && <TagRow>{chips}</TagRow>}
           </div>
           <p className="kit-rh-facts">
             <span className="kit-strong kit-num" aria-label="Admission Number">

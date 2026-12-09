@@ -1,4 +1,4 @@
-import { Disclosure, EmptyState, EntryList, EntryMeta, StatusLine } from "@/components/kit"
+import { Change, Disclosure, EmptyState, EntryList, EntryMeta, StatusLine } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import type { Result } from "@/lib/services/result"
 import type { HistoryEntry } from "@/lib/services/staff-admin"
@@ -27,8 +27,12 @@ export function History({ result }: { result: Result<HistoryEntry[], "forbidden"
                   <ul className="ro-changes">
                     {entry.changes.map((change) => (
                       <li key={`${change.field}-${change.to}`}>
-                        {change.field}: {change.from !== null && <>{change.from} → </>}
-                        <span className="ro-to">{change.to ?? "none"}</span>
+                        {change.field}:{" "}
+                        {change.from !== null ? (
+                          <Change was={change.from} now={change.to ?? "none"} />
+                        ) : (
+                          <span className="ro-to">{change.to ?? "none"}</span>
+                        )}
                       </li>
                     ))}
                   </ul>

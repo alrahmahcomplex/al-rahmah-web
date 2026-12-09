@@ -6,7 +6,6 @@
 
 /* One student: the head (kit PersonCardHead), then the answers. */
 .fam-s { display: flex; flex-direction: column; gap: 12px; }
-.fam-iv { display: inline-flex; align-items: center; gap: 4px; }
 .fam-quiet { font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
 
 /* The sheets' forms. */

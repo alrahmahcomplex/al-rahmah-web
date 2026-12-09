@@ -83,7 +83,8 @@ async function byMobile(page: Page, agentId: string, password: string) {
 // The mobile finish signs in with Turnstile; the invite link's page has none.
 async function setPassword(page: Page, password: string, { securityCheck = true } = {}) {
   await page.getByLabel("Nenosiri jipya", { exact: true }).fill(password)
-  await page.getByLabel("Rudia nenosiri jipya").fill(password)
+  // The mobile finish keeps "Rudia nenosiri jipya"; the invite link's set-password form says "Rudia nenosiri".
+  await page.getByLabel(/^Rudia nenosiri( jipya)?$/).fill(password)
   if (securityCheck) await waitForSecurityCheck(page)
   await page.getByRole("button", { name: "Weka nenosiri" }).click()
   await expect(page).toHaveURL(/\/home/, { timeout: 20_000 })

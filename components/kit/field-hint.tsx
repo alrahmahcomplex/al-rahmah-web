@@ -2,7 +2,7 @@ import type { HTMLAttributes } from "react"
 
 import { cn } from "@/lib/utils"
 
-import "./field-hint.css"
+import "./kit.css"
 
 type TextProps = HTMLAttributes<HTMLElement> & { as?: "p" | "span" }
 

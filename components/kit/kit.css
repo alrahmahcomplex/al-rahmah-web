@@ -1428,3 +1428,7 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-round[data-look="quiet"]:hover { background: var(--gf-chrome); color: var(--gf-indigo); }
 .kit-round[data-look="quiet"][aria-pressed="true"] { background: var(--gf-whisper); color: var(--gf-indigo); }
 .kit-round[data-look="quiet"] .gf-ic { width: 19px; height: 19px; }
+
+/* A field's hint line and a choice group's name (FieldHint, FieldLegend). */
+.kit-hint { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-legend { font-size: 13px; font-weight: 600; color: var(--gf-ink); }

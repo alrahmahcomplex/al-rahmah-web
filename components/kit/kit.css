@@ -1544,6 +1544,10 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-hint[data-tone="bad"] { color: var(--gf-red); font-weight: 500; }
 .kit-legend { font-size: 13px; font-weight: 600; color: var(--gf-ink); }
 
+/* A form that opens in place on a record's card (InPlaceForm): under a dashed line, parts 14px apart, at most 36rem; a sheet's width inside a sheet. */
+.kit-inplace { display: flex; flex-direction: column; gap: 14px; max-width: 36rem; min-width: 0; padding-top: 14px; border-top: 1px dashed var(--gf-line); }
+.kit-sheet-body .kit-inplace { max-width: none; }
+
 /* The whole name as it is typed (LiveName): its line of room kept while empty. */
 .kit-live-name { margin: 0; min-height: 1.4em; font-size: 13.5px; line-height: 1.4; color: var(--gf-ink-soft); overflow-wrap: anywhere; }
 .kit-live-name b { color: var(--gf-ink); font-weight: 600; letter-spacing: 0.02em; }

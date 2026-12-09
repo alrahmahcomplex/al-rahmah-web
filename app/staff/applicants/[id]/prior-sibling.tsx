@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, Note, Switch } from "@/components/kit"
+import { Button, ButtonRow, InPlaceForm, Note, Switch } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import { PRIOR_SIBLING_NAME_MAX, type PriorSibling } from "@/lib/services/sibling-groups"
@@ -85,7 +85,7 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
         <Note tone="bad" role="alert">{refusal.message}</Note>
       )}
       {editing && (
-        <form aria-label="Sibling already at Al-Rahmah" className="lr-form lr-inline" onSubmit={submit}>
+        <InPlaceForm aria-label="Sibling already at Al-Rahmah" onSubmit={submit}>
           {refusal && (
             <Note tone="bad" role="alert">{refusal.message}</Note>
           )}
@@ -123,7 +123,7 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
               Cancel
             </Button>
           </ButtonRow>
-        </form>
+        </InPlaceForm>
       )}
     </div>
   )

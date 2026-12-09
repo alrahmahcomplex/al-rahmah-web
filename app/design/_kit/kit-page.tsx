@@ -177,7 +177,7 @@ import { CheckInBarCard, ChipPickerCard, ColumnHeaderCard, DateChoiceCard, Filte
 import { AccountMenuCard, BellCard, PersonPillCard, QuietRoundButton, TopBarSearchCard } from "./shell-parts"
 import { CodeChipCard, DeclinedStepCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
-import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
+import { FormPartsCard, InPlaceFormCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
 import { BottomSheetCard, BrandTopBarCard, CodePickerCard, GuidedIcons, OfferPriceCard, SwitchRowCard } from "./guided-parts"
 import "@/components/kit/folding-button.css"
@@ -833,7 +833,7 @@ function ButtonRowCard() {
       </ButtonRow>
       <p className="kp-spec">
         <code>ButtonRow</code>: buttons 8px apart, wrapping, left-aligned. <code>links</code>: a row with text links in it, 14px across.{" "}
-        <code>centre</code>: only under a centred form, as the applicant record&rsquo;s father&rsquo;s name, previous school and fee. A card head&rsquo;s buttons
+        <code>centre</code>: only under a centred part; a form in place keeps its row on the left (<code>InPlaceForm</code>). A card head&rsquo;s buttons
         are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart.
       </p>
     </Card>
@@ -2583,6 +2583,7 @@ const CARDS: Record<string, () => ReactNode> = {
   figures: FiguresCard,
   "price-change": PriceChangeCard,
   "year-band": YearBandCard,
+  "in-place-form": InPlaceFormCard,
   "task-title": TaskTitleCard,
   "guided-subhead": GuidedSubHeadCard,
   "fee-summary": FeeSummaryCard,

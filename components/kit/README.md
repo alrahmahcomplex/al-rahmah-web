@@ -83,6 +83,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `SkeletonBlock` | `staff/page-skeleton`'s `Bone`, `ui/skeleton` |
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
+| `InPlaceForm` (`as="section"` for a step with no submit) | a hand-made form under a dashed line on a record's card, or screen CSS for its gap and width |
 | `Sheet`, `InlineEditor`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection`, `ReadWithEdit` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
 | `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
 | `LabelledSearchBar` | a hand-made round search bar with a name and an action |
@@ -316,7 +317,7 @@ A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or 
 </Columns>
 ```
 
-Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces a row with text links in it 14px across, and `centre` centres the row under a centred form. A card head's buttons stay in `CardHead`'s `actions`.
+Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces a row with text links in it 14px across, and `centre` centres the row under a centred part; a form in place (`InPlaceForm`) keeps it on the left. A card head's buttons stay in `CardHead`'s `actions`.
 
 `StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself. A `StatCardHoverButton` in `actions` shows only while the card is hovered or holds focus, and always on a touch screen (Home's Reset).
 

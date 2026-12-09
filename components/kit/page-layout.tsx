@@ -37,7 +37,7 @@ export function PageStack({ className, ...props }: HTMLAttributes<HTMLDivElement
 }
 
 export type ButtonRowProps = HTMLAttributes<HTMLDivElement> & {
-  /** Centred, only under a centred form (the applicant record's father's name, previous school and fee forms). */
+  /** Centred, only under a centred part. A form in place keeps its row on the left (`InPlaceForm`). */
   centre?: boolean
   /** A row with text links in it: 14px across, 6px between wrapped lines. */
   links?: boolean

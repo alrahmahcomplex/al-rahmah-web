@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonLink, ButtonRow, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, ChipButtons, ChoiceTiles, Field, FieldHint, LoadingState, Note, StatusLine, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonLink, ButtonRow, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, ChipButtons, ChoiceTiles, Field, FieldHint, InPlaceForm, LoadingState, Note, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { FEE_EDIT_REASONS } from "@/lib/sibling-sentences"
@@ -129,7 +129,7 @@ function SaveRow({
   onCancel: () => void
 }) {
   return (
-    <ButtonRow centre>
+    <ButtonRow>
       <Button type="submit" size="small" pending={pending} aria-disabled={waiting || undefined}>
         {pending ? pendingLabel : label}
       </Button>
@@ -186,7 +186,7 @@ function FeeEditForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
   const siblingsMove = preview?.status === "ready" && preview.rows.some((r) => !r.here && r.changed)
 
   return (
-    <form noValidate onSubmit={submit} className="fs-form" aria-label="Edit fee">
+    <InPlaceForm noValidate onSubmit={submit} aria-label="Edit fee">
       <ChoiceTiles
         name={`${leadId}-fee-edit`}
         layout="three"
@@ -286,7 +286,7 @@ function FeeEditForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
         waiting={value !== null && preview?.status !== "ready"}
         onCancel={onCancel}
       />
-    </form>
+    </InPlaceForm>
   )
 }
 
@@ -310,7 +310,7 @@ function KeepFeeForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
   }
 
   return (
-    <form noValidate onSubmit={submit} className="fs-form" aria-label="Leave the fee as it is">
+    <InPlaceForm noValidate onSubmit={submit} aria-label="Leave the fee as it is">
       <label htmlFor={fieldId} className="sr-only">
         Why does the fee stay as it is?
       </label>
@@ -330,6 +330,6 @@ function KeepFeeForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
       />
       <ErrorLine id={errorId} message={error} />
       <SaveRow label="Save" pendingLabel="Saving…" pending={pending} onCancel={onCancel} />
-    </form>
+    </InPlaceForm>
   )
 }

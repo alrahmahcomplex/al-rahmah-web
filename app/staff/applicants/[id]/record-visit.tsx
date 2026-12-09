@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { Button, ButtonRow, Note, useOpenWithToday } from "@/components/kit"
+import { Button, ButtonRow, InPlaceForm, Note, useOpenWithToday } from "@/components/kit"
 
 import { recordArrival, visitDateToday } from "./actions"
 import { DateField } from "./form-controls"
@@ -92,9 +92,9 @@ function RecordVisitForm({
   const { refusal, pending, save } = useCorrection(() => onDone("Visit recorded. The applicant is now Visited."))
 
   return (
-    <form
+    <InPlaceForm
       aria-label="Record visit"
-      className="lr-form lr-inline basis-full"
+      className="basis-full"
       onSubmit={(event) => {
         event.preventDefault()
         save(() => recordArrival(leadId, visitDate))
@@ -124,6 +124,6 @@ function RecordVisitForm({
           Cancel
         </Button>
       </ButtonRow>
-    </form>
+    </InPlaceForm>
   )
 }

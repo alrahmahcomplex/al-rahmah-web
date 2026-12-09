@@ -24,3 +24,6 @@
 - An interview result is a tag (`ResultTag`): Passed takes the "ok" tag, Conditional the Waiting tag, Failed the "bad" tag.
 - A status inside a caption line is a coloured word, not a chip (`StatusWord`): indigo, green for Enrolled, red for Declined.
 - Something new on a link has the New badge after its name (`NewBadge`): a tiny orange pill.
+
+**Code in a line** (`CodeText`)
+- An agent's or a Promo code that is shown, not typed: mono 600 in Indigo, 0.04em letter-spacing, the size of its line. A code box keeps the field's own look.

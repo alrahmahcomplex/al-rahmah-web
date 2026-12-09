@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom"
 
 import { continueToStudents, spendWelcome } from "@/app/discount-code/students/actions"
 import { Icon } from "@/components/icons"
-import { Button, ChipButtons, copyWithToast, FinishMark, MessageText, Note, rainConfetti } from "@/components/kit"
+import { Button, CallOffice, ChipButtons, copyWithToast, FinishMark, MessageText, Note, rainConfetti } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { whatsAppShareHref } from "@/lib/whatsapp"
 
@@ -162,14 +162,5 @@ export function WelcomeFinishView({
 }
 
 export function OfficeCallLine({ language, officePhone }: { language: Language; officePhone: string }) {
-  const call = DISCOUNT_COPY[language].call
-  return (
-    <div className="ag-call">
-      <p>{call}</p>
-      <a href={`tel:${officePhone.replaceAll(" ", "")}`} className="ag-call-link">
-        <Icon name="phone" size={20} />
-        <span>{officePhone}</span>
-      </a>
-    </div>
-  )
+  return <CallOffice label={DISCOUNT_COPY[language].call} phone={officePhone} />
 }

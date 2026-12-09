@@ -1,7 +1,5 @@
-import Link from "next/link"
-
 import { signOutAndReturn } from "@/app/actions/session"
-import { Button } from "@/components/kit"
+import { Button, QuietLink, StatusLine } from "@/components/kit"
 import type { Language } from "@/lib/language"
 
 import { ACCOUNT_COPY, type AccountMessage } from "./account-copy"
@@ -11,18 +9,10 @@ import { ACCOUNT_COPY, type AccountMessage } from "./account-copy"
 export function AccountMessageView({ language, message }: { language: Language; message: AccountMessage }) {
   const copy = ACCOUNT_COPY[language]
   return (
-    <div role="alert" className="flex flex-col gap-1 text-center font-exo text-[13px] text-red-600">
-      <p>{message.text}</p>
-      {message.forgot && (
-        <Link href="/auth/forgot-password" className="text-blue-600 underline underline-offset-2">
-          {copy.forgot}
-        </Link>
-      )}
-      {message.signIn && (
-        <Link href="/auth" className="text-blue-600 underline underline-offset-2">
-          {copy.goToSignIn}
-        </Link>
-      )}
+    <div className="flex flex-col items-center gap-1">
+      <StatusLine centred>{message.text}</StatusLine>
+      {message.forgot && <QuietLink href="/auth/forgot-password">{copy.forgot}</QuietLink>}
+      {message.signIn && <QuietLink href="/auth">{copy.goToSignIn}</QuietLink>}
     </div>
   )
 }

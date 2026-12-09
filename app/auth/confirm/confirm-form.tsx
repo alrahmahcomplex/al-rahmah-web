@@ -112,9 +112,7 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
             ))}
 
             {message && (
-              <p role="alert" className="text-center text-[12px] font-exo text-red-600">
-                {message}
-              </p>
+              <StatusLine centred>{message}</StatusLine>
             )}
 
             <button

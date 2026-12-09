@@ -34,6 +34,7 @@ import {
   ClassPicker,
   ClosedCard,
   CodeBlock,
+  CodeText,
   CompactItem,
   CompactList,
   ContactBlock,
@@ -105,6 +106,8 @@ import {
   Table,
   Tag,
   TaskCard,
+  CallOffice,
+  QuietLink,
   TextLink,
   TickLabel,
   TickList,
@@ -404,6 +407,7 @@ function ButtonStatesCard() {
         <TextLink>Add</TextLink>
         <TextLink>Clear</TextLink>
         <TextLink tap>Not known yet</TextLink>
+        <QuietLink href="#button-states">Forgot your password?</QuietLink>
       </div>
       <p className="kp-spec">
         The quiet Round button (<code>RoundButton quiet</code>), the shell&apos;s sidebar toggle: no outline or fill at rest, its icon 19px indigo; Lavender Chrome on hover; a Lavender Whisper circle while pressed (<code>aria-pressed</code>).
@@ -1888,6 +1892,32 @@ function YearPickerCard() {
   )
 }
 
+function CallOfficeCard() {
+  return (
+    <Card id="call-office" title="Call the office">
+      <CallOffice label="Stuck? Call the office." phone="+255 700 000 000" />
+      <p className="kp-spec">
+        <code>CallOffice</code>: a quiet 14px line, then the office&apos;s number as an 18px Exo call link with the phone icon, centred. The Admission form, the agents&apos; Home and the public pages.
+      </p>
+    </Card>
+  )
+}
+
+function CodeTextCard() {
+  return (
+    <Card id="code-text" title="Code in a line">
+      <p className="kp-spec">
+        12 applicants carry <CodeText>AAN-132</CodeText>.
+      </p>
+      <KeyValueList items={[{ key: "Code", value: <CodeText>AAN-132</CodeText> }]} />
+      <p className="kp-spec">
+        <code>CodeText</code>: an agent&apos;s or a Promo code shown, not typed: mono 600 in Indigo with a little letter-spacing, the size of its line.
+        The agents&apos; Home, Marketing Agents and Promo codes.
+      </p>
+    </Card>
+  )
+}
+
 function LinkBoxCard() {
   return (
     <Card id="link-box" title="Link box">
@@ -2161,6 +2191,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "sections-kv": SectionsCard,
   "card-parts": CardPartsCard,
   "link-box": LinkBoxCard,
+  "call-office": CallOfficeCard,
+  "code-text": CodeTextCard,
   "entry-list": EntryListCard,
   "compact-list": CompactListCard,
   "review-rows": ReviewRowsCard,

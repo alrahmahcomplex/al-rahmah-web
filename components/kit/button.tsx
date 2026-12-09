@@ -164,6 +164,19 @@ export function TextLink({ className, type = "button", tap, ref, children, ...pr
   )
 }
 
+/**
+ * A quiet text link on its own line under a centred card's line ("Forgot
+ * your password?"): 14px Slate Quiet, no underline until hover, when it
+ * turns indigo; a 44px tall tap target.
+ */
+export function QuietLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+  return (
+    <Link href={href} className={cn("kit-link", className)} data-quiet="">
+      {children}
+    </Link>
+  )
+}
+
 /** The outlined pill above a sub-page that goes back to a fixed page ("‹ Home"), on white. */
 export function BackPill({ href, children }: { href: string; children: ReactNode }) {
   return (

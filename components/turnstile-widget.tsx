@@ -3,6 +3,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react"
 
 import type { Language } from "@/lib/language"
+import { StatusLine } from "@/components/kit/status-line"
 import { cn } from "@/lib/utils"
 
 // Cloudflare Turnstile's check on a public form, rendered explicitly so it can
@@ -340,9 +341,9 @@ export function TurnstileWidget({
       </p>
       {/* Quiet, the form says it in its own words, with Run the check again. */}
       {problem && !quiet && (
-        <p ref={alert} tabIndex={-1} role="alert" className="text-center text-sm text-red-700 outline-none">
+        <StatusLine ref={alert} tabIndex={-1} centred className="outline-none">
           {COPY[language][state]}
-        </p>
+        </StatusLine>
       )}
       <div ref={container} data-turnstile-box className="flex w-full justify-center" />
     </div>

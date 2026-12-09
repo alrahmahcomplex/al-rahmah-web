@@ -6,7 +6,7 @@ import { useActionState, useEffect, useRef, useState } from "react"
 
 import { AUTH_SUBMIT, IconField, PasswordField } from "@/components/auth-fields"
 import { NoticeBox } from "@/components/guided-form"
-import { ButtonLink, Note } from "@/components/kit"
+import { ButtonLink, Note, QuietLink, StatusLine } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/turnstile-widget"
 import type { Language } from "@/lib/language"
 import { AGENTS_ORIGIN, PORTAL_ORIGIN } from "@/lib/site-hosts"
@@ -158,13 +158,9 @@ export function LoginForm({
 function LoginMessageView({ language, message }: { language: Language; message: LoginMessage }) {
   const copy = LOGIN_COPY[language]
   return (
-    <div role="alert" className="flex flex-col gap-1 text-center font-exo text-[12px] text-red-600">
-      <p>{message.text}</p>
-      {message.forgot && (
-        <Link href={FORGOT_PASSWORD_PATH} className="text-[13px] text-blue-600 underline underline-offset-2">
-          {copy.forgot}
-        </Link>
-      )}
+    <div className="flex flex-col items-center gap-1">
+      <StatusLine centred>{message.text}</StatusLine>
+      {message.forgot && <QuietLink href={FORGOT_PASSWORD_PATH}>{copy.forgot}</QuietLink>}
     </div>
   )
 }

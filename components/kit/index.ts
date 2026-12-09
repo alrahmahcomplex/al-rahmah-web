@@ -1,7 +1,7 @@
 // The kit (DESIGN.md, Components). Converted staff screens import from here.
 // See README.md for what to use instead of the old parts.
 export { FoldingButton, type FoldingButtonProps } from "./folding-button"
-export { BackPill, Button, ButtonLink, RoundButton, RoundButtonLink, TextLink, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonLinkProps, type RoundButtonProps, type TextLinkProps } from "./button"
+export { BackPill, Button, ButtonLink, RoundButton, RoundButtonLink, QuietLink, TextLink, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonLinkProps, type RoundButtonProps, type TextLinkProps } from "./button"
 export { Bento, type BentoProps } from "./bento"
 export { Card, CardStickyFoot, InsetBox, TaskCard, type CardProps } from "./card"
 export { ClosedCard, PersonCardHead, RecordHeader, RecordHeaderSkeleton, RecordSince, StepCard } from "./record-header"
@@ -43,6 +43,8 @@ export { prefersReducedMotion } from "./reduced-motion"
 export { NoAccess, type AccessRequestState } from "./no-access"
 export { StatusLine, type StatusTone } from "./status-line"
 export { CardPart, EntryList, EntryMeta, SubHeading } from "./card-parts"
+export { CodeText } from "./code-text"
+export { CallOffice } from "./call-office"
 export { LinkBox } from "./link-box"
 export { ListFoot } from "./list-foot"
 export { YearPicker } from "./year-picker"

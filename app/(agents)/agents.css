@@ -42,9 +42,7 @@
 
 /* ---------- /students/[id] ---------- */
 .ag-step-wrap { margin: 10px 0 18px; }
-.ag-not-active { margin: 0 0 14px; color: var(--gf-ink-soft); font-size: 14px; }
-.ag-kv-sep { padding-top: 14px; border-top: 1px solid var(--gf-mist); }
-.ag-mono { font: 600 15px ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: 0.04em; color: var(--gf-indigo); }
+.kit-note.ag-not-active { margin: 0 0 14px; }
 
 /* ---------- narrow cards (pending, welcome, switched-off/retired/access-off) ---------- */
 .ag-narrow { max-width: 560px; margin: 8px auto 0; }
@@ -79,14 +77,6 @@
   white-space: nowrap; font-weight: 600; color: var(--gf-indigo);
   text-decoration: underline; text-underline-offset: 3px;
 }
-.ag-call { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 4px; }
-.ag-call p { margin: 0; font-size: 13.5px; color: var(--gf-ink-soft); }
-.ag-call-link {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
-  font: italic 700 17px var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); text-decoration: none;
-}
-.ag-call-link:hover { background: var(--gf-whisper); }
-.ag-call-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
 
 /* ---------- top-bar menu popover & sheets ---------- */
 .kit-acct-pop .ag-lsw { width: 100%; }

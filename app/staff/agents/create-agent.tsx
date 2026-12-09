@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useCallback, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import type { AgentCheck, AgentConflict } from "@/lib/services/marketing-agents"
@@ -140,7 +140,7 @@ export function CreateAgent() {
                         {
                           key: "Code",
                           value: step.check.code ? (
-                            <span className="ag-mono">{step.check.code}</span>
+                            <CodeText>{step.check.code}</CodeText>
                           ) : (
                             <>New, made on saving: {step.check.codePrefix}- and digits</>
                           ),

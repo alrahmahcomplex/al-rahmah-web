@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { useOptimistic, useState, useTransition } from "react"
 
-import { Button, Card, EmptyState, PageHeader, Table, toast } from "@/components/kit"
+import { Button, Card, CodeText, EmptyState, PageHeader, Table, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
 
@@ -113,7 +113,7 @@ export function PromoCodes({
             onOpen={(code) => openSheet(code.id)}
             rowLabel={(code) => `Open ${code.code}`}
             columns={[
-              { header: "Code", rowHeader: true, cell: (code) => <span className="ag-mono ag-nowrap">{code.code}</span> },
+              { header: "Code", rowHeader: true, cell: (code) => <CodeText className="ag-nowrap">{code.code}</CodeText> },
               {
                 header: "Name",
                 cell: (code) => (

@@ -27,11 +27,13 @@ export type ListRowProps = {
   current?: boolean
   /** Pads the row 8px inside and bleeds its hover tint out to the card edge (for link-row lists). */
   inset?: boolean
+  /** Under 600px the end goes under the caption, 48px in after a disc: for a long button such as Register for interview. */
+  wrap?: boolean
   className?: string
 }
 
 /** A row in a card (DESIGN.md, Lists): disc, title over caption, something at the end; a Lavender Mist line between rows. */
-export function ListRow({ icon, leading, title, caption, trailing, count, href, onClick, current, inset, className }: ListRowProps) {
+export function ListRow({ icon, leading, title, caption, trailing, count, href, onClick, current, inset, wrap, className }: ListRowProps) {
   const inside = (
     <>
       {leading}
@@ -50,20 +52,21 @@ export function ListRow({ icon, leading, title, caption, trailing, count, href, 
   )
   const rowClass = cn("kit-row", className)
   const insetAttr = inset ? "" : undefined
+  const wrapAttr = wrap ? "" : undefined
   if (href)
     return (
-      <Link href={href} className={rowClass} data-inset={insetAttr} aria-current={current ? "page" : undefined}>
+      <Link href={href} className={rowClass} data-inset={insetAttr} data-wrap={wrapAttr} aria-current={current ? "page" : undefined}>
         {inside}
       </Link>
     )
   if (onClick)
     return (
-      <button type="button" className={rowClass} data-inset={insetAttr} onClick={onClick} aria-current={current || undefined}>
+      <button type="button" className={rowClass} data-inset={insetAttr} data-wrap={wrapAttr} onClick={onClick} aria-current={current || undefined}>
         {inside}
       </button>
     )
   return (
-    <div className={rowClass} data-inset={insetAttr}>
+    <div className={rowClass} data-inset={insetAttr} data-wrap={wrapAttr}>
       {inside}
     </div>
   )

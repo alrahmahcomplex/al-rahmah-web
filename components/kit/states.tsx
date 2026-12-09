@@ -183,7 +183,8 @@ export function SkeletonBlock({
  */
 export function SheetSkeleton({ label, rows = 5 }: { label: string; rows?: number }) {
   return (
-    <div role="status" aria-busy="true" aria-label={label} className="kit-sheetwait">
+    <div role="status" aria-busy="true" className="kit-sheetwait">
+      <span className="sr-only">{label}</span>
       <SkeletonBlock width="60%" height={22} />
       <SkeletonBlock width="40%" height={14} />
       <div className="kit-sheetwait-kv">

@@ -9,6 +9,6 @@ bump: patch
 - The bell's "Nothing is waiting." and "Loading…", and the agents' "No student by that name", are a little bigger and easier to read.
 - On Home, the chart's year box fits the year more neatly.
 - At Check in, the note for the Admissions Manager is three lines tall, so a long note stays in view.
-- In Register for interview, each student is a row with the name, the class under it, and the button at the end.
+- In Register for interview, each student is a row with the name, the class under it, and the button at the end; on a phone the button goes under the class.
 - The Applicants and Interviews side sheets show the same grey blocks while a record opens.
-- On Marketing Agents and Promo codes, the folds that open more details line up with the edges of their box.
+- On Marketing Agents, Promo codes and the Standard discount sheet, the folds that open more details line up with the edges of their box.

@@ -462,6 +462,13 @@ a.kit-row { border-radius: 14px; }
 .kit-row-text { flex: 1; min-width: 0; }
 .kit-row-title { display: block; font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; }
 .kit-row-cap { display: block; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; }
+/* A row whose end is too long to share a phone's line (ListRow wrap). */
+@media (max-width: 600px) {
+  .kit-row[data-wrap] { flex-wrap: wrap; row-gap: 8px; }
+  .kit-row[data-wrap] > .kit-row-text { flex-basis: 100%; }
+  .kit-row[data-wrap] > .kit-row-disc + .kit-row-text { flex-basis: calc(100% - 48px); }
+  .kit-row[data-wrap] > .kit-row-disc + .kit-row-text + * { margin-left: 48px; }
+}
 
 /* ---------- tables ---------- */
 /* position: relative keeps an sr-only label in a cell inside the scroll box, so it never widens the page (#374). */

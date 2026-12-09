@@ -162,6 +162,7 @@ export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; 
               return (
                 <ListRow
                   key={s.leadId}
+                  wrap
                   icon="user"
                   title={s.name}
                   caption={`${s.className} · ${s.admissionNumber}`}

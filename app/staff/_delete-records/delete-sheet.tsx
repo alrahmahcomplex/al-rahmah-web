@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Field, FieldError, KeyValueList, Note, Sheet, SkeletonBlock, TextArea, toast, type KeyValueItem } from "@/components/kit"
+import { Button, Field, FieldError, FieldHint, KeyValueList, Note, Sheet, SkeletonBlock, TextArea, toast, type KeyValueItem } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DELETE_REASON_MAX, type DeleteError, type DeleteItem, type DeleteKind, type DeletePreview } from "@/lib/services/record-delete"
 
@@ -268,9 +268,9 @@ export function useDeleteView({
             }}
           />
           <FieldError id={`${ids}-why-err`} alignStart message={reasonWrong ? REASON_MISSING : undefined} />
-          <p id={`${ids}-why-hint`} className="drs-hint">
+          <FieldHint id={`${ids}-why-hint`}>
             {REASON_HINT}
-          </p>
+          </FieldHint>
         </div>
         <div className="drs-fld">
           <label htmlFor={`${ids}-name`}>{confirmLabel(target.kind, confirmText)}</label>

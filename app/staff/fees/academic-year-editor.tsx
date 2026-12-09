@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, DateField, Note, ReadWithEdit } from "@/components/kit"
+import { Button, ButtonRow, DateField, FieldHint, Note, ReadWithEdit } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
 import type { AcademicYearField } from "@/lib/services/fees"
 
@@ -120,9 +120,9 @@ function AcademicYearForm({
           invalid={invalid("academic_year_start")}
           aria-describedby={`${startId}-hint`}
         />
-        <p id={`${startId}-hint`} className="fs-hint">
+        <FieldHint id={`${startId}-hint`}>
           A date in January {year}.
-        </p>
+        </FieldHint>
       </div>
 
       {refusal && (

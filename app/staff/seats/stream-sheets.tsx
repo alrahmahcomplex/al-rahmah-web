@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import type { IconName } from "@/components/icons"
-import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, MoveList, MoveRow, NamedField, Note, RoundButton, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
+import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, FieldHint, MoveList, MoveRow, NamedField, Note, RoundButton, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -160,9 +160,9 @@ export function OpenStreamButton({
             {clash ? (
               <FieldError id={`${id}-label-error`} alignStart message={clashText(className, clash, typed, nextLabel(streams, takes))} />
             ) : (
-              <p id={`${id}-label-hint`} className="st-hint">
+              <FieldHint id={`${id}-label-hint`}>
                 {labelHint(className, typed, takes, streams)}
-              </p>
+              </FieldHint>
             )}
           </div>
           <div className="st-field">
@@ -177,13 +177,13 @@ export function OpenStreamButton({
               aria-describedby={`${id}-seats-hint`}
               onChange={(e) => setSeats(e.target.value)}
             />
-            <p id={`${id}-seats-hint`} className="st-hint">
+            <FieldHint id={`${id}-seats-hint`}>
               {faint === null
                 ? `No ${className} stream in ${year} has seats yet, so there is nothing to suggest. Type the number of seats in this room.`
                 : `The faint number is the seats of the last ${className} stream opened with seats (${faint}). Type the number of seats in this room.`}
-            </p>
+            </FieldHint>
           </div>
-          <p className="st-hint">Children fill the streams of {className} in order. This one comes after the streams already open.</p>
+          <FieldHint>Children fill the streams of {className} in order. This one comes after the streams already open.</FieldHint>
           {problem && (
             <Note tone="bad" role="alert">
               {problem}
@@ -381,9 +381,9 @@ export function ChangeStreamButton({
               placed in it.
             </Note>
             {later > 0 && (
-              <p className="st-hint">
+              <FieldHint>
                 The {later === 1 ? "stream" : `${later} streams`} after it {later === 1 ? "moves" : "move"} up one place.
-              </p>
+              </FieldHint>
             )}
           </div>
         ) : (
@@ -421,9 +421,9 @@ export function ChangeStreamButton({
                 message={clashText(className, labelClash, label, nextLabel(others, takes))}
               />
             ) : (
-              <p id={`${id}-label-hint`} className="st-hint">
+              <FieldHint id={`${id}-label-hint`}>
                 {labelHint(className, label, takes, others)}
-              </p>
+              </FieldHint>
             )}
           </div>
           <div className="st-field">
@@ -438,11 +438,11 @@ export function ChangeStreamButton({
               aria-describedby={`${id}-seats-hint`}
               onChange={(e) => setSeats(e.target.value)}
             />
-            <p id={`${id}-seats-hint`} className="st-hint">
+            <FieldHint id={`${id}-seats-hint`}>
               Seats in the room.{" "}
               {staying ? stayingText(className, null, staying, stream.seats) : "Nobody stays placed in it."}{" "}
               Raising the seats places children who are waiting.
-            </p>
+            </FieldHint>
           </div>
 
           {changed && (
@@ -459,10 +459,10 @@ export function ChangeStreamButton({
                     <h3 className="kit-sec-title">
                       {n} {word} {n === 1 ? "has" : "have"} to move
                     </h3>
-                    <p className="st-hint">
+                    <FieldHint>
                       A {takes.toLowerCase()} stream can’t keep the {word} placed in {plainName(className, stream.label)}. They take seats in the first {className} stream, in
                       order, that takes them and has room.
-                    </p>
+                    </FieldHint>
                   </div>
                   {!mustChoose ? (
                     <Note tone="good">{whereTheyGo(base.leaving, nameOf, streams)}</Note>
@@ -523,9 +523,9 @@ export function ChangeStreamButton({
                                 message={clashText(className, newClash, newLabel.trim(), nextLabel(after, needTakes))}
                               />
                             ) : (
-                              <p id={`${id}-new-label-hint`} className="st-hint">
+                              <FieldHint id={`${id}-new-label-hint`}>
                                 {labelHint(className, newLabel.trim(), needTakes, after)} It takes {takesWord(needTakes)} and comes last in the order.
-                              </p>
+                              </FieldHint>
                             )}
                           </div>
                           <div className="st-field">
@@ -540,9 +540,9 @@ export function ChangeStreamButton({
                               aria-describedby={`${id}-new-seats-hint`}
                               onChange={(e) => setNewSeats(e.target.value)}
                             />
-                            <p id={`${id}-new-seats-hint`} className="st-hint">
+                            <FieldHint id={`${id}-new-seats-hint`}>
                               {least === null ? "Seats in the room." : `${least} or more so nobody waits: ${why}.`}
-                            </p>
+                            </FieldHint>
                           </div>
                         </div>
                       )}
@@ -560,10 +560,10 @@ export function ChangeStreamButton({
                               aria-describedby={`${id}-raise-seats-hint`}
                               onChange={(e) => setRaiseSeats((was) => ({ ...was, [raising.id]: e.target.value }))}
                             />
-                            <p id={`${id}-raise-seats-hint`} className="st-hint">
+                            <FieldHint id={`${id}-raise-seats-hint`}>
                               Now {raising.seats}, with {raising.placed} placed.
                               {least === null ? "" : ` ${least} or more so nobody waits: room for ${why}.`}
-                            </p>
+                            </FieldHint>
                           </div>
                         </div>
                       )}
@@ -770,10 +770,10 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
         }
       >
         <div className="st-form">
-          <p className="st-hint">
+          <FieldHint>
             Each stream moves up one class with the same label and who it takes, and <b>0 seats</b>. Type the seats for each one after saving. Students don’t
             move.
-          </p>
+          </FieldHint>
           <BringList>
             {rows.map((row) => (
               <BringRow

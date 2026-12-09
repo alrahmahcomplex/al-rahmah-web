@@ -85,7 +85,7 @@ function AgentsSearch({ language }: { language: Language }) {
 
   return (
     <TopBarSearch
-      areaLabel={copy.navStudents}
+      areaLabel={copy.topSearch}
       label={copy.topSearch}
       placeholder={copy.topSearch}
       clearLabel={copy.search.clear}

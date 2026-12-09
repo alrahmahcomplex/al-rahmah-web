@@ -99,8 +99,9 @@ export function TopBarSearch({ areaLabel, label, placeholder, clearLabel, search
   const typed = value.trim()
   // Only the answer to the words in the box is shown or chosen: while the
   // next one is on its way the results wait, so Enter can't open a row of
-  // the words before.
-  const answer = useLatestAnswer(typed, typed !== "", () => search(typed), FAILED, PAUSE_MS)
+  // the words before. An answer belongs to its page too: the same words on
+  // another page are asked again.
+  const answer = useLatestAnswer(`${pathFor} ${typed}`, typed !== "", () => search(typed), FAILED, PAUSE_MS)
 
   useSearchShortcut(inputRef)
 

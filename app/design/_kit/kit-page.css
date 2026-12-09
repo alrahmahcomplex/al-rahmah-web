@@ -169,3 +169,5 @@
 .kp-money > li:first-child { padding-top: 0; }
 /* The follow-up row: a plain list, as Follow-ups draws it; the row pads itself. */
 .kp-calls { margin: 0; padding: 0; list-style: none; }
+/* The rail beside a pane: a filling card needs a height to fill. */
+.kp-rail { display: flex; flex-direction: column; height: 260px; }

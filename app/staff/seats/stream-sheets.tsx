@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
-import { Button, ChoiceTiles, Disclosure, FieldError, NamedField, Note, Sheet, SheetDeleteSection, Tag, TextLink, toast } from "@/components/kit"
+import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, MoveList, MoveRow, NamedField, Note, Sheet, SheetDeleteSection, Tag, TextLink, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -595,24 +595,11 @@ export function ChangeStreamButton({
               {preview.fromWaiting.length > 0 && <Note>{seatedText(preview.fromWaiting, stream.id, className, label, nameOf, n > 0 ? { word, count: n } : null)}</Note>}
               {n > 0 && (
                 <Disclosure label={`See the ${n} ${word} and where they go`}>
-                  <ol className="st-moves">
+                  <MoveList>
                     {preview.leaving.map(({ child, to }) => (
-                      <li key={child.leadId}>
-                        <span className="st-no">{child.rank ?? "–"}.</span>
-                        <span className="st-name">{childName(child)}</span>
-                        <span className="st-dest" data-none={to === null || undefined}>
-                          {to === null ? (
-                            "No seat yet"
-                          ) : (
-                            <>
-                              <Icon name="right" size={16} />
-                              {nameOf(to)}
-                            </>
-                          )}
-                        </span>
-                      </li>
+                      <MoveRow key={child.leadId} rank={child.rank ?? "–"} name={childName(child)} to={to === null ? null : nameOf(to)} />
                     ))}
-                  </ol>
+                  </MoveList>
                 </Disclosure>
               )}
             </div>
@@ -802,22 +789,24 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
             Each stream moves up one class with the same label and who it takes, and <b>0 seats</b>. Type the seats for each one after saving. Students don’t
             move.
           </p>
-          <ol className="st-bring">
+          <BringList>
             {rows.map((row) => (
-              <li key={row.source.id}>
-                <span className="st-from">{streamName(row.source.className, row.source.label, row.source.takes)}</span>
-                <Icon name="up" size={16} />
-                <span className="st-to">{streamName(row.toClass, row.label, row.source.takes)}</span>
-                <TakesTag takes={row.source.takes} />
-                <span className="st-cap">0 seats</span>
-                {row.renamed && (
-                  <small className="st-renamed">
-                    {row.source.label ? `${streamName(row.toClass, row.source.label, row.source.takes)} is taken` : `${row.toClass} already has a stream with no label`} in {year}, so it comes up as {streamName(row.toClass, row.label, row.source.takes)}.
-                  </small>
-                )}
-              </li>
+              <BringRow
+                key={row.source.id}
+                from={streamName(row.source.className, row.source.label, row.source.takes)}
+                to={streamName(row.toClass, row.label, row.source.takes)}
+                tag={<TakesTag takes={row.source.takes} />}
+                caption="0 seats"
+                note={
+                  row.renamed && (
+                    <>
+                      {row.source.label ? `${streamName(row.toClass, row.source.label, row.source.takes)} is taken` : `${row.toClass} already has a stream with no label`} in {year}, so it comes up as {streamName(row.toClass, row.label, row.source.takes)}.
+                    </>
+                  )
+                }
+              />
             ))}
-          </ol>
+          </BringList>
           <Note>FORM 4 streams don’t come up: there is no FORM 5. DAY CARE starts with no streams, so it has no limit until you add one.</Note>
           {problem && (
             <Note tone="bad" role="alert">

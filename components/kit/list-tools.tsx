@@ -1,7 +1,7 @@
 "use client"
 
 import { Popover as BasePopover } from "@base-ui/react/popover"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 
 import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -721,4 +721,37 @@ export function FilterLine({ filters, onClear, children }: { filters?: readonly 
       )}
     </p>
   )
+}
+
+/**
+ * A row of filter boxes above a list that sends with Apply (Audit): the
+ * boxes at the kit's 44px heights, aligned at their foot, wrapping on a
+ * phone, and the actions at the end. A loading skeleton draws it as a div
+ * (`as="div"`) with its blocks in FilterFields.
+ */
+export function FilterBar({ as = "form", children, ...props }: { as?: "form" | "div" } & Omit<ComponentProps<"form">, "className">) {
+  if (as === "div") return <div className="kit-fbar">{children}</div>
+  return (
+    <form className="kit-fbar" {...props}>
+      {children}
+    </form>
+  )
+}
+
+/**
+ * One box in a FilterBar, by how much room it takes: `date` 260px (two dates
+ * share a line on a phone), `narrow` 170px, `medium` 190px, `wide` 300px and
+ * growing more (its own line on a phone).
+ */
+export function FilterField({ size, children }: { size: "date" | "narrow" | "medium" | "wide"; children: ReactNode }) {
+  return (
+    <div className="kit-ff" data-size={size}>
+      {children}
+    </div>
+  )
+}
+
+/** The FilterBar's actions at its end: Apply and a round Clear. On a phone they take a line, Apply filling it. */
+export function FilterBarActions({ children }: { children: ReactNode }) {
+  return <div className="kit-fbar-acts">{children}</div>
 }

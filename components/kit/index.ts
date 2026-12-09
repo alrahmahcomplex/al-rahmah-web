@@ -18,6 +18,8 @@ export { FilterPills, type FilterLink, type FilterOption } from "./filter-pills"
 export { CallRow, CaptionCut, ListRow, RowEnd, type CallRowProps, type ListRowProps } from "./list-row"
 export { CompactItem, CompactList, ReviewRow, ReviewRows, type ReviewPair } from "./review-rows"
 export { ContactBlock, ContactPeople, MoneyRow, TotalBand, Trail, WaitingRequest } from "./record-rows"
+export { BringList, BringRow, MoveList, MoveRow, RankedList, RankedRow } from "./ranked-list"
+export { PersonList, PersonRow, RailCard, RailItem, TickLabel, TickList, TickText } from "./role-parts"
 export { Eyebrow, PAGE_ACTIONS_ID, PageActions, PageHeader, TitleCount, TitleSchool, TitleTrail, type PageBack, type TrailStep } from "./page-header"
 export { pageTitle } from "./page-title"
 export { EmptyState, FinishedState, FinishMark, LoadingLine, LoadingState, SkeletonBlock, SkeletonHeader, SkeletonPage, type FinishedResult } from "./states"
@@ -73,7 +75,10 @@ export {
   ColumnHeader,
   DateChoice,
   DatePanel,
+  FilterBar,
+  FilterBarActions,
   FilterChoices,
+  FilterField,
   FilterGroupsMenu,
   FilterLine,
   Highlight,

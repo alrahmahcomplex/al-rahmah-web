@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { ButtonLink, Card, Note, PageHeader, StreamRow, StreamRows, Tag } from "@/components/kit"
+import { ButtonLink, Card, Note, PageHeader, RankedList, RankedRow, StreamRow, StreamRows, Tag } from "@/components/kit"
 import { formatDate, tanzaniaClock } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -282,32 +282,26 @@ function WaitingCard({ classes, who }: { classes: ClassStreams[]; who: Who }) {
       title="Waiting for a stream"
       caption="They hold a Seat priority but no stream has a free seat that takes them. They take the first seat that frees, in this order."
     >
-      <ol className="st-list">
+      <RankedList>
         {waiting.map((child, i) => (
-          <li key={child.leadId}>
-            <span className="st-no">{i + 1}.</span>
-            <span className="st-who">
-              <Link href={`/staff/applicants/${child.leadId}`} className="st-name">
-                {childName(child)}
-              </Link>
-              <span className="st-cap">
-                {/* A current student who has not paid holds no Seat priority yet (#581). */}
-                {child.priority && child.reachedOn ? `${child.className} · ${child.priority} since ${formatDate(child.reachedOn)}` : child.className}
-              </span>
-            </span>
-            {/* A current student is removed from their record, never declined (#581). */}
-            {who.mayDecline && !child.currentStudent && (
-              <Link
-                href={declineHref(child.leadId, SEAT_RELEASE_REASON)}
-                aria-label={`Decline ${childName(child)}: ${SEAT_RELEASE_REASON}`}
-                className="st-decline"
-              >
-                Decline: {SEAT_RELEASE_REASON}
-              </Link>
-            )}
-          </li>
+          <RankedRow
+            key={child.leadId}
+            rank={i + 1}
+            name={childName(child)}
+            href={`/staff/applicants/${child.leadId}`}
+            caption={
+              // A current student who has not paid holds no Seat priority yet (#581).
+              child.priority && child.reachedOn ? `${child.className} · ${child.priority} since ${formatDate(child.reachedOn)}` : child.className
+            }
+            action={
+              // A current student is removed from their record, never declined (#581).
+              who.mayDecline && !child.currentStudent
+                ? { href: declineHref(child.leadId, SEAT_RELEASE_REASON), label: `Decline: ${SEAT_RELEASE_REASON}`, ariaLabel: `Decline ${childName(child)}: ${SEAT_RELEASE_REASON}` }
+                : undefined
+            }
+          />
         ))}
-      </ol>
+      </RankedList>
     </Card>
   )
 }

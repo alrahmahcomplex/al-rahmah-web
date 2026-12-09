@@ -10,11 +10,14 @@ import { Illustration, type IllustrationName } from "@/components/illustrations"
 import {
   BackButton,
   Bento,
+  BringList,
+  BringRow,
   Button,
   ButtonLink,
   CallRow,
   CaptionCut,
   Card,
+  Checkbox,
   ChipButtons,
   ChoiceTiles,
   ClassPicker,
@@ -31,6 +34,9 @@ import {
   Field,
   FieldError,
   FieldTable,
+  FilterBar,
+  FilterBarActions,
+  FilterField,
   FilterPills,
   FinishedState,
   GoBackOrHome,
@@ -41,11 +47,19 @@ import {
   MessageBox,
   MessageText,
   MoneyRow,
+  MoveList,
+  MoveRow,
   NameCell,
   NamedField,
   Note,
   PageHeader,
   PasswordField,
+  PersonList,
+  PersonRow,
+  RailCard,
+  RailItem,
+  RankedList,
+  RankedRow,
   ResultTag,
   ReviewRow,
   ReviewRows,
@@ -61,6 +75,9 @@ import {
   Tag,
   TaskCard,
   TextLink,
+  TickLabel,
+  TickList,
+  TickText,
   TotalBand,
   Trail,
   WaitingRequest,
@@ -1245,6 +1262,156 @@ function CallRowCard() {
   )
 }
 
+function RankedListCard() {
+  return (
+    <Card id="ranked-list" title="Ranked and moving lists" data-bento="full">
+      <RankedList>
+        <RankedRow
+          rank={1}
+          name="AMINA JUMA MRISHO"
+          href="#ranked-list"
+          caption="STD 2 · Orange since 3 Dec 2026"
+          action={{ href: "#ranked-list", label: "Decline: No seat for the child", ariaLabel: "Decline AMINA JUMA MRISHO: No seat for the child" }}
+        />
+        <RankedRow rank={2} name="HAMISI ALLY BAKARI" href="#ranked-list" caption="STD 2" />
+      </RankedList>
+      <MoveList>
+        <MoveRow rank={3} name="ZAINAB OMARI SALIM" to="STD 2 B" />
+        <MoveRow rank={4} name="SALUM KHAMIS OMARY" to={null} />
+      </MoveList>
+      <BringList>
+        <BringRow from="STD 1 A · Mixed" to="STD 2 A · Mixed" tag={<Tag tone="line">Mixed</Tag>} caption="0 seats" />
+        <BringRow
+          from="STD 1 · Girls"
+          to="STD 2 B · Girls"
+          tag={<Tag tone="line">Girls</Tag>}
+          caption="0 seats"
+          note="STD 2 already has a stream with no label in 2027, so it comes up as STD 2 B · Girls."
+        />
+      </BringList>
+      <p className="kp-spec">
+        Children in order (<code>RankedList</code>): the place in quiet figures in a 1.5rem column, the name as a 600 link over a quiet 12.5px line, and an action at the
+        end in Red, underlined, on its own line on a phone. Children a change moves (<code>MoveList</code>), in a 16px-corner box: place, name, then where they go
+        after an arrow, or &ldquo;No seat yet&rdquo; in Red. Things that move up a step (<code>BringList</code>): from in quiet words, the up arrow, to in 600, a
+        tag, a quiet line, and a note in Sunrise Deep on its own line. Used on one screen: Seats&apos; streams.
+      </p>
+    </Card>
+  )
+}
+
+function RailCardCard() {
+  return (
+    <Card id="rail-card" title="Rail beside a pane">
+      <div className="kp-rail">
+        <RailCard label="Roles" title="Roles">
+          <RailItem>
+            <ListRow href="#rail-card" current title="Admissions Manager" caption="Your role" trailing={<Tag tone="line">3</Tag>} />
+          </RailItem>
+          <RailItem>
+            <ListRow href="#rail-card" title="Front desk" trailing={<Tag tone="line">5</Tag>} />
+          </RailItem>
+          <RailItem>
+            <ListRow href="#rail-card" title="Accounts" trailing={<Tag tone="line">Retired</Tag>} />
+          </RailItem>
+        </RailCard>
+      </div>
+      <p className="kp-spec">
+        A rail of choices beside the chosen one&apos;s pane (<code>RailCard</code>): a filling card, 12px inside, its list scrolling inside it, a Section title on top
+        and a Lavender Mist line between rows. On a phone the rows are a strip that scrolls sideways, each on one line. Used on one screen: Staff and roles.
+      </p>
+    </Card>
+  )
+}
+
+function TickListCard() {
+  const [ticked, setTicked] = useState(true)
+  return (
+    <Card id="tick-list" title="Tick list">
+      <TickList>
+        <li>
+          <Checkbox id="kp-tick-1" checked={ticked} onCheckedChange={setTicked} aria-describedby="kp-tick-1-note" />
+          <TickText caption="Needs “View fees”. Selecting this selects it too; clearing that clears this." captionId="kp-tick-1-note">
+            <TickLabel htmlFor="kp-tick-1" off={!ticked} tag={!ticked && <Tag tone="bad">Removed</Tag>}>
+              Record payments
+            </TickLabel>
+          </TickText>
+        </li>
+        <li>
+          <Checkbox id="kp-tick-2" checked={false} />
+          <TickLabel htmlFor="kp-tick-2" off>
+            Front desk
+          </TickLabel>
+        </li>
+      </TickList>
+      <p className="kp-spec">
+        Tick boxes with their names (<code>TickList</code>), two columns from 640px, 14px. A name is Slate Quiet while its box is off, with Added or Removed after it
+        once changed (<code>TickLabel</code>); a quiet 12.5px line may go under it (<code>TickText</code>). Read-only, the list holds plain lines. Used on one
+        screen: Staff and roles.
+      </p>
+    </Card>
+  )
+}
+
+function PersonRowCard() {
+  return (
+    <Card id="person-row" title="People in a list" data-bento="full">
+      <PersonList label="People in Front desk">
+        <PersonRow
+          name="REHEMA MUSSA ALLY"
+          you
+          email="rehema@example.com"
+          tag={<Tag tone="ok">Active</Tag>}
+          actions={
+            <>
+              <Button variant="ghost" size="small">
+                Move to…
+              </Button>
+              <Button variant="ghost" size="small" disabled aria-describedby="kp-person-why">
+                Deactivate
+              </Button>
+            </>
+          }
+          reasons={["You can’t deactivate yourself."]}
+          reasonsId="kp-person-why"
+        />
+        <PersonRow name="JUMA SALIM HAMISI" off email="juma@example.com" tag={<Tag tone="line">Deactivated</Tag>} />
+      </PersonList>
+      <p className="kp-spec">
+        One person (<code>PersonRow</code>): the name in 600 14.5px, Slate Quiet once switched off, with &ldquo;(you)&rdquo;; the email in quiet 12.5px under it; the
+        status tag and small ghost buttons beside them; why a button is off in quiet lines under the row. A Lavender Mist line between people. Used on one screen:
+        Staff and roles.
+      </p>
+    </Card>
+  )
+}
+
+function FilterBarCard() {
+  return (
+    <Card id="filter-bar" title="Filter row with Apply" data-bento="full">
+      <FilterBar aria-label="Filter the audit" onSubmit={(event) => event.preventDefault()}>
+        <FilterField size="date">
+          <DateField id="kp-fbar-from" label="From" name="from" />
+        </FilterField>
+        <FilterField size="date">
+          <DateField id="kp-fbar-to" label="To" name="to" />
+        </FilterField>
+        <FilterField size="wide">
+          <Field id="kp-fbar-record" name="record" aria-label="Record" size="compact" alignStart placeholder="Admission Number or record id" />
+        </FilterField>
+        <FilterBarActions>
+          <Button type="submit">Apply</Button>
+          <RoundButton icon="reset" label="Clear filters" />
+        </FilterBarActions>
+      </FilterBar>
+      <p className="kp-spec">
+        Filter boxes that send with Apply (<code>FilterBar</code>), aligned at their foot, 10px × 8px apart. Each box takes room by its kind (<code>FilterField</code>):
+        a date 260px, a short list 170px or 190px, a record box 300px and growing more. The actions sit at the end; on a phone they take their own line, Apply
+        filling it, two dates or two lists share a line and the record box takes its own. Used on one screen: Audit.
+      </p>
+    </Card>
+  )
+}
+
 function CodeBlockCard() {
   return (
     <Card id="code-block" title="Code block">
@@ -1552,6 +1719,11 @@ const CARDS: Record<string, () => ReactNode> = {
   "waiting-request": WaitingRequestCard,
   "money-row": MoneyRowCard,
   "call-row": CallRowCard,
+  "ranked-list": RankedListCard,
+  "rail-card": RailCardCard,
+  "tick-list": TickListCard,
+  "person-row": PersonRowCard,
+  "filter-bar": FilterBarCard,
   accordion: AccordionCard,
   timeline: TimelineCard,
   "seat-tiles": SeatTilesCard,

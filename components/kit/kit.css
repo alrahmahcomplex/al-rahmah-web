@@ -1200,3 +1200,72 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
   .kit-callrow .kit-row-text { flex-basis: calc(100% - 48px); }
   .kit-callrow-who { align-items: flex-start; max-width: none; margin-left: 48px; text-align: left; }
 }
+
+/* ---------- ranked and moving lists (ranked-list.tsx) ---------- */
+/* Children in order (RankedList, RankedRow). */
+.kit-ranked { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.kit-ranked > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; }
+.kit-ranked > li + li { border-top: 1px solid var(--gf-mist); }
+.kit-rank-no { width: 1.5rem; flex: none; color: var(--gf-quiet); font-variant-numeric: tabular-nums; }
+.kit-rank-who { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.kit-rank-name { font-weight: 600; color: var(--gf-ink); text-decoration: none; text-underline-offset: 3px; border-radius: 4px; overflow-wrap: anywhere; }
+.kit-rank-name:hover { text-decoration: underline; color: var(--gf-indigo); }
+.kit-rank-name:focus-visible, .kit-rank-act:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+.kit-rank-cap { color: var(--gf-quiet); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.kit-rank-act { width: 100%; color: var(--gf-red); font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px; }
+@media (min-width: 640px) { .kit-rank-act { width: auto; } }
+/* Things that move up one step (BringList, BringRow). */
+.kit-bring { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.kit-bring > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; border-top: 0.75px solid var(--gf-mist); }
+.kit-bring > li:first-child { border-top: 0; }
+.kit-bring > li > svg { color: var(--gf-quiet); }
+.kit-bring-from { min-width: 120px; color: var(--gf-quiet); }
+.kit-bring-to { font-weight: 600; color: var(--gf-ink); }
+.kit-bring-note { flex-basis: 100%; color: var(--gf-orange-deep); font-size: 12.5px; }
+/* Children a change moves (MoveList, MoveRow). */
+.kit-moves { margin: 0; padding: 0; list-style: none; border-radius: 16px; border: var(--gf-stroke) solid var(--gf-line); }
+.kit-moves > li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 8px 14px; font-size: 13.5px; }
+.kit-moves > li + li { border-top: 1px solid var(--gf-mist); }
+.kit-move-dest { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--gf-ink-soft); white-space: nowrap; }
+.kit-move-dest[data-none] { color: var(--gf-red); }
+@media (max-width: 480px) {
+  .kit-moves > li { grid-template-columns: 1.5rem minmax(0, 1fr); }
+  .kit-move-dest { grid-column: 2; }
+}
+
+/* ---------- rails, tick lists and people (role-parts.tsx) ---------- */
+/* A rail beside a pane (RailCard): a filling card, so its list scrolls inside with the app's scrollbar. */
+.kit-rail > .kit-card-body { padding: 12px; }
+.kit-rail .kit-sec-title { padding: 4px 8px 6px; }
+/* The line between rows sits on the items. */
+.kit-rail-list { margin: 0; padding: 0; list-style: none; }
+.kit-rail-list > li + li > .kit-row { border-top: 1px solid var(--gf-mist); }
+/* On a phone the rows are a strip that scrolls sideways, so the chosen pane stays in view below it. */
+@media (max-width: 767px) {
+  .kit-rail-list { display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; }
+  .kit-rail-list > li { flex: none; }
+  .kit-rail-list > li + li > .kit-row { border-top: 0; }
+  .kit-rail-list .kit-row { padding: 8px 12px; }
+  .kit-rail-list .kit-row-title { white-space: nowrap; overflow-wrap: normal; }
+}
+/* Tick boxes with their names (TickList, TickLabel, TickText). */
+.kit-ticks { display: grid; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+@media (min-width: 640px) { .kit-ticks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kit-ticks > li { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
+.kit-ticks label { cursor: pointer; }
+.kit-ticks label[data-off] { color: var(--gf-quiet); }
+.kit-tick-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.kit-tick-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.kit-tick-cap { color: var(--gf-quiet); font-size: 12.5px; font-weight: 400; }
+/* People in a list (PersonList, PersonRow). */
+.kit-people { margin: 0; padding: 0; list-style: none; }
+.kit-person { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
+.kit-person + .kit-person { border-top: 1px solid var(--gf-mist); }
+.kit-person-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.kit-person-who { min-width: 0; flex: 1 1 192px; }
+.kit-person-name { margin: 0; font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; }
+.kit-person-name[data-off] { color: var(--gf-quiet); }
+.kit-person-name > span { font-weight: 400; color: var(--gf-quiet); }
+.kit-person-mail { margin: 0; color: var(--gf-quiet); font-size: 12.5px; overflow-wrap: anywhere; }
+.kit-person-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.kit-person-reasons { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--gf-quiet); font-size: 12.5px; }

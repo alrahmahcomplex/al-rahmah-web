@@ -32,7 +32,7 @@ export function RecordHeader({
   chips?: ReactNode
   /** The Admission Number, first in the facts line. */
   number: ReactNode
-  /** The other facts, each a short phrase; a false or null one is left out. */
+  /** The other facts, each a short phrase; a boolean, null or undefined one is left out. */
   facts: readonly ReactNode[]
   actions?: ReactNode
 }) {
@@ -51,7 +51,7 @@ export function RecordHeader({
               {number}
             </span>
             {facts
-              .filter((fact) => fact !== false && fact !== null && fact !== undefined)
+              .filter((fact) => fact !== false && fact !== true && fact !== null && fact !== undefined)
               .map((fact, i) => [
                 <span key={`d${i}`} aria-hidden="true">
                   ·
@@ -133,7 +133,7 @@ export function PersonCardHead({
 
 type StepCardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   title: ReactNode
-  /** The heading's id. A `nested` step is named by it. */
+  /** The heading's id, which names the step. Without one, name it with `aria-label`. */
   titleId?: string
   /** Inside another card: no card box of its own. */
   nested?: boolean
@@ -163,7 +163,7 @@ export function StepCard({ title, caption, titleId, nested, className, children,
     )
   }
   return (
-    <Card className={cn("kit-step", className)} {...props}>
+    <Card aria-labelledby={titleId} className={cn("kit-step", className)} {...props}>
       {head}
       {children}
     </Card>
@@ -190,7 +190,7 @@ export function ClosedCard({ title, titleId, nested, className, children, ...pro
     )
   }
   return (
-    <Card className={cn("kit-closed", className)} {...props}>
+    <Card aria-labelledby={titleId} className={cn("kit-closed", className)} {...props}>
       {head}
       {children}
     </Card>

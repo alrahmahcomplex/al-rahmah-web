@@ -8,11 +8,11 @@ import { ProgressBar, type ProgressGroup } from "@/components/guided-form/progre
 import { Icon, ICONS, type IconName } from "@/components/icons"
 import { Illustration, type IllustrationName } from "@/components/illustrations"
 import {
+  AffectedList,
   BackButton,
   BackPill,
   Bento,
   BrandLockup,
-  AffectedList,
   BringList,
   BringRow,
   Button,

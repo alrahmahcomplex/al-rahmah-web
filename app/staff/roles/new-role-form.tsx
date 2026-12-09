@@ -3,11 +3,10 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, Field, FieldError, Select } from "@/components/kit"
+import { askBeforeLeaving, Button, Field, FieldError, Select } from "@/components/kit"
 import { ROLE_TEMPLATES } from "@/lib/role-templates"
 
 import { addRole } from "./actions"
-import { askBeforeLeaving } from "./leave-guard"
 
 // The Super Admin's "New role" at the bottom of the rail (#241). "Start
 // from" picks a template, which fills in the name and brings the template's

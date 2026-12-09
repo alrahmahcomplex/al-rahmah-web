@@ -1,7 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useEffect, useId, useRef, useState, useTransition } from "react"
+import { useId, useRef, useState, useTransition } from "react"
 
 import {
   AccessRequestCard,
@@ -23,6 +22,7 @@ import {
   TickList,
   TickText,
   useLastShown,
+  useLeaveGuard,
 } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
@@ -56,7 +56,6 @@ import {
   shownPermissions,
   type Draft,
 } from "./draft"
-import { setLeaveGuard } from "./leave-guard"
 import type { PersonView, RoleOption, RoleView } from "./view"
 
 type Run = (change: () => Promise<ChangeOutcome>) => void
@@ -68,15 +67,6 @@ type Outcome = ChangeOutcome & { lines?: string[] }
 // A change that stops someone managing staff, or retires a role, waits here
 // until the person confirms it.
 type PendingConfirmation = { title: string; description: string; action: string; change: () => Promise<ChangeOutcome> }
-
-// Where Back goes: one step back in the browser's history.
-const BACK = "back"
-
-// A copy of this page's history entry, on top while there are unsaved
-// changes, so the browser's Back lands on this same page and asks.
-function guardHistory() {
-  window.history.pushState(window.history.state, "", window.location.href)
-}
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`
 
@@ -94,7 +84,6 @@ export function RolePane({
   requests: readonly WaitingAccessRequest[]
   children: React.ReactNode
 }) {
-  const router = useRouter()
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [confirmation, setConfirmation] = useState<PendingConfirmation | null>(null)
   // The last confirmation asked, so the sheet keeps its words while it slides out.
@@ -103,8 +92,6 @@ export function RolePane({
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   // The access request whose decline is on its way.
   const [declining, setDeclining] = useState<string | null>(null)
-  // Where the person was going when they had unsaved changes.
-  const [leaving, setLeaving] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const [saving, startSaving] = useTransition()
   const subtitleId = useId()
@@ -112,8 +99,6 @@ export function RolePane({
   const permissionIdPrefix = useId()
   const managedIdPrefix = useId()
   const bodyTop = useRef<HTMLDivElement>(null)
-  // Set when the person chose to leave, so the history copy stays put.
-  const leavingOnPurpose = useRef(false)
 
   const labelOf = (name: string) => permissions.find((p) => p.name === name)?.label ?? name
   const nameOf = (id: string) => role.managedOptions.find((option) => option.id === id)?.name ?? "a role"
@@ -128,6 +113,8 @@ export function RolePane({
   )
   const count = changeCount(changes)
   const dirty = count > 0
+  // Where the person was going when they had unsaved changes.
+  const { leaving, leave: leaveTo, keepEditing } = useLeaveGuard(dirty)
   const shown = shownPermissions(role.permissions, draft)
   const shownManagedIds = shownManaged(savedManaged, draft)
   const busy = pending || saving
@@ -198,63 +185,11 @@ export function RolePane({
 
   // Leaving with unsaved changes asks first: a link in the page or the
   // sidebar, another role in the rail, the browser's Back, New role opening
-  // the role it made. Closing or reloading the tab gets the browser's own
-  // question.
-  useEffect(() => {
-    if (!dirty) return
-    const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      const link = event.target instanceof Element ? event.target.closest("a[href]") : null
-      if (!(link instanceof HTMLAnchorElement) || link.target === "_blank" || link.hasAttribute("download")) return
-      const to = new URL(link.href, window.location.href)
-      if (to.origin !== window.location.origin) return
-      if (to.pathname === window.location.pathname && to.search === window.location.search) return
-      event.preventDefault()
-      event.stopPropagation()
-      setLeaving(to.pathname + to.search + to.hash)
-    }
-    const onUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = ""
-    }
-    // Back left the copy, so this page is still showing: put the copy back
-    // at once, so a second Back while the question is open lands here too,
-    // and ask.
-    const onBack = () => {
-      guardHistory()
-      setLeaving(BACK)
-    }
-    leavingOnPurpose.current = false
-    const here = window.location.href
-    guardHistory()
-    document.addEventListener("click", onClick, true)
-    window.addEventListener("beforeunload", onUnload)
-    window.addEventListener("popstate", onBack)
-    setLeaveGuard(setLeaving)
-    return () => {
-      document.removeEventListener("click", onClick, true)
-      window.removeEventListener("beforeunload", onUnload)
-      window.removeEventListener("popstate", onBack)
-      setLeaveGuard(null)
-      // Nothing waits any more (saved or undone): take the copy back off.
-      // The copy is always on top while changes wait; leaving replaces it
-      // or steps past it itself, and a move elsewhere (the top bar's search)
-      // has already changed the address, so it is left alone.
-      if (!leavingOnPurpose.current && window.location.href === here) window.history.back()
-    }
-  }, [dirty])
-
+  // the role it made (useLeaveGuard).
   const leave = (to: string) => {
-    leavingOnPurpose.current = true
-    setLeaving(null)
     setDraft(EMPTY_DRAFT)
-    // Past the copy and this page's own entry.
-    if (to === BACK) window.history.go(-2)
-    // The destination takes the copy's place, so Back from it lands here once.
-    else router.replace(to)
+    leaveTo(to)
   }
-
-  const keepEditing = () => setLeaving(null)
 
   const decline = (requestId: string) => {
     setDeclining(requestId)

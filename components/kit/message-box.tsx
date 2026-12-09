@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useRef, type ReactNode } from "react"
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react"
 
 import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -85,13 +85,36 @@ export function MessageBox({ id, value, onChange, copyLabel, copiedMessage, copy
 
 /**
  * A ready message shown as it will be sent, which the person can't change:
- * a Lavender Whisper block with the Share and Copy buttons under it (the
- * Discount code app). `live` reads it out again when another message is
- * picked in its place.
+ * a Lavender Whisper block that keeps the message's line breaks and scrolls
+ * inside past 24rem. The agents' share and reminder messages, and the
+ * record's WhatsApp invitation, result message and SMS. `live` reads it out
+ * again when another message is picked in its place; `label` names it as a
+ * group ("SMS text"); `ref` is for a Copy button's `shown`.
  */
-export function MessageText({ live, lang, className, children }: { live?: boolean; lang?: string; className?: string; children: ReactNode }) {
+export function MessageText({
+  live,
+  lang,
+  label,
+  className,
+  ref,
+  children,
+}: {
+  live?: boolean
+  lang?: string
+  label?: string
+  className?: string
+  ref?: Ref<HTMLParagraphElement>
+  children: ReactNode
+}) {
   return (
-    <p className={cn("kit-msgtext", className)} lang={lang} aria-live={live ? "polite" : undefined}>
+    <p
+      ref={ref}
+      className={cn("kit-msgtext", className)}
+      lang={lang}
+      role={label ? "group" : undefined}
+      aria-label={label}
+      aria-live={live ? "polite" : undefined}
+    >
       {children}
     </p>
   )

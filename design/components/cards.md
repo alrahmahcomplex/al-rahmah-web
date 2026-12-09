@@ -90,5 +90,5 @@
 
 **Card part and its heading** (`CardPart`, `SubHeading`)
 - A later part of a card sits below a Lavender Mist line: 14px from the line to the part, its children 12px apart.
-- Its heading is Exo 800 italic 15px in Rahmah Indigo, an h3 under the card's h2. "Before you save" uses it too.
+- Its heading is Exo 800 italic 15px in Rahmah Indigo, an h3 under the card's h2. The titles of "Before you save" and "If you grant it" use its look too.
 - Under a switch or tick at a card's top, the next part takes the line on its top; nothing draws a line under itself.

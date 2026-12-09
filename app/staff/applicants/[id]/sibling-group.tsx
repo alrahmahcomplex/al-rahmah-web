@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonRow, CardHead, CardPart, FieldHint, KeyValueList, LoadingState, NamePair, Note, OutcomeList, OutcomeRow, Sheet, SiblingRows, StatusLine, SubHeading, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
+import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldHint, KeyValueList, LoadingState, NamePair, Note, Sheet, SiblingRows, StatusLine, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -470,8 +470,7 @@ export function SiblingReviewSheet({
           <Note>Proof noted at the desk: {request.note}</Note>
           {!canGrant && <Note>This application is closed. It can be granted only after it is reopened.</Note>}
           {canGrant && !(preview?.status === "ready" && preview.members === null && preview.changes === null) && (
-            <CardPart>
-              <SubHeading as="h4">If you grant it</SubHeading>
+            <ChangePreview title="If you grant it" titleAs="h4">
               {preview === null ? (
                 <LoadingState label="Working out what a grant changes…" />
               ) : preview.status === "refused" ? (
@@ -481,21 +480,23 @@ export function SiblingReviewSheet({
               ) : (
                 <>
                   {preview.members && (
-                    <OutcomeList>
+                    <ChangePreviewList>
                       {preview.members.map((m) => (
-                        <OutcomeRow key={m.leadId} name={m.firstName} tag={<Tag tone={m.chip.en.tone}>{m.chip.en.text}</Tag>}>
-                          {m.sentence.en}
-                          {m.feeEditNeeded ? " Shows Granted: fee edit needed." : ""}
-                        </OutcomeRow>
+                        <ChangePreviewRow
+                          key={m.leadId}
+                          name={m.firstName}
+                          note={`${m.sentence.en}${m.feeEditNeeded ? " Shows Granted: fee edit needed." : ""}`}
+                          value={<Tag tone={m.chip.en.tone}>{m.chip.en.text}</Tag>}
+                        />
                       ))}
-                    </OutcomeList>
+                    </ChangePreviewList>
                   )}
                   {preview.changes !== null && (
-                    <FieldHint>{preview.changes.length > 0 ? preview.changes.join(" ") : "No fee changes."}</FieldHint>
+                    <ChangePreviewNone>{preview.changes.length > 0 ? preview.changes.join(" ") : "No fee changes."}</ChangePreviewNone>
                   )}
                 </>
               )}
-            </CardPart>
+            </ChangePreview>
           )}
           {failure}
         </div>

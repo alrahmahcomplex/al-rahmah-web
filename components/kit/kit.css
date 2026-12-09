@@ -686,6 +686,7 @@ a.kit-row { border-radius: 14px; }
 .kit-kv { margin: 0; display: grid; grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.4fr); gap: 8px 14px; font-size: 14px; }
 .kit-kv dt { color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
 .kit-kv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.kit-kv-empty { font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-kv dd small { display: block; font-weight: 400; font-size: 12.5px; line-height: 1.35; color: var(--kit-quiet, var(--gf-quiet)); }
 /* A key's own reason line, such as the band under Annual fee. */
 .kit-kv dt small { display: block; font-size: 12.5px; line-height: 1.35; }

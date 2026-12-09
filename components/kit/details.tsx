@@ -24,6 +24,15 @@ function Reasons({ lines }: { lines: ReactNode | readonly ReactNode[] }) {
   return all.map((line, i) => (line || line === 0 ? <small key={i}>{line}</small> : null))
 }
 
+/**
+ * A value that isn't there yet, as a quiet line in a key-value row: 400
+ * Slate Quiet, "Not recorded yet" unless `children` says otherwise ("Not
+ * asked below STD 2"). A state such as Missing or Not known yet stays a Tag.
+ */
+export function EmptyValue({ children = "Not recorded yet" }: { children?: ReactNode }) {
+  return <span className="kit-kv-empty">{children}</span>
+}
+
 /** Facts about one record (DESIGN.md, Lists): the key in Slate Quiet, the value in 600. */
 export function KeyValueList({ items, className }: { items: KeyValueItem[]; className?: string }) {
   if (items.some((item) => item.action !== undefined)) {

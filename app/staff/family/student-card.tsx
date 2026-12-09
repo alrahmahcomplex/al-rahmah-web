@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
-import { Button, Card, KeyValueList, PersonCardHead, StatusChip, Tag, TextLink, toast, type KeyValueItem } from "@/components/kit"
+import { Button, Card, EmptyValue, KeyValueList, PersonCardHead, StatusChip, Tag, TextLink, toast, type KeyValueItem } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 import { OUTSIDE_TANZANIA } from "@/lib/places"
 import type { LeadPreviousSchool } from "@/lib/services/lead-details"
@@ -37,7 +37,7 @@ type Editing = "name" | "class" | "board" | "school" | null
 const firstWord = (name: string) => name.trim().split(/\s+/)[0] ?? name
 
 function schoolLine(school: LeadPreviousSchool, asked: boolean) {
-  if (!asked) return <span className="fam-quiet">Not asked below STD 2</span>
+  if (!asked) return <EmptyValue>Not asked below STD 2</EmptyValue>
   if (school?.kind === "school") {
     const where = school.region === OUTSIDE_TANZANIA && school.country ? school.country : school.region
     return `${school.name} · ${school.type === "private" ? "Private" : "Public"} · ${where}`
@@ -118,10 +118,10 @@ export function StudentCard({
       reason: student.lastNameFrom === "father_middle" ? "Last name from the father’s middle name" : undefined,
       action: change("name", "the name"),
     },
-    { key: "Father", value: student.father ?? <Tag tone="line">Not recorded yet</Tag>, action: change("name", "the father’s name") },
+    { key: "Father", value: student.father ?? <EmptyValue />, action: change("name", "the father’s name") },
     {
       key: "Boy or girl",
-      value: lead.gender ?? <span className="fam-quiet">Not recorded yet</span>,
+      value: lead.gender ?? <EmptyValue />,
       action: canEdit ? (
         <GenderSheet leadId={lead.id} studentName={lead.studentName} className={lead.className} gender={lead.gender} disabled={Boolean(nameBusy)} onSaved={() => router.refresh()} />
       ) : undefined,

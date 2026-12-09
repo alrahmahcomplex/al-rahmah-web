@@ -49,6 +49,7 @@ import {
   DefaultTile,
   EmptyState,
   EntryList,
+  EmptyValue,
   EntryMeta,
   Eyebrow,
   Field,
@@ -82,8 +83,6 @@ import {
   InsetBox,
   Note,
   NoteLines,
-  OutcomeList,
-  OutcomeRow,
   PageHeader,
   PasswordField,
   PersonCardHead,
@@ -1208,18 +1207,6 @@ function ListRowCard() {
         8px apart (<code>RowEnd</code>). A row can end in a count, Exo 800 italic 20px Indigo (<code>count</code>), as Reports&apos; sibling rows do. A row whose
         end is a long button (<code>wrap</code>, Register for interview) puts the end under the caption under 600px, 48px in after a disc.
       </p>
-      <OutcomeList>
-        <OutcomeRow name="AMINA" tag={<Tag tone="ok">10% off</Tag>}>
-          The 10% sibling discount starts on the next payment.
-        </OutcomeRow>
-        <OutcomeRow name="HAMISI" tag={<Tag tone="line">Full fee</Tag>}>
-          The first child keeps the full fee.
-        </OutcomeRow>
-      </OutcomeList>
-      <p className="kp-spec">
-        <code>OutcomeList</code>: what a decision would do to each person, the name in bold with a tag at the right and a line under them, no rule between rows.
-        Used on one screen: the Sibling group&apos;s request sheet (&ldquo;If you grant it&rdquo;).
-      </p>
     </Card>
   )
 }
@@ -1496,9 +1483,16 @@ function SectionsCard() {
           </div>
         ))}
       </div>
+      <KeyValueList
+        items={[
+          { key: "Father", value: <EmptyValue /> },
+          { key: "Previous school", value: <EmptyValue>Not asked below STD 2</EmptyValue> },
+        ]}
+      />
       <p className="kp-spec">
         A key may take 12.5px lines under it (<code>keyReason</code>), such as the fee band under Annual fee, and a value its reason lines (<code>reason</code>);
-        each is its own line. A Text link such as Edit may follow a value inside it.
+        each is its own line. A Text link such as Edit may follow a value inside it. A value not there yet is <code>EmptyValue</code>: a quiet 400 Slate Quiet
+        line, &ldquo;Not recorded yet&rdquo; unless it says why. A state such as Missing or Not known yet stays a Tag.
       </p>
       <ChangePreview title="Before you save">
         <ChangePreviewList>
@@ -1511,10 +1505,17 @@ function SectionsCard() {
           </ChangePreviewRow>
         </ChangePreviewList>
       </ChangePreview>
+      <ChangePreview title="If you grant it">
+        <ChangePreviewList>
+          <ChangePreviewRow name="AMINA" note="Pays TZS 1,305,000 from the next instalment." value={<Tag tone="ok">Sibling 10%</Tag>} />
+          <ChangePreviewRow name="YUSUF" note="The eldest keeps the full fee." value={<Tag tone="line">Full fee</Tag>} />
+        </ChangePreviewList>
+      </ChangePreview>
       <p className="kp-spec">
-        <code>ChangePreview</code>: &ldquo;Before you save&rdquo;, the people a change reaches in a box, the name and status on the left and the new value on the right,
-        with what it was under it; the student of the record in indigo (<code>here</code>), &ldquo;No change&rdquo; in Slate Quiet (<code>dim</code>).{" "}
-        <code>ChangePreviewNone</code> is the quiet line at its foot. Used on one screen: the Sibling fee edit.
+        <code>ChangePreview</code>: what a change would do, the people it reaches in a box, the name and a line on the left and the new value on the right, with
+        what it was under it; the student of the record in indigo (<code>here</code>), &ldquo;No change&rdquo; in Slate Quiet (<code>dim</code>). The value can be
+        a Tag, as &ldquo;If you grant it&rdquo; shows each child&apos;s fee. <code>ChangePreviewNone</code> is the quiet line at its foot. The Sibling fee edit
+        (&ldquo;Before you save&rdquo;) and the Sibling group&apos;s request sheet (&ldquo;If you grant it&rdquo;).
       </p>
     </Card>
   )
@@ -1989,7 +1990,11 @@ function MessageBoxCard() {
         the browser refuses the clipboard, the message is selected so it can be copied by hand.
       </p>
       <MessageText>{SAMPLE_MESSAGE}</MessageText>
-      <p className="kp-spec">A message that can’t be changed, shown as it will be sent, with its Share and Copy buttons under it.</p>
+      <p className="kp-spec">
+        <code>MessageText</code>: a message that can’t be changed, shown as it will be sent, with its line breaks, scrolling inside past 24rem. The agents&apos;
+        share and reminder messages, and the record&apos;s WhatsApp invitation, result message and SMS. <code>label</code> names it as a group (&ldquo;SMS
+        text&rdquo;).
+      </p>
       <ReadOut label="Read this to each family:" lang="sw">
         Code ya punguzo mliyotumia inatoa punguzo tena. Ada ya usaili sasa ni TZS 27,000 kwa kila mtoto.
       </ReadOut>

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type ReactNode, type RefObject } from "react"
 
-import { Button, ButtonRow, Note, selectToCopy, Sheet, StatusLine, toast } from "@/components/kit"
+import { Button, ButtonRow, MessageText, Note, selectToCopy, Sheet, StatusLine, toast } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { spacedPhone } from "@/lib/format"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
@@ -257,9 +257,7 @@ export function SendResult({
     } else {
       body = (
         <>
-          <div role="group" aria-label="SMS text" className="lr-quote">
-            {beem.text}
-          </div>
+          <MessageText label="SMS text">{beem.text}</MessageText>
           <p className="kit-quiet flex flex-wrap gap-x-3">
             <span>
               To <b className="font-medium">{beem.to}</b>
@@ -316,7 +314,7 @@ export function SendResult({
 
 function SmsToSend({ text, phone, note }: { text: string; phone: string; note: string | null }) {
   const numberRef = useRef<HTMLSpanElement>(null)
-  const textRef = useRef<HTMLDivElement>(null)
+  const textRef = useRef<HTMLParagraphElement>(null)
   return (
     <div className="kit-card-stack">
       <StatusLine tone="good">
@@ -331,9 +329,9 @@ function SmsToSend({ text, phone, note }: { text: string; phone: string; note: s
         </p>
         <CopyButton label="Copy number" value={phone} shown={numberRef} />
       </div>
-      <div ref={textRef} role="group" aria-label="SMS text" className="lr-quote">
+      <MessageText ref={textRef} label="SMS text">
         {text}
-      </div>
+      </MessageText>
       {note && <StatusLine tone="wait">{note}</StatusLine>}
       <div>
         <CopyButton label="Copy text" value={text} shown={textRef} />

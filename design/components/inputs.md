@@ -35,7 +35,6 @@
 - Words (`words`, #666): a name, a mobile or an email start after the name, 128px in (116px on a phone), so a long one fits on a phone. Edit agent's boxes use it.
 - The name is one short word (Label, Seats) and is the field’s real `<label>`.
 - Hints and errors stay under the box.
-
 - `size="compact"` makes it 44px, to sit beside 44px boxes. The Seats sheets keep the 52px box.
 - A `unit` ("%") sits quiet at the box's end, 20px in.
 

@@ -8,7 +8,6 @@
 
 /* A field: its label, the field, then the hint or the error. */
 .ag-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-/* Promo code's code line, which turns into .ag-error on the same element (a live region); every other hint is the kit FieldHint. */
 .ag-quiet { color: var(--kit-quiet, var(--gf-quiet)); }
 .ag-strong { font-weight: 600; color: var(--gf-ink); }
 .ag-mono { font-family: var(--font-mono), ui-monospace, monospace; }

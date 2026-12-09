@@ -7,7 +7,7 @@ Import from `@/components/kit`. Every piece, in every state, is on the design si
 **Quiet text on a tint.** Slate Quiet (`--gf-quiet`) reads 4.5:1 only on white. The kit's quiet text (captions, table headings, keys, hints) reads `--kit-quiet`, and every part the kit tints sets it to Quiet on tint (`--gf-quiet-on-tint`): notes, toasts, the finished state's numbers, hovered and current list rows, a hovered table row that opens, a hovered `ChoiceTiles` row, the highlighted option in a `Select`'s list, a file dragged over the `FilePicker`, the tab track. A box of your own on Lavender Whisper, Chrome or Mist, or on a note's tint, sets it too, and so does a quiet class of the screen's own (`color: var(--kit-quiet, var(--gf-quiet))`):
 
 ```css
-.ag-read { background: var(--gf-whisper); --kit-quiet: var(--gf-quiet-on-tint); }
+.my-tinted-box { background: var(--gf-whisper); --kit-quiet: var(--gf-quiet-on-tint); }
 ```
 
 **Focus ring.** Every kit control's ring is 3px of `--gf-focus-ring`, 2px out (3.16:1 on Paper, 3.07:1 on Lavender Whisper), and so are the guided form's parts (`ChoiceTiles`, the `GuidedTask` controls), from `guided-form.css`, on staff and public pages alike. A screen's own focusable part uses the same token.

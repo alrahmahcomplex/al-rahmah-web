@@ -87,7 +87,7 @@ export function FieldError({ id, message, alignStart, small }: { id: string; mes
   )
 }
 
-export type NamedFieldProps = Omit<FieldProps, "icon" | "alignStart" | "alignEnd" | "size" | "unit" | "unitAt" | "id"> & {
+export type NamedFieldProps = Omit<FieldProps, "icon" | "alignStart" | "alignEnd" | "size" | "unit" | "unitAt" | "id" | "caps" | "width"> & {
   id: string
   /** One short word, shown inside the box on the left and used as the field's label. */
   name: string

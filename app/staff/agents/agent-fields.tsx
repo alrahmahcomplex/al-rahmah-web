@@ -86,9 +86,16 @@ export function AgentFields({
               aria-describedby={invalid ? `${id}-${field}-error` : hint ? `${id}-${field}-hint` : undefined}
             />
             {invalid ? (
-              <p id={`${id}-${field}-error`} className="ag-error">
-                {refused?.message}
-              </p>
+              field === "code" ? (
+                // A code box's refusal stays in line with its hint, 20px in, as on Promo codes.
+                <FieldHint id={`${id}-${field}-error`} inset tone="bad">
+                  {refused?.message}
+                </FieldHint>
+              ) : (
+                <p id={`${id}-${field}-error`} className="ag-error">
+                  {refused?.message}
+                </p>
+              )
             ) : (
               hint && (
                 <FieldHint id={`${id}-${field}-hint`} inset={field === "code"}>

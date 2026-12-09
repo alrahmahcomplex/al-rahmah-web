@@ -188,7 +188,7 @@ import { FinishCard, PopoverCard, SheetCard, SheetDeleteSectionCard, SheetFootCo
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { TablePickCard } from "./pick-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
-import { FieldHintCard } from "./hint-parts"
+import { FieldHintCard, LiveNameCard, NamePairCard } from "./hint-parts"
 import { KeyFactsCard, LockedFieldCard, ValueListCard } from "./record-parts"
 import { AccessRequestCardCard, NoAccessCard, OtherSchoolCardCard, SiblingRowsCard } from "./school-parts"
 import { ClassPictureCard, ClassroomMapCard, SeatCapsulesCard, SeatCard, SeatTilesCard, StreamRowCard, StreamTableCard, TableFigureCard } from "./seat-parts"
@@ -2181,7 +2181,7 @@ function NoteCard() {
       </Note>
       <p className="kp-spec">
         <code>AffectedList</code>: the children a change also reaches, a bulleted list with each Admission Number in tabular figures, at the size of the text
-        around it. Used on one screen: a student&apos;s record (a Family step, a shared parent).
+        around it. A student&apos;s record (a Family step, a shared parent) and the Family page&apos;s custodian sheet.
       </p>
     </Card>
   )
@@ -2485,6 +2485,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "password-field": PasswordFieldCard,
   "locked-field": LockedFieldCard,
   "field-hint": FieldHintCard,
+  "live-name": LiveNameCard,
+  "name-pair": NamePairCard,
   selectors: SelectorsCard,
   "class-picker": ClassPickerCard,
   "confirmation-number": ConfirmationNumberCard,

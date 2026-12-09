@@ -77,7 +77,7 @@ import {
   SiblingQuestion,
   SubmitQuestion,
   TypoSheet,
-  type NamePair,
+  type FatherNamePair,
 } from "./questions"
 
 // Register students (#308): the staff form for a family with no Admission
@@ -112,7 +112,7 @@ const schoolWhere = (school: Exclude<SchoolAnswer, { notKnown: true }>) =>
   school.region === OUTSIDE_TANZANIA && school.country ? school.country : school.region
 
 /** A question the save asked about a student joining a child on file's group, as one of the two sheets shows it. */
-type SaveQuestion = { key: number; root: number; leadId: string; tier: "close" | "different"; pair: NamePair }
+type SaveQuestion = { key: number; root: number; leadId: string; tier: "close" | "different"; pair: FatherNamePair }
 
 /**
  * A sheet about a child on file's group, not about a student on the form.
@@ -124,7 +124,7 @@ type FileSheet =
   | { from: "save"; root: number; leadId: string; rest: SaveQuestion[] }
 
 /** An open sheet: about a sibling on the form (`of`, compared with the student `counted`), or about a group on file. */
-type SheetAsk = { key: number; pair: NamePair; clear: () => void } & ({ of: number; counted: number | null; seen: number[]; file?: undefined } | { file: FileSheet })
+type SheetAsk = { key: number; pair: FatherNamePair; clear: () => void } & ({ of: number; counted: number | null; seen: number[]; file?: undefined } | { file: FileSheet })
 
 const readFees = (m: Record<string, OnFileFee | "failed">) => Object.fromEntries(Object.entries(m).filter((e): e is [string, OnFileFee] => e[1] !== "failed"))
 
@@ -335,7 +335,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
     const compared = linking(answers.students).compared.get(key)?.get(of)
     const theirs = answers.students.find((s) => s.key === compared?.with)
     if (!mine || !compared || !theirs) return
-    const pair: NamePair = {
+    const pair: FatherNamePair = {
       mine: { first: firstOf(studentName(mine.name)), father: fatherName(mine.name) },
       theirs: { first: firstOf(studentName(theirs.name)), father: compared.theirs },
     }
@@ -353,7 +353,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
   }
 
   // A sheet about a group on file. Each question opens a fresh one.
-  function openFileSheet(key: number, pair: NamePair, tier: "close" | "different", file: FileSheet, clear: () => void) {
+  function openFileSheet(key: number, pair: FatherNamePair, tier: "close" | "different", file: FileSheet, clear: () => void) {
     setSheetRound((r) => r + 1)
     if (tier === "close") setTypo({ key, pair, clear, file })
     else setMismatch({ key, pair, close: false, clear, file })
@@ -404,7 +404,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
     }
     const mine = now.answers.students.find((s) => s.key === q.student)
     const theirs = q.compared.onFile ?? studentName(now.answers.students.find((s) => s.key === q.compared.with)?.name)
-    const pair: NamePair = {
+    const pair: FatherNamePair = {
       mine: { first: firstOf(studentName(mine?.name)), father: fatherName(mine?.name) },
       theirs: { first: firstOf(theirs), father: q.compared.theirs },
     }

@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonRow, CardHead, CardPart, FieldHint, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, SiblingRows, StatusLine, SubHeading, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
+import { Button, ButtonRow, CardHead, CardPart, FieldHint, KeyValueList, LoadingState, NamePair, Note, OutcomeList, OutcomeRow, Sheet, SiblingRows, StatusLine, SubHeading, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -27,20 +27,6 @@ import "./lead.css"
 export function useRefreshed(onChanged?: () => void) {
   const router = useRouter()
   return () => (onChanged ? onChanged() : router.refresh())
-}
-
-/** "Juma’s father" beside "Salma’s father". */
-export function Compare({ a, b }: { a: { label: string; name: string }; b: { label: string; name: string } }) {
-  return (
-    <div className="sg-cmp">
-      {[a, b].map((x, i) => (
-        <div key={i}>
-          <small>{x.label}</small>
-          <b>{x.name}</b>
-        </div>
-      ))}
-    </div>
-  )
 }
 
 // A member as one line of the kit's rows (prototype v6): the fee Tag in
@@ -256,7 +242,7 @@ export function SiblingRequestSheet({
     >
       <div className="sg-col">
         {sibling && (
-          <Compare
+          <NamePair
             a={{ label: `${firstOf(studentName)}’s father`, name: father ?? "Not recorded" }}
             b={{ label: `${sibling.firstName}’s father`, name: sibling.father ?? "Not recorded" }}
           />
@@ -470,7 +456,7 @@ export function SiblingReviewSheet({
             Sibling of {sibling ? sibling.studentName : "a student in the group"}.
           </Note>
           {sibling && (
-            <Compare
+            <NamePair
               a={{ label: `${firstOf(studentName)}’s father`, name: father ?? "Not recorded" }}
               b={{ label: `${sibling.firstName}’s father`, name: sibling.father ?? "Not recorded" }}
             />

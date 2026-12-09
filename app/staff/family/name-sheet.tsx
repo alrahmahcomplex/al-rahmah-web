@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 
 import { LastNameChoice, StudentNameBoxes, type StudentName } from "@/components/guided-form"
-import { Button, FieldError, LockedFields, Sheet, toast } from "@/components/kit"
+import { Button, FieldError, LiveName, LockedFields, Sheet, toast } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 
 import { useFatherNameFlow } from "../applicants/[id]/father-flow"
@@ -278,13 +278,7 @@ export function NameSheet({
               }}
             />
           </LockedFields>
-          <p className="fam-live" aria-live="polite">
-            {full && (
-              <>
-                Student’s full name: <b>{full}</b>
-              </>
-            )}
-          </p>
+          <LiveName label="Student’s full name:" name={full} />
           <FieldError id={errorId} message={shown ?? undefined} />
         </form>
       </Sheet>

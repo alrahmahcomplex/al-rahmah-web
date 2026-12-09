@@ -145,6 +145,8 @@ No label above a box (design/components/inputs.md). The label's words are the bo
 
 `size`: `full` (52px, 17px), `compact` (44px) or `search` (40px on Lavender Chrome, left-aligned). Compact and search text is 16px under 861px, so iOS does not zoom. `alignStart` for long free text; `alignEnd` for amounts in a column. `unit` puts a quiet unit inside the box: at the start (`TZS`, the default) or with `unitAt="end"` (`%`). It is not read out, so the name says it ("Amount in TZS"). A unit at the start takes the icon's place: give one or the other. Phone, WhatsApp and email boxes carry their icon: `phone`, `chat`, `mail`. `FieldError` folds open when it has a message and is a `role="alert"`; `small` makes it 12.5px and at most 32ch wide, for a table cell. A code box is `code` (monospace capitals at the box's width) or `width="code"` (the same, at most 12rem); `NamedField` takes `code` too. Its line is `FieldHint inset`, with `tone="ink"` for what it found and `tone="bad"` for a refusal. `caps` shows a name in capitals (a previous school); save it in capitals.
 
+`LiveName` shows the whole name as it is typed under name boxes (`label`, `name`, and an `id` for a box's `aria-describedby`); empty, it keeps its line. `NamePair` puts two names side by side to compare (`a`, `b`, each a `label` and a `name`).
+
 ```tsx
 <NamedField id="seats" name="Seats" icon="seats" inputMode="numeric" defaultValue="40" />
 <NamedField id="score" name="Score" icon="reports" size="compact" unit="%" inputMode="numeric" defaultValue="78" />

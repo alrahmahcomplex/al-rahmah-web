@@ -86,7 +86,8 @@ export function OutcomeRow({ name, tag, children }: { name: ReactNode; tag: Reac
 /**
  * The children a change also reaches, as a bulleted list: each name with its
  * Admission Number in tabular figures. It takes the text size around it.
- * Used on one screen: a student's record (a Family step, a shared parent).
+ * Used on a student's record (a Family step, a shared parent) and the Family
+ * page's custodian sheet.
  */
 export function AffectedList({ items }: { items: readonly { id: string; name: ReactNode; number: ReactNode }[] }) {
   return (

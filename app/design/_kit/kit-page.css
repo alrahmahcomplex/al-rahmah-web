@@ -189,4 +189,4 @@
 .kp-slot[data-tall] { min-height: 96px; }
 /* The public parts (#508 step 8): a column of demos, and the public wash behind the brand cards. */
 .kp-col { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
-.kp-wash { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; padding: 24px 12px; border-radius: 20px; background: #fff var(--gf-public-wash); }
+.kp-wash { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; padding: 24px 12px; border-radius: 20px; background: var(--gf-paper) var(--gf-public-wash); }

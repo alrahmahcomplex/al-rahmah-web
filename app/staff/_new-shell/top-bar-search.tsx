@@ -167,11 +167,8 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
     }
   }, [open])
 
-  // The active row stays in view as the arrows move.
+  // The active row stays in view as the arrows move (SearchResults keeps it there).
   const activeId = at >= 0 ? items[at].id : null
-  useEffect(() => {
-    if (activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: "nearest" })
-  }, [activeId])
 
   function clear() {
     latest.current++

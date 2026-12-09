@@ -156,7 +156,7 @@ export function CallRow({ icon, name, href, number, chip, line, when, note, last
   )
 }
 
-/** The list that holds call rows (CallRow, SeatRow): no bullets, a Lavender Mist line between rows. */
+/** The list that holds the rows to call about: no bullets, a Lavender Mist line between rows. */
 export function CallList({ label, labelledBy, children }: { label?: string; labelledBy?: string; children: ReactNode }) {
   return (
     <ul aria-label={label} aria-labelledby={labelledBy} className="kit-calls">

@@ -30,9 +30,9 @@ function EarlierInterview({ interview }: { interview: LeadInterview }) {
   return (
     <InsetBox as="article" aria-label={`S/N ${interview.serialNumber}, earlier interview`} className="gap-2 text-sm">
       <p className="kit-text">
-        <span className="lr-quiet">S/N </span>
+        <span className="kit-quiet">S/N </span>
         <span className="kit-num font-semibold">{interview.serialNumber}</span>
-        <span className="lr-quiet"> for {interview.enrollmentYear}</span>
+        <span className="kit-quiet"> for {interview.enrollmentYear}</span>
       </p>
       <KeyValueList
         items={[

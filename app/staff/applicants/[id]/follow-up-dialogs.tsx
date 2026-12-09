@@ -532,7 +532,7 @@ function RecordForm({
               />
             )}
           </Field>
-          <p className="lr-quiet">{DECLINE_CONSEQUENCE}</p>
+          <p className="kit-quiet">{DECLINE_CONSEQUENCE}</p>
         </>
       ) : (
         <>

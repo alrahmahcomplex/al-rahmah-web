@@ -179,7 +179,7 @@ function CodeForm({
             <p
               id={`${id}-agent`}
               role="status"
-              className={found || keptDeleted ? "kit-text" : lookup.status === "none" || lookup.status === "found" ? "lr-error" : "lr-quiet"}
+              className={found || keptDeleted ? "kit-text" : lookup.status === "none" || lookup.status === "found" ? "lr-error" : "kit-quiet"}
             >
               {unchanged ? `${referralLookupNote(lookup)} (the application's current code)` : referralLookupNote(lookup)}
             </p>

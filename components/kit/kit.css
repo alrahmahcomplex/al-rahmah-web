@@ -6,8 +6,10 @@
 
 .kit-exo { font-family: var(--font-exo), "Exo", system-ui, sans-serif; font-style: italic; }
 .kit-num { font-variant-numeric: tabular-nums; }
-/* The screens' text (Hierarchy): body text, a strong word, a note kept as typed, a value kept on one line. */
+/* The screens' text (Hierarchy): body text, quiet text, small text, a strong word, a note kept as typed, a value kept on one line. */
 .kit-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--gf-ink); }
+.kit-quiet { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-small { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-strong { font-weight: 600; color: var(--gf-ink); }
 .kit-pre { white-space: pre-line; overflow-wrap: anywhere; }
 .kit-nowrap { white-space: nowrap; }
@@ -679,7 +681,7 @@ a.kit-row { border-radius: 14px; }
 .kit-empty p { margin: 0; }
 .kit-empty-act { margin-top: 14px; }
 .kit-empty-clear { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
-.kit-empty-line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--gf-ink-soft); }
+.kit-empty-line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-loading { display: grid; justify-items: center; gap: 12px; padding: 90px 0; color: var(--gf-ink-soft); font-weight: 600; text-align: center; }
 /* SheetSkeleton: a sheet's record while it loads. */
 .kit-sheetwait { display: flex; flex-direction: column; gap: 12px; }

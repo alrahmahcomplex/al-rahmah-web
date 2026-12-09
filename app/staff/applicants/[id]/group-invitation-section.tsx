@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { ButtonLink, Note, StatusLine } from "@/components/kit"
+import { ButtonLink, EmptyState, Note, StatusLine } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { getGroupInvitation, type GroupInvitationView } from "@/lib/services/group-invitations"
 import { createClient } from "@/utils/supabase/server"
@@ -33,7 +33,7 @@ export async function GroupInvitationSection({ lead, open }: LeadPanelProps) {
               {view.data.latest.earlierLink && <StatusLine tone="wait">{EARLIER_LINK_TEXT}</StatusLine>}
             </div>
           ) : (
-            <p className="lr-quiet">No invitation sent yet.</p>
+            <EmptyState size="line" title="No invitation sent yet." />
           )}
           {open && view.data.canSend && <Offer leadId={lead.id} view={view.data} />}
         </>
@@ -44,7 +44,7 @@ export async function GroupInvitationSection({ lead, open }: LeadPanelProps) {
 
 function Offer({ leadId, view }: { leadId: string; view: GroupInvitationView }) {
   if (view.blocked === "not_visited") {
-    return <p className="lr-quiet">The invitation can be sent once the family has visited.</p>
+    return <p className="kit-quiet">The invitation can be sent once the family has visited.</p>
   }
   if (view.blocked === "no_link") {
     return (
@@ -59,7 +59,7 @@ function Offer({ leadId, view }: { leadId: string; view: GroupInvitationView }) 
   if (view.blocked !== null || !offer) return null
   if (offer.message === null) {
     return (
-      <p className="lr-quiet">
+      <p className="kit-quiet">
         The {view.year} group link makes the message too long for WhatsApp. Check it under{" "}
         <Link href={`/staff/group-links?year=${view.year}`} className="lr-link">
           WhatsApp groups
@@ -71,7 +71,7 @@ function Offer({ leadId, view }: { leadId: string; view: GroupInvitationView }) 
 
   return (
     <>
-      <p className="lr-quiet">
+      <p className="kit-quiet">
         {offer.channel === "whatsapp"
           ? `To the WhatsApp number ${spacedPhone(offer.phone ?? "")}. The wording is fixed.`
           : offer.channel === "phone"

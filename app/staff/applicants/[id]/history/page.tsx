@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Note, PageHeader, pageTitle, Timeline, Trail } from "@/components/kit"
+import { Card, EmptyState, Note, PageHeader, pageTitle, Timeline, Trail } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
 import { getLeadFollowUps } from "@/lib/services/follow-ups"
@@ -91,7 +91,7 @@ export default async function LeadHistoryPage({ params }: { params: Promise<{ id
 function Entries({ entries }: { entries: DescribedEntry[] }) {
   // A plain line: none of the kit's empty pictures (no match, nothing due, no
   // request waiting) says "nothing has changed yet".
-  if (entries.length === 0) return <p className="lr-quiet">No changes yet.</p>
+  if (entries.length === 0) return <EmptyState size="line" title="No changes yet." />
 
   return (
     <Timeline
@@ -106,7 +106,7 @@ function Entries({ entries }: { entries: DescribedEntry[] }) {
         meta: <time dateTime={entry.at}>{tanzaniaTime(entry.at)}</time>,
         children: (
           <>
-            {entry.note && <p className="lh-note">{entry.note}</p>}
+            {entry.note && <p className="kit-small lh-note">{entry.note}</p>}
             {entry.changes.length > 0 && (
               <Trail>
                 {entry.changes.map((change) => (

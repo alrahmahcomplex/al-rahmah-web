@@ -154,7 +154,7 @@ function EarlierRequest({ request }: { request: ReopeningRequest }) {
       </FieldHint>
       <span className="kit-pre">{request.reason}</span>
       {request.rejectionReason && (
-        <span className="lr-small kit-pre">
+        <span className="kit-small kit-pre">
           Reason for rejecting: {request.rejectionReason}
         </span>
       )}

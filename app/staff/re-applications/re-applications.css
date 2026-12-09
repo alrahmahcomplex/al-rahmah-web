@@ -27,13 +27,11 @@
 .ra-dates-phone { display: none; }
 @media (max-width: 719px) { .ra-dates-phone { display: block; } }
 
-.ra-text { margin: 8px 0 0; color: var(--gf-ink); font-size: 14.5px; }
-.ra-quiet { color: var(--gf-ink-soft); max-width: 62ch; }
-.ra-act { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 14px; }
+/* In a card's stack, 14px under the words. */
+.ra-act { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 
 /* The comparison table. */
 .ra-compare { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-.ra-compare .ra-text { margin: 0; }
 .ra-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 120px; }
 .ra-value { display: block; min-width: 140px; max-width: 36ch; overflow-wrap: anywhere; font-weight: 400; }
 .ra-value[data-differed] { font-weight: 600; }

@@ -260,7 +260,7 @@ export function SendResult({
           <div role="group" aria-label="SMS text" className="lr-quote">
             {beem.text}
           </div>
-          <p className="lr-quiet flex flex-wrap gap-x-3">
+          <p className="kit-quiet flex flex-wrap gap-x-3">
             <span>
               To <b className="font-medium">{beem.to}</b>
             </span>
@@ -294,7 +294,7 @@ export function SendResult({
   return (
     <div className="kit-card-stack">
       {whatsappPreview !== undefined &&
-        (sentBySms ? <p className="lr-quiet">Sent by SMS instead of WhatsApp.</p> : whatsappPreview)}
+        (sentBySms ? <p className="kit-quiet">Sent by SMS instead of WhatsApp.</p> : whatsappPreview)}
       <div className="lr-acts">
         {whatsapp && (
           <Button variant="ghost" size="small" onClick={() => ask("whatsapp")} pending={pending}>
@@ -358,7 +358,7 @@ function CopyButton({ label, value, shown }: { label: string; value: string; sho
       <Button variant="ghost" size="small" icon={copied ? "check" : undefined} onClick={copy}>
         {label}
       </Button>
-      <span aria-live="polite" className="lr-quiet">
+      <span aria-live="polite" className="kit-quiet">
         {copied ? "Copied" : ""}
       </span>
     </span>

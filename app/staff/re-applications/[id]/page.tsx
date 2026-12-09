@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { Icon } from "@/components/icons"
-import { ButtonLink, Card, Note, PageHeader, pageTitle, type TrailStep } from "@/components/kit"
+import { ButtonLink, Card, CardStack, Note, PageHeader, pageTitle, type TrailStep } from "@/components/kit"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
 import { getReApplicationAccess } from "@/lib/services/lead-access"
@@ -131,17 +131,19 @@ async function MatchedByName({ entry, staff }: { entry: ReApplication; staff: St
   }
   return (
     <Card title="Matched by name">
-      <p className="ra-text ra-quiet">The student had no parent on file, so the form was matched by full name, class and year.</p>
-      {entry.notThisChild ? (
-        <p className="ra-text">
-          New application:{" "}
-          <Link href={`/staff/applicants/${entry.notThisChild.leadId}`} className="ra-number">
-            {entry.notThisChild.admissionNumber}
-          </Link>
-        </p>
-      ) : (
-        offer && <NotThisChild reApplicationId={entry.id} />
-      )}
+      <CardStack>
+        <p className="kit-quiet max-w-[62ch]">The student had no parent on file, so the form was matched by full name, class and year.</p>
+        {entry.notThisChild ? (
+          <p className="kit-text">
+            New application:{" "}
+            <Link href={`/staff/applicants/${entry.notThisChild.leadId}`} className="ra-number">
+              {entry.notThisChild.admissionNumber}
+            </Link>
+          </p>
+        ) : (
+          offer && <NotThisChild reApplicationId={entry.id} />
+        )}
+      </CardStack>
     </Card>
   )
 }
@@ -154,17 +156,19 @@ function ClosedLead({ entry, staff, quiet }: { entry: ReApplication; staff: Staf
   const title = `This application is ${closedState(entry)}`
   return (
     <Card title={title}>
-      <p className="ra-text">
-        A closed application is read-only, so what the family sent can&apos;t be applied. To work on it again, it has to be
-        reopened, and a Manager approves that.
-      </p>
-      {canRaiseReopening(staff.permissions) && (
-        <div className="ra-act">
-          <ButtonLink href={reopeningHref(entry.leadId, entry.id)} size="small" variant={quiet ? "ghost" : undefined}>
-            Request reopening
-          </ButtonLink>
-        </div>
-      )}
+      <CardStack>
+        <p className="kit-text">
+          A closed application is read-only, so what the family sent can&apos;t be applied. To work on it again, it has to be
+          reopened, and a Manager approves that.
+        </p>
+        {canRaiseReopening(staff.permissions) && (
+          <div className="ra-act">
+            <ButtonLink href={reopeningHref(entry.leadId, entry.id)} size="small" variant={quiet ? "ghost" : undefined}>
+              Request reopening
+            </ButtonLink>
+          </div>
+        )}
+      </CardStack>
     </Card>
   )
 }
@@ -276,7 +280,7 @@ function ComparisonBody({
   return (
     <div className="ra-compare">
       {contactApplies && siblings.length > 0 && (
-        <p className="ra-text ra-quiet">
+        <p className="kit-quiet max-w-[62ch]">
           A parent or guardian change also reaches{" "}
           {siblings.map((child, index) => (
             <span key={child.id}>

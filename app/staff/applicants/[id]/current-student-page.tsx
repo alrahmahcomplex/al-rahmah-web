@@ -48,7 +48,7 @@ function StudentCard({ lead, seat }: { lead: Lead; seat: SeatOutlook | null }) {
           { key: "Class", value: lead.className },
           { key: "Enrollment year", value: String(lead.enrollmentYear) },
           { key: "Day or boarding", value: lead.dayOrBoarding },
-          { key: "Boy or girl", value: lead.gender ?? <span className="lr-quiet">Not given</span> },
+          { key: "Boy or girl", value: lead.gender ?? <span className="kit-quiet">Not given</span> },
           ...(place ? [{ key: "Seat", value: place }] : []),
         ]}
       />

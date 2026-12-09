@@ -14,7 +14,7 @@ export function ClosedLeadBanner({ lead, canRequestReopening }: { lead: Lead; ca
   return (
     <ClosedCard aria-label={title} title={title}>
       <ClosedLeadDetails leadId={lead.id} />
-      <p className="lr-quiet">
+      <p className="kit-quiet">
         A closed application is read-only. To work on it again, it has to be reopened, and a Manager approves that.
       </p>
       {canRequestReopening && <RequestReopeningLink leadId={lead.id} />}

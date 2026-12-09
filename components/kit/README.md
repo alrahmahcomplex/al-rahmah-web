@@ -88,7 +88,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `StreamRow`, `StreamRows`, `StreamMeter` | hand-made stream rows or fill bars on Seats |
 | `SeatCapsules`, `SeatCapsuleKey` | hand-made seat capsules or their key |
 | `TableFigure` | a red figure styled in a screen's table |
-| `kit-text`, `kit-strong`, `kit-pre`, `kit-nowrap`, `kit-num` (classes in `kit.css`) | a screen's own class for body text, a strong word, a note kept as typed, a value kept on one line or numbers that line up |
+| `kit-text`, `kit-quiet`, `kit-small`, `kit-strong`, `kit-pre`, `kit-nowrap`, `kit-num` (classes in `kit.css`) | a screen's own class for body text, quiet text, small text, a strong word, a note kept as typed, a value kept on one line or numbers that line up |
 | `Table pick`, `SelectionBar` | hand-made tick boxes in a table, or a bar or progress bar over ticked rows |
 | `ClassPicture`, and `classPictureImage` to turn it into a PNG | a picture of a class drawn by a screen, or a screenshot of one |
 | `rainConfetti` | the Admission form's `Confetti` (that burst stays on the Admission form until it moves to v38) |

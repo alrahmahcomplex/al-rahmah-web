@@ -1,4 +1,4 @@
-import { Disclosure, EntryList, EntryMeta, StatusLine } from "@/components/kit"
+import { Disclosure, EmptyState, EntryList, EntryMeta, StatusLine } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import type { Result } from "@/lib/services/result"
 import type { HistoryEntry } from "@/lib/services/staff-admin"
@@ -12,7 +12,7 @@ export function History({ result }: { result: Result<HistoryEntry[], "forbidden"
         {!result.ok ? (
           <StatusLine role={false} className="ro-history-err">History could not be loaded. Try again in a moment.</StatusLine>
         ) : result.data.length === 0 ? (
-          <p className="ro-plain ro-quiet">No changes yet.</p>
+          <EmptyState size="line" title="No changes yet." />
         ) : (
           <EntryList ordered aria-label="History" className="ro-history-list">
             {result.data.map((entry) => (

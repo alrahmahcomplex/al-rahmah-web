@@ -4,15 +4,11 @@
 /* The chips of an import's summary. */
 .ap-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 
-.ap-quiet { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
-
 /* Import and Export: the sheet's forms. */
 .ap-form { display: flex; flex-direction: column; gap: 18px; }
 .ap-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ap-group { display: flex; flex-direction: column; gap: 6px; }
 .ap-group-title { margin: 8px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kit-quiet, var(--gf-quiet)); }
-.ap-small { margin: 0; font-size: 13px; line-height: 1.45; color: var(--kit-quiet, var(--gf-quiet)); }
-.ap-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--gf-ink); overflow-wrap: anywhere; }
 .ap-lines { display: flex; flex-direction: column; gap: 2px; }
 
 .ap-reason { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
@@ -35,4 +31,4 @@
 .ap-assign { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .ap-assign b { font-weight: 600; }
 .ap-assign-list { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 6px; border-radius: 18px; border: var(--gf-stroke) solid var(--gf-line); }
-.ap-assign-list > .ap-small { padding: 4px 12px 2px; }
+.ap-assign-list > .kit-small { padding: 4px 12px 2px; }

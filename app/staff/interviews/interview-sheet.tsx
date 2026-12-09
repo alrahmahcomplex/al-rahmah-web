@@ -152,7 +152,7 @@ function Details({
           <b>{interview.serialNumber}</b>
           <span>for {interview.enrollmentYear}</span>
         </div>
-        <p className="iv-sn-rule">
+        <p className="kit-small">
           Number {interview.serialNumber} on the {interview.enrollmentYear} interview list. Each year&apos;s list starts again at 1.
         </p>
         <KeyValueList items={items} />
@@ -167,12 +167,12 @@ function Details({
       </Section>
       {details.release && (
         <Section title="Result release">
-          <p className={details.release.sent ? "iv-text" : "iv-quiet iv-text"}>{details.release.text}</p>
+          <p className={details.release.sent ? "kit-text iv-gap" : "kit-quiet iv-gap"}>{details.release.text}</p>
         </Section>
       )}
       {!details.current && (
         <Section title="Result release">
-          <p className="iv-quiet iv-text">A later interview took this one&apos;s place. Its result is on the full record.</p>
+          <p className="kit-quiet iv-gap">A later interview took this one&apos;s place. Its result is on the full record.</p>
         </Section>
       )}
       {details.others.length > 0 && (

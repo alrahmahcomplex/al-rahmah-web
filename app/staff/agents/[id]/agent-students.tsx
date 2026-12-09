@@ -408,7 +408,7 @@ function StudentSheet({ student, year, onOpenChange }: { student: StudentRow | n
             ]}
           />
         ) : (
-          <p className="ag-p ag-quiet">None on record.</p>
+          <EmptyState size="line" title="None on record." />
         )}
       </Section>
       <Section title="Interview fee">

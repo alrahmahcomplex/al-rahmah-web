@@ -1,4 +1,4 @@
-import { FieldHint, InsetBox, KeyValueList, Note, ResultTag } from "@/components/kit"
+import { EmptyState, FieldHint, InsetBox, KeyValueList, Note, ResultTag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import {
@@ -66,7 +66,7 @@ export async function InterviewSection({
           canMarkFee={canMarkFee}
         />
       ) : (
-        !canRegister && <p className="lr-quiet">Not registered for interview.</p>
+        !canRegister && <EmptyState size="line" title="Not registered for interview." />
       )}
       {/* Slice 6: whether the current result can go to the family, and sending it. */}
       {interviews.ok && <ResultReleaseSection leadId={lead.id} />}
@@ -96,7 +96,7 @@ function CurrentInterview({
   return (
     <InsetBox role="group" aria-label="Current interview">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="lr-quiet">Interview S/N</p>
+        <p className="kit-quiet">Interview S/N</p>
         <p className="kit-num kit-strong text-2xl" aria-label="Interview S/N">
           {interview.serialNumber}
         </p>

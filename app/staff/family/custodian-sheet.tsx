@@ -3,7 +3,7 @@
 import { useId, useState } from "react"
 
 import { PersonNameBoxes, type PersonName } from "@/components/guided-form/names"
-import { Button, ChoiceTiles, Field, FieldError, LockedFields, Note, Sheet, toast } from "@/components/kit"
+import { Button, ChoiceTiles, Field, FieldError, LockedFields, Note, NoteLines, Sheet, toast } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
 import type { ContactChanges, Relationship } from "@/lib/services/leads"
 
@@ -204,15 +204,17 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
         {others.length > 0 && (
           // The record's warning (lead-editors.tsx, ContactForm), for the children outside this page.
           <Note role="note" className="fam-left">
-            <span className="block">
-              This custodian is shared with {others.length === 1 ? "another child" : `${others.length} other children`}. Saving changes their
-              details too:
-            </span>
-            {others.map((c) => (
-              <span key={c.id} className="block">
-                {c.studentName} <span className="kit-num">{c.admissionNumber}</span>
+            <NoteLines>
+              <span>
+                This custodian is shared with {others.length === 1 ? "another child" : `${others.length} other children`}. Saving changes their
+                details too:
               </span>
-            ))}
+              {others.map((c) => (
+                <span key={c.id}>
+                  {c.studentName} <span className="kit-num">{c.admissionNumber}</span>
+                </span>
+              ))}
+            </NoteLines>
           </Note>
         )}
         <FieldError id={`${id}-error`} message={problem ?? undefined} />

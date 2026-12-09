@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { StatusChip, Table } from "@/components/kit"
+import { StatusChip, Table, TagRow } from "@/components/kit"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
 import "./reopenings.css"
@@ -55,10 +55,10 @@ export function RequestsTable({ rows }: { rows: RequestRow[] }) {
         {
           header: "Status",
           cell: (row) => (
-            <span className="rq-chips">
+            <TagRow>
               <StatusChip status={row.status} />
               {row.closure && <StatusChip status={row.closure} />}
-            </span>
+            </TagRow>
           ),
         },
       ]}

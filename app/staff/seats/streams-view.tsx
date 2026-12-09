@@ -206,7 +206,7 @@ function ClassCard({
     return (
       <Card className="st-class" id={seatsAnchor(className)}>
         <CardHead title={className} caption="Seats not set · no limit" actions={add} />
-        <p className="st-text">Any child can take a seat in {className}: it has no streams, so nothing is ever blocked here.</p>
+        <p className="kit-text">Any child can take a seat in {className}: it has no streams, so nothing is ever blocked here.</p>
       </Card>
     )
   }
@@ -335,7 +335,7 @@ export function StreamsView({
       <div className="st-stack">
         {tabs}
         <div className="st-bar">
-          <p className="st-text">
+          <p className="kit-text">
             Year <b>{year}</b>
             {!fresh && " · Day or boarding no longer splits seats; it only sets the fee."}
           </p>

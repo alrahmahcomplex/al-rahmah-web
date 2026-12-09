@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, FilePicker, Note, NoteLines, Table, Tag } from "@/components/kit"
+import { Button, ButtonLink, Card, FilePicker, Note, NoteLines, Table, Tag, TagRow } from "@/components/kit"
 import {
   countVerdicts,
   CURRENT_STUDENT_COLUMNS,
@@ -199,13 +199,13 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
       {step.name === "upload" && (
         <>
           <Card title="1. Fill in the file" caption={`One row for each student of ${year - 1}. Write each name in CAPITAL letters. The three outlined columns may stay empty.`}>
-            <div className="st-import-chips">
+            <TagRow>
               {CURRENT_STUDENT_COLUMNS.map((column) => (
                 <Tag key={column.key} tone={column.optional ? "line" : undefined}>
                   {column.header}
                 </Tag>
               ))}
-            </div>
+            </TagRow>
             <div className="st-import-acts">
               <Button variant="ghost" onClick={() => void saveSheet("current-students.xlsx", [TEMPLATE_HEADERS])}>
                 Download the empty Excel file
@@ -251,7 +251,7 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
 
       {step.name === "done" && (
         <Card title={`${step.fileName} is imported`}>
-          <p className="st-text">
+          <p className="kit-text">
             {step.created === 1 ? "1 current student now has" : `${formatCount(step.created)} current students now have`} a record and a new Admission Number.{" "}
             {formatCount(step.seated)} {step.seated === 1 ? "holds" : "hold"} an orange seat for {year}.
             {step.waiting !== null && ` ${formatCount(step.waiting)} ${step.waiting === 1 ? "waits" : "wait"} for a stream.`}
@@ -271,7 +271,7 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
 
       {step.name === "undo" && (
         <Card title={`Undo the import of ${step.fileName}?`}>
-          <p className="st-text">{students(step.created)} lose their record, their Admission Number and their seat. A student with a payment stays.</p>
+          <p className="kit-text">{students(step.created)} lose their record, their Admission Number and their seat. A student with a payment stays.</p>
           <div className="st-import-acts">
             <Button pending={pending} onClick={() => undo(step.batchId)}>
               Undo the import
@@ -285,7 +285,7 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
 
       {step.name === "undone" && (
         <Card title="The import is undone">
-          <p className="st-text">
+          <p className="kit-text">
             {step.withdrawn === 1 ? "1 student was" : `${formatCount(step.withdrawn)} students were`} removed.
             {step.kept > 0 && ` ${step.kept === 1 ? "1 student with a payment stays" : `${formatCount(step.kept)} students with a payment stay`}.`} Correct the file and import it again.
           </p>

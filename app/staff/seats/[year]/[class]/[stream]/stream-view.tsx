@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
-import { Button, ClassroomMap, PageActions, Popover, PopoverClose, Seat, Tag, TextLink, type SeatCounts, type SeatInfo, type TagTone } from "@/components/kit"
+import { Button, ClassroomMap, PageActions, Popover, PopoverClose, Seat, Tag, TagRow, TextLink, type SeatCounts, type SeatInfo, type TagTone } from "@/components/kit"
 import { countSeats, deskLabel } from "@/lib/seat-map"
 
 import { CallSheet, callToday, useCallRequest, type CallTarget } from "../../../../follow-ups/record-call"
@@ -59,10 +59,10 @@ function DeskPopover({
       trigger={trigger}
     >
       <div className="sm-pop">
-        <span className="sm-chips">
+        <TagRow>
           <DeskChip desk={desk} />
           {detail.call && <Tag tone={detail.call.chip.tone}>{detail.call.chip.text}</Tag>}
-        </span>
+        </TagRow>
         <p>{paidLine(detail, year)}</p>
         {detail.leadId &&
           (detail.currentStudent ? (

@@ -39,16 +39,34 @@ export function KeyFigure({
  * A value that changed (DESIGN.md, Figures): the old value and the arrow in
  * Slate Quiet, the new value 600 Ink. A screen reader hears "`was` changed to
  * `now`"; `said` replaces "changed to" where another word fits, such as
- * "saved as".
+ * "saved as", and an empty `said` says nothing between them.
+ *
+ * `strike` is a price that went down (the Admission form's "Have a code?"
+ * price box): the old price struck through, all of it in the words around
+ * it, the arrow a space either side. With an empty `said` a screen reader
+ * reads the arrow itself.
  */
-export function Change({ was, now, said = "changed to" }: { was: ReactNode; now: ReactNode; said?: string }) {
+export function Change({ was, now, said = "changed to", strike }: { was: ReactNode; now: ReactNode; said?: string; strike?: boolean }) {
+  const heard = said && <span className="sr-only">{` ${said} `}</span>
+  if (strike)
+    return (
+      <span className="kit-chg" data-strike="">
+        <s className="kit-chg-was">{was}</s>{" "}
+        {/* With nothing said between the prices, a screen reader reads the arrow, as the price box always did. */}
+        <span className="kit-chg-arrow" aria-hidden={heard ? "true" : undefined}>
+          →
+        </span>
+        {heard}{" "}
+        <span className="kit-chg-now">{now}</span>
+      </span>
+    )
   return (
     <span className="kit-chg">
       <span className="kit-chg-was">{was}</span>
       <span className="kit-chg-arrow" aria-hidden="true">
         →
       </span>
-      <span className="sr-only">{` ${said} `}</span>
+      {heard}
       <span className="kit-chg-now">{now}</span>
     </span>
   )

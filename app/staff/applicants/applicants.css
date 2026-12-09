@@ -1,9 +1,6 @@
 /* The Applicants list, its side sheet and its Import and Export sheets (#324),
    on the kit's tokens. No hex values (scripts/design-lint.mjs). */
 
-/* The chips of an import's summary. */
-.ap-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-
 /* Import and Export: the sheet's forms. */
 .ap-form { display: flex; flex-direction: column; gap: 18px; }
 .ap-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

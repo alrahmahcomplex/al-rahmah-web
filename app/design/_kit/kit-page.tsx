@@ -1870,8 +1870,8 @@ function ChipsCard() {
         <Tag tone="line">Imported</Tag>
       </TagRow>
       <p className="kp-spec">
-        <code>TagRow</code>: chips side by side, 6px apart, wrapping. The Applicants and Interviews side sheets&apos; heads, and a
-        record&apos;s title through <code>RecordHeader</code>.
+        <code>TagRow</code>: chips side by side, 6px apart, wrapping. The Applicants and Interviews side sheets&apos; heads, a
+        record&apos;s title through <code>RecordHeader</code>, a status cell, the Seats class page&apos;s facts and an import&apos;s summary.
       </p>
       <div className="kp-rowx">
         <Tag tone="boys">Boys</Tag>
@@ -1930,6 +1930,22 @@ function FiguresCard() {
         <code>Change</code>: the old value and the arrow in Slate Quiet, the new value 600 Ink; a screen reader hears &ldquo;changed
         to&rdquo;, or <code>said</code>. Used in the Audit log, a student&apos;s history, Staff and roles&apos; History, Import
         Marketing Agents and a discount&apos;s families.
+      </p>
+    </Card>
+  )
+}
+
+function PriceChangeCard() {
+  return (
+    <Card id="price-change" title="Price that went down">
+      <p className="kp-price-line">
+        <Change strike was="50,000" now="40,000" said="" />
+      </p>
+      <p className="kp-spec">
+        <code>Change strike</code>: the old price struck through (1.5px), a spaced arrow, the new price; all of it in the size,
+        colour and weight of its line, here 13px 700 Slate Soft. One screen uses it: the Admission form&apos;s &ldquo;Have a
+        code?&rdquo; price box (<code>PriceAnchor</code>), under the saving. Anywhere else a changed value is plain{" "}
+        <code>Change</code>.
       </p>
     </Card>
   )
@@ -2339,6 +2355,7 @@ const CARDS: Record<string, () => ReactNode> = {
   chips: ChipsCard,
   note: NoteCard,
   figures: FiguresCard,
+  "price-change": PriceChangeCard,
   "status-line": StatusLineCard,
   "year-picker": YearPickerCard,
   toast: ToastCard,

@@ -2,6 +2,7 @@
 
 import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, Ref } from "react"
 
+import { Change } from "@/components/kit/figures"
 import { cn } from "@/lib/utils"
 
 import { Icon, type IconName } from "./icons"
@@ -358,7 +359,8 @@ export type PriceAnchorProps = {
   /** "Okoa TZS 10,000". Leave out until the live figure has arrived. */
   saving?: ReactNode
   /**
-   * The line under the saving: the struck fee and the new one, e.g.
+   * The line under the saving: the struck fee and the new one (the kit's
+   * `Change strike`), e.g.
    * { from: "50,000", to: "40,000" }, or without `from` a plain line, e.g.
    * { to: "Pay 30,000–40,000" } under a range. Leave out until known.
    */
@@ -382,13 +384,7 @@ export function PriceAnchor({ fullLabel, fullAmount, codeLabel, saving, was }: P
         {saving && <b>{saving}</b>}
         {was && (
           <span className="gf-was">
-            {was.from === undefined ? (
-              was.to
-            ) : (
-              <>
-                <s>{was.from}</s> → {was.to}
-              </>
-            )}
+            {was.from === undefined ? was.to : <Change strike was={was.from} now={was.to} said="" />}
           </span>
         )}
       </div>

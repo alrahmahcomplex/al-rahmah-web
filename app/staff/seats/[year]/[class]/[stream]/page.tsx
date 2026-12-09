@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Note, PageHeader, pageTitle, SeatTiles, Tag } from "@/components/kit"
+import { Card, Note, PageHeader, pageTitle, SeatTiles, Tag, TagRow } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { StreamSeat } from "@/lib/services/stream-seats"
 import { streamName } from "@/lib/services/streams"
@@ -82,12 +82,12 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
         title={title}
         trail={trail}
         subtitle={
-          <span className="sm-chips">
+          <TagRow>
             <TakesTag takes={stream.takes} />
             <Tag>Year {year}</Tag>
             <Tag>{counts.seats} seats</Tag>
             {over > 0 ? <Tag tone="bad">Over by {over}</Tag> : counts.empty > 0 ? <Tag>{counts.empty} empty</Tag> : <Tag tone="bad">Full</Tag>}
-          </span>
+          </TagRow>
         }
       />
       <div className="sm-stack">

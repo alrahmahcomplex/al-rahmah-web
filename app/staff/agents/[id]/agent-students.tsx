@@ -238,7 +238,7 @@ export function AgentStudents({
     },
   ]
 
-  const hiddenLine = hidden > 0 && <p className="ag-rec-hidden">{hidden} more in a school you can’t see.</p>
+  const hiddenLine = hidden > 0 && <p className="kit-quiet ag-rec-hidden">{hidden} more in a school you can’t see.</p>
 
   if (!anyStudents) {
     return (

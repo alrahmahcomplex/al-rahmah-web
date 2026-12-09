@@ -89,7 +89,7 @@ export function ScheduleEditor({
   if (amounts === null) {
     return (
       <div className="fs-stack">
-        <p className="fs-text">No fee schedule for {year} yet. Enter every amount below to create it.</p>
+        <p className="kit-text">No fee schedule for {year} yet. Enter every amount below to create it.</p>
         <ScheduleForm
           year={year}
           amounts={null}

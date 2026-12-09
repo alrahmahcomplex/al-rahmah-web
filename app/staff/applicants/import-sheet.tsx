@@ -16,6 +16,7 @@ import {
   SheetSteps,
   Table,
   Tag,
+  TagRow,
   TextLink,
 } from "@/components/kit"
 import { downloadCsv } from "@/lib/download"
@@ -279,13 +280,13 @@ function Review({
         <p className="kit-text wrap-anywhere">
           <span className="kit-strong">{review.fileName}</span> <span className="kit-small">· {rowsChecked(summary.total)}</span>
         </p>
-        <div aria-label="Summary" className="ap-chips">
+        <TagRow aria-label="Summary">
           {summaryChips(summary).map((chip) => (
             <Tag key={chip.class} tone={CLASS_TONES[chip.class]}>
               {chip.label}
             </Tag>
           ))}
-        </div>
+        </TagRow>
         <p className="kit-small">
           Only &ldquo;to create&rdquo; and &ldquo;joins a family&rdquo; rows are saved. Rows already present are skipped, since they are
           on file. Flagged and refused rows are skipped and written to a file you can fix and upload again.
@@ -324,10 +325,10 @@ function classOf(row: StudentImportRow) {
 function Result({ row }: { row: StudentImportRow }) {
   return (
     <>
-      <span className="ap-chips">
+      <TagRow>
         <Tag tone={CLASS_TONES[row.class]}>{CLASS_LABELS[row.class]}</Tag>
         {row.changed && <Tag tone="wait">Changed since you checked</Tag>}
-      </span>
+      </TagRow>
       {row.reason && <span className="ap-reason">{row.reason}</span>}
       {row.notes.map((note) => (
         <span key={note} className="ap-reason">

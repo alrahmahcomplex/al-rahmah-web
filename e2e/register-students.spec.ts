@@ -192,6 +192,7 @@ test.describe("who sees what", () => {
     await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible()
     await expect(page.getByRole("link", { name: "Register students" })).toHaveCount(0)
     await page.goto("/staff/check-in/new")
-    await expect(page.getByRole("heading", { name: "Not available to your role" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Register students", level: 1 })).toBeVisible()
+    await expect(page.getByText("You don’t have access to registering students.")).toBeVisible()
   })
 })

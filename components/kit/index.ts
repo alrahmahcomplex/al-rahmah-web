@@ -43,6 +43,9 @@ export { prefersReducedMotion } from "./reduced-motion"
 export { NoAccess, type AccessRequestState } from "./no-access"
 export { StatusLine, type StatusTone } from "./status-line"
 export { CardPart, EntryList, EntryMeta, SubHeading } from "./card-parts"
+export { LinkBox } from "./link-box"
+export { ListFoot } from "./list-foot"
+export { YearPicker } from "./year-picker"
 export { OtherSchoolCard, OtherSchoolLine, SCHOOL_NAME, type School } from "./school"
 export { SIBLING_FEE_RULE, SiblingRows, type SiblingRow, type SiblingRowOther, type SiblingRowSeen } from "./sibling-rows"
 export { AccessRequestCard } from "./access-request"
@@ -90,7 +93,6 @@ export {
   FilterGroupsMenu,
   FilterLine,
   Highlight,
-  ListFoot,
   PopFoot,
   RowsChip,
   SearchField,

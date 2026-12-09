@@ -15,6 +15,7 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
   const columns: TableColumn<DescribedAuditEntry>[] = [
     {
       header: "Date",
+      line: "side",
       cell: (entry) => (
         <time dateTime={entry.at} className="au-date">
           {entry.when}
@@ -23,15 +24,18 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
     },
     {
       header: "Actor",
+      line: "sub-side",
       cell: (entry) => <span className="au-actor">{entry.actor}</span>,
     },
     {
       header: "Event",
       rowHeader: true,
+      line: "main",
       cell: (entry) => <span className="au-event">{entry.event}</span>,
     },
     {
       header: "Record",
+      line: "sub",
       cell: (entry) => (
         <span className="au-rec">
           <b>{entry.record.title}</b>
@@ -46,6 +50,7 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
       <Table
         label="Audit entries"
         className="au-table"
+        stack="lines"
         columns={columns}
         rows={[...entries]}
         rowKey={(entry) => String(entry.id)}

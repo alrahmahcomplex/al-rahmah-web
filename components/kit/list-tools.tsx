@@ -11,7 +11,6 @@ import { Button, RoundButton, TextLink } from "./button"
 import { MonthGrid } from "./calendar"
 import "./kit.css"
 import "./list-tools.css"
-import { Pagination, type PaginationProps } from "./pagination"
 import { ROWS_CHOICES, type RowsPerPage } from "./rows"
 import { Select } from "./select"
 
@@ -680,16 +679,6 @@ export function RowsChip({
       valueText={`${from}–${to}`}
       aria-label={`Rows ${from} to ${to}. ${heading}: ${value}`}
     />
-  )
-}
-
-/** Under a long list: how many it shows, then the kit's page numbers. */
-export function ListFoot({ summary, pagination }: { summary: ReactNode; pagination?: PaginationProps }) {
-  return (
-    <div className="kit-lfoot">
-      <p className="kit-lfoot-t">{summary}</p>
-      {pagination && <Pagination {...pagination} />}
-    </div>
   )
 }
 

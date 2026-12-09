@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { Button, Card, EmptyState, Field, FieldError, ListRow, Note, PageHeader, pageTitle } from "@/components/kit"
+import { Card, EmptyState, FieldError, ListRow, Note, PageHeader, pageTitle, YearPicker } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { currentAdmissionYear, formatDate } from "@/lib/school-calendar"
 import { listFeeSchedules } from "@/lib/services/fees"
@@ -84,25 +84,16 @@ export default async function FeeSchedulesPage({ searchParams }: { searchParams:
         {canEdit && (
           <Card title="New schedule" titleId="fees-new-schedule">
             <form action="/staff/fees" aria-label="New schedule" className="fs-card-body">
-              <div className="fs-year-row">
-                <Field
-                  id="new-schedule-year"
-                  name="year"
-                  placeholder="Year"
-                  aria-label="Enrollment year"
-                  size="compact"
-                  inputMode="numeric"
-                  required
-                  pattern="\d{4}"
-                  defaultValue={String(defaultYear)}
-                  className="fs-money"
-                  invalid={yearRefused}
-                  aria-describedby="new-schedule-year-error"
-                />
-                <Button type="submit" variant="ghost" size="small">
-                  Open year
-                </Button>
-              </div>
+              <YearPicker
+                id="new-schedule-year"
+                name="year"
+                aria-label="Enrollment year"
+                required
+                pattern="\d{4}"
+                defaultValue={String(defaultYear)}
+                invalid={yearRefused}
+                aria-describedby="new-schedule-year-error"
+              />
               <FieldError id="new-schedule-year-error" alignStart message={yearRefused ? "Enter a year from 2000 to 2999." : undefined} />
             </form>
           </Card>

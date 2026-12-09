@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { Button, Card, EmptyState, Field, Note, PageHeader, pageTitle, StatusLine } from "@/components/kit"
+import { ButtonLink, Card, EmptyState, LinkBox, Note, PageHeader, pageTitle, StatusLine, Tabs, YearPicker } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaTime } from "@/lib/school-calendar"
 import { countInvitedFamilies } from "@/lib/services/group-invitations"
 import { listGroupLinks } from "@/lib/services/group-links"
@@ -15,6 +14,8 @@ import { LinkForm } from "./link-form"
 import "../agents/agents.css"
 
 export const metadata: Metadata = { title: pageTitle("WhatsApp groups") }
+
+const yearHref = (year: number) => `/staff/group-links?year=${year}`
 
 export default async function GroupLinksPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const staff = await requireStaff()
@@ -33,18 +34,24 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
   const linkId = found?.ok ? found.data : null
   return <div className="ag-page">
     <PageHeader title="WhatsApp groups" subtitle="Save the admissions WhatsApp group link for each Enrollment year, even before its Fee schedule is ready." />
-    <form action="/staff/group-links" className="ag-field ag-year" aria-label="Choose year">
-      <div className="ag-row"><Field id="group-year" name="year" size="compact" placeholder="Year" aria-label="Enrollment year" defaultValue={requested ?? String(year)} required pattern="2\d{3}" inputMode="numeric" /><Button variant="ghost" type="submit">Open year</Button></div>
+    <form action="/staff/group-links" aria-label="Choose year">
+      <YearPicker id="group-year" name="year" aria-label="Enrollment year" defaultValue={requested ?? String(year)} required pattern="2\d{3}" />
     </form>
+    {links.ok && links.data.length > 0 && <div className="ag-years">
+      <Tabs label="Saved group years" tabs={links.data.map((link) => ({ label: link.year, href: yearHref(link.year) }))} current={year === null ? null : yearHref(year)} />
+    </div>}
     {year === null ? <StatusLine>Enter an Enrollment year from 2000 to 2999.</StatusLine> : !links.ok ?
       <StatusLine>The group links could not be loaded. Reload the page to try again.</StatusLine> :
       <Card aria-label={`Group ${year}`}>
         <h2 className="kit-card-title">Admissions {year}</h2>
         <div className="ag-card-body ag-narrow">
-          {saved ? <div className="ag-cell">
-            <p className="ag-p ag-wrap">{saved.url}</p>
+          {saved ? <div className="ag-saved">
+            <LinkBox label="The group link families get">{saved.url}</LinkBox>
             <p className="ag-p ag-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{tanzaniaTime(saved.setAt)}</time> (Tanzania)</p>
-            <div className="ag-row"><a href={saved.url} target="_blank" rel="noopener noreferrer" className="ag-link">Open to test</a>{linkId && <DeleteRecordButton target={{ kind: "group_link", id: linkId, name: String(year) }} after={null} />}</div>
+            <div className="ag-row">
+              <ButtonLink href={saved.url} target="_blank" rel="noopener noreferrer" variant="ghost" size="small" icon="link">Open to test</ButtonLink>
+              {linkId && <DeleteRecordButton target={{ kind: "group_link", id: linkId, name: String(year) }} after={null} />}
+            </div>
           </div> : <EmptyState title={`No group link saved for ${year} yet.`} />}
           {families && (families.ok ? <div className="ag-stack">
             <p className="ag-p">{familiesInvitedText(families.data)}</p>
@@ -53,6 +60,5 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
           {staff.permissions.includes("group_links.manage") && <LinkForm key={year} year={year} saved={saved?.url ?? null} />}
         </div>
       </Card>}
-    {links.ok && links.data.length > 0 && <nav aria-label="Saved group years" className="ag-row ag-years">{links.data.map((link) => <Link key={link.year} href={`/staff/group-links?year=${link.year}`} className="ag-link">{link.year}</Link>)}</nav>}
   </div>
 }

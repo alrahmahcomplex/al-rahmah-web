@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 
-import { Card, PageHeader, pageTitle } from "@/components/kit"
+import { Card, ListRow, PageHeader, pageTitle } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import { listAgentImports } from "@/lib/services/agent-import"
 import { createClient } from "@/utils/supabase/server"
@@ -24,34 +23,33 @@ export default async function AgentImportPage() {
 
   return (
     <div className="ag-page">
-      <div className="ag-stack">
-        <Link href="/staff/agents" className="ag-link ag-back">
-          Marketing Agents
-        </Link>
-        <PageHeader
-          title="Import agents"
-          subtitle="Add existing agents from a spreadsheet, keeping their codes. Imported agents start Approved. The import sends no email."
-        />
-      </div>
+      <PageHeader
+        title="Import agents"
+        trail={[{ label: "Marketing Agents", href: "/staff/agents" }]}
+        subtitle="Add existing agents from a spreadsheet, keeping their codes. Imported agents start Approved. The import sends no email."
+      />
 
       <AgentImport />
 
       {imports.ok && imports.data.length > 0 && (
         <Card title="Earlier imports">
-          <ul className="ag-earlier ag-card-body">
+          <div>
             {imports.data.map((batch) => (
-              <li key={batch.id} className="ag-wrap">
-                <Link href={`/staff/agents?import=${batch.id}`} className="ag-link">
-                  {batch.fileName}
-                </Link>{" "}
-                <span className="ag-quiet">
-                  <time dateTime={batch.importedAt}>{tanzaniaTime(batch.importedAt)}</time>
-                  {batch.importedBy ? ` by ${batch.importedBy}` : ""}: {batch.createdCount} created,{" "}
-                  {batch.updatedCount === 1 ? "1 email" : `${batch.updatedCount} emails`} added, {batch.skippedCount} skipped
-                </span>
-              </li>
+              <ListRow
+                key={batch.id}
+                href={`/staff/agents?import=${batch.id}`}
+                icon="upload"
+                title={batch.fileName}
+                caption={
+                  <>
+                    <time dateTime={batch.importedAt}>{tanzaniaTime(batch.importedAt)}</time>
+                    {batch.importedBy ? ` by ${batch.importedBy}` : ""}: {batch.createdCount} created,{" "}
+                    {batch.updatedCount === 1 ? "1 email" : `${batch.updatedCount} emails`} added, {batch.skippedCount} skipped
+                  </>
+                }
+              />
             ))}
-          </ul>
+          </div>
         </Card>
       )}
     </div>

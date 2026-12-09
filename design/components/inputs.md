@@ -90,3 +90,7 @@
 - The page puts a plain note under it with the next step.
 - Under reduced motion the colours change and the finished mark shows at once, with no drawing.
 - The group has an `sr-only` name. Each box is "Digit n of 6".
+
+**Year box** (`YearPicker`)
+- To open a year: a compact box 8rem wide, the year centred in even figures, and a small ghost Open year 10px after it on the same line.
+- It goes in a GET form, so Enter in the box opens the year too. An error goes under the row as a FieldError. WhatsApp groups and Fee schedule use it.

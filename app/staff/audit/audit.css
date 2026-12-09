@@ -1,5 +1,5 @@
 /* Audit (#504): layout around the kit parts — one filter row outside the table
-   card, four-column table with two-line phone rows, and plain-word changes in
+   card, four-column table with two-line phone rows (the kit Table's stack="lines"), and plain-word changes in
    the side sheet. Tokens come from app/tokens.css only (scripts/design-lint.mjs). */
 
 .au-page { display: flex; flex-direction: column; gap: 16px; }
@@ -14,41 +14,14 @@
 .au-table .kit-tbl .au-rec b { display: block; font-weight: 600; }
 .au-table .kit-tbl .au-rec small { display: block; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; font-weight: 400; }
 
-/* Phone: each row becomes two short lines: Event + Date, then Record + Actor. */
+/* Phone: the kit Table's two lines (stack="lines"): Event and Date, then Record and Who, all quiet but the event. */
 @media (max-width: 640px) {
   .au-table.kit-tw { margin: 0 -6px; }
-  .au-table .kit-tbl thead { display: none; }
-  .au-table .kit-tbl tbody tr.kit-tr-open {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "main time" "sub who";
-    gap: 2px 12px;
-    padding: 12px 8px;
-    border-top: 1px solid var(--gf-mist);
-  }
-  .au-table .kit-tbl tbody tr.kit-tr-open:first-child { border-top: 0; }
-  .au-table .kit-tbl tbody tr.kit-tr-open > :is(td, th) { padding: 0; border: 0; min-width: 0; }
-  .au-table .kit-tbl tbody tr.kit-tr-open > :nth-child(1) { grid-area: time; text-align: right; font-size: 12.5px; }
-  .au-table .kit-tbl tbody tr.kit-tr-open > :nth-child(2) { grid-area: who; text-align: right; font-size: 12.5px; }
-  .au-table .kit-tbl tbody tr.kit-tr-open > :nth-child(3) { grid-area: main; font-weight: 600; }
-  .au-table .kit-tbl tbody tr.kit-tr-open > :nth-child(4) { grid-area: sub; font-size: 12.5px; }
   .au-date, .au-actor { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }
   .au-table .kit-tbl .au-rec b,
   .au-table .kit-tbl .au-rec small { display: inline; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
   .au-table .kit-tbl .au-rec small::before { content: " · "; }
 }
-
-/* ---------- card footer: entry count and pagination ---------- */
-.au-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 4px 2px;
-  border-top: 1px solid var(--gf-mist);
-}
-.au-total { margin: 0; color: var(--gf-quiet); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* ---------- side sheet inline change formatting ---------- */
 .au-was { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }

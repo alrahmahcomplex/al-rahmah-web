@@ -3,13 +3,12 @@ import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 import "../fees.css"
 
 // One year's fee schedule while it opens, in the page's own boxes (#510): the
-// way back, the header with Delete, the amounts' Edit bar (the kit's ReadWithEdit), the amounts'
+// header with its trail and Delete, the amounts' Edit bar (the kit's ReadWithEdit), the amounts'
 // cards, then the academic year.
 export default function Loading() {
   return (
     <SkeletonPage label="Loading the fee schedule…">
-      <SkeletonBlock width={56} height={18} className="fs-skel-back" />
-      <SkeletonHeader title={280} actions={[98]} actionHeight={36} />
+      <SkeletonHeader trail={64} title={280} actions={[98]} actionHeight={36} />
       <div className="fs-stack">
         <div className="kit-rwe">
           <div className="kit-rwe-bar">

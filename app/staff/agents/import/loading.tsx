@@ -8,10 +8,7 @@ import "../agents.css"
 export default function Loading() {
   return (
     <SkeletonPage label="Loading the agent import…" className="ag-page">
-      <div className="ag-stack">
-        <SkeletonBlock width={120} height={18} />
-        <SkeletonHeader title={220} subtitle={["min(36rem, 100%)", "min(22rem, 60%)"]} />
-      </div>
+      <SkeletonHeader trail={130} title={220} subtitle={["min(36rem, 100%)", "min(22rem, 60%)"]} />
       <div className="ag-page">
         <SkeletonBlock height={363} shape="card" />
       </div>

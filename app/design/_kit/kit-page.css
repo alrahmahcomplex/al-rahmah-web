@@ -134,6 +134,8 @@
 
 /* The list tools' cards (list-tools-parts.tsx). */
 .kp-name { color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* The toolbar and its filter line stacked as the list pages' .iv-stack does, so FilterLine's -4px leaves 10px. */
+.kp-tools { display: flex; flex-direction: column; gap: 14px; }
 /* The kit's ToolsRow; the example sits inside a card, so it tightens a little sooner than Interviews does. */
 @media (max-width: 420px) {
   .kp-tools .kit-tools-row { gap: 6px; }

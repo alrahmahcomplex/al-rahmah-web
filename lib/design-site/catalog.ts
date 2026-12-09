@@ -29,6 +29,8 @@ export type Part = {
   files: readonly string[]
   /** The rule sections that hold its rules, by heading ("Buttons" is design/components/buttons.md). */
   rules: readonly string[]
+  /** Its code is its files as they are, never cut down to the components its example draws (the shell, whose example draws only BrandLockup). */
+  whole?: boolean
 }
 
 export const PART_GROUPS: readonly PartGroup[] = [
@@ -163,7 +165,7 @@ export const PARTS: readonly Part[] = [
   { id: "profile-row", title: "Menu profile row and profile sheet", group: "Overlays", summary: "The profile row in a menu and the sheet it opens.", files: [KIT("menu-profile-row.tsx"), KIT("agents-parts.css")], rules: ["Menus and popovers"] },
 
   // App parts
-  { id: "shell", title: "Shell: frame, top bar and sidebar", group: "App parts", summary: "Every site's frame: the top bar in the white frame, the sidebar (open, folded to icons, a drawer on a phone) with a page's sections under its row, the logo and school name at the sidebar's top, and the outlined stage holding the page.", files: ["app/staff/_new-shell/new-shell.tsx", "app/staff/_new-shell/new-shell.css", "app/staff/_new-shell/sidebar.tsx", "app/staff/_new-shell/sidebar-sections.tsx", "app/staff/_new-shell/top-bar-parts.tsx", "app/staff/_new-shell/top-bar-search.tsx", KIT("rise.css")], rules: ["The staff shell (desktop, from 861px)", "The sidebar", "The staff shell on a phone or small tablet (up to 860px)"] },
+  { id: "shell", title: "Shell: frame, top bar and sidebar", group: "App parts", summary: "Every site's frame: the top bar in the white frame, the sidebar (open, folded to icons, a drawer on a phone) with a page's sections under its row, the logo and school name at the sidebar's top, and the outlined stage holding the page.", files: ["app/staff/_new-shell/new-shell.tsx", "app/staff/_new-shell/new-shell.css", KIT("brand-lockup.tsx"), KIT("brand-lockup.css"), "app/staff/_new-shell/sidebar.tsx", "app/staff/_new-shell/sidebar-sections.tsx", "app/staff/_new-shell/top-bar-parts.tsx", "app/staff/_new-shell/top-bar-search.tsx", KIT("rise.css")], rules: ["The staff shell (desktop, from 861px)", "The sidebar", "The staff shell on a phone or small tablet (up to 860px)"], whole: true },
   { id: "avatars", title: "Avatars: soft tints", group: "App parts", summary: "Initials in soft tints, alone or stacked with a count, and a record's solid indigo disc.", files: [KIT("avatar.tsx"), KIT("picked.css")], rules: ["Top bar parts"] },
   { id: "code-chip", title: "Code chip with copy", group: "App parts", summary: "A Discount code in an outlined pill with a copy button.", files: [KIT("code-chip.tsx"), KIT("agents-parts.css")], rules: ["Chips"] },
   { id: "access-request", title: "Access request", group: "App parts", summary: "A waiting access request on Staff and roles: who asks, from where and when, an Add button for each missing permission, and Decline.", files: [KIT("access-request.tsx"), KIT("school-parts.css")], rules: ["Cards"] },

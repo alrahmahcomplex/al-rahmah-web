@@ -148,10 +148,10 @@ export function LatestRequestCard() {
     <Card id="latest-request" title="Latest request wins">
       <p className="kp-spec">
         A pattern, not one helper. Each ask takes the next number from a ref; when an answer comes, it is used only if its number is still the latest, so a
-        slow answer to an older search never replaces a newer one. A save whose details changed while it ran drops its answer the same way.
+        slow answer to an older search never replaces a newer one. A check whose details changed while it ran drops its answer the same way.
       </p>
       <p className="kp-spec">
-        Used by Home&apos;s family search, the top bar search, Check-in&apos;s family lookup and Add agent&apos;s check, each shaped to its screen.{" "}
+        Used by Home&apos;s family search, the top bar search, Check-in&apos;s Discount code check and Add agent&apos;s check, each shaped to its screen.{" "}
         <code>useLatestAnswer</code> does the same for a new lookup as the person types.
       </p>
     </Card>
@@ -270,7 +270,7 @@ export function ShellMemoryCard() {
       <p className="kp-spec">
         Cookies keep the sidebar folded or open and its open width, so a reload paints it as it was (<code>components/kit/shell/cookies.ts</code>,{" "}
         <code>sidebar-width.ts</code>). The stage keeps where it was scrolled for each history entry, so Back returns to the same place (
-        <code>scroll-memory.ts</code>). Used on one screen: the staff shell.
+        <code>scroll-memory.ts</code>). Part of the kit shell, so the staff app, the agents app and this site all have it.
       </p>
     </Card>
   )
@@ -361,15 +361,15 @@ export function FreshOpenCard() {
         >
           Add a note
         </Button>
-        <span className="kp-spec">Opened {fresh.opening} times</span>
+        <span className="kp-spec">Opened {fresh.opening} {fresh.opening === 1 ? "time" : "times"}</span>
       </div>
       <Sheet open={open} onOpenChange={setOpen} placement="centre" title="Add a note" closeLabel="Close">
         <TextArea aria-label="Note" placeholder="Type, close, then open it again" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
       </Sheet>
       <p className="kp-spec">
         <code>useFreshOpen()</code> counts the openings; <code>useFreshState(opening, initial)</code> starts again from <code>initial</code> on each one,
-        while the sheet stays mounted. A form can also be a child keyed by <code>opening</code>. Used by Request discount, the stream sheets and
-        Recreate.
+        while the sheet stays mounted. A form can also be a child keyed by <code>opening</code>. <code>useFreshState</code> is used by Request discount,
+        the stream sheets and Recreate; <code>useFreshOpen</code> also by Adjust payment, the follow-up dialogs and Promo codes.
       </p>
     </Card>
   )
@@ -388,7 +388,7 @@ export function CountdownCard() {
       </div>
       <p className="kp-spec">
         <code>useCountdown(sentAt, 45)</code> from the kit and <code>formatSeconds</code> from <code>lib/format.ts</code>. The agent sign-up&apos;s SMS
-        step. Nothing is sent here.
+        step and Forgot password. Nothing is sent here.
       </p>
     </Card>
   )

@@ -222,13 +222,16 @@ function conflictParts(
         ? codeTakenLine(conflict.agent)
         : retiredCodeLine(conflict.agent, conflict.studentCount)
   const body: ReactNode = (
-    <Note tone={retired ? "info" : "bad"} role="alert">
-      <span className="ag-stack">
-        <span>{line}</span>
+    <Note
+      tone={retired ? "info" : "bad"}
+      role="alert"
+      action={
         <Link href={agentRecordHref(conflict.agent.code, retired)} onClick={onOpenRecord} className="ag-link">
           Open {conflict.agent.fullName}&apos;s record
         </Link>
-      </span>
+      }
+    >
+      {line}
     </Note>
   )
   return {

@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, CardStack, CardStickyFoot, FilePicker, FilterPills, FinishedState, Note, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, useFocusFinishedTitle } from "@/components/kit"
+import { Button, ButtonLink, Card, CardStack, CardStickyFoot, FilePicker, FilterPills, FinishedState, Note, NoteLines, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, useFocusFinishedTitle } from "@/components/kit"
 import {
   AGENT_IMPORT_CLASSES,
   AGENT_IMPORT_COLUMNS,
@@ -65,11 +65,10 @@ function refusedFileName(fileName: string) {
 function Message({ message, title }: { message: ImportMessage; title?: string }) {
   return (
     <Note tone="bad" role="alert">
-      <span className="ag-lines">
-        {title && <b>{title}</b>}
+      <NoteLines title={title}>
         <span>{message.en}</span>
         {message.sw && <span lang="sw">{message.sw}</span>}
-      </span>
+      </NoteLines>
     </Note>
   )
 }
@@ -152,8 +151,7 @@ function Upload({ onUpload, pending }: { onUpload: (form: FormData) => void; pen
             code exactly as they use it. Each agent needs their three names and a code like ABC-123. Mobile, WhatsApp and Email may be left empty.
           </p>
           <Note>
-            <span className="ag-lines">
-              <b>In Google Sheets</b>
+            <NoteLines title="In Google Sheets">
               <ol className="ag-steps">
                 <li>Open the template: File, then Import, then Upload.</li>
                 <li>
@@ -165,7 +163,7 @@ function Upload({ onUpload, pending }: { onUpload: (form: FormData) => void; pen
                   Choose File, then Download, then <strong>Comma-separated values (.csv)</strong>.
                 </li>
               </ol>
-            </span>
+            </NoteLines>
           </Note>
         </CardStack>
       </Card>
@@ -225,12 +223,9 @@ function CheckScreen({
       <CardStack>
         {check.changedCount > 0 && (
           <Note tone="wait" role="alert">
-            <span className="ag-lines">
-              <b>
-                {check.changedCount === 1 ? "1 row changed" : `${check.changedCount} rows changed`} since you checked, so nothing was saved
-              </b>
+            <NoteLines title={`${check.changedCount === 1 ? "1 row changed" : `${check.changedCount} rows changed`} since you checked, so nothing was saved`}>
               <span>The changed rows are marked. Check them, then confirm again.</span>
-            </span>
+            </NoteLines>
           </Note>
         )}
 

@@ -11,6 +11,7 @@ import {
   KeyValueList,
   LoadingState,
   Note,
+  NoteLines,
   Sheet,
   SheetSteps,
   Table,
@@ -205,11 +206,10 @@ export function ImportSheet({ staffName }: { staffName: string }) {
         <div className="ap-form">
           {message && (
             <Note tone="bad" role="alert">
-              <span className="ap-lines">
-                {step.name === "upload" && message !== CHECK_LOST && <b>This file can&apos;t be imported</b>}
+              <NoteLines title={step.name === "upload" && message !== CHECK_LOST && "This file can't be imported"}>
                 <span>{message.en}</span>
                 {message.sw && <span lang="sw">{message.sw}</span>}
-              </span>
+              </NoteLines>
             </Note>
           )}
           {step.name === "upload" && <Upload checking={checking} onFile={check} />}
@@ -294,10 +294,9 @@ function Review({
 
       {review.changedCount > 0 && (
         <Note tone="wait" role="alert">
-          <span className="ap-lines">
-            <b>{changedTitle(review.changedCount)}</b>
+          <NoteLines title={changedTitle(review.changedCount)}>
             <span>The changed rows are marked. Check them, then create again.</span>
-          </span>
+          </NoteLines>
         </Note>
       )}
 

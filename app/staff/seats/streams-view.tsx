@@ -114,67 +114,61 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
           ? ` ${plainBy}: ${asked.studentName} can’t pay ${pronoun.his} school fee until a stream takes ${pronoun.him}.`
           : ` ${plainBy}.`)
       return (
-        <Note tone="bad" className="st-notice">
-          <span>
-            <b>{notice.title}</b> {notice.text}
-            {tail}
-          </span>
-          {open}
+        <Note tone="bad" action={open}>
+          <b>{notice.title}</b> {notice.text}
+          {tail}
         </Note>
       )
     }
     return (
-      <Note tone="wait" className="st-notice">
-        <span>
-          {need.need ? (
-            <>
-              <b>
-                Open a new {need.className} stream for {needWord(need.need)}.
-              </b>{" "}
-              {full}
-              {askedBy}
-            </>
-          ) : (
-            <>
-              <b>Open a new {need.className} stream.</b>
-              {full && ` ${full}`}
-              {need.waiting > 0 && ` ${need.waiting} ${need.waiting === 1 ? "child waits" : "children wait"} for a seat.`}
-              {askedBy}
-            </>
-          )}
-        </span>
-        {open}
+      <Note tone="wait" action={open}>
+        {need.need ? (
+          <>
+            <b>
+              Open a new {need.className} stream for {needWord(need.need)}.
+            </b>{" "}
+            {full}
+            {askedBy}
+          </>
+        ) : (
+          <>
+            <b>Open a new {need.className} stream.</b>
+            {full && ` ${full}`}
+            {need.waiting > 0 && ` ${need.waiting} ${need.waiting === 1 ? "child waits" : "children wait"} for a seat.`}
+            {askedBy}
+          </>
+        )}
       </Note>
     )
   }
   if (asked) {
     return (
-      <Note className="st-notice">
-        <span>
-          <b>Request sent at {tanzaniaClock(asked.requestedAt)}.</b> The Admissions Manager has been asked to open a new {need.className} stream
-          {need.need ? ` for ${needWord(need.need)}` : ""}. You’ll see it here when it’s open.
-        </span>
+      <Note>
+        <b>Request sent at {tanzaniaClock(asked.requestedAt)}.</b> The Admissions Manager has been asked to open a new {need.className} stream
+        {need.need ? ` for ${needWord(need.need)}` : ""}. You’ll see it here when it’s open.
       </Note>
     )
   }
   return (
-    <Note tone="wait" className="st-notice">
-      <span>
-        <b>
-          {need.className} has no seat left
-          {need.need ? ` for ${needWord(need.need)}` : ""}.
-        </b>{" "}
-        {full && `${full} `}Only the Admissions Manager can open a new stream.
-      </span>
-      <RequestStreamButton
-        // For a child with no Boy or girl answer in a class with Boys or
-        // Girls streams, the request is the child's: the database checks a
-        // class request for any child against every free seat.
-        target={need.askFor ? { leadId: need.askFor } : { year, className: need.className, need: need.need }}
-        className={need.className}
-        need={need.need}
-        variant={need.need ? "go" : "ghost"}
-      />
+    <Note
+      tone="wait"
+      action={
+        <RequestStreamButton
+          // For a child with no Boy or girl answer in a class with Boys or
+          // Girls streams, the request is the child's: the database checks a
+          // class request for any child against every free seat.
+          target={need.askFor ? { leadId: need.askFor } : { year, className: need.className, need: need.need }}
+          className={need.className}
+          need={need.need}
+          variant={need.need ? "go" : "ghost"}
+        />
+      }
+    >
+      <b>
+        {need.className} has no seat left
+        {need.need ? ` for ${needWord(need.need)}` : ""}.
+      </b>{" "}
+      {full && `${full} `}Only the Admissions Manager can open a new stream.
     </Note>
   )
 }

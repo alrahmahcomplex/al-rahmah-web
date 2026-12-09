@@ -419,16 +419,19 @@ function RecordForm({
       }}
     >
       {refusal && (
-        <Note tone="bad" role="alert">
-          <span className="flex flex-col items-start gap-2">
-            {refusal.message}
-            {/* Someone else recorded or changed the follow-up first. */}
-            {refusal.conflict && (
+        <Note
+          tone="bad"
+          role="alert"
+          action={
+            // Someone else recorded or changed the follow-up first.
+            refusal.conflict && (
               <Button variant="ghost" size="small" onClick={() => window.location.reload()}>
                 Reload
               </Button>
-            )}
-          </span>
+            )
+          }
+        >
+          {refusal.message}
         </Note>
       )}
       <Field label="Comment" hint="What was discussed. Keep it to what admissions needs.">

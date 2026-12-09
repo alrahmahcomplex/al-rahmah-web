@@ -57,7 +57,6 @@
 .ag-upper { text-transform: uppercase; }
 /* The agent form's code box: its grey words look like the other boxes'; what is typed stays mono capitals. */
 .ag-code-field::placeholder { font-family: var(--font-sans), system-ui, sans-serif; text-transform: none; }
-.ag-lines { display: flex; flex-direction: column; gap: 4px; }
 /* A titled card's content, under its title and caption. */
 .ag-card-body { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; min-width: 0; }
 .ag-gap-top { margin-top: 6px; }

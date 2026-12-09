@@ -20,7 +20,6 @@
 /* The body already spaces its parts 4px apart, so the head adds 8px to make its 12px. */
 .ro-pane .kit-card-head { margin-bottom: 8px; }
 .ro-top { height: 0; margin-bottom: -4px; }
-.ro-out-line { display: block; }
 .ro-retired { color: var(--gf-quiet); }
 .ro-reason { flex-basis: 100%; margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
 

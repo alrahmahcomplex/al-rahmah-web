@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, FilePicker, Note, Table, Tag } from "@/components/kit"
+import { Button, ButtonLink, Card, FilePicker, Note, NoteLines, Table, Tag } from "@/components/kit"
 import {
   countVerdicts,
   CURRENT_STUDENT_COLUMNS,
@@ -56,10 +56,10 @@ async function saveSheet(fileName: string, rows: readonly (readonly string[])[])
 function Message({ message }: { message: ImportMessage }) {
   return (
     <Note tone="bad" role="alert">
-      <span className="st-import-lines">
+      <NoteLines>
         <span>{message.en}</span>
         {message.sw && <span lang="sw">{message.sw}</span>}
-      </span>
+      </NoteLines>
     </Note>
   )
 }

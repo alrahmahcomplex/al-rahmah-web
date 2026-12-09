@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note } from "@/components/kit"
+import { Button, Note, NoteLines } from "@/components/kit"
 import type { Notice } from "@/lib/services/staff-admin"
 
 import { dismissMyNotices } from "../actions"
@@ -27,23 +27,24 @@ export function Notices({ notices }: { notices: Notice[] }) {
 
   return (
     <section aria-labelledby="notices-heading" className="hm-notices">
-      <Note icon="bell">
-        <b id="notices-heading" className="hm-notices-title">
-          Changes to your account
-        </b>
-        <span role="list" className="hm-notices-list">
+      <Note
+        icon="bell"
+        action={
+          <>
+            <Button variant="ghost" size="small" pending={pending} onClick={dismiss}>
+              Dismiss
+            </Button>
+            {failed && <span role="alert">These couldn&apos;t be dismissed. Try again in a moment.</span>}
+          </>
+        }
+      >
+        <NoteLines title="Changes to your account" titleId="notices-heading" list>
           {notices.map((notice) => (
             <span role="listitem" key={notice.id}>
               {notice.message}
             </span>
           ))}
-        </span>
-        <span className="hm-notices-act">
-          <Button variant="ghost" size="small" pending={pending} onClick={dismiss}>
-            Dismiss
-          </Button>
-          {failed && <span role="alert">These couldn&apos;t be dismissed. Try again in a moment.</span>}
-        </span>
+        </NoteLines>
       </Note>
     </section>
   )

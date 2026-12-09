@@ -14,7 +14,7 @@ export { BarList, Chart, ChartAxis, ChartEmpty, ChartGrid, ColumnChart, LineChar
 export { CountFigure, LinkTile, StatTile, StatTiles, TileGrid } from "./tiles"
 export { ChipButtons, ChoiceTiles, DefaultTile, type ChipOption, type ChoiceOption, type ChoiceTilesProps } from "./choices"
 export { NewBadge, RESULT_TONE, ResultTag, StatusChip, StatusWord, Tag, type TagTone } from "./chips"
-export { KeyValueList, Note, Section, type KeyValueItem, type NoteTone } from "./details"
+export { KeyValueList, Note, NoteLines, Section, type KeyValueItem, type NoteTone } from "./details"
 export { Field, FieldError, NamedField, type FieldProps, type FieldSize, type NamedFieldProps } from "./field"
 export { FieldTable, type FieldTableColumn, type FieldTableProps } from "./field-table"
 export { GuidedReveal, GuidedTask, type GuidedTaskFinished, type GuidedTaskProps } from "./guided-task"

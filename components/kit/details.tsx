@@ -83,12 +83,15 @@ const NOTE_ICON: Record<NoteTone, IconName> = { info: "info", good: "check", wai
  * Give it a role when it reports something: `status` for news that can wait,
  * `alert` for a failure the person must see now. `title` is the bold first
  * sentence ("Sibling request waiting."); the rest runs on after it.
+ * `action` is a button or link under the words, 10px down (#508 step 2).
+ * Lines that each start on their own go in a `NoteLines`.
  */
 export function Note({
   tone = "info",
   icon,
   role,
   title,
+  action,
   className,
   children,
   ref,
@@ -100,24 +103,53 @@ export function Note({
   ref?: Ref<HTMLDivElement>
   /** The bold first sentence, on the same line as `children`. */
   title?: ReactNode
+  /** A button or link under the words, keeping its own colour. */
+  action?: ReactNode
   className?: string
   children?: ReactNode
 }) {
-  const none = (n: ReactNode) => n === undefined || n === null || n === false || n === ""
   const rest = none(children) ? null : children
+  const words = none(title) ? (
+    rest
+  ) : (
+    <>
+      <b>{title}</b>
+      {rest !== null && <> {rest}</>}
+    </>
+  )
   return (
     <div ref={ref} tabIndex={ref ? -1 : undefined} role={role} className={cn("kit-note", className)} data-tone={tone === "info" ? undefined : tone}>
       <Icon name={icon ?? NOTE_ICON[tone]} />
-      <span>
-        {none(title) ? (
-          rest
-        ) : (
-          <>
-            <b>{title}</b>
-            {rest !== null && <> {rest}</>}
-          </>
-        )}
-      </span>
+      {none(action) ? (
+        <span>{words}</span>
+      ) : (
+        <span className="kit-note-in">
+          <span>{words}</span>
+          <span className="kit-note-act">{action}</span>
+        </span>
+      )}
     </div>
+  )
+}
+
+const none = (n: ReactNode) => n === undefined || n === null || n === false || n === ""
+
+/**
+ * A note's lines (#508 step 2): the bold title, then each child on its own
+ * line, 4px apart. `list` makes the lines a list for a screen reader; give
+ * each child `role="listitem"`.
+ */
+export function NoteLines({ title, titleId, list, children }: { title?: ReactNode; titleId?: string; list?: boolean; children?: ReactNode }) {
+  return (
+    <span className="kit-note-lines">
+      {!none(title) && <b id={titleId}>{title}</b>}
+      {list ? (
+        <span role="list" className="kit-note-lines">
+          {children}
+        </span>
+      ) : (
+        children
+      )}
+    </span>
   )
 }

@@ -12,6 +12,7 @@
 - **Call the office** (`CallOffice`, the Admission form, the agents' Home, the public pages): centred, a 14px Slate line, then the office's number as a call link 4px under it: Exo 700 italic 18px Rahmah Indigo with the 20px phone icon, a 44px tall pill that turns pale blue on hover.
 - **Text link:** indigo, 600, 14px, underlined 3px below ("Edit", "Add", "Clear"). On a line of its own, such as Not known yet under a question, it is a 44px tall tap target with 14px at each side (`tap`). The quiet link (`QuietLink`, Forgot your password? under a sign-in error): 400 14px Slate Quiet, no underline, a 44px tall target with 12px at each side; indigo and underlined on hover.
 - **Page actions:** a page header's buttons are Small, each with its icon first: Import (`upload`), Export (`download`), Register students (`plus`, Go).
+- **Rows of buttons** (`ButtonRow`): buttons side by side 8px apart, wrapping, left-aligned. A row of text links is 14px across, 6px between wrapped lines (`links`). A row is centred only under a centred form (`centre`, the applicant record's father's name and fee forms). A card head's own buttons are `CardHead`'s `actions`, 6px apart (Cards).
 
 **Folding button** (`FoldingButton`, Home #323 and Applicants)
 - A page's main Go link, at a kit size: Wide on Home (52px, 18px), Small on Applicants.

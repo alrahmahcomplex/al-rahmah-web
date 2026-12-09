@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
-import { AffectedList, Button, EmptyState, InsetBox, StatusChip, Table, Tag } from "@/components/kit"
+import { AffectedList, Button, ButtonRow, EmptyState, InsetBox, StatusChip, Table, Tag } from "@/components/kit"
 import { isClosed, type LeadFamily, type LeadFamilyChild } from "@/lib/services/leads"
 
 import { childHref, relationshipLabel } from "../../check-in/family"
@@ -96,14 +96,14 @@ export function FamilyPanel({
             />
           )}
           {canSettle && step === null && (
-            <div className="lr-acts">
+            <ButtonRow>
               <Button variant="ghost" size="small" onClick={() => open("confirm")}>
                 Confirm match
               </Button>
               <Button variant="ghost" size="small" onClick={() => open("reject")}>
                 Reject match
               </Button>
-            </div>
+            </ButtonRow>
           )}
         </InsetBox>
       )}
@@ -177,14 +177,14 @@ function SettleStep({
         <AffectedList items={reaches.map((child) => ({ id: child.id, name: child.studentName, number: child.admissionNumber }))} />
         {note && <p className="kit-quiet">{note}</p>}
       </div>
-      <div className="lr-acts">
+      <ButtonRow>
         <Button type="submit" variant={variant} size="small" pending={pending}>
           {pending ? pendingLabel : action}
         </Button>
         <Button variant="ghost" size="small" onClick={() => onDone(null)} aria-disabled={pending || undefined}>
           Cancel
         </Button>
-      </div>
+      </ButtonRow>
     </form>
   )
 }

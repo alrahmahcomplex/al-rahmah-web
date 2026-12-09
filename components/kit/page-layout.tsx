@@ -35,3 +35,26 @@ export function Columns({ fixedSide, stretch, className, ...props }: ColumnsProp
 export function PageStack({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("kit-pagestack", className)} {...props} />
 }
+
+export type ButtonRowProps = HTMLAttributes<HTMLDivElement> & {
+  /** Centred, only under a centred form (the applicant record's father's name and fee forms). */
+  centre?: boolean
+  /** A row of text links: 14px across, 6px between wrapped lines. */
+  links?: boolean
+}
+
+/**
+ * Buttons side by side, 8px apart, wrapping (step 3 prototype, Rows of
+ * buttons). Left-aligned unless `centre`. A card head's own buttons are
+ * CardHead's `actions`, 6px apart.
+ */
+export function ButtonRow({ centre, links, className, ...props }: ButtonRowProps) {
+  return (
+    <div
+      data-centre={centre ? "" : undefined}
+      data-links={links ? "" : undefined}
+      className={cn("kit-btnrow", className)}
+      {...props}
+    />
+  )
+}

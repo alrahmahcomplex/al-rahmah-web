@@ -17,6 +17,7 @@ import {
   BringRow,
   Button,
   ButtonLink,
+  ButtonRow,
   CallGroup,
   CallList,
   CallRow,
@@ -768,6 +769,35 @@ function SummaryRowsCard() {
 }
 
 // ---------- Layout and lists ----------
+
+function ButtonRowCard() {
+  return (
+    <Card id="button-row" title="Rows of buttons">
+      <ButtonRow>
+        <Button size="small">Record visit</Button>
+        <Button variant="ghost" size="small">
+          Cancel
+        </Button>
+      </ButtonRow>
+      <ButtonRow centre>
+        <Button size="small">Save</Button>
+        <Button variant="ghost" size="small">
+          Cancel
+        </Button>
+      </ButtonRow>
+      <ButtonRow links>
+        <TextLink>Record the call</TextLink>
+        <TextLink>Open the student</TextLink>
+        <TextLink>Move to another class</TextLink>
+      </ButtonRow>
+      <p className="kp-spec">
+        <code>ButtonRow</code>: buttons 8px apart, wrapping, left-aligned. <code>links</code>: text links 14px across.{" "}
+        <code>centre</code>: only under a centred form, as the applicant record&rsquo;s father&rsquo;s name. A card head&rsquo;s buttons
+        are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart.
+      </p>
+    </Card>
+  )
+}
 
 function PageLayoutCard() {
   return (
@@ -2365,6 +2395,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "sign-up-steps": SignUpPartsCard,
   "page-header": PageHeaderCard,
   "page-layout": PageLayoutCard,
+  "button-row": ButtonRowCard,
   "filter-table": FilterTableSlot,
   table: TableCard,
   "list-row": ListRowCard,

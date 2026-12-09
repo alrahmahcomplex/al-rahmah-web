@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note, useFreshOpen, useFreshState } from "@/components/kit"
+import { Button, ButtonRow, Note, useFreshOpen, useFreshState } from "@/components/kit"
 import { DISCOUNT_TEXT_MAX, type DiscountKind } from "@/lib/services/discounts"
 
 import { requestDiscountAction } from "./discount-actions"
@@ -86,14 +86,14 @@ export function RequestDiscount({ leadId, kinds }: { leadId: string; kinds: read
           />
         )}
       </Field>
-      <div className="lr-acts">
+      <ButtonRow>
         <Button type="submit" size="small" pending={pending}>
           {pending ? "Sending…" : "Request discount"}
         </Button>
         <Button variant="ghost" size="small" onClick={() => setOpen(false)} aria-disabled={pending || undefined}>
           Cancel
         </Button>
-      </div>
+      </ButtonRow>
     </form>
   )
 }

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, FilePicker, Note, NoteLines, Table, Tag, TagRow } from "@/components/kit"
+import { Button, ButtonLink, ButtonRow, Card, FilePicker, Note, NoteLines, Table, Tag, TagRow } from "@/components/kit"
 import {
   countVerdicts,
   CURRENT_STUDENT_COLUMNS,
@@ -206,11 +206,11 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
                 </Tag>
               ))}
             </TagRow>
-            <div className="st-import-acts">
+            <ButtonRow>
               <Button variant="ghost" onClick={() => void saveSheet("current-students.xlsx", [TEMPLATE_HEADERS])}>
                 Download the empty Excel file
               </Button>
-            </div>
+            </ButtonRow>
           </Card>
           <Card title="2. Upload the file">
             <form
@@ -234,11 +234,11 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
                   setMessage(null)
                 }}
               />
-              <div className="st-import-acts">
+              <ButtonRow>
                 <Button type="submit" pending={pending} aria-disabled={!file || undefined}>
                   Check the file
                 </Button>
-              </div>
+              </ButtonRow>
             </form>
           </Card>
         </>
@@ -257,7 +257,7 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
             {step.waiting !== null && ` ${formatCount(step.waiting)} ${step.waiting === 1 ? "waits" : "wait"} for a stream.`}
           </p>
           <Note>Parents do not know the new numbers yet. Download the list and give it to the class teachers.</Note>
-          <div className="st-import-acts">
+          <ButtonRow>
             <ButtonLink href={`/staff/seats?year=${year}`}>Open Seats</ButtonLink>
             <Button variant="ghost" pending={pending} onClick={() => downloadNumbers(step.fileName, step.batchId)}>
               Download the Admission Numbers
@@ -265,21 +265,21 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
             <Button variant="ghost" aria-disabled={pending || undefined} onClick={() => go({ ...step, name: "undo" })}>
               Undo this import
             </Button>
-          </div>
+          </ButtonRow>
         </Card>
       )}
 
       {step.name === "undo" && (
         <Card title={`Undo the import of ${step.fileName}?`}>
           <p className="kit-text">{students(step.created)} lose their record, their Admission Number and their seat. A student with a payment stays.</p>
-          <div className="st-import-acts">
+          <ButtonRow>
             <Button pending={pending} onClick={() => undo(step.batchId)}>
               Undo the import
             </Button>
             <Button variant="ghost" aria-disabled={pending || undefined} onClick={() => go({ ...step, name: "done" })}>
               Keep it
             </Button>
-          </div>
+          </ButtonRow>
         </Card>
       )}
 
@@ -289,7 +289,7 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
             {step.withdrawn === 1 ? "1 student was" : `${formatCount(step.withdrawn)} students were`} removed.
             {step.kept > 0 && ` ${step.kept === 1 ? "1 student with a payment stays" : `${formatCount(step.kept)} students with a payment stay`}.`} Correct the file and import it again.
           </p>
-          <div className="st-import-acts">
+          <ButtonRow>
             <Button
               onClick={() => {
                 setFile(null)
@@ -298,7 +298,7 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
             >
               Import again
             </Button>
-          </div>
+          </ButtonRow>
         </Card>
       )}
     </div>
@@ -354,7 +354,7 @@ function CheckCard({
         <li>You can remove a student who leaves or repeats, from the seat of that student.</li>
         {counts.present > 0 && <li>{counts.present === 1 ? "1 student is" : `${formatCount(counts.present)} students are`} already on file and stay as they are.</li>}
       </ul>
-      <div className="st-import-acts">
+      <ButtonRow>
         {counts.create > 0 && (
           <Button pending={pending} onClick={onImport}>
             Import {students(counts.create)}
@@ -368,7 +368,7 @@ function CheckCard({
         <Button variant="ghost" aria-disabled={pending || undefined} onClick={onAnother}>
           Choose another file
         </Button>
-      </div>
+      </ButtonRow>
     </Card>
   )
 }

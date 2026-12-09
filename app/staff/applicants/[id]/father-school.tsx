@@ -4,7 +4,7 @@ import { useId, useMemo, useState, useTransition } from "react"
 
 import { Icon as GuidedIcon, TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
-import { Button, ChoiceTiles, Field, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, Field, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -136,14 +136,14 @@ export function FatherNameRow({
               {error}
             </StatusLine>
           )}
-          <div className="lr-acts fs-acts">
+          <ButtonRow centre>
             <Button type="submit" size="small" pending={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
             <Button variant="ghost" size="small" aria-disabled={pending || undefined} onClick={() => !pending && setEditing(false)}>
               Cancel
             </Button>
-          </div>
+          </ButtonRow>
         </form>
       )}
       {sheets}
@@ -334,14 +334,14 @@ export function PreviousSchoolRow({
               {error}
             </StatusLine>
           )}
-          <div className="lr-acts fs-acts">
+          <ButtonRow centre>
             <Button type="submit" size="small" pending={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
             <Button variant="ghost" size="small" aria-disabled={pending || undefined} onClick={() => !pending && setEditing(false)}>
               Cancel
             </Button>
-          </div>
+          </ButtonRow>
           <TextLink className="fs-nk" onClick={() => !pending && save({ kind: "not-known" }, "Saved as Not known yet.")}>
             Not known yet
           </TextLink>

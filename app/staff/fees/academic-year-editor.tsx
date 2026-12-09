@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, DateField, Note, ReadWithEdit } from "@/components/kit"
+import { Button, ButtonRow, DateField, Note, ReadWithEdit } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
 import type { AcademicYearField } from "@/lib/services/fees"
 
@@ -130,14 +130,14 @@ function AcademicYearForm({
           {refusal.message} Nothing was saved.
         </Note>
       )}
-      <div className="fs-actions">
+      <ButtonRow>
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
           Cancel
         </Button>
-      </div>
+      </ButtonRow>
     </form>
   )
 }

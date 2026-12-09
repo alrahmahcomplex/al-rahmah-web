@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { Button, Note, useOpenWithToday } from "@/components/kit"
+import { Button, ButtonRow, Note, useOpenWithToday } from "@/components/kit"
 
 import { recordArrival, visitDateToday } from "./actions"
 import { DateField } from "./form-controls"
@@ -116,14 +116,14 @@ function RecordVisitForm({
           />
         )}
       </Field>
-      <div className="lr-acts">
+      <ButtonRow>
         <Button type="submit" size="small" pending={pending}>
           {pending ? "Recording…" : "Record visit"}
         </Button>
         <Button variant="ghost" size="small" onClick={() => onDone(null)} aria-disabled={pending || undefined}>
           Cancel
         </Button>
-      </div>
+      </ButtonRow>
     </form>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Note, Switch } from "@/components/kit"
+import { Button, ButtonRow, Note, Switch } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import { PRIOR_SIBLING_NAME_MAX, type PriorSibling } from "@/lib/services/sibling-groups"
@@ -115,14 +115,14 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
               />
             )}
           </Field>
-          <div className="lr-acts">
+          <ButtonRow>
             <Button type="submit" size="small" pending={pending}>
               {pending ? "Saving…" : "Save"}
             </Button>
             <Button variant="ghost" size="small" onClick={() => setEditing(false)} aria-disabled={pending || undefined}>
               Cancel
             </Button>
-          </div>
+          </ButtonRow>
         </form>
       )}
     </div>

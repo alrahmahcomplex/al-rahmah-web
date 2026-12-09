@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Card, CardStack, Note, PageHeader, pageTitle, ScrollToAnchor } from "@/components/kit"
+import { Card, CardStack, Note, PageHeader, PageStack, pageTitle, ScrollToAnchor } from "@/components/kit"
 import { getFeeSchedule } from "@/lib/services/fees"
 import { findYearRecordId } from "@/lib/services/record-delete"
 import { createClient } from "@/utils/supabase/server"
@@ -65,7 +65,7 @@ export default async function FeeSchedulePage({ params }: { params: Promise<{ ye
         <ScrollToAnchor block="center" />
       </Suspense>
 
-      <div className="fs-stack">
+      <PageStack>
         {schedule === null ? (
           <p className="kit-text">{NOT_SHOWN_WITHOUT_PAYMENTS_VIEW}</p>
         ) : !schedule.ok && schedule.error === "unavailable" ? (
@@ -100,7 +100,7 @@ export default async function FeeSchedulePage({ params }: { params: Promise<{ ye
             </CardStack>
           </Card>
         )}
-      </div>
+      </PageStack>
     </>
   )
 }

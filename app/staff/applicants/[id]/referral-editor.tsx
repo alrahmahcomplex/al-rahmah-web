@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, FieldHint, Note, Sheet, useLatestAnswer } from "@/components/kit"
+import { Button, ButtonRow, FieldHint, Note, Sheet, useLatestAnswer } from "@/components/kit"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
 import { orLost, SAVE_LOST } from "@/lib/save"
 
@@ -64,7 +64,7 @@ export function ReferralEditor({
           }}
         />
       ) : (
-        <div className="lr-acts">
+        <ButtonRow>
           <Button
             variant="ghost"
             size="small"
@@ -82,7 +82,7 @@ export function ReferralEditor({
               {pending ? "Clearing…" : "Clear"}
             </Button>
           )}
-        </div>
+        </ButtonRow>
       )}
       {refusal && (
         <Note tone="bad" role="alert">{refusal}</Note>
@@ -193,14 +193,14 @@ function CodeForm({
           </>
         )}
       </Field>
-      <div className="lr-acts">
+      <ButtonRow>
         <Button type="submit" size="small" pending={pending} aria-disabled={!found || unchanged || undefined}>
           {pending ? "Saving…" : "Save"}
         </Button>
         <Button variant="ghost" size="small" onClick={onCancel} aria-disabled={pending || undefined}>
           Cancel
         </Button>
-      </div>
+      </ButtonRow>
     </form>
   )
 }

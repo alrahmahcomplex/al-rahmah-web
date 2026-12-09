@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { Card, CardStack, EmptyState, FieldError, ListRow, Note, PageHeader, pageTitle, YearPicker } from "@/components/kit"
+import { Card, CardStack, EmptyState, FieldError, ListRow, Note, PageHeader, PageStack, pageTitle, YearPicker } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { currentAdmissionYear, formatDate } from "@/lib/school-calendar"
 import { listFeeSchedules } from "@/lib/services/fees"
@@ -51,7 +51,7 @@ export default async function FeeSchedulesPage({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader title="Fee schedule" />
-      <div className="fs-stack">
+      <PageStack>
         {!schedules.ok ? (
           <Note tone="bad" role="alert">
             The fee schedules could not be loaded. Try again in a moment.
@@ -100,7 +100,7 @@ export default async function FeeSchedulesPage({ searchParams }: { searchParams:
             </CardStack>
           </Card>
         )}
-      </div>
+      </PageStack>
     </>
   )
 }

@@ -1,4 +1,4 @@
-import { Bento, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { Bento, PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "../seats.css"
 
@@ -9,7 +9,7 @@ export default function Loading() {
   return (
     <SkeletonPage label="Loading seats…">
       <SkeletonHeader title={160} subtitle={["min(40rem, 100%)", "min(22rem, 60%)"]} actions={[225]} />
-      <div className="st-stack">
+      <PageStack>
         <SkeletonBlock height={48} shape="pill" />
         <div className="st-bar">
           <SkeletonBlock width="min(29rem, 100%)" height={22} />
@@ -19,7 +19,7 @@ export default function Loading() {
             <SkeletonBlock key={index} height={150} shape="card" />
           ))}
         </Bento>
-      </div>
+      </PageStack>
     </SkeletonPage>
   )
 }

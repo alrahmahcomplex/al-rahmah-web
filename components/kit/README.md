@@ -37,6 +37,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `TextArea` | `ui/textarea` |
 | `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
 | `Columns` (`fixedSide`, `stretch`) | a page's own two-column grid |
+| `ButtonRow` (`links`, `centre`) | a screen's own flex row of buttons or links with its own gap |
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
 | `Pagination` | hand-made page links, Load more |
@@ -305,6 +306,8 @@ A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or 
   <PageStack>{custodians}{fees}</PageStack>
 </Columns>
 ```
+
+Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces text links 14px across, and `centre` centres the row under a centred form. A card head's buttons stay in `CardHead`'s `actions`.
 
 `StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself. A `StatCardHoverButton` in `actions` shows only while the card is hovered or holds focus, and always on a touch screen (Home's Reset).
 

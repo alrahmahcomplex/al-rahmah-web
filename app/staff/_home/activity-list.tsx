@@ -5,6 +5,7 @@ import { useId, useRef, useState, useTransition } from "react"
 import {
   Button,
   ButtonLink,
+  ButtonRow,
   Card,
   CardHead,
   copyWithToast,
@@ -371,14 +372,14 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
         <p ref={messageRef} className="al-msg-t">
           {sms.text}
         </p>
-        <div className="al-msg-acts">
+        <ButtonRow>
           <Button variant="ghost" size="small" icon="copy" onClick={() => copy(sms.text, "SMS", messageRef.current)}>
             Copy the SMS
           </Button>
           <Button variant="ghost" size="small" icon="copy" onClick={() => copy(sms.phone, "Number", numberRef.current)}>
             Copy the number
           </Button>
-        </div>
+        </ButtonRow>
       </div>
     ) : sheetView.error ? (
       <Note tone="bad" role="alert">

@@ -1,6 +1,6 @@
 "use client"
 
-import { KeyValueList, Table, Tag } from "@/components/kit"
+import { EmptyValue, KeyValueList, Table, Tag } from "@/components/kit"
 
 import "../re-applications.css"
 import { ApplyFatherName } from "./apply-father"
@@ -124,7 +124,7 @@ export function ComparisonTable({
             name: "On the application",
             stackLabel: "Application",
             cell: (row) =>
-              row.storedMissing ? <Tag tone="line">Not recorded yet</Tag> : <span className="ra-value">{row.stored}</span>,
+              row.storedMissing ? <EmptyValue /> : <span className="ra-value">{row.stored}</span>,
           },
           {
             header: <DatedHeading words="Sent by the family" date={`Arrived ${dates.arrived}`} older={dates.older === "form"} />,

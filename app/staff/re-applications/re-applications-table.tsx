@@ -60,11 +60,11 @@ export function ReApplicationsTable({ rows, reviewed }: { rows: ReApplicationRow
                   <NameCell
                     name={row.reviewedBy ?? "Unknown"}
                     caption={
-                      row.reviewedAt && (
+                      row.reviewedAt ? (
                         <time dateTime={row.reviewedAt} className="kit-nowrap">
                           {row.reviewedOn}
                         </time>
-                      )
+                      ) : null
                     }
                   />
                 ),

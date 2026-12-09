@@ -14,9 +14,9 @@
 @media (max-width: 640px) {
   .au-table.kit-tw { margin: 0 -6px; }
   .au-date, .au-actor { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }
-  .au-rec { display: block; }
-  .au-rec :is(.kit-namecell-top, .kit-namecell-name, .kit-namecell-cap) { display: inline; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
-  .au-rec .kit-namecell-cap::before { content: " · "; }
+  .au-table .au-rec { display: block; }
+  .au-table .au-rec :is(.kit-namecell-top, .kit-namecell-name, .kit-namecell-cap) { display: inline; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
+  .au-table .au-rec .kit-namecell-cap::before { content: " · "; }
 }
 
 /* ---------- side sheet ---------- */

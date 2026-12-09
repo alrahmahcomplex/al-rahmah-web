@@ -365,6 +365,8 @@ The kit page's "Guided form" card plays a registration with the prototype's ques
 
 While a save runs, pass `busy`: Escape, the backdrop and Close then leave the sheet open. The foot's Cancel (or Keep it, Stay) takes `aria-disabled={pending}`, never `disabled`: it looks dimmed, does nothing, stays in the tab order and is read as unavailable. Keep the sheet open until the answer comes, then close it. Wrap the fields in `<LockedFields locked={pending}>`, a fieldset with no frame, margin or padding, so nothing changes mid-save. A question whose words are all in `title` and `hint` (Sign out?) passes no children; the body stays, empty.
 
+When the sheet's opener is gone by the time the sheet closes (Send to many: Send replaces the bar's buttons with its progress), pass `finalFocus` with a ref to the part that took its place, so the keyboard lands there and not on the page. Leave it out and the keyboard goes back to the opener.
+
 Three sheet parts one screen uses today: `SheetSteps` in `chips` for a sheet that goes through steps (Import applicants), `SheetFootCount` above the foot's button for what it acts on (Export applicants), and `SheetDeleteSection` as the last part of an edit sheet, with the delete button or a `note` saying why it can't (a stream's pencil sheet).
 
 A small edit on the record opens inline in the sheet's body, not as a second sheet:

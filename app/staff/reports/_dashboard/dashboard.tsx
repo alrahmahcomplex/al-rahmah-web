@@ -71,7 +71,7 @@ export async function Dashboard({
             defaultYear={defaultYear}
             enrollmentYears={enrollmentYears}
             searchParams={query}
-            className="kit-tiles-tile"
+            className="kit-cgrid-tile"
           >
             {tile.count.ok ? (
               <CountFigure value={formatCount(tile.count.data)} caption={tile.counts} data-testid={`${tile.key}-count`} />
@@ -88,7 +88,7 @@ export async function Dashboard({
           defaultYear={defaultYear}
           enrollmentYears={enrollmentYears}
           searchParams={query}
-          className="kit-tiles-side"
+          className="kit-cgrid-side"
         >
           {byClass.ok ? (
             <LeadsByClassTable counts={byClass.data} />
@@ -101,7 +101,7 @@ export async function Dashboard({
           <SeatsByClassPanel
             seats={seats}
             canOpenSeats={canOpenSeats}
-            className="kit-tiles-wide"
+            className="kit-cgrid-wide"
           />
         )}
       </TileGrid>

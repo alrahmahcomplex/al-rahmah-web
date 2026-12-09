@@ -67,9 +67,9 @@ export function CountFigure({ value, caption, ...props }: Omit<HTMLAttributes<HT
  * Count cards beside a tall table (Reports): one column, two from 640px
  * with a lone last tile spanning both, three from 1024px with the table in
  * the third column, three tile rows tall, so it ends level with the last
- * tile. Give each count card `kit-tiles-tile`, the table `kit-tiles-side`,
- * and a card that takes the width under them `kit-tiles-wide`.
+ * tile. Give each count card `kit-cgrid-tile`, the table `kit-cgrid-side`,
+ * and a card that takes the width under them `kit-cgrid-wide`.
  */
 export function TileGrid({ children }: { children: ReactNode }) {
-  return <div className="kit-tiles">{children}</div>
+  return <div className="kit-cgrid">{children}</div>
 }

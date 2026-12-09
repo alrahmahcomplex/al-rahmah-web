@@ -47,16 +47,16 @@
    The kit's bento rule (#455), drawn here because the table stands beside the
    tiles: cards in a row are as tall as each other, and a lone last tile spans
    both tile columns. */
-.kit-tiles { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 14px; }
+.kit-cgrid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 14px; }
 @media (min-width: 640px) {
-  .kit-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kit-tiles > :nth-child(odd of .kit-tiles-tile):nth-last-child(1 of .kit-tiles-tile) { grid-column: 1 / span 2; }
+  .kit-cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kit-cgrid > :nth-child(odd of .kit-cgrid-tile):nth-last-child(1 of .kit-cgrid-tile) { grid-column: 1 / span 2; }
   /* Under the tiles, the tall table and the wide cards take the width. */
-  .kit-tiles-side, .kit-tiles-wide { grid-column: 1 / -1; }
+  .kit-cgrid-side, .kit-cgrid-wide { grid-column: 1 / -1; }
 }
 @media (min-width: 1024px) {
   /* The tile rows share the table's height evenly, so the table ends level with the last tile. */
-  .kit-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 1fr); }
+  .kit-cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 1fr); }
   /* The tall table stands in the right-hand column, beside the tiles. */
-  .kit-tiles-side { grid-column: 3; grid-row: 1 / span 3; }
+  .kit-cgrid-side { grid-column: 3; grid-row: 1 / span 3; }
 }

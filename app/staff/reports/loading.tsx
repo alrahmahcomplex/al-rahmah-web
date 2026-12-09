@@ -14,10 +14,10 @@ export default function Loading() {
         <SkeletonBlock width={110} height={20} />
         <TileGrid>
           {Array.from({ length: 6 }, (_, index) => (
-            <SkeletonBlock key={index} height={281} shape="card" className="kit-tiles-tile" />
+            <SkeletonBlock key={index} height={281} shape="card" className="kit-cgrid-tile" />
           ))}
-          <SkeletonBlock shape="card" className="kit-tiles-side rp-skel-side" />
-          <SkeletonBlock height={600} shape="card" className="kit-tiles-wide" />
+          <SkeletonBlock shape="card" className="kit-cgrid-side rp-skel-side" />
+          <SkeletonBlock height={600} shape="card" className="kit-cgrid-wide" />
         </TileGrid>
       </div>
       <SkeletonBlock shape="card" className="rp-sib rp-skel-sib" />

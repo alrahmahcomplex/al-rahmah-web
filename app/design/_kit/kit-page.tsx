@@ -14,9 +14,12 @@ import {
   BringRow,
   Button,
   ButtonLink,
+  CallGroup,
+  CallList,
   CallRow,
   CaptionCut,
   Card,
+  CardCount,
   Checkbox,
   ChipButtons,
   ChoiceTiles,
@@ -42,6 +45,8 @@ import {
   GoBackOrHome,
   KeyValueList,
   ListRow,
+  LogList,
+  LogRow,
   LoadingLine,
   LoadingState,
   MessageBox,
@@ -66,6 +71,7 @@ import {
   RoundButton,
   RoundButtonLink,
   RowEnd,
+  SeatRow,
   Section,
   SkeletonBlock,
   SkeletonHeader,
@@ -1239,7 +1245,8 @@ function MoneyRowCard() {
 function CallRowCard() {
   return (
     <Card id="call-row" title="Follow-up row" data-bento="full">
-      <ul className="kp-calls">
+      <CallGroup title="Today" titleId="kp-calls-today">
+        <CallList labelledBy="kp-calls-today">
         <CallRow
           icon="followups"
           name="AMINA JUMA MRISHO"
@@ -1252,11 +1259,55 @@ function CallRowCard() {
           last="Last call 2 Dec: no answer"
           person={{ name: "HALIMA ALLY JUMA", phone: "+255712345678", phoneText: "0712 345 678" }}
         />
-      </ul>
+        </CallList>
+      </CallGroup>
       <p className="kp-spec">
         A row to call about (<code>CallRow</code>): the name is a link that covers the whole row, which tints Chrome on hover; the Admission Number and the status
         chip follow it. Quiet lines under it, the date in 600 Ink with its tag, the note in Ink as written. The person to call sits at the end, the number a{" "}
-        <code>tel:</code> link above the row&apos;s own link. On a phone the person goes under the caption. Used on one screen: Follow-ups.
+        <code>tel:</code> link above the row&apos;s own link. On a phone the person goes under the caption. The rows sit in a <code>CallList</code>, a Lavender Mist line
+        between them; a <code>CallGroup</code> puts them under a Section title, such as Today and Later, 14px down, with a line between groups. Used on one screen:
+        Follow-ups.
+      </p>
+    </Card>
+  )
+}
+
+function SeatRowCard() {
+  return (
+    <Card id="seat-row" title="Seat call row" data-bento="full">
+      <h3 className="kit-card-title">
+        Orange seats <CardCount>2</CardCount>
+      </h3>
+      <CallList label="Seats to call about">
+        <SeatRow
+          name="AMINA JUMA MRISHO"
+          number="AR-2027-0142"
+          caption="FORM 1 A · HALIMA ALLY JUMA, 0712 345 678"
+          chip={<Tag tone="wait">No date · seat can go</Tag>}
+          action={
+            <Button variant="ghost" size="small">
+              Record the call
+            </Button>
+          }
+        />
+        <SeatRow
+          name="BARAKA SAIDI MOHAMED"
+          href="#seat-row"
+          number="AR-2027-0157"
+          caption="FORM 1 B · lost on 1 Dec 2026, paid TZS 500,000"
+          chip={<Tag tone="line">Called 3 Dec</Tag>}
+          action={
+            <Button variant="ghost" size="small">
+              Record the call
+            </Button>
+          }
+        />
+      </CallList>
+      <p className="kp-spec">
+        A seat to call about (<code>SeatRow</code>): a plain row, the name in 600 and its Admission Number in quiet figures over a caption; the latest
+        call&apos;s chip and a small ghost button at the end, 8px × 12px apart, which go under the caption on a phone. A name with <code>href</code> is a link
+        that turns Rahmah Indigo and underlines on hover. How many a card holds sits after its title in the same quiet figures (<code>CardCount</code>). Used on
+        one screen: Follow-ups&apos; Orange seats and Lost seats.
       </p>
     </Card>
   )
@@ -1380,6 +1431,56 @@ function PersonRowCard() {
         One person (<code>PersonRow</code>): the name in 600 14.5px, Slate Quiet once switched off, with &ldquo;(you)&rdquo;; the email in quiet 12.5px under it; the
         status tag and small ghost buttons beside them; why a button is off in quiet lines under the row. A Lavender Mist line between people. Used on one screen:
         Staff and roles.
+      </p>
+    </Card>
+  )
+}
+
+function LogListCard() {
+  return (
+    <Card id="log-list" title="Day's log" data-bento="full">
+      <LogList>
+        <LogRow
+          time="09:12"
+          icon="applicants"
+          title="AMINA JUMA MRISHO applied"
+          caption="By the family online"
+          openLabel="AMINA JUMA MRISHO applied, by the family online. Open the details"
+          details="FORM 1 · Day · 2027"
+          end={
+            <Button variant="ghost" size="small">
+              Book the interview
+            </Button>
+          }
+          onOpen={() => {}}
+        />
+        <LogRow
+          time="10:40"
+          icon="interviews"
+          title="HAMISI ALLY BAKARI interviewed"
+          caption="By REHEMA M."
+          openLabel="HAMISI ALLY BAKARI interviewed, by REHEMA M. Open the details"
+          details="Passed, 78%"
+          done="Called by REHEMA M."
+          onOpen={() => {}}
+        />
+        <LogRow
+          before="Still waiting from earlier days"
+          time="7 Dec"
+          icon="discounts"
+          title="Sibling discount asked"
+          caption="By JUMA S."
+          openLabel="Sibling discount asked, by JUMA S. Open the details"
+          details="ZAINAB OMARI SALIM"
+          onOpen={() => {}}
+        />
+      </LogList>
+      <p className="kp-spec">
+        A day&apos;s log (<code>LogList</code>) in five columns, Time, the icon, Task, Details and Next, under 12px quiet names. The time in 13px 600 figures; the
+        icon in a 40px Lavender Whisper disc, a Lavender Mist thread between discs; the task&apos;s name a button in 600 14.5px over a quiet line; the details in
+        13.5px Slate Soft; a small button or who took the step at the end. The whole row opens it and turns Lavender Chrome on hover. A quiet line across the
+        columns may start a group of rows, the thread stopping above it. Narrower than 714.5px (Home at 760px), the names go and the details and the end move
+        under the task. Used on one screen: Home&apos;s Activity log.
       </p>
     </Card>
   )
@@ -1719,11 +1820,13 @@ const CARDS: Record<string, () => ReactNode> = {
   "waiting-request": WaitingRequestCard,
   "money-row": MoneyRowCard,
   "call-row": CallRowCard,
+  "seat-row": SeatRowCard,
   "ranked-list": RankedListCard,
   "rail-card": RailCardCard,
   "tick-list": TickListCard,
   "person-row": PersonRowCard,
   "filter-bar": FilterBarCard,
+  "log-list": LogListCard,
   accordion: AccordionCard,
   timeline: TimelineCard,
   "seat-tiles": SeatTilesCard,

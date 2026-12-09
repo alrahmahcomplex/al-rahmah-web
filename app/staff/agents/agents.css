@@ -9,7 +9,6 @@
 /* A field: its label, the field, then the hint or the error. */
 .ag-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 /* Promo code's code line, which turns into .ag-error on the same element (a live region); every other hint is the kit FieldHint. */
-.ag-hint { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); }
 .ag-quiet { color: var(--kit-quiet, var(--gf-quiet)); }
 .ag-strong { font-weight: 600; color: var(--gf-ink); }
 .ag-mono { font-family: var(--font-mono), ui-monospace, monospace; }
@@ -35,8 +34,6 @@
 
 /* The families a change moves. */
 .ag-fold { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.45; color: var(--gf-ink-soft); }
-.ag-read { border-radius: 16px; background: var(--gf-whisper); padding: 10px 14px; font-size: 14px; --kit-quiet: var(--gf-quiet-on-tint); }
-.ag-read p { margin: 0; }
 
 /* A choice group's question. */
 .ag-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -53,9 +50,6 @@
 .ag-pre { white-space: pre-wrap; }
 .ag-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
 
-.ag-upper { text-transform: uppercase; }
-/* The agent form's code box: its grey words look like the other boxes'; what is typed stays mono capitals. */
-.ag-code-field::placeholder { font-family: var(--font-sans), system-ui, sans-serif; text-transform: none; }
 /* A titled card's content, under its title and caption. */
 .ag-gap-top { margin-top: 6px; }
 .ag-left { text-align: left; }

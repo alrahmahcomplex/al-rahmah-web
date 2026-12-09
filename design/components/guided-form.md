@@ -21,4 +21,5 @@
 - Stacked, underneath: the answer across the full width (16px, 600, Slate Ink, or regular Slate Soft for `none` answers), with an optional `sub` line (13.5px, Slate Soft) below it.
 - Forms not yet moved to `stacked` keep the two-column layout (#503): label on the left, right-aligned answer and link on the right, stacking where narrow.
 - The folded rows are the review. There is no separate check page.
+- **Joining-year band** (`YearBand`): over the class question on Register students and the Admission form. Lavender Whisper, the kit calendar icon, the year line in Indigo Night with the year bold, Change Year on the right as a 44px text link. Under 380px it wraps, centred.
 - Group titles sit between groups (`GuidedHead`, with an optional right-aligned `aside` link such as `+ Add Student`).

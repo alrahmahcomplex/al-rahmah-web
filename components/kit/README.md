@@ -32,6 +32,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
+| `YearBand` | a hand-made "Joining in 2027" band with its own icon and Change Year link |
+| `ReadOut` | words to read to a family in a hand-made tinted box or in quotes |
 | `TextArea` | `ui/textarea` |
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
@@ -131,7 +133,7 @@ No label above a box (design/components/inputs.md). The label's words are the bo
 <Field icon="mail" type="email" placeholder="Email (optional)" aria-label="Email (optional)" />
 ```
 
-`size`: `full` (52px, 17px), `compact` (44px) or `search` (40px on Lavender Chrome, left-aligned). Compact and search text is 16px under 861px, so iOS does not zoom. `alignStart` for long free text; `alignEnd` for amounts in a column. `unit` puts a quiet unit inside the box: at the start (`TZS`, the default) or with `unitAt="end"` (`%`). It is not read out, so the name says it ("Amount in TZS"). A unit at the start takes the icon's place: give one or the other. Phone, WhatsApp and email boxes carry their icon: `phone`, `chat`, `mail`. `FieldError` folds open when it has a message and is a `role="alert"`; `small` makes it 12.5px and at most 32ch wide, for a table cell.
+`size`: `full` (52px, 17px), `compact` (44px) or `search` (40px on Lavender Chrome, left-aligned). Compact and search text is 16px under 861px, so iOS does not zoom. `alignStart` for long free text; `alignEnd` for amounts in a column. `unit` puts a quiet unit inside the box: at the start (`TZS`, the default) or with `unitAt="end"` (`%`). It is not read out, so the name says it ("Amount in TZS"). A unit at the start takes the icon's place: give one or the other. Phone, WhatsApp and email boxes carry their icon: `phone`, `chat`, `mail`. `FieldError` folds open when it has a message and is a `role="alert"`; `small` makes it 12.5px and at most 32ch wide, for a table cell. A code box is `code` (monospace capitals at the box's width) or `width="code"` (the same, at most 12rem); `NamedField` takes `code` too. Its line is `FieldHint inset`, with `tone="ink"` for what it found and `tone="bad"` for a refusal. `caps` shows a name in capitals (a previous school); save it in capitals.
 
 ```tsx
 <NamedField id="seats" name="Seats" icon="seats" inputMode="numeric" defaultValue="40" />
@@ -173,7 +175,7 @@ The named look is for a box that opens already filled, where grey words could no
 <MessageBox id="share-message" aria-label="Message to send" value={message} onChange={setMessage} copyLabel="Copy message" copiedMessage="Message copied" copyFailedMessage="Couldn’t copy. The message is selected: press Ctrl+C." />
 ```
 
-`MessageBox` is a ready message the person can change before sending, with the same copy button. It grows with its text.
+`MessageBox` is a ready message the person can change before sending, with the same copy button. It grows with its text. `ReadOut label="Read this to each family:"` shows words staff read out: the label in Small over a `MessageText`.
 
 ## Form parts
 

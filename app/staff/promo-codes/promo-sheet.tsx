@@ -390,15 +390,11 @@ function EditablePromo({
               }}
               invalid={Boolean(errors.code || codeLine.problem)}
               aria-describedby={`${ids}-code-help`}
-              className="ag-mono ag-upper ag-code-field"
+              code
             />
-            <p
-              id={`${ids}-code-help`}
-              role={isNew ? "status" : undefined}
-              className={errors.code || codeLine.problem ? "ag-error" : "ag-hint"}
-            >
+            <FieldHint id={`${ids}-code-help`} role={isNew ? "status" : undefined} inset tone={errors.code || codeLine.problem ? "bad" : undefined}>
               {errors.code ?? codeLine.text}
-            </p>
+            </FieldHint>
           </div>
           <div className="ag-stack">
             <MoneyField

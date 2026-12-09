@@ -50,6 +50,7 @@ import {
   Eyebrow,
   Field,
   FieldError,
+  FieldHint,
   FieldTable,
   FilterBar,
   FilterBarActions,
@@ -67,6 +68,7 @@ import {
   LoadingState,
   MessageBox,
   MessageText,
+  ReadOut,
   MoneyRow,
   MoveList,
   MoveRow,
@@ -120,6 +122,7 @@ import {
   TotalBand,
   Trail,
   WaitingRequest,
+  YearBand,
   YearPicker,
 } from "@/components/kit"
 import { useDesignPage } from "@/app/design/design-href"
@@ -460,9 +463,22 @@ function FieldsCard() {
       <p className="kp-spec">In a table cell the line is <code>small</code>: 12.5px and at most 32ch wide, as in a re-application&apos;s Apply column.</p>
       <Field size="compact" alignStart unit="TZS" inputMode="numeric" placeholder="Amount" aria-label="Amount in TZS" />
       <p className="kp-spec">An amount keeps its unit inside the box, quiet, at the start.</p>
-      <Field size="compact" alignStart width="code" placeholder="Referral code" aria-label="Referral code" defaultValue="aan-132" />
+      <Field size="compact" alignStart width="code" placeholder="Referral code" aria-label="Referral code" defaultValue="aan-132" aria-describedby="kp-code-line" />
+      <FieldHint id="kp-code-line" inset tone="ink">
+        HALIMA SALUM ALLY · Approved
+      </FieldHint>
+      <Field size="compact" alignStart code placeholder="Code parents type" aria-label="Code parents type" aria-describedby="kp-code-free" />
+      <FieldHint id="kp-code-free" inset>
+        Capital letters, numbers and hyphens.
+      </FieldHint>
       <p className="kp-spec">
-        <code>width=&quot;code&quot;</code>: a code box, at most 12rem, in capitals with a little letter-spacing; the grey words stay in ordinary letters.
+        A code box: monospace capitals with a little letter-spacing, the grey words in ordinary letters. <code>code</code> keeps the box&apos;s
+        width (Promo codes, Add Marketing Agent); <code>width=&quot;code&quot;</code> makes it at most 12rem (the Referral code). Its line is a{" "}
+        <code>FieldHint inset</code>, 20px in, Ink when it names what was found, red when it refuses.
+      </p>
+      <Field size="compact" alignStart caps placeholder="School name" aria-label="School name" defaultValue="Tumaini Primary" />
+      <p className="kp-spec">
+        <code>caps</code>: a name in capitals, the previous school on an applicant&apos;s record. Save it in capitals too.
       </p>
       <p className="kp-spec">
         The public forms draw the same box with the guided form’s own <code>FieldInput</code> (see Guided form). A staff screen uses <code>Field</code>.
@@ -1829,6 +1845,13 @@ function MessageBoxCard() {
       </p>
       <MessageText>{SAMPLE_MESSAGE}</MessageText>
       <p className="kp-spec">A message that can’t be changed, shown as it will be sent, with its Share and Copy buttons under it.</p>
+      <ReadOut label="Read this to each family:" lang="sw">
+        Code ya punguzo mliyotumia inatoa punguzo tena. Ada ya usaili sasa ni TZS 27,000 kwa kila mtoto.
+      </ReadOut>
+      <p className="kp-spec">
+        <code>ReadOut</code>: words staff read out to a family, &ldquo;Read this to each family:&rdquo; in Small over the message, 6px down.
+        Switch a code back on, and Change an agent&apos;s discount.
+      </p>
     </Card>
   )
 }
@@ -1930,6 +1953,27 @@ function FiguresCard() {
         <code>Change</code>: the old value and the arrow in Slate Quiet, the new value 600 Ink; a screen reader hears &ldquo;changed
         to&rdquo;, or <code>said</code>. Used in the Audit log, a student&apos;s history, Staff and roles&apos; History, Import
         Marketing Agents and a discount&apos;s families.
+      </p>
+    </Card>
+  )
+}
+
+function YearBandCard() {
+  const [open, setOpen] = useState(false)
+  return (
+    <Card id="year-band" title="Joining-year band">
+      <YearBand id="kp-yb-line" changeLabel="Change Year" open={open} controls="kp-yb-years" onChange={() => setOpen((o) => !o)}>
+        Joining in <b>2027</b>
+      </YearBand>
+      {open && (
+        <p id="kp-yb-years" className="kp-spec">
+          The year choices open here: two tiles, This year and Next year.
+        </p>
+      )}
+      <p className="kp-spec">
+        <code>YearBand</code>: Lavender Whisper, the calendar icon, the year line in Indigo Night with the year bold, and Change
+        Year on the right, a 44px text link. It wraps, centred, under 380px. Over the class question on Register students and the
+        Admission form.
       </p>
     </Card>
   )
@@ -2356,6 +2400,7 @@ const CARDS: Record<string, () => ReactNode> = {
   note: NoteCard,
   figures: FiguresCard,
   "price-change": PriceChangeCard,
+  "year-band": YearBandCard,
   "status-line": StatusLineCard,
   "year-picker": YearPickerCard,
   toast: ToastCard,

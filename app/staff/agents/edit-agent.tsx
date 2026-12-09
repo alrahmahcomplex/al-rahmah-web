@@ -88,7 +88,7 @@ export function useEditAgent(
 
   const field = (
     box: keyof EditDraft,
-    props: { name: string; icon: Parameters<typeof NamedField>[0]["icon"]; type?: string; placeholder?: string; locked?: string | null; hint?: string | null; className?: string },
+    props: { name: string; icon: Parameters<typeof NamedField>[0]["icon"]; type?: string; placeholder?: string; locked?: string | null; hint?: string | null; code?: boolean },
     onChange: (value: string) => EditDraft,
   ) => {
     const error = errorOf(box)
@@ -111,10 +111,10 @@ export function useEditAgent(
           aria-describedby={[props.hint && !error ? hintId : null, errorId].filter(Boolean).join(" ")}
           autoComplete="off"
           spellCheck={false}
-          className={props.className}
+          code={props.code}
         />
         {props.hint && !error && (
-          <FieldHint id={hintId}>
+          <FieldHint id={hintId} inset={props.code}>
             {props.hint}
           </FieldHint>
         )}
@@ -138,7 +138,7 @@ export function useEditAgent(
       }))}
       {field(
         "code",
-        { name: "Code", icon: "tag", locked: codeOpen(agent) ? null : codeCarriedLine(agent.leadCount), hint: codeLine(draft, agent), className: "ag-mono" },
+        { name: "Code", icon: "tag", locked: codeOpen(agent) ? null : codeCarriedLine(agent.leadCount), hint: codeLine(draft, agent), code: true },
         (value) => typeCode(draft, formatAgentCode(value, draft.code)),
       )}
       {refusal && !refusal.field && (

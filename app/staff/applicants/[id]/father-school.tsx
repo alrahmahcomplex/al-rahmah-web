@@ -213,7 +213,8 @@ export function PreviousSchoolRow({
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const n = name.trim().replace(/\s+/g, " ")
+    // Saved in capitals, as Check in and the Family sheet save it.
+    const n = name.trim().replace(/\s+/g, " ").toUpperCase()
     if (n.length < 2) return setError("Type the school’s name.")
     if (!type || !region) return setError("Choose private or public, and the region.")
     const out = region === OUTSIDE_TANZANIA
@@ -262,6 +263,7 @@ export function PreviousSchoolRow({
             id={nameId}
             size="compact"
             alignStart
+            caps
             placeholder="School name"
             aria-label="School name"
             autoComplete="off"
@@ -275,7 +277,7 @@ export function PreviousSchoolRow({
           <ChoiceTiles
             name={`${leadId}-school-type`}
             layout="two"
-            legend={<span className="sr-only">Private or public</span>}
+            legend={<span className="kit-quiet">Is it a private or a public school?</span>}
             options={[
               { value: "private", label: "Private" },
               { value: "public", label: "Public" },

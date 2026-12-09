@@ -6,7 +6,7 @@ import "../agents/agents.css"
 // its line, then the codes' card.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading Promo codes…" className="ag-page">
+    <SkeletonPage label="Loading Promo codes…" stack>
       <SkeletonHeader title={200} subtitle="min(28rem, 90%)" />
       <SkeletonBlock height={318} shape="card" />
     </SkeletonPage>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Note, PageHeader, pageTitle, SeatTiles, StreamTable, Tag, TagRow } from "@/components/kit"
+import { Card, Note, PageHeader, PageStack, pageTitle, SeatTiles, StreamTable, Tag, TagRow } from "@/components/kit"
 import { createClient } from "@/utils/supabase/server"
 
 import { parseScheduleYear } from "../../../../fees/years"
@@ -61,7 +61,7 @@ export default async function ClassSeatsPage({ params }: { params: Params }) {
           </TagRow>
         }
       />
-      <div className="sm-stack">
+      <PageStack>
         <SeatTiles label="Kinds of seat" tiles={seatTiles(counts, year)} />
         <Card title={`Streams in ${className}`} caption="Press a stream to see its seats, seat by seat.">
           <StreamTable
@@ -81,7 +81,7 @@ export default async function ClassSeatsPage({ params }: { params: Params }) {
             }))}
           />
         </Card>
-      </div>
+      </PageStack>
     </>
   )
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import type { ComponentProps } from "react"
 
-import { Bento, ButtonLink, Card, Note, pageTitle } from "@/components/kit"
+import { Bento, ButtonLink, Card, Note, PageStack, pageTitle } from "@/components/kit"
 import { declinedReasonsFor, marksAllowed } from "@/lib/services/lead-closure"
 import { getLead, isClosed } from "@/lib/services/leads"
 import { getLeadImportMark } from "@/lib/services/student-import"
@@ -88,7 +88,7 @@ export default async function LeadPage({
   const marks = staff.permissions.includes("leads.close") ? marksAllowed(lead.data.closure) : []
 
   return (
-    <div className="lr-page">
+    <PageStack>
       <LeadHeader
         lead={lead.data}
         back={backTo?.href ?? "/staff/applicants"}
@@ -129,7 +129,7 @@ export default async function LeadPage({
           ),
         )}
       </Bento>
-    </div>
+    </PageStack>
   )
 }
 

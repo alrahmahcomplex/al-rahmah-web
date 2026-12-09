@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { useOptimistic, useState, useTransition } from "react"
 
-import { Button, Card, CodeText, EmptyState, PageHeader, Table, toast, useFreshOpen } from "@/components/kit"
+import { Button, Card, CodeText, EmptyState, PageHeader, PageStack, Table, toast, useFreshOpen } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
 
@@ -101,7 +101,7 @@ export function PromoCodes({
   const newButton = canManage && <Button onClick={() => openSheet("new")}>New Promo code</Button>
 
   return (
-    <div className="ag-page">
+    <PageStack>
       <PageHeader
         title="Promo codes"
         subtitle="Codes for campaigns and groups. No agent, no commission, no login."
@@ -171,6 +171,6 @@ export function PromoCodes({
         onSaved={closeSheet}
         canDelete={canDelete}
       />
-    </div>
+    </PageStack>
   )
 }

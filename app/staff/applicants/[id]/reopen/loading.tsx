@@ -7,7 +7,7 @@ import "../lead.css"
 // Parent or guardian cards.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading the reopening request…" className="lr-page">
+    <SkeletonPage label="Loading the reopening request…" stack>
       <RecordHeaderSkeleton />
       <SkeletonBlock height={317} shape="card" />
       <Bento columns={2}>

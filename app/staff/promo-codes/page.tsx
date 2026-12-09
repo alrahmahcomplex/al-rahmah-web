@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 
-import { Note, PageHeader, pageTitle } from "@/components/kit"
+import { Note, PageHeader, PageStack, pageTitle } from "@/components/kit"
 import { requestOrigin } from "@/lib/agent-registration"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { getHighestAgentDiscount } from "@/lib/services/discount-codes"
@@ -36,12 +36,12 @@ export default async function PromoCodesPage() {
 
   if (!codes.ok) {
     return (
-      <div className="ag-page">
+      <PageStack>
         <PageHeader title="Promo codes" subtitle="Codes for campaigns and groups. No agent, no commission, no login." />
         <Note tone="bad" role="alert">
           Promo codes could not be loaded. Try again in a moment.
         </Note>
-      </div>
+      </PageStack>
     )
   }
 

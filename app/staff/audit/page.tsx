@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, EmptyState, ListFoot, Note, PageHeader, pageTitle } from "@/components/kit"
+import { Card, EmptyState, ListFoot, Note, PageHeader, PageStack, pageTitle } from "@/components/kit"
 import { auditFilters, auditHref, getAuditActors, getAuditPage } from "@/lib/services/system-audit"
 import { getAuditLookups } from "@/lib/services/system-audit-lookups"
 import { createClient } from "@/utils/supabase/server"
@@ -34,7 +34,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       : []
 
   return (
-    <div className="au-page">
+    <PageStack>
       <PageHeader title="Audit" flush />
 
       <AuditFiltersForm filters={filters} actors={actorList} />
@@ -72,6 +72,6 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           )}
         </Card>
       )}
-    </div>
+    </PageStack>
   )
 }

@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonHeader, SkeletonPage, ToolsRow } from "@/components/kit"
+import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, ToolsRow } from "@/components/kit"
 
 import "../../interviews/interviews.css"
 import "../agents.css"
@@ -10,7 +10,7 @@ export default function Loading() {
   return (
     <SkeletonPage label="Loading Marketing Agents…">
       <SkeletonHeader title={260} count actions={[100, 140, 132]} actionHeight={36} />
-      <div className="iv-stack">
+      <PageStack>
         <ToolsRow>
           <SkeletonBlock height={44} shape="pill" />
           <SkeletonBlock height={44} shape="pill" className="ag-skel-status" />
@@ -20,7 +20,7 @@ export default function Loading() {
         <div className="kit-lfoot">
           <SkeletonBlock width={240} height={20} />
         </div>
-      </div>
+      </PageStack>
     </SkeletonPage>
   )
 }

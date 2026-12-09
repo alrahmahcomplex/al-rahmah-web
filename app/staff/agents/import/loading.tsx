@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "../agents.css"
 
@@ -7,11 +7,11 @@ import "../agents.css"
 // page puts it.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading the agent import…" className="ag-page">
+    <SkeletonPage label="Loading the agent import…" stack>
       <SkeletonHeader trail={130} title={220} subtitle={["min(36rem, 100%)", "min(22rem, 60%)"]} />
-      <div className="ag-page">
+      <PageStack>
         <SkeletonBlock height={363} shape="card" />
-      </div>
+      </PageStack>
       <SkeletonBlock height={324} shape="card" />
     </SkeletonPage>
   )

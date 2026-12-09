@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
-import { Card, CardPart, KeyValueList, MessageText, Note, PageHeader, StepTrack, StepTrackStopped, pageTitle, type StepTrackItem } from "@/components/kit"
+import { Card, CardPart, Columns, KeyValueList, MessageText, Note, PageHeader, StepTrack, StepTrackStopped, pageTitle, type StepTrackItem } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
 import { formatDateIn } from "@/lib/school-calendar"
@@ -65,7 +65,7 @@ export default async function AgentStudentDetailPage({ params }: Props) {
   return (
     <>
       <PageHeader title={student.name} />
-      <div className={student.reminder ? "ag-cols" : "ag-cols ag-cols-single"}>
+      <Columns className="ag-cols">
         <Card title={copy.stepNow}>
           {isDeclined ? (
             <StepTrackStopped title={studentsCopy.statuses.Declined} reason={declinedWhy} />
@@ -93,7 +93,7 @@ export default async function AgentStudentDetailPage({ params }: Props) {
             <StudentReminderActions language={language} message={reminderMessage} />
           </Card>
         )}
-      </div>
+      </Columns>
     </>
   )
 }

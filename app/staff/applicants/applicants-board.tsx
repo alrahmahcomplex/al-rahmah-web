@@ -12,6 +12,7 @@ import {
   DateChoice,
   DatePanel,
   EmptyState,
+  type FilterChoice,
   FilterGroupsMenu,
   FilterLine,
   FoldingButton,
@@ -19,23 +20,23 @@ import {
   ListFoot,
   NameCell,
   PageHeader,
+  PageStack,
   RowsChip,
+  type RowsPerPage,
   scrollStageToTop,
   SearchField,
   Select,
   StatusChip,
+  StatusLine,
   StickyTools,
   Table,
+  type TableColumn,
   Tag,
   TextLink,
   toast,
   ToolsRow,
   useRememberedRows,
   ValuePanel,
-  type FilterChoice,
-  type RowsPerPage,
-  type TableColumn,
-  StatusLine,
   writeListAddress,
 } from "@/components/kit"
 import {
@@ -507,7 +508,7 @@ export function ApplicantsBoard({
           </>
         }
       />
-      <div className="iv-stack">
+      <PageStack>
         {stepsMissing && (
           <StatusLine>Some next steps could not be worked out. Try again in a moment.</StatusLine>
         )}
@@ -612,7 +613,7 @@ export function ApplicantsBoard({
             }}
           />
         )}
-      </div>
+      </PageStack>
 
       <ApplicantSheet
         applicant={sheetApplicant}

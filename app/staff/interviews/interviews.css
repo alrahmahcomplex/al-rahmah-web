@@ -1,5 +1,4 @@
-/* Interviews: the page's stack, the skeleton's tool sizes, the table's cells and the side sheet's details (DESIGN.md, Lists). The tools' row, the filter line and the name cell are the kit's. Tokens only. */
-.iv-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* Interviews: the skeleton's tool sizes, the table's cells and the side sheet's details (DESIGN.md, Lists). The tools' row, the filter line and the name cell are the kit's. Tokens only. */
 
 /* The list's skeleton (board-skeleton.tsx): its blocks take the tools' sizes, here beside the tools' own rules. */
 .iv-skel-year { width: 196px; }

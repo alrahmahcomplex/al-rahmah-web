@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonHeader, SkeletonPage, ToolsRow } from "@/components/kit"
+import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, ToolsRow } from "@/components/kit"
 
 import "./interviews.css"
 
@@ -6,15 +6,15 @@ import "./interviews.css"
  * The standard list page while it opens (Interviews, and Applicants built
  * from it): the title and its count, the page's actions, the row of tools
  * (search, Enrollment year, Class, the date and Filter), the table's card and
- * the count under it. The blocks sit in the board's own boxes (`iv-stack`,
- * the kit's ToolsRow) and take the tools' sizes from interviews.css, so they
+ * the count under it. The blocks sit in the board's own boxes (the kit's
+ * PageStack and ToolsRow) and take the tools' sizes from interviews.css, so they
  * follow the board at every width (#510).
  */
 export function ListBoardSkeleton({ label, title, actions }: { label: string; title: number; actions?: readonly number[] }) {
   return (
     <SkeletonPage label={label}>
       <SkeletonHeader title={title} count actions={actions} actionHeight={36} />
-      <div className="iv-stack">
+      <PageStack>
         <ToolsRow>
           <SkeletonBlock height={44} shape="pill" />
           <SkeletonBlock height={44} shape="pill" className="iv-skel-year" />
@@ -26,7 +26,7 @@ export function ListBoardSkeleton({ label, title, actions }: { label: string; ti
         <div className="kit-lfoot">
           <SkeletonBlock width={240} height={20} />
         </div>
-      </div>
+      </PageStack>
     </SkeletonPage>
   )
 }

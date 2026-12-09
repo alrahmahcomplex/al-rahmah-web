@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Change, EmptyState, Note, PageHeader, pageTitle, Timeline, Trail } from "@/components/kit"
+import { Card, Change, EmptyState, Note, PageHeader, PageStack, pageTitle, Timeline, Trail } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
 import { getLeadFollowUps } from "@/lib/services/follow-ups"
@@ -59,7 +59,7 @@ export default async function LeadHistoryPage({ params }: { params: Promise<{ id
           )
         }
       />
-      <div className="lr-page">
+      <PageStack>
         {!lead.ok || !history.ok ? (
           <Note tone="bad" role="alert">
             This application&apos;s history could not be loaded. Try again in a moment.
@@ -83,7 +83,7 @@ export default async function LeadHistoryPage({ params }: { params: Promise<{ id
             </Card>
           </>
         )}
-      </div>
+      </PageStack>
     </div>
   )
 }

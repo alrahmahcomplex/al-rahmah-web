@@ -4,7 +4,7 @@
 //
 // A skeleton is drawn in the page's own boxes (design/states/loading.md), so
 // its layout classes are the page's. The check:
-//   1. The skeleton's own class names the page's root box (`ag-page`); with
+//   1. The skeleton's own class names the page's root box (`kit-pagestack`); with
 //      none, the page's parts sit straight in the shell's <main>.
 //   2. Top-level parts, in order: each skeleton part is the page part at the
 //      same place. A box, or a block that carries page classes (`rp-wide`),

@@ -8,7 +8,7 @@ import "../lead.css"
 // section tabs, then the cards two by two.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading the application…" className="lr-page">
+    <SkeletonPage label="Loading the application…" stack>
       <RecordHeaderSkeleton actions={[88, 68]} />
       <SkeletonBlock height={91} shape="card" />
       <SkeletonBlock height={48} shape="pill" />

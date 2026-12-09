@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Eyebrow, FoldingButton, Note, pageTitle } from "@/components/kit"
+import { Columns, Eyebrow, FoldingButton, Note, pageTitle } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { countPendingDiscountRequests } from "@/lib/services/discounts"
 import { getOverdueCount } from "@/lib/services/follow-ups"
@@ -61,7 +61,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         <HomeNotices notices={notices} />
         <h1 className="sr-only">Home</h1>
         <Eyebrow>{homeDate(today)}</Eyebrow>
-        <div className="hm-body">
+        <Columns fixedSide stretch className="hm-body">
           <div className="hm-main">
             <NoAccessCard
               flat
@@ -73,7 +73,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
               unavailable={<Note tone="bad">The numbers could not be counted. Try again in a moment.</Note>}
             />
           </div>
-        </div>
+        </Columns>
       </div>
     )
   }
@@ -143,7 +143,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
           {canRegister && <FoldingButton href={REGISTER_HREF} label="Register students" size="wide" className="hm-reg" />}
         </div>
       )}
-      <div className="hm-body">
+      <Columns fixedSide stretch className="hm-body">
         <div className="hm-main">
           {(charts.length > 0 || years.length > 0) && <ChartCard tabs={charts} years={years} year={chartYear} current={admissionYear} empty={counts?.total === 0} />}
         </div>
@@ -155,7 +155,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
             <StatCard card={appliedCard(week, today, appliedCounts.data)} param="week" today={today} picked={week} words={WEEK_WORDS} />
           )}
         </div>
-      </div>
+      </Columns>
       {statsFailed && <Note tone="bad">The numbers could not be counted. Try again in a moment.</Note>}
       <QuickActions actions={actions} />
       {mayReadActivity(permissions) && (

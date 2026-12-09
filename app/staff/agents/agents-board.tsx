@@ -13,6 +13,7 @@ import {
   ColumnHeader,
   DatePanel,
   EmptyState,
+  type FilterChoice,
   FilterGroupsMenu,
   FilterLine,
   Highlight,
@@ -20,19 +21,19 @@ import {
   NameCell,
   Note,
   PageHeader,
+  PageStack,
   RowsChip,
+  type RowsPerPage,
   scrollStageToTop,
   SearchField,
   StickyTools,
   Table,
+  type TableColumn,
   Tag,
   TextLink,
   ToolsRow,
   useRememberedRows,
   ValuePanel,
-  type FilterChoice,
-  type RowsPerPage,
-  type TableColumn,
   writeListAddress,
 } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
@@ -404,7 +405,7 @@ export function AgentsBoard({
           )
         }
       />
-      <div className="iv-stack">
+      <PageStack>
         {accessOff && (
           <Note tone="wait" role="alert">
             Agent access is off. No agent can sign up, claim a code, sign in or reset a password.
@@ -542,7 +543,7 @@ export function AgentsBoard({
             }}
           />
         )}
-      </div>
+      </PageStack>
 
       <AgentSheet
         agent={openRow}

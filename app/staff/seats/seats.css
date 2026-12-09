@@ -22,7 +22,6 @@
 .st-out .kit-sec-title + .st-hint { margin-top: 4px; }
 
 /* The class page and the stream page (#581, prototype "Class Seat Map" v23): layout only, the parts are the kit's. */
-.sm-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .sm-pop { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 13.5px; color: var(--gf-ink); }
 .sm-pop > p { margin: 0; }
 /* A current student's links in a row (#581, v24): Open the student, then Remove and Move. */

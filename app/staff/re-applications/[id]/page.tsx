@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { Icon } from "@/components/icons"
-import { ButtonLink, Card, CardStack, Note, PageHeader, pageTitle, type TrailStep } from "@/components/kit"
+import { ButtonLink, Card, CardStack, Note, PageHeader, PageStack, pageTitle, type TrailStep } from "@/components/kit"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
 import { getReApplicationAccess } from "@/lib/services/lead-access"
@@ -109,11 +109,11 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
         }
       />
 
-      <div className="ra-stack">
+      <PageStack>
         {entry.matchedBy === "name" && <MatchedByName entry={entry} staff={staff} />}
         {closed && <ClosedLead entry={entry} staff={staff} quiet={canReview} />}
         <Comparison entry={entry} staff={staff} />
-      </div>
+      </PageStack>
     </>
   )
 }

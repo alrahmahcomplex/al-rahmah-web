@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { Columns, PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "./family.css"
 
@@ -9,16 +9,16 @@ export default function Loading() {
   return (
     <SkeletonPage label="Loading the family…" className="fam-page">
       <SkeletonHeader back title={320} />
-      <div className="fam-cols">
-        <div className="fam-stack">
+      <Columns className="fam-cols">
+        <PageStack>
           <SkeletonBlock height={466} shape="card" />
           <SkeletonBlock height={400} shape="card" />
-        </div>
-        <div className="fam-stack">
+        </PageStack>
+        <PageStack>
           <SkeletonBlock height={256} shape="card" />
           <SkeletonBlock height={254} shape="card" />
-        </div>
-      </div>
+        </PageStack>
+      </Columns>
     </SkeletonPage>
   )
 }

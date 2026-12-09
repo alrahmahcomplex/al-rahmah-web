@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, CardStack, Change, CardStickyFoot, FilePicker, FilterPills, FinishedState, Note, NoteLines, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, useFocusFinishedTitle } from "@/components/kit"
+import { Button, ButtonLink, Card, CardStack, CardStickyFoot, Change, FilePicker, FilterPills, FinishedState, Note, NoteLines, PageStack, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, useFocusFinishedTitle } from "@/components/kit"
 import {
   AGENT_IMPORT_CLASSES,
   AGENT_IMPORT_COLUMNS,
@@ -124,14 +124,14 @@ export function AgentImport() {
   }
 
   return (
-    <div className="ag-page">
+    <PageStack>
       {message && (
         <Message message={message} title={step.name === "upload" && message !== CHECK_LOST ? "This file can't be imported" : undefined} />
       )}
       {step.name === "upload" && <Upload onUpload={upload} pending={pending} />}
       {step.name === "check" && <CheckScreen key={step.round} check={step} pending={pending} onConfirm={() => confirm(step)} onStartOver={startOver} />}
       {step.name === "done" && <Result result={step} onStartOver={startOver} />}
-    </div>
+    </PageStack>
   )
 }
 

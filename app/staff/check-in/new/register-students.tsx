@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { ChangeLink, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, ContinuePill, useKeepFocusInView, type ProgressGroup } from "@/components/guided-form"
-import { Button, ButtonLink, GuidedTask, Note, PageHeader, Sheet, TextLink, toast, useInBrowser } from "@/components/kit"
+import { answerPause, Button, ButtonLink, GuidedTask, Note, PageHeader, Sheet, TextLink, toast, useInBrowser } from "@/components/kit"
 import { wholeTzs } from "@/lib/format"
 import { OUTSIDE_TANZANIA, sameSchoolName } from "@/lib/places"
 import type { LeadClass, RegistrationQuestion } from "@/lib/services/leads"
@@ -73,7 +73,6 @@ import {
   MismatchSheet,
   NameQuestion,
   OnFileQuestion,
-  PICK_MS,
   SchoolQuestion,
   SiblingQuestion,
   SubmitQuestion,
@@ -324,7 +323,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
     const index = answers.students.findIndex((s) => s.key === key)
     // The same-father students this question named: the answer holds only while they are the ones.
     const seen = sameFatherEarlier(answers.students, index)
-    if (value === "none") return later(() => setSibling(key, { kind: "none", seen }), PICK_MS)
+    if (value === "none") return later(() => setSibling(key, { kind: "none", seen }), answerPause())
     const of = Number(value)
     const mine = answers.students[index]
     // What the database will compare when it links this student: the name the sibling's group
@@ -340,7 +339,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
       later(() => {
         setSibling(key, { kind: "match", of, seen })
         toast("Same father’s name. The 10% sibling discount applies.")
-      }, PICK_MS)
+      }, answerPause())
     } else {
       // Each question opens a fresh sheet: no choice or note from the last one.
       setSheetRound((r) => r + 1)
@@ -370,7 +369,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
       // A brother or sister in the other school: a Yes needs no read, the save links them and works the fees out.
       return later(() => {
         if (picks.current.get(ask.student)?.yes === yes) answer(id, (x) => withOnFile(x, ask.student, { leadId: ask.leadId, yes }))
-      }, PICK_MS)
+      }, answerPause())
     if (reading.current.has(ask.leadId)) return
     reading.current.add(ask.leadId)
     asked.current.add(ask.leadId)
@@ -486,7 +485,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
         label: `Boy or girl${form?.given.gender ? FROM_FORM : ""}`,
         done: !!s.gender,
         summary: () => s.gender,
-        body: () => <GenderQuestion id={`rs-${sid}`} first={f} saved={s.gender} onPick={(v) => later(() => answer(`${sid}.gender`, setStudent(s.key, { gender: v })), PICK_MS)} />,
+        body: () => <GenderQuestion id={`rs-${sid}`} first={f} saved={s.gender} onPick={(v) => later(() => answer(`${sid}.gender`, setStudent(s.key, { gender: v })), answerPause())} />,
       })
       const year = yearOf(a.students, i, defaultYear)
       out.push({
@@ -505,7 +504,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
             year={year}
             years={years}
             onYear={(y) => answer(`${sid}.year`, setStudent(s.key, { year: y }))}
-            onPick={(cls) => later(() => answer(`${sid}.cls`, setStudent(s.key, { className: cls, school: NO_SCHOOL_ASKED.includes(cls) ? undefined : s.school })), PICK_MS)}
+            onPick={(cls) => later(() => answer(`${sid}.cls`, setStudent(s.key, { className: cls, school: NO_SCHOOL_ASKED.includes(cls) ? undefined : s.school })), answerPause())}
           />
         ),
       })
@@ -517,7 +516,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
         done: !!s.board,
         fixed: !!mode,
         summary: () => s.board,
-        body: () => <BoardQuestion id={`rs-${sid}`} first={f} saved={s.board} onPick={(v) => later(() => answer(`${sid}.board`, setStudent(s.key, { board: v })), PICK_MS)} />,
+        body: () => <BoardQuestion id={`rs-${sid}`} first={f} saved={s.board} onPick={(v) => later(() => answer(`${sid}.board`, setStudent(s.key, { board: v })), answerPause())} />,
       })
       if (s.className && !NO_SCHOOL_ASKED.includes(s.className)) {
         const prefillSchool = s.school ?? form?.prefillSchool

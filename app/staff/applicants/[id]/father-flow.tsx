@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, ChoiceTiles, Note, Sheet, toast } from "@/components/kit"
+import { answerPause, Button, ChoiceTiles, Note, Sheet, toast } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 import { SAVE_LOST } from "@/lib/save"
 
@@ -18,7 +18,6 @@ import type { SiblingPerson } from "./sibling-read"
 // (#421) saves through it too, with its own `saver`, and asks before a name
 // that would take the child out of the sibling count.
 
-const PICK_MS = 240
 
 const firstOf = (name: string) => name.trim().split(/\s+/)[0] ?? name
 
@@ -239,7 +238,7 @@ export function useFatherNameFlow({
                   timer.current = null
                   setFlowOpen(false)
                   save(flow.name, value as Answer, flow.sibling.father)
-                }, PICK_MS)
+                }, answerPause())
               }}
             />
           </div>

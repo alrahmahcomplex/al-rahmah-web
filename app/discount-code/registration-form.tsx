@@ -26,7 +26,7 @@ import {
   SummaryRow,
   type PersonName,
 } from "@/components/guided-form"
-import { selectToCopy, toast as kitToast } from "@/components/kit"
+import { answerPause, selectToCopy, toast as kitToast } from "@/components/kit"
 import { rainConfetti } from "@/components/kit/confetti"
 import { FinishMark } from "@/components/kit/states"
 import { buttonVariants } from "@/components/ui/button"
@@ -89,7 +89,6 @@ const FIELD_STEP: Record<AgentField, Step> = { full_name: "name", phone: "phone"
 // 3); Code holds the email (when asked), the question, the code box and the review.
 const YOU_STEPS = 3
 // How long a picked tile shows its tick before the form moves on.
-const TILE_PAUSE_MS = 240
 
 // Answers that aren't a problem with the form: shown calmly.
 const CALM = new Set<Notice>(["claim-waiting", "invited", "joined"])
@@ -282,7 +281,7 @@ export function DiscountCodeForm({
     setCodeAnswer(answer)
     setProblem(null)
     window.clearTimeout(tileTimer.current)
-    tileTimer.current = window.setTimeout(() => next("has", answer, answer === "yes" ? "code" : undefined), TILE_PAUSE_MS)
+    tileTimer.current = window.setTimeout(() => next("has", answer, answer === "yes" ? "code" : undefined), answerPause())
   }
 
   function startOver() {

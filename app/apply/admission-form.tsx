@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { BrandTopBar } from "@/components/brand"
 import { buzz, GuidedStack, ProgressBar, prefersReducedMotion, revealStep, useKeepFocusInView } from "@/components/guided-form"
+import { answerPause } from "@/components/kit"
 import type { TurnstileWidgetHandle } from "@/components/turnstile-widget"
 import { usePageLanguage } from "@/components/page-language"
 import { admissionYears, childNameKey, MAX_CHILDREN, type FieldProblem, type FormField, type NamePart } from "@/lib/admission-form"
@@ -652,18 +653,23 @@ export function AdmissionFormSteps({
     clearProblems((shown) => shown.field === "children" || (fields.has(shown.field) && shown.child === index))
     if ("enrollmentYear" in change) setYearOpen((open) => new Set([...open].filter((c) => c !== card)))
     // A class tile answers at once.
-    if (commitAfter && "className" in change) window.setTimeout(() => void commit(studentKey("class", card)), prefersReducedMotion() ? 0 : 200)
+    if (commitAfter && "className" in change) window.setTimeout(() => void commit(studentKey("class", card)), answerPause())
   }
 
   // A tap on Boy or Girl, on Day or Boarding, or on a relationship other than Other, answers
-  // the question, as a tap on the one already picked does. Only a tap: the
-  // arrow keys also move between radios.
-  function tapChoice(key: StepKey, event: React.MouseEvent) {
+  // the question, as a tap, Space or Enter on the one already picked does. Not
+  // the arrow keys: they move between radios, and fire clicks of their own.
+  function tapChoice(key: StepKey, event: React.MouseEvent | React.KeyboardEvent) {
     const target = event.target as HTMLElement
     if (!(target instanceof HTMLInputElement) || target.type !== "radio") return
-    if (performance.now() - lastPointer.current > 900) return
     if (key === "rel" && target.value === "Other") return
-    window.setTimeout(() => void commit(key), prefersReducedMotion() ? 0 : 200)
+    if (event.type === "keydown") {
+      const pressed = (event as React.KeyboardEvent).key
+      if ((pressed !== " " && pressed !== "Enter") || !target.checked) return
+      // Space would also click it.
+      event.preventDefault()
+    } else if (performance.now() - lastPointer.current > 900) return
+    window.setTimeout(() => void commit(key), answerPause())
   }
 
   function updateParent(change: Partial<ParentDraft>) {
@@ -727,7 +733,7 @@ export function AdmissionFormSteps({
     if (target.value !== "father" || !fatherIsCustodian(formRef.current.parent) || event.nativeEvent === pickedBy.current) return
     window.clearTimeout(switchTimer.current)
     // Kept in the same timer, so picking Someone else straight after cancels it.
-    switchTimer.current = window.setTimeout(() => void commit("pname"), prefersReducedMotion() ? 0 : 200)
+    switchTimer.current = window.setTimeout(() => void commit("pname"), answerPause())
   }
 
   // Start over, on the left on the first question and on the right after: a

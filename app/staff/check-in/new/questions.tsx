@@ -23,6 +23,7 @@ import {
 } from "@/components/guided-form"
 import {
   answerAgain as again,
+  answerPause,
   Button,
   ChoiceTiles,
   ClassPicker,
@@ -76,8 +77,6 @@ import { OTHER_SCHOOL_FEE } from "./other-school-words"
 // guided stack. Words from prototype v38. The two sheets start afresh each
 // time they open: their caller gives them a new key.
 
-/** The prototype waits this long after a tap, so the chosen tile shows before the question folds. */
-export const PICK_MS = 240
 
 const NAME_LABELS = { first: "First name", middle: "Middle name", last: "Last name" }
 const LAST_NAME_LABELS = { group: "Student’s last name", last: "Father’s last name", middle: "Father’s middle name" }
@@ -229,7 +228,7 @@ export function GenderQuestion({ id, first, saved, onPick }: { id: string; first
   const [value, setValue] = useState<string | null>(saved ?? null)
   const pick = (v: string) => onPick(v as StudentGender)
   return (
-    <div onClick={again(saved, pick)}>
+    <div onClick={again(saved, pick)} onKeyDown={again(saved, pick)}>
       <ChoiceTiles
         name={`${id}-gender`}
         layout="two"
@@ -250,7 +249,7 @@ export function BoardQuestion({ id, first, saved, onPick }: { id: string; first:
   const [value, setValue] = useState<string | null>(saved ?? null)
   const pick = (v: string) => onPick(v as DayOrBoarding)
   return (
-    <div onClick={again(saved, pick)}>
+    <div onClick={again(saved, pick)} onKeyDown={again(saved, pick)}>
       <ChoiceTiles
         name={`${id}-board`}
         layout="two"
@@ -459,7 +458,7 @@ export function SiblingQuestion({
     ? `${first} and ${list(same.map((c) => c.name.split(" ")[0]))} have the same father’s name. Are they siblings?`
     : `Is ${first} a sibling of another student here?`
   return (
-    <div onClick={again(saved, pick)}>
+    <div onClick={again(saved, pick)} onKeyDown={again(saved, pick)}>
       <ChoiceTiles
         name={`${id}-sib`}
         legend={
@@ -526,7 +525,7 @@ export function TypoSheet({ open, pair, onAnswer, onClose }: { open: boolean; pa
           value={value}
           onChange={(v) => {
             setValue(v)
-            window.setTimeout(() => onAnswer(v as "mine" | "theirs" | "different"), PICK_MS)
+            window.setTimeout(() => onAnswer(v as "mine" | "theirs" | "different"), answerPause())
           }}
         />
       </div>
@@ -925,7 +924,7 @@ export function OnFileQuestion({
   const [value, setValue] = useState<string | null>(savedValue ?? null)
   const pick = (v: string) => onPick(v === "yes", () => setValue(savedValue ?? null))
   return (
-    <div onClick={again(savedValue, pick)}>
+    <div onClick={again(savedValue, pick)} onKeyDown={again(savedValue, pick)}>
       <ChoiceTiles
         name={`${id}-onfile`}
         legend={
@@ -958,7 +957,7 @@ export function BroughtQuestion({ id, who, people, saved, onDone }: { id: string
   const errId = `${id}-error`
   const savedValue = saved && saved.who === "person" ? String(saved.person) : undefined
   const pick = (v: string) => {
-    if (v !== "else") window.setTimeout(() => onDone({ who: "person", person: Number(v) }), PICK_MS)
+    if (v !== "else") window.setTimeout(() => onDone({ who: "person", person: Number(v) }), answerPause())
   }
 
   function submit(e: FormEvent) {
@@ -969,7 +968,7 @@ export function BroughtQuestion({ id, who, people, saved, onDone }: { id: string
   }
 
   return (
-    <form noValidate onSubmit={submit} onInput={() => setError("")} className="rs-col" onClick={again(savedValue, pick)}>
+    <form noValidate onSubmit={submit} onInput={() => setError("")} className="rs-col" onClick={again(savedValue, pick)} onKeyDown={again(savedValue, pick)}>
       <ChoiceTiles
         name={`${id}-who`}
         legend={
@@ -1068,7 +1067,7 @@ export function CodeQuestion({ id, saved, onDone }: { id: string; saved?: string
             attempt.current++
             setChecking(false)
             setNone(true)
-            window.setTimeout(() => onDone("none"), PICK_MS)
+            window.setTimeout(() => onDone("none"), answerPause())
           }}
         />
         <ContinuePill variant="ghost" onClick={() => setTyping(true)}>

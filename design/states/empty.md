@@ -21,3 +21,4 @@
 - One orange Small **Request access**. Once sent, a ghost Small **Request sent** with a check, not pressable, and the line "Sent to IDRISA MOHAMED. This opens once your role has access."
 - After a decline, the line "IDRISA MOHAMED declined on 2 Dec." and the orange button reads **Request again**.
 - The page keeps its title. Its count, actions, search and filters go, so nothing wrong or empty shows.
+- A page a role can't open at all (Audit, Reports, Staff and roles, and every other page behind a permission) has no request to send. The line says who to ask, "Your role doesn’t include it. Ask an Admissions Manager if you need it.", and a ghost Small **Back to Home** takes its place.

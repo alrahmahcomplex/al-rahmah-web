@@ -20,12 +20,12 @@ export const metadata: Metadata = {
 // administration, newest first. The Super Admin's alone (#237, #504).
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("audit.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("audit.view")) return <StaffForbidden title="Audit" thing="the audit log" />
 
   const filters = auditFilters(await searchParams)
   const supabase = await createClient()
   const [page, actors] = await Promise.all([getAuditPage(supabase, filters), getAuditActors(supabase)])
-  if (!page.ok && page.error === "forbidden") return <StaffForbidden />
+  if (!page.ok && page.error === "forbidden") return <StaffForbidden title="Audit" thing="the audit log" />
 
   const actorList = actors.ok ? actors.data : []
   const entries =

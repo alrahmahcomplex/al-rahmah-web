@@ -45,7 +45,7 @@ export default async function MarketingAgentsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("leads.view")) return <StaffForbidden title="Marketing Agents" thing="Marketing Agents" />
   const canApprove = staff.permissions.includes("agents.approve")
   const canManageDiscounts = staff.permissions.includes("discount_codes.manage")
 

@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 // are set on the Seats screen (#449). Drawn in the new shell (#329).
 export default async function FeeSchedulePage({ params }: { params: Promise<{ year: string }> }) {
   const staff = await requireStaff()
-  if (!canReadFeeSchedule(staff.permissions)) return <StaffForbidden />
+  if (!canReadFeeSchedule(staff.permissions)) return <StaffForbidden title="Fee schedule" thing="the fee schedule" />
   const canEdit = canEditFeeAmounts(staff.permissions)
   const canSetYear = canEditAcademicYear(staff.permissions)
 

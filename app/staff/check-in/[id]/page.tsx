@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 // child still waiting for its visit opens its record instead.
 export default async function CheckInFamilyPage({ params }: { params: Promise<{ id: string }> }) {
   const staff = await requireStaff()
-  if (!mayCheckIn(staff.permissions)) return <StaffForbidden />
+  if (!mayCheckIn(staff.permissions)) return <StaffForbidden title="Check in a family" thing="checking in families" />
 
   const { id } = await params
   const supabase = await createClient()

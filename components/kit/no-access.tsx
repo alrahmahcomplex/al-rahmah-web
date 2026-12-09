@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils"
 
-import { Button } from "./button"
+import { Button, ButtonLink } from "./button"
 import "./kit.css"
 import "./school-parts.css"
 import { EmptyState } from "./states"
@@ -12,6 +12,27 @@ import { EmptyState } from "./states"
  * granted and taken back. `sent`: waiting on `to`. `declined`: `by` declined
  * it on `on` ("2 Dec"), and the person may ask again.
  */
+export type NoAccessProps = {
+  /** What the person can't see: "applicants", "this family", "the audit log". */
+  thing: string
+  className?: string
+} & (
+  | {
+      request: AccessRequestState
+      /** Sends the request. Called from Request access and Request again. */
+      onRequest?: () => void
+      /** The request is being sent: the button reads Sending… and can't be pressed again. */
+      sending?: boolean
+    }
+  | {
+      request?: undefined
+      /** Who to ask instead: "Your role doesn’t include it. Ask an Admissions Manager if you need it." */
+      ask: string
+      /** Where Back to Home goes. */
+      home: string
+    }
+)
+
 export type AccessRequestState = { state: "ask"; to: string } | { state: "sent"; to: string } | { state: "declined"; by: string; on: string }
 
 /**
@@ -22,23 +43,28 @@ export type AccessRequestState = { state: "ask"; to: string } | { state: "sent";
  * is sent (`sending`), the button reads Sending… and waits. It stands where
  * the page's content would be; the page keeps its title. Presentational:
  * the caller reads the request and sends it.
+ *
+ * Without `request` (a page a role can't open, #508 step 2): no request to
+ * send. `ask` says who to ask instead, and a ghost Back to Home goes to `home`.
  */
-export function NoAccess({
-  thing,
-  request,
-  onRequest,
-  sending = false,
-  className,
-}: {
-  /** What the person can't see: "applicants", "this family". */
-  thing: string
-  request: AccessRequestState
-  /** Sends the request. Called from Request access and Request again. */
-  onRequest?: () => void
-  /** The request is being sent: the button reads Sending… and can't be pressed again. */
-  sending?: boolean
-  className?: string
-}) {
+export function NoAccess(props: NoAccessProps) {
+  const { thing, className } = props
+  if (!("request" in props) || props.request === undefined) {
+    return (
+      <EmptyState
+        illustration="locked"
+        className={cn("kit-noacc", className)}
+        title={`You don’t have access to ${thing}.`}
+        hint={props.ask}
+        action={
+          <ButtonLink variant="ghost" size="small" href={props.home}>
+            Back to Home
+          </ButtonLink>
+        }
+      />
+    )
+  }
+  const { request, onRequest, sending = false } = props
   const line =
     request.state === "ask"
       ? `Send request to ${request.to} to get access.`

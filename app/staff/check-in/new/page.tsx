@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 // current, and "‹ Home" goes back.
 export default async function RegisterStudentsPage() {
   const staff = await requireStaff()
-  if (!mayRegister(staff.permissions)) return <StaffForbidden />
+  if (!mayRegister(staff.permissions)) return <StaffForbidden title="Register students" thing="registering students" />
 
   const today = tanzaniaToday()
   const years = admissionYears()

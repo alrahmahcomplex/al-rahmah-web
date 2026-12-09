@@ -23,7 +23,7 @@ export default async function ReportsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("reports.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("reports.view")) return <StaffForbidden title="Reports" thing="reports" />
 
   const supabase = await createClient()
 

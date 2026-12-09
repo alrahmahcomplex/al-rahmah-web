@@ -42,7 +42,7 @@ export default async function AgentRecordPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("leads.view")) return <StaffForbidden title="Marketing Agent" thing="this Marketing Agent" />
   const canApprove = staff.permissions.includes("agents.approve")
 
   const [{ id }, asked] = await Promise.all([params, searchParams])
@@ -59,7 +59,7 @@ export default async function AgentRecordPage({
 
   const [read, students] = await Promise.all([readAgentRows(supabase, [agent.data], queue), getAgentRecordStudents(supabase, agent.data.id, year)])
   if (!students.ok) {
-    if (students.error === "forbidden") return <StaffForbidden />
+    if (students.error === "forbidden") return <StaffForbidden title="Marketing Agent" thing="this Marketing Agent" />
     if (students.error === "not-found") return <StaffNotFound />
     return <Unavailable />
   }

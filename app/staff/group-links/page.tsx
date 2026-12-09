@@ -19,7 +19,7 @@ const yearHref = (year: number) => `/staff/group-links?year=${year}`
 
 export default async function GroupLinksPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("leads.view")) return <StaffForbidden title="WhatsApp groups" thing="the WhatsApp group links" />
   const { year: requested } = await searchParams
   const year = requested === undefined ? currentAdmissionYear() : /^2\d{3}$/.test(requested) ? Number(requested) : null
   const supabase = await createClient()

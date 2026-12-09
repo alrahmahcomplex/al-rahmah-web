@@ -43,7 +43,7 @@ async function reopened(batchId: string | undefined): Promise<Reopened | null> {
 
 export default async function ImportCurrentStudentsPage({ searchParams }: { searchParams: Promise<{ year?: string; batch?: string }> }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("current_students.manage") || !staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("current_students.manage") || !staff.permissions.includes("leads.view")) return <StaffForbidden title="Import current students" thing="importing current students" />
   const current = currentAdmissionYear()
   const params = await searchParams
   const asked = parseScheduleYear(params.year ?? "")

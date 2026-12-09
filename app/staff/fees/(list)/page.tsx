@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 // may set the amounts. Drawn in the new shell (#329).
 export default async function FeeSchedulesPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const staff = await requireStaff()
-  if (!canReadFeeSchedule(staff.permissions)) return <StaffForbidden />
+  if (!canReadFeeSchedule(staff.permissions)) return <StaffForbidden title="Fee schedule" thing="the fee schedule" />
   const canEdit = canEditFeeAmounts(staff.permissions)
 
   // The New schedule form asks for a year, then opens that year's page.

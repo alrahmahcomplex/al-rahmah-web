@@ -59,7 +59,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Timeline` | a hand-made list of dated entries |
 | `Note` | `ui/alert` |
 | `EmptyState`, `LoadingState`, `FinishedState`, `FinishMark`, `useFocusFinishedTitle` | `staff/empty-state`, `staff/success-mark` on a finished task, a hand-written effect that focuses its title |
-| `NoAccess` | "Not available to your role", "not found" or an empty list shown for missing access |
+| `NoAccess` | "Not available to your role", "not found" or an empty list shown for missing access; with `ask` and `home`, a page a role can't open |
 | `OtherSchoolCard`, `OtherSchoolLine` | a hand-made card or line for a student in a school the viewer can't see |
 | `SiblingRows` | hand-made Sibling group rows |
 | `AccessRequestCard` | a hand-made access request |
@@ -304,7 +304,7 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 ## States
 
 - `EmptyState` (title, hint, at most one action, or `clear`: the Clear the search and Clear filters text links), inside the card where the list would be. `illustration`: `search` when nothing matches (the default), `done` when nothing is due, `inbox` when no request waits, `oops` for a failure with Try again, `locked` for no access, `notfound` for a page that is not there (with `GoBackOrHome` and `heading={1}` when the state is the whole page).
-- `NoAccess thing="applicants" request={{ state: "ask", to: "IDRISA MOHAMED" }} onRequest={…}` where a role can't see a page or its data: the `locked` picture, "You don’t have access to applicants.", who gets the request, and Request access. `state: "sent"` shows the ghost Request sent, not pressable; `state: "declined"` with `by` and `on` shows Request again. `sending` turns the button into Sending… while the request is sent. It reads and sends nothing itself.
+- `NoAccess thing="applicants" request={{ state: "ask", to: "IDRISA MOHAMED" }} onRequest={…}` where a role can't see a page or its data: the `locked` picture, "You don’t have access to applicants.", who gets the request, and Request access. `state: "sent"` shows the ghost Request sent, not pressable; `state: "declined"` with `by` and `on` shows Request again. `sending` turns the button into Sending… while the request is sent. It reads and sends nothing itself. With no `request`, for a page a role can't open: `ask` is the line saying who to ask and `home` the address of a ghost Small Back to Home (`app/staff/forbidden.tsx`).
 - `OtherSchoolCard` (Family page) and the rows of `SiblingRows` with `otherSchool` show a student in a school the viewer can't see: name and class only, with the padlock line (`OtherSchoolLine`).
 - `SiblingRows rows={…}` draws the Sibling group's children, one line each, and the fee rule once at the foot; the card's heading and its requests stay with the screen. A row's `note` puts a prompt to act under its line, such as "Granted: fee edit needed."
 - `AccessRequestCard name from when permissions onAdd onDecline` draws a waiting access request on Staff and roles. `selected` says every permission asked for is already selected (by default when `permissions` is empty); `declining` turns Decline into Declining… while the decline is sent; `disabled` holds the buttons while another change is sent.

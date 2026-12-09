@@ -88,7 +88,7 @@ export function RecordPayment({
 
   return (
     <div className="flex flex-col gap-3">
-      <ButtonRow>
+      <ButtonRow links={Boolean(beside)}>
         <Button variant="ghost" size="small" onClick={open} pending={opening}>
           {opening ? "Opening…" : "Record payment"}
         </Button>

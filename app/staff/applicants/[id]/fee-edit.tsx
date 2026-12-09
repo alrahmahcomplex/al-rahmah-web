@@ -81,7 +81,7 @@ export function SiblingFeeControls({
     )
   else if (recordHref || anyLink)
     row = (
-      <ButtonRow>
+      <ButtonRow links={anyLink}>
         {recordHref && (
           <ButtonLink href={recordHref} variant="ghost" size="small">
             Record payment

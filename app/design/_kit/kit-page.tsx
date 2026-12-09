@@ -791,8 +791,8 @@ function ButtonRowCard() {
         <TextLink>Move to another class</TextLink>
       </ButtonRow>
       <p className="kp-spec">
-        <code>ButtonRow</code>: buttons 8px apart, wrapping, left-aligned. <code>links</code>: text links 14px across.{" "}
-        <code>centre</code>: only under a centred form, as the applicant record&rsquo;s father&rsquo;s name. A card head&rsquo;s buttons
+        <code>ButtonRow</code>: buttons 8px apart, wrapping, left-aligned. <code>links</code>: a row with text links in it, 14px across.{" "}
+        <code>centre</code>: only under a centred form, as the applicant record&rsquo;s father&rsquo;s name, previous school and fee. A card head&rsquo;s buttons
         are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart.
       </p>
     </Card>

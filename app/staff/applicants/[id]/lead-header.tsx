@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { BackButton, ButtonLink, InitialsDisc, StatusChip, Tag } from "@/components/kit"
+import { ButtonLink, RecordHeader, RecordSince, StatusChip, Tag } from "@/components/kit"
 import { firstLastInitials } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { isClosed, type Lead } from "@/lib/services/leads"
@@ -43,50 +43,39 @@ export function LeadHeader({
   more: ReactNode
 }) {
   return (
-    <header className="lr-head">
-      <div className="lr-head-who">
-        <BackButton fallback={back} within="/staff" pageParams={RECORD_STEPS} className="kit-ph-back lr-back" />
-        <InitialsDisc initials={firstLastInitials(lead.studentName)} />
-        <div className="min-w-0">
-          <div className="lr-head-title">
-            <h1 className="kit-ph-title">{lead.studentName}</h1>
-            <StatusChip status={lead.status} />
-            {statusSince && <span className="lr-since">since {formatDate(statusSince)}</span>}
-            {lead.closure && <StatusChip status={lead.closure} />}
-            {!isClosed(lead) && <LostSeatTags leadId={lead.id} />}
-            {lead.initiallyDeclined && <Tag tone="line">Initially declined</Tag>}
-            {lead.returningFamily && <Tag tone="line">Returning family</Tag>}
-            {importMark?.batch &&
-              (importMark.enrolledByImport ? (
-                <Tag tone="line">Enrolled · imported, payments not recorded</Tag>
-              ) : (
-                <Tag tone="line">Imported</Tag>
-              ))}
-          </div>
-          <p className="lr-meta">
-            <span className="kit-strong kit-num" aria-label="Admission Number">
-              {lead.admissionNumber}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{lead.className}</span>
-            <span aria-hidden="true">·</span>
-            <span>{lead.enrollmentYear}</span>
-            <span aria-hidden="true">·</span>
-            <span>{lead.dayOrBoarding}</span>
-            <span aria-hidden="true">·</span>
-            <span>{lead.visitDate ? `Visited ${formatDate(lead.visitDate)}` : "Not visited yet"}</span>
-          </p>
-        </div>
-      </div>
-      <div className="lr-head-act">
-        {family}
-        {canViewHistory && (
-          <ButtonLink href={`/staff/applicants/${lead.id}/history`} variant="ghost" size="small" icon="audit">
-            History
-          </ButtonLink>
-        )}
-        {more}
-      </div>
-    </header>
+    <RecordHeader
+      back={{ fallback: back, within: "/staff", pageParams: RECORD_STEPS }}
+      initials={firstLastInitials(lead.studentName)}
+      title={lead.studentName}
+      chips={
+        <>
+          <StatusChip status={lead.status} />
+          {statusSince && <RecordSince>since {formatDate(statusSince)}</RecordSince>}
+          {lead.closure && <StatusChip status={lead.closure} />}
+          {!isClosed(lead) && <LostSeatTags leadId={lead.id} />}
+          {lead.initiallyDeclined && <Tag tone="line">Initially declined</Tag>}
+          {lead.returningFamily && <Tag tone="line">Returning family</Tag>}
+          {importMark?.batch &&
+            (importMark.enrolledByImport ? (
+              <Tag tone="line">Enrolled · imported, payments not recorded</Tag>
+            ) : (
+              <Tag tone="line">Imported</Tag>
+            ))}
+        </>
+      }
+      number={lead.admissionNumber}
+      facts={[lead.className, lead.enrollmentYear, lead.dayOrBoarding, lead.visitDate ? `Visited ${formatDate(lead.visitDate)}` : "Not visited yet"]}
+      actions={
+        <>
+          {family}
+          {canViewHistory && (
+            <ButtonLink href={`/staff/applicants/${lead.id}/history`} variant="ghost" size="small" icon="audit">
+              History
+            </ButtonLink>
+          )}
+          {more}
+        </>
+      }
+    />
   )
 }

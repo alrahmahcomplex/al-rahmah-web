@@ -1,4 +1,4 @@
-import { Bento, ButtonLink, Card, InitialsDisc, KeyValueList, Note, StatusChip, Tag } from "@/components/kit"
+import { Bento, ButtonLink, Card, KeyValueList, Note, RecordHeader, StatusChip, StepCard, Tag } from "@/components/kit"
 import { firstLastInitials } from "@/lib/format"
 import { getMovedUpFrom } from "@/lib/services/current-students"
 import { getLeadFamily, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
@@ -85,17 +85,13 @@ async function RecordFeeCard({ lead, staff }: { lead: Lead; staff: StaffMember }
   // Something left to pay, or a waived fee whose Fee waived payment is not recorded yet (no Seat priority).
   const due = fee.ok && fee.data.kind === "fee" && (fee.data.balance > 0 || fee.data.priority === null)
   return (
-    <Card aria-label="Record the School fee" className="lr-card lr-step">
-      <div>
-        <h2 className="kit-card-title">Record the School fee</h2>
-        <p className="kit-card-cap">{line}</p>
-      </div>
+    <StepCard aria-label="Record the School fee" title="Record the School fee" caption={line}>
       {due && staff.permissions.includes("payments.record") && (
         <ButtonLink href={leadTabHref(lead.id, "school-fee", "lead-school-fee")} icon="fees">
           Record a payment
         </ButtonLink>
       )}
-    </Card>
+    </StepCard>
   )
 }
 
@@ -145,53 +141,38 @@ export async function CurrentStudentPage({
 
   return (
     <div className="lr-page">
-      <header className="lr-head">
-        <div className="lr-head-who">
-          <InitialsDisc initials={firstLastInitials(lead.studentName)} />
-          <div className="min-w-0">
-            <div className="lr-head-title">
-              <h1 className="kit-ph-title">{name}</h1>
-              <Tag tone="line">Current student</Tag>
-              {chip && <Tag tone={chip.tone}>{chip.label}</Tag>}
-              {open && <LostSeatTags leadId={lead.id} />}
-              {!open && <StatusChip status={lead.closure ?? lead.status} />}
-            </div>
-            <p className="lr-meta">
-              <span className="kit-strong kit-num" aria-label="Admission Number">
-                {lead.admissionNumber}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{lead.className}</span>
-              <span aria-hidden="true">·</span>
-              <span>{lead.enrollmentYear}</span>
-              <span aria-hidden="true">·</span>
-              <span>{lead.dayOrBoarding}</span>
-              {from.ok && from.data && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{movedUpLine(from.data)}</span>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="lr-head-act">
-          {staff.permissions.includes("audit.view") && (
-            <ButtonLink href={`/staff/applicants/${lead.id}/history`} variant="ghost" size="small" icon="audit">
-              History
-            </ButtonLink>
-          )}
-          {mayManage && <CurrentStudentActions leadId={lead.id} name={name} className={lead.className} year={lead.enrollmentYear} opening={opening} sees={schoolsSeen(staff)} />}
-          {/* More holds Delete only on a current student's page (#648). */}
-          <LeadMoreMenu
-            lead={{ id: lead.id, studentName: lead.studentName, admissionNumber: lead.admissionNumber, status: lead.status }}
-            declineReasons={null}
-            marks={[]}
-            canRequestReopening={false}
-            canDelete={mayDelete(staff.permissions, "student")}
-          />
-        </div>
-      </header>
+      <RecordHeader
+        initials={firstLastInitials(lead.studentName)}
+        title={name}
+        chips={
+          <>
+            <Tag tone="line">Current student</Tag>
+            {chip && <Tag tone={chip.tone}>{chip.label}</Tag>}
+            {open && <LostSeatTags leadId={lead.id} />}
+            {!open && <StatusChip status={lead.closure ?? lead.status} />}
+          </>
+        }
+        number={lead.admissionNumber}
+        facts={[lead.className, lead.enrollmentYear, lead.dayOrBoarding, from.ok && from.data && movedUpLine(from.data)]}
+        actions={
+          <>
+            {staff.permissions.includes("audit.view") && (
+              <ButtonLink href={`/staff/applicants/${lead.id}/history`} variant="ghost" size="small" icon="audit">
+                History
+              </ButtonLink>
+            )}
+            {mayManage && <CurrentStudentActions leadId={lead.id} name={name} className={lead.className} year={lead.enrollmentYear} opening={opening} sees={schoolsSeen(staff)} />}
+            {/* More holds Delete only on a current student's page (#648). */}
+            <LeadMoreMenu
+              lead={{ id: lead.id, studentName: lead.studentName, admissionNumber: lead.admissionNumber, status: lead.status }}
+              declineReasons={null}
+              marks={[]}
+              canRequestReopening={false}
+              canDelete={mayDelete(staff.permissions, "student")}
+            />
+          </>
+        }
+      />
 
       {open ? <RecordFeeCard lead={lead} staff={staff} /> : <ClosedLeadBanner lead={lead} canRequestReopening={canRequestReopening} />}
 

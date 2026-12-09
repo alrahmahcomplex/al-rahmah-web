@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, focusNextFrame, KeyValueList, LoadingState, Note, Sheet, type SiblingRow, SiblingRows, Tag, toast } from "@/components/kit"
+import { Button, focusNextFrame, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, type SiblingRow, SiblingRows, Tag, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -496,18 +496,14 @@ export function SiblingReviewSheet({
               ) : (
                 <>
                   {preview.members && (
-                    <ul className="sg-pv">
+                    <OutcomeList>
                       {preview.members.map((m) => (
-                        <li key={m.leadId}>
-                          <b>{m.firstName}</b>
-                          <Tag tone={m.chip.en.tone}>{m.chip.en.text}</Tag>
-                          <small>
-                            {m.sentence.en}
-                            {m.feeEditNeeded ? " Shows Granted: fee edit needed." : ""}
-                          </small>
-                        </li>
+                        <OutcomeRow key={m.leadId} name={m.firstName} tag={<Tag tone={m.chip.en.tone}>{m.chip.en.text}</Tag>}>
+                          {m.sentence.en}
+                          {m.feeEditNeeded ? " Shows Granted: fee edit needed." : ""}
+                        </OutcomeRow>
                       ))}
-                    </ul>
+                    </OutcomeList>
                   )}
                   {preview.changes !== null && (
                     <p className="lr-hint">{preview.changes.length > 0 ? preview.changes.join(" ") : "No fee changes."}</p>

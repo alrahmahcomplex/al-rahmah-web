@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonLink, ChipButtons, ChoiceTiles, Field, LoadingState, Note, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonLink, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, ChipButtons, ChoiceTiles, Field, LoadingState, Note, Tag, TextLink, toast } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { FEE_EDIT_REASONS } from "@/lib/sibling-sentences"
@@ -201,8 +201,7 @@ function FeeEditForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
         }}
       />
       {value && (
-        <div className="fe-pv">
-          <p className="fe-pvh">Before you save</p>
+        <ChangePreview title="Before you save">
           {preview === null ? (
             <LoadingState label="Working out what changes…" />
           ) : preview.status === "refused" ? (
@@ -211,37 +210,47 @@ function FeeEditForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
             </Note>
           ) : (
             <>
-              <ul className="fe-imp">
-                {preview.rows.map((r) => (
-                  <li key={r.leadId} data-here={r.here || undefined}>
-                    <div className="fe-l">
-                      <b>{r.firstName}</b>
-                      <small>
-                        {r.status}
-                        {r.here ? " · this student" : ""}
-                      </small>
-                    </div>
-                    <div className="fe-r">
-                      {r.changed && r.after !== null && r.before !== null ? (
+              <ChangePreviewList>
+                {preview.rows.map((r) =>
+                  r.changed && r.after !== null && r.before !== null ? (
+                    <ChangePreviewRow
+                      key={r.leadId}
+                      here={r.here}
+                      name={r.firstName}
+                      note={
                         <>
-                          <b>{tzs(r.after)}</b>
-                          <small>{r.afterWhy}</small>
-                          <small>was {tzs(r.before)}</small>
+                          {r.status}
+                          {r.here ? " · this student" : ""}
                         </>
-                      ) : (
+                      }
+                      value={tzs(r.after)}
+                    >
+                      <small>{r.afterWhy}</small>
+                      <small>was {tzs(r.before)}</small>
+                    </ChangePreviewRow>
+                  ) : (
+                    <ChangePreviewRow
+                      key={r.leadId}
+                      here={r.here}
+                      name={r.firstName}
+                      note={
                         <>
-                          <b className="fe-dim">No change</b>
-                          {r.before !== null && <small>{tzs(r.before)}</small>}
+                          {r.status}
+                          {r.here ? " · this student" : ""}
                         </>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {!siblingsMove && <p className="fe-none">No sibling’s fee changes.</p>}
+                      }
+                      value="No change"
+                      dim
+                    >
+                      {r.before !== null && <small>{tzs(r.before)}</small>}
+                    </ChangePreviewRow>
+                  ),
+                )}
+              </ChangePreviewList>
+              {!siblingsMove && <ChangePreviewNone>No sibling’s fee changes.</ChangePreviewNone>}
             </>
           )}
-        </div>
+        </ChangePreview>
       )}
       <p className="lr-hint">Reason for the change</p>
       <ChipButtons

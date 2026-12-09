@@ -1,4 +1,4 @@
-import { Card } from "@/components/kit"
+import { ClosedCard } from "@/components/kit"
 import type { Lead } from "@/lib/services/leads"
 
 import { closedState } from "./closed-state"
@@ -12,13 +12,12 @@ export function ClosedLeadBanner({ lead, canRequestReopening }: { lead: Lead; ca
   const title = `This application is ${closedState(lead)}`
 
   return (
-    <Card aria-label={title} className="lr-card lr-closed">
-      <h2 className="kit-card-title">{title}</h2>
+    <ClosedCard aria-label={title} title={title}>
       <ClosedLeadDetails leadId={lead.id} />
       <p className="lr-quiet">
         A closed application is read-only. To work on it again, it has to be reopened, and a Manager approves that.
       </p>
       {canRequestReopening && <RequestReopeningLink leadId={lead.id} />}
-    </Card>
+    </ClosedCard>
   )
 }

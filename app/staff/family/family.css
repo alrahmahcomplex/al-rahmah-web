@@ -4,13 +4,8 @@
 .fam-stack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 @media (max-width: 1100px) { .fam-cols { grid-template-columns: minmax(0, 1fr); } }
 
-/* One student: the initial, the name and number, the chips; then the answers. */
+/* One student: the head (kit PersonCardHead), then the answers. */
 .fam-s { display: flex; flex-direction: column; gap: 12px; }
-.fam-sh { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; }
-.fam-sh-tx { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; }
-.fam-sh-name { margin: 0; font: italic 800 18px/1.25 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); overflow-wrap: anywhere; }
-.fam-sh-tx small { font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }
-.fam-sh-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .fam-iv { display: inline-flex; align-items: center; gap: 4px; }
 .fam-quiet { font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
 

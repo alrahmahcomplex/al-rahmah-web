@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
 import { Icon } from "@/components/icons"
-import { Avatar, Button, KeyValueList, StatusChip, Tag, TextLink, toast, type KeyValueItem } from "@/components/kit"
+import { Button, Card, KeyValueList, PersonCardHead, StatusChip, Tag, TextLink, toast, type KeyValueItem } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 import { OUTSIDE_TANZANIA } from "@/lib/places"
 import type { LeadPreviousSchool } from "@/lib/services/lead-details"
@@ -151,20 +151,19 @@ export function StudentCard({
   }
 
   return (
-    <section className="kit-card fam-s" aria-labelledby={`fam-${lead.id}`}>
-      <div className="fam-sh">
-        <Avatar initials={(firstWord(lead.studentName)[0] ?? "?").toUpperCase()} size={40} />
-        <div className="fam-sh-tx">
-          <h2 id={`fam-${lead.id}`} className="fam-sh-name">
-            {lead.studentName}
-          </h2>
-          <small className="kit-num">{showYear ? `${lead.admissionNumber} · ${lead.enrollmentYear}` : lead.admissionNumber}</small>
-        </div>
-        <div className="fam-sh-chips">
-          <StatusChip status={lead.closure ?? lead.status} />
-          {student.interview === "registered" && <RegisteredChip />}
-        </div>
-      </div>
+    <Card className="fam-s" aria-labelledby={`fam-${lead.id}`}>
+      <PersonCardHead
+        initial={(firstWord(lead.studentName)[0] ?? "?").toUpperCase()}
+        name={lead.studentName}
+        nameId={`fam-${lead.id}`}
+        number={showYear ? `${lead.admissionNumber} · ${lead.enrollmentYear}` : lead.admissionNumber}
+        chips={
+          <>
+            <StatusChip status={lead.closure ?? lead.status} />
+            {student.interview === "registered" && <RegisteredChip />}
+          </>
+        }
+      />
       <KeyValueList items={rows} />
       {student.interview === "can-register" && (
         <div>
@@ -196,6 +195,6 @@ export function StudentCard({
           {asked && <SchoolSheet key={`school-${session.school}`} leadId={lead.id} studentName={lead.studentName} school={student.previousSchool} {...sheetOpen("school")} />}
         </>
       )}
-    </section>
+    </Card>
   )
 }

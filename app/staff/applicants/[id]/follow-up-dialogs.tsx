@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, FieldLegend, Note, Sheet, useFreshOpen } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, FieldLegend, Note, Sheet, useFreshOpen } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { laterDay, tanzaniaToday } from "@/lib/school-calendar"
 import { CONTACT_METHODS, type ContactStaff } from "@/lib/services/follow-ups"
@@ -69,7 +69,7 @@ export function FollowUpActions({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="lr-acts">
+      <ButtonRow>
         {current ? (
           <>
             <Button variant="ghost" size="small" onClick={() => openDialog("record")}>
@@ -90,7 +90,7 @@ export function FollowUpActions({
             </Button>
           </>
         )}
-      </div>
+      </ButtonRow>
       <Saved message={saved} />
       <ScheduleForm key={`schedule-${opening}`} open={dialog === "schedule"} onClose={close} leadId={leadId} today={openedOn} onDone={done} />
       {current && (

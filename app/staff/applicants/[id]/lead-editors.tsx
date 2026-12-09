@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { AffectedList, Button, ChoiceTiles, Field as KitField, FieldHint, FieldLegend, Note, StatusLine, TextLink, toast, type FieldProps, CardHead } from "@/components/kit"
+import { AffectedList, Button, ButtonRow, ChoiceTiles, Field as KitField, FieldHint, FieldLegend, Note, StatusLine, TextLink, toast, type FieldProps, CardHead } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
@@ -124,14 +124,14 @@ export function Field({
 // Save and Cancel under a form that opens in place in a card.
 export function FormButtons({ pending, onCancel }: { pending: boolean; onCancel: () => void }) {
   return (
-    <div className="lr-acts">
+    <ButtonRow>
       <Button type="submit" size="small" pending={pending}>
         {pending ? "Saving…" : "Save"}
       </Button>
       <Button variant="ghost" size="small" onClick={onCancel} aria-disabled={pending || undefined}>
         Cancel
       </Button>
-    </div>
+    </ButtonRow>
   )
 }
 

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type ReactNode, type RefObject } from "react"
 
-import { Button, Note, selectToCopy, Sheet, StatusLine, toast } from "@/components/kit"
+import { Button, ButtonRow, Note, selectToCopy, Sheet, StatusLine, toast } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { spacedPhone } from "@/lib/format"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
@@ -217,12 +217,12 @@ export function SendResult({
           <Note tone="good" role="status">
             {outcome.line}
           </Note>
-          <div className="lr-acts">
+          <ButtonRow>
             {alsoWhatsApp("Also send through WhatsApp", "ghost")}
             <Button variant="ghost" size="small" onClick={() => ask("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
               Send again
             </Button>
-          </div>
+          </ButtonRow>
         </>
       )
     } else if (outcome?.status === "not_sent") {
@@ -231,13 +231,13 @@ export function SendResult({
           <Note tone="bad" role="alert">
             {BEEM_NOT_SENT}
           </Note>
-          <div className="lr-acts">
+          <ButtonRow>
             {/* Nothing was recorded, so trying again asks nothing more. */}
             <Button size="small" icon="reset" onClick={() => send("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
               Try again
             </Button>
             {copyInstead}
-          </div>
+          </ButtonRow>
         </>
       )
     } else if (outcome?.status === "limit") {
@@ -246,10 +246,10 @@ export function SendResult({
           <Note tone="wait" role="alert">
             {beemLimitText(outcome.dailyBudget, whatsapp)}
           </Note>
-          <div className="lr-acts">
+          <ButtonRow>
             {alsoWhatsApp("Send through WhatsApp")}
             {copyInstead}
-          </div>
+          </ButtonRow>
         </>
       )
     } else if (outcome?.status === "sms") {
@@ -266,14 +266,14 @@ export function SendResult({
             </span>
             <span>{beem.size}</span>
           </p>
-          <div className="lr-acts">
+          <ButtonRow>
             <Button size="small" icon="smscode" onClick={() => ask("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
               {busy("beem") ? "Sending…" : "Send result by SMS"}
             </Button>
             {/* Once WhatsApp has opened, the SMS stays, in case the family
                 doesn't use WhatsApp; it asks before sending again. */}
             {outcome?.status !== "whatsapp" && alsoWhatsApp("Also send through WhatsApp", "ghost")}
-          </div>
+          </ButtonRow>
         </>
       )
     }
@@ -295,7 +295,7 @@ export function SendResult({
     <div className="kit-card-stack">
       {whatsappPreview !== undefined &&
         (sentBySms ? <p className="kit-quiet">Sent by SMS instead of WhatsApp.</p> : whatsappPreview)}
-      <div className="lr-acts">
+      <ButtonRow>
         {whatsapp && (
           <Button variant="ghost" size="small" onClick={() => ask("whatsapp")} pending={pending}>
             {busy("whatsapp") ? "Opening WhatsApp…" : "Send through WhatsApp"}
@@ -304,7 +304,7 @@ export function SendResult({
         <Button variant="ghost" size="small" onClick={() => ask("sms")} pending={pending}>
           {busy("sms") ? "Recording…" : whatsapp ? "Send SMS instead" : "Send SMS"}
         </Button>
-      </div>
+      </ButtonRow>
       {whatsappSent}
       {smsNote && !sentBySms && <StatusLine tone="wait">{smsNote}</StatusLine>}
       {copied}

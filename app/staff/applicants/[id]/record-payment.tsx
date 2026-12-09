@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react"
 
-import { Button, KeyValueList, Note, Tag, useOpenWithToday } from "@/components/kit"
+import { Button, ButtonRow, KeyValueList, Note, Tag, useOpenWithToday } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -88,12 +88,12 @@ export function RecordPayment({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="lr-acts">
+      <ButtonRow links={Boolean(beside)}>
         <Button variant="ghost" size="small" onClick={open} pending={opening}>
           {opening ? "Opening…" : "Record payment"}
         </Button>
         {beside}
-      </div>
+      </ButtonRow>
       {unopened && (
         <Note tone="bad" role="alert">
           The payment form could not open. Check your connection and try again.
@@ -203,9 +203,9 @@ function PaymentForm({
         {refusal.message}
       </Note>
       {refusal.ask && (
-        <div className="lr-acts">
+        <ButtonRow>
           <AskForStream ask={refusal.ask} />
-        </div>
+        </ButtonRow>
       )}
     </>
   )
@@ -269,14 +269,14 @@ function PaymentForm({
                 ]),
           ]}
         />
-        <div className="lr-acts">
+        <ButtonRow>
           <Button size="small" onClick={() => confirm(input, preview, requestId)} pending={pending}>
             {pending ? "Recording…" : "Confirm payment"}
           </Button>
           <Button variant="ghost" size="small" onClick={() => setReviewed(null)} aria-disabled={pending || undefined}>
             Change
           </Button>
-        </div>
+        </ButtonRow>
         {seat?.ask && (
           <RequestStreamButton
             target={{ leadId: seat.ask.leadId }}
@@ -351,14 +351,14 @@ function PaymentForm({
           />
         )}
       </Field>
-      <div className="lr-acts">
+      <ButtonRow>
         <Button type="submit" variant={asking ? "ghost" : undefined} size="small" pending={pending}>
           {pending ? "Checking…" : "Review payment"}
         </Button>
         <Button variant="ghost" size="small" onClick={() => onDone(null)} aria-disabled={pending || undefined}>
           Cancel
         </Button>
-      </div>
+      </ButtonRow>
     </form>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { Card, CardStack, KeyValueList, Table } from "@/components/kit"
+import { Card, CardStack, KeyValueList, PageStack, Table } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { BAND_NAMES, FEE_BANDS, type FeeBand, type FeeSchedule } from "@/lib/services/fees"
@@ -13,7 +13,7 @@ type Instalment = (typeof INSTALMENTS)[number]
 // A year's schedule as read-only tables, for everyone who may read it.
 export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
   return (
-    <div className="fs-stack">
+    <PageStack>
       <Card title="Annual school fees" titleId="fees-annual">
         <CardStack>
           <Table<FeeBand>
@@ -64,6 +64,6 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
           />
         </CardStack>
       </Card>
-    </div>
+    </PageStack>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, FieldLegend, NamedField, Note, useOpenWithToday } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, FieldLegend, NamedField, Note, useOpenWithToday } from "@/components/kit"
 import type { InterviewResult } from "@/lib/services/interviews"
 
 import { visitDateToday } from "./actions"
@@ -176,14 +176,14 @@ function ResultForm({
           />
         )}
       </Field>
-      <div className="lr-acts">
+      <ButtonRow>
         <Button type="submit" size="small" pending={pending}>
           {pending ? "Saving…" : correcting ? "Save correction" : "Save result"}
         </Button>
         <Button variant="ghost" size="small" onClick={() => onDone(null)} aria-disabled={pending || undefined}>
           Cancel
         </Button>
-      </div>
+      </ButtonRow>
     </form>
   )
 }

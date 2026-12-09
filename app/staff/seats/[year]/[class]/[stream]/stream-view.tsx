@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
-import { Button, ClassroomMap, PageActions, Popover, PopoverClose, Seat, Tag, TagRow, TextLink, type SeatCounts, type SeatInfo, type TagTone } from "@/components/kit"
+import { Button, ButtonRow, ClassroomMap, PageActions, Popover, PopoverClose, Seat, Tag, TagRow, TextLink, type SeatCounts, type SeatInfo, type TagTone } from "@/components/kit"
 import { countSeats, deskLabel } from "@/lib/seat-map"
 
 import { CallSheet, callToday, useCallRequest, type CallTarget } from "../../../../follow-ups/record-call"
@@ -68,7 +68,7 @@ function DeskPopover({
           (detail.currentStudent ? (
             // A current student opens their own page (#581, v24); staff who may manage current students also get Remove and Move, which open it with that sheet.
             // An orange seat on Follow-ups offers Record the call first (#590).
-            <span className="sm-pop-acts">
+            <ButtonRow links>
               {detail.call && onCall && (
                 <PopoverClose render={<TextLink onClick={() => onCall(detail.call!.target)}>Record the call</TextLink>} />
               )}
@@ -85,7 +85,7 @@ function DeskPopover({
                   </Link>
                 </>
               )}
-            </span>
+            </ButtonRow>
           ) : (
             <Link href={`/staff/applicants/${detail.leadId}`} className="kit-link">
               Open the application

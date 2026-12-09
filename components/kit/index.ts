@@ -3,7 +3,7 @@
 export { FoldingButton, type FoldingButtonProps } from "./folding-button"
 export { BackPill, Button, ButtonLink, RoundButton, RoundButtonLink, QuietLink, TextLink, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonLinkProps, type RoundButtonProps, type TextLinkProps } from "./button"
 export { Bento, type BentoProps } from "./bento"
-export { Columns, PageStack, type ColumnsProps } from "./page-layout"
+export { ButtonRow, Columns, PageStack, type ButtonRowProps, type ColumnsProps } from "./page-layout"
 export { Card, CardHead, CardStack, CardStickyFoot, InsetBox, TaskCard, type CardProps } from "./card"
 export { ClosedCard, PersonCardHead, RecordHeader, RecordHeaderSkeleton, RecordSince, StepCard } from "./record-header"
 export { AffectedList, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, OutcomeList, OutcomeRow } from "./previews"

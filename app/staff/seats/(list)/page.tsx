@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Note, PageHeader, pageTitle, ScrollToAnchor, Tabs } from "@/components/kit"
+import { Note, PageHeader, PageStack, pageTitle, ScrollToAnchor, Tabs } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { listFeeSchedules } from "@/lib/services/fees"
 import { getYearStreamChildren, getYearStreams } from "@/lib/services/streams"
@@ -55,12 +55,12 @@ export default async function SeatsPage({ searchParams }: { searchParams: Promis
     return (
       <>
         <PageHeader title="Seats" />
-        <div className="st-stack">
+        <PageStack>
           {tabs}
           <Note tone="bad" role="alert">
             The seats could not be loaded. Try again in a moment.
           </Note>
-        </div>
+        </PageStack>
       </>
     )
   }
@@ -68,12 +68,12 @@ export default async function SeatsPage({ searchParams }: { searchParams: Promis
     return (
       <>
         <PageHeader title="Seats" />
-        <div className="st-stack">
+        <PageStack>
           {tabs}
           <p className="kit-text">
             {requested === undefined ? "No fee schedule has been set up yet, so there are no seats to count." : "Choose a year from 2000 to 2999."}
           </p>
-        </div>
+        </PageStack>
       </>
     )
   }

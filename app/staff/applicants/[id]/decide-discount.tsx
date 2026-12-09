@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldHint, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, ButtonRow, FieldHint, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DISCOUNT_TEXT_MAX } from "@/lib/services/discounts"
 
@@ -38,10 +38,10 @@ type DecideDiscountProps = {
 // sheet with the same decision (useDiscountDecision, RefuseReason).
 export function DecideDiscount(props: DecideDiscountProps) {
   return (
-    <div className="lr-acts">
+    <ButtonRow>
       {props.canGrant && <GrantDiscount {...props} />}
       <RefuseDiscount {...props} />
-    </div>
+    </ButtonRow>
   )
 }
 

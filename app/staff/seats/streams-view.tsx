@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { Bento, ButtonLink, Card, CardHead, Note, PageHeader, RankedList, RankedRow, StreamRow, StreamRows, Tag } from "@/components/kit"
+import { Bento, ButtonLink, Card, CardHead, Note, PageHeader, PageStack, RankedList, RankedRow, StreamRow, StreamRows, Tag } from "@/components/kit"
 import { formatDate, tanzaniaClock } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -332,7 +332,7 @@ export function StreamsView({
           ) : undefined
         }
       />
-      <div className="st-stack">
+      <PageStack>
         {tabs}
         <div className="st-bar">
           <p className="kit-text">
@@ -380,7 +380,7 @@ export function StreamsView({
             />
           ))}
         </Bento>
-      </div>
+      </PageStack>
     </>
   )
 }

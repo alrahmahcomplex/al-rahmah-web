@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, FieldHint, FieldLegend, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, FieldHint, FieldLegend, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX } from "@/lib/services/reopening-requests"
 
@@ -33,10 +33,10 @@ type DecideReopeningProps = {
 // reason.
 export function DecideReopening(props: DecideReopeningProps) {
   return (
-    <div className="lr-acts">
+    <ButtonRow>
       <ApproveReopening {...props} />
       <RejectReopening {...props} />
-    </div>
+    </ButtonRow>
   )
 }
 

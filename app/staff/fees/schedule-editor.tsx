@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, DateField, Field, FieldTable, NamedField, Note, ReadWithEdit } from "@/components/kit"
+import { Button, ButtonRow, DateField, Field, FieldTable, NamedField, Note, PageStack, ReadWithEdit } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { BAND_NAMES, FEE_BANDS, type FeeAmounts, type FeeBand, type FeeField } from "@/lib/services/fees"
 
@@ -88,7 +88,7 @@ export function ScheduleEditor({
   // tables never show empty in between.
   if (amounts === null) {
     return (
-      <div className="fs-stack">
+      <PageStack>
         <p className="kit-text">No fee schedule for {year} yet. Enter every amount below to create it.</p>
         <ScheduleForm
           year={year}
@@ -96,7 +96,7 @@ export function ScheduleEditor({
           onSaved={() => setSaved(`The ${year} Fee schedule is saved.`)}
           onCancel={null}
         />
-      </div>
+      </PageStack>
     )
   }
   if (editing) {
@@ -258,7 +258,7 @@ function ScheduleForm({
           {refusal.message} Nothing was saved.
         </Note>
       )}
-      <div className="fs-actions">
+      <ButtonRow>
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : amounts === null ? "Create schedule" : "Save"}
         </Button>
@@ -267,7 +267,7 @@ function ScheduleForm({
             Cancel
           </Button>
         )}
-      </div>
+      </ButtonRow>
     </form>
   )
 }

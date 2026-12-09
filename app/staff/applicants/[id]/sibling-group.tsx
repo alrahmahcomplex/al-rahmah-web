@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, CardHead, CardPart, FieldHint, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, SiblingRows, StatusLine, SubHeading, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
+import { Button, ButtonRow, CardHead, CardPart, FieldHint, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, SiblingRows, StatusLine, SubHeading, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -133,21 +133,21 @@ export function SiblingGroupCard({
             match.{view.canReview ? "" : " The Admissions Manager decides."}
           </Note>
           {view.canReview && (
-            <div className="lr-acts">
+            <ButtonRow>
               <Button variant="ghost" size="small" onClick={() => setReviewing(true)}>
                 Review the request
               </Button>
-            </div>
+            </ButtonRow>
           )}
         </>
       ) : (
         open &&
         view.canRequest && (
-          <div className="lr-acts">
+          <ButtonRow>
             <Button variant="ghost" size="small" onClick={() => setAsking(true)}>
               Request the Sibling discount
             </Button>
-          </div>
+          </ButtonRow>
         )
       )}
       <SiblingRequestSheet

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonLink, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, ChipButtons, ChoiceTiles, Field, FieldHint, LoadingState, Note, StatusLine, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonLink, ButtonRow, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, ChipButtons, ChoiceTiles, Field, FieldHint, LoadingState, Note, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { FEE_EDIT_REASONS } from "@/lib/sibling-sentences"
@@ -81,14 +81,14 @@ export function SiblingFeeControls({
     )
   else if (recordHref || anyLink)
     row = (
-      <div className="lr-acts">
+      <ButtonRow links={anyLink}>
         {recordHref && (
           <ButtonLink href={recordHref} variant="ghost" size="small">
             Record payment
           </ButtonLink>
         )}
         {links}
-      </div>
+      </ButtonRow>
     )
 
   const done = (message: string) => {
@@ -129,14 +129,14 @@ function SaveRow({
   onCancel: () => void
 }) {
   return (
-    <div className="lr-acts fs-acts">
+    <ButtonRow centre>
       <Button type="submit" size="small" pending={pending} aria-disabled={waiting || undefined}>
         {pending ? pendingLabel : label}
       </Button>
       <Button variant="ghost" size="small" aria-disabled={pending || undefined} onClick={() => !pending && onCancel()}>
         Cancel
       </Button>
-    </div>
+    </ButtonRow>
   )
 }
 

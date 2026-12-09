@@ -45,11 +45,11 @@ function EarlierInterview({ interview }: { interview: LeadInterview }) {
             : [
                 { key: "Interview date", value: interview.interviewDate && formatDate(interview.interviewDate) },
                 { key: "Result", value: interview.result },
-                { key: "Score", value: `${interview.score}%` },
+                { key: "Score", value: <>{interview.score}%</> },
               ]),
           {
             key: "Interview fee",
-            value: `${interview.feeStatus}, ${tzs(interview.amount)}${paid ? " paid" : " to pay"}`,
+            value: <>{interview.feeStatus}, {tzs(interview.amount)}{paid ? " paid" : " to pay"}</>,
             reason: interview.discountApplied && "Includes the Referral code discount.",
           },
         ]}

@@ -121,7 +121,7 @@ function CurrentInterview({
             : [
                 { key: "Interview date", value: interview.interviewDate && formatDate(interview.interviewDate) },
                 { key: "Result", value: <ResultTag result={interview.result} /> },
-                { key: "Score", value: `${interview.score}%` },
+                { key: "Score", value: <>{interview.score}%</> },
                 { key: "Next action", value: interview.nextAction },
                 ...(interview.result === "Conditional"
                   ? [
@@ -129,8 +129,8 @@ function CurrentInterview({
                         ? { key: "Agreement", value: "Not signed yet" }
                         : {
                             key: "Agreement",
-                            value: `Signed on ${formatDate(tanzaniaToday(new Date(interview.agreementSignedAt)))}`,
-                            reason: agreement?.signedBy && `marked by ${agreement.signedBy}`,
+                            value: <>Signed on {formatDate(tanzaniaToday(new Date(interview.agreementSignedAt)))}</>,
+                            reason: agreement?.signedBy && <>marked by {agreement.signedBy}</>,
                           },
                     ]
                   : []),

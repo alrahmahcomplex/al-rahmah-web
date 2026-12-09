@@ -105,9 +105,9 @@ export async function SchoolFeeSection({
               {
                 key: "Annual fee",
                 keyReason: [
-                  `${BAND_NAMES[fee.data.band]}, ${fee.data.dayOrBoarding}`,
+                  <>{BAND_NAMES[fee.data.band]}, {fee.data.dayOrBoarding}</>,
                   fee.data.discount &&
-                    `${FEE_DISCOUNT_NAMES[fee.data.discount.kind]} discount, ${fee.data.discount.percent}% off TZS ${formatCount(fee.data.bandFee)}`,
+                    <>{FEE_DISCOUNT_NAMES[fee.data.discount.kind]} discount, {fee.data.discount.percent}% off TZS{" "}{formatCount(fee.data.bandFee)}</>,
                   byHand && byHand.charAt(0).toUpperCase() + byHand.slice(1),
                 ],
                 value: tzs(fee.data.schoolFee),
@@ -117,11 +117,11 @@ export async function SchoolFeeSection({
               { key: "Balance", value: tzs(fee.data.balance), numeric: true },
               {
                 key: "Seat priority",
-                keyReason: fee.data.priorityReachedOn && `Since ${formatDate(fee.data.priorityReachedOn)}`,
+                keyReason: fee.data.priorityReachedOn && <>Since {formatDate(fee.data.priorityReachedOn)}</>,
                 value: fee.data.priority ? <SeatPriorityTag priority={fee.data.priority} /> : <span className="lr-quiet">None yet</span>,
               },
               ...(fee.data.enrolment
-                ? [{ key: "Enrolled", keyReason: `On ${formatDate(fee.data.enrolment.on)}`, value: enrolledBy(fee.data.enrolment) }]
+                ? [{ key: "Enrolled", keyReason: <>On {formatDate(fee.data.enrolment.on)}</>, value: enrolledBy(fee.data.enrolment) }]
                 : []),
             ]}
           />

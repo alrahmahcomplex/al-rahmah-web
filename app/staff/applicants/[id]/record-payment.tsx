@@ -225,14 +225,14 @@ function PaymentForm({
             {
               key: "Payment",
               value: input.amount === null ? PAYMENT_TYPE_NAMES[input.type] : `${PAYMENT_TYPE_NAMES[input.type]}, ${tzs(input.amount)}`,
-              reason: `Paid ${formatDate(input.paidOn)}`,
+              reason: <>Paid {formatDate(input.paidOn)}</>,
             },
             ...(input.type === "pre_form_one_fee"
               ? [
                   {
                     key: "Pre-Form One paid after",
                     value: tzs(preview.preFormOne.paidAfter),
-                    reason: `now ${tzs(preview.preFormOne.paid)}`,
+                    reason: <>now {tzs(preview.preFormOne.paid)}</>,
                     numeric: true,
                   },
                   ...(preview.preFormOne.balanceAfter !== null
@@ -241,11 +241,11 @@ function PaymentForm({
                   {
                     key: "School fee",
                     value: "Unchanged",
-                    reason: `Total paid ${tzs(preview.totalPaid)}, Seat priority ${preview.priority ?? "none"}`,
+                    reason: <>Total paid {tzs(preview.totalPaid)}, Seat priority {preview.priority ?? "none"}</>,
                   },
                 ]
               : [
-                  { key: "Total paid after", value: tzs(preview.totalPaidAfter), reason: `now ${tzs(preview.totalPaid)}`, numeric: true },
+                  { key: "Total paid after", value: tzs(preview.totalPaidAfter), reason: <>now {tzs(preview.totalPaid)}</>, numeric: true },
                   { key: "Balance after", value: tzs(preview.balanceAfter), numeric: true },
                   {
                     key: "Seat priority after",

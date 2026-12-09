@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import type { OffReason } from "@/app/discount-code/account-copy"
 import { WELCOME_COOKIE } from "@/app/discount-code/students/welcome"
 import { Icon } from "@/components/icons"
-import { Card, CardHead, CodeChip, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, pageTitle } from "@/components/kit"
+import { ButtonLink, Card, CardHead, CodeChip, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, pageTitle } from "@/components/kit"
 import { referralLink, requestOrigin } from "@/lib/agent-registration"
 import { getLanguage, type Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
@@ -169,10 +169,9 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
       />
 
       {messages && (
-        <a href={whatsAppShareHref(messages.parent)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go ag-wa">
-          <Icon name="chat" />
-          <span>{copy.shareWa}</span>
-        </a>
+        <ButtonLink href={whatsAppShareHref(messages.parent)} target="_blank" rel="noopener noreferrer" size="wide" icon="chat" className="ag-wa">
+          {copy.shareWa}
+        </ButtonLink>
       )}
 
       {allTotal === 0 ? (

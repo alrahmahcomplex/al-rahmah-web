@@ -790,8 +790,8 @@ a.kit-row { border-radius: 14px; }
 .kit-nums[data-look="stacked"] .kit-nums-text > span { font-size: 14px; font-weight: 400; color: var(--gf-ink-soft); overflow-wrap: anywhere; }
 .kit-nums[data-look="stacked"] b { margin-left: 0; font-size: 24px; line-height: 1.5; letter-spacing: 0.02em; white-space: normal; word-break: break-all; }
 .kit-nums[data-look="stacked"] li > :last-child:not(.kit-nums-text) { margin-left: auto; flex: none; }
-.kit-nums li[data-rise] { animation: kit-rise 420ms var(--gf-ease-out) both; }
-@keyframes kit-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.kit-nums li[data-rise] { animation: kit-nums-rise 420ms var(--gf-ease-out) both; }
+@keyframes kit-nums-rise { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .kit-nums li[data-rise] { animation: none; } }
 html.rm .kit-nums li[data-rise] { animation: none; }
 /* FinishedState's disc, in place of the finish mark for a result that is not a success. */

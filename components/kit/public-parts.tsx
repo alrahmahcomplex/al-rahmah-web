@@ -185,21 +185,24 @@ export function IconList({ items }: { items: { key: string; icon: IconName; text
  * Copy beside a result ("Copy" an Admission Number): the form's Change link
  * with the copy icon that says "Copied" for 1.6s. A refused copy (an old in-app
  * browser) shows a red toast and selects the value in its row to copy by hand.
+ * Use it as a `FinishedResult` action, whose row holds the value.
  */
 export function CopyResult({ value, label, copied: copiedWord, ariaLabel, failed }: { value: string; label: string; copied: string; ariaLabel: string; failed: string }) {
-  const [copied, setCopied] = useState(false)
+  // When it copied last, so a second tap while it says Copied starts the 1.6s again.
+  const [copiedAt, setCopiedAt] = useState(0)
+  const copied = copiedAt > 0
   useEffect(() => {
-    if (!copied) return
-    const timer = window.setTimeout(() => setCopied(false), 1600)
+    if (!copiedAt) return
+    const timer = window.setTimeout(() => setCopiedAt(0), 1600)
     return () => window.clearTimeout(timer)
-  }, [copied])
+  }, [copiedAt])
   return (
     <ChangeLink
       aria-label={ariaLabel}
       data-icon-host=""
       onClick={async (event) => {
         const row = event.currentTarget.closest("li")
-        if (await copyText(value)) return setCopied(true)
+        if (await copyText(value)) return setCopiedAt(Date.now())
         selectToCopy(row?.querySelector("[data-result-value]"))
         toast(failed, { tone: "bad" })
       }}

@@ -29,3 +29,6 @@
 
 **Code in a line** (`CodeText`)
 - An agent's or a Promo code that is shown, not typed: mono 600 in Indigo, 0.04em letter-spacing, the size of its line. A code box keeps the field's own look.
+
+**Number in a line** (`NumberText`)
+- An Admission Number inside a sentence: 600 tabular figures in the line's own colour, so it stays quiet in a quiet line and red in an error. A link around it keeps its underline.

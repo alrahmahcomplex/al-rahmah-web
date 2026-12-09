@@ -58,7 +58,7 @@
 **7-day line** (`Spark`, Home's stat cards, #323)
 - At the foot of a stat card, 76px tall: a smooth Confetti Violet curve, 2.25px, through a point a day. It never overshoots between two days.
 - A soft violet glow under it, a 7px white dot a day with a violet ring, and a 10px Rahmah Indigo last dot.
-- Hovering a dot shows its number in a small tooltip: Paper, 10px corners, a thin Lavender Mist line, the Card shadow, 700 13px Indigo Night.
+- Hovering a dot shows the charts' tooltip (Charts): the number in bold over its day, such as "Wed 9 Dec".
 - A screen reader hears one picture: "Last 7 days", then each day and its number.
 
 **Charts** (`Chart`, `ColumnChart`, `LineChart`, `BarList`, `RingChart`, Home's chart card, #405)

@@ -3,7 +3,6 @@
 .ra-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 .ra-name { color: var(--gf-ink); font-weight: 600; overflow-wrap: anywhere; }
-.ra-mono { font-variant-numeric: tabular-nums; font-weight: 600; }
 .ra-number {
   color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; white-space: nowrap;
 }

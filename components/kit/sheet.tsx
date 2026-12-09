@@ -248,3 +248,24 @@ export function SheetDeleteSection({ note, children }: { note?: ReactNode; child
     </div>
   )
 }
+
+/**
+ * A read-only view with its Edit button on top, and the saved line beside it
+ * once a save lands (Fee schedule: Edit amounts, Edit start). The screen swaps
+ * this for its form while editing.
+ */
+export function ReadWithEdit({ editLabel, onEdit, saved, children }: { editLabel: string; onEdit: () => void; saved: string | null; children?: ReactNode }) {
+  return (
+    <div className="kit-rwe">
+      <div className="kit-rwe-bar">
+        <Button type="button" variant="ghost" size="small" onClick={onEdit}>
+          {editLabel}
+        </Button>
+        <p role="status" className="kit-rwe-saved">
+          {saved}
+        </p>
+      </div>
+      {children}
+    </div>
+  )
+}

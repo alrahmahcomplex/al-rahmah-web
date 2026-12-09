@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useId, useRef, useState, useTransition } from "react"
+import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, FilePicker, FilterPills, FinishedState, Note, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard } from "@/components/kit"
+import { Button, ButtonLink, Card, CardStickyFoot, FilePicker, FilterPills, FinishedState, Note, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, useFocusFinishedTitle } from "@/components/kit"
 import {
   AGENT_IMPORT_CLASSES,
   AGENT_IMPORT_COLUMNS,
@@ -251,7 +251,7 @@ function CheckScreen({
           ))}
         </ReviewRows>
 
-        <div className="ag-import-foot">
+        <CardStickyFoot>
           <Button onClick={onConfirm} pending={pending} disabled={!pending && !canConfirm}>
             {pending ? "Saving…" : canConfirm ? confirmLabel(summary) : "Nothing to import"}
           </Button>
@@ -263,7 +263,7 @@ function CheckScreen({
           <Button variant="ghost" onClick={onStartOver} disabled={pending}>
             Upload a different file
           </Button>
-        </div>
+        </CardStickyFoot>
       </div>
     </Card>
   )
@@ -325,9 +325,7 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
   const titleId = useId()
   const card = useRef<HTMLElement>(null)
   // The confirm button has gone: the result's title takes focus, so it is read out.
-  useEffect(() => {
-    card.current?.querySelector<HTMLElement>(`[id="${titleId}"]`)?.focus()
-  }, [titleId])
+  useFocusFinishedTitle(card)
   return (
     <TaskCard ref={card} aria-labelledby={titleId}>
       <FinishedState titleId={titleId} title={<span className="ag-wrap">{result.fileName} is imported</span>}>

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, DateField, Field, FieldTable, NamedField, Note } from "@/components/kit"
+import { Button, DateField, Field, FieldTable, NamedField, Note, ReadWithEdit } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { BAND_NAMES, FEE_BANDS, type FeeAmounts, type FeeBand, type FeeField } from "@/lib/services/fees"
 
@@ -114,25 +114,16 @@ export function ScheduleEditor({
   }
 
   return (
-    <div className="fs-stack">
-      <div className="fs-bar">
-        <Button
-          type="button"
-          variant="ghost"
-          size="small"
-          onClick={() => {
-            setSaved(null)
-            setEditing(true)
-          }}
-        >
-          Edit amounts
-        </Button>
-        <p role="status" className="fs-saved">
-          {saved}
-        </p>
-      </div>
+    <ReadWithEdit
+      editLabel="Edit amounts"
+      saved={saved}
+      onEdit={() => {
+        setSaved(null)
+        setEditing(true)
+      }}
+    >
       {children}
-    </div>
+    </ReadWithEdit>
   )
 }
 

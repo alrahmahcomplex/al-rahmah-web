@@ -4,6 +4,7 @@ import type { InterviewResult } from "@/lib/services/interviews"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { cn } from "@/lib/utils"
 
+import "./agents-parts.css"
 import "./kit.css"
 
 /**
@@ -49,6 +50,15 @@ export function ResultTag({ result, className }: { result: InterviewResult; clas
     <Tag tone={RESULT_TONE[result]} className={className}>
       {result}
     </Tag>
+  )
+}
+
+/** A status as a coloured word inside a caption line, not a chip: indigo, green when `good`, red when `bad`. */
+export function StatusWord({ tone, children }: { tone?: "good" | "bad"; children: ReactNode }) {
+  return (
+    <span className="kit-statword" data-tone={tone}>
+      {children}
+    </span>
   )
 }
 

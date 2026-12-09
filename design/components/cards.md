@@ -1,6 +1,8 @@
 ### Cards
 - **Card:** Paper, 24px corners, thin Indigo Line, the Card shadow, 22px × 24px padding (18px under 860px). Its title in the Card title style, with an optional caption under it.
 - **Task card:** Paper, 40px corners, no outline, the Indigo lift, 30px × 28px padding (32px corners and 24px × 18px padding up to 860px). One per page.
+- **Inset box:** an outlined box inside a card for one item on its own (the current interview): 20px corners, the 1.5px Indigo Line, 14px × 16px padding. A box that waits on staff takes the wait note's tint, no line (`InsetBox tone="wait"`).
+- **Sticky card foot:** an ordinary card's actions can stick to the bottom of the page's scroll, stretched to its edges, Paper over a Mist line (`CardStickyFoot`, Import agents).
 
 **Filling card and save bar** (`Card fill`, `SaveBar`, Roles save once, 28 Nov 2026)
 - For a screen where people change many things and then save once.

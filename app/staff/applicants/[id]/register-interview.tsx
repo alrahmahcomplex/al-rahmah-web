@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note } from "@/components/kit"
+import { Button, InsetBox, Note } from "@/components/kit"
 
 import { registerInterview } from "./interview-actions"
 import type { RegisterOutcome } from "./interview-outcome"
@@ -42,7 +42,7 @@ export function RegisterInterview({
   return (
     <>
       {canRegister && (
-        <div className="lr-box">
+        <InsetBox>
           {retake ? (
             <p className="lr-text">
               This application was reopened to retake the interview. Registering the retaken interview gives it the next S/N
@@ -59,7 +59,7 @@ export function RegisterInterview({
               {pending ? "Registering…" : retake ? "Register retaken interview" : "Register for interview"}
             </Button>
           </div>
-        </div>
+        </InsetBox>
       )}
       {outcome?.status === "registered" && (
         <p role="status" className="lr-saved">

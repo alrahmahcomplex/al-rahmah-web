@@ -1,4 +1,4 @@
-import { KeyValueList, Note, ResultTag } from "@/components/kit"
+import { InsetBox, KeyValueList, Note, ResultTag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import {
@@ -94,7 +94,7 @@ function CurrentInterview({
   const registeredOn = tanzaniaToday(new Date(interview.registeredAt))
   const paid = interview.feeStatus === "Paid"
   return (
-    <div role="group" aria-label="Current interview" className="lr-box">
+    <InsetBox role="group" aria-label="Current interview">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <p className="lr-quiet">Interview S/N</p>
         <p className="lr-num lr-strong text-2xl" aria-label="Interview S/N">
@@ -156,6 +156,6 @@ function CurrentInterview({
           }}
         />
       )}
-    </div>
+    </InsetBox>
   )
 }

@@ -22,6 +22,7 @@ import {
   CaptionCut,
   Card,
   CardCount,
+  CardStickyFoot,
   Checkbox,
   ChipButtons,
   ChoiceTiles,
@@ -59,6 +60,7 @@ import {
   NameCell,
   NamedField,
   NewBadge,
+  InsetBox,
   Note,
   PageHeader,
   PasswordField,
@@ -81,6 +83,7 @@ import {
   StatCard,
   StatCardHoverButton,
   StatusChip,
+  StatusWord,
   Table,
   Tag,
   TaskCard,
@@ -1035,6 +1038,29 @@ function CardsChipsCard() {
       </p>
       <Note tone="good">Fathers’ names match. The 10% sibling discount applies by itself.</Note>
       <Note tone="wait">Fathers’ names don’t match. Ask for proof.</Note>
+      <InsetBox>
+        <p>Interview S/N 14 for 2027</p>
+      </InsetBox>
+      <InsetBox tone="wait">
+        <p>
+          <b>Unconfirmed Family match</b>
+        </p>
+      </InsetBox>
+      <p className="kp-spec">
+        <code>InsetBox</code>: an outlined box inside a card that holds one item on its own, 20px corners and the 1.5px Indigo Line; <code>tone=&quot;wait&quot;</code>{" "}
+        gives it the wait note&apos;s tint. Used on one screen: a student&apos;s record (the current and earlier interviews, Pre-Form One, Register for interview, a
+        Family step).
+      </p>
+      <p className="kp-spec">
+        <code>CardStickyFoot</code>: actions that stick to the bottom of the page&apos;s scroll inside an ordinary card, stretched to its edges over a Mist line;
+        it goes last in the card. Used on one screen: Import agents&apos; check.
+      </p>
+      <CardStickyFoot>
+        <Button size="small">Import 12 agents</Button>
+        <Button variant="ghost" size="small">
+          Upload a different file
+        </Button>
+      </CardStickyFoot>
     </Card>
   )
 }
@@ -1610,6 +1636,12 @@ function ChipsCard() {
         ))}
       </div>
       <p className="kp-rowx">
+        STD 3 · <StatusWord>Interviewed</StatusWord> · STD 4 · <StatusWord tone="good">Enrolled</StatusWord> · FORM 1 · <StatusWord tone="bad">Declined</StatusWord>
+      </p>
+      <p className="kp-spec">
+        <code>StatusWord</code>: a status as a coloured word in a caption, not a chip. Used on one screen: the agents&apos; Students list.
+      </p>
+      <p className="kp-rowx">
         Activity log <NewBadge>New</NewBadge>
       </p>
       <p className="kp-spec">
@@ -1768,6 +1800,10 @@ function TaskFinishedCard() {
           </Button>
         </FinishedState>
       </TaskCard>
+      <p className="kp-spec">
+        <code>useFocusFinishedTitle(ref)</code>: when a form gives way to a <code>FinishedState</code> used on its own, the title takes focus so it is read out;{" "}
+        <code>GuidedTask</code> does this itself. Used on one screen: Import agents&apos; result.
+      </p>
     </Card>
   )
 }

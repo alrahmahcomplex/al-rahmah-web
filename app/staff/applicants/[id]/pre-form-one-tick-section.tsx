@@ -1,4 +1,4 @@
-import { Note } from "@/components/kit"
+import { InsetBox, Note } from "@/components/kit"
 import { getPreFormOneTick } from "@/lib/services/pre-form-one"
 import { createClient } from "@/utils/supabase/server"
 
@@ -24,14 +24,14 @@ export async function PreFormOneTickSection({ leadId, formOne, canEdit }: { lead
         // about it shows until it loads.
         <Note tone="bad" role="alert">The Pre-Form One programme could not be loaded. Try again in a moment.</Note>
       ) : (
-        <div className="lr-box">
+        <InsetBox>
           <PreFormOneTick leadId={leadId} ticked={ticked.data} canTick={canEdit && formOne} canClear={canEdit} />
           {ticked.data && !formOne && (
             <p role="note" className="lr-warn">
               {PRE_FORM_ONE_NOT_APPLYING}
             </p>
           )}
-        </div>
+        </InsetBox>
       )}
     </section>
   )

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { ButtonLink, Card, FilterMenu, ListRow, Note, PageHeader, Tag, pageTitle, type FilterMenuOption } from "@/components/kit"
+import { ButtonLink, Card, FilterMenu, ListRow, Note, PageHeader, StatusWord, Tag, pageTitle, type FilterMenuOption } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { getAgentStudents, type AgentStudentStatus } from "@/lib/services/agent-students"
 import { createClient } from "@/utils/supabase/server"
@@ -140,12 +140,9 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
               caption={
                 <>
                   {student.className} ·{" "}
-                  <span
-                    className="ag-stt"
-                    data-tone={student.status === "Enrolled" ? "enrolled" : student.status === "Declined" ? "declined" : undefined}
-                  >
+                  <StatusWord tone={student.status === "Enrolled" ? "good" : student.status === "Declined" ? "bad" : undefined}>
                     {studentsCopy.statuses[student.status]}
-                  </span>
+                  </StatusWord>
                   {student.notActive && ` · ${studentsCopy.notActive}`}
                   {search && (
                     <>

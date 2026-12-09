@@ -4,8 +4,8 @@
 // added to the kit gets its entry here and its card in
 // app/design/_kit/kit-page.tsx (DESIGN.md, The Kit First Rule): the card is
 // the part's page, and the docs read the part's example, components and CSS
-// from it (lib/design-site/docs.ts). tests/unit/design-site-catalog.test.ts
-// fails when a kit file belongs to no part.
+// from it (lib/design-site/docs.ts). The Behaviours group holds the shared
+// helpers a screen calls rather than draws, each run live on its card.
 
 export type PartGroup =
   | "Foundations"
@@ -16,6 +16,7 @@ export type PartGroup =
   | "Feedback"
   | "Overlays"
   | "App parts"
+  | "Behaviours"
 
 export type Part = {
   /** The card's id on the page, and the part's name for the MCP server. */
@@ -42,6 +43,7 @@ export const PART_GROUPS: readonly PartGroup[] = [
   "Feedback",
   "Overlays",
   "App parts",
+  "Behaviours",
 ]
 
 const KIT = (name: string) => `components/kit/${name}`
@@ -194,6 +196,18 @@ export const PARTS: readonly Part[] = [
   { id: "class-picture", title: "Class picture", group: "App parts", summary: "The image parents get, 1080 wide: logo, school pill, ISO mark, the class, the key, the classroom and the closing lines. Admission Numbers only.", files: [KIT("class-picture.tsx"), KIT("seat-map.css")], rules: ["Seat map"] },
   { id: "brand-top-bar", title: "Brand top bar", group: "App parts", summary: "The public pages' bar: the round logo, the indigo badge and the Menu with the language and the clear-the-form item.", files: ["components/brand/brand-top-bar.tsx", "components/brand/brand-menu.tsx", "components/brand/copy.ts", "components/brand/language-cookie.ts", "components/brand/index.ts"], rules: ["Brand top bar"] },
   { id: "top-bar-swap", title: "Top bar logo and back swap", group: "App parts", summary: "The round logo on Home, a Back button everywhere else.", files: [KIT("top-bar-home-or-back.tsx")], rules: ["Top bar parts"] },
+  { id: "language-card", title: "Language card", group: "App parts", summary: "The full-page card that asks a family which language to use on a public form, on their first visit. Only a pick closes it.", files: ["components/brand/language-prompt.tsx"], rules: ["Brand top bar"] },
+
+  // Behaviours: what a screen does, not how it looks. Each card runs the helper.
+  { id: "money", title: "Money and counts", group: "Behaviours", summary: "formatCount, tzs, wholeTzs and counted: commas every three digits, amounts starting with TZS.", files: ["lib/format.ts"], rules: ["Formatting"] },
+  { id: "dates", title: "Dates in Tanzania", group: "Behaviours", summary: "tanzaniaTime, tanzaniaDay, tanzaniaDayMonth and tanzaniaClock: a moment in Tanzania's time, whatever the computer's zone.", files: ["lib/school-calendar.ts"], rules: ["Formatting"] },
+  { id: "phones", title: "Phones and initials", group: "Behaviours", summary: "spacedPhone, initials and firstLastInitials. A number that isn't +255 and nine digits stays as stored.", files: ["lib/format.ts"], rules: ["Formatting"] },
+  { id: "copy", title: "Copy", group: "Behaviours", summary: "copyWithToast copies and says so in a toast, or says it could not.", files: [KIT("copy-with-toast.ts")], rules: ["Copy, share, download and drafts"] },
+  { id: "whatsapp", title: "WhatsApp hand-off", group: "Behaviours", summary: "whatsAppShareHref builds the wa.me link; openBlankTab and sendTab open its tab inside the click.", files: ["lib/whatsapp.ts", "lib/new-tab.ts"], rules: ["Copy, share, download and drafts"] },
+  { id: "downloads", title: "Downloads", group: "Behaviours", summary: "downloadCsv saves a CSV built in the browser, with the byte-order mark Excel needs for accents.", files: ["lib/download.ts"], rules: ["Copy, share, download and drafts"] },
+  { id: "drafts", title: "Drafts", group: "Behaviours", summary: "A form's draft in the tab's storage: readTabItem, writeTabItem and removeTabItem. With storage blocked, the form works without one.", files: ["lib/tab-storage.ts"], rules: ["Copy, share, download and drafts"] },
+  { id: "leave-guard", title: "Leave guard", group: "Behaviours", summary: "useLeaveGuard asks before unsaved changes are left behind: a link, the sidebar, Back or closing the tab.", files: [KIT("use-leave-guard.ts")], rules: ["Copy, share, download and drafts"] },
+  { id: "list-address", title: "List state in the address", group: "Behaviours", summary: "A list's filters, search and page live in its address, written with replaceState; pageAfter picks the page after a change.", files: ["lib/list-board.ts"], rules: ["Lists and pages"] },
 ]
 
 export function partsIn(group: PartGroup): Part[] {

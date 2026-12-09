@@ -123,6 +123,7 @@ import { DESIGN_ORIGIN, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import type { LeadStatus } from "@/lib/services/leads"
 
 import { BarListCard, ChartPlotCard, LinkTileCard, RingChartCard, SparkCard, StatTilesCard, TileGridCard } from "./chart-parts"
+import { CopyCard, DatesCard, DownloadsCard, DraftsCard, LanguageCardCard, LeaveGuardCard, ListAddressCard, MoneyCard, PhonesCard, WhatsAppCard } from "./behaviour-parts"
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
 import { KeyHintCard, SearchResultsCard } from "./search-parts"
 import { ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
@@ -2267,9 +2268,19 @@ const CARDS: Record<string, () => ReactNode> = {
   "code-picker": CodePickerCard,
   "offer-price": OfferPriceCard,
   "switch-row": SwitchRowCard,
+  "language-card": LanguageCardCard,
+  money: MoneyCard,
+  dates: DatesCard,
+  phones: PhonesCard,
+  copy: CopyCard,
+  whatsapp: WhatsAppCard,
+  downloads: DownloadsCard,
+  drafts: DraftsCard,
+  "leave-guard": LeaveGuardCard,
+  "list-address": ListAddressCard,
 }
 
-/** Every card exists for every part of the catalogue (tests/unit/design-site-catalog.test.ts). */
+/** The ids of the cards: one for every part of the catalogue (lib/design-site/catalog.ts). */
 export const KIT_CARD_IDS = Object.keys(CARDS)
 
 /** One part's card alone, on the part's own page (the design docs, 29 Nov 2026). */

@@ -22,6 +22,8 @@ export type LanguagePromptProps = {
   menuButtonRef: RefObject<HTMLButtonElement | null>
   /** On a page served from Vercel's cache: the pick changes the words in place (components/page-language.tsx). */
   inPlace?: boolean
+  /** The design site's demo: a pick closes the card and sets no cookie, so the real form still asks. */
+  demo?: boolean
 }
 
 function towardButton(card: HTMLElement, button: HTMLElement | null) {
@@ -44,7 +46,7 @@ function canAnimate(el: HTMLElement | null): el is HTMLElement {
  * back into the menu button, which pops. It stays mounted through the
  * re-render `setLanguage` causes.
  */
-export function LanguagePrompt({ show, menuButtonRef, inPlace = false }: LanguagePromptProps) {
+export function LanguagePrompt({ show, menuButtonRef, inPlace = false, demo = false }: LanguagePromptProps) {
   const chooseLanguage = useChooseLanguage()
   // The server stops sending `show` once the cookie is set, mid-fold; the card finishes anyway.
   // Opened after hydration, so no unusable modal sits in the page before its script runs.
@@ -93,6 +95,7 @@ export function LanguagePrompt({ show, menuButtonRef, inPlace = false }: Languag
   const pick = (lang: Language) => {
     if (closing.current) return
     closing.current = true
+    if (demo) return finish()
 
     const data = new FormData()
     data.set("lang", lang)

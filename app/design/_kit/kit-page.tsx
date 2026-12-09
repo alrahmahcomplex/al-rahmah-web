@@ -1902,7 +1902,7 @@ function NoteCard() {
         <b>The STD 6 streams are full.</b> A child who pays the deposit now goes over the seats of the stream with the fewest students.
       </Note>
       <p className="kp-spec">
-        <code>NoteLines</code>: the bold title, then each line on its own, 4px apart. <code>action</code>: a button or link under the words, 10px down,
+        <code>NoteLines</code>: the bold title, then each line on its own, 4px apart; <code>list</code> makes the lines a list for a screen reader. <code>action</code>: a button or link under the words, 10px down,
         keeping its own colour. Used on: Import applicants, Import agents, Import current students, Staff and roles, a student&apos;s father&apos;s name,
         Home&apos;s account changes, Seats, Follow-ups and Add an agent.
       </p>

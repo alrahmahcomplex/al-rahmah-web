@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { CapitalsBox, Icon as GuidedIcon, Reveal, TypeAheadField } from "@/components/guided-form"
 import { Button, ChoiceTiles, ClassPicker, FieldError, LockedFields, Note, Sheet, toast } from "@/components/kit"
-import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
+import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
 import { DAY_OR_BOARDING, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
@@ -16,17 +16,7 @@ import { ClassMoveQuestion, leavesSight, movedMessage, noLongerAssigned } from "
 import { savePreviousSchool } from "../applicants/[id]/sibling-actions"
 import { saveStudent, useSheetSave, type StudentDetails } from "./saving"
 
-const OUTSIDE_LABEL = "Outside Tanzania (Other Country)"
-const REGION_OPTIONS = regionsOutsideFirst(REGIONS).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? OUTSIDE_LABEL : r }))
-// The school's region and country boxes: the question is the box's name.
-const listLabels = (one: string, many: string) => ({
-  field: `Which ${one} is the school in?`,
-  placeholder: `Type or choose a ${one}`,
-  showAll: `Show all ${many}`,
-  search: `Search ${many}`,
-  list: many[0].toUpperCase() + many.slice(1),
-  none: (q: string) => `No ${one} matches “${q}”.`,
-})
+const REGION_OPTIONS = regionOptions(REGIONS)
 
 // The Family page's sheets for one answer each (#512, prototype v54): the
 // class, Day or boarding and the previous school. Each saves through the
@@ -299,7 +289,7 @@ export function SchoolSheet({
               setProblem(null)
             }}
             lead={() => <GuidedIcon name="pin" small />}
-            labels={listLabels("region", "regions")}
+            labels={schoolPlaceLabels("region", "regions")}
             aria-describedby={problem ? `${id}-error` : undefined}
           />
           <Reveal open={out}>
@@ -324,7 +314,7 @@ export function SchoolSheet({
                   setProblem(null)
                 }}
                 flags
-                labels={listLabels("country", "countries")}
+                labels={schoolPlaceLabels("country", "countries")}
                 aria-describedby={problem ? `${id}-error` : undefined}
               />
             </div>

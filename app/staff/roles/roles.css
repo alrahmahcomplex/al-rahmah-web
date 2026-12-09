@@ -47,7 +47,7 @@ fieldset.kit-sec > legend + * { clear: both; }
 /* History. */
 .ro-history { padding-top: 14px; border-top: 1px solid var(--gf-mist); }
 /* The kit EntryList (#508 step 1), 8px under the History fold. */
-.kit-entries.ro-history-list { margin-top: 8px; }
+.kit-entries.ro-history-list { margin: 16px 0 8px; }
 .ro-history .kit-status.ro-history-err { margin-top: 8px; }
 
 /* A name sheet's field. */

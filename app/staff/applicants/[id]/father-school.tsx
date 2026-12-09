@@ -5,7 +5,7 @@ import { useId, useMemo, useState, useTransition } from "react"
 import { Icon as GuidedIcon, TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
 import { Button, ChoiceTiles, Field, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
-import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
+import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
 import type { LeadClass } from "@/lib/services/leads"
@@ -154,26 +154,10 @@ export function FatherNameRow({
 const schoolLine = (school: Extract<LeadPreviousSchool, { kind: "school" }>) =>
   `${school.name} · ${school.type === "private" ? "Private" : "Public"} · ${school.region === OUTSIDE_TANZANIA && school.country ? school.country : school.region}`
 
-// The region, as Check in and the Family sheet ask it (#508 step 1).
-const REGION_OPTIONS = regionsOutsideFirst(REGIONS).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? "Outside Tanzania (Other Country)" : r }))
-const REGION_LABELS = {
-  field: "Which region is the school in?",
-  placeholder: "Type or choose a region",
-  showAll: "Show all regions",
-  search: "Search regions",
-  list: "Regions",
-  none: (q: string) => `No region matches “${q}”.`,
-}
-
-// The country of a school Outside Tanzania, as on the Family page (#511).
-const COUNTRY_LABELS = {
-  field: "Which country is the school in?",
-  placeholder: "Type or choose a country",
-  showAll: "Show all countries",
-  search: "Search countries",
-  list: "Countries",
-  none: (q: string) => `No country matches “${q}”.`,
-}
+// The region and the country, as Check in and the Family sheet ask them (#508 step 1, #511).
+const REGION_OPTIONS = regionOptions(REGIONS)
+const REGION_LABELS = schoolPlaceLabels("region", "regions")
+const COUNTRY_LABELS = schoolPlaceLabels("country", "countries")
 
 export function PreviousSchoolRow({
   leadId,

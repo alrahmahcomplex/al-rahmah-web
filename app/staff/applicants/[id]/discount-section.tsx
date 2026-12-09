@@ -84,7 +84,7 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
             (sibling || mayRequest) && <PriorSiblingTick leadId={lead.id} sibling={sibling} canEdit={mayRequest} />
           )}
           {/* Under the tick, the requests are a part of their own, the line on top (#508 step 1). */}
-          {priorSibling.ok && (sibling || mayRequest) ? <CardPart>{requests(discounts.data)}</CardPart> : requests(discounts.data)}
+          {priorSibling.ok && (sibling || mayRequest) ? <CardPart><div className="flex flex-col gap-4">{requests(discounts.data)}</div></CardPart> : requests(discounts.data)}
         </div>
       )}
     </section>

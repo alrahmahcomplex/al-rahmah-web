@@ -323,7 +323,7 @@ export function AgentsBoard({
       ),
       ariaSort: ariaSort("account"),
       cell: (row) =>
-        row.account ? <Tag tone={ACCOUNT_TAG[row.account].tone}>{ACCOUNT_TAG[row.account].label}</Tag> : <span className="iv-quiet">None</span>,
+        row.account ? <Tag tone={ACCOUNT_TAG[row.account].tone}>{ACCOUNT_TAG[row.account].label}</Tag> : <span className="kit-meta">None</span>,
     },
     {
       name: "Discount",

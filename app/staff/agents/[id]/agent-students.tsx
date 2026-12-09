@@ -231,10 +231,10 @@ export function AgentStudents({
       cell: (row) =>
         row.feePaid ? (
           <span className="ag-nowrap">
-            Paid{row.amountOff > 0 && <span className="iv-quiet"> · {tzs(row.amountOff)} off</span>}
+            Paid{row.amountOff > 0 && <span className="kit-meta"> · {tzs(row.amountOff)} off</span>}
           </span>
         ) : (
-          <span className="iv-quiet">Not paid</span>
+          <span className="kit-meta">Not paid</span>
         ),
     },
   ]

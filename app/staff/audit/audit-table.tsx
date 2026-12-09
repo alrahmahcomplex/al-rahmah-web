@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { ButtonLink, Change, KeyValueList, Section, Sheet, Table, Tag, type TableColumn } from "@/components/kit"
+import { ButtonLink, Change, KeyValueList, NameCell, Section, Sheet, Table, Tag, type TableColumn } from "@/components/kit"
 
 import type { DescribedAuditEntry } from "../_audit-words"
 
@@ -37,10 +37,7 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
       header: "Record",
       line: "sub",
       cell: (entry) => (
-        <span className="au-rec">
-          <b>{entry.record.title}</b>
-          {entry.record.subtitle && <small>{entry.record.subtitle}</small>}
-        </span>
+        <NameCell className="au-rec" name={entry.record.title} caption={entry.record.subtitle} />
       ),
     },
   ]

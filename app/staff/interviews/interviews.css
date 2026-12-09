@@ -11,7 +11,6 @@
 }
 
 .iv-sn { font-weight: 700; }
-.iv-quiet { color: var(--gf-quiet); }
 
 /* The side sheet. */
 .iv-send-list { margin: 0 0 12px; padding-left: 20px; list-style: disc; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }

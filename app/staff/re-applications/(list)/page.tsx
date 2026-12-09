@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, EmptyState, FilterPills, ListFoot, Note, PageHeader, PageStack, pageTitle } from "@/components/kit"
+import { Card, EmptyState, FilterPills, ListFoot, Note, PageHeader, PageStack, ToolsRow, pageTitle } from "@/components/kit"
 import { listReApplications, type ReApplicationList } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
@@ -53,7 +53,9 @@ export default async function ReApplicationsPage({
     <>
       <PageHeader title="Re-applications" subtitle="Admission forms that named a child already on file." />
       <PageStack>
-        <FilterPills label="Review state" options={stateOptions} current={reApplicationsHref(search, { filter: reviewed ? "reviewed" : "unreviewed", page: 1 })} />
+        <ToolsRow>
+          <FilterPills label="Review state" options={stateOptions} current={reApplicationsHref(search, { filter: reviewed ? "reviewed" : "unreviewed", page: 1 })} />
+        </ToolsRow>
 
         {!results.ok ? (
           <Note tone="bad" role="alert">

@@ -220,7 +220,7 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
                     icon="followups"
                     title={
                       <>
-                        {item.name} <span className="ag-row-cls">· {item.className}</span>
+                        {item.name} <span className="kit-meta">· {item.className}</span>
                       </>
                     }
                     caption={copy.remindLine[item.step]}

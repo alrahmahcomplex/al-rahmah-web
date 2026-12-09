@@ -405,16 +405,32 @@ export function TableFigure({ tone, children }: { tone?: "bad"; children: ReactN
  * 600 Ink with any tags after it, and a quiet line under it, such as the
  * Admission Number or the mobile. A closed row's name turns Slate Soft.
  */
-export function NameCell({ name, caption, tags, closed }: { name: ReactNode; caption: ReactNode; tags?: ReactNode; closed?: boolean }) {
+export function NameCell({
+  name,
+  caption,
+  tags,
+  closed,
+  id,
+  className,
+}: {
+  name: ReactNode
+  /** The quiet line under the name; a link in it stays a link (Reopening requests' Admission Number). */
+  caption?: ReactNode
+  tags?: ReactNode
+  closed?: boolean
+  /** An anchor on the cell, such as a fee band's. */
+  id?: string
+  className?: string
+}) {
   return (
-    <span className="kit-namecell">
+    <span id={id} className={cn("kit-namecell", className)}>
       <span className="kit-namecell-top">
         <span className="kit-namecell-name" data-closed={closed ? "" : undefined}>
           {name}
         </span>
         {tags}
       </span>
-      <span className="kit-namecell-cap">{caption}</span>
+      {caption != null && caption !== false && <span className="kit-namecell-cap">{caption}</span>}
     </span>
   )
 }

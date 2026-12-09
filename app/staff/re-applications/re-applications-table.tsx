@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { Table } from "@/components/kit"
+import { NameCell, Table } from "@/components/kit"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
 import { LeadBadges } from "./lead-badges"
@@ -57,14 +57,16 @@ export function ReApplicationsTable({ rows, reviewed }: { rows: ReApplicationRow
               {
                 header: "Reviewed",
                 cell: (row: ReApplicationRow) => (
-                  <>
-                    <b>{row.reviewedBy ?? "Unknown"}</b>
-                    {row.reviewedAt && (
-                      <small className="kit-nowrap">
-                        <time dateTime={row.reviewedAt}>{row.reviewedOn}</time>
-                      </small>
-                    )}
-                  </>
+                  <NameCell
+                    name={row.reviewedBy ?? "Unknown"}
+                    caption={
+                      row.reviewedAt && (
+                        <time dateTime={row.reviewedAt} className="kit-nowrap">
+                          {row.reviewedOn}
+                        </time>
+                      )
+                    }
+                  />
                 ),
               },
             ]

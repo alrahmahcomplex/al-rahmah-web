@@ -20,7 +20,7 @@ type AgentsCopy = {
   back: string
   topSearch: string
   filter: string
-  resultsFor: (query: string) => string
+  resultsFor: string
   profileTitle: string
   fullName: string
   mobile: string
@@ -67,7 +67,7 @@ export const AGENTS_COPY: Record<Language, AgentsCopy> = {
     back: "Rudi",
     topSearch: "Tafuta mwanafunzi",
     filter: "Chuja",
-    resultsFor: (q) => `Matokeo ya “${q}”`,
+    resultsFor: "Matokeo ya",
     profileTitle: "Wasifu wako",
     fullName: "Jina kamili",
     mobile: "Namba ya simu",
@@ -115,7 +115,7 @@ export const AGENTS_COPY: Record<Language, AgentsCopy> = {
     back: "Back",
     topSearch: "Search a student",
     filter: "Filter",
-    resultsFor: (q) => `Results for “${q}”`,
+    resultsFor: "Results for",
     profileTitle: "Your profile",
     fullName: "Full name",
     mobile: "Mobile number",

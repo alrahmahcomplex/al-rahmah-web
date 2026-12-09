@@ -189,6 +189,8 @@
 /* ---------- the toolbar's row: the search takes what the others leave (ToolsRow) ---------- */
 .kit-tools-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .kit-tools-row > :first-child { flex: 1 1 260px; }
+/* Pills in the row take its spacing, not their own space under them. */
+.kit-tools-row > .kit-tools { margin-bottom: 0; }
 @media (max-width: 860px) {
   .kit-tools-row > :first-child { flex-basis: 100%; }
   /* On a phone the tools sit in one row under the search, as wide as it: the Class box (ChipPicker `grow`) takes the room
@@ -203,6 +205,8 @@
 /* ---------- the filter line under the tools (FilterLine) ---------- */
 .kit-fline { margin: -4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--gf-ink-soft); }
 .kit-fline b { color: var(--gf-ink); font-weight: 600; }
+/* In a page title's line it sits on the line's own spacing. */
+.kit-ph-sub > .kit-fline { margin: 0; }
 
 /* A row of filter boxes that sends with Apply (FilterBar, FilterField, FilterBarActions). No label above a box:
    dates carry their name inside, lists their quiet prefix. A box never shrinks below what its date or grey

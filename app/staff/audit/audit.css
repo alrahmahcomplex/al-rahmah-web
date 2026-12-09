@@ -9,17 +9,14 @@
 .au-table .kit-tbl tbody th { font-weight: 400; }
 .au-date { white-space: nowrap; color: var(--gf-ink-soft); }
 .au-actor { font-weight: 600; white-space: nowrap; }
-.au-rec { display: block; min-width: 0; }
-.au-table .kit-tbl .au-rec b { display: block; font-weight: 600; }
-.au-table .kit-tbl .au-rec small { display: block; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; font-weight: 400; }
 
 /* Phone: the kit Table's two lines (stack="lines"): Event and Date, then Record and Who, all quiet but the event. */
 @media (max-width: 640px) {
   .au-table.kit-tw { margin: 0 -6px; }
   .au-date, .au-actor { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }
-  .au-table .kit-tbl .au-rec b,
-  .au-table .kit-tbl .au-rec small { display: inline; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
-  .au-table .kit-tbl .au-rec small::before { content: " · "; }
+  .au-rec { display: block; }
+  .au-rec :is(.kit-namecell-top, .kit-namecell-name, .kit-namecell-cap) { display: inline; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
+  .au-rec .kit-namecell-cap::before { content: " · "; }
 }
 
 /* ---------- side sheet ---------- */

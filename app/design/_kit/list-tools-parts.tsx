@@ -352,6 +352,12 @@ export function ListToolbarCard() {
         </ToolsRow>
         {classes.length > 0 && <FilterLine filters={classes} onClear={() => setClasses([])} />}
       </div>
+      <FilterLine>
+        <span>
+          Results for <b>&ldquo;asha&rdquo;</b> · 3 · all years
+        </span>
+        <TextLink onClick={() => {}}>Show all</TextLink>
+      </FilterLine>
       <p className="kp-spec">
         One row, edge to edge (<code>ToolsRow</code>): the search field takes the room the others leave. The year&apos;s Select fits its words
         (<code>fit</code>); it names itself inside the pill (<code>prefix</code>) and adds a quiet note to each choice in its list (<code>hint</code>). The chip
@@ -361,7 +367,9 @@ export function ListToolbarCard() {
         shows the value alone, the chip picker takes the room left (<code>grow</code>), and the date choice is a round calendar button like Filter,
         with the orange dot once a day is picked. Under the row, once a filter is on, <code>FilterLine</code> says what is on (&ldquo;Filtered
         by <b>FORM 1</b>&rdquo;, 13.5px Slate Soft, the filters in 600 Ink) with Clear filters; without filters it holds one line of its own in the same
-        style, as Interviews&apos; &ldquo;Tick results that are ready to send&rdquo;. Pick a class to see it.
+        style, as Interviews&apos; &ldquo;Tick results that are ready to send&rdquo;, or a search&apos;s results with the searched words in 600 Ink, as
+        above (the agents&apos; Students, in the page title&apos;s line with <code>as=&quot;span&quot;</code>). A row of pills alone, as
+        Re-applications&apos; Unreviewed and Reviewed, sits in <code>ToolsRow</code> too. Pick a class to see it.
       </p>
     </Card>
   )

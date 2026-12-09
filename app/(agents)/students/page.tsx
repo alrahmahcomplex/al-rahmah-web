@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { ButtonLink, Card, EmptyState, FilterMenu, ListRow, Note, PageHeader, StatusWord, Tag, pageTitle, type FilterMenuOption } from "@/components/kit"
+import { ButtonLink, Card, EmptyState, FilterLine, FilterMenu, ListRow, Note, PageHeader, StatusWord, Tag, pageTitle, type FilterMenuOption } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { getAgentStudents, type AgentStudentStatus } from "@/lib/services/agent-students"
 import { createClient } from "@/utils/supabase/server"
@@ -85,20 +85,18 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
   )
 
   const subtitle = search ? (
-    <span className="ag-sub">
+    <FilterLine as="span">
       <span>
-        {copy.resultsFor(search)} · {matched} · {copy.allYears}
+        {copy.resultsFor} <b>“{search}”</b> · {matched} · {copy.allYears}
       </span>
       <Link href={studentsHref({ step })} className="kit-link">
         {studentsCopy.showAll}
       </Link>
-    </span>
+    </FilterLine>
   ) : (
-    <span className="ag-sub">
-      <span>
-        {currentLabel} · {matched}
-      </span>
-    </span>
+    <FilterLine as="span">
+      {currentLabel} · {matched}
+    </FilterLine>
   )
 
   const header =
@@ -147,7 +145,7 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
                   {search && (
                     <>
                       {" · "}
-                      <span className="ag-yr">{student.enrollmentYear}</span>
+                      {student.enrollmentYear}
                     </>
                   )}
                 </>

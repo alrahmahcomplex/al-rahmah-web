@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { useOptimistic, useState, useTransition } from "react"
 
-import { Button, Card, CodeText, EmptyState, PageHeader, PageStack, Table, toast, useFreshOpen } from "@/components/kit"
+import { Button, Card, CodeText, EmptyState, NameCell, PageHeader, PageStack, Table, toast, useFreshOpen } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
 
@@ -127,10 +127,7 @@ export function PromoCodes({
               {
                 header: "Name",
                 cell: (code) => (
-                  <span className="ag-cell">
-                    <span className="ag-strong">{code.name}</span>
-                    {code.note && <small>{code.note}</small>}
-                  </span>
+                  <NameCell className="ag-note" name={code.name} caption={code.note} />
                 ),
               },
               {

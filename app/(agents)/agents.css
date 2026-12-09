@@ -13,14 +13,12 @@
 /* The kit StatTiles, 12px under the year chip. */
 
 /* ---------- the admission year (prototype 93qdTgmXvcfSSBWa8Pw13G v3) ---------- */
-.ag-yr { font-weight: 600; color: var(--gf-ink); }
 .ag-earlier { margin-top: 18px; }
 .ag-past-note { margin: 0 0 14px; }
 
 /* ---------- two-column layouts (/home and /students/[id]): the kit Columns, 18px under what is above ---------- */
 .ag-cols { margin-top: 18px; }
 
-.ag-row-cls { font-weight: 400; color: var(--gf-quiet); }
 .ag-allrow { display: flex; justify-content: flex-end; margin-top: 8px; }
 
 /* ---------- share message picker inside /home ---------- */
@@ -28,10 +26,6 @@
 .ag-acts { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 
 /* ---------- /students list ---------- */
-.ag-sub {
-  margin: 4px 0 0; font-size: 13.5px; color: var(--gf-ink-soft);
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
-}
 .ag-more { margin: 14px auto 8px; display: flex; }
 .kit-empty-line.ag-nomatch { margin: 12px 0; }
 

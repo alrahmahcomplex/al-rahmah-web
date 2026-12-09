@@ -14,12 +14,6 @@ a.lr-link {
 }
 a.lr-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
 
-/* A prepared message, shown as it will be sent. */
-.lr-quote {
-  border-radius: 16px; background: var(--gf-whisper); color: var(--gf-indigo-night); padding: 12px 14px;
-  font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
-}
-
 /* ---------- forms ---------- */
 .lr-form { display: flex; flex-direction: column; gap: 16px; max-width: 36rem; }
 .kit-sheet-body .lr-form { max-width: none; }

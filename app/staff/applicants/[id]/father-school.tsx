@@ -4,7 +4,7 @@ import { useId, useMemo, useState, useTransition } from "react"
 
 import { Icon as GuidedIcon, TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
-import { Button, ButtonRow, ChoiceTiles, Field, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, EmptyValue, Field, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -99,7 +99,7 @@ export function FatherNameRow({
             key: "Father’s full name",
             value: (
               <>
-                {father ? <span>{father}</span> : <Tag tone="line">Not recorded yet</Tag>}
+                {father ? <span>{father}</span> : <EmptyValue />}
                 {canEdit && !editing && (
                   <TextLink
                     aria-label="Edit father’s full name"

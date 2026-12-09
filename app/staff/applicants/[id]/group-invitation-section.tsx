@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { ButtonLink, EmptyState, Note, StatusLine } from "@/components/kit"
+import { ButtonLink, EmptyState, MessageText, Note, StatusLine } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { getGroupInvitation, type GroupInvitationView } from "@/lib/services/group-invitations"
 import { createClient } from "@/utils/supabase/server"
@@ -78,13 +78,7 @@ function Offer({ leadId, view }: { leadId: string; view: GroupInvitationView }) 
             ? `To the direct phone ${spacedPhone(offer.phone ?? "")}, as there's no separate WhatsApp number. The wording is fixed.`
             : NO_NUMBER_TEXT}
       </p>
-      <div
-        role="group"
-        aria-label="Invitation preview"
-        className="lr-quote max-h-96 overflow-y-auto"
-      >
-        {offer.message}
-      </div>
+      <MessageText label="Invitation preview">{offer.message}</MessageText>
       {offer.channel === "copy" ? (
         <CopyGroupInvitation key={offer.url} leadId={leadId} year={view.year} url={offer.url} message={offer.message} />
       ) : (

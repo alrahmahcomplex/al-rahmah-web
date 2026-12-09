@@ -5,14 +5,16 @@ import "./kit.css"
 import "./previews.css"
 
 /**
- * "Before you save": a boxed list of the people a change reaches, under a
- * small title. It holds a `ChangePreviewList`, or a loading line or a note
- * while the list is worked out. Used on one screen: the Sibling fee edit.
+ * What a change would do: a boxed list of the people it reaches, under a
+ * small title ("Before you save", "If you grant it"). It holds a
+ * `ChangePreviewList`, or a loading line or a note while the list is worked
+ * out. `titleAs` makes the title a heading where the sheet needs one. The
+ * Sibling fee edit and the Sibling group's request sheet.
  */
-export function ChangePreview({ title, children }: { title: ReactNode; children: ReactNode }) {
+export function ChangePreview({ title, titleAs = "p", children }: { title: ReactNode; titleAs?: "p" | "h3" | "h4"; children: ReactNode }) {
   return (
     <div className="kit-cpv">
-      <SubHeading as="p" className="kit-cpv-h">
+      <SubHeading as={titleAs} className="kit-cpv-h">
         {title}
       </SubHeading>
       {children}
@@ -26,7 +28,8 @@ export function ChangePreviewList({ children }: { children: ReactNode }) {
 
 /**
  * One person in a `ChangePreview`: the name and a quiet note on the left, the
- * new value on the right with quiet lines under it (`children`). `here` marks
+ * new value on the right with quiet lines under it (`children`). The value
+ * can be a Tag, as "If you grant it" shows each child's fee. `here` marks
  * the record's own student in indigo; `dim` makes the value Slate Quiet, as
  * "No change".
  */
@@ -59,28 +62,9 @@ export function ChangePreviewRow({
   )
 }
 
-/** A quiet line at the foot of a `ChangePreview`, such as "No sibling's fee changes." */
+/** A quiet line at the foot of a `ChangePreview`, such as "No sibling's fee changes." or the fee changes a grant makes. */
 export function ChangePreviewNone({ children }: { children: ReactNode }) {
   return <p className="kit-cpv-none">{children}</p>
-}
-
-/**
- * What a decision would do to each person: the name in bold, a tag at the
- * right, and a line under them in Ink Soft. Used on one screen: the Sibling
- * group's request sheet ("If you grant it").
- */
-export function OutcomeList({ children }: { children: ReactNode }) {
-  return <ul className="kit-outc">{children}</ul>
-}
-
-export function OutcomeRow({ name, tag, children }: { name: ReactNode; tag: ReactNode; children: ReactNode }) {
-  return (
-    <li>
-      <b>{name}</b>
-      {tag}
-      <small>{children}</small>
-    </li>
-  )
 }
 
 /**

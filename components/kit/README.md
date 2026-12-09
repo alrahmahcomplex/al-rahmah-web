@@ -63,7 +63,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `RecordHeader`, `RecordSince`, `RecordHeaderSkeleton` | a hand-made header on a student's record: initials, name, chips, the facts line and the actions |
 | `StepCard`, `ClosedCard`, `PersonCardHead` | a hand-made Next step card, a closed-application card, a card head with an initial, a name and chips |
-| `ChangePreview`, `OutcomeList`, `AffectedList` | a hand-made "Before you save" list, an "If you grant it" list, a bulleted list of the children a change reaches |
+| `ChangePreview`, `AffectedList` | a hand-made "Before you save" or "If you grant it" list, a bulleted list of the children a change reaches |
 | `ListRow` | hand-made rows |
 | `Table` | `ui/table` |
 | `KeyValueList`, `Section` | hand-made `dl` grids |

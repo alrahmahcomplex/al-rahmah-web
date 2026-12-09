@@ -1,4 +1,4 @@
-import { CardPart, Note, SubHeading } from "@/components/kit"
+import { CardPart, MessageText, Note, SubHeading } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { OFFICE_PHONE } from "@/lib/office"
 import { normalizeTanzanianMobile } from "@/lib/phone"
@@ -93,13 +93,7 @@ export async function ResultReleaseSection({ leadId }: { leadId: string }) {
                     By WhatsApp to {spacedPhone(view.data.offer.whatsappPhone ?? "")}. Check the name and score; the
                     wording is fixed.
                   </p>
-                  <div
-                    role="group"
-                    aria-label="Message preview"
-                    className="lr-quote max-h-96 overflow-y-auto"
-                  >
-                    {view.data.offer.whatsappMessage}
-                  </div>
+                  <MessageText label="Message preview">{view.data.offer.whatsappMessage}</MessageText>
                 </>
               }
             />

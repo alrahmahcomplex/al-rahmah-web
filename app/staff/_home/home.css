@@ -35,7 +35,7 @@
    beside a 300px column: everything stacks, Register students full width.
    Home keeps this collapse, stricter than Columns' 1000px window, for the check-in row above the chart. */
 @container hm (max-width: 820px) {
-  .hm-top, .hm-body.kit-cols { grid-template-columns: minmax(0, 1fr); }
+  .hm-top, .hm .hm-body.kit-cols[data-side] { grid-template-columns: minmax(0, 1fr); }
   /* Under the chart, the two stat cards sit side by side. */
   .hm-side { grid-auto-rows: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -7,7 +7,7 @@ A white frame holds a sidebar on the left and one rounded **stage** on the right
 - **Page:** a scroll area inside the stage: 26px top, 40px side and 56px bottom padding. The page column is capped at 1180px, centred.
 - **Narrow pages:** a narrow page such as Today uses a 660px centred column. A guided form uses a 640px centred column.
 - **A page that fills the stage:** its last block is marked `data-stage-fill` (Staff and roles). That block takes the stage's height down to 20px from its bottom (12px up to 860px), and its cards scroll inside. Under 480px of height the stage scrolls.
-- **Grids:** a page's cards stand 18px apart, one under another (`PageStack`). Fields inside a form or a sheet keep their own 12px.
+- **Grids:** a page's cards stand 18px apart, one under another (`PageStack`). Fields inside a form or a sheet keep their own 12px. A list's count and pages (`ListFoot`) sit 12px under its table.
 - **Two columns** (`Columns`): a main column and a side column, 18px apart. The side is 0.9 of the width (`minmax(0, 1.25fr) minmax(280px, 0.9fr)`), or a fixed 300px for small cards (`fixedSide`, Home). They fall to one column under a 1000px window, or when only one column has anything in it. Home falls to one column sooner, under 820px of its own width, so the check-in bar keeps its room. A list beside a detail is `320px minmax(0, 1fr)` and falls to one column at 1000px.
 
 **Outside scrollbar** (`ScrollBar`)

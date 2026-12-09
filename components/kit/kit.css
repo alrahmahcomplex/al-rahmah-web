@@ -513,7 +513,9 @@ html.rm .kit-stat-ic::before { transform: none; }
 /* Only one column has anything in it: it takes the whole width. A skeleton block is empty on purpose and counts. */
 .kit-cols:not(:has(> :nth-child(2 of :not([hidden], :empty:not(.kit-bone))))) { grid-template-columns: minmax(0, 1fr); }
 .kit-cols > :empty:not(.kit-bone) { display: none; }
-@media (max-width: 999px) { .kit-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 999px) { .kit-cols, .kit-cols[data-side="fixed"] { grid-template-columns: minmax(0, 1fr); } }
+/* A list's count and pages sit 12px under its table, as on Re-applications. */
+.kit-pagestack > .kit-lfoot { margin-top: -6px; }
 /* A page's cards, 18px apart. */
 .kit-pagestack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 

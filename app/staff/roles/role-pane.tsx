@@ -11,12 +11,17 @@ import {
   Field,
   FieldError,
   Note,
+  PersonList,
+  PersonRow as KitPersonRow,
   Popover,
   PopoverClose,
   SaveBar,
   Section,
   Sheet,
   Tag,
+  TickLabel,
+  TickList,
+  TickText,
   useLastShown,
 } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
@@ -281,19 +286,11 @@ export function RolePane({
           aria-describedby={cap ? noteId : undefined}
           onCheckedChange={(on) => setDraft((d) => selectPermission(role.permissions, d, permission.name, on))}
         />
-        <div className="ro-tick-text">
-          <div className="ro-tick-line">
-            <label htmlFor={checkboxId} data-off={!held || undefined}>
-              {permission.label}
-            </label>
-            {changed && <Tag tone={held ? "ok" : "bad"}>{held ? "Added" : "Removed"}</Tag>}
-          </div>
-          {cap && (
-            <p id={noteId} className="ro-cap">
-              {cap}
-            </p>
-          )}
-        </div>
+        <TickText caption={cap} captionId={noteId}>
+          <TickLabel htmlFor={checkboxId} off={!held} tag={changed && <Tag tone={held ? "ok" : "bad"}>{held ? "Added" : "Removed"}</Tag>}>
+            {permission.label}
+          </TickLabel>
+        </TickText>
       </li>
     )
   }
@@ -429,11 +426,11 @@ export function RolePane({
                   Select one, or both.
                 </Note>
               )}
-              <ul className="ro-ticks">
+              <TickList>
                 {schoolBoxes.map((permission) =>
                   tick(permission, SCHOOL_PERMISSIONS.find((school) => school.name === permission.name)?.classes),
                 )}
-              </ul>
+              </TickList>
             </fieldset>
           )}
           <fieldset
@@ -441,7 +438,7 @@ export function RolePane({
             aria-describedby={role.permissionsEditable || !role.subtitle ? undefined : subtitleId}
           >
             <legend className="kit-sec-title">What this role can do</legend>
-            <ul className="ro-ticks">
+            <TickList>
               {otherBoxes.map((permission) => {
                 const needed = PERMISSION_NEEDS[permission.name]
                 return tick(
@@ -452,7 +449,7 @@ export function RolePane({
                     : undefined,
                 )
               })}
-            </ul>
+            </TickList>
           </fieldset>
         </>
       ) : (
@@ -460,13 +457,13 @@ export function RolePane({
           {!permissions.some((permission) => role.permissions.includes(permission.name)) ? (
             <p className="ro-plain ro-quiet">Nothing yet.</p>
           ) : (
-            <ul aria-label={`What ${role.name} can do`} className="ro-ticks">
+            <TickList label={`What ${role.name} can do`}>
               {permissions
                 .filter((permission) => role.permissions.includes(permission.name))
                 .map((permission) => (
                   <li key={permission.name}>{permission.label}</li>
                 ))}
-            </ul>
+            </TickList>
           )}
         </Section>
       )}
@@ -480,7 +477,7 @@ export function RolePane({
           {role.managedOptions.length === 0 ? (
             <p className="ro-plain ro-quiet">There is no other role yet.</p>
           ) : (
-            <ul className="ro-ticks">
+            <TickList>
               {role.managedOptions.map((option) => {
                 const checkboxId = `${managedIdPrefix}-${option.id}`
                 const on = shownManagedIds.includes(option.id)
@@ -494,17 +491,14 @@ export function RolePane({
                       disabled={busy || role.retired || (option.retired && !option.checked)}
                       onCheckedChange={(manages) => setDraft((d) => selectManaged(savedManaged, d, option.id, manages))}
                     />
-                    <div className="ro-tick-line">
-                      <label htmlFor={checkboxId} data-off={!on || undefined}>
-                        {option.name}
-                        {option.retired && " (retired)"}
-                      </label>
-                      {changed && <Tag tone={on ? "ok" : "bad"}>{on ? "Added" : "Removed"}</Tag>}
-                    </div>
+                    <TickLabel htmlFor={checkboxId} off={!on} tag={changed && <Tag tone={on ? "ok" : "bad"}>{on ? "Added" : "Removed"}</Tag>}>
+                      {option.name}
+                      {option.retired && " (retired)"}
+                    </TickLabel>
                   </li>
                 )
               })}
-            </ul>
+            </TickList>
           )}
         </fieldset>
       ) : (
@@ -520,7 +514,7 @@ export function RolePane({
           {role.people.length === 0 ? (
             <p className="ro-plain ro-quiet">Nobody holds this role.</p>
           ) : (
-            <ul aria-label={`People in ${role.name}`} className="ro-people">
+            <PersonList label={`People in ${role.name}`}>
               {role.people.map((person) => (
                 <PersonRow
                   key={person.id}
@@ -533,7 +527,7 @@ export function RolePane({
                   confirm={setConfirmation}
                 />
               ))}
-            </ul>
+            </PersonList>
           )}
         </Section>
       )}
@@ -665,17 +659,17 @@ function PersonRow({
   const describedBy = reasons.length > 0 ? reasonsId : undefined
 
   return (
-    <li id={staffAnchor(person.id)} aria-label={person.name} className="ro-person">
-      <div className="ro-person-top">
-        <div className="ro-person-who">
-          <p className="ro-person-name" data-off={!person.active || undefined}>
-            {person.name}
-            {person.isYou && <span> (you)</span>}
-          </p>
-          <p className="ro-person-mail">{person.email}</p>
-        </div>
-        <Tag tone={person.status === "Active" ? "ok" : "line"}>{person.status}</Tag>
-        <div className="ro-acts">
+    <KitPersonRow
+      id={staffAnchor(person.id)}
+      name={person.name}
+      you={person.isYou}
+      off={!person.active}
+      email={person.email}
+      tag={<Tag tone={person.status === "Active" ? "ok" : "line"}>{person.status}</Tag>}
+      reasons={reasons}
+      reasonsId={reasonsId}
+      actions={
+        <>
           <Popover
             size="narrow"
             className="ro-move"
@@ -737,17 +731,9 @@ function PersonRow({
           <Button variant="ghost" size="small" disabled={pending} onClick={() => setRenaming(true)}>
             Correct name
           </Button>
-        </div>
-      </div>
-
-      {reasons.length > 0 && (
-        <ul id={reasonsId} className="ro-reasons">
-          {reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      )}
-
+        </>
+      }
+    >
       <NameSheet
         open={renaming}
         onOpenChange={setRenaming}
@@ -760,7 +746,7 @@ function PersonRow({
         saving={pending}
         onSaved={report}
       />
-    </li>
+    </KitPersonRow>
   )
 }
 

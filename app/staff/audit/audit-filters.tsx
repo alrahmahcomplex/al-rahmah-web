@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
-import { Button, DateField, Field, RoundButton, Select } from "@/components/kit"
+import { Button, DateField, Field, FilterBar, FilterBarActions, FilterField, RoundButton, Select } from "@/components/kit"
 import { AUDIT_AREAS, SYSTEM_ACTORS, auditHref, type AuditActor, type AuditFilters } from "@/lib/services/system-audit"
 
 // The five filters of /staff/audit in one row outside the table card (#504):
@@ -31,15 +31,15 @@ export function AuditFiltersForm({ filters, actors }: { filters: AuditFilters; a
   }
 
   return (
-    <form method="get" action="/staff/audit" className="au-filters" aria-label="Filter the audit">
+    <FilterBar method="get" action="/staff/audit" aria-label="Filter the audit">
       <div key={fieldsKey} className="contents">
-        <div className="au-f au-f-date">
+        <FilterField size="date">
           <DateField id="audit-from" label="From" name="from" defaultValue={shown.from ?? ""} />
-        </div>
-        <div className="au-f au-f-date">
+        </FilterField>
+        <FilterField size="date">
           <DateField id="audit-to" label="To" name="to" defaultValue={shown.to ?? ""} />
-        </div>
-        <div className="au-f au-f-who">
+        </FilterField>
+        <FilterField size="narrow">
           <Select
             id="audit-actor"
             name="actor"
@@ -52,8 +52,8 @@ export function AuditFiltersForm({ filters, actors }: { filters: AuditFilters; a
               ...actors.map((actor) => ({ value: actor.id, label: actor.name })),
             ]}
           />
-        </div>
-        <div className="au-f au-f-area">
+        </FilterField>
+        <FilterField size="medium">
           <Select
             id="audit-area"
             name="area"
@@ -62,8 +62,8 @@ export function AuditFiltersForm({ filters, actors }: { filters: AuditFilters; a
             defaultValue={shown.area ?? ""}
             options={[{ value: "", label: "Everything" }, ...AUDIT_AREAS.map((area) => ({ value: area.value, label: area.label }))]}
           />
-        </div>
-        <div className="au-f au-f-rec">
+        </FilterField>
+        <FilterField size="wide">
           <Field
             id="audit-record"
             name="record"
@@ -73,12 +73,12 @@ export function AuditFiltersForm({ filters, actors }: { filters: AuditFilters; a
             placeholder="Admission Number or record id"
             defaultValue={shown.record ?? ""}
           />
-        </div>
+        </FilterField>
       </div>
-      <div className="au-actions">
+      <FilterBarActions>
         <Button type="submit">Apply</Button>
         <RoundButton icon="reset" label="Clear filters" onClick={handleClear} />
-      </div>
-    </form>
+      </FilterBarActions>
+    </FilterBar>
   )
 }

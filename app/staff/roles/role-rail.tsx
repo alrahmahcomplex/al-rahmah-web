@@ -1,4 +1,4 @@
-import { Card, ListRow, Tag } from "@/components/kit"
+import { ListRow, RailCard, RailItem, Tag } from "@/components/kit"
 import type { RoleSummary } from "@/lib/services/staff-admin"
 
 import { NewRoleForm } from "./new-role-form"
@@ -19,38 +19,32 @@ export function RoleRail({
   viewer: Viewer
 }) {
   return (
-    <Card fill className="ro-rail">
-      <nav aria-label="Roles">
-        <h2 className="kit-sec-title">Roles</h2>
-        <ul className="ro-roles">
-          {roles.map((role) => {
-            const manages = managesRole(viewer, role.id)
-            return (
-              <li key={role.id}>
-                <ListRow
-                  href={`/staff/roles?role=${role.id}`}
-                  current={role.id === selectedId}
-                  title={role.name}
-                  caption={role.id === yourRoleId ? "Your role" : undefined}
-                  trailing={
-                    role.retired || manages ? (
-                      <>
-                        {role.retired && <Tag tone="line">Retired</Tag>}
-                        {manages && (
-                          <span role="img" aria-label={`${role.activeHolders} active`}>
-                            <Tag tone="line">{role.activeHolders}</Tag>
-                          </span>
-                        )}
-                      </>
-                    ) : undefined
-                  }
-                />
-              </li>
-            )
-          })}
-        </ul>
-        {viewer.superAdmin && <NewRoleForm />}
-      </nav>
-    </Card>
+    <RailCard label="Roles" title="Roles" after={viewer.superAdmin && <NewRoleForm />}>
+      {roles.map((role) => {
+        const manages = managesRole(viewer, role.id)
+        return (
+          <RailItem key={role.id}>
+            <ListRow
+              href={`/staff/roles?role=${role.id}`}
+              current={role.id === selectedId}
+              title={role.name}
+              caption={role.id === yourRoleId ? "Your role" : undefined}
+              trailing={
+                role.retired || manages ? (
+                  <>
+                    {role.retired && <Tag tone="line">Retired</Tag>}
+                    {manages && (
+                      <span role="img" aria-label={`${role.activeHolders} active`}>
+                        <Tag tone="line">{role.activeHolders}</Tag>
+                      </span>
+                    )}
+                  </>
+                ) : undefined
+              }
+            />
+          </RailItem>
+        )
+      })}
+    </RailCard>
   )
 }

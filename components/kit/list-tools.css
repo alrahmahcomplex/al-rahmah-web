@@ -203,3 +203,25 @@
 /* ---------- the filter line under the tools (FilterLine) ---------- */
 .kit-fline { margin: -4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--gf-ink-soft); }
 .kit-fline b { color: var(--gf-ink); font-weight: 600; }
+
+/* A row of filter boxes that sends with Apply (FilterBar, FilterField, FilterBarActions). No label above a box:
+   dates carry their name inside, lists their quiet prefix. A box never shrinks below what its date or grey
+   words need; the row wraps instead. */
+.kit-fbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 8px; }
+.kit-ff { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.kit-ff[data-size="date"] { flex: 1 1 260px; min-width: 260px; }
+.kit-ff[data-size="narrow"] { flex: 1 1 170px; }
+.kit-ff[data-size="medium"] { flex: 1 1 190px; }
+.kit-ff[data-size="wide"] { flex: 1.3 1 300px; }
+.kit-fbar-acts { display: flex; gap: 8px; align-items: center; margin-left: auto; flex: none; }
+@media (max-width: 640px) {
+  .kit-ff[data-size="date"] { flex: 1 1 calc(50% - 4px); }
+  .kit-ff:is([data-size="narrow"], [data-size="medium"]) { flex: 1 1 calc(50% - 4px); }
+  .kit-ff[data-size="wide"] { flex: 1 1 100%; }
+  .kit-fbar-acts { margin-left: 0; width: 100%; }
+  .kit-fbar-acts > .kit-btn { flex: 1; }
+}
+/* At 520px and under a date shows alone, so it needs less room. Two dates that do not fit side by side take a line each. */
+@media (max-width: 520px) {
+  .kit-ff[data-size="date"] { min-width: 180px; }
+}

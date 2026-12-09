@@ -7,20 +7,7 @@
   .ro-grid { grid-template-columns: 272px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 }
 
-/* The rail: a filling card, so its list scrolls inside with the app's scrollbar. */
-.ro-rail > .kit-card-body { padding: 12px; }
-.ro-rail .kit-sec-title { padding: 4px 8px 6px; }
-/* The roles stay a list, as before; the line between rows moves to the items. */
-.ro-roles { margin: 0; padding: 0; list-style: none; }
-.ro-roles > li + li > .kit-row { border-top: 1px solid var(--gf-mist); }
-/* On a phone the roles are a strip that scrolls sideways, as before the redesign, so the chosen role's pane stays in view below it. */
-@media (max-width: 767px) {
-  .ro-roles { display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; }
-  .ro-roles > li { flex: none; }
-  .ro-roles > li + li > .kit-row { border-top: 0; }
-  .ro-roles .kit-row { padding: 8px 12px; }
-  .ro-roles .kit-row-title { white-space: nowrap; overflow-wrap: normal; }
-}
+/* The rail is the kit's RailCard. */
 .ro-role { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .ro-role > span:first-child { overflow-wrap: anywhere; }
 .ro-cap { color: var(--gf-quiet); font-size: 12.5px; font-weight: 400; }
@@ -44,27 +31,10 @@ fieldset.kit-sec { margin: 0; min-width: 0; border-inline: 0; border-bottom: 0; 
 fieldset.kit-sec > legend { float: left; width: 100%; padding: 0; }
 fieldset.kit-sec > legend + * { clear: both; }
 .ro-note { margin: 0 0 8px; color: var(--gf-quiet); font-size: 12.5px; }
-.ro-ticks { display: grid; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
-@media (min-width: 640px) { .ro-ticks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ro-ticks > li { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
-.ro-ticks label { cursor: pointer; }
-.ro-ticks label[data-off] { color: var(--gf-quiet); }
-.ro-tick-text { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
-.ro-tick-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ro-plain { margin: 0; font-size: 14px; }
 .ro-quiet { color: var(--gf-quiet); }
 
-/* People in the role. */
-.ro-people { margin: 0; padding: 0; list-style: none; }
-.ro-person { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
-.ro-person + .ro-person { border-top: 1px solid var(--gf-mist); }
-.ro-person-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.ro-person-who { min-width: 0; flex: 1 1 192px; }
-.ro-person-name { margin: 0; font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; }
-.ro-person-name[data-off] { color: var(--gf-quiet); }
-.ro-person-name > span { font-weight: 400; color: var(--gf-quiet); }
-.ro-person-mail { margin: 0; color: var(--gf-quiet); font-size: 12.5px; overflow-wrap: anywhere; }
-.ro-reasons { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--gf-quiet); font-size: 12.5px; }
+/* People in the role are the kit's PersonList and PersonRow. */
 .ro-move .kit-btn { justify-content: flex-start; }
 
 /* Invite someone. */

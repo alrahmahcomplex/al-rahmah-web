@@ -2,6 +2,7 @@
 - A sheet opens a row's record, a review or a confirmation, over a frosted Indigo Night backdrop (40%, 6px blur).
 - Small edits inside an open sheet (a fee, a name, a previous school) open inline in that sheet's body, not as a second sheet.
 - Escape and the backdrop close it, except while it saves: then it stays open and its fields are locked until the save ends (`busy`, `LockedFields`).
+- A sheet that goes through steps shows them in its chips row (`SheetSteps`). A count of what the foot's button acts on sits above it (`SheetFootCount`). Deleting what the sheet edits is its last part, under a line (`SheetDeleteSection`).
 - Focus moves to the title on open and returns to the opener on close. Tab stays inside.
 - Opening takes 320ms.
 

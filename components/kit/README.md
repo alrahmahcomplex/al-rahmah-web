@@ -61,7 +61,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `SkeletonBlock` | `staff/page-skeleton`'s `Bone`, `ui/skeleton` |
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
-| `Sheet`, `InlineEditor`, `LockedFields` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
+| `Sheet`, `InlineEditor`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
 | `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
 | `SearchResults` (`keys="wide"`, `trailingOnPhone`) | a hand-made list of search results under a search box, or screen CSS that hides its key foot or tags on a phone |
 | `KeyHint`, `KeyCap` | a bare `<kbd>`, a shortcut written out in words |
@@ -344,6 +344,8 @@ The kit page's "Guided form" card plays a registration with the prototype's ques
 `placement`: `centre` for a review or a confirmation, `side` for a row's record, `bottom` to rise from the bottom everywhere. Under 720px every sheet rises from the bottom. The head (title, `hint`, `chips`, Close) and the foot stay put; only the children scroll. Focus moves to the title, Tab stays inside, Escape and the backdrop close it, and focus returns to whatever opened it. The body joins the tab order only while it scrolls, so the keyboard can scroll a long body and a confirmation whose words are all in `hint` goes from Close straight to its foot. On a phone the foot follows `visualViewport`, so it stays above the keyboard. `hintId` gives the hint an id, so a field in the sheet can point at it with `aria-describedby`. Keep the sheet mounted and drive `open`, so it can slide out; remount it with a `key` to start a form afresh. A `KeyValueList` in a sheet keeps 14px above and below it, as the prototype's does.
 
 While a save runs, pass `busy`: Escape, the backdrop and Close then leave the sheet open. A Cancel in the foot that calls `onOpenChange` itself keeps its own `if (pending) return`. Wrap the fields in `<LockedFields locked={pending}>`, a fieldset with no frame, margin or padding, so nothing changes mid-save. A question whose words are all in `title` and `hint` (Sign out?) passes no children; the body stays, empty.
+
+Three sheet parts one screen uses today: `SheetSteps` in `chips` for a sheet that goes through steps (Import applicants; the 16px line before each step is not drawn), `SheetFootCount` above the foot's button for what it acts on (Export applicants), and `SheetDeleteSection` as the last part of an edit sheet, with the delete button or a `note` saying why it can't (a stream's pencil sheet).
 
 A small edit on the record opens inline in the sheet's body, not as a second sheet:
 

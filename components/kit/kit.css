@@ -1078,3 +1078,13 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-class:active { transform: scale(0.96); }
 .kit-class:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
 .kit-class[aria-pressed="true"] { background: var(--gf-indigo); border-color: var(--gf-indigo); color: var(--gf-paper); }
+
+/* One-screen sheet parts (#508): the foot's count line (Export applicants), the
+   steps row (Import applicants; its line is not drawn, a question for the step 2
+   prototype) and the delete section (a stream's pencil sheet). As they look today. */
+.kit-footcount { margin: 0; font-size: 13px; line-height: 1.45; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-steps { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; font-weight: 500; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-steps [aria-current="step"], .kit-steps [data-past] { color: var(--gf-indigo); font-weight: 600; }
+.kit-steps .kit-steps-line { width: 16px; height: 1px; background: var(--gf-mist); }
+.kit-delsec { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; border-top: 1px solid var(--gf-mist); }
+.kit-delsec-note { margin: 0; font-size: 13px; color: var(--gf-quiet); }

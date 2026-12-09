@@ -141,7 +141,7 @@ export const PARTS: readonly Part[] = [
   { id: "task-finished", title: "Task card and finished state", group: "Feedback", summary: "The one lifted card that holds the task, and how it ends.", files: [KIT("card.tsx"), KIT("states.tsx")], rules: ["Cards", "Finished"] },
 
   // Overlays
-  { id: "sheet", title: "Sheet", group: "Overlays", summary: "A sheet from the bottom or the centre, with its head, body and foot. It stays open while it saves, its fields locked, and a question can have no body.", files: [KIT("sheet.tsx")], rules: ["Sheets and dialogs"] },
+  { id: "sheet", title: "Sheet", group: "Overlays", summary: "A sheet from the bottom or the centre, with its head, body and foot. It stays open while it saves, its fields locked, and a question can have no body. Its steps row, foot count line and delete section are each used on one screen.", files: [KIT("sheet.tsx")], rules: ["Sheets and dialogs"] },
   { id: "side-sheet", title: "Side sheet", group: "Overlays", summary: "A record in a sheet from the right, with inline editors.", files: [KIT("sheet.tsx")], rules: ["Sheets and dialogs"] },
   { id: "bottom-sheet", title: "Bottom sheet on the public pages", group: "Overlays", summary: "The public forms' sheet over a frosted indigo backdrop, with its focus trap; staff pages use the kit Sheet.", files: [FORM("bottom-sheet.tsx"), FORM("guided-form.css")], rules: ["Sheets and dialogs"] },
   { id: "popover", title: "Popover", group: "Overlays", summary: "A small panel opening from its button's corner, and the More menu of full-width action buttons.", files: [KIT("popover.tsx")], rules: ["Menus and popovers"] },

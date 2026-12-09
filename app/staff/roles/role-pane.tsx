@@ -585,6 +585,7 @@ export function RolePane({
       <Sheet
         open={leaving !== null && count > 0}
         onOpenChange={(open) => !open && keepEditing()}
+        busy={saving}
         placement="centre"
         title={`Save your changes to ${role.name}?`}
         hint={`You made ${plural(count, "change")} and haven't saved ${count === 1 ? "it" : "them"}. If you leave without saving, ${count === 1 ? "it goes" : "they go"} back to how ${count === 1 ? "it was" : "they were"}.`}

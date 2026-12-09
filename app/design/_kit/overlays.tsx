@@ -23,6 +23,9 @@ import {
   RoundButton,
   Section,
   Sheet,
+  SheetDeleteSection,
+  SheetFootCount,
+  SheetSteps,
   StatusChip,
   Table,
   Tag,
@@ -157,7 +160,40 @@ function DiscountReviews() {
         <Note>{step === "edit" ? "The Edit form goes here." : "The agent's details go here."}</Note>
       </Sheet>
       <SavingSheets />
+      <OneScreenParts />
     </Card>
+  )
+}
+
+/** Sheet parts one screen uses today, kept here so the next screen that needs one takes it from the kit. */
+function OneScreenParts() {
+  const [step, setStep] = useState(0)
+  return (
+    <>
+      <p className="kp-spec">
+        <code>SheetSteps</code>: the steps a sheet goes through, in its chips row. The current step and the ones done are indigo. Used on one screen: Import applicants.
+      </p>
+      <div className="kp-rowx">
+        <SheetSteps steps={["Upload", "Review", "Done"]} current={step} />
+        <Button variant="ghost" size="small" onClick={() => setStep((n) => (n + 1) % 3)}>
+          Next step
+        </Button>
+      </div>
+      <p className="kp-spec">
+        <code>SheetFootCount</code>: a quiet line above the foot’s button saying what it acts on, read out when it changes. Used on one screen: Export applicants.
+      </p>
+      <SheetFootCount>120 rows, 14 columns</SheetFootCount>
+      <p className="kp-spec">
+        <code>SheetDeleteSection</code>: a sheet’s last part, under a line, with the button that deletes, or a note saying why it can’t. Used on one screen: a stream’s
+        pencil sheet on Seats.
+      </p>
+      <SheetDeleteSection>
+        <Button variant="bad" size="small">
+          Delete this stream
+        </Button>
+      </SheetDeleteSection>
+      <SheetDeleteSection note="Only an empty stream can be deleted. 3 children are placed in Form 1 A." />
+    </>
   )
 }
 

@@ -61,10 +61,6 @@
   .st-dest { grid-column: 2; }
 }
 
-/* Delete an empty stream (owner 2026-11-26): the pencil sheet's last part, and its confirm buttons. */
-.st-del { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; border-top: 1px solid var(--gf-mist); }
-.st-del .st-hint { margin: 0; }
-
 /* The class page and the stream page (#581, prototype "Class Seat Map" v23): layout only, the parts are the kit's. */
 .sm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .sm-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

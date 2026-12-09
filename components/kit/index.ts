@@ -38,7 +38,7 @@ export { Table, TableFigure, type TableColumn, type TablePick, type TableProps }
 export { SelectionBar } from "./selection-bar"
 export { rainConfetti } from "./confetti"
 export { ActionMenu, ActionMenuItem, FilterPopover, Popover, PopoverClose, type PopoverProps } from "./popover"
-export { InlineEditor, LockedFields, Sheet, type SheetPlacement, type SheetProps } from "./sheet"
+export { InlineEditor, LockedFields, Sheet, SheetDeleteSection, SheetFootCount, SheetSteps, type SheetPlacement, type SheetProps } from "./sheet"
 export { toast, Toaster, type ToastTone } from "./toast"
 export { copyWithToast } from "./copy-with-toast"
 export { Select, type SelectOption, type SelectProps } from "./select"

@@ -212,3 +212,39 @@ export function InlineEditor({
     </form>
   )
 }
+
+/** A quiet line in a sheet's foot, above its button, that says what the button acts on ("120 rows, 14 columns"); read out when it changes. */
+export function SheetFootCount({ children }: { children: ReactNode }) {
+  return (
+    <p className="kit-footcount" aria-live="polite">
+      {children}
+    </p>
+  )
+}
+
+/**
+ * The steps a sheet goes through, as a row of words: the current one and the
+ * ones done in indigo, the rest quiet. Each step after the first has a 16px
+ * line before it that is not drawn today (a question for the step 2 prototype).
+ */
+export function SheetSteps({ steps, current }: { steps: readonly string[]; current: number }) {
+  return (
+    <ol aria-label="Steps" className="kit-steps">
+      {steps.map((label, index) => (
+        <li key={label} aria-current={index === current ? "step" : undefined} data-past={index < current || undefined}>
+          {index > 0 && <span aria-hidden="true" className="kit-steps-line" />} {label}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** A sheet's last part, under a line, for the button that deletes what the sheet edits, or the `note` that says why it can't. */
+export function SheetDeleteSection({ note, children }: { note?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="kit-delsec">
+      {children}
+      {note && <p className="kit-delsec-note">{note}</p>}
+    </div>
+  )
+}

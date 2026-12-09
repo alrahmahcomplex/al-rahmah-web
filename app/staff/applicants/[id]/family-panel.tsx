@@ -175,7 +175,7 @@ function SettleStep({
       <div className="kit-text">
         <p>{ask}</p>
         <AffectedList items={reaches.map((child) => ({ id: child.id, name: child.studentName, number: child.admissionNumber }))} />
-        {note && <p className="kit-quiet mt-2">{note}</p>}
+        {note && <p className="kit-quiet">{note}</p>}
       </div>
       <div className="lr-acts">
         <Button type="submit" variant={variant} size="small" pending={pending}>

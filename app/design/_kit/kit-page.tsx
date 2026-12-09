@@ -2018,8 +2018,8 @@ function EmptyStateCard() {
       <EmptyState illustration="done" title="All caught up" hint="New work shows up here." />
       <EmptyState size="line" title="Nothing is waiting." />
       <p className="kp-spec">
-        <code>size=&quot;line&quot;</code>: the title alone, one 14px Slate Soft line, where a picture would be too big: the bell, a search&apos;s no match
-        under its box. <code>role=&quot;status&quot;</code> for a line that changes, such as Loading…
+        <code>size=&quot;line&quot;</code>: the title alone, one 14px Slate Quiet line, the Quiet text style, where a picture would be too big: the bell, a search&apos;s no match
+        under its box, a record&apos;s No follow-up scheduled. A screen never writes its own grey line. <code>role=&quot;status&quot;</code> for a line that changes, such as Loading…
       </p>
       <EmptyState illustration="oops" title="Something went wrong" hint="Your answers are kept." action={<Button size="small">Try again</Button>} />
       <EmptyState

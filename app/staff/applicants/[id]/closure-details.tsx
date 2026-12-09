@@ -1,4 +1,4 @@
-import { KeyValueList, type KeyValueItem } from "@/components/kit"
+import { KeyValueList, StatusLine, type KeyValueItem } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadClosure, type LeadClosureMark } from "@/lib/services/lead-closure"
 import { createClient } from "@/utils/supabase/server"
@@ -10,7 +10,7 @@ import { DeclineFacts } from "./decline-details"
 export async function ClosedLeadDetails({ leadId }: { leadId: string }) {
   const closure = await getLeadClosure(await createClient(), leadId)
   if (!closure.ok) {
-    return <p className="lr-quiet">Why this application is closed could not be loaded. Reload the page to try again.</p>
+    return <StatusLine>Why this application is closed could not be loaded. Reload the page to try again.</StatusLine>
   }
 
   const { decline, closure: mark } = closure.data

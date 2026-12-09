@@ -7,6 +7,7 @@ import { useActionState, useState } from "react"
 import { AGENT_SESSION, OtherSessionNotice } from "@/app/auth/other-session-notice"
 import { Icon } from "@/components/icons"
 import { Illustration } from "@/components/illustrations"
+import { StatusLine } from "@/components/kit"
 import { buttonVariants } from "@/components/ui/button"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { cn } from "@/lib/utils"
@@ -126,9 +127,7 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
           </form>
         ) : (
           <div className="flex flex-col items-center gap-4">
-            <p role="alert" className="text-center text-[13px] font-exo text-red-600">
-              {message}
-            </p>
+            <StatusLine centred>{message}</StatusLine>
             <Link href="/auth" className="text-[12px] font-exo text-blue-600 underline underline-offset-2">
               Go to sign-in
             </Link>

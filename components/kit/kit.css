@@ -1336,3 +1336,21 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 }
 .kit-stat:hover .kit-stat-hover, .kit-stat:focus-within .kit-stat-hover { opacity: 1; transform: none; pointer-events: auto; }
 @media (hover: none) { .kit-stat-hover { opacity: 1; transform: none; pointer-events: auto; } }
+
+/* A read-only view with Edit on top and the saved line (Fee schedule), as it looks today. */
+.kit-rwe { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.kit-rwe-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.kit-rwe-saved { margin: 0; color: var(--gf-green); font-size: 14px; font-weight: 600; }
+.kit-rwe-saved:empty { display: none; }
+
+/* An outlined box inside a card holding one item, such as the current interview: the summary box's 20px corners and the Indigo Line, as it looks today. */
+.kit-inset { display: flex; flex-direction: column; gap: 12px; border: 1.5px solid var(--gf-line); border-radius: 20px; padding: 14px 16px; min-width: 0; }
+/* A box that waits on staff, such as an unconfirmed Family match: the wait note's tint. */
+.kit-inset[data-tone="wait"] { border-color: transparent; background: var(--gf-orange-tint); color: var(--gf-note-wait-ink); }
+
+/* Actions stuck to the bottom of an ordinary Card (Import agents' check): the negative margins match the card's 22px 24px padding, 18px on a phone. */
+.kit-card-stickyfoot {
+  position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin: 0 -24px -22px; padding: 14px 24px; border-top: 1px solid var(--gf-mist); background: var(--gf-paper); border-radius: 0 0 24px 24px;
+}
+@media (max-width: 860px) { .kit-card-stickyfoot { margin: 0 -18px -18px; padding: 12px 18px; } }

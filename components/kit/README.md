@@ -40,8 +40,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Disclosure` | `ui/collapsible`, `<details>` |
 | `FilePicker` | a bare `<input type="file">` |
 | `FilterPills` | `ui/button` toggles, tabs |
-| `StatusChip`, `Tag`, `NewBadge` | `components/status-chip`, `ui/badge`, a hand-made New pill |
-| `Card`, `TaskCard` | `ui/card` |
+| `StatusChip`, `Tag`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, a status word coloured in a screen, a hand-made New pill |
+| `Card`, `TaskCard`, `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `ListRow` | hand-made rows |
 | `Table` | `ui/table` |
@@ -50,7 +50,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ValuePanel` in a `ColumnHeader`'s `filter` | a hand-made list of tick boxes in a column's popup |
 | `Timeline` | a hand-made list of dated entries |
 | `Note` | `ui/alert` |
-| `EmptyState`, `LoadingState`, `FinishedState`, `FinishMark` | `staff/empty-state`, `staff/success-mark` on a finished task |
+| `EmptyState`, `LoadingState`, `FinishedState`, `FinishMark`, `useFocusFinishedTitle` | `staff/empty-state`, `staff/success-mark` on a finished task, a hand-written effect that focuses its title |
 | `NoAccess` | "Not available to your role", "not found" or an empty list shown for missing access |
 | `OtherSchoolCard`, `OtherSchoolLine` | a hand-made card or line for a student in a school the viewer can't see |
 | `SiblingRows` | hand-made Sibling group rows |
@@ -62,11 +62,12 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `SkeletonBlock` | `staff/page-skeleton`'s `Bone`, `ui/skeleton` |
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
-| `Sheet`, `InlineEditor`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
+| `Sheet`, `InlineEditor`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection`, `ReadWithEdit` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
 | `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
 | `LabelledSearchBar` | a hand-made round search bar with a name and an action |
 | `SearchResults` (`keys="wide"`, `trailingOnPhone`) | a hand-made list of search results under a search box, or screen CSS that hides its key foot or tags on a phone |
 | `StatCard`, `StatCardHoverButton` | a hand-made number card, or screen CSS that hides a card's button until hover |
+| `StepTrack`, `StepTrackStopped` | a hand-made stepper, or a Declined line drawn in its place |
 | `BrandLockup` | the round logo and school name drawn in a shell |
 | `KeyHint`, `KeyCap` | a bare `<kbd>`, a shortcut written out in words |
 | `toast` and `Toaster` from the kit | `toast` from `sonner`, `ui/sonner` |

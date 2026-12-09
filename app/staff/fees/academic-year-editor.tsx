@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, DateField, Note } from "@/components/kit"
+import { Button, DateField, Note, ReadWithEdit } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
 import type { AcademicYearField } from "@/lib/services/fees"
 
@@ -48,25 +48,16 @@ export function AcademicYearEditor({
   }
 
   return (
-    <div className="fs-stack">
-      <div className="fs-bar">
-        <Button
-          type="button"
-          variant="ghost"
-          size="small"
-          onClick={() => {
-            setSaved(null)
-            setEditing(true)
-          }}
-        >
-          Edit start
-        </Button>
-        <p role="status" className="fs-saved">
-          {saved}
-        </p>
-      </div>
+    <ReadWithEdit
+      editLabel="Edit start"
+      saved={saved}
+      onEdit={() => {
+        setSaved(null)
+        setEditing(true)
+      }}
+    >
       {children}
-    </div>
+    </ReadWithEdit>
   )
 }
 

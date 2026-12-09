@@ -97,3 +97,4 @@
 - Foot: Clear filters and Done.
 - A choice applies at once.
 - A line under the toolbar says what is on ("Filtered by …"), with Clear filters (`FilterLine`): 13.5px Slate Soft, the filters in 600 Ink.
+- When a student's steps stopped (Declined), the step track gives way to the word in red, Exo 800 italic 22px, with why under it (`StepTrackStopped`).

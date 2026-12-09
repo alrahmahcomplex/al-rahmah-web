@@ -13,6 +13,7 @@ import {
   ProfileHeader,
   Sheet,
   StepTrack,
+  StepTrackStopped,
   TopBarHomeOrBack,
   toast,
 } from "@/components/kit"
@@ -137,6 +138,11 @@ export function StepTrackCard() {
     <Card id="step-track" title="Vertical step track">
       <StepTrack label="Student progress" steps={DEMO_STEPS} />
       <p className="kp-spec">Completed steps hold a green check; the current step highlights in orange; upcoming steps stay muted.</p>
+      <StepTrackStopped title="Declined" reason="Did not pass the interview" />
+      <p className="kp-spec">
+        <code>StepTrackStopped</code>: in place of the track when the steps stopped, the word large in red and why under it. Used on one screen: a student on the
+        agents&apos; app.
+      </p>
     </Card>
   )
 }

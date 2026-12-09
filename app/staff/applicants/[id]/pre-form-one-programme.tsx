@@ -1,4 +1,4 @@
-import { KeyValueList } from "@/components/kit"
+import { InsetBox, KeyValueList } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import type { DayOrBoarding } from "@/lib/services/leads"
 import type { PreFormOne } from "@/lib/services/lead-fees"
@@ -28,7 +28,7 @@ export function PreFormOneProgramme({
   if (!programme.ticked && programme.paid === 0 && !canEdit) return null
 
   return (
-    <section aria-labelledby="lead-pre-form-one" className="lr-box">
+    <InsetBox as="section" aria-labelledby="lead-pre-form-one">
       <h3 id="lead-pre-form-one" className="sr-only">
         Pre-Form One programme
       </h3>
@@ -57,6 +57,6 @@ export function PreFormOneProgramme({
           ]}
         />
       )}
-    </section>
+    </InsetBox>
   )
 }

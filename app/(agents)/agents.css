@@ -54,18 +54,11 @@
   margin: 4px 0 0; font-size: 13.5px; color: var(--gf-ink-soft);
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
 }
-.ag-stt { font-weight: 600; color: var(--gf-indigo); }
-.ag-stt[data-tone="enrolled"] { color: var(--gf-green); }
-.ag-stt[data-tone="declined"] { color: var(--gf-red); }
 .ag-more { margin: 14px auto 8px; display: flex; }
 .ag-empty-line { margin: 12px 0; color: var(--gf-ink-soft); font-size: 14.5px; }
 
 /* ---------- /students/[id] ---------- */
 .ag-step-wrap { margin: 10px 0 18px; }
-.ag-declined-title {
-  margin: 6px 0 2px; font: italic 800 22px/1.2 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-red);
-}
-.ag-declined-why { margin: 0 0 16px; color: var(--gf-ink-soft); font-size: 14.5px; }
 .ag-not-active { margin: 0 0 14px; color: var(--gf-ink-soft); font-size: 14px; }
 .ag-kv-sep { padding-top: 14px; border-top: 1px solid var(--gf-mist); }
 .ag-mono { font: 600 15px ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: 0.04em; color: var(--gf-indigo); }

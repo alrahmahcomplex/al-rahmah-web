@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
-import { Card, KeyValueList, MessageText, PageHeader, StepTrack, pageTitle, type StepTrackItem } from "@/components/kit"
+import { Card, KeyValueList, MessageText, PageHeader, StepTrack, StepTrackStopped, pageTitle, type StepTrackItem } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
 import { getAgentStudent } from "@/lib/services/agent-students"
@@ -67,10 +67,7 @@ export default async function AgentStudentDetailPage({ params }: Props) {
       <div className={student.reminder ? "ag-cols" : "ag-cols ag-cols-single"}>
         <Card title={copy.stepNow}>
           {isDeclined ? (
-            <>
-              <p className="ag-declined-title">{studentsCopy.statuses.Declined}</p>
-              {declinedWhy && <p className="ag-declined-why">{declinedWhy}</p>}
-            </>
+            <StepTrackStopped title={studentsCopy.statuses.Declined} reason={declinedWhy} />
           ) : (
             <div className="ag-step-wrap">
               <StepTrack label={copy.stepNow} steps={stepItems} />

@@ -35,3 +35,13 @@ export function StepTrack({ steps, label, className }: { steps: readonly StepTra
     </ol>
   )
 }
+
+/** In place of the step track when the steps stopped (Declined): the word large in red italics, and why under it. */
+export function StepTrackStopped({ title, reason }: { title: string; reason?: string | null }) {
+  return (
+    <>
+      <p className="kit-steps-stop">{title}</p>
+      {reason && <p className="kit-steps-stop-why">{reason}</p>}
+    </>
+  )
+}

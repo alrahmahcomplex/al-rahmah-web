@@ -92,3 +92,32 @@ export function TaskCard({ className, children, ref, ...props }: HTMLAttributes<
     </section>
   )
 }
+
+/**
+ * An outlined box inside a card that holds one item on its own, such as the
+ * current interview: 20px corners and the 1.5px Indigo Line. `tone="wait"`
+ * gives it the wait note's tint, for something that waits on staff (an
+ * unconfirmed Family match). Used on one screen: a student's record.
+ */
+export function InsetBox({
+  as: Tag = "div",
+  tone,
+  className,
+  children,
+  ...props
+}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "article"; tone?: "wait" }) {
+  return (
+    <Tag className={cn("kit-inset", className)} data-tone={tone} {...props}>
+      {children}
+    </Tag>
+  )
+}
+
+/**
+ * Actions that stick to the bottom of the stage's scroll inside an ordinary
+ * (not filling) Card, stretched to the card's edges over a Lavender Mist line.
+ * Goes last in the card. Used on one screen: Import agents' check.
+ */
+export function CardStickyFoot({ children }: { children: ReactNode }) {
+  return <div className="kit-card-stickyfoot">{children}</div>
+}

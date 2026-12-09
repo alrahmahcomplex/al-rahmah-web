@@ -21,6 +21,7 @@ import {
   PopoverClose,
   PopoverRows,
   rainConfetti,
+  ReadWithEdit,
   RoundButton,
   Section,
   Sheet,
@@ -194,6 +195,47 @@ function OneScreenParts() {
         </Button>
       </SheetDeleteSection>
       <SheetDeleteSection note="Only an empty stream can be deleted. 3 children are placed in Form 1 A." />
+    </>
+  )
+}
+
+/** A read-only view with Edit that swaps to a form in place. */
+function ReadWithEditDemo() {
+  const [editing, setEditing] = useState(false)
+  const [saved, setSaved] = useState<string | null>(null)
+  return (
+    <>
+      <p className="kp-spec">
+        <code>ReadWithEdit</code>: a read-only view with its Edit button on top and the saved line beside it once a save lands; the screen swaps it for its form
+        while editing. Used on one screen: Fee schedule.
+      </p>
+      {editing ? (
+        <div className="kp-rowx">
+          <Button
+            size="small"
+            onClick={() => {
+              setEditing(false)
+              setSaved("Start saved.")
+            }}
+          >
+            Save
+          </Button>
+          <Button variant="ghost" size="small" onClick={() => setEditing(false)}>
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <ReadWithEdit
+          editLabel="Edit start"
+          saved={saved}
+          onEdit={() => {
+            setSaved(null)
+            setEditing(true)
+          }}
+        >
+          <KeyValueList items={[{ key: "Year starts", value: "13 January 2027" }]} />
+        </ReadWithEdit>
+      )}
     </>
   )
 }
@@ -757,6 +799,7 @@ function ApplicantSheets() {
           toast(enrols ? `${kind} recorded. ${firstName(a.name)} is now Enrolled.` : `${kind} recorded.`)
         }}
       />
+      <ReadWithEditDemo />
     </Card>
   )
 }

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
-import { Button, StatusChip, Table, Tag } from "@/components/kit"
+import { Button, InsetBox, StatusChip, Table, Tag } from "@/components/kit"
 import { isClosed, type LeadFamily, type LeadFamilyChild } from "@/lib/services/leads"
 
 import { childHref, relationshipLabel } from "../../check-in/family"
@@ -60,7 +60,7 @@ export function FamilyPanel({
   return (
     <div className="flex flex-col gap-4">
       {match && (
-        <div className="lr-box lr-wait">
+        <InsetBox tone="wait">
           <p className="lr-text lr-strong">Unconfirmed Family match</p>
           <p className="lr-text">
             The Admission form matched this parent&apos;s phone to{" "}
@@ -105,14 +105,14 @@ export function FamilyPanel({
               </Button>
             </div>
           )}
-        </div>
+        </InsetBox>
       )}
 
       {listChildren &&
         (others.length === 0 ? <p className="lr-quiet">No other children are in this Family.</p> : <FamilyTable rows={others} />)}
 
       {step === "separate" && (
-        <div className="lr-box">
+        <InsetBox>
           <SettleStep
             ask={`${studentName} will get a parent or guardian contact of their own, copied from the shared one. Changes to it will no longer reach:`}
             note="The Returning family badge goes, unless the child re-applied."
@@ -123,7 +123,7 @@ export function FamilyPanel({
             onDone={done}
             saved="Separated from the Family. This applicant now has a parent or guardian contact of their own."
           />
-        </div>
+        </InsetBox>
       )}
       {canSeparate && step === null && (
         <div>

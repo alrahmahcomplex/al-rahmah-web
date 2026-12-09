@@ -117,3 +117,14 @@
   padding-inline: 8px; margin-inline: -8px; width: calc(100% + 16px); border-radius: 14px;
 }
 :is(a, button).kit-row[data-inset]:hover { background: var(--gf-whisper); }
+
+/* A status as a coloured word in a caption (agents' Students list), as it looks today. */
+.kit-statword { font-weight: 600; color: var(--gf-indigo); }
+.kit-statword[data-tone="good"] { color: var(--gf-green); }
+.kit-statword[data-tone="bad"] { color: var(--gf-red); }
+
+/* The step track stopped: Declined in its place (agents' student page), as it looks today. */
+.kit-steps-stop {
+  margin: 6px 0 2px; font: italic 800 22px/1.2 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-red);
+}
+.kit-steps-stop-why { margin: 0 0 16px; color: var(--gf-ink-soft); font-size: 14.5px; }

@@ -14,8 +14,6 @@
 
 /* Edit-in-place: the bar with the Edit button and the saved line, then the form. */
 .fs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.fs-saved { margin: 0; color: var(--gf-green); font-size: 14px; font-weight: 600; }
-.fs-saved:empty { display: none; }
 
 .fs-form { display: flex; flex-direction: column; gap: 22px; max-width: 42rem; min-width: 0; }
 .fs-form[data-width="narrow"] { max-width: 28rem; }

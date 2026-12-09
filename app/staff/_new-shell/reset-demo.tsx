@@ -84,12 +84,10 @@ export function ResetDemoSheet({ open, onOpenChange }: { open: boolean; onOpenCh
         </>
       }
     >
-      {failed ? (
+      {failed && (
         <Note tone="bad" role="alert">
           {W.fail}
         </Note>
-      ) : (
-        <div className="ns-reset-empty" />
       )}
     </Sheet>
   )

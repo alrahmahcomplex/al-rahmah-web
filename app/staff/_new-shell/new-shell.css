@@ -206,8 +206,6 @@ html:has(.ns) body { background: var(--gf-paper); }
 .ns-requests { display: flex; flex-direction: column; max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; }
 .ns-pop-line { margin: 4px 0 8px; font-size: 13px; color: var(--gf-ink-soft); }
 .ns-signout { display: flex; flex-direction: column; }
-/* Reset demo's question (reset-demo.tsx) has nothing in its body until a failure. */
-.ns-reset-empty:empty { display: none; }
 
 /* ---------- the bare shell: the brand in the top bar, no sidebar (bare-shell.tsx) ---------- */
 .ns[data-bare] { grid-template-columns: minmax(0, 1fr); }

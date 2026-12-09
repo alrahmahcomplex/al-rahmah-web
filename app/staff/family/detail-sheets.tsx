@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { CapitalsBox, Icon as GuidedIcon, Reveal, TypeAheadField } from "@/components/guided-form"
-import { Button, ChoiceTiles, ClassPicker, FieldError, Note, Sheet, toast } from "@/components/kit"
+import { Button, ChoiceTiles, ClassPicker, FieldError, LockedFields, Note, Sheet, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
 import { SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -72,7 +72,8 @@ export function ClassSheet({
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !pending && onOpenChange(next)}
+      onOpenChange={onOpenChange}
+      busy={pending}
       placement="centre"
       title="Choose a class"
       hint={details.studentName}
@@ -139,7 +140,7 @@ export function BoardingSheet({ details, open, onOpenChange }: { details: Studen
       closeLabel="Close"
     >
       <div className="fam-form">
-        <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-0">
+        <LockedFields locked={pending}>
           <ChoiceTiles
             name={`${id}-board`}
             layout="two"
@@ -170,7 +171,7 @@ export function BoardingSheet({ details, open, onOpenChange }: { details: Studen
               }, PICK_MS)
             }}
           />
-        </fieldset>
+        </LockedFields>
         {problem && (
           <Note tone="bad" role="alert">
             {problem}
@@ -248,7 +249,8 @@ export function SchoolSheet({
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !pending && onOpenChange(next)}
+      onOpenChange={onOpenChange}
+      busy={pending}
       placement="centre"
       title="Previous school"
       hint={studentName}
@@ -260,7 +262,7 @@ export function SchoolSheet({
       }
     >
       <form id={`${id}-form`} noValidate onSubmit={submit} className="fam-form">
-        <fieldset disabled={pending} className="fam-form m-0 min-w-0 border-0 p-0">
+        <LockedFields locked={pending} className="fam-form">
           <CapitalsBox
             placeholder="School name"
             aria-label="School name"
@@ -327,7 +329,7 @@ export function SchoolSheet({
               />
             </div>
           </Reveal>
-        </fieldset>
+        </LockedFields>
         <FieldError id={`${id}-error`} message={problem ?? undefined} />
       </form>
     </Sheet>

@@ -3,8 +3,10 @@
 import { Popover as BasePopover } from "@base-ui/react/popover"
 import type { ReactElement, ReactNode } from "react"
 
+import type { IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
+import { Button, RoundButton } from "./button"
 import "./kit.css"
 
 export type PopoverProps = {
@@ -53,4 +55,77 @@ export function Popover({ trigger, title, description, size = "wide", closeLabel
 /** Closes the popover it sits in; renders the given element, such as a kit `Button`. */
 export function PopoverClose({ render }: { render: ReactElement }) {
   return <BasePopover.Close render={render} />
+}
+
+/**
+ * A More menu (an applicant's or an agent's rare actions): the narrow
+ * popover holding full-width buttons, 8px apart, each one closing it.
+ */
+export function ActionMenu({
+  trigger,
+  title = "More actions",
+  closeLabel = "Close",
+  children,
+}: {
+  /** The More button. */
+  trigger: ReactElement
+  title?: ReactNode
+  closeLabel?: string
+  /** `ActionMenuItem`s, or a `ButtonLink` for an action that is a page. */
+  children: ReactNode
+}) {
+  return (
+    <Popover size="narrow" trigger={trigger} title={title} closeLabel={closeLabel}>
+      <div className="kit-actmenu">{children}</div>
+    </Popover>
+  )
+}
+
+/** One action in an `ActionMenu`: a Ghost button (Bad for one that removes) that closes the menu, then runs. */
+export function ActionMenuItem({
+  variant = "ghost",
+  icon,
+  onClick,
+  children,
+}: {
+  variant?: "ghost" | "bad"
+  icon?: IconName
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <BasePopover.Close
+      render={
+        <Button variant={variant} icon={icon} onClick={onClick}>
+          {children}
+        </Button>
+      }
+    />
+  )
+}
+
+/**
+ * A panel's filter: the 40px round Filter button, lit while a filter is on,
+ * opening a popover of choice lists (and the calendar) that apply at once.
+ */
+export function FilterPopover({
+  label,
+  on,
+  title,
+  closeLabel = "Close",
+  children,
+}: {
+  /** The button's name, such as "Filter Seats by class". */
+  label: string
+  /** A filter is on: the button shows its dot. */
+  on: boolean
+  title: ReactNode
+  closeLabel?: string
+  children: ReactNode
+}) {
+  return (
+    <Popover trigger={<RoundButton icon="filter" label={label} on={on} size={40} />} title={title} closeLabel={closeLabel}>
+      <div className="kit-filterpop">{children}</div>
+    </Popover>
+  )
 }

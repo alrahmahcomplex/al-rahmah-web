@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Checkbox, ChoiceTiles, Note, Select, Sheet, toast } from "@/components/kit"
+import { Button, Checkbox, ChoiceTiles, Note, Select, Sheet, SheetFootCount, toast } from "@/components/kit"
 import { saveFile } from "@/lib/download"
 import { counted } from "@/lib/format"
 import type { ExportTier } from "@/lib/services/student-export"
@@ -142,9 +142,7 @@ export function ExportSheet({
         closeLabel="Close"
         foot={
           <>
-            <p className="ap-small" aria-live="polite">
-              {rows === null ? counted(columns, "column") : `${counted(rows, "row")}, ${counted(columns, "column")}`}
-            </p>
+            <SheetFootCount>{rows === null ? counted(columns, "column") : `${counted(rows, "row")}, ${counted(columns, "column")}`}</SheetFootCount>
             <Button type="submit" form={formId} size="wide" pending={downloading} disabled={!downloading && (columns === 0 || rows === 0)}>
               {downloading ? "Preparing…" : "Download CSV"}
             </Button>

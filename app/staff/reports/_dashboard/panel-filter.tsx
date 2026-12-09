@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
-import { Calendar, Popover, RoundButton, Select } from "@/components/kit"
+import { Calendar, FilterPopover, Select } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { DashboardFilters, Period, PeriodKind } from "@/lib/services/dashboard"
 
@@ -106,14 +106,7 @@ export function PanelFilter({
   const yearOptions = periodYears(today, anchor, enrollmentYears).map((year) => ({ value: String(year), label: String(year) }))
 
   return (
-    <Popover
-      trigger={
-        <RoundButton icon="filter" label={`Filter ${title}`} on={isFiltered(shown, defaultYear)} size={40} />
-      }
-      title={title}
-      closeLabel="Close"
-    >
-      <div className="rp-filter">
+    <FilterPopover label={`Filter ${title}`} on={isFiltered(shown, defaultYear)} title={title}>
         <div>
           <Select
             id={`${id}-period`}
@@ -170,7 +163,6 @@ export function PanelFilter({
             onValueChange={(value) => apply({ enrollmentYear: value === ALL_YEARS ? null : Number(value) })}
           />
         </div>
-      </div>
-    </Popover>
+    </FilterPopover>
   )
 }

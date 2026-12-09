@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useMemo, useState, useTransition } from "react"
 
-import { Button, ButtonLink, FilterChoices, KeyValueList, LoadingState, Note, Section, Sheet, StatusChip, Tag } from "@/components/kit"
+import { Button, ButtonLink, FilterChoices, KeyValueList, LoadingState, Note, Section, Sheet, StatusChip, Tag, useLastShown } from "@/components/kit"
 import type { StaffName } from "@/lib/services/applicant-assignees"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
@@ -39,14 +39,14 @@ export type SheetAssignee = {
 // "Open full record" in the foot. Kept mounted, so it slides out; focus goes
 // back to the row that opened it.
 export function ApplicantSheet({
-  applicant,
-  answer,
+  applicant: liveApplicant,
+  answer: liveAnswer,
   open,
   onOpenChange,
   onChanged,
   onOpenMember,
   fullRecordHref = (id) => `/staff/applicants/${id}`,
-  assignee = null,
+  assignee: liveAssignee = null,
 }: {
   applicant: SheetApplicant | null
   // Null while the applicant loads.
@@ -62,6 +62,16 @@ export function ApplicantSheet({
   // The Assignee section, at the top; null leaves it out (prototype D7FoCbSoow7QWMMDAf1MVf v5).
   assignee?: SheetAssignee | null
 }) {
+  // While it slides out, the sheet keeps the applicant it showed: its title,
+  // buttons and details stay until it is gone, as the other side sheets do.
+  const live = useMemo(
+    () => (liveApplicant ? { applicant: liveApplicant, answer: liveAnswer, assignee: liveAssignee } : null),
+    [liveApplicant, liveAnswer, liveAssignee],
+  )
+  const kept = useLastShown(live)
+  const applicant = kept?.applicant ?? null
+  const answer = kept?.answer ?? null
+  const assignee = kept?.assignee ?? null
   const view = answer?.status === "ready" ? answer.view : null
   const shown = view ?? applicant
   return (

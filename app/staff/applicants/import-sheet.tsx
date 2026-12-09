@@ -12,6 +12,7 @@ import {
   LoadingState,
   Note,
   Sheet,
+  SheetSteps,
   Table,
   Tag,
   TextLink,
@@ -177,7 +178,7 @@ export function ImportSheet({ staffName }: { staffName: string }) {
         placement="side"
         title="Import applicants"
         hint="Upload a CSV, review every row, then create the applicants."
-        chips={<Steps current={STEP_INDEX[step.name]} />}
+        chips={<SheetSteps steps={STEPS} current={STEP_INDEX[step.name]} />}
         closeLabel="Close"
         foot={
           step.name === "review" && summary ? (
@@ -225,18 +226,6 @@ export function ImportSheet({ staffName }: { staffName: string }) {
         </div>
       </Sheet>
     </>
-  )
-}
-
-function Steps({ current }: { current: number }) {
-  return (
-    <ol aria-label="Steps" className="ap-steps">
-      {STEPS.map((label, index) => (
-        <li key={label} aria-current={index === current ? "step" : undefined} className={index < current ? "ap-past" : undefined}>
-          {index > 0 && <span aria-hidden="true" className="ap-line" />} {label}
-        </li>
-      ))}
-    </ol>
   )
 }
 

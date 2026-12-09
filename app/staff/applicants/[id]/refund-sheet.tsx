@@ -127,7 +127,8 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !next && !pending && onClose()}
+      onOpenChange={(next) => !next && onClose()}
+      busy={pending}
       placement="side"
       title="Record a refund"
       hintId={hintId}

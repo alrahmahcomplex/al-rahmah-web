@@ -3,7 +3,7 @@
 import { useId, useState } from "react"
 
 import { PersonNameBoxes, type PersonName } from "@/components/guided-form/names"
-import { Button, ChoiceTiles, Field, FieldError, Note, Sheet, toast } from "@/components/kit"
+import { Button, ChoiceTiles, Field, FieldError, LockedFields, Note, Sheet, toast } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
 import type { ContactChanges, Relationship } from "@/lib/services/leads"
 
@@ -120,7 +120,8 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !pending && onOpenChange(next)}
+      onOpenChange={onOpenChange}
+      busy={pending}
       placement="centre"
       title="Change the custodian"
       hint={father ? `The father, ${custodian.fullName}, is the custodian.` : "Their name, relationship and mobile number."}
@@ -132,7 +133,7 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
       }
     >
       <form id={`${id}-form`} noValidate onSubmit={submit} className="fam-form">
-        <fieldset disabled={pending} className="fam-form m-0 min-w-0 border-0 p-0">
+        <LockedFields locked={pending} className="fam-form">
           {!father && (
             <PersonNameBoxes
               id={`${id}-name`}
@@ -199,7 +200,7 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
               setProblem(null)
             }}
           />
-        </fieldset>
+        </LockedFields>
         {others.length > 0 && (
           // The record's warning (lead-editors.tsx, ContactForm), for the children outside this page.
           <Note role="note" className="fam-left">

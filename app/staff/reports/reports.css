@@ -32,7 +32,6 @@
 .rp-err { margin: 0; color: var(--gf-ink-soft); font-size: 14px; }
 
 /* The filter popover's parts. */
-.rp-filter { display: flex; flex-direction: column; gap: 12px; padding: 8px 0 8px; }
 .rp-pair { display: flex; gap: 8px; }
 .rp-grow { flex: 1; min-width: 0; }
 

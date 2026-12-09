@@ -40,8 +40,13 @@ export type SheetProps = {
   backLabel?: string
   /** The fixed foot: the Go button, then the Ghost button, both `size="wide"`. */
   foot?: ReactNode
-  /** The details: the only part that scrolls. */
-  children: ReactNode
+  /**
+   * While its save runs: Escape, the backdrop and Close leave it open. A
+   * Cancel in the foot that calls `onOpenChange` itself keeps its own guard.
+   */
+  busy?: boolean
+  /** The details: the only part that scrolls. A question with only a title, a hint and a foot has none. */
+  children?: ReactNode
   className?: string
 }
 
@@ -70,7 +75,7 @@ function useKeyboardInset(active: boolean) {
  * Escape and the backdrop close it; focus moves to the title, stays inside,
  * and returns to the opener. On a phone the foot stays above the keyboard.
  */
-export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, children, className }: SheetProps) {
+export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, busy = false, children, className }: SheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
   const scrolls = useScrolls(body)
@@ -95,6 +100,7 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
           details.cancel()
           return
         }
+        if (busy) return
         onOpenChange(next)
       }}
     >
@@ -135,6 +141,18 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  )
+}
+
+/**
+ * A sheet's fields, all locked while its save runs: a fieldset with no frame,
+ * margin or padding of its own, so nothing can change mid-save.
+ */
+export function LockedFields({ locked, className, children }: { locked: boolean; className?: string; children: ReactNode }) {
+  return (
+    <fieldset disabled={locked} className={cn("kit-lock", className)}>
+      {children}
+    </fieldset>
   )
 }
 
@@ -192,5 +210,41 @@ export function InlineEditor({
         </Button>
       </div>
     </form>
+  )
+}
+
+/** A quiet line in a sheet's foot, above its button, that says what the button acts on ("120 rows, 14 columns"); read out when it changes. */
+export function SheetFootCount({ children }: { children: ReactNode }) {
+  return (
+    <p className="kit-footcount" aria-live="polite">
+      {children}
+    </p>
+  )
+}
+
+/**
+ * The steps a sheet goes through, as a row of words: the current one and the
+ * ones done in indigo, the rest quiet. Each step after the first has a 16px
+ * line before it that is not drawn today (a question for the step 2 prototype).
+ */
+export function SheetSteps({ steps, current }: { steps: readonly string[]; current: number }) {
+  return (
+    <ol aria-label="Steps" className="kit-sheetsteps">
+      {steps.map((label, index) => (
+        <li key={label} aria-current={index === current ? "step" : undefined} data-past={index < current || undefined}>
+          {index > 0 && <span aria-hidden="true" className="kit-sheetsteps-line" />} {label}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** A sheet's last part, under a line, for the button that deletes what the sheet edits, or the `note` that says why it can't. */
+export function SheetDeleteSection({ note, children }: { note?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="kit-delsec">
+      {children}
+      {note && <p className="kit-delsec-note">{note}</p>}
+    </div>
   )
 }

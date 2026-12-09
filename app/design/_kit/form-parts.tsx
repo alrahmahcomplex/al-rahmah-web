@@ -11,7 +11,7 @@ import {
   DateTimeField,
   Disclosure,
   FilePicker,
-  Popover,
+  FilterPopover,
   RoundButton,
   Select,
   Sheet,
@@ -321,7 +321,7 @@ export function YearChipCard() {
 }
 
 /**
- * The choice list inside a kit Popover, as the Reports panel filters hold it
+ * The choice list inside a kit FilterPopover, as the Reports panel filters hold it
  * (#331), with the Reports panel's words; then the Audit filter's "Who",
  * whose "Anyone" posts the empty string, in a plain form.
  */
@@ -333,15 +333,11 @@ export function ListInPopoverCard() {
   return (
     <Card id="popover-list" title="Choice list in a popover">
       <div className="kp-rowx">
-        <Popover
-          trigger={<RoundButton icon="filter" label="Filter Visited applicants" size={40} on={period !== "all"} />}
-          title="Visited applicants"
-          closeLabel="Close"
-        >
-          <div className="kp-fld kp-pop-fld">
+        <FilterPopover label="Filter Visited applicants" on={period !== "all"} title="Visited applicants">
+          <div>
             <Select id={id} prefix="Period" aria-label="Period" options={PERIODS} value={period} onValueChange={setPeriod} />
           </div>
-        </Popover>
+        </FilterPopover>
       </div>
       {/* As the Audit filter: a plain GET form, sent by the browser with no handler of ours. */}
       <form method="get" className="kp-fpc" data-kit-form="who" aria-label="Filter the audit">

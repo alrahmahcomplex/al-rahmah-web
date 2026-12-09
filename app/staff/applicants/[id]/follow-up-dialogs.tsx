@@ -167,6 +167,7 @@ function ScheduleForm({
     <Sheet
       open={open}
       onOpenChange={(next) => !next && onClose()}
+      busy={pending}
       title="Schedule follow-up"
       hint="Plan when the school will next contact this family."
       closeLabel="Close"
@@ -246,6 +247,7 @@ function ChangeDateForm({
     <Sheet
       open={open}
       onOpenChange={(next) => !next && onClose()}
+      busy={pending}
       title="Change date"
       hint="The earlier date and your reason stay in the application's history."
       closeLabel="Close"
@@ -370,6 +372,7 @@ function RecordForm({
     <Sheet
       open={open}
       onOpenChange={(next) => !next && onClose()}
+      busy={pending}
       title="Record follow-up"
       hint={
         followUpId

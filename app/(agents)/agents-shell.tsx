@@ -253,9 +253,7 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
             </Button>
           </>
         }
-      >
-        <div className="ag-signout-sheet-empty" />
-      </Sheet>
+      />
     </>
   )
 }

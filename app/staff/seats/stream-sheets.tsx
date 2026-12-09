@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
-import { Button, ChoiceTiles, Disclosure, FieldError, NamedField, Note, Sheet, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ChoiceTiles, Disclosure, FieldError, NamedField, Note, Sheet, SheetDeleteSection, Tag, TextLink, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -622,8 +622,16 @@ export function ChangeStreamButton({
               {problem}
             </Note>
           )}
-          <div className="st-del">
-            {stream.placed === 0 ? (
+          <SheetDeleteSection
+            note={
+              stream.placed > 0 && (
+                <>
+                  Only an empty stream can be deleted. {stream.placed} {stream.placed === 1 ? "child is" : "children are"} placed in {full}.
+                </>
+              )
+            }
+          >
+            {stream.placed === 0 && (
               <Button
                 variant="bad"
                 size="small"
@@ -634,12 +642,8 @@ export function ChangeStreamButton({
               >
                 Delete this stream
               </Button>
-            ) : (
-              <p className="st-hint">
-                Only an empty stream can be deleted. {stream.placed} {stream.placed === 1 ? "child is" : "children are"} placed in {full}.
-              </p>
             )}
-          </div>
+          </SheetDeleteSection>
         </form>
         )}
       </Sheet>
@@ -782,7 +786,8 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
       </Button>
       <Sheet
         open={open}
-        onOpenChange={(next) => !pending && setOpen(next)}
+        onOpenChange={setOpen}
+        busy={pending}
         title={`Bring up ${previous}’s streams`}
         hint={`Into ${year} · ${n} ${n === 1 ? "stream" : "streams"}`}
         closeLabel="Close"

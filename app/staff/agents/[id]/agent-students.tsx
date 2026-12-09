@@ -32,9 +32,10 @@ import {
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
+  writeListAddress,
 } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
-import { admissionMarks, listedValues, nameMarks, nextSort, pageAfter, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms, type ValuePick } from "@/lib/list-board"
+import { admissionMarks, listedValues, nameMarks, nextSort, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms, type ValuePick } from "@/lib/list-board"
 import { formatDate, tanzaniaTime } from "@/lib/school-calendar"
 import { LEAD_STATUSES } from "@/lib/services/leads"
 
@@ -107,10 +108,7 @@ export function AgentStudents({
   // The year stays in the address only when it was asked for, so a shared link keeps it.
   const askedYear = params.get("year") ? year : null
 
-  const set = (changes: Partial<StudentsState>) => {
-    const page = pageAfter(changes, state.page)
-    window.history.replaceState(null, "", agentRecordHref(agentId, askedYear, { ...state, ...changes, page }, null))
-  }
+  const set = (changes: Partial<StudentsState>) => writeListAddress(state, changes, (next) => agentRecordHref(agentId, askedYear, next, null))
 
   const shown = useMemo(() => sortStudents(rows.filter((row) => passes(row, state, terms)), state.sort), [rows, state, terms])
   const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)

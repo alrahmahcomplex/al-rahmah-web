@@ -33,9 +33,10 @@ import {
   type FilterChoice,
   type RowsPerPage,
   type TableColumn,
+  writeListAddress,
 } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
-import { listedValues, nameMarks, nextSort, pageAfter, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms } from "@/lib/list-board"
+import { listedValues, nameMarks, nextSort, pageCount, pageKeeping, pageOf, pickedValues, pickFrom, pickWords, searchTerms } from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"
 
 import { AgentSheet } from "./agent-sheet"
@@ -134,10 +135,7 @@ export function AgentsBoard({
   const terms = useMemo(() => searchTerms(state.q), [state.q])
   const [changingStandard, setChangingStandard] = useState(false)
 
-  const set = (changes: Partial<BoardState>) => {
-    const page = pageAfter(changes, state.page)
-    window.history.replaceState(null, "", agentsListHref({ ...state, ...changes, page }, null))
-  }
+  const set = (changes: Partial<BoardState>) => writeListAddress(state, changes, (next) => agentsListHref(next, null))
 
   const shown = useMemo(() => sortRows(rows.filter((row) => passes(row, state, terms)), state.sort), [rows, state, terms])
   const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)

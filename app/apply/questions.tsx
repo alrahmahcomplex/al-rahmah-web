@@ -27,7 +27,7 @@ import {
   StudentNameBoxes,
   SummaryRow,
 } from "@/components/guided-form"
-import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/turnstile-widget"
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { MAX_CHILDREN, MAX_NAME_PART, type FormField, type NamePart } from "@/lib/admission-form"
 import { formatCount, tzs } from "@/lib/format"
 import type { Language } from "@/lib/language"

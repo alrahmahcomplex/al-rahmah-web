@@ -1,7 +1,10 @@
-import type { AgentRecentChange } from "@/lib/services/agent-students"
-
-// Device-only unread state for the agents bell (#539): one ISO timestamp in
+// Device-only unread state for a bell (#539): one ISO timestamp in
 // localStorage behind try/catch. No Set, no entry cap, and no database table.
+// Used by the agents app's bell (kit inventory #508, step 4); the staff bell
+// forgets on reload.
+
+/** One entry the bell lists: only its change time counts here. */
+type BellChange = { changedAt: string }
 export const BELL_LAST_OPENED_KEY = "ar-agents-bell-opened-v1"
 
 const bellListeners = new Set<() => void>()
@@ -15,7 +18,7 @@ export function parseTimestamp(value: string | null | undefined): number | null 
 // Entries whose change time is strictly after `lastOpenedAt` count as unread.
 // When `lastOpenedAt` is missing or invalid (first visit, or device storage is
 // unavailable), everything in the 7-day window counts as unread.
-export function countUnreadRecent(recent: readonly Pick<AgentRecentChange, "changedAt">[], lastOpenedAt: string | null): number {
+export function countUnreadRecent(recent: readonly BellChange[], lastOpenedAt: string | null): number {
   const openedMs = parseTimestamp(lastOpenedAt)
   if (openedMs === null) return recent.length
   let unread = 0
@@ -31,7 +34,7 @@ export function countUnreadRecent(recent: readonly Pick<AgentRecentChange, "chan
 // loaded is not in `recent`, so it stays unread after a reload; a phone clock
 // running ahead cannot hide later changes. Keeps `previous` when it is newer,
 // and returns null when there is nothing to save.
-export function openedAtFor(recent: readonly Pick<AgentRecentChange, "changedAt">[], previous: string | null): string | null {
+export function openedAtFor(recent: readonly BellChange[], previous: string | null): string | null {
   let latest = parseTimestamp(previous)
   for (const item of recent) {
     const changedMs = parseTimestamp(item.changedAt)

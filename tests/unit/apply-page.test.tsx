@@ -31,7 +31,7 @@ vi.mock("next/image", () => ({
     return <img {...props} alt={props.alt ?? ""} />
   },
 }))
-vi.mock("@/components/turnstile-widget", () => ({
+vi.mock("@/components/kit/turnstile-widget", () => ({
   TurnstileWidget: forwardRef(function FakeTurnstile(_: unknown, ref) {
     useImperativeHandle(ref, () => ({ reset: stubs.reset, reveal: stubs.reveal }))
     return <input type="hidden" name="cf-turnstile-response" value={stubs.token} readOnly />

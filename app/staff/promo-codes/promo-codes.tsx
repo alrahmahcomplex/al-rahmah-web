@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { useOptimistic, useState, useTransition } from "react"
 
-import { Button, Card, CodeText, EmptyState, PageHeader, Table, toast } from "@/components/kit"
+import { Button, Card, CodeText, EmptyState, PageHeader, Table, toast, useFreshOpen } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
 
@@ -40,8 +40,10 @@ export function PromoCodes({
       promo.id === change.id ? { ...promo, state: change.state, effectiveState: effectiveState(change.state, promo.endsOn, today) } : promo,
     ),
   )
-  // Which sheet is open: a code's id, or "new". Each opening starts afresh.
-  const [sheet, setSheet] = useState<{ id: string | "new"; opening: number; open: boolean }>({ id: "new", opening: 0, open: false })
+  // Which sheet is open: a code's id, or "new". Each opening starts afresh:
+  // `fresh.opening` is the sheet's key.
+  const [sheet, setSheet] = useState<{ id: string | "new"; open: boolean }>({ id: "new", open: false })
+  const fresh = useFreshOpen(today)
   const [stateRefusal, setStateRefusal] = useState<string | null>(null)
   const [statePending, startStateChange] = useTransition()
   const promo = sheet.id === "new" ? null : (shown.find((code) => code.id === sheet.id) ?? null)
@@ -56,7 +58,8 @@ export function PromoCodes({
     setOpenedFor(asked)
     if (asked && shown.some((code) => code.id === asked)) {
       setStateRefusal(null)
-      setSheet((current) => ({ id: asked, opening: current.opening + 1, open: true }))
+      fresh.start()
+      setSheet({ id: asked, open: true })
     } else if (!asked && openedFor && sheet.id === openedFor) {
       // Back from the address that opened it closes the sheet.
       setSheet((current) => ({ ...current, open: false }))
@@ -68,7 +71,8 @@ export function PromoCodes({
     // A code opens through its address, as the other lists do: the check
     // above opens the sheet once the address arrives.
     if (id !== "new" && id !== asked) return window.history.replaceState(null, "", `/staff/promo-codes?open=${encodeURIComponent(id)}`)
-    setSheet((current) => ({ id, opening: current.opening + 1, open: true }))
+    fresh.start()
+    setSheet({ id, open: true })
   }
 
   function closeSheet() {
@@ -154,7 +158,7 @@ export function PromoCodes({
       )}
 
       <PromoSheet
-        key={sheet.opening}
+        key={fresh.opening}
         open={sheet.open}
         onOpenChange={changeOpen}
         promo={promo}

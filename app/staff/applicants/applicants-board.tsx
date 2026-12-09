@@ -36,13 +36,13 @@ import {
   type RowsPerPage,
   type TableColumn,
   StatusLine,
+  writeListAddress,
 } from "@/components/kit"
 import {
   admissionMarks,
   listedValues,
   nameMarks,
   nextSort,
-  pageAfter,
   pageCount,
   pageKeeping,
   pageOf,
@@ -156,12 +156,8 @@ export function ApplicantsBoard({
   const terms = useMemo(() => searchTerms(state.q), [state.q])
   const sibling = useMemo(() => (siblingIds ? new Set(siblingIds) : null), [siblingIds])
 
-  const set = (changes: Partial<BoardState>) => {
-    const page = pageAfter(changes, state.page)
-    const next = { ...state, ...changes, page }
-    // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
-    window.history.replaceState(null, "", applicantsHref(year, next, null))
-  }
+  // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
+  const set = (changes: Partial<BoardState>) => writeListAddress(state, changes, (next) => applicantsHref(year, next, null))
 
   const shown = useMemo(() => sortRows(rows.filter((row) => passes(row, state, terms, sibling)), state.sort), [rows, state, terms, sibling])
   const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)

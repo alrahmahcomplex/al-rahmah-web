@@ -7,7 +7,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react"
 import { AUTH_SUBMIT, IconField } from "@/components/auth-fields"
 import { ContinuePill, FieldInput } from "@/components/guided-form"
 import { StatusLine } from "@/components/kit"
-import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/turnstile-widget"
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
 import { cn } from "@/lib/utils"
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { ContinuePill, NoticeBox } from "@/components/guided-form"
-import { TurnstileWidget, type CheckStatus, type TurnstileWidgetHandle } from "@/components/turnstile-widget"
+import { TurnstileWidget, type CheckStatus, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
 
 // The security check on the agent sign-up's two sends, Send and Set password

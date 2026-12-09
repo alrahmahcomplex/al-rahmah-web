@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 
-import { ActionMenu, ActionMenuItem, Button, ButtonLink, KeyValueList, Note, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
+import { ActionMenu, ActionMenuItem, Button, ButtonLink, CodeText, KeyValueList, Note, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 import { tanzaniaDay, tanzaniaTime } from "@/lib/school-calendar"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
@@ -275,7 +275,7 @@ export function AgentSheet({
             <Section title="Agent">
               <KeyValueList
                 items={[
-                  { key: "Code", value: <span className="ag-mono">{row.code}</span> },
+                  { key: "Code", value: <CodeText>{row.code}</CodeText> },
                   {
                     key: "Mobile",
                     value: row.phone ? (
@@ -326,11 +326,11 @@ export function AgentSheet({
               <Section title="Applicants">
                 {row.leadCount > 0 ? (
                   <p className="ag-p">
-                    {row.leadCount} {row.leadCount === 1 ? "applicant carries" : "applicants carry"} <span className="ag-mono">{row.code}</span>.
+                    {row.leadCount} {row.leadCount === 1 ? "applicant carries" : "applicants carry"} <CodeText>{row.code}</CodeText>.
                   </p>
                 ) : (
                   <p className="ag-p ag-quiet">
-                    None carry <span className="ag-mono">{row.code}</span> yet.
+                    None carry <CodeText>{row.code}</CodeText> yet.
                   </p>
                 )}
               </Section>

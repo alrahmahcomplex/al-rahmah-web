@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
-import { Card, KeyValueList, MessageText, PageHeader, StepTrack, StepTrackStopped, pageTitle, type StepTrackItem } from "@/components/kit"
+import { Card, CardPart, KeyValueList, MessageText, Note, PageHeader, StepTrack, StepTrackStopped, pageTitle, type StepTrackItem } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
 import { getAgentStudent } from "@/lib/services/agent-students"
@@ -73,9 +73,9 @@ export default async function AgentStudentDetailPage({ params }: Props) {
               <StepTrack label={copy.stepNow} steps={stepItems} />
             </div>
           )}
-          {student.notActive && <p className="ag-not-active">{studentsCopy.notActive}</p>}
+          {student.notActive && <Note className="ag-not-active">{studentsCopy.notActive}</Note>}
 
-          <div className="ag-kv-sep">
+          <CardPart>
             <KeyValueList
               items={[
                 { key: copy.classLabel, value: student.className },
@@ -83,7 +83,7 @@ export default async function AgentStudentDetailPage({ params }: Props) {
                 { key: copy.changedLabel, value: formatTanzaniaDate(student.lastChange, language) },
               ]}
             />
-          </div>
+          </CardPart>
         </Card>
 
         {student.reminder && reminderMessage && (

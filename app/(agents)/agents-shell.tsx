@@ -13,6 +13,7 @@ import {
   BellFrame,
   BellLine,
   Button,
+  CodeText,
   copyWithToast,
   Field,
   KeyValueList,
@@ -201,7 +202,7 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
             items={[
               { key: copy.fullName, value: profile.fullName },
               ...(profile.phone ? [{ key: copy.mobile, value: profile.phone }] : []),
-              { key: studentsCopy.yourCode, value: <span className="ag-mono">{profile.code}</span> },
+              { key: studentsCopy.yourCode, value: <CodeText>{profile.code}</CodeText> },
             ]}
           />
           {profile.referralUrl && (

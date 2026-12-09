@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, Note, Sheet, toast } from "@/components/kit"
 
 import { approveMarketingAgent } from "./actions"
 import "./agents.css"
@@ -69,7 +69,7 @@ export function ApproveAgentSheet({
       // reader hears the address the invite goes to before Approve.
       hint={
         <>
-          Their code <span className="ag-mono ag-strong">{agent.code}</span> will give families the interview discount. Approval can&apos;t be undone.{" "}
+          Their code <CodeText>{agent.code}</CodeText> will give families the interview discount. Approval can&apos;t be undone.{" "}
           {email ? (
             <>
               An invite to set a password goes to <span className="ag-strong">{email}</span>. Check it is theirs.

@@ -9,6 +9,7 @@ import {
   ChipPanel,
   ChipPicker,
   ChoicesPanel,
+  CodeText,
   ColumnHeader,
   DatePanel,
   EmptyState,
@@ -179,7 +180,7 @@ export function AgentsBoard({
           change[key] = pickFrom(picked, lists[key], wholes[key], state[key])
           set(change)
         }}
-        show={key === "code" ? (value) => <span className="ag-mono">{value}</span> : column.show}
+        show={key === "code" ? (value) => <CodeText>{value}</CodeText> : column.show}
         text={column.show}
         clearLabel={clearLabel}
         onDone={close}
@@ -284,9 +285,9 @@ export function AgentsBoard({
       header: header("Code", "code", { on: state.code !== null, draw: (close) => valuePanel("code", "Show every code", close) }, NAME_SORT_WORDS),
       ariaSort: ariaSort("code"),
       cell: (row) => (
-        <span className="ag-mono ag-nowrap">
+        <CodeText className="ag-nowrap">
           <Highlight text={row.code} marks={codeMarks(row, terms)} />
-        </span>
+        </CodeText>
       ),
     },
     {

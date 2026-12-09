@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState, useTransition } from "react"
-import { Button, Note as KitNote, Section, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, Note as KitNote, Section, Sheet, toast } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import { readAgentDiscountImpact, saveAgentDiscount } from "./discount-actions"
@@ -127,7 +127,7 @@ function AgentDiscountSheet({
 
   const meta = (
     <span className="ag-row ag-quiet">
-      <span className="ag-mono">{agent.code}</span>
+      <CodeText>{agent.code}</CodeText>
       <DiscountChip tone={agent.status.tone}>{agent.status.label}</DiscountChip>
       <span>{plural(agent.studentCount, "student")}</span>
     </span>

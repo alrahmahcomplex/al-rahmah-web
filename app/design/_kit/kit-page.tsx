@@ -34,6 +34,7 @@ import {
   ClassPicker,
   ClosedCard,
   CodeBlock,
+  CodeText,
   CompactItem,
   CompactList,
   ContactBlock,
@@ -1888,6 +1889,21 @@ function YearPickerCard() {
   )
 }
 
+function CodeTextCard() {
+  return (
+    <Card id="code-text" title="Code in a line">
+      <p className="kp-spec">
+        12 applicants carry <CodeText>AAN-132</CodeText>.
+      </p>
+      <KeyValueList items={[{ key: "Code", value: <CodeText>AAN-132</CodeText> }]} />
+      <p className="kp-spec">
+        <code>CodeText</code>: an agent&apos;s or a Promo code shown, not typed: mono 600 in Indigo with a little letter-spacing, the size of its line.
+        The agents&apos; Home, Marketing Agents and Promo codes.
+      </p>
+    </Card>
+  )
+}
+
 function LinkBoxCard() {
   return (
     <Card id="link-box" title="Link box">
@@ -2161,6 +2177,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "sections-kv": SectionsCard,
   "card-parts": CardPartsCard,
   "link-box": LinkBoxCard,
+  "code-text": CodeTextCard,
   "entry-list": EntryListCard,
   "compact-list": CompactListCard,
   "review-rows": ReviewRowsCard,

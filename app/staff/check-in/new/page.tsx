@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { ButtonLink, PageHeader, pageTitle } from "@/components/kit"
+import { BackPill, PageHeader, pageTitle } from "@/components/kit"
 import { admissionYears } from "@/lib/admission-form"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { getFeeSchedule } from "@/lib/services/fees"
@@ -34,9 +34,7 @@ export default async function RegisterStudentsPage() {
 
   return (
     <div className="rs-page">
-      <ButtonLink href="/staff" variant="ghost" size="small" icon="back" className="rs-home">
-        Home
-      </ButtonLink>
+      <BackPill href="/staff">Home</BackPill>
       <PageHeader title="Register students" subtitle="For a family with no Admission Number. Start with the students, then their custodians." />
       <RegisterStudents
         staffId={staff.id}

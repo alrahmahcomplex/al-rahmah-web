@@ -1319,3 +1319,20 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
   .kit-seatrow .kit-row-text { flex-basis: 100%; }
   .kit-seatrow-end { justify-content: flex-start; }
 }
+
+/* The Back pill above a sub-page (Register students, Check-in; v38 .home-back), as it looks today. */
+.kit-backpill { align-self: flex-start; margin-bottom: 14px; min-height: 40px; padding: 0 14px 0 8px; background: var(--gf-paper); }
+
+/* The New badge after a sidebar section's name, as it looks today. */
+.kit-newbadge {
+  flex: none; padding: 1px 6px; border-radius: 999px; background: var(--gf-orange-tint); color: var(--gf-orange-deep);
+  font: 600 9.5px var(--font-sans), system-ui, sans-serif; font-style: normal;
+}
+
+/* A stat card's round button that shows on hover or focus (Home's Reset), as it looks today. */
+.kit-stat-hover {
+  opacity: 0; transform: scale(0.85); pointer-events: none;
+  transition: opacity var(--gf-t-med) var(--gf-ease-out), transform var(--gf-t-med) var(--gf-ease-out), background var(--gf-t-med) var(--gf-ease-out);
+}
+.kit-stat:hover .kit-stat-hover, .kit-stat:focus-within .kit-stat-hover { opacity: 1; transform: none; pointer-events: auto; }
+@media (hover: none) { .kit-stat-hover { opacity: 1; transform: none; pointer-events: auto; } }

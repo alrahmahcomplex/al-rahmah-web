@@ -49,3 +49,4 @@
 - Hovering the card, or focusing a button in it, makes the icon active: its detail turns Sunrise Orange, and a 32px Lavender Whisper circle grows behind it in 280ms. The circle sits outside the layout, so nothing moves.
 - Under reduced motion the circle fades in without growing.
 - The owner asked for the change to stay small and quiet (2026-11-25).
+- A stat card's button that matters only sometimes (Reset after a past day) shows on hover or focus, and always on a touch screen (`StatCardHoverButton`).

@@ -28,21 +28,13 @@ html:has(.ns) body { background: var(--gf-paper); }
 .ns-sb-in { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-right: 12px; overflow: hidden; }
 
 .ns-head { position: relative; height: 54px; flex: none; }
-.ns-logo {
-  position: absolute; left: 6px; top: 9px; width: 36px; height: 36px; border-radius: 50%;
-  border: var(--gf-stroke) solid var(--gf-line); background: var(--gf-paper); object-fit: cover;
-}
-.ns-name {
-  position: absolute; left: 50px; top: 9px; height: 36px; display: flex; flex-direction: column; justify-content: center;
-  white-space: nowrap;
+/* The kit BrandLockup, placed: the logo at the left, the name beside it, which fades as the sidebar folds. */
+.ns-head > .kit-logo { position: absolute; left: 6px; top: 9px; }
+.ns-head > .kit-brandname {
+  position: absolute; left: 50px; top: 9px; height: 36px;
   transition: opacity var(--gf-t-med) var(--gf-ease-out), transform var(--gf-side) var(--gf-ease-out);
 }
-.ns-name b {
-  display: block; color: var(--gf-indigo);
-  font: italic 800 var(--ns-title, 14px) / 1.2 var(--font-exo), "Exo", system-ui, sans-serif;
-}
-.ns-name small { display: block; font-size: calc(var(--ns-title, 14px) * 0.8); line-height: 1.2; color: var(--gf-quiet); }
-.ns[data-folded] .ns-name { opacity: 0; transform: translateX(-10px); pointer-events: none; }
+.ns[data-folded] .kit-brandname { opacity: 0; transform: translateX(-10px); pointer-events: none; }
 
 /* The list always fits: rows shrink from 34px to 24px and group gaps from
    38px to 15px on a short screen; past that it scrolls with no bar. Rows are
@@ -118,10 +110,6 @@ html:has(.ns) body { background: var(--gf-paper); }
 .ns-sub-link > span { overflow: hidden; text-overflow: ellipsis; }
 .ns-sub-link:hover { background: var(--gf-chrome); color: var(--gf-indigo); }
 .ns-sub-link[aria-current] { background: var(--gf-whisper); color: var(--gf-indigo); font-weight: 600; }
-.ns-sub-link em {
-  flex: none; padding: 1px 6px; border-radius: 999px; background: var(--gf-orange-tint); color: var(--gf-orange-deep);
-  font: 600 9.5px var(--font-sans), system-ui, sans-serif; font-style: normal;
-}
 .ns[data-folded] :is(.ns-chev, .ns-sub) { display: none; }
 @media (pointer: coarse) {
   .ns-sub-link, .ns-sub-h { height: 40px; }
@@ -209,8 +197,6 @@ html:has(.ns) body { background: var(--gf-paper); }
 /* ---------- the bare shell: the brand in the top bar, no sidebar (bare-shell.tsx) ---------- */
 .ns[data-bare] { grid-template-columns: minmax(0, 1fr); }
 .ns-brand { display: flex; align-items: center; gap: 8px; padding-left: 6px; }
-.ns-brand :is(.ns-logo, .ns-name) { position: static; }
-.ns-brand .ns-name { height: auto; }
 .ns-page-centre { min-height: 100%; display: grid; place-items: center; }
 
 /* ---------- the stage ---------- */

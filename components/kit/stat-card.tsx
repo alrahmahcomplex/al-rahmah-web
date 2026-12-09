@@ -5,6 +5,8 @@ import { useId, type ReactNode } from "react"
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
+import { RoundButton } from "./button"
+
 import "./kit.css"
 
 const TREND_PATHS = {
@@ -77,4 +79,13 @@ export function StatCard({ title, icon, value, trend, actions, children, classNa
       {children && <div className="kit-stat-g">{children}</div>}
     </section>
   )
+}
+
+/**
+ * A round button in a stat card's `actions` that shows only while the card is
+ * hovered or holds focus (always on a touch screen), such as Reset once a past
+ * day is shown.
+ */
+export function StatCardHoverButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+  return <RoundButton icon={icon} label={label} size={40} className="kit-stat-hover" onClick={onClick} />
 }

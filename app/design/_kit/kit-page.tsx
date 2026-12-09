@@ -9,7 +9,9 @@ import { Icon, ICONS, type IconName } from "@/components/icons"
 import { Illustration, type IllustrationName } from "@/components/illustrations"
 import {
   BackButton,
+  BackPill,
   Bento,
+  BrandLockup,
   BringList,
   BringRow,
   Button,
@@ -56,6 +58,7 @@ import {
   MoveRow,
   NameCell,
   NamedField,
+  NewBadge,
   Note,
   PageHeader,
   PasswordField,
@@ -76,6 +79,7 @@ import {
   SkeletonBlock,
   SkeletonHeader,
   StatCard,
+  StatCardHoverButton,
   StatusChip,
   Table,
   Tag,
@@ -285,6 +289,7 @@ function IllustrationsCard() {
 // ---------- Actions ----------
 
 function ButtonsCard() {
+  const page = useDesignPage()
   return (
     <Card id="buttons" title="Buttons">
       <Button size="wide" chevron>
@@ -323,6 +328,10 @@ function ButtonsCard() {
         One orange button per screen: the next step. Everything else is outlined; only the orange action is ever filled. A red outline closes or removes; a dark
         orange outline is a step back that can be undone. Slim is the 52px pill for plain actions stacked in a card; <code>wrap</code> lets a long label
         take a second line, centred.
+      </p>
+      <BackPill href={page}>Home</BackPill>
+      <p className="kp-spec">
+        <code>BackPill</code>: the outlined pill on white above a sub-page that goes back to a fixed page. Used on two screens: Register students and Check-in.
       </p>
     </Card>
   )
@@ -983,7 +992,12 @@ function StatCardCard() {
           icon="applicants"
           value={42}
           trend={{ change: 0, label: "Same as the week before" }}
-          actions={<RoundButton icon="filter" label="Show another week" size={40} on />}
+          actions={
+            <>
+              <StatCardHoverButton icon="reset" label="Back to this week" onClick={() => {}} />
+              <RoundButton icon="filter" label="Show another week" size={40} on />
+            </>
+          }
         />
         <StatCard
           title="Applied this week"
@@ -997,6 +1011,10 @@ function StatCardCard() {
         An 18px indigo icon before the title, nothing behind it at rest. Hover a card or tab to its button: the icon’s detail turns orange and a round Lavender Whisper
         highlight grows in (it fades in place under reduced motion). The number sits under the icon, Exo 800 italic 48.5px, with its trend (up, no change, down); Home
         puts its 7-day line at the bottom.
+      </p>
+      <p className="kp-spec">
+        <code>StatCardHoverButton</code>: a round button in the actions that shows only while the card is hovered or holds focus, and always on a touch screen. Hover
+        the middle card. Used on one screen: Home&apos;s Reset.
       </p>
     </Card>
   )
@@ -1591,6 +1609,12 @@ function ChipsCard() {
           <ResultTag key={r} result={r} />
         ))}
       </div>
+      <p className="kp-rowx">
+        Activity log <NewBadge>New</NewBadge>
+      </p>
+      <p className="kp-spec">
+        <code>NewBadge</code>: a tiny orange pill after a link&apos;s name. Used on one screen: a page&apos;s sections in the sidebar.
+      </p>
     </Card>
   )
 }
@@ -1759,6 +1783,12 @@ function ShellCard() {
         them under its row, in groups that open one at a time, and the section on screen is marked as the page scrolls. On a page change each block of the page
         rises 10px and fades in (<code>data-rise=&quot;page&quot;</code> on the page column); a column or grid marked <code>data-rise=&quot;group&quot;</code>{" "}
         staggers its own blocks.
+      </p>
+      <div className="kp-rowx">
+        <BrandLockup subtitle="Admissions Portal" />
+      </div>
+      <p className="kp-spec">
+        <code>BrandLockup</code>: the round logo and the school&apos;s name over the site&apos;s, at the top of the sidebar and on the bare shell. The shell places it.
       </p>
     </Card>
   )

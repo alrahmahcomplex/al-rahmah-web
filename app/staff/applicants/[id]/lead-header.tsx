@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { BackButton, ButtonLink, StatusChip, Tag } from "@/components/kit"
+import { BackButton, ButtonLink, InitialsDisc, StatusChip, Tag } from "@/components/kit"
 import { firstLastInitials } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { isClosed, type Lead } from "@/lib/services/leads"
@@ -46,9 +46,7 @@ export function LeadHeader({
     <header className="lr-head">
       <div className="lr-head-who">
         <BackButton fallback={back} within="/staff" pageParams={RECORD_STEPS} className="kit-ph-back lr-back" />
-        <span aria-hidden="true" className="lr-initials">
-          {firstLastInitials(lead.studentName)}
-        </span>
+        <InitialsDisc initials={firstLastInitials(lead.studentName)} />
         <div className="min-w-0">
           <div className="lr-head-title">
             <h1 className="kit-ph-title">{lead.studentName}</h1>

@@ -32,7 +32,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
 | `Pagination` | hand-made page links, Load more |
-| `Avatar`, `AvatarGroup` | hand-made initials circles |
+| `Avatar`, `AvatarGroup`, `InitialsDisc` | hand-made initials circles |
 | `Tooltip` | a `title` alone on an icon button |
 | `StepSlider` | a bare `<input type="range">` |
 | `Accordion` | a stack of `Disclosure`s for questions |
@@ -40,7 +40,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Disclosure` | `ui/collapsible`, `<details>` |
 | `FilePicker` | a bare `<input type="file">` |
 | `FilterPills` | `ui/button` toggles, tabs |
-| `StatusChip`, `Tag` | `components/status-chip`, `ui/badge` |
+| `StatusChip`, `Tag`, `NewBadge` | `components/status-chip`, `ui/badge`, a hand-made New pill |
 | `Card`, `TaskCard` | `ui/card` |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `ListRow` | hand-made rows |
@@ -56,6 +56,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `SiblingRows` | hand-made Sibling group rows |
 | `AccessRequestCard` | a hand-made access request |
 | `RoundButtonLink` | a `Link` styled as a round button |
+| `BackPill` | a ghost `ButtonLink` restyled as "‹ Home" above a sub-page |
 | `BackButton`, `PageHeader back={{ fallback }}` | a fixed Round Back link, a "Back to Home" button under a page, or a hand-made `history.length` check |
 | `GoBackOrHome`, `useCameFromApp`, `useGoBack` | a fixed "Back to …" link on a not-found page, or a hand-made `history.length` check |
 | `SkeletonBlock` | `staff/page-skeleton`'s `Bone`, `ui/skeleton` |
@@ -63,7 +64,10 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
 | `Sheet`, `InlineEditor`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
 | `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
+| `LabelledSearchBar` | a hand-made round search bar with a name and an action |
 | `SearchResults` (`keys="wide"`, `trailingOnPhone`) | a hand-made list of search results under a search box, or screen CSS that hides its key foot or tags on a phone |
+| `StatCard`, `StatCardHoverButton` | a hand-made number card, or screen CSS that hides a card's button until hover |
+| `BrandLockup` | the round logo and school name drawn in a shell |
 | `KeyHint`, `KeyCap` | a bare `<kbd>`, a shortcut written out in words |
 | `toast` and `Toaster` from the kit | `toast` from `sonner`, `ui/sonner` |
 | `Seat`, `SeatDrawing`, `Padlock` | a desk, a seat number or a padlock drawn in a page |
@@ -271,7 +275,7 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 </Bento>
 ```
 
-`StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself.
+`StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself. A `StatCardHoverButton` in `actions` shows only while the card is hovered or holds focus, and always on a touch screen (Home's Reset).
 
 ```tsx
 <StatCard title="Interviews today" icon="interviews" value={14} trend={{ change: 3, label: "3 more than the same day last week" }} actions={<RoundButton icon="calendar" label="Open the calendar" size={40} />}>

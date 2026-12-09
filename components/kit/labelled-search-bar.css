@@ -1,0 +1,30 @@
+/* The labelled search bar (Home's check-in bar), as it looks today. */
+.kit-lsbar {
+  /* The right padding gives the 36px action the same gap on its right as above and below it. */
+  display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 calc((56px - 36px) / 2 - var(--gf-stroke)) 0 16px;
+  background: var(--gf-paper);
+  border: var(--gf-stroke) solid var(--gf-line); border-radius: 999px; box-shadow: var(--gf-card-shadow);
+  transition: border-color var(--gf-t-med), box-shadow var(--gf-t-med);
+}
+.kit-lsbar:focus-within { border-color: var(--gf-indigo); box-shadow: 0 0 0 4px rgb(9 0 187 / 0.12); }
+.kit-lsbar-l {
+  flex: none; display: flex; align-items: center; gap: 8px; padding-right: 12px; border-right: var(--gf-stroke) solid var(--gf-line);
+  color: var(--gf-indigo);
+}
+.kit-lsbar-l b { font-weight: 600; font-size: 14px; color: var(--gf-ink); white-space: nowrap; }
+.kit-lsbar .kit-fieldwrap { flex: 1; min-width: 0; }
+.kit-lsbar .kit-field { height: 44px; border: 0; box-shadow: none; background: transparent; }
+.kit-lsbar .kit-field:focus { box-shadow: none; }
+.kit-lsbar .kit-btn { flex: none; }
+/* The field and its clear X, centred in its round hover circle. */
+.kit-lsbar-q { position: relative; flex: 1; min-width: 0; }
+.kit-lsbar-q .kit-field { padding-right: 44px; }
+.kit-lsbar-q .kit-field::-webkit-search-cancel-button { appearance: none; display: none; }
+.kit-lsbar-q .kit-lsbar-x { right: 2px; }
+@media (max-width: 860px) {
+  .kit-lsbar-l b { display: none; }
+  .kit-lsbar-l { padding-right: 8px; }
+}
+@media (max-width: 560px) {
+  .kit-lsbar .kit-btn { font-size: 13px; padding: 0 14px; }
+}

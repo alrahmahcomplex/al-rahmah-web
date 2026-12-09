@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useId, useState } from "react"
 
-import { MonthGrid, Popover, RoundButton, StatCard as KitStatCard } from "@/components/kit"
+import { MonthGrid, Popover, RoundButton, StatCard as KitStatCard, StatCardHoverButton } from "@/components/kit"
 
 import { sparkShape, SPARK_HEIGHT, SPARK_WIDTH } from "./spark"
 import { mondayOf, shortDay, type StatCard as StatCardData } from "./stats"
@@ -101,7 +101,7 @@ export function StatCard({
       trend={{ change: card.change, label: spokenChange }}
       actions={
         <>
-          {picked && <RoundButton icon="reset" label={words.reset} size={40} className="hm-stat-reset" onClick={() => show(null)} />}
+          {picked && <StatCardHoverButton icon="reset" label={words.reset} onClick={() => show(null)} />}
           <Popover
             open={open}
             onOpenChange={setOpen}

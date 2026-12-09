@@ -51,3 +51,8 @@ export function ResultTag({ result, className }: { result: InterviewResult; clas
     </Tag>
   )
 }
+
+/** A tiny orange pill after a link's name that marks something new ("New"). */
+export function NewBadge({ children }: { children: ReactNode }) {
+  return <em className="kit-newbadge">{children}</em>
+}

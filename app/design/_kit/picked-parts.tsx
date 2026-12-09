@@ -18,7 +18,7 @@ import {
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { Accordion, AvatarGroup, Avatar, Button, Card, Pagination, RoundButton, StepSlider, TabSwitch, Timeline, Tooltip, type AvatarTone, type TimelineItem } from "@/components/kit"
+import { Accordion, AvatarGroup, Avatar, Button, Card, InitialsDisc, Pagination, RoundButton, StepSlider, TabSwitch, Timeline, Tooltip, type AvatarTone, type TimelineItem } from "@/components/kit"
 
 // The parts the owner picked on prototype v38's Design system page (#402),
 // with the prototype's own example words. Nothing is saved.
@@ -89,6 +89,11 @@ export function AvatarsCard() {
       </div>
       <AvatarGroup people={PEOPLE.map(([initials]) => ({ initials }))} label="Rehema M., Asha Saidi, Juma Khamis, Latifa Omari and 3 others" />
       <p className="kp-spec">Initials stand in for photos. Sizes 24, 32, 40 and 56; a group stacks with a count.</p>
+      <InitialsDisc initials="AJ" />
+      <p className="kp-spec">
+        <code>InitialsDisc</code>: a record&apos;s 48px disc, white initials on solid indigo, beside its title. Used on two screens: an applicant&apos;s record and a
+        current student&apos;s page.
+      </p>
     </Card>
   )
 }

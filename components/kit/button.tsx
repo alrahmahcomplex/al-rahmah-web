@@ -161,3 +161,12 @@ export function TextLink({ className, type = "button", tap, ref, children, ...pr
     </button>
   )
 }
+
+/** The outlined pill above a sub-page that goes back to a fixed page ("‹ Home"), on white. */
+export function BackPill({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <ButtonLink href={href} variant="ghost" size="small" icon="back" className="kit-backpill">
+      {children}
+    </ButtonLink>
+  )
+}

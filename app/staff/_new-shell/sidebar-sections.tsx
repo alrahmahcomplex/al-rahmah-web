@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type MouseEvent } from "react"
 
 import { Icon } from "@/components/icons"
-import { prefersReducedMotion } from "@/components/kit"
+import { NewBadge, prefersReducedMotion } from "@/components/kit"
 
 import type { ShellSectionGroup } from "../shell-types"
 
@@ -138,7 +138,7 @@ function ScrollSections({ id, pageHref, groups, onChoose }: { id: string; pageHr
                     onClick={(event) => jump(event, section.id)}
                   >
                     <span>{section.label}</span>
-                    {section.badge && <em>{section.badge}</em>}
+                    {section.badge && <NewBadge>{section.badge}</NewBadge>}
                   </a>
                 </li>
               ))}
@@ -184,7 +184,7 @@ function PageSections({ id, groups, current, onChoose }: { id: string; groups: S
                 <li key={section.id}>
                   <Link href={section.href ?? "#"} className="ns-sub-link" data-section={section.id} aria-current={current === section.id ? "page" : undefined} onClick={onChoose}>
                     <span>{section.label}</span>
-                    {section.badge && <em>{section.badge}</em>}
+                    {section.badge && <NewBadge>{section.badge}</NewBadge>}
                   </Link>
                 </li>
               ))}

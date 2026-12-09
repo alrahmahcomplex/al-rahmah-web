@@ -30,3 +30,6 @@
 - While the first search runs: a 14px spinner and "Searching…".
 - When nothing matches: the kit EmptyState with its `search` picture, "Nothing matches “…”." and "Check the spelling, or try part of a name or a code."
 - Choosing a row opens it where it lives and empties the box.
+- Home's check-in bar is the labelled search bar (`LabelledSearchBar`): 56px and round, its name left of a thin line, one small button at the right end. It lights up while it holds focus; on a phone only the icon stays.
+- A record's page has its initials in a 48px solid indigo disc beside the title (`InitialsDisc`).
+- The sidebar's top and the bare shell draw the round logo and the school's name with `BrandLockup`.

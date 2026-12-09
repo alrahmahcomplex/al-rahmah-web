@@ -120,3 +120,9 @@
   .kit-track-pill, .kit-acc-panel, .kit-acc-btn .gf-ic, .kit-tip { transition: none; }
 }
 html.rm :is(.kit-track-pill, .kit-acc-panel, .kit-acc-btn .gf-ic, .kit-tip) { transition: none; }
+
+/* A record's initials disc beside its title (the applicant record and a current student), as it looks today. */
+.kit-initials {
+  display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--gf-indigo); color: var(--gf-paper); font: italic 800 16px var(--font-exo), "Exo", system-ui, sans-serif;
+}

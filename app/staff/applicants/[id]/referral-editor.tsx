@@ -95,7 +95,7 @@ export function ReferralEditor({
           title="Clear the referral code?"
           hint={
             <>
-              <span className="lr-num font-semibold">{current.code}</span>
+              <span className="kit-num font-semibold">{current.code}</span>
               {current.holderName ? ` (${current.holderName})` : ""} will no longer be on this application
               {discountApplied ? ", and the interview fee loses its discount." : "."} The application&apos;s history keeps
               the change.
@@ -178,13 +178,13 @@ function CodeForm({
             <p
               id={`${id}-agent`}
               role="status"
-              className={found || keptDeleted ? "lr-text" : lookup.status === "none" || lookup.status === "found" ? "lr-error" : "lr-quiet"}
+              className={found || keptDeleted ? "kit-text" : lookup.status === "none" || lookup.status === "found" ? "lr-error" : "lr-quiet"}
             >
               {unchanged ? `${referralLookupNote(lookup)} (the application's current code)` : referralLookupNote(lookup)}
             </p>
             {/* A code staff save records that the family was told (#182). */}
             {typed.trim() && (
-              <p id={`${id}-reminder`} data-notice-version="staff_reminder" className="lr-text">
+              <p id={`${id}-reminder`} data-notice-version="staff_reminder" className="kit-text">
                 {STAFF_REMINDER}
               </p>
             )}

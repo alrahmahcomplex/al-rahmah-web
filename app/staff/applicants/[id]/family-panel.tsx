@@ -61,8 +61,8 @@ export function FamilyPanel({
     <div className="flex flex-col gap-4">
       {match && (
         <InsetBox tone="wait">
-          <p className="lr-text lr-strong">Unconfirmed Family match</p>
-          <p className="lr-text">
+          <p className="kit-text kit-strong">Unconfirmed Family match</p>
+          <p className="kit-text">
             The Admission form matched this parent&apos;s phone to{" "}
             <span className="font-semibold">{match.fullName}</span> (
             {match.relationship && `${relationshipLabel(match.relationship, match.relationshipDescription)}, `}
@@ -172,12 +172,12 @@ function SettleStep({
       }}
     >
       <Refusal refusal={refusal} />
-      <div className="lr-text">
+      <div className="kit-text">
         <p>{ask}</p>
         <ul className="lr-bullets">
           {reaches.map((child) => (
             <li key={child.id}>
-              {child.studentName} <span className="lr-num">{child.admissionNumber}</span>
+              {child.studentName} <span className="kit-num">{child.admissionNumber}</span>
             </li>
           ))}
         </ul>

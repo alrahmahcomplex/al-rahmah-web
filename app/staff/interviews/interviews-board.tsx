@@ -268,7 +268,7 @@ export function InterviewsBoard({
         ),
       }),
       ariaSort: ariaSort("registered"),
-      cell: (row) => <span className="iv-nowrap">{formatDate(row.registeredOn)}</span>,
+      cell: (row) => <span className="kit-nowrap">{formatDate(row.registeredOn)}</span>,
     },
     {
       // The name, and its Admission Number under it; the whole row opens the sheet. It sorts A to Z, Z to A, then back to the newest first, and filters on its name.
@@ -296,7 +296,7 @@ export function InterviewsBoard({
         ),
       }),
       ariaSort: ariaSort("class"),
-      cell: (row) => <span data-column="class" className="iv-nowrap">{row.className}</span>,
+      cell: (row) => <span data-column="class" className="kit-nowrap">{row.className}</span>,
     },
     {
       name: "Result",
@@ -308,7 +308,7 @@ export function InterviewsBoard({
         ),
       }),
       ariaSort: ariaSort("result"),
-      cell: (row) => (row.result === null ? <span className="iv-quiet iv-nowrap">No result yet</span> : <ResultTag result={row.result} />),
+      cell: (row) => (row.result === null ? <span className="iv-quiet kit-nowrap">No result yet</span> : <ResultTag result={row.result} />),
     },
     {
       name: "Score",
@@ -359,7 +359,7 @@ export function InterviewsBoard({
       }),
       ariaSort: ariaSort("sent"),
       cell: (row) => (
-        <span data-column="sent" className="iv-nowrap">
+        <span data-column="sent" className="kit-nowrap">
           {many.sentCell(row) ?? (row.sentOn && formatDate(row.sentOn))}
         </span>
       ),

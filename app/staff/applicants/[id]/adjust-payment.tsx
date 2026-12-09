@@ -233,7 +233,7 @@ function AdjustForm({
           )}
         </Field>
         {voiding ? (
-          <p className="lr-text">
+          <p className="kit-text">
             Duplicate entry voids this payment: it stops counting toward Total paid. Its entry stays in the list, and Data-entry
             correction can bring it back.
           </p>

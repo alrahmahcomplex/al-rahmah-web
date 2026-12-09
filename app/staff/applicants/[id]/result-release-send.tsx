@@ -321,7 +321,7 @@ function SmsToSend({ text, phone, note }: { text: string; phone: string; note: s
         Recorded as sent. Send this text from the office phone.
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="lr-text">
+        <p className="kit-text">
           To <span className="font-medium">{spacedPhone(phone)}</span>
         </p>
         <CopyButton label="Copy number" value={phone} />

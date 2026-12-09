@@ -44,12 +44,12 @@ export function RegisterInterview({
       {canRegister && (
         <InsetBox>
           {retake ? (
-            <p className="lr-text">
+            <p className="kit-text">
               This application was reopened to retake the interview. Registering the retaken interview gives it the next S/N
               for the enrollment year and its own fee, Not Paid. The earlier interview and its result stay on record.
             </p>
           ) : (
-            <p className="lr-text">
+            <p className="kit-text">
               Not registered for interview yet. Registering puts the child on the interview list for their enrollment
               year and gives them the next S/N.
             </p>

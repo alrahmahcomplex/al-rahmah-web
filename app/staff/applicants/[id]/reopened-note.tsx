@@ -19,7 +19,7 @@ export async function ReopenedNote({ lead }: LeadPanelProps) {
   return (
     <section aria-label="Reopened after decline" className="lr-card">
       <h2 className="kit-card-title">Reopened after decline</h2>
-      <p className="lr-text">
+      <p className="kit-text">
         Approved by {approvedBy} on {dayOf(reopenedAt)}.{retake && ` ${retake}.`}
       </p>
     </section>

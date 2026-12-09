@@ -46,12 +46,12 @@ export function ReApplicationsTable({ rows, reviewed }: { rows: ReApplicationRow
         {
           header: "Arrived",
           cell: (row) => (
-            <time dateTime={row.receivedAt} className="ra-nowrap">
+            <time dateTime={row.receivedAt} className="kit-nowrap">
               {row.receivedOn}
             </time>
           ),
         },
-        { header: "Differences", cell: (row) => <span className="ra-nowrap">{row.differences}</span> },
+        { header: "Differences", cell: (row) => <span className="kit-nowrap">{row.differences}</span> },
         ...(reviewed
           ? [
               {
@@ -60,7 +60,7 @@ export function ReApplicationsTable({ rows, reviewed }: { rows: ReApplicationRow
                   <>
                     <b>{row.reviewedBy ?? "Unknown"}</b>
                     {row.reviewedAt && (
-                      <small className="ra-nowrap">
+                      <small className="kit-nowrap">
                         <time dateTime={row.reviewedAt}>{row.reviewedOn}</time>
                       </small>
                     )}

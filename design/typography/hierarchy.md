@@ -21,4 +21,5 @@
 | Field | Geist | 400, 17px (15px compact) | What people type. |
 
 - Numbers that line up (money, Admission Numbers, times, counts in tables) use `font-variant-numeric: tabular-nums`.
+- A screen writes its text with the kit's classes, not its own: `kit-text` for body text (14px/1.5 Ink), `kit-strong` for a strong word (600 Ink), `kit-pre` for a note kept as typed (its line breaks kept, long words broken), `kit-nowrap` for a value kept on one line, `kit-num` for numbers that line up. An Admission Number in a record's header is `kit-strong kit-num`.
 - An Admission Number shown as the result of a finished task is Exo 800 italic 20px, Rahmah Indigo.

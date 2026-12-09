@@ -167,7 +167,7 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
     >
       {reviewed ? (
         <section aria-label="Review the refund" className="lr-refund">
-          <p className="lr-strong">Check this refund before you confirm it. Once recorded, it can&apos;t be changed.</p>
+          <p className="kit-strong">Check this refund before you confirm it. Once recorded, it can&apos;t be changed.</p>
           {alert}
           <KeyValueList
             items={[

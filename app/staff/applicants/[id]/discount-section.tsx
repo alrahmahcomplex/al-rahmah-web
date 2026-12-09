@@ -117,15 +117,15 @@ function DecidedRequest({ request }: { request: DiscountRequest }) {
   }`
   return (
     <li className="flex flex-col gap-0.5">
-      <span className="lr-strong">{discountLabel(request.kind)}</span>
+      <span className="kit-strong">{discountLabel(request.kind)}</span>
       <span>{decided}</span>
       {request.refusalReason && (
-        <span className="lr-pre">Reason for refusing: {request.refusalReason}</span>
+        <span className="kit-pre">Reason for refusing: {request.refusalReason}</span>
       )}
       <span className="lr-hint">
         Requested by {request.requestedBy ?? "a staff member"} on {dayOf(request.requestedAt)}
       </span>
-      <span className="lr-small lr-pre">{request.note}</span>
+      <span className="lr-small kit-pre">{request.note}</span>
     </li>
   )
 }

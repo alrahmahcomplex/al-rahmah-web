@@ -90,13 +90,13 @@ function OpenFollowUp({ followUp, today, leadOpen }: { followUp: FollowUp; today
     <div className="flex flex-col gap-2">
       <p className="lr-quiet">{leadOpen ? "Next follow-up" : "Last planned follow-up"}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="lr-strong lr-num text-lg" aria-label="Follow-up date">
+        <p className="kit-strong kit-num text-lg" aria-label="Follow-up date">
           {formatDate(followUp.dueOn)}
         </p>
         {/* A closed lead is not chased, so its date is neither due nor late. */}
         {leadOpen && <Tag tone={due.overdue ? "bad" : "line"}>{due.text}</Tag>}
       </div>
-      <p className="lr-text lr-pre">
+      <p className="kit-text kit-pre">
         {followUp.note ?? <span className="lr-quiet">No note.</span>}
       </p>
     </div>
@@ -119,7 +119,7 @@ function Records({ records, followUps }: { records: FollowUpRecord[]; followUps:
             {record.kind === "contact" ? (
               <>
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="lr-strong">
+                  <span className="kit-strong">
                     {record.method} by {record.contactedBy?.name ?? "a former staff member"}
                   </span>
                   {record.followUpId === null && <Tag tone="line">Unplanned</Tag>}
@@ -138,14 +138,14 @@ function Records({ records, followUps }: { records: FollowUpRecord[]; followUps:
                     )}
                   </p>
                 )}
-                <p className="lr-text lr-pre">{record.comment}</p>
+                <p className="kit-text kit-pre">{record.comment}</p>
               </>
             ) : (
               // A follow-up that closed with its lead: the date it was planned
               // for, and when the lead closed.
               <>
                 {record.followUpId && dueOn.get(record.followUpId) && (
-                  <p className="lr-strong">Planned for {formatDate(dueOn.get(record.followUpId)!)}</p>
+                  <p className="kit-strong">Planned for {formatDate(dueOn.get(record.followUpId)!)}</p>
                 )}
                 <p className="lr-hint">
                   <time dateTime={record.enteredAt}>{formatContactTime(record.enteredAt)}</time>
@@ -176,7 +176,7 @@ function EarlierDates({ earlier, all }: { earlier: FollowUp[]; all: (FollowUp | 
           const next = replacement.get(followUp.id)
           return (
             <li key={followUp.id} className="flex flex-col gap-0.5">
-              <span className="lr-text">
+              <span className="kit-text">
                 <span className="line-through">{formatDate(followUp.dueOn)}</span>
                 {next && <> moved to {formatDate(next.dueOn)}</>}
               </span>

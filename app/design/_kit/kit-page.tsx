@@ -210,6 +210,15 @@ function TypeCard() {
         Headings and questions: <code>Exo 800 italic</code>. Buttons and the current tab: <code>Exo 600–700 italic</code>. Exo is never upright.
       </p>
       <p className="kp-reading">Reading text, tables and what people type are Geist, upright, so long names stay easy to read.</p>
+      <p className="kit-text">
+        Body text: <span className="kit-strong">a strong word</span>, an Admission Number <span className="kit-strong kit-num">2027-0042</span>, and a date kept on one
+        line, <span className="kit-nowrap">9 Dec 2026</span>.
+      </p>
+      <p className="kit-text kit-pre">{"A note kept as typed:\nits line breaks stay."}</p>
+      <p className="kp-spec">
+        Screens write their text with the kit&apos;s classes: <code>kit-text</code>, <code>kit-strong</code>, <code>kit-pre</code>, <code>kit-nowrap</code> and{" "}
+        <code>kit-num</code>.
+      </p>
     </Card>
   )
 }

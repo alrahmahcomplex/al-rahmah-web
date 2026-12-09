@@ -56,7 +56,7 @@ export async function ResultReleaseSection({ leadId }: { leadId: string }) {
       ) : (
         <>
           {view.data.interviewId !== null && (
-            <p className="lr-text">
+            <p className="kit-text">
               {view.data.latestRelease ? releaseLine(view.data.latestRelease) : "Not sent yet."}
             </p>
           )}

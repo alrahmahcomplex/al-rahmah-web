@@ -89,7 +89,7 @@ export function ApproveAgentSheet({
           <Button size="wide" onClick={approve} pending={pending}>
             {pending ? "Approving…" : `Approve ${agent.code}`}
           </Button>
-          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} disabled={pending}>
+          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending}>
             Cancel
           </Button>
         </>

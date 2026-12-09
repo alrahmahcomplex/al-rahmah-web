@@ -73,7 +73,7 @@ export function SendInvites({
               <Button size="wide" onClick={send} pending={pending}>
                 {pending ? "Sending…" : `Send ${count} ${count === 1 ? "invite" : "invites"}`}
               </Button>
-              <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} disabled={pending}>
+              <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending}>
                 Cancel
               </Button>
             </>

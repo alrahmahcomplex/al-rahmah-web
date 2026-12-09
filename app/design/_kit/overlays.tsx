@@ -262,7 +262,8 @@ function SavingSheets() {
     <>
       <p className="kp-spec">
         While a save runs, <code>busy</code> keeps the sheet open: Escape, the backdrop and Close do nothing. <code>LockedFields</code> locks the fields
-        until the save ends. A question with only a title, a hint and a foot has no body.
+        until the save ends. The foot&apos;s Cancel (here Stay) takes <code>aria-disabled</code>: it looks dimmed and does nothing, the keyboard can still land on
+        it, and a screen reader says it is unavailable. A question with only a title, a hint and a foot has no body.
       </p>
       <div className="kp-rowx">
         <Button variant="ghost" size="small" onClick={() => setOpen("board")}>

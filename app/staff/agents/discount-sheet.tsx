@@ -188,7 +188,7 @@ function AgentDiscountSheet({
           <Button type="submit" form={`${ids}-form`} size="wide" pending={pending} disabled={!changed}>
             {pending ? "Saving…" : "Save"}
           </Button>
-          <Button variant="ghost" size="wide" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" size="wide" aria-disabled={pending} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
         </>

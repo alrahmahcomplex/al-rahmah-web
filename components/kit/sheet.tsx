@@ -42,8 +42,9 @@ export type SheetProps = {
   /** The fixed foot: the Go button, then the Ghost button, both `size="wide"`. */
   foot?: ReactNode
   /**
-   * While its save runs: Escape, the backdrop and Close leave it open. A
-   * Cancel in the foot that calls `onOpenChange` itself keeps its own guard.
+   * While its save runs: Escape, the backdrop and Close leave it open. Give
+   * the foot's Cancel `aria-disabled` for as long: it looks dimmed and does
+   * nothing, and stays in the tab order, read as unavailable (#508 step 2).
    */
   busy?: boolean
   /** The details: the only part that scrolls. A question with only a title, a hint and a foot has none. */
@@ -224,16 +225,15 @@ export function SheetFootCount({ children }: { children: ReactNode }) {
 }
 
 /**
- * The steps a sheet goes through, as a row of words: the current one and the
- * ones done in indigo, the rest quiet. Each step after the first has a 16px
- * line before it that is not drawn today (a question for the step 2 prototype).
+ * The steps a sheet goes through, as a row of words, 6px apart: the current
+ * one and the ones done in indigo, the rest quiet. No line between them.
  */
 export function SheetSteps({ steps, current }: { steps: readonly string[]; current: number }) {
   return (
     <ol aria-label="Steps" className="kit-sheetsteps">
       {steps.map((label, index) => (
         <li key={label} aria-current={index === current ? "step" : undefined} data-past={index < current || undefined}>
-          {index > 0 && <span aria-hidden="true" className="kit-sheetsteps-line" />} {label}
+          {label}
         </li>
       ))}
     </ol>

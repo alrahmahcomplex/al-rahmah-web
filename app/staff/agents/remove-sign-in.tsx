@@ -83,7 +83,7 @@ export function RemoveSignInSheet({ agent, open, onOpenChange }: { agent: Agent;
           <Button variant="bad" size="wide" onClick={remove} disabled={pending || signIn.status !== "ready"}>
             {pending ? "Removing…" : "Remove this sign-in"}
           </Button>
-          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} disabled={pending}>
+          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending}>
             Cancel
           </Button>
         </>

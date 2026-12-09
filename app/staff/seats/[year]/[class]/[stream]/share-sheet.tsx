@@ -103,6 +103,7 @@ export function ShareClassSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
+      busy={busy}
       placement="side"
       title={`Share ${short}`}
       hint="Check the picture and the message. You choose who gets them in WhatsApp."
@@ -112,7 +113,7 @@ export function ShareClassSheet({
           <Button size="wide" icon="chat" pending={busy} disabled={!ready && !failed} onClick={share}>
             Share the class
           </Button>
-          <Button variant="ghost" size="wide" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" size="wide" aria-disabled={busy} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
         </>

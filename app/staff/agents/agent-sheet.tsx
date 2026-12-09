@@ -195,7 +195,7 @@ export function AgentSheet({
   const foot = editing ? (
     <>
       {edit.save}
-      <Button variant="ghost" size="wide" onClick={() => setStep(null)} disabled={edit.pending}>
+      <Button variant="ghost" size="wide" onClick={() => setStep(null)} aria-disabled={edit.pending}>
         Cancel
       </Button>
     </>

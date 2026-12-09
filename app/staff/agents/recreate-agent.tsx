@@ -154,7 +154,7 @@ export function useRecreateForm({
         <Button type="submit" form={formId} variant="bad" size="wide" disabled={pending || !ready || !same || reason.trim() === ""}>
           {pending ? "Saving…" : `Recreate ${code}`}
         </Button>
-        <Button variant="ghost" size="wide" onClick={onBack ?? onDone} disabled={pending}>
+        <Button variant="ghost" size="wide" onClick={onBack ?? onDone} aria-disabled={pending}>
           {onBack ? "Back" : "Cancel"}
         </Button>
       </>

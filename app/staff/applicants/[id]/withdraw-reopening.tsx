@@ -22,11 +22,12 @@ export function WithdrawReopening({ leadId, requestId }: { leadId: string; reque
   const [refusal, setRefusal] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
+  // The sheet stays open, its Keep it dimmed, until the answer comes (#508 step 2).
   function withdraw() {
-    setOpen(false)
     setRefusal(null)
     startTransition(async () => {
       const outcome: WithdrawOutcome = await orLost(() => withdrawReopeningAction(leadId, requestId), LOST_REQUEST)
+      setOpen(false)
       if (outcome.status === "refused") setRefusal(outcome.message)
     })
   }
@@ -45,15 +46,16 @@ export function WithdrawReopening({ leadId, requestId }: { leadId: string; reque
       <Sheet
         open={open}
         onOpenChange={setOpen}
+        busy={pending}
         title="Withdraw your reopening request?"
         hint="The Manager won't see it any more, and the application stays closed. You can send a new request later."
         closeLabel="Close"
         foot={
           <>
-            <Button variant="warn" size="wide" onClick={withdraw}>
-              Withdraw request
+            <Button variant="warn" size="wide" pending={pending} onClick={withdraw}>
+              {pending ? "Withdrawing…" : "Withdraw request"}
             </Button>
-            <Button variant="ghost" size="wide" onClick={() => setOpen(false)}>
+            <Button variant="ghost" size="wide" aria-disabled={pending} onClick={() => setOpen(false)}>
               Keep it
             </Button>
           </>

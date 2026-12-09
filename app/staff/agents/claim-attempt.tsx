@@ -135,7 +135,7 @@ function SaveAndSend({ agent, claim, disabled }: { agent: ClaimAgent; claim: Que
             <Button type="submit" form={`${fieldId}-form`} size="wide" disabled={pending}>
               {pending ? "Saving…" : "Save and send invite"}
             </Button>
-            <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} disabled={pending}>
+            <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending}>
               Cancel
             </Button>
           </>

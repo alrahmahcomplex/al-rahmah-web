@@ -169,7 +169,7 @@ export function CallSheet({
           <Button type="submit" form={formId} size="wide" pending={pending}>
             {pending ? "Saving…" : "Save the call"}
           </Button>
-          <Button variant="ghost" size="wide" disabled={pending} onClick={onClose}>
+          <Button variant="ghost" size="wide" aria-disabled={pending} onClick={onClose}>
             Cancel
           </Button>
         </>

@@ -376,7 +376,7 @@ export function ChangeStreamButton({
               <Button variant="bad" size="wide" pending={pending} onClick={remove}>
                 {pending ? "Deleting…" : `Yes, delete ${full}`}
               </Button>
-              <Button variant="ghost" size="wide" disabled={pending} onClick={() => setDeleting(false)}>
+              <Button variant="ghost" size="wide" aria-disabled={pending} onClick={() => setDeleting(false)}>
                 Keep it
               </Button>
             </>

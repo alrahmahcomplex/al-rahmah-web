@@ -38,14 +38,12 @@ export function Notices({ notices }: { notices: Notice[] }) {
           </>
         }
       >
-        <NoteLines title="Changes to your account" titleId="notices-heading">
-          <span role="list" className="kit-note-lines">
-            {notices.map((notice) => (
-              <span role="listitem" key={notice.id}>
-                {notice.message}
-              </span>
-            ))}
-          </span>
+        <NoteLines title="Changes to your account" titleId="notices-heading" list>
+          {notices.map((notice) => (
+            <span role="listitem" key={notice.id}>
+              {notice.message}
+            </span>
+          ))}
         </NoteLines>
       </Note>
     </section>

@@ -134,12 +134,22 @@ export function Note({
 
 const none = (n: ReactNode) => n === undefined || n === null || n === false || n === ""
 
-/** A note's lines (#508 step 2): the bold title, then each child on its own line, 4px apart. */
-export function NoteLines({ title, titleId, children }: { title?: ReactNode; titleId?: string; children?: ReactNode }) {
+/**
+ * A note's lines (#508 step 2): the bold title, then each child on its own
+ * line, 4px apart. `list` makes the lines a list for a screen reader; give
+ * each child `role="listitem"`.
+ */
+export function NoteLines({ title, titleId, list, children }: { title?: ReactNode; titleId?: string; list?: boolean; children?: ReactNode }) {
   return (
     <span className="kit-note-lines">
       {!none(title) && <b id={titleId}>{title}</b>}
-      {children}
+      {list ? (
+        <span role="list" className="kit-note-lines">
+          {children}
+        </span>
+      ) : (
+        children
+      )}
     </span>
   )
 }

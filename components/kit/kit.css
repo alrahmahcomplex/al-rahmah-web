@@ -286,6 +286,10 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-chg-was, .kit-chg-arrow { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }
 .kit-chg-arrow { margin: 0 4px; }
 .kit-chg-now { color: var(--gf-ink); font-weight: 600; }
+/* A price that went down: the words around it set the size, colour and weight. */
+.kit-chg[data-strike] :is(.kit-chg-was, .kit-chg-arrow, .kit-chg-now) { color: inherit; font-weight: inherit; }
+.kit-chg[data-strike] .kit-chg-arrow { margin: 0; }
+.kit-chg[data-strike] .kit-chg-was { text-decoration-thickness: 1.5px; }
 
 /* ---------- page header ---------- */
 .kit-ph { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; margin-bottom: 26px; }

@@ -10,3 +10,8 @@
 - The arrow is drawn, 4px each side; a screen reader hears "changed to", or "saved as" where that fits.
 - Used in the Audit log, a student's history, Staff and roles' History, the agents' import and a discount's families.
 - A seat move keeps its arrow icon (Seat map).
+
+**Price that went down** (`Change strike`)
+- The old price struck through (1.5px), the arrow with a space each side, the new price, all in the size, colour and weight of the line around it.
+- One screen: the Admission form's "Have a code?" price box (`PriceAnchor`), "50,000 → 40,000" under the saving. It says nothing between the prices to a screen reader.
+- Any other changed value is plain Was → now.

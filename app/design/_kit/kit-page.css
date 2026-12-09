@@ -56,6 +56,8 @@
 .kp-ilt small { font-size: 12.5px; line-height: 1.4; color: var(--gf-quiet); }
 
 .kp-spec { margin: 0; font-size: 13px; color: var(--gf-ink-soft); }
+/* The Admission form price box's line, for the Price that went down card. */
+.kp-price-line { margin: 0; font-size: 13px; font-weight: 700; color: var(--gf-ink-soft); font-variant-numeric: tabular-nums; }
 .kp-spec code { font: 600 12px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-indigo); background: var(--gf-whisper); border-radius: 6px; padding: 1px 6px; }
 .kp-question {
   font: italic 800 26px/1.18 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: -0.01em; text-wrap: balance; color: var(--gf-indigo);

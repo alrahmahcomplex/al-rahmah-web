@@ -305,7 +305,6 @@ html.rm .gf-gn.gf-cheer { animation: none; }
 .gf-anchor .gf-save { background: var(--gf-green-tint); justify-content: center; }
 .gf-anchor .gf-save b { color: var(--gf-green); }
 .gf-anchor .gf-was { font-size: 13px; font-weight: 700; color: var(--gf-ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.gf-anchor .gf-was s { text-decoration-thickness: 1.5px; }
 @media (max-width: 400px) {
   .gf-anchor b { font-size: 15px; }
   .gf-anchor > div { padding-inline: 6px; }

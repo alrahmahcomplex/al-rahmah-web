@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, DateField, Disclosure, Field, FieldError, FieldHint, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
+import { Button, DateField, Disclosure, Field, FieldError, FieldHint, InlineEditor, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
@@ -356,108 +356,110 @@ function EditablePromo({
         )
       }
     >
-      <form key={round} id={`${ids}-form`} onSubmit={submit} noValidate className="ag-stack">
-        {stateNote && <Note tone="warn">{stateNote}</Note>}
-        <TextField
-          id={`${ids}-name`}
-          label="Name"
-          value={name}
-          maxLength={PROMO_NAME_MAX}
-          help="Staff see this. Parents never do."
-          error={errors.name}
-          onChange={(value) => {
-            setName(value)
-            clear("name")
-          }}
-        />
-        <div className="ag-field">
-          <Field
-            id={`${ids}-code`}
-            size="compact"
-            alignStart
-            value={isNew ? code : promo.code}
-            readOnly={!isNew}
-            maxLength={20}
-            placeholder="Code parents type"
-            aria-label="Code parents type"
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => {
-              setCode(event.target.value)
-              clear("code")
-            }}
-            invalid={Boolean(errors.code || codeLine.problem)}
-            aria-describedby={`${ids}-code-help`}
-            className="ag-mono ag-upper ag-code-field"
-          />
-          <p
-            id={`${ids}-code-help`}
-            role={isNew ? "status" : undefined}
-            className={errors.code || codeLine.problem ? "ag-error" : "ag-hint"}
-          >
-            {errors.code ?? codeLine.text}
-          </p>
-        </div>
-        <div className="ag-stack">
-          <MoneyField
-            id={`${ids}-amount`}
-            label="Amount off the TZS 50,000 fee"
-            value={typed}
+      <div className="ag-stack">
+        <form key={round} id={`${ids}-form`} onSubmit={submit} noValidate className="ag-stack">
+          {stateNote && <Note tone="warn">{stateNote}</Note>}
+          <TextField
+            id={`${ids}-name`}
+            label="Name"
+            value={name}
+            maxLength={PROMO_NAME_MAX}
+            help="Staff see this. Parents never do."
+            error={errors.name}
             onChange={(value) => {
-              setTyped(value)
-              clear("amount")
+              setName(value)
+              clear("name")
             }}
-            help={amount !== null ? feeBecomes(amount) : null}
-            error={errors.amount}
           />
-          {compare && <Note tone={compare.tone}>{compare.text}</Note>}
-        </div>
-        <Disclosure variant="boxed" label="More options" open={errors.endsOn || errors.note ? true : undefined}>
-          <div className="ag-two">
-            <EndsOnField
-              id={`${ids}-ends`}
-              value={endsOn}
-              error={errors.endsOn}
-              onChange={(value, { unreadable }) => {
-                setEndsOn(value)
-                setEndsUnreadable(unreadable)
-                clear("endsOn")
+          <div className="ag-field">
+            <Field
+              id={`${ids}-code`}
+              size="compact"
+              alignStart
+              value={isNew ? code : promo.code}
+              readOnly={!isNew}
+              maxLength={20}
+              placeholder="Code parents type"
+              aria-label="Code parents type"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => {
+                setCode(event.target.value)
+                clear("code")
               }}
+              invalid={Boolean(errors.code || codeLine.problem)}
+              aria-describedby={`${ids}-code-help`}
+              className="ag-mono ag-upper ag-code-field"
             />
-            <TextField
-              id={`${ids}-note`}
-              label="Note"
-              value={note}
-              maxLength={PROMO_NOTE_MAX}
-              placeholder="Note: who it is for"
-              error={errors.note}
-              onChange={(value) => {
-                setNote(value)
-                clear("note")
-              }}
-            />
+            <p
+              id={`${ids}-code-help`}
+              role={isNew ? "status" : undefined}
+              className={errors.code || codeLine.problem ? "ag-error" : "ag-hint"}
+            >
+              {errors.code ?? codeLine.text}
+            </p>
           </div>
-        </Disclosure>
-        {(amountMoved || endsMoved) && (
           <div className="ag-stack">
-            <ReasonField
-              id={`${ids}-reason`}
-              value={reason}
-              error={errors.reason}
+            <MoneyField
+              id={`${ids}-amount`}
+              label="Amount off the TZS 50,000 fee"
+              value={typed}
               onChange={(value) => {
-                setReason(value)
-                clear("reason")
+                setTyped(value)
+                clear("amount")
               }}
+              help={amount !== null ? feeBecomes(amount) : null}
+              error={errors.amount}
             />
-            <DiscountImpact impact={impact} />
+            {compare && <Note tone={compare.tone}>{compare.text}</Note>}
           </div>
-        )}
-        {refusal && (
-          <KitNote tone="bad" role="alert">
-            {refusal}
-          </KitNote>
-        )}
+          <Disclosure variant="boxed" label="More options" open={errors.endsOn || errors.note ? true : undefined}>
+            <div className="ag-two">
+              <EndsOnField
+                id={`${ids}-ends`}
+                value={endsOn}
+                error={errors.endsOn}
+                onChange={(value, { unreadable }) => {
+                  setEndsOn(value)
+                  setEndsUnreadable(unreadable)
+                  clear("endsOn")
+                }}
+              />
+              <TextField
+                id={`${ids}-note`}
+                label="Note"
+                value={note}
+                maxLength={PROMO_NOTE_MAX}
+                placeholder="Note: who it is for"
+                error={errors.note}
+                onChange={(value) => {
+                  setNote(value)
+                  clear("note")
+                }}
+              />
+            </div>
+          </Disclosure>
+          {(amountMoved || endsMoved) && (
+            <div className="ag-stack">
+              <ReasonField
+                id={`${ids}-reason`}
+                value={reason}
+                error={errors.reason}
+                onChange={(value) => {
+                  setReason(value)
+                  clear("reason")
+                }}
+              />
+              <DiscountImpact impact={impact} />
+            </div>
+          )}
+          {refusal && (
+            <KitNote tone="bad" role="alert">
+              {refusal}
+            </KitNote>
+          )}
+        </form>
         {!isNew && (
           <StateChange
             promo={promo}
@@ -468,7 +470,7 @@ function EditablePromo({
             onDelete={onDelete}
           />
         )}
-      </form>
+      </div>
     </Sheet>
   )
 }
@@ -604,23 +606,23 @@ function StateChange({
         )}
       </div>
       {to && (
-        <div className="ag-stack">
+        // The kit's confirm in place: its own form, so Enter in the reason confirms, never the sheet's Save.
+        <InlineEditor
+          // End is for good: outlined red. Pause can be undone: outlined dark orange.
+          tone={to === "ended" ? "bad" : to === "paused" ? "warn" : "go"}
+          pending={pending}
+          saveLabel={`${stateVerb(to)} code`}
+          cancelLabel="Keep as is"
+          onSave={confirm}
+          onCancel={() => setTo(null)}
+        >
           <p className="ag-p">
             <b className="ag-strong">
               {stateVerb(to)} {promo.code}?
             </b>{" "}
             <span className="ag-quiet">{stateEffect(to)}</span>
           </p>
-          {/* Enter confirms here rather than saving the sheet's fields. */}
-          <div
-            ref={reasonRef}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault()
-                confirm()
-              }
-            }}
-          >
+          <div ref={reasonRef}>
             <ReasonField
               id={`${ids}-why`}
               value={reason}
@@ -637,16 +639,7 @@ function StateChange({
               {refusal}
             </KitNote>
           )}
-          <div className="ag-inline-act">
-            <Button variant="ghost" size="small" aria-disabled={pending} onClick={() => setTo(null)}>
-              Keep as is
-            </Button>
-            {/* End is for good: outlined red. Pause can be undone: outlined dark orange. */}
-            <Button variant={to === "ended" ? "bad" : to === "paused" ? "warn" : "go"} size="small" pending={pending} onClick={confirm}>
-              {pending ? "Saving…" : `${stateVerb(to)} code`}
-            </Button>
-          </div>
-        </div>
+        </InlineEditor>
       )}
     </div>
   )

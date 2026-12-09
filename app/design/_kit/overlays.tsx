@@ -801,7 +801,50 @@ function ApplicantSheets() {
         }}
       />
       <ReadWithEditDemo />
+      <ConfirmInPlaceDemo />
     </Card>
+  )
+}
+
+/** Promo codes' End: the kit's confirm in place, red for good, Saving… while it saves. */
+function ConfirmInPlaceDemo() {
+  const [open, setOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [reason, setReason] = useState("The school trip ended.")
+  return (
+    <div>
+      <Button variant="ghost" size="small" aria-expanded={open} onClick={() => setOpen(true)}>
+        End code
+      </Button>
+      {open && (
+        <InlineEditor
+          tone="bad"
+          pending={saving}
+          saveLabel="End code"
+          cancelLabel="Keep as is"
+          onCancel={() => setOpen(false)}
+          onSave={() => {
+            setSaving(true)
+            window.setTimeout(() => {
+              setSaving(false)
+              setOpen(false)
+              toast("TRIP26 ended.")
+            }, 1200)
+          }}
+        >
+          <p className="kit-text">
+            <b>End TRIP26?</b>{" "}
+            <span className="kit-quiet">Ended for good. The code stays in history and on its students, gives nothing off, and can never be reused.</span>
+          </p>
+          <Field size="compact" alignStart placeholder="Reason" aria-label="Reason" value={reason} onChange={(event) => setReason(event.target.value)} />
+        </InlineEditor>
+      )}
+      <p className="kp-spec">
+        Confirm in place (<code>InlineEditor tone=&quot;bad&quot;</code>, Promo codes&apos; Pause, Resume and End): centred under a
+        dashed line, the confirm first, outlined red for good or dark orange (<code>warn</code>) when it can be undone; Saving… and
+        a dimmed Cancel while it saves (<code>pending</code>).
+      </p>
+    </div>
   )
 }
 
@@ -854,7 +897,7 @@ function Popovers() {
         </Popover>
       </div>
       <p className="kp-spec">
-        A More menu (<code>ActionMenu</code>): the narrow popover with full-width buttons 8px apart, each closing it before its sheet opens. Bad for the one
+        A More menu (<code>ActionMenu</code>): the narrow popover with full-width Small buttons, left-aligned, 6px apart, each closing it before its sheet opens. Bad for the one
         that removes.
       </p>
       <div className="kp-rowx">

@@ -2,7 +2,7 @@
    once its place scrolls away (Home #323; Applicants, prototype D7FoCbSoow7QWMMDAf1MVf v4). Tokens only. */
 .kit-fold-place { display: inline-flex; }
 
-/* While it flies, the button takes the size it left: 56px from Home's big place, 36px from a page's small one. */
+/* While it flies, the button takes the size it left: 52px from Home's wide place, 36px from a page's small one. */
 .kit-fab {
   position: absolute; z-index: 12; top: 18px; right: 16px; height: 44px; display: inline-flex; align-items: center;
   justify-content: center; gap: 8px; padding: 0 22px; border-radius: 999px; overflow: hidden; white-space: nowrap;
@@ -10,6 +10,7 @@
   font: italic 600 17px var(--font-exo), "Exo", system-ui, sans-serif;
 }
 .kit-fab[data-size="small"] { gap: 8px; padding: 0 16px; font-size: 14px; }
+.kit-fab[data-size="wide"] { padding: 0 24px; font-size: 18px; }
 .kit-fab[hidden] { display: none; }
 .kit-fab[data-folded] { width: 48px; height: 48px; padding: 0; right: 14px; top: 18px; }
 .kit-fab:is([data-folded], [data-narrow]) { padding: 0; }

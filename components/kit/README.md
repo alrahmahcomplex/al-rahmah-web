@@ -375,7 +375,7 @@ A small edit on the record opens inline in the sheet's body, not as a second she
 
 ```tsx
 {editing && (
-  <InlineEditor saveLabel="Save" cancelLabel="Cancel" onSave={save} onCancel={() => setEditing(false)}>
+  <InlineEditor saveLabel="Save" cancelLabel="Cancel" onSave={save} onCancel={() => setEditing(false)}>  {/* tone="bad" | "warn" for a confirm, pending while it saves */}
     <Field size="compact" autoFocus aria-label="Father’s full name" … />
     <FieldError id="father-error" message={error} />
   </InlineEditor>
@@ -407,7 +407,7 @@ It draws the dashed line and the small Save and Cancel; when it closes, focus go
 </FilterPopover>
 ```
 
-`ActionMenu` is a More menu: the narrow popover titled More actions, its full-width buttons 8px apart. Each `ActionMenuItem` closes it, then runs; a page goes in as a `ButtonLink`. `FilterPopover` is a panel's filter: the 40px round Filter button, its dot lit while `on`, opening a popover of choice lists 12px apart that apply at once.
+`ActionMenu` is a menu of actions: the narrow popover titled More actions (or `title="Move to…"`), its full-width Small buttons left-aligned, 6px apart. Each `ActionMenuItem` closes it, then runs; a page goes in as a `ButtonLink size="small"`. `FilterPopover` is a panel's filter: the 40px round Filter button, its dot lit while `on`, opening a popover of choice lists 12px apart that apply at once.
 
 ## Toasts and confetti
 

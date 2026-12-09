@@ -41,9 +41,8 @@
 /* A choice group's question. */
 .ag-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 
-/* A confirm that opens in place, under a dashed line. */
-.ag-inline { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px dashed var(--gf-line); }
-.ag-inline-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* Promo codes' Pause, End and Delete row, then the kit's confirm in place (InlineEditor) 14px under it. */
+.ag-inline { display: flex; flex-direction: column; padding-top: 14px; border-top: 1px dashed var(--gf-line); }
 
 /* The Promo code sheet's More options: one box per line, so the named date and the grey words keep their room in the side sheet. */
 .ag-two { display: grid; gap: 10px; }

@@ -3,6 +3,8 @@
 import { useId, useRef, useState, useTransition } from "react"
 
 import {
+  ActionMenu,
+  ActionMenuItem,
   AccessRequestCard,
   Button,
   Card,
@@ -14,8 +16,6 @@ import {
   NoteLines,
   PersonList,
   PersonRow as KitPersonRow,
-  Popover,
-  PopoverClose,
   SaveBar,
   scrollCardToTop,
   Section,
@@ -613,9 +613,7 @@ function PersonRow({
       reasonsId={reasonsId}
       actions={
         <>
-          <Popover
-            size="narrow"
-            className="ro-move"
+          <ActionMenu
             trigger={
               <Button
                 variant="ghost"
@@ -627,19 +625,13 @@ function PersonRow({
               </Button>
             }
             title="Move to…"
-            closeLabel="Close"
           >
             {person.moveTargets.map((target) => (
-              <PopoverClose
-                key={target.id}
-                render={
-                  <Button variant="ghost" size="small" onClick={() => move(target)}>
-                    {target.name}
-                  </Button>
-                }
-              />
+              <ActionMenuItem key={target.id} onClick={() => move(target)}>
+                {target.name}
+              </ActionMenuItem>
             ))}
-          </Popover>
+          </ActionMenu>
           {person.active ? (
             <Button
               variant="ghost"

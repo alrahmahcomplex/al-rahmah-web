@@ -19,9 +19,8 @@
 /* The waiting families as you type: the kit Search results, as wide as the bar (prototype TP1NeoihcdmrhDAmnuuPXY v1). */
 .hm-results { position: absolute; left: 0; right: 0; top: calc(100% + 8px); max-height: 440px; }
 
-/* Register students at its big size; it folds into the kit's round plus (FoldingButton). */
+/* Register students, the kit's wide button, fills its place; it folds into the kit's round plus (FoldingButton). */
 .hm-reg { display: flex; }
-.hm-reg .kit-btn { width: 100%; height: 56px; font-size: 17px; }
 
 /* ---------- the body, v40's bento: the chart card (#405) ends level with
    the last stat card, and the stat cards share the right column's height ---------- */

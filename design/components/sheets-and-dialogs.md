@@ -1,6 +1,7 @@
 ### Sheets and dialogs
 - A sheet opens a row's record, a review or a confirmation, over a frosted Indigo Night backdrop (40%, 6px blur).
-- Small edits inside an open sheet (a fee, a name, a previous school) open inline in that sheet's body, not as a second sheet.
+- Small edits inside an open sheet (a fee, a name, a previous school) open inline in that sheet's body, not as a second sheet (`InlineEditor`).
+- **Confirm in place** (`InlineEditor`, Promo codes' Pause, Resume and End): under a dashed line, centred, the words, the reason, then the Small confirm first and Cancel 10px after it. The confirm is outlined Red for a step for good (End), outlined dark orange for one that can be undone (Pause), Go otherwise. While it saves it says Saving… and its Cancel is dimmed.
 - A setting shown read-only with Edit on top (Fee schedule) swaps to its form in place, and says what was saved beside Edit afterwards (`ReadWithEdit`).
 - Escape and the backdrop close it, except while it saves: then it stays open and its fields are locked until the save ends (`busy`, `LockedFields`).
 - A decision sheet stays open until its save ends. Meanwhile its Cancel is dimmed and does nothing; the keyboard can still reach it and a screen reader says it is unavailable (`aria-disabled`, not `disabled`).

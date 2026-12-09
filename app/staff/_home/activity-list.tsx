@@ -294,7 +294,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   function stepButton(row: ActivityView, step: ActivityStep, wide = false) {
     if (step.type === "link") {
       return (
-        <ButtonLink href={step.href} variant={wide ? undefined : "ghost"} size={wide ? "wide" : "small"} chevron={wide} onClick={(event) => event.stopPropagation()}>
+        <ButtonLink href={step.href} variant={wide ? undefined : "ghost"} size={wide ? "wide" : "small"} wrap={!wide} chevron={wide} onClick={(event) => event.stopPropagation()}>
           {step.label}
         </ButtonLink>
       )
@@ -303,6 +303,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
       <Button
         variant={wide ? undefined : "ghost"}
         size={wide ? "wide" : "small"}
+        wrap={!wide}
         pending={step.type === "remind" && stepping}
         onClick={(event) => {
           event.stopPropagation()

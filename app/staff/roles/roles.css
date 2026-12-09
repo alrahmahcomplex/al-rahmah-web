@@ -31,7 +31,6 @@ fieldset.kit-sec > legend + * { clear: both; }
 .ro-quiet { color: var(--gf-quiet); }
 
 /* People in the role are the kit's PersonList and PersonRow. */
-.ro-move .kit-btn { justify-content: flex-start; }
 
 /* Invite someone. */
 .ro-form fieldset { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }

@@ -56,6 +56,9 @@ html .gf-row .gf-d { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-slim.kit-ghost { background: transparent; }
 .kit-slim.kit-ghost:hover { background: var(--gf-whisper); }
 .kit-btn.kit-wrap { white-space: normal; text-align: center; }
+/* A slim or small button that wraps grows with its lines. */
+.kit-slim.kit-wrap { padding: 8px 16px; line-height: 1.25; }
+.kit-sm.kit-wrap { height: auto; min-height: 36px; padding-block: 6px; line-height: 1.25; }
 /* Delete and warning (v38): outlined, never filled. Red removes or closes; dark orange is a step back that can be undone. */
 .kit-bad { background: var(--gf-paper); color: var(--gf-red); box-shadow: inset 0 0 0 var(--gf-stroke) var(--gf-red); }
 .kit-bad:hover { background: var(--gf-red-tint); }
@@ -825,6 +828,8 @@ html.rm .kit-bone { animation: none; }
 .kit-inline { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--gf-line); text-align: center; }
 .kit-inline-act { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
 .kit-inline .kit-sheet-hint { text-align: center; }
+/* A note, a fold or a loading line inside keeps its own alignment. */
+.kit-inline :is(.kit-note, .kit-dsc, .kit-loadline) { text-align: start; }
 
 /* ---------- menus and popovers ---------- */
 /* Above a sheet (61), so a sheet's More opens over it, as the popups do. */
@@ -838,8 +843,9 @@ html.rm .kit-bone { animation: none; }
 .kit-pop:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: translateY(-6px) scale(0.96); }
 .kit-pop[data-size="narrow"] { width: 230px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
 .kit-pop[data-size="narrow"] .kit-btn { width: 100%; margin-top: 8px; }
-/* ActionMenu: its buttons in a column 8px apart. */
-.kit-actmenu { display: flex; flex-direction: column; gap: 8px; }
+/* ActionMenu: its rows small buttons, left-aligned, 6px apart. */
+.kit-actmenu { display: flex; flex-direction: column; gap: 6px; }
+.kit-pop .kit-actmenu .kit-btn { justify-content: flex-start; margin-top: 0; }
 /* FilterPopover: its choice lists 12px apart. */
 .kit-filterpop { display: flex; flex-direction: column; gap: 12px; padding: 8px 0 8px; }
 /* Beats `.kit-card-title + p`: the line under a popover's title is Ink Soft with no gap. */
@@ -1391,7 +1397,10 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-log-n small { font-size: 12.5px; color: var(--gf-quiet); overflow-wrap: anywhere; }
 .kit-log-d { font-size: 13.5px; line-height: 1.45; color: var(--gf-ink-soft); min-width: 0; overflow-wrap: anywhere; }
 .kit-log-a { justify-self: end; }
-.kit-log-a .kit-btn { white-space: nowrap; }
+/* A row's button (small, `wrap`) stays on one line beside the row, and wraps on a phone. */
+@media (min-width: 561px) {
+  .kit-log-a .kit-btn { white-space: nowrap; }
+}
 /* A quiet line across the columns that starts a group of rows; the thread stops above it. */
 .kit-log-sep { grid-column: 1 / -1; margin: 8px 0 2px; padding-top: 12px; border-top: var(--gf-stroke) solid var(--gf-mist); font-size: 12px; font-weight: 600; color: var(--gf-quiet); }
 .kit-log-r[data-group-start]::before { display: none; }
@@ -1405,7 +1414,6 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 }
 @media (max-width: 560px) {
   .kit-log-a { max-width: 100%; }
-  .kit-log-a .kit-btn { white-space: normal; height: auto; min-height: 36px; padding: 6px 14px; text-align: left; }
 }
 
 /* ---------- call lists: CallList, CallGroup and SeatRow (Follow-ups) ---------- */

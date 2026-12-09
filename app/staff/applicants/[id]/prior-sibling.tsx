@@ -57,7 +57,7 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
   if (!canEdit && sibling === null) return null
 
   return (
-    <div className="lr-card">
+    <div className="kit-card-stack">
       <div className="flex items-start gap-2 text-sm">
         <div className="min-w-0 flex-1">
           <Switch

@@ -10,9 +10,6 @@
 .st-notice > span { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .st-notice > span > span { flex: 1 1 260px; min-width: 0; }
 
-.st-class-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
-.st-class-head > div { min-width: 0; }
-.st-empty { margin-top: 10px; }
 
 
 /* The sheets. */

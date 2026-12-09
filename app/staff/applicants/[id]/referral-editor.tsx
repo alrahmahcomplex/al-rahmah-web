@@ -51,7 +51,7 @@ export function ReferralEditor({
   }
 
   return (
-    <div className="lr-card">
+    <div className="kit-card-stack">
       {editing ? (
         <CodeForm
           leadId={leadId}

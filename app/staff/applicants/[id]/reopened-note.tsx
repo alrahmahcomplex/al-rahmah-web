@@ -17,7 +17,7 @@ export async function ReopenedNote({ lead }: LeadPanelProps) {
   const { reopenedAt, approvedBy, enrolWithoutRetake } = closure.data.reopenedAfterDecline
   const retake = retakeChoiceText(enrolWithoutRetake)
   return (
-    <section aria-label="Reopened after decline" className="lr-card">
+    <section aria-label="Reopened after decline" className="kit-card-stack">
       <h2 className="kit-card-title">Reopened after decline</h2>
       <p className="kit-text">
         Approved by {approvedBy} on {dayOf(reopenedAt)}.{retake && ` ${retake}.`}

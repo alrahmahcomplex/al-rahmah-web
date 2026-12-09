@@ -19,7 +19,7 @@ export async function GroupInvitationSection({ lead, open }: LeadPanelProps) {
   const view = await getGroupInvitation(await createClient(), lead.id)
 
   return (
-    <section aria-labelledby="group-invitation" className="lr-card">
+    <section aria-labelledby="group-invitation" className="kit-card-stack">
       <h2 id="group-invitation" className="kit-card-title">
         WhatsApp group invitation
       </h2>

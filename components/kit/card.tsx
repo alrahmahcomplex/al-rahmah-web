@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useId, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from "react"
+import { useCallback, useId, useRef, useState, type FormHTMLAttributes, type HTMLAttributes, type ReactNode, type Ref } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -13,6 +13,8 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   title?: ReactNode
   /** A Slate Quiet line under the title. */
   caption?: ReactNode
+  /** Buttons, a link or a chip beside the title: the card then opens with a `CardHead`. */
+  actions?: ReactNode
   /** The heading's id; one is made when left out. A card with a title is a region named by it. */
   titleId?: string
   /**
@@ -31,7 +33,7 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
 }
 
 /** A resting white card: 24px corners, the thin Indigo Line, the Card shadow. */
-export function Card({ title, caption, titleId, fill, foot, flat, list, className, children, ...props }: CardProps) {
+export function Card({ title, caption, actions, titleId, fill, foot, flat, list, className, children, ...props }: CardProps) {
   const madeId = useId()
   const headingId = titleId ?? madeId
   const bodyRef = useRef<HTMLDivElement | null>(null)
@@ -44,12 +46,18 @@ export function Card({ title, caption, titleId, fill, foot, flat, list, classNam
   }, [])
   const content = (
     <>
-      {title && (
-        <h2 id={headingId} className="kit-card-title">
-          {title}
-        </h2>
+      {title && actions ? (
+        <CardHead title={title} caption={caption} titleId={headingId} actions={actions} />
+      ) : (
+        <>
+          {title && (
+            <h2 id={headingId} className="kit-card-title">
+              {title}
+            </h2>
+          )}
+          {caption && <p className="kit-card-cap">{caption}</p>}
+        </>
       )}
-      {caption && <p className="kit-card-cap">{caption}</p>}
       {children}
     </>
   )
@@ -81,6 +89,66 @@ export function Card({ title, caption, titleId, fill, foot, flat, list, classNam
       </section>
       <ScrollBar target={bodyRef} />
     </div>
+  )
+}
+
+/**
+ * A card's head (#508 step 2): the title (an h2, or an h3 inside a section)
+ * and its caption on the left, the actions top-right, 6px apart. On a phone
+ * the actions wrap under the title. 12px below it comes the card's body.
+ */
+export function CardHead({
+  title,
+  caption,
+  actions,
+  titleId,
+  captionId,
+  level = 2,
+  className,
+  children,
+}: {
+  title: ReactNode
+  caption?: ReactNode
+  /** Buttons, a link or a chip. */
+  actions?: ReactNode
+  titleId?: string
+  /** The caption's id, for a button the caption explains. */
+  captionId?: string
+  level?: 2 | 3
+  className?: string
+  /** A line across the head's full width, under the title and actions, such as why an action is off. Give it `flex-basis: 100%`. */
+  children?: ReactNode
+}) {
+  const Heading = level === 3 ? "h3" : "h2"
+  return (
+    <div className={cn("kit-card-head", className)}>
+      <div className="kit-card-head-t">
+        <Heading id={titleId} className="kit-card-title">
+          {title}
+        </Heading>
+        {caption && (
+          <p id={captionId} className="kit-card-cap">
+            {caption}
+          </p>
+        )}
+      </div>
+      {actions && <div className="kit-card-head-a">{actions}</div>}
+      {children}
+    </div>
+  )
+}
+
+/** A card's body: its parts stacked 14px apart (#508 step 2). After a title, 12px down. A form can be the stack itself. */
+export function CardStack({
+  as: Tag = "div",
+  className,
+  children,
+  ...props
+}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "form"; action?: FormHTMLAttributes<HTMLFormElement>["action"] }) {
+  return (
+    <Tag className={cn("kit-card-stack", className)} {...props}>
+      {children}
+    </Tag>
   )
 }
 

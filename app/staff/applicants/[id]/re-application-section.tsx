@@ -16,7 +16,7 @@ export async function ReApplicationSection({ lead }: LeadPanelProps) {
   if (reApplications.ok && reApplications.data.length === 0) return null
 
   return (
-    <section aria-labelledby="lead-re-applications" className="lr-card">
+    <section aria-labelledby="lead-re-applications" className="kit-card-stack">
       <h2 id="lead-re-applications" className="kit-card-title">
         Re-applications
       </h2>

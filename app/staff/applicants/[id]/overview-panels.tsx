@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { EntryList, KeyValueList, Note } from "@/components/kit"
+import { EntryList, KeyValueList, Note, CardHead } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
@@ -14,7 +14,6 @@ import { schoolsSeen } from "../../no-access/needs"
 import { GenderSheet } from "./gender-sheet"
 import { describeLeadHistory } from "./history/describe"
 import { FamilyPanel } from "./family-panel"
-import { CardHeading } from "./lead-card"
 import { ContactEditor, StudentEditor } from "./lead-editors"
 import { FatherNameRow, PreviousSchoolRow } from "./father-school"
 import { readFatherAndSchool, readFee, readFollowUps, readSiblingView } from "./lead-reads"
@@ -154,11 +153,11 @@ export async function SiblingGroupPanel({ lead, staff, open }: LeadPanelProps) {
   const familyHref = hasFamily ? custodianFamilyHref(lead.id) : null
   if (!view) {
     return (
-      <section aria-labelledby="lead-sibling-group" className="lr-card">
-        <CardHeading
-          id="lead-sibling-group"
+      <section aria-labelledby="lead-sibling-group" className="kit-card-stack">
+        <CardHead
+          titleId="lead-sibling-group"
           title="Sibling group"
-          action={
+          actions={
             familyHref && (
               <Link href={familyHref} className="lr-link">
                 Open Family
@@ -181,11 +180,11 @@ export async function FeeSummaryPanel({ lead, staff, link = true }: LeadPanelPro
   const fee = await readFee(lead.id)
 
   return (
-    <section aria-labelledby="lead-fee-summary" className="lr-card">
-      <CardHeading
-        id="lead-fee-summary"
+    <section aria-labelledby="lead-fee-summary" className="kit-card-stack">
+      <CardHead
+        titleId="lead-fee-summary"
         title="School fee summary"
-        action={
+        actions={
           link && (
             <Link href={leadTabHref(lead.id, "school-fee")} className="lr-link">
               Open School fee
@@ -236,11 +235,11 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
     : []
 
   return (
-    <section aria-labelledby="lead-recent-activity" className="lr-card">
-      <CardHeading
-        id="lead-recent-activity"
+    <section aria-labelledby="lead-recent-activity" className="kit-card-stack">
+      <CardHead
+        titleId="lead-recent-activity"
         title="Recent activity"
-        action={
+        actions={
           <Link href={`/staff/applicants/${lead.id}/history`} className="lr-link">
             Full history
           </Link>

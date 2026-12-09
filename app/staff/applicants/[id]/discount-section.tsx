@@ -68,7 +68,7 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
   )
 
   return (
-    <section aria-labelledby="lead-discounts" className="lr-card">
+    <section aria-labelledby="lead-discounts" className="kit-card-stack">
       <h2 id="lead-discounts" className="kit-card-title">
         Discounts
       </h2>

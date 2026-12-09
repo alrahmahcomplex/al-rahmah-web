@@ -24,6 +24,7 @@ import {
   Card,
   CardCount,
   CardPart,
+  CardStack,
   CardStickyFoot,
   ChangePreview,
   ChangePreviewList,
@@ -1149,6 +1150,26 @@ function CardsChipsCard() {
       <p className="kp-spec">
         White card, <code>0.75px</code> indigo line at 22%, a soft indigo shadow. Only the card that holds the task is lifted. <code>flat</code> drops the
         shadow and keeps 18px 20px inside at every width (Home&apos;s chart); <code>list</code> is 8px above and below, for a card of rows only.
+      </p>
+      <Card
+        flat
+        title="Sibling group"
+        caption="2 children · one family"
+        actions={
+          <Button variant="ghost" size="small">
+            Open family
+          </Button>
+        }
+      >
+        <CardStack>
+          <p className="kit-text">AMINA JUMA MRISHO and HAMISI JUMA MRISHO share a father.</p>
+          <Note tone="good">The 10% sibling discount applies by itself.</Note>
+        </CardStack>
+      </Card>
+      <p className="kp-spec">
+        <code>CardHead</code>: the title and caption on the left, the actions top-right, 6px apart; on a phone they wrap under the title. A{" "}
+        <code>Card</code> given <code>title</code> and <code>actions</code> draws it; on its own, <code>{"level={3}"}</code> makes the title an h3 inside a section.{" "}
+        <code>CardStack</code>: the card&apos;s body, its parts 14px apart, 12px under the title or head; <code>as=&quot;form&quot;</code> when the body is a form.
       </p>
       <Note tone="good">Fathers’ names match. The 10% sibling discount applies by itself.</Note>
       <Note tone="wait">Fathers’ names don’t match. Ask for proof.</Note>

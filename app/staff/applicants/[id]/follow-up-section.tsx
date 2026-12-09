@@ -44,7 +44,7 @@ export async function FollowUpSection({
   const today = tanzaniaToday()
 
   return (
-    <section aria-labelledby="lead-follow-ups" className="lr-card">
+    <section aria-labelledby="lead-follow-ups" className="kit-card-stack">
       <h2 id="lead-follow-ups" className="kit-card-title">
         Follow-ups
       </h2>

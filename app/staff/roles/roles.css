@@ -19,12 +19,7 @@
 .ro-pane > .kit-card-body { display: flex; flex-direction: column; gap: 4px; }
 .ro-top { height: 0; margin-bottom: -4px; }
 .ro-out-line { display: block; }
-.ro-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; padding-bottom: 10px; }
-.ro-head > div:first-child { display: flex; min-width: 0; flex: 1 1 224px; flex-direction: column; gap: 4px; }
-.ro-head .kit-card-title { overflow-wrap: anywhere; }
-.ro-head .kit-card-title[data-retired] { color: var(--gf-quiet); }
-.ro-sub { margin: 0; color: var(--gf-ink-soft); font-size: 14px; }
-.ro-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ro-retired { color: var(--gf-quiet); }
 .ro-reason { flex-basis: 100%; margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
 
 fieldset.kit-sec { margin: 0; min-width: 0; border-inline: 0; border-bottom: 0; padding-inline: 0; }

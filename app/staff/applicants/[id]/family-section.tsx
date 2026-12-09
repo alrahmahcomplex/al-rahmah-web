@@ -21,7 +21,7 @@ export async function FamilySection({
   const family = await getLeadFamily(await createClient(), leadId)
 
   return (
-    <section aria-labelledby="lead-family" className="lr-card">
+    <section aria-labelledby="lead-family" className="kit-card-stack">
       <h2 id="lead-family" className="kit-card-title">
         Family
       </h2>

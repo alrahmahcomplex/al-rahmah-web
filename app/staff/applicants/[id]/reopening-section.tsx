@@ -46,7 +46,7 @@ export async function ReopeningSection({ lead, staff }: LeadPanelProps) {
   if (reopenings.ok && !reopenings.data.pending && reopenings.data.decided.length === 0) return null
 
   return (
-    <section aria-labelledby="lead-reopenings" className="lr-card">
+    <section aria-labelledby="lead-reopenings" className="kit-card-stack">
       <h2 id="lead-reopenings" className="kit-card-title">
         Reopening requests
       </h2>

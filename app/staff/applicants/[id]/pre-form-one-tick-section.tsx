@@ -15,7 +15,7 @@ export async function PreFormOneTickSection({ leadId, formOne, canEdit }: { lead
   if (ticked.ok && !ticked.data && !(canEdit && formOne)) return null
 
   return (
-    <section aria-labelledby="lead-pre-form-one" className="lr-card">
+    <section aria-labelledby="lead-pre-form-one" className="kit-card-stack">
       <h2 id="lead-pre-form-one" className="kit-card-title">
         Pre-Form One programme
       </h2>

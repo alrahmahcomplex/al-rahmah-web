@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, CardPart, FieldHint, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, SiblingRows, StatusLine, SubHeading, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
+import { Button, CardHead, CardPart, FieldHint, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, SiblingRows, StatusLine, SubHeading, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -97,25 +97,24 @@ export function SiblingGroupCard({
   const refreshed = useRefreshed(onChanged)
   const ownId = useId()
   const titleId = headingId ?? ownId
+  const familyLink = familyHref && (
+    <Link href={familyHref} className="lr-link">
+      Open Family
+    </Link>
+  )
 
   return (
-    <section aria-labelledby={titleId} className={inSheet ? "kit-sec sg" : "lr-card sg"}>
-      <div className="sg-head">
-        {inSheet ? (
+    <section aria-labelledby={titleId} className={inSheet ? "kit-sec sg" : "kit-card-stack sg"}>
+      {inSheet ? (
+        <div className="sg-head">
           <h3 id={titleId} className="kit-sec-title">
             Sibling group
           </h3>
-        ) : (
-          <h2 id={titleId} className="kit-card-title">
-            Sibling group
-          </h2>
-        )}
-        {familyHref && (
-          <Link href={familyHref} className="lr-link">
-            Open Family
-          </Link>
-        )}
-      </div>
+          {familyLink}
+        </div>
+      ) : (
+        <CardHead titleId={titleId} title="Sibling group" actions={familyLink} />
+      )}
       <SiblingRows
         rows={[
           ...view.members.map((member) => memberRow(member, linkMembers, onOpenMember)),

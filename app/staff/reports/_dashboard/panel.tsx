@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { Card } from "@/components/kit"
+import { Card, CardHead } from "@/components/kit"
 import type { DashboardFilters } from "@/lib/services/dashboard"
 import { cn } from "@/lib/utils"
 
@@ -24,18 +24,8 @@ export function PanelHead({
   filter?: ReactNode
 }) {
   return (
-    <div className="rp-head">
-      <div>
-        {/* Under the Dashboard heading, as before the redesign. */}
-        <h3 id={headingId} className="kit-card-title">
-          {title}
-        </h3>
-        <p className="rp-period" data-testid={periodTestId}>
-          {period}
-        </p>
-      </div>
-      {filter}
-    </div>
+    // An h3: under the Dashboard heading, as before the redesign.
+    <CardHead level={3} titleId={headingId} title={title} caption={<span data-testid={periodTestId}>{period}</span>} actions={filter} />
   )
 }
 

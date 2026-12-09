@@ -6,6 +6,7 @@ import {
   AccessRequestCard,
   Button,
   Card,
+  CardHead,
   Checkbox,
   Field,
   FieldError,
@@ -298,58 +299,55 @@ export function RolePane({
         )
       })}
 
-      <header className="ro-head">
-        <div>
-          <h2 id="role-heading" className="kit-card-title" data-retired={role.retired || undefined}>
-            {role.name}
-          </h2>
-          {role.subtitle && (
-            <p id={subtitleId} className="ro-sub">
-              {role.subtitle}
-            </p>
-          )}
-        </div>
-        {role.canEditRoles && (
-          <div className="ro-acts">
-            <Button
-              variant="ghost"
-              size="small"
-              disabled={busy || !role.editable}
-              aria-describedby={role.editable ? undefined : subtitleId}
-              onClick={() => setRenaming(true)}
-            >
-              Rename
-            </Button>
-            {role.retired ? (
-              <Button variant="ghost" size="small" disabled={busy} onClick={() => run(() => reactivateRoleNow(role.id))}>
-                Reactivate role
-              </Button>
-            ) : (
+      <CardHead
+        titleId="role-heading"
+        title={role.retired ? <span className="ro-retired">{role.name}</span> : role.name}
+        caption={role.subtitle}
+        captionId={subtitleId}
+        actions={
+          role.canEditRoles && (
+            <>
               <Button
                 variant="ghost"
                 size="small"
-                disabled={busy || role.retireBlocked !== null}
-                aria-describedby={role.retireBlocked ? retireReasonId : undefined}
-                onClick={() =>
-                  setConfirmation({
-                    title: `Retire ${role.name}?`,
-                    description: `Nobody can be given ${role.name} while it is retired. It stays in history, with the people who held it, and you can reactivate it later.`,
-                    action: "Retire role",
-                    change: () => retireRoleNow(role.id),
-                  })
-                }
+                disabled={busy || !role.editable}
+                aria-describedby={role.editable ? undefined : subtitleId}
+                onClick={() => setRenaming(true)}
               >
-                Retire role
+                Rename
               </Button>
-            )}
-          </div>
-        )}
+              {role.retired ? (
+                <Button variant="ghost" size="small" disabled={busy} onClick={() => run(() => reactivateRoleNow(role.id))}>
+                  Reactivate role
+                </Button>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="small"
+                  disabled={busy || role.retireBlocked !== null}
+                  aria-describedby={role.retireBlocked ? retireReasonId : undefined}
+                  onClick={() =>
+                    setConfirmation({
+                      title: `Retire ${role.name}?`,
+                      description: `Nobody can be given ${role.name} while it is retired. It stays in history, with the people who held it, and you can reactivate it later.`,
+                      action: "Retire role",
+                      change: () => retireRoleNow(role.id),
+                    })
+                  }
+                >
+                  Retire role
+                </Button>
+              )}
+            </>
+          )
+        }
+      >
         {role.retireBlocked && (
           <p id={retireReasonId} className="ro-reason">
             {role.retireBlocked}
           </p>
         )}
-      </header>
+      </CardHead>
 
       {role.canEditPermissions ? (
         <>

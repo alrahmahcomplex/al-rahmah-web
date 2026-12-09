@@ -41,7 +41,7 @@ export function InterviewFeeControl({
   }
 
   return (
-    <div className="lr-card">
+    <div className="kit-card-stack">
       <div>
         <Button variant="ghost" size="small" onClick={mark} pending={pending}>
           {pending ? "Saving…" : paid ? "Mark not paid" : "Mark paid"}

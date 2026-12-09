@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { AffectedList, Button, ChoiceTiles, Field as KitField, FieldHint, FieldLegend, Note, StatusLine, TextLink, toast, type FieldProps } from "@/components/kit"
+import { AffectedList, Button, ChoiceTiles, Field as KitField, FieldHint, FieldLegend, Note, StatusLine, TextLink, toast, type FieldProps, CardHead } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
@@ -24,7 +24,6 @@ import { ClassMoveQuestion, leavesSight, movedMessage, noLongerAssigned } from "
 import { correctContact, correctStudent, correctVisit } from "./actions"
 import type { CorrectionOutcome } from "./correction-outcome"
 import { DateField, Select } from "./form-controls"
-import { CardHeading } from "./lead-card"
 
 // A field in a lead form: the kit's compact pill, left-aligned.
 export function Input(props: FieldProps) {
@@ -170,11 +169,11 @@ export function StudentEditor({
   }
 
   return (
-    <section aria-labelledby="lead-student" className="lr-card">
-      <CardHeading
-        id="lead-student"
+    <section aria-labelledby="lead-student" className="kit-card-stack">
+      <CardHead
+        titleId="lead-student"
         title="Student"
-        action={editing === null && canEditDetails && <EditButton label="Edit student" onClick={() => open("details")} />}
+        actions={editing === null && canEditDetails && <EditButton label="Edit student" onClick={() => open("details")} />}
       />
       {editing === "details" ? (
         <StudentDetailsForm lead={lead} years={years} sees={sees} onDone={done} />
@@ -379,11 +378,11 @@ export function ContactEditor({
   const [saved, setSaved] = useState<string | null>(null)
 
   return (
-    <section aria-labelledby="lead-parent" className="lr-card">
-      <CardHeading
-        id="lead-parent"
+    <section aria-labelledby="lead-parent" className="kit-card-stack">
+      <CardHead
+        titleId="lead-parent"
         title="Parent or guardian"
-        action={
+        actions={
           !editing &&
           canEdit && (
             <EditButton

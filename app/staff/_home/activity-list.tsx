@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, copyWithToast, DateChoice, EmptyState, KeyValueList, LogList, LogRow, Note, Pagination, Sheet, toast, type KeyValueItem } from "@/components/kit"
+import { Button, ButtonLink, Card, CardHead, copyWithToast, DateChoice, EmptyState, KeyValueList, LogList, LogRow, Note, Pagination, Sheet, toast, type KeyValueItem } from "@/components/kit"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -408,10 +408,10 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
 
   return (
     <Card className="hm-al" aria-labelledby={headingId}>
-      <div className="al-head">
-        <h2 id={headingId} className="kit-card-title">
-          Activity log
-        </h2>
+      <CardHead
+        titleId={headingId}
+        title="Activity log"
+        actions={
         <DateChoice
           label="Day shown"
           value={view.day === today ? "" : view.day}
@@ -422,7 +422,8 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
           max={today}
           className="al-day"
         />
-      </div>
+        }
+      />
       {shown.total === 0 ? (
         <EmptyState
           illustration={onToday ? "done" : "inbox"}

@@ -39,7 +39,7 @@ async function readSeat(lead: Lead, seesPayments: boolean) {
 function StudentCard({ lead, seat }: { lead: Lead; seat: SeatOutlook | null }) {
   const place = seat?.placed ? streamName(seat.placed.className, seat.placed.label, seat.placed.takes) : seat?.waiting ? "Waiting for a stream" : null
   return (
-    <section aria-labelledby="lead-student" className="lr-card">
+    <section aria-labelledby="lead-student" className="kit-card-stack">
       <h2 id="lead-student" className="kit-card-title">
         Student
       </h2>
@@ -188,7 +188,7 @@ export async function CurrentStudentPage({
 
       <Bento columns={2}>
         {PANELS.filter((panel) => panel.tab === shown).map(({ key, wide, Panel }) => (
-          <Card key={key} className="lr-card" data-bento={wide ? "full" : undefined}>
+          <Card key={key} className="kit-card-stack" data-bento={wide ? "full" : undefined}>
             <Panel lead={lead} staff={staff} open={open} seat={seat} />
           </Card>
         ))}

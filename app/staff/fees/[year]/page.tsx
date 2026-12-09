@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Card, Note, PageHeader, pageTitle, ScrollToAnchor } from "@/components/kit"
+import { Card, CardStack, Note, PageHeader, pageTitle, ScrollToAnchor } from "@/components/kit"
 import { getFeeSchedule } from "@/lib/services/fees"
 import { findYearRecordId } from "@/lib/services/record-delete"
 import { createClient } from "@/utils/supabase/server"
@@ -89,7 +89,7 @@ export default async function FeeSchedulePage({ params }: { params: Promise<{ ye
 
         {schedule?.ok && (
           <Card title="Academic year" titleId="fees-academic-year">
-            <div className="fs-card-body">
+            <CardStack>
               {canSetYear ? (
                 <AcademicYearEditor year={year} start={schedule.data.academicYearStart}>
                   <AcademicYearView schedule={schedule.data} />
@@ -97,7 +97,7 @@ export default async function FeeSchedulePage({ params }: { params: Promise<{ ye
               ) : (
                 <AcademicYearView schedule={schedule.data} />
               )}
-            </div>
+            </CardStack>
           </Card>
         )}
       </div>

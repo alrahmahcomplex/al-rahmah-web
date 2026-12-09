@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, NamedField, Note, useOpenWithToday } from "@/components/kit"
+import { Button, ChoiceTiles, FieldLegend, NamedField, Note, useOpenWithToday } from "@/components/kit"
 import type { InterviewResult } from "@/lib/services/interviews"
 
 import { visitDateToday } from "./actions"
@@ -143,7 +143,7 @@ function ResultForm({
       <div aria-invalid={invalid("result")}>
         <ChoiceTiles
           name={`interview-result-${interview.id}`}
-          legend={<span className="lr-label">Result</span>}
+          legend={<FieldLegend>Result</FieldLegend>}
           layout="three"
           required
           options={RESULTS.map((choice) => ({ value: choice, label: choice }))}

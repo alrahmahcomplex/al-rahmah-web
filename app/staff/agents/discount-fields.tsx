@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, KeyValueList, LoadingLine, Note as KitNote, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
+import { ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, FieldHint, KeyValueList, LoadingLine, Note as KitNote, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import type { ImpactAnswer } from "./discount-actions"
@@ -71,9 +71,9 @@ export function MoneyField({
         aria-describedby={described}
       />
       {help && (
-        <p id={`${id}-help`} className="ag-hint">
+        <FieldHint id={`${id}-help`}>
           {help}
-        </p>
+        </FieldHint>
       )}
       <FieldError id={`${id}-error`} message={error ?? undefined} alignStart />
     </div>
@@ -177,9 +177,9 @@ export function ReasonField({
         aria-describedby={described}
       />
       {help && (
-        <p id={`${id}-help`} className="ag-hint">
+        <FieldHint id={`${id}-help`}>
           {help}
-        </p>
+        </FieldHint>
       )}
       <FieldError id={`${id}-error`} message={error ?? undefined} alignStart />
     </div>

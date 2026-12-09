@@ -1,4 +1,4 @@
-import { CardPart, Note, Tag } from "@/components/kit"
+import { CardPart, FieldHint, Note, Tag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { getLeadInterviews, type LeadInterview } from "@/lib/services/interviews"
 import { getLeadReferral, type LeadReferral, type ReferralState } from "@/lib/services/referral"
@@ -103,14 +103,14 @@ function Fee({ referral, current }: { referral: LeadReferral; current: LeadInter
   const line = referralFeeLine(referral, current)
   return (
     <CardPart>
-      <p className="lr-hint">{line.label}</p>
+      <FieldHint>{line.label}</FieldHint>
       <p className="kit-text">
         <span className="font-semibold" aria-label={line.label}>
           {line.amount}
         </span>
         {line.note && <span className="lr-quiet"> · {line.note}</span>}
       </p>
-      {line.pending && <p className="lr-hint">The discount applies once the Manager approves the agent.</p>}
+      {line.pending && <FieldHint>The discount applies once the Manager approves the agent.</FieldHint>}
     </CardPart>
   )
 }

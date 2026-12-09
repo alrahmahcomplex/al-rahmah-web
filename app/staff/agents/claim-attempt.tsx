@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Field, Note, Sheet, StatusLine, toast } from "@/components/kit"
+import { Button, Field, FieldHint, Note, Sheet, StatusLine, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { tanzaniaTime } from "@/lib/school-calendar"
@@ -56,9 +56,9 @@ export function ClaimAttempt({ agent, claim, canApprove }: { agent: ClaimAgent; 
           </>
         )}
       </dl>
-      <p className="ag-hint">
+      <FieldHint>
         Claimed <time dateTime={claim.claimedAt}>{tanzaniaTime(claim.claimedAt)}</time>
-      </p>
+      </FieldHint>
       {canApprove && (
         <div className="ag-cell">
           <div className="ag-row">

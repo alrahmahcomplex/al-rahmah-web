@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { ButtonLink, EntryList, Note, StatusLine, SubHeading, WaitingRequest } from "@/components/kit"
+import { ButtonLink, EntryList, FieldHint, Note, StatusLine, SubHeading, WaitingRequest } from "@/components/kit"
 import { getLeadClosure } from "@/lib/services/lead-closure"
 import type { Lead } from "@/lib/services/leads"
 import { needsRetakeChoice, type ReopeningRequest } from "@/lib/services/reopening-requests"
@@ -149,9 +149,9 @@ function EarlierRequest({ request }: { request: ReopeningRequest }) {
     <li className="flex flex-col gap-0.5">
       <span className="kit-strong">{outcome}</span>
       {request.state === "approved" && <ApprovedEffect request={request} />}
-      <span className="lr-hint">
+      <FieldHint as="span">
         Requested by {request.requestedBy} on {dayOf(request.requestedAt)}
-      </span>
+      </FieldHint>
       <span className="kit-pre">{request.reason}</span>
       {request.rejectionReason && (
         <span className="lr-small kit-pre">
@@ -170,9 +170,9 @@ function ApprovedEffect({ request }: { request: ReopeningRequest }) {
     ? `Reopened from Declined as ${request.restoredStatus}`
     : `Reopened as ${request.restoredStatus}`
   return (
-    <span className="lr-hint">
+    <FieldHint as="span">
       {restored}
       {retake ? `. ${retake}.` : "."}
-    </span>
+    </FieldHint>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, DateField, Disclosure, Field, FieldError, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
+import { Button, DateField, Disclosure, Field, FieldError, FieldHint, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
@@ -510,9 +510,9 @@ function TextField({
         aria-describedby={described}
       />
       {help && (
-        <p id={`${id}-help`} className="ag-hint">
+        <FieldHint id={`${id}-help`}>
           {help}
-        </p>
+        </FieldHint>
       )}
       <FieldError id={`${id}-error`} message={error} alignStart />
     </div>
@@ -535,9 +535,9 @@ function EndsOnField({
   return (
     <div className="ag-field">
       <DateField id={id} label="Ends on" value={value} onChange={onChange} invalid={Boolean(error)} aria-describedby={described} />
-      <p id={`${id}-help`} className="ag-hint">
+      <FieldHint id={`${id}-help`}>
         Leave empty for no end date.
-      </p>
+      </FieldHint>
       <FieldError id={`${id}-error`} message={error} alignStart />
     </div>
   )

@@ -1,0 +1,3 @@
+/* A field's hint line and a choice group's name (FieldHint, FieldLegend). */
+.kit-hint { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-legend { font-size: 13px; font-weight: 600; color: var(--gf-ink); }

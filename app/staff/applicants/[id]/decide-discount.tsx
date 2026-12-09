@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, FieldHint, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DISCOUNT_TEXT_MAX } from "@/lib/services/discounts"
 
@@ -127,9 +127,9 @@ export function RefuseReason({
           aria-invalid={missing || undefined}
           aria-describedby={missing ? `${hintId} ${errorId}` : hintId}
         />
-        <p id={hintId} className="lr-hint">
+        <FieldHint id={hintId}>
           Required.
-        </p>
+        </FieldHint>
       </div>
       {missing && (
         <StatusLine id={errorId}>

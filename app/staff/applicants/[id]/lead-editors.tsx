@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { AffectedList, Button, ChoiceTiles, Field as KitField, Note, StatusLine, TextLink, toast, type FieldProps } from "@/components/kit"
+import { AffectedList, Button, ChoiceTiles, Field as KitField, FieldHint, FieldLegend, Note, StatusLine, TextLink, toast, type FieldProps } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
@@ -114,9 +114,9 @@ export function Field({
       )}
       {children({ id, labelId: `${id}-label`, describedBy: hint ? hintId : undefined, invalid: Boolean(invalid) })}
       {hint && (
-        <p id={hintId} className="lr-hint">
+        <FieldHint id={hintId}>
           {hint}
-        </p>
+        </FieldHint>
       )}
     </div>
   )
@@ -301,7 +301,7 @@ function StudentDetailsForm({
       </Field>
       <ChoiceTiles
         name="day-or-boarding"
-        legend={<span className="lr-label">Day or boarding</span>}
+        legend={<FieldLegend>Day or boarding</FieldLegend>}
         layout="two"
         options={DAY_OR_BOARDING.map((choice) => ({ value: choice, label: choice }))}
         value={dayOrBoarding}

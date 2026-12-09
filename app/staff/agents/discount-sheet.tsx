@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState, useTransition } from "react"
-import { Button, CodeText, Note as KitNote, Section, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, FieldLegend, Note as KitNote, Section, Sheet, toast } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import { readAgentDiscountImpact, saveAgentDiscount } from "./discount-actions"
@@ -197,7 +197,7 @@ function AgentDiscountSheet({
       <form id={`${ids}-form`} onSubmit={submit} noValidate className="ag-stack">
         <DiscountKindChoice
           name={`${ids}-kind`}
-          legend={<span className="ag-label">Interview discount</span>}
+          legend={<FieldLegend>Interview discount</FieldLegend>}
           value={kind}
           onChange={(value) => setKind(value === "own" ? "own" : "standard")}
           options={[

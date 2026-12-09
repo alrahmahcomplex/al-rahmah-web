@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, Note, Sheet, useFreshOpen } from "@/components/kit"
+import { Button, ChoiceTiles, FieldLegend, Note, Sheet, useFreshOpen } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { laterDay, tanzaniaToday } from "@/lib/school-calendar"
 import { CONTACT_METHODS, type ContactStaff } from "@/lib/services/follow-ups"
@@ -489,7 +489,7 @@ function RecordForm({
       {declineReasons && (
         <ChoiceTiles
           name={outcomeName}
-          legend={<span className="lr-label">Outcome</span>}
+          legend={<FieldLegend>Outcome</FieldLegend>}
           layout="rows"
           options={[
             { value: "plan", label: "Plan the next follow-up" },

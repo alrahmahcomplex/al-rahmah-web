@@ -1,6 +1,6 @@
 "use client"
 
-import { CalendarDays, ChevronDown, MessageCircle, Phone, Plus, Tag, User } from "lucide-react"
+import { ChevronDown, MessageCircle, Phone, Plus, Tag, User } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
 
 import {
@@ -27,6 +27,7 @@ import {
   StudentNameBoxes,
   SummaryRow,
 } from "@/components/guided-form"
+import { YearBand } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { MAX_CHILDREN, MAX_NAME_PART, type FormField, type NamePart } from "@/lib/admission-form"
 import { formatCount, tzs } from "@/lib/format"
@@ -395,15 +396,9 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
       return (
         <div role="group" aria-labelledby={titleId} className="flex flex-col gap-4">
           <QuestionTitle id={titleId}>{copy.classQ(firstName(child))}</QuestionTitle>
-          <div className="flex items-center gap-2.5 rounded-[18px] bg-blue-50 py-2.5 pr-2.5 pl-4 text-left text-[15px] text-blue-950 max-[380px]:flex-wrap max-[380px]:justify-center">
-            <CalendarDays className="size-5 flex-none text-blue-600" aria-hidden />
-            <span id={`yl-${child.card}`} className="min-w-0">
-              {joining.before} <strong className="font-bold">{joining.year}</strong>
-            </span>
-            <ChangeLink className="ml-auto max-[380px]:ml-0" aria-expanded={p.yearOpen.has(child.card)} aria-controls={yearsId} aria-describedby={`yl-${child.card}`} onClick={() => p.on.toggleYear(child.card)}>
-              {copy.change.year}
-            </ChangeLink>
-          </div>
+          <YearBand id={`yl-${child.card}`} changeLabel={copy.change.year} open={p.yearOpen.has(child.card)} controls={yearsId} onChange={() => p.on.toggleYear(child.card)}>
+            {joining.before} <b>{joining.year}</b>
+          </YearBand>
           {p.yearOpen.has(child.card) && (
             <div id={yearsId}>
               <ChoiceTiles

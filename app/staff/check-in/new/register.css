@@ -11,11 +11,6 @@
 .rs-live b { color: var(--gf-ink); font-weight: 600; letter-spacing: 0.02em; }
 
 /* "Joining in 2027 · Change Year", as the Admission form shows the year. */
-.rs-year { display: flex; align-items: center; gap: 10px; border-radius: 18px; background: var(--gf-whisper); padding: 10px 10px 10px 16px; text-align: left; font-size: 15px; color: var(--gf-indigo-night); --kit-quiet: var(--gf-quiet-on-tint); }
-.rs-year > svg { flex: none; color: var(--gf-indigo); }
-.rs-year > span { min-width: 0; }
-.rs-year > .kit-link { margin-left: auto; }
-@media (max-width: 380px) { .rs-year { flex-wrap: wrap; justify-content: center; } .rs-year > .kit-link { margin-left: 0; } }
 
 /* Two fathers' names side by side. */
 .rs-cmp { display: grid; grid-template-columns: 1fr 1fr; border-radius: 20px; border: var(--gf-stroke) solid var(--gf-indigo); overflow: hidden; text-align: center; }

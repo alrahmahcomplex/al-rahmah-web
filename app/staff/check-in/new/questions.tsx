@@ -38,8 +38,8 @@ import {
   Tag,
   TextArea,
   TextLink,
+  YearBand,
 } from "@/components/kit"
-import { Icon } from "@/components/icons"
 import { wholeTzs } from "@/lib/format"
 import type { LastNameFrom } from "@/lib/names"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolKey } from "@/lib/places"
@@ -180,15 +180,9 @@ export function ClassQuestion({
   return (
     <div role="group" aria-labelledby={`${id}-title`} className="rs-col">
       <QuestionTitle id={`${id}-title`}>{`Which class is ${first} joining?`}</QuestionTitle>
-      <div className="rs-year">
-        <Icon name="calendar" size={20} />
-        <span id={`${id}-yl`}>
-          Joining in <b>{year}</b>
-        </span>
-        <TextLink aria-expanded={yearOpen} aria-controls={`${id}-years`} aria-describedby={`${id}-yl`} onClick={() => setYearOpen((o) => !o)}>
-          Change Year
-        </TextLink>
-      </div>
+      <YearBand id={`${id}-yl`} changeLabel="Change Year" open={yearOpen} controls={`${id}-years`} onChange={() => setYearOpen((o) => !o)}>
+        Joining in <b>{year}</b>
+      </YearBand>
       {yearOpen && (
         <div id={`${id}-years`}>
           <ChoiceTiles

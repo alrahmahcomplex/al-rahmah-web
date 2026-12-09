@@ -105,6 +105,15 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 }
 /* A text link standing on its own line, such as Not known yet under a question: the whole 44px row is its tap target. */
 .kit-link[data-tap] { display: inline-block; min-height: 44px; padding: 0 14px; }
+/* The joining-year band over a class question (YearBand): Change Year's 44px target, its words centred in it. */
+.kit-yearband {
+  display: flex; align-items: center; gap: 10px; border-radius: 18px; background: var(--gf-whisper); padding: 10px 10px 10px 16px;
+  text-align: left; font-size: 15px; color: var(--gf-indigo-night); --kit-quiet: var(--gf-quiet-on-tint);
+}
+.kit-yearband > .gf-ic { flex: none; }
+.kit-yearband > span { min-width: 0; }
+.kit-yearband > .kit-link { display: inline-flex; align-items: center; margin-left: auto; }
+@media (max-width: 380px) { .kit-yearband { flex-wrap: wrap; justify-content: center; } .kit-yearband > .kit-link { margin-left: 0; } }
 /* The quiet link under a centred card's line (QuietLink, Forgot your password?). */
 .kit-link[data-quiet] { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); text-decoration: none; }
 .kit-link[data-quiet]:hover { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 4px; }

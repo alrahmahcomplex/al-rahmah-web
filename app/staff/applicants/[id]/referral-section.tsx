@@ -1,4 +1,4 @@
-import { Note, Tag } from "@/components/kit"
+import { CardPart, Note, Tag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { getLeadInterviews, type LeadInterview } from "@/lib/services/interviews"
 import { getLeadReferral, type LeadReferral, type ReferralState } from "@/lib/services/referral"
@@ -102,7 +102,7 @@ function Code({ referral }: { referral: LeadReferral }) {
 function Fee({ referral, current }: { referral: LeadReferral; current: LeadInterview | null }) {
   const line = referralFeeLine(referral, current)
   return (
-    <div className="lr-part gap-0.5">
+    <CardPart>
       <p className="lr-hint">{line.label}</p>
       <p className="kit-text">
         <span className="font-semibold" aria-label={line.label}>
@@ -111,6 +111,6 @@ function Fee({ referral, current }: { referral: LeadReferral; current: LeadInter
         {line.note && <span className="lr-quiet"> · {line.note}</span>}
       </p>
       {line.pending && <p className="lr-hint">The discount applies once the Manager approves the agent.</p>}
-    </div>
+    </CardPart>
   )
 }

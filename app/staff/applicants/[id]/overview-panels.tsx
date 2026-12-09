@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { KeyValueList, Note } from "@/components/kit"
+import { EntryList, KeyValueList, Note } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
@@ -251,7 +251,7 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
       ) : entries.length === 0 ? (
         <p className="lr-quiet">No changes yet.</p>
       ) : (
-        <ol aria-label="Recent activity" className="lr-list">
+        <EntryList ordered aria-label="Recent activity">
           {entries.map((entry) => (
             <li key={entry.id} className="flex gap-3">
               <time dateTime={entry.at} className="lr-small w-24 shrink-0 pt-px">
@@ -262,7 +262,7 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
               </p>
             </li>
           ))}
-        </ol>
+        </EntryList>
       )}
     </section>
   )

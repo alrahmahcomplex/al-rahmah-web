@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { Note, Tag } from "@/components/kit"
+import { EntryList, Note, Tag } from "@/components/kit"
 import { getLeadReApplications } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
@@ -23,7 +23,7 @@ export async function ReApplicationSection({ lead }: LeadPanelProps) {
       {!reApplications.ok ? (
         <Note tone="bad" role="alert">The re-applications could not be loaded. Try again in a moment.</Note>
       ) : (
-        <ul className="lr-list">
+        <EntryList>
           {reApplications.data.map((entry) => (
             <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Link href={`/staff/re-applications/${entry.id}`} className="lr-link">
@@ -37,7 +37,7 @@ export async function ReApplicationSection({ lead }: LeadPanelProps) {
               )}
             </li>
           ))}
-        </ul>
+        </EntryList>
       )}
     </section>
   )

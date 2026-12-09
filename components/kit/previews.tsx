@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { SubHeading } from "./card-parts"
 import "./kit.css"
 import "./previews.css"
 
@@ -11,7 +12,9 @@ import "./previews.css"
 export function ChangePreview({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <div className="kit-cpv">
-      <p className="kit-cpv-h">{title}</p>
+      <SubHeading as="p" className="kit-cpv-h">
+        {title}
+      </SubHeading>
       {children}
     </div>
   )

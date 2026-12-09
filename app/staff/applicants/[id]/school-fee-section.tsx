@@ -1,4 +1,4 @@
-import { KeyValueList, Note } from "@/components/kit"
+import { CardPart, KeyValueList, Note, SubHeading } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { FEE_DISCOUNT_NAMES } from "@/lib/services/discounts"
@@ -163,10 +163,10 @@ export async function SchoolFeeSection({
         </div>
       )}
 
-      <section aria-labelledby="lead-payments" className="lr-part">
-        <h3 id="lead-payments" className="lr-sub">
+      <CardPart as="section" aria-labelledby="lead-payments">
+        <SubHeading id="lead-payments">
           Payments
-        </h3>
+        </SubHeading>
         {!payments.ok || !refunds.ok ? (
           <Note tone="bad" role="alert">The payments could not be loaded. Try again in a moment.</Note>
         ) : payments.data.length === 0 ? (
@@ -174,7 +174,7 @@ export async function SchoolFeeSection({
         ) : (
           <PaymentList leadId={leadId} payments={payments.data} refunds={refunds.data} canAdjust={canAdjust} />
         )}
-      </section>
+      </CardPart>
     </section>
   )
 }

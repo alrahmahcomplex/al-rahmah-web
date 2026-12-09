@@ -1,0 +1,55 @@
+import type { HTMLAttributes, ReactNode } from "react"
+
+import { cn } from "@/lib/utils"
+
+import "./kit.css"
+
+/**
+ * The heading of a part inside a card (DESIGN.md, Cards): Exo 800 italic
+ * 15px in indigo, as "Contacts", "Earlier dates" or "Before you save". An h3
+ * under the card's h2; `as="h4"` one level deeper, `as="p"` where the outline
+ * needs no heading.
+ */
+export function SubHeading({
+  as: Tag = "h3",
+  className,
+  ...props
+}: HTMLAttributes<HTMLHeadingElement> & { as?: "h3" | "h4" | "p" }) {
+  return <Tag {...props} className={cn("kit-sub", className)} />
+}
+
+/**
+ * A later part of a card, below a Lavender Mist line (DESIGN.md, Cards): the
+ * line, 14px down to the part, its children 12px apart.
+ */
+export function CardPart({
+  as: Tag = "div",
+  className,
+  ...props
+}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" }) {
+  return <Tag {...props} className={cn("kit-part", className)} />
+}
+
+/**
+ * A ruled list of dated entries (DESIGN.md, Lists): 14px, 11px above and
+ * below each entry, a Mist line between them. Each `li` lays out its own
+ * lines; the date goes on a line of its own in `EntryMeta`.
+ */
+export function EntryList({
+  ordered,
+  className,
+  children,
+  ...props
+}: HTMLAttributes<HTMLUListElement> & { ordered?: boolean; children: ReactNode }) {
+  const Tag = ordered ? "ol" : "ul"
+  return (
+    <Tag {...props} className={cn("kit-entries", className)}>
+      {children}
+    </Tag>
+  )
+}
+
+/** An entry's date or time, on its own 12.5px Slate Quiet line. */
+export function EntryMeta({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
+  return <p {...props} className={cn("kit-entry-meta", className)} />
+}

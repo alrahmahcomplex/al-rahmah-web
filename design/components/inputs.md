@@ -2,6 +2,9 @@
 - **Pill field:** 52px, thin Indigo Line, Paper, 17px Geist, centred text, orange caret, 20px padding (48px with a field icon, which sits 18px in, Rahmah Indigo). Focus: solid indigo outline and a 4px indigo ring at 12%. Invalid (`aria-invalid="true"`): Alert Red outline and a 4px red ring at 10%, with an error line under the field. The error line folds open, has `role="alert"` and says what to do.
 - **Left-aligned fields** (`alignStart`): for long free text and the search field.
 - **Compact field:** 44px, 15px.
+- **Code box** (`width="code"`): at most 12rem, in capitals with a little letter-spacing; the grey words stay in ordinary letters.
+- **A tick that saves at once is a Switch.** A tick box waits for a Save button.
+- **A form switched off as a whole** (a `fieldset` with `kit-dim`) dims once to 0.7; its buttons fade with it, not again.
 - **Top-bar search:** 40px. It rests on Lavender Chrome and turns Paper on focus. A 17px search icon 14px in, 40px left padding. It searches the whole staff app (Top bar parts).
 - **Labelled search bar:** Home's check-in bar is the labelled search bar (`LabelledSearchBar`): 56px and round, its name left of a thin line, one small button at the right end. It lights up while it holds focus; on a phone only the icon stays.
 

@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, focusNextFrame, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, type SiblingRow, SiblingRows, StatusLine, Tag, toast } from "@/components/kit"
+import { Button, CardPart, focusNextFrame, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, type SiblingRow, SiblingRows, StatusLine, SubHeading, Tag, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -485,8 +485,8 @@ export function SiblingReviewSheet({
           <Note>Proof noted at the desk: {request.note}</Note>
           {!canGrant && <Note>This application is closed. It can be granted only after it is reopened.</Note>}
           {canGrant && !(preview?.status === "ready" && preview.members === null && preview.changes === null) && (
-            <div className="sg-part">
-              <h4 className="lr-sub">If you grant it</h4>
+            <CardPart>
+              <SubHeading as="h4">If you grant it</SubHeading>
               {preview === null ? (
                 <LoadingState label="Working out what a grant changes…" />
               ) : preview.status === "refused" ? (
@@ -510,7 +510,7 @@ export function SiblingReviewSheet({
                   )}
                 </>
               )}
-            </div>
+            </CardPart>
           )}
           {failure}
         </div>

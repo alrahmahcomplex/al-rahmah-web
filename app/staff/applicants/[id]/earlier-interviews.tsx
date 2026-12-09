@@ -1,4 +1,4 @@
-import { InsetBox, KeyValueList } from "@/components/kit"
+import { InsetBox, KeyValueList, SubHeading } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { LeadInterview } from "@/lib/services/interviews"
@@ -11,9 +11,9 @@ export function EarlierInterviews({ interviews }: { interviews: readonly LeadInt
   if (interviews.length === 0) return null
   return (
     <div role="group" aria-labelledby="earlier-interviews" className="flex flex-col gap-2">
-      <h3 id="earlier-interviews" className="lr-sub">
+      <SubHeading id="earlier-interviews">
         Earlier {interviews.length === 1 ? "interview" : "interviews"}
-      </h3>
+      </SubHeading>
       <ul className="flex flex-col gap-2">
         {interviews.map((interview) => (
           <li key={interview.id}>

@@ -1,4 +1,4 @@
-import { Note, Tag } from "@/components/kit"
+import { CardPart, EntryList, Note, SubHeading, Tag } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadFollowUps, listContactStaff, type FollowUp, type FollowUpRecord } from "@/lib/services/follow-ups"
 import { isLeadClosed, type DeclinedReason } from "@/lib/services/lead-closure"
@@ -109,11 +109,11 @@ function OpenFollowUp({ followUp, today, leadOpen }: { followUp: FollowUp; today
 function Records({ records, followUps }: { records: FollowUpRecord[]; followUps: (FollowUp | null)[] }) {
   const dueOn = new Map(followUps.filter((f) => f !== null).map((f) => [f.id, f.dueOn]))
   return (
-    <div className="lr-part">
-      <h3 id="lead-follow-up-records" className="lr-sub">
+    <CardPart>
+      <SubHeading id="lead-follow-up-records">
         Contacts
-      </h3>
-      <ol aria-labelledby="lead-follow-up-records" className="lr-list">
+      </SubHeading>
+      <EntryList ordered aria-labelledby="lead-follow-up-records">
         {records.map((record) => (
           <li key={record.id} className="flex flex-col gap-1">
             {record.kind === "contact" ? (
@@ -157,8 +157,8 @@ function Records({ records, followUps }: { records: FollowUpRecord[]; followUps:
             </p>
           </li>
         ))}
-      </ol>
-    </div>
+      </EntryList>
+    </CardPart>
   )
 }
 
@@ -169,9 +169,9 @@ function EarlierDates({ earlier, all }: { earlier: FollowUp[]; all: (FollowUp | 
   const moved = earlier.filter((followUp) => replacement.has(followUp.id))
   if (moved.length === 0) return null
   return (
-    <div className="lr-part">
-      <h3 className="lr-sub">Earlier dates</h3>
-      <ul className="lr-list">
+    <CardPart>
+      <SubHeading>Earlier dates</SubHeading>
+      <EntryList>
         {moved.map((followUp) => {
           const next = replacement.get(followUp.id)
           return (
@@ -184,7 +184,7 @@ function EarlierDates({ earlier, all }: { earlier: FollowUp[]; all: (FollowUp | 
             </li>
           )
         })}
-      </ul>
-    </div>
+      </EntryList>
+    </CardPart>
   )
 }

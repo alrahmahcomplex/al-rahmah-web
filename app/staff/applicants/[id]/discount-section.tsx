@@ -1,4 +1,4 @@
-import { Note, WaitingRequest } from "@/components/kit"
+import { CardPart, EntryList, Note, SubHeading, WaitingRequest } from "@/components/kit"
 import { DISCOUNT_KINDS, getLeadDiscounts, type DiscountRequest } from "@/lib/services/discounts"
 import { getPriorSibling } from "@/lib/services/sibling-groups"
 import { createClient } from "@/utils/supabase/server"
@@ -31,6 +31,41 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
 
   const granted = discounts.ok ? discounts.data.decided.filter((request) => request.state === "granted").map((r) => r.kind) : []
   const requestable = DISCOUNT_KINDS.filter((kind) => !granted.includes(kind))
+  const requests = ({ pending, decided }: { pending: DiscountRequest | null; decided: DiscountRequest[] }) => (
+    <>
+      {pending ? (
+        <PendingRequest
+          request={pending}
+          mine={pending.requestedById === staff.id}
+          decide={
+            mayDecide && open ? (
+              <DecideDiscount
+                leadId={lead.id}
+                requestId={pending.id}
+                studentName={lead.studentName}
+                admissionNumber={lead.admissionNumber}
+                discount={discountLabel(pending.kind)}
+                canGrant
+              />
+            ) : null
+          }
+        />
+      ) : decided.length === 0 ? (
+        <p className="lr-quiet">No Staff child or Qualified orphan discount requested.</p>
+      ) : null}
+      {!pending && mayRequest && requestable.length > 0 && <RequestDiscount leadId={lead.id} kinds={requestable} />}
+      {decided.length > 0 && (
+        <div className={pending ? "kit-part" : "flex flex-col gap-3"}>
+          <SubHeading>Decided requests</SubHeading>
+          <EntryList>
+            {decided.map((request) => (
+              <DecidedRequest key={request.id} request={request} />
+            ))}
+          </EntryList>
+        </div>
+      )}
+    </>
+  )
 
   return (
     <section aria-labelledby="lead-discounts" className="lr-card">
@@ -46,45 +81,10 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
             // nothing about it shows until it loads.
             <Note tone="bad" role="alert">Has a sibling already at Al-Rahmah could not be loaded. Try again in a moment.</Note>
           ) : (
-            (sibling || mayRequest) && (
-              <div className="border-b border-gf-mist pb-4">
-                <PriorSiblingTick leadId={lead.id} sibling={sibling} canEdit={mayRequest} />
-              </div>
-            )
+            (sibling || mayRequest) && <PriorSiblingTick leadId={lead.id} sibling={sibling} canEdit={mayRequest} />
           )}
-          {discounts.data.pending ? (
-            <PendingRequest
-              request={discounts.data.pending}
-              mine={discounts.data.pending.requestedById === staff.id}
-              decide={
-                mayDecide && open ? (
-                  <DecideDiscount
-                    leadId={lead.id}
-                    requestId={discounts.data.pending.id}
-                    studentName={lead.studentName}
-                    admissionNumber={lead.admissionNumber}
-                    discount={discountLabel(discounts.data.pending.kind)}
-                    canGrant
-                  />
-                ) : null
-              }
-            />
-          ) : discounts.data.decided.length === 0 ? (
-            <p className="lr-quiet">No Staff child or Qualified orphan discount requested.</p>
-          ) : null}
-          {!discounts.data.pending && mayRequest && requestable.length > 0 && (
-            <RequestDiscount leadId={lead.id} kinds={requestable} />
-          )}
-          {discounts.data.decided.length > 0 && (
-            <div className={discounts.data.pending ? "lr-part" : "flex flex-col gap-3"}>
-              <h3 className="lr-sub">Decided requests</h3>
-              <ul className="lr-list">
-                {discounts.data.decided.map((request) => (
-                  <DecidedRequest key={request.id} request={request} />
-                ))}
-              </ul>
-            </div>
-          )}
+          {/* Under the tick, the requests are a part of their own, the line on top (#508 step 1). */}
+          {priorSibling.ok && (sibling || mayRequest) ? <CardPart>{requests(discounts.data)}</CardPart> : requests(discounts.data)}
         </div>
       )}
     </section>

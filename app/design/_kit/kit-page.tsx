@@ -23,6 +23,7 @@ import {
   CaptionCut,
   Card,
   CardCount,
+  CardPart,
   CardStickyFoot,
   ChangePreview,
   ChangePreviewList,
@@ -41,6 +42,8 @@ import {
   DateTimeField,
   DefaultTile,
   EmptyState,
+  EntryList,
+  EntryMeta,
   Eyebrow,
   Field,
   FieldError,
@@ -96,6 +99,7 @@ import {
   StatusLine,
   StatusWord,
   StepCard,
+  SubHeading,
   Table,
   Tag,
   TaskCard,
@@ -440,6 +444,10 @@ function FieldsCard() {
       <p className="kp-spec">In a table cell the line is <code>small</code>: 12.5px and at most 32ch wide, as in a re-application&apos;s Apply column.</p>
       <Field size="compact" alignStart unit="TZS" inputMode="numeric" placeholder="Amount" aria-label="Amount in TZS" />
       <p className="kp-spec">An amount keeps its unit inside the box, quiet, at the start.</p>
+      <Field size="compact" alignStart width="code" placeholder="Referral code" aria-label="Referral code" defaultValue="aan-132" />
+      <p className="kp-spec">
+        <code>width=&quot;code&quot;</code>: a code box, at most 12rem, in capitals with a little letter-spacing; the grey words stay in ordinary letters.
+      </p>
       <p className="kp-spec">
         The public forms draw the same box with the guided form’s own <code>FieldInput</code> (see Guided form). A staff screen uses <code>Field</code>.
       </p>
@@ -1204,6 +1212,47 @@ function ApplicantDetail({ a }: { a: Applicant }) {
       )}
       <Note>Next step: {a.next}.</Note>
     </div>
+  )
+}
+
+function CardPartsCard() {
+  return (
+    <Card id="card-parts" title="Card part and its heading">
+      <p className="kit-text">The family was called on 2 Dec.</p>
+      <CardPart>
+        <SubHeading>Earlier dates</SubHeading>
+        <p className="kit-text">5 Dec moved to 9 Dec.</p>
+      </CardPart>
+      <p className="kp-spec">
+        <code>CardPart</code>: a later part of a card, a Lavender Mist line over it, 14px down to its first child, its children 12px apart.{" "}
+        <code>SubHeading</code>: Exo 800 italic 15px in indigo, an h3 by default.
+      </p>
+    </Card>
+  )
+}
+
+function EntryListCard() {
+  return (
+    <Card id="entry-list" title="Dated entries">
+      <EntryList ordered aria-label="History">
+        <li className="flex flex-col gap-1">
+          <p className="kit-text">
+            <b>FATUMA ALLY</b> gave this role Delete records
+          </p>
+          <EntryMeta>4 Dec 2026, 10:20</EntryMeta>
+        </li>
+        <li className="flex flex-col gap-1">
+          <p className="kit-text">
+            <b>TEST ADMISSIONS</b> renamed the role
+          </p>
+          <EntryMeta>1 Dec 2026, 08:02</EntryMeta>
+        </li>
+      </EntryList>
+      <p className="kp-spec">
+        <code>EntryList</code>: 14px entries, 11px above and below each, a Mist line between them; each entry lays out its own lines. <code>EntryMeta</code>: the
+        date or time on its own 12.5px Slate Quiet line.
+      </p>
+    </Card>
   )
 }
 
@@ -2035,6 +2084,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "filter-menu": FilterMenuCard,
   "link-rows": LinkRowsCard,
   "sections-kv": SectionsCard,
+  "card-parts": CardPartsCard,
+  "entry-list": EntryListCard,
   "compact-list": CompactListCard,
   "review-rows": ReviewRowsCard,
   "contact-block": ContactBlockCard,

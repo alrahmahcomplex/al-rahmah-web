@@ -173,7 +173,11 @@ export function AgentSheet({
       ? { ...row, signsInWithMobile: row.joined && !row.email }
       : { id: "", fullName: "", storedName: "", phone: null, whatsapp: null, email: null, code: "", leadCount: 0, joined: false, signsInWithMobile: false },
     step ? `${step.id}:${step.edit}` : "",
-    () => setStep(null),
+    // Saved: back to the details, the keyboard on the button that opened Edit.
+    () => {
+      setStep(null)
+      focusNextFrame(editRef, moreRef)
+    },
   )
 
   if (!row) return null
@@ -187,7 +191,7 @@ export function AgentSheet({
   }
   const endEdit = () => {
     setStep(null)
-    focusNextFrame(pending ? moreRef : editRef)
+    focusNextFrame(editRef, moreRef)
   }
   const close = (next: boolean) => {
     if (next) return onOpenChange(true)

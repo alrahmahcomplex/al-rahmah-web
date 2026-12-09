@@ -10,6 +10,7 @@ import {
   copyWithToast,
   DateChoice,
   EmptyState,
+  focusSheetTitle,
   KeyValueList,
   LogList,
   LogRow,
@@ -168,10 +169,11 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
 
   // A step recorded and sent to WhatsApp: the tab opened in the click goes to
   // the link. If the browser blocked it, the sheet stays open with the link to
-  // open by hand, as the applicant record does.
-  function sentToWhatsApp(tab: Window | null, link: string, title: string, then: string, message: string) {
+  // open by hand, as the applicant record does, and its title takes the keyboard.
+  function sentToWhatsApp(tab: Window | null, link: string, title: string, then: string, message: string, from: HTMLElement) {
     if (sendTab(tab, link)) return finished(message)
     setSheet((now) => ({ ...now, view: { mode: "blocked", title, link, then } }))
+    focusSheetTitle(from)
     reload()
   }
 
@@ -209,7 +211,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   // Send through WhatsApp opens its tab inside the click, so no pop-up blocker
   // stops it; the tab goes to the family's chat once the ask is recorded, and
   // closes if it is refused (as Result release does).
-  function sendProofByWhatsApp(requestId: string) {
+  function sendProofByWhatsApp(requestId: string, from: HTMLElement) {
     if (busy.current) return
     busy.current = true
     const tab = openBlankTab()
@@ -217,7 +219,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
       try {
         const outcome = await askForSiblingProof(requestId, "whatsapp")
         if (outcome.status === "done" && outcome.link) {
-          sentToWhatsApp(tab, outcome.link, "Ask the parents for proof", "press send there.", "Recorded. Send the message in WhatsApp.")
+          sentToWhatsApp(tab, outcome.link, "Ask the parents for proof", "press send there.", "Recorded. Send the message in WhatsApp.", from)
         } else {
           tab?.close()
           toast(outcome.status === "refused" ? outcome.message : STEP_LOST, { tone: "bad" })
@@ -259,7 +261,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   // Announce in group opens WhatsApp inside the click to pick the parents'
   // group; Copy message copies it for pasting there. Either records the
   // announcement (#433).
-  function announce(step: Extract<ActivityStep, { type: "announce" }>, channel: "whatsapp" | "copy") {
+  function announce(step: Extract<ActivityStep, { type: "announce" }>, channel: "whatsapp" | "copy", from: HTMLElement) {
     if (busy.current) return
     busy.current = true
     const tab = channel === "whatsapp" && step.whatsappHref ? openBlankTab() : null
@@ -269,7 +271,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
         const outcome = await announceFee(step.paymentId, channel, step.templateId)
         if (outcome.status === "done") {
           if (channel === "whatsapp" && step.whatsappHref) {
-            sentToWhatsApp(tab, step.whatsappHref, "Announce in group", "pick the parents’ group there.", "Recorded. Pick the parents’ group in WhatsApp.")
+            sentToWhatsApp(tab, step.whatsappHref, "Announce in group", "pick the parents’ group there.", "Recorded. Pick the parents’ group in WhatsApp.", from)
           } else finished("Recorded. Paste the message in the parents’ group.")
         } else {
           tab?.close()
@@ -399,7 +401,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     ) : (
       <>
         {draft?.whatsapp && (
-          <Button size="wide" pending={stepping} onClick={() => sendProofByWhatsApp(sheetView.requestId)}>
+          <Button size="wide" pending={stepping} onClick={(event) => sendProofByWhatsApp(sheetView.requestId, event.currentTarget)}>
             Send through WhatsApp
           </Button>
         )}
@@ -429,11 +431,11 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     sheetFoot = (
       <>
         {step.whatsappHref && (
-          <Button size="wide" pending={stepping} onClick={() => announce(step, "whatsapp")}>
+          <Button size="wide" pending={stepping} onClick={(event) => announce(step, "whatsapp", event.currentTarget)}>
             Announce in group
           </Button>
         )}
-        <Button variant="ghost" size="wide" icon="copy" pending={stepping} onClick={() => announce(step, "copy")}>
+        <Button variant="ghost" size="wide" icon="copy" pending={stepping} onClick={(event) => announce(step, "copy", event.currentTarget)}>
           Copy message
         </Button>
         {back}

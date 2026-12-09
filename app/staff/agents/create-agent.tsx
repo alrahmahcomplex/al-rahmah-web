@@ -95,7 +95,10 @@ export function CreateAgent() {
       if (answer.status === "refused") {
         setRefusal(answer)
         // A field to correct goes back to the form.
-        if (answer.field) setStep({ name: "form" })
+        if (answer.field) {
+          setStep({ name: "form" })
+          focusSheetTitle(from)
+        }
         return
       }
       if (answer.status === "conflict") {
@@ -180,7 +183,10 @@ export function CreateAgent() {
           : conflictParts(step.conflict, {
               onOpenRecord: close,
               onBack: backToForm,
-              onRecreate: (agentId, code) => setStep({ name: "recreate", agentId, code }),
+              onRecreate: (agentId, code, from) => {
+                setStep({ name: "recreate", agentId, code })
+                focusSheetTitle(from)
+              },
             })
 
   return (
@@ -205,7 +211,7 @@ function conflictParts(
   }: {
     onOpenRecord: () => void
     onBack: () => void
-    onRecreate: (agentId: string, code: string) => void
+    onRecreate: (agentId: string, code: string, from: HTMLElement) => void
   },
 ): RecreateParts {
   const retired = conflict.kind === "retired-code"
@@ -234,7 +240,7 @@ function conflictParts(
     foot: (
       <>
         {retired && (
-          <Button size="wide" onClick={() => onRecreate(conflict.agent.id, conflict.agent.code)}>
+          <Button size="wide" onClick={(event) => onRecreate(conflict.agent.id, conflict.agent.code, event.currentTarget)}>
             Recreate
           </Button>
         )}

@@ -1,7 +1,7 @@
 "use client"
 
 import { Dialog } from "@base-ui/react/dialog"
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -47,6 +47,11 @@ export type SheetProps = {
    * nothing, and stays in the tab order, read as unavailable (#508 step 2).
    */
   busy?: boolean
+  /**
+   * Where the keyboard goes when the sheet closes, when its opener is gone
+   * by then: the part that took the opener's place. The opener by default.
+   */
+  finalFocus?: RefObject<HTMLElement | null>
   /** The details: the only part that scrolls. A question with only a title, a hint and a foot has none. */
   children?: ReactNode
   className?: string
@@ -77,7 +82,7 @@ function useKeyboardInset(active: boolean) {
  * Escape and the backdrop close it; focus moves to the title, stays inside,
  * and returns to the opener. On a phone the foot stays above the keyboard.
  */
-export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, busy = false, children, className }: SheetProps) {
+export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, busy = false, finalFocus, children, className }: SheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
   const scrolls = useScrolls(body)
@@ -108,7 +113,7 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
     >
       <Dialog.Portal>
         <Dialog.Backdrop className="kit-sheet-back" />
-        <Dialog.Popup initialFocus={titleRef} data-placement={placement} className={cn("kit-sheet", className)} style={style}>
+        <Dialog.Popup initialFocus={titleRef} finalFocus={finalFocus} data-placement={placement} className={cn("kit-sheet", className)} style={style}>
           <div className="kit-sheet-head" data-back={onBack ? "" : undefined}>
             {onBack ? (
               <div className="kit-sheet-backrow">

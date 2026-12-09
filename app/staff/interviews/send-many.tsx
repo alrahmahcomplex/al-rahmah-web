@@ -233,6 +233,8 @@ export function useSendMany(rows: readonly BoardRow[]) {
     <Sheet
       open={step === "confirm"}
       onOpenChange={(open) => !open && setStep(run ? "done" : "pick")}
+      // Send closes it with its opener gone: the keyboard goes to what took its place.
+      finalFocus={step === "sending" ? barRef : step === "done" ? noteRef : undefined}
       title={`Send ${plural(n, "result", "results")} by SMS?`}
       closeLabel="Close"
       foot={

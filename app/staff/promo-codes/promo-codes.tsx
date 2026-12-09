@@ -65,16 +65,16 @@ export function PromoCodes({
 
   function openSheet(id: string | "new") {
     setStateRefusal(null)
+    // A code opens through its address, as the other lists do: the check
+    // above opens the sheet once the address arrives.
+    if (id !== "new" && id !== asked) return window.history.replaceState(null, "", `/staff/promo-codes?open=${encodeURIComponent(id)}`)
     setSheet((current) => ({ id, opening: current.opening + 1, open: true }))
-    if (id === "new") return
-    // Already open by its address: the change of address mustn't open it again.
-    setOpenedFor(id)
-    window.history.replaceState(null, "", `/staff/promo-codes?open=${encodeURIComponent(id)}`)
   }
 
   function closeSheet() {
     setSheet((current) => ({ ...current, open: false }))
-    if (asked) window.history.replaceState(null, "", "/staff/promo-codes")
+    // The address is read afresh: `asked` can lag a change of address still on its way.
+    if (new URLSearchParams(window.location.search).has("open")) window.history.replaceState(null, "", "/staff/promo-codes")
   }
 
   function changeOpen(open: boolean) {

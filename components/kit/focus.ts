@@ -4,9 +4,21 @@ import { prefersReducedMotion } from "./reduced-motion"
 
 // Focus moves the screens make by hand (kit inventory #508, step 4).
 
-/** Focuses `ref` on the next frame, once the element this render draws is on the page. */
-export function focusNextFrame(ref: RefObject<HTMLElement | null>): void {
-  requestAnimationFrame(() => ref.current?.focus())
+/**
+ * Focuses the first of `refs` on the page, once this render has drawn it.
+ * Inside a sheet, a pressed button that goes sends the keyboard to the page,
+ * and the sheet then focuses itself in the next frame: the part takes the
+ * keyboard back one frame later.
+ */
+export function focusNextFrame(...refs: RefObject<HTMLElement | null>[]): void {
+  const first = () => refs.find((ref) => ref.current?.isConnected)?.current
+  requestAnimationFrame(() => {
+    first()?.focus()
+    requestAnimationFrame(() => {
+      const shown = first()
+      if (shown && document.activeElement !== shown) shown.focus()
+    })
+  })
 }
 
 /**
@@ -15,9 +27,22 @@ export function focusNextFrame(ref: RefObject<HTMLElement | null>): void {
  * the new step. `from` is anything inside the sheet, even a part the step removes.
  */
 export function focusSheetTitle(from: Element): void {
-  // The sheet is found now, while `from` is on the page; the title once the step has drawn.
   const sheet = from.closest<HTMLElement>("[role=dialog]")
-  requestAnimationFrame(() => sheet?.querySelector<HTMLElement>(".kit-sheet-title")?.focus())
+  const title = () => {
+    // A step that draws the sheet afresh replaces it: then the sheet open now.
+    const open = sheet?.isConnected ? sheet : [...document.querySelectorAll<HTMLElement>("[role=dialog]")].at(-1)
+    return open?.querySelector<HTMLElement>(".kit-sheet-title")
+  }
+  // Focus moves before `from` goes, so the dialog never sees focus fall to the page.
+  title()?.focus()
+  // A step that redraws the title loses it anyway: the dialog then focuses itself
+  // in the next frame, so the title takes it back one frame later.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const shown = title()
+      if (shown && document.activeElement !== shown) shown.focus()
+    }),
+  )
 }
 
 /**

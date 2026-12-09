@@ -7,7 +7,7 @@ import { referralLink } from "@/lib/agent-registration"
 import { tzs } from "@/lib/format"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
 import type { PromoCode } from "@/lib/services/promo-codes"
-import { buildWhatsAppLink, WHATSAPP_TOO_LONG, whatsAppShareHref } from "@/lib/whatsapp"
+import { buildWhatsAppLink, WHATSAPP_TOO_LONG } from "@/lib/whatsapp"
 
 import { SHARE_KINDS, SHARE_LANGUAGES, shareMessage, withLink, type ShareKind, type ShareLanguage } from "./share-messages"
 
@@ -121,19 +121,21 @@ export function ShareButton({ share }: { share: ShareState }) {
 }
 
 export function ShareFoot({ share }: { share: ShareState }) {
+  // A message too long for a wa.me link is refused here, as Seats and Home do,
+  // and the broken link is never in the address either.
+  const whatsapp = buildWhatsAppLink(share.message)
   return (
     <>
       <ButtonLink
-        href={whatsAppShareHref(share.message)}
+        href={whatsapp.ok ? whatsapp.data : "#"}
         target="_blank"
         rel="noopener noreferrer"
         size="wide"
         icon="chat"
         onClick={(event) => {
-          // A message too long for a wa.me link is refused here, as Seats and Home do.
-          if (buildWhatsAppLink(share.message).ok) return
+          if (whatsapp.ok) return
           event.preventDefault()
-          toast(WHATSAPP_TOO_LONG, { tone: "bad" })
+          if (whatsapp.error === "too_long") toast(WHATSAPP_TOO_LONG, { tone: "bad" })
         }}
       >
         Share on WhatsApp

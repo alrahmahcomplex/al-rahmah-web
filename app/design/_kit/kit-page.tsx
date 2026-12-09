@@ -135,6 +135,30 @@ import type { LeadStatus } from "@/lib/services/leads"
 
 import { BarListCard, ChartPlotCard, LinkTileCard, RingChartCard, SparkCard, StatTilesCard, TileGridCard } from "./chart-parts"
 import { CopyCard, DatesCard, DownloadsCard, DraftsCard, LanguageCardCard, LeaveGuardCard, ListAddressCard, MoneyCard, PhonesCard, WhatsAppCard } from "./behaviour-parts"
+import {
+  AnnouncerCard,
+  BellSeenCard,
+  BrowserSaysNoCard,
+  CardScrollTopCard,
+  CountdownCard,
+  FreshOpenCard,
+  KeyboardLandsCard,
+  LastShownCard,
+  LatestAnswerCard,
+  LatestRequestCard,
+  LocalFormatsCard,
+  LostSaveCard,
+  MotionProviderCard,
+  OpenWithTodayCard,
+  OptimisticSaveCard,
+  RememberedRowsCard,
+  SaveFileCard,
+  ScrollToAnchorCard,
+  SearchShortcutCard,
+  ShellMemoryCard,
+  StepInAddressCard,
+  TurnstileCard,
+} from "./behaviour-more"
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
 import { KeyHintCard, SearchResultsCard } from "./search-parts"
 import { ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
@@ -2504,6 +2528,28 @@ const CARDS: Record<string, () => ReactNode> = {
   drafts: DraftsCard,
   "leave-guard": LeaveGuardCard,
   "list-address": ListAddressCard,
+  "local-formats": LocalFormatsCard,
+  "lost-save": LostSaveCard,
+  "latest-answer": LatestAnswerCard,
+  "latest-request": LatestRequestCard,
+  "optimistic-save": OptimisticSaveCard,
+  "turnstile": TurnstileCard,
+  "browser-says-no": BrowserSaysNoCard,
+  "save-file": SaveFileCard,
+  "bell-seen": BellSeenCard,
+  "step-in-address": StepInAddressCard,
+  "remembered-rows": RememberedRowsCard,
+  "scroll-to-anchor": ScrollToAnchorCard,
+  "card-scroll-top": CardScrollTopCard,
+  "shell-memory": ShellMemoryCard,
+  "open-with-today": OpenWithTodayCard,
+  "fresh-open": FreshOpenCard,
+  "countdown": CountdownCard,
+  "last-shown": LastShownCard,
+  "keyboard-lands": KeyboardLandsCard,
+  "search-shortcut": SearchShortcutCard,
+  "announcer": AnnouncerCard,
+  "motion-provider": MotionProviderCard,
 }
 
 /** The ids of the cards: one for every part of the catalogue (lib/design-site/catalog.ts). */

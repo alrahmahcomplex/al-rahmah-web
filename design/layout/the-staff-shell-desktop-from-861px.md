@@ -5,6 +5,7 @@ A white frame holds a sidebar on the left and one rounded **stage** on the right
 - **Top bar:** 54px tall, in the white frame above the stage, not inside it. From the left: the sidebar toggle, the search field (`flex: 0 1 520px`), a spacer, the notification bell, the signed-in person's pill. The toggle is aligned with the stage's left edge, so it moves with the stage when the sidebar folds or resizes.
 - **Stage:** fills the rest. 28px corners, the lavender wash, `overflow: hidden`. Its thin outline (`rgb(9 0 187 / 0.18)`, inset) is drawn on a layer above the content, so the border stays visible while content scrolls beneath it.
 - **Page:** a scroll area inside the stage: 26px top, 40px side and 56px bottom padding. The page column is capped at 1180px, centred.
+- **Scroll memory:** the stage keeps where it was scrolled for each history entry, so Back returns to the same place (`components/kit/shell/scroll-memory.ts`). The positions last for the tab's life.
 - **Narrow pages:** a narrow page such as Today uses a 660px centred column. A guided form uses a 640px centred column.
 - **A page that fills the stage:** its last block is marked `data-stage-fill` (Staff and roles). That block takes the stage's height down to 20px from its bottom (12px up to 860px), and its cards scroll inside. Under 480px of height the stage scrolls.
 - **Grids:** a page's cards stand 18px apart, one under another (`PageStack`). Fields inside a form or a sheet keep their own 12px. A list's count and pages (`ListFoot`) straight in a `PageStack` sit 12px under its table.

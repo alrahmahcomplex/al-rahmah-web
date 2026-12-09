@@ -6,5 +6,6 @@
 - A lookup as the person types uses `useLatestAnswer(key, ask, load, lost, delay)` from the kit. It asks once `key` has stayed the same for `delay` ms.
 - A slower answer to an earlier key never replaces the answer to the latest one. While no answer has come for the current key, it gives `undefined`: show "Checking…" or "Finding…".
 - The code checks on the student's record and on Promo codes, the families a discount change moves, and Check-in's family lookup wait 300 ms.
+- A search or check shaped to its own screen keeps a request counter instead: each ask takes the next number, and an answer is used only while its number is still the latest. A check whose details changed while it ran drops its answer the same way. Used by Home's family search, the top bar search, Check-in's family lookup and Add agent's check.
 - A public form sends only with a security check token: `TurnstileWidget` (`components/kit/turnstile-widget.tsx`, imported from its own path) draws Cloudflare's check and stays hidden until it needs a click. Before sending, each form checks for `cf-turnstile-response` and calls `reveal()` when it is missing. Used by /apply, sign-in, Forgot password and the agent sign-up.
 - A save that changes a row on screen at once and puts it back if refused uses React's `useOptimistic`. Used on one screen: Promo codes (Pause and Resume).

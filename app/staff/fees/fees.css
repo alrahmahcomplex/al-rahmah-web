@@ -1,8 +1,5 @@
 /* Fee schedule: its cards, forms and lists in the kit's look (DESIGN.md). Tokens only. */
-.fs-list { margin: 6px 0 0; padding: 0; list-style: none; }
-.fs-list > li + li { border-top: 1px solid var(--gf-mist); }
-.fs-list .kit-row { padding-inline: 10px; }
-.fs-list .kit-row-cap { font-variant-numeric: tabular-nums; }
+.fs-years .kit-row-cap { font-variant-numeric: tabular-nums; }
 
 /* The read-only lists and tables: money and dates right-aligned, tabular. */
 .fs-kv-end dd { text-align: right; }

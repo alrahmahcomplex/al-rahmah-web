@@ -1436,7 +1436,15 @@ function CardPartsCard() {
 
 function EntryListCard() {
   return (
-    <Card id="entry-list" title="Dated entries">
+    <Card id="entry-list" title="Lists of rows">
+      <EntryList aria-label="Enrollment years">
+        <li>
+          <ListRow href="#entry-list" title="2027" caption="Instalments 50 / 30 / 20%, first due 15 Jan 2027 · Minimum deposit TZS 300,000" />
+        </li>
+        <li>
+          <ListRow href="#entry-list" title="2026" caption="Instalments 50 / 30 / 20%, first due 15 Jan 2026 · Minimum deposit TZS 250,000" />
+        </li>
+      </EntryList>
       <EntryList ordered aria-label="History">
         <li className="flex flex-col gap-1">
           <p className="kit-text">
@@ -1452,8 +1460,11 @@ function EntryListCard() {
         </li>
       </EntryList>
       <p className="kp-spec">
-        <code>EntryList</code>: 14px entries, 11px above and below each, a Mist line between them; each entry lays out its own lines. <code>EntryMeta</code>: the
-        date or time on its own 12.5px Slate Quiet line.
+        Every list of rows (<code>EntryList</code>): 11px above and below each row, a Mist line between them, no box and no side inset. The first row
+        starts at the list&apos;s top and the last ends at its foot, as both lists above show, so the card&apos;s own spacing frames it. Rows of{" "}
+        <code>ListRow</code> sit in it as they are (Discount requests, Fee schedule&apos;s years, above); <code>CallList</code>, <code>RankedList</code>,{" "}
+        <code>MoveList</code>, <code>BringList</code> and <code>CompactList</code> are built on it. Dated entries are 14px and lay out their own lines;{" "}
+        <code>EntryMeta</code> puts the date or time on its own 12.5px Slate Quiet line.
       </p>
     </Card>
   )
@@ -1517,7 +1528,7 @@ function CompactListCard() {
         ))}
       </CompactList>
       <p className="kp-spec">
-        A short list inside a sheet: a 13.5px line over a 12.5px quiet caption, 8px above and below, a Lavender Mist line between items. Taller than 12rem, it scrolls
+        A short list inside a sheet: a 13.5px line over a 12.5px quiet caption, in the rows of the Lists of rows. Taller than 12rem, it scrolls
         inside the sheet. Used on Marketing Agents and Promo codes: the families a discount change moves.
       </p>
     </Card>
@@ -1668,8 +1679,8 @@ function CallRowCard() {
       <p className="kp-spec">
         A row to call about (<code>CallRow</code>): the name is a link that covers the whole row, which tints Chrome on hover; the Admission Number and the status
         chip follow it. Quiet lines under it, the date in 600 Ink with its tag, the note in Ink as written. The person to call sits at the end, the number a{" "}
-        <code>tel:</code> link above the row&apos;s own link. On a phone the person goes under the caption. The rows sit in a <code>CallList</code>, a Lavender Mist line
-        between them; a <code>CallGroup</code> puts them under a Section title, such as Today and Later, 14px down, with a line between groups. Used on one screen:
+        <code>tel:</code> link above the row&apos;s own link. On a phone the person goes under the caption. The rows sit in a <code>CallList</code>, one of the Lists of rows;
+        a <code>CallGroup</code> puts them under a Section title, such as Today and Later, 14px down, with a line between groups. Used on one screen:
         Follow-ups.
       </p>
     </Card>
@@ -1746,9 +1757,9 @@ function RankedListCard() {
       </BringList>
       <p className="kp-spec">
         Children in order (<code>RankedList</code>): the place in quiet figures in a 1.5rem column, the name as a 600 link over a quiet 12.5px line, and an action at the
-        end in Red, underlined, on its own line on a phone. Children a change moves (<code>MoveList</code>), in a 16px-corner box: place, name, then where they go
+        end in Red, underlined, on its own line on a phone. Children a change moves (<code>MoveList</code>), with no box: place, name, then where they go
         after an arrow, or &ldquo;No seat yet&rdquo; in Red. Things that move up a step (<code>BringList</code>): from in quiet words, the up arrow, to in 600, a
-        tag, a quiet line, and a note in Sunrise Deep on its own line. Used on one screen: Seats&apos; streams.
+        tag, a quiet line, and a note in Sunrise Deep on its own line. All three are Lists of rows. Used on one screen: Seats&apos; streams.
       </p>
     </Card>
   )

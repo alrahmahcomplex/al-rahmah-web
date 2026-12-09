@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { Card, CardStack, EmptyState, FieldError, ListRow, Note, PageHeader, PageStack, pageTitle, YearPicker } from "@/components/kit"
+import { Card, CardStack, EmptyState, EntryList, FieldError, ListRow, Note, PageHeader, PageStack, pageTitle, YearPicker } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { currentAdmissionYear, formatDate } from "@/lib/school-calendar"
 import { listFeeSchedules } from "@/lib/services/fees"
@@ -62,7 +62,7 @@ export default async function FeeSchedulesPage({ searchParams }: { searchParams:
           </Card>
         ) : (
           <Card>
-            <ul aria-label="Enrollment years" className="fs-list">
+            <EntryList aria-label="Enrollment years" className="fs-years">
               {schedules.data.map((schedule) => (
                 <li key={schedule.year}>
                   <ListRow
@@ -77,7 +77,7 @@ export default async function FeeSchedulesPage({ searchParams }: { searchParams:
                   />
                 </li>
               ))}
-            </ul>
+            </EntryList>
           </Card>
         )}
 

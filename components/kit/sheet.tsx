@@ -82,16 +82,32 @@ function useKeyboardInset(active: boolean) {
  * Escape and the backdrop close it; focus moves to the title, stays inside,
  * and returns to the opener. On a phone the foot stays above the keyboard.
  */
+/** A kit sheet open and not closing, such as one a sheet mounting now replaces. */
+function sheetOnScreen(): boolean {
+  return typeof document !== "undefined" && document.querySelector(".kit-sheet:not([data-ending-style])") !== null
+}
+
 export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, busy = false, finalFocus, children, className }: SheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
   const scrolls = useScrolls(body)
   const inset = useKeyboardInset(open)
   const style = inset ? ({ "--kit-kb": `${inset.cover}px`, "--kit-vvh": `${inset.height}px` } as CSSProperties) : undefined
+  // Base UI animates only a change to open, so a sheet mounted already open
+  // (a fresh form keyed by its opening) stays closed for one frame and then
+  // opens with the same motion as any other sheet. While another sheet is on
+  // screen (one it replaces, as Promo's delete view does, or one beneath it)
+  // it opens at once, as before.
+  const [mounted, setMounted] = useState(() => !open || sheetOnScreen())
+  useEffect(() => {
+    if (mounted) return
+    const frame = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(frame)
+  }, [mounted])
 
   return (
     <Dialog.Root
-      open={open}
+      open={open && mounted}
       onOpenChange={(next, details) => {
         // A portaled TypeAheadField list inside the sheet holds focus outside Dialog.Popup;
         // don't let focus moving into it or Escape inside it dismiss the sheet behind it.

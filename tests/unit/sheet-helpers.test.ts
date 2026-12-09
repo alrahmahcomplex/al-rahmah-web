@@ -6,7 +6,7 @@ import { focusNextFrame } from "@/components/kit/focus"
 import { prefersReducedMotion } from "@/components/kit/reduced-motion"
 import { answerAgain } from "@/components/kit/repick"
 import { useCountdown } from "@/components/kit/use-countdown"
-import { useFreshOpen } from "@/components/kit/use-fresh-open"
+import { useFreshOpen, useFreshState } from "@/components/kit/use-fresh-open"
 import { useLastShown } from "@/components/kit/use-last-shown"
 import { useOpenWithToday } from "@/components/kit/use-open-with-today"
 import { formatSeconds } from "@/lib/format"
@@ -54,6 +54,33 @@ describe("useFreshOpen and laterDay", () => {
     expect(hook.result.current).toMatchObject({ openedOn: "2026-12-08", opening: 0 })
     act(() => hook.result.current.start())
     expect(hook.result.current).toMatchObject({ openedOn: "2026-12-09", opening: 1 })
+  })
+
+  it("counts openings without a date when no today is given", () => {
+    const hook = renderHook(() => useFreshOpen())
+    expect(hook.result.current).toMatchObject({ openedOn: "", opening: 0 })
+    act(() => hook.result.current.start())
+    expect(hook.result.current).toMatchObject({ openedOn: "", opening: 1 })
+  })
+
+  it("useFreshState keeps a value within an opening and starts again on the next", () => {
+    let ids = 0
+    const hook = renderHook(() => {
+      const fresh = useFreshOpen()
+      const [note, setNote] = useFreshState(fresh.opening, "")
+      const [requestId] = useFreshState(fresh.opening, () => `request-${(ids += 1)}`)
+      return { fresh, note, setNote, requestId }
+    })
+    act(() => hook.result.current.fresh.start())
+    const first = hook.result.current.requestId
+    act(() => hook.result.current.setNote("typed"))
+    hook.rerender()
+    expect(hook.result.current).toMatchObject({ note: "typed", requestId: first })
+    act(() => hook.result.current.setNote((now) => `${now} more`))
+    expect(hook.result.current.note).toBe("typed more")
+    act(() => hook.result.current.fresh.start())
+    expect(hook.result.current.note).toBe("")
+    expect(hook.result.current.requestId).not.toBe(first)
   })
 
   it("never goes back before the server's today", () => {

@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import type { IconName } from "@/components/icons"
-import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, MoveList, MoveRow, NamedField, Note, RoundButton, Sheet, SheetDeleteSection, Tag, TextLink, toast } from "@/components/kit"
+import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, MoveList, MoveRow, NamedField, Note, RoundButton, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -61,11 +61,13 @@ export function OpenStreamButton({
   forChild?: { leadId: string; studentName: string }
 }) {
   const [open, setOpen] = useState(false)
-  const [takes, setTakes] = useState<StreamTakes>(need)
-  const [name, setName] = useState(() => suggestedLabel(streams, need))
-  const [seats, setSeats] = useState("")
-  const [problem, setProblem] = useState<string | null>(null)
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID())
+  // Each opening starts afresh; the sheet stays mounted, so it slides in.
+  const fresh = useFreshOpen()
+  const [takes, setTakes] = useFreshState<StreamTakes>(fresh.opening, need)
+  const [name, setName] = useFreshState(fresh.opening, () => suggestedLabel(streams, need))
+  const [seats, setSeats] = useFreshState(fresh.opening, "")
+  const [problem, setProblem] = useFreshState<string | null>(fresh.opening, null)
+  const [requestId] = useFreshState(fresh.opening, () => crypto.randomUUID())
   const [pending, startTransition] = useTransition()
   const id = useId()
   const faint = placeholderSeats(streams)
@@ -73,13 +75,7 @@ export function OpenStreamButton({
   function changeOpen(next: boolean) {
     if (pending) return
     setOpen(next)
-    if (next) {
-      setTakes(need)
-      setName(suggestedLabel(streams, need))
-      setSeats("")
-      setProblem(null)
-      setRequestId(crypto.randomUUID())
-    }
+    if (next) fresh.start()
   }
 
   function pickTakes(value: string) {
@@ -217,18 +213,20 @@ export function ChangeStreamButton({
   waiting: SeatChild[]
 }) {
   const [open, setOpen] = useState(false)
-  const [takes, setTakes] = useState<StreamTakes>(stream.takes)
-  const [name, setName] = useState(stream.label)
-  const [seats, setSeats] = useState(String(stream.seats))
+  // Each opening starts afresh; the sheet stays mounted, so it slides in.
+  const fresh = useFreshOpen()
+  const [takes, setTakes] = useFreshState<StreamTakes>(fresh.opening, stream.takes)
+  const [name, setName] = useFreshState(fresh.opening, stream.label)
+  const [seats, setSeats] = useFreshState(fresh.opening, String(stream.seats))
   // Where the children who must move go: "open", "raise:<stream id>" or "wait".
-  const [pick, setPick] = useState<string | null>(null)
-  const [newLabel, setNewLabel] = useState("")
-  const [newSeats, setNewSeats] = useState("")
-  const [raiseSeats, setRaiseSeats] = useState<Record<string, string>>({})
-  const [problem, setProblem] = useState<string | null>(null)
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID())
+  const [pick, setPick] = useFreshState<string | null>(fresh.opening, null)
+  const [newLabel, setNewLabel] = useFreshState(fresh.opening, "")
+  const [newSeats, setNewSeats] = useFreshState(fresh.opening, "")
+  const [raiseSeats, setRaiseSeats] = useFreshState<Record<string, string>>(fresh.opening, {})
+  const [problem, setProblem] = useFreshState<string | null>(fresh.opening, null)
+  const [requestId] = useFreshState(fresh.opening, () => crypto.randomUUID())
   // The delete step: asked once more before the stream goes for good.
-  const [deleting, setDeleting] = useState(false)
+  const [deleting, setDeleting] = useFreshState(fresh.opening, false)
   const [pending, startTransition] = useTransition()
   const id = useId()
   const full = streamName(className, stream.label, stream.takes)
@@ -237,18 +235,7 @@ export function ChangeStreamButton({
   function changeOpen(next: boolean) {
     if (pending) return
     setOpen(next)
-    if (next) {
-      setTakes(stream.takes)
-      setName(stream.label)
-      setSeats(String(stream.seats))
-      setPick(null)
-      setNewLabel("")
-      setNewSeats("")
-      setRaiseSeats({})
-      setProblem(null)
-      setRequestId(crypto.randomUUID())
-      setDeleting(false)
-    }
+    if (next) fresh.start()
   }
 
   const changed = takes !== stream.takes

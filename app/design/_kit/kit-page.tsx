@@ -118,7 +118,6 @@ import {
   YearPicker,
 } from "@/components/kit"
 import { useDesignPage } from "@/app/design/design-href"
-import { OFFICE_PHONE } from "@/lib/office"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { DESIGN_ORIGIN, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -1896,7 +1895,7 @@ function YearPickerCard() {
 function CallOfficeCard() {
   return (
     <Card id="call-office" title="Call the office">
-      <CallOffice label="Stuck? Call the office." phone={OFFICE_PHONE} />
+      <CallOffice label="Stuck? Call the office." phone="+255 700 000 000" />
       <p className="kp-spec">
         <code>CallOffice</code>: a quiet 14px line, then the office&apos;s number as an 18px Exo call link with the phone icon, centred. The Admission form, the agents&apos; Home and the public pages.
       </p>

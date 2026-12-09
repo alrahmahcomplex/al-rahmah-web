@@ -5,6 +5,7 @@ import nextTs from "eslint-config-next/typescript";
 // Every screen is built from the kit (#316, #332, #508): no file under
 // app/staff/ may import the old parts, and only the kit's toast imports sonner.
 const OLD_PARTS = "is an old part: a staff screen uses components/kit and components/icons only (components/kit/README.md).";
+const UI_FOLDER = { regex: "(^@/|/)components/ui(/|$)", message: "components/ui is gone: every part comes from components/kit (AGENTS.md)." };
 const SONNER = { name: "sonner", message: "Use toast and Toaster from components/kit: only components/kit/toast.tsx imports sonner." };
 
 export default defineConfig([
@@ -14,7 +15,7 @@ export default defineConfig([
     files: ["**/*.{ts,tsx,mjs}"],
     ignores: ["app/staff/**", "components/kit/toast.tsx"],
     rules: {
-      "no-restricted-imports": ["error", { paths: [SONNER] }],
+      "no-restricted-imports": ["error", { paths: [SONNER], patterns: [UI_FOLDER] }],
     },
   },
   {
@@ -25,6 +26,7 @@ export default defineConfig([
         {
           paths: [SONNER],
           patterns: [
+            UI_FOLDER,
             {
               regex: "(^@/|/)components/staff(/|$)",
               message: `components/staff ${OLD_PARTS}`,

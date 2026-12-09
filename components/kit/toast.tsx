@@ -20,8 +20,9 @@ const SAFE_BOTTOM = "max(24px, env(safe-area-inset-bottom, 0px))"
 let shown: string | number | undefined
 
 /**
- * Where the toasts appear: bottom centre, one at a time. The staff and agents
- * shells, the Admission form and the Discount code pages each mount it once.
+ * Where the toasts appear: bottom centre, one at a time. The `Shell` mounts it
+ * (staff, agents, the design site); a public page without the shell mounts its
+ * own (the Admission form, the Discount code pages).
  */
 export function Toaster() {
   return (

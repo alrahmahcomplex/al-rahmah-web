@@ -502,7 +502,12 @@ export function RolePane({
                 if (!change) return
                 // The sheet stays open, its Cancel dimmed, until the change lands (#508 step 2).
                 startTransition(async () => {
-                  setOutcome(await change())
+                  try {
+                    setOutcome(await change())
+                  } catch {
+                    // A dropped connection gets the same sentence as any other failure.
+                    setOutcome({ ok: false, message: refusal("unavailable").message })
+                  }
                   setConfirmation(null)
                 })
               }}
@@ -739,9 +744,8 @@ function InviteForm({ role, pending, run }: { role: RoleView; pending: boolean; 
 // One text field in a sheet: correcting a person's name, renaming a role.
 // It stays open until the save lands. A refusal (a name another role has)
 // shows inside it, so the typed name can be fixed in place; a success
-// closes it and goes to the pane's callout. It can be closed mid-save; that
-// save's answer then goes to the callout. The pane keeps the buttons that
-// open it disabled until the save lands, so it can't be reopened meanwhile.
+// closes it and goes to the pane's callout. Mid-save it can't be closed:
+// `busy` holds Escape and the backdrop, and Cancel is dimmed (#508 step 2).
 function NameSheet({
   open,
   onOpenChange,
@@ -769,15 +773,9 @@ function NameSheet({
   const inputId = useId()
   const errorId = useId()
   const [error, setError] = useState<string | null>(null)
-  // Counts closings, so a save can tell whether its sheet was closed
-  // before its answer arrived.
-  const closings = useRef(0)
 
   const changeOpen = (next: boolean) => {
-    if (!next) {
-      closings.current += 1
-      setError(null)
-    }
+    if (!next) setError(null)
     onOpenChange(next)
   }
 
@@ -807,13 +805,7 @@ function NameSheet({
         onSubmit={(event) => {
           event.preventDefault()
           const name = String(new FormData(event.currentTarget).get("name") ?? "")
-          const mine = closings.current
           void save(name).then((outcome) => {
-            if (mine !== closings.current) {
-              // Closed while saving: report it in the pane, nowhere else.
-              onSaved(outcome)
-              return
-            }
             if (!outcome.ok) {
               setError(outcome.message)
               return

@@ -38,7 +38,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
       <YearPicker id="group-year" name="year" aria-label="Enrollment year" defaultValue={requested ?? String(year)} required pattern="2\d{3}" />
     </form>
     {links.ok && links.data.length > 0 && <div className="ag-years">
-      <Tabs label="Saved group years" tabs={links.data.map((link) => ({ label: link.year, href: yearHref(link.year) }))} current={year === null ? null : yearHref(year)} />
+      <Tabs label="Saved group years" scrolls tabs={links.data.map((link) => ({ label: link.year, href: yearHref(link.year) }))} current={year === null ? null : yearHref(year)} />
     </div>}
     {year === null ? <StatusLine>Enter an Enrollment year from 2000 to 2999.</StatusLine> : !links.ok ?
       <StatusLine>The group links could not be loaded. Reload the page to try again.</StatusLine> :

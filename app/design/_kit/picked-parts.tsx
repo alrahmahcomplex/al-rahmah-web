@@ -18,13 +18,14 @@ import {
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { Accordion, AvatarGroup, Avatar, Button, Card, InitialsDisc, Pagination, RoundButton, StepSlider, TabSwitch, Timeline, Tooltip, type AvatarTone, type TimelineItem } from "@/components/kit"
+import { Accordion, AvatarGroup, Avatar, Button, Card, InitialsDisc, Pagination, RoundButton, StepSlider, Tabs, TabSwitch, Timeline, Tooltip, type AvatarTone, type TimelineItem } from "@/components/kit"
 
 // The parts the owner picked on prototype v38's Design system page (#402),
 // with the prototype's own example words. Nothing is saved.
 
 const NAME_LABELS = { first: "First name", middle: "Middle name", last: "Last name" }
 const RECORD_TABS = ["Overview", "Interview", "School fee", "Follow-ups"]
+const SAVED_YEARS = ["2020", "2021", "2022", "2023", "2024", "2025", "2026", "2027"]
 const PEOPLE = [
   ["RM", "Rehema M."],
   ["AS", "Asha Saidi"],
@@ -62,6 +63,13 @@ export function TabsCard() {
         and <code>compact</code> shrinks the tabs to 11.5px in a container 520px or narrower, as on Home&apos;s chart.
       </p>
       <TabSwitch label="Record sections" tabs={RECORD_TABS.map((t) => ({ value: t, label: t, panel: <p className="kp-spec">Showing: {t}</p> }))} />
+      <p className="kp-spec">
+        <code>scrolls</code> keeps each tab at least 56px wide, so a year shows whole, and scrolls the track sideways when they don&apos;t fit, as WhatsApp
+        groups&apos; saved years. Narrow the window to see it.
+      </p>
+      <div style={{ maxWidth: 420 }}>
+        <Tabs label="Saved group years" scrolls scroll={false} tabs={SAVED_YEARS.map((y) => ({ label: y, href: `#year-${y}` }))} current="#year-2027" />
+      </div>
     </Card>
   )
 }

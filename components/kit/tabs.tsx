@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -36,6 +36,7 @@ export function Tabs({
   tabs,
   current,
   scroll,
+  scrolls,
   className,
   children,
 }: {
@@ -46,6 +47,8 @@ export function Tabs({
   current: string | null
   /** Passed to each Link; false keeps the page where it is when a tab only changes a section. */
   scroll?: boolean
+  /** Keeps every tab at least 56px wide, so a year shows whole, and lets the track scroll sideways when they don't fit, as WhatsApp groups' saved years. */
+  scrolls?: boolean
   className?: string
   /** Follows the track inside the nav, such as a Clear search link. */
   children?: ReactNode
@@ -60,6 +63,16 @@ export function Tabs({
   }
   const at = tabs.findIndex((tab) => tab.href === (clicked ?? current))
   const links = useRef<(HTMLAnchorElement | null)[]>([])
+  const nav = useRef<HTMLElement>(null)
+
+  // A scrolling track brings the chosen tab into view, without moving the page.
+  useEffect(() => {
+    const box = nav.current
+    const tab = links.current[at]
+    if (!scrolls || !box || !tab) return
+    const left = tab.offsetLeft - box.clientWidth / 2 + tab.offsetWidth / 2
+    box.scrollLeft = Math.max(0, left)
+  }, [scrolls, at])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const move = MOVES[event.key]
@@ -70,7 +83,7 @@ export function Tabs({
   }
 
   return (
-    <nav aria-label={label} className={cn("kit-tabs", className)}>
+    <nav ref={nav} aria-label={label} className={cn("kit-tabs", className)} data-scrolls={scrolls ? "" : undefined}>
       <div className="kit-track" style={trackStyle(tabs.length, at)} onKeyDown={onKeyDown}>
         {at >= 0 && <span className="kit-track-pill" aria-hidden="true" />}
         {tabs.map((tab, i) => (

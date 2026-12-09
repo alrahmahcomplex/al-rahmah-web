@@ -908,7 +908,7 @@ function FoldingButtonCard() {
         <span className="kp-spec">Folded: 48px round, the white icon on Sunrise Orange.</span>
       </div>
       <p className="kp-spec">
-        A page’s main Go link at its own size (Home’s 56px, Applicants’ Small). When its place scrolls out of view it folds into the round button in the stage’s top
+        A page’s main Go link at a kit size (Home’s Wide, Applicants’ Small). When its place scrolls out of view it folds into the round button in the stage’s top
         right gutter, bottom right on a phone, and unfolds when its place comes back. Under reduced motion it swaps without moving.
       </p>
       <p className="kp-spec">
@@ -1719,7 +1719,7 @@ function LogListCard() {
           openLabel="AMINA JUMA MRISHO applied, by the family online. Open the details"
           details="FORM 1 · Day · 2027"
           end={
-            <Button variant="ghost" size="small">
+            <Button variant="ghost" size="small" wrap>
               Book the interview
             </Button>
           }

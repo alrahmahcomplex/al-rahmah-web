@@ -25,6 +25,3 @@
   .kit-lsbar-l b { display: none; }
   .kit-lsbar-l { padding-right: 8px; }
 }
-@media (max-width: 560px) {
-  .kit-lsbar .kit-btn { font-size: 13px; padding: 0 14px; }
-}

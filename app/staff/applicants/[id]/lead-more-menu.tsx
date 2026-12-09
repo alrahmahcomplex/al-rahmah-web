@@ -56,7 +56,7 @@ export function LeadMoreMenu({
         }
       >
         {canRequestReopening && (
-          <ButtonLink href={`/staff/applicants/${lead.id}/reopen?source=lead`} variant="ghost">
+          <ButtonLink href={`/staff/applicants/${lead.id}/reopen?source=lead`} variant="ghost" size="small">
             Request reopening
           </ButtonLink>
         )}

@@ -2,5 +2,5 @@
 - Paper, a thin Indigo Line, 22px corners, the Indigo lift.
 - They open from their button's corner in 180ms (scale 0.96 and 6px drop).
 - The bell's popover is 340px wide (at most the screen less 32px). It lists new requests as list rows with highlighted icons under a Card title. The rows sit in `PopoverRows`: taller than the window less 160px, they scroll inside the popover and the page under it stays put.
-- **More menu** (`ActionMenu`): the narrow popover, 230px, titled More actions, holding full-width buttons 8px apart: Ghost, or Bad for one that removes. Each closes the menu before its sheet opens.
+- **Action menu** (`ActionMenu`): the narrow popover, 230px, titled More actions (or Move to… on Staff and roles), holding full-width Small buttons, left-aligned, 6px apart: Ghost, or Bad for one that removes. Each closes the menu before its sheet opens.
 - **Filter popover** (`FilterPopover`): the 40px round Filter button, its dot lit while a filter is on, opening the panel's choice lists 12px apart. Each choice applies at once.

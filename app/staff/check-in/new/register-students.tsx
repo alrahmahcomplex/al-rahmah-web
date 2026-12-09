@@ -1152,11 +1152,11 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
                     )}
                     <div className="rs-done-two">
                       {mode ? (
-                        <ButtonLink href="/staff" variant="ghost">
+                        <ButtonLink href="/staff" variant="ghost" size="slim" wrap>
                           Check in another family
                         </ButtonLink>
                       ) : (
-                        <Button variant="ghost" onClick={restart}>
+                        <Button variant="ghost" size="slim" wrap onClick={restart}>
                           Register another student
                         </Button>
                       )}
@@ -1168,6 +1168,8 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
                               : `/staff/applicants/${finished.students[0].leadId}`
                           }
                           variant="ghost"
+                          size="slim"
+                          wrap
                         >
                           {finished.students.length > 1 ? "Open this family’s full record" : "View full record"}
                         </ButtonLink>

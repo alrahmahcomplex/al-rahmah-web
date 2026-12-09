@@ -58,8 +58,9 @@ export function PopoverClose({ render }: { render: ReactElement }) {
 }
 
 /**
- * A More menu (an applicant's or an agent's rare actions): the narrow
- * popover holding full-width buttons, 8px apart, each one closing it.
+ * A menu of actions (an applicant's or an agent's More, Roles' Move to…): the
+ * narrow popover holding full-width small buttons, left-aligned, 6px apart,
+ * each one closing it. A `ButtonLink` in it takes `size="small"` too.
  */
 export function ActionMenu({
   trigger,
@@ -81,7 +82,7 @@ export function ActionMenu({
   )
 }
 
-/** One action in an `ActionMenu`: a Ghost button (Bad for one that removes) that closes the menu, then runs. */
+/** One action in an `ActionMenu`: a small Ghost button (Bad for one that removes) that closes the menu, then runs. */
 export function ActionMenuItem({
   variant = "ghost",
   icon,
@@ -96,7 +97,7 @@ export function ActionMenuItem({
   return (
     <BasePopover.Close
       render={
-        <Button variant={variant} icon={icon} onClick={onClick}>
+        <Button variant={variant} size="small" icon={icon} onClick={onClick}>
           {children}
         </Button>
       }

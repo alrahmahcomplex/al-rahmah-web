@@ -164,15 +164,21 @@ export function LockedFields({ locked, className, children }: { locked: boolean;
 }
 
 /**
- * A small edit inside an open sheet's body (a fee, a name, a previous
- * school), below a dashed line, with a small Save and Cancel. Not a second
- * sheet. When it closes, focus goes back to whatever opened it.
+ * A small edit or confirm inside an open sheet's body (a fee, a name, a
+ * previous school, Promo codes' Pause and End), below a dashed line, centred,
+ * with a small Save and Cancel, the Save first. Not a second sheet. `tone`
+ * makes the Save outlined red (`bad`, for good) or dark orange (`warn`, can be
+ * undone). While `pending` the Save says Saving… and the Cancel is dimmed.
+ * When it closes, focus goes back to whatever opened it. It is a form of its
+ * own, so it never sits inside another form.
  */
 export function InlineEditor({
   onSave,
   onCancel,
   saveLabel,
   cancelLabel,
+  tone = "go",
+  pending = false,
   children,
   className,
 }: {
@@ -180,6 +186,8 @@ export function InlineEditor({
   onCancel: () => void
   saveLabel: string
   cancelLabel: string
+  tone?: "go" | "bad" | "warn"
+  pending?: boolean
   children: ReactNode
   className?: string
 }) {
@@ -204,15 +212,15 @@ export function InlineEditor({
       className={cn("kit-inline", className)}
       onSubmit={(event: FormEvent) => {
         event.preventDefault()
-        onSave()
+        if (!pending) onSave()
       }}
     >
       {children}
       <div className="kit-inline-act">
-        <Button type="submit" size="small">
-          {saveLabel}
+        <Button type="submit" variant={tone} size="small" pending={pending}>
+          {pending ? "Saving…" : saveLabel}
         </Button>
-        <Button variant="ghost" size="small" onClick={onCancel}>
+        <Button variant="ghost" size="small" aria-disabled={pending} onClick={() => !pending && onCancel()}>
           {cancelLabel}
         </Button>
       </div>

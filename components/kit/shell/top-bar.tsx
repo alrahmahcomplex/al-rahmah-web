@@ -142,7 +142,7 @@ export function AccountMenuLabel({ children }: { children: ReactNode }) {
 /** The account menu's Sign out row: the `signout` icon and the words in Red, Red Tint on hover. */
 export function AccountMenuSignOut({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <button type="button" role="menuitem" className="kit-acct-out" onClick={onClick}>
+    <button type="button" role="menuitem" className="kit-acct-out" data-icon-tone="inherit" onClick={onClick}>
       <Icon name="signout" size={18} />
       <span>{children}</span>
     </button>

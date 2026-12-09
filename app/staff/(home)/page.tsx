@@ -140,7 +140,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
       {(canView || canRegister) && (
         <div className="hm-top">
           {canView ? <FindFamily /> : <span />}
-          {canRegister && <FoldingButton href={REGISTER_HREF} label="Register students" className="hm-reg" />}
+          {canRegister && <FoldingButton href={REGISTER_HREF} label="Register students" size="wide" className="hm-reg" />}
         </div>
       )}
       <div className="hm-body">

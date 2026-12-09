@@ -12,6 +12,8 @@ import { EmptyState } from "./states"
  * granted and taken back. `sent`: waiting on `to`. `declined`: `by` declined
  * it on `on` ("2 Dec"), and the person may ask again.
  */
+export type AccessRequestState = { state: "ask"; to: string } | { state: "sent"; to: string } | { state: "declined"; by: string; on: string }
+
 export type NoAccessProps = {
   /** What the person can't see: "applicants", "this family", "the audit log". */
   thing: string
@@ -33,7 +35,6 @@ export type NoAccessProps = {
     }
 )
 
-export type AccessRequestState = { state: "ask"; to: string } | { state: "sent"; to: string } | { state: "declined"; by: string; on: string }
 
 /**
  * No access (school split, prototype v6): the kit EmptyState with the

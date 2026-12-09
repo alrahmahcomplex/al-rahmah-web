@@ -25,6 +25,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `TextLink` | an underlined `ui/button` `variant="link"` |
 | `Field` (its words inside, as the placeholder), `NamedField` (name inside the box, for a box that opens filled; `words` for a name, mobile or email; `locked` with its reason), `FieldError` | `ui/input`, `auth-fields`, a label above the box |
 | `FieldTable` | a label on every box of a grid of boxes |
+| `YearPicker` (the 8rem year box and a small ghost button, "Open year" unless `button` says otherwise; takes a field's props) | a hand-made year box and button (WhatsApp groups, Fee schedule) |
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
@@ -38,6 +39,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Accordion` | a stack of `Disclosure`s for questions |
 | `PersonNameBoxes`, `StudentNameBoxes`, `FatherNameBoxes`, `FullNameBox`, `CodeBox` from the guided form | one free-text name field, a code field without the hyphen |
 | `Disclosure` | `ui/collapsible`, `<details>` |
+| `LinkBox` (a saved link in mono on Lavender Whisper under its 13.5px label) | a link shown as plain text in a card (WhatsApp groups) |
 | `FilePicker` | a bare `<input type="file">` |
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, a status word coloured in a screen, a hand-made New pill |

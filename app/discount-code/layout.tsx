@@ -8,7 +8,7 @@ export const metadata: Metadata = PORTAL_APP_METADATA
 
 export const viewport: Viewport = { themeColor: AGENTS_THEME_COLOR }
 
-// The kit's toasts (a refused copy) show here; the root layout's Toaster keeps the old ones until step 8 of #508.
+// The kit's toasts (Start over, a refused copy) show here.
 export default function DiscountCodeLayout({ children }: { children: React.ReactNode }) {
   return (
     <>

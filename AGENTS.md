@@ -28,7 +28,7 @@ Use `handoff` for an unfinished session, with the tier, current commit, evidence
 
 ## Invariants
 
-Next.js App Router with TypeScript, Tailwind v4, shadcn `base-nova`, Supabase, Vercel and npm.
+Next.js App Router with TypeScript, Tailwind v4, Supabase, Vercel and npm.
 
 - Server Actions and route handlers orchestrate. `lib/services/*` owns Supabase/SDK calls and returns `{ ok, data } | { ok: false, error }`; use `code-structure` when changing these boundaries.
 - UI and UX changes start as a prototype the owner can click through, and stop there: no app code, commits or PRs for the change until the owner explicitly approves building it. This holds over autonomy, auto-merge and skill instructions. What counts as approval, and the exceptions: [Workflow → UI and UX changes](docs/agents/workflow.md#ui-and-ux-changes).
@@ -36,8 +36,7 @@ Next.js App Router with TypeScript, Tailwind v4, shadcn `base-nova`, Supabase, V
 - Student data is split by school (ADR 0011). `staff_classes()` is the gate: the policies read through it, and every security-definer function an API role can execute that reads or writes a student calls `require_lead_access` or `require_class_access`, or filters by `staff_classes()`. Internal helpers that no API role can execute (`flush_seat_queue`, `recompute_lead_fee`) work across schools; their callers check first. The api-surface canary (`tests/integration/api-surface.test.ts`) fails on a function that shows a student of a school the caller can't see, unless its exception list names it.
 - Records are deleted only through the delete functions (ADR 0012). A migration that adds a table or column pointing at a student, Marketing Agent, Promo code, fee schedule or WhatsApp group link registers it in `record_delete_tables`; the registry test (`tests/integration/record-delete-registry.test.ts`) fails until it does.
 - Service-role and secret keys stay server-only, never in `NEXT_PUBLIC_*`.
-- Screens are built only from the design kit. A part it lacks goes on the prototype's Design system page, then into the kit and its kit page, before a screen uses it ([DESIGN.md](DESIGN.md), The Kit First Rule).
-- Add shadcn components through its CLI into `components/ui/`.
+- Every part comes from the design kit: screens, staff and public, are built only from it. A part it lacks goes on the prototype's Design system page, then into the kit and its kit page, before a screen uses it ([DESIGN.md](DESIGN.md), The Kit First Rule).
 - `proxy.ts` matches only routes reading the staff session: `/staff`, and `/auth` page by page (never the cached `/auth/forgot-password`). Add a route only if it needs that session, so public pages stay up when Supabase is down or misconfigured.
 - Real family/student data stays out of Git and evidence. Use seeded fixture data and the seeded test account.
 - PR evidence goes in only through the PR's comment box in the signed-in in-app browser ([Workflow → Attaching evidence](docs/agents/workflow.md#attaching-evidence-to-a-pr)).

@@ -4,7 +4,6 @@ import localFont from "next/font/local"
 import { KeepFocusInView } from "@/components/guided-form/keep-in-view"
 import { PageTrail } from "@/components/kit/use-came-from-app"
 import { PageLanguageProvider } from "@/components/page-language"
-import { Toaster } from "@/components/ui/sonner"
 import { VercelInsights } from "@/components/vercel-insights"
 import { PUBLIC_THEME_COLOR } from "@/lib/portal-app"
 import { cn } from "@/lib/utils"
@@ -60,7 +59,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <KeepFocusInView />
         {/* The tab's note of the page before, for Go back on a page that does not exist (#509). */}
         <PageTrail />
-        <Toaster />
         <VercelInsights />
       </body>
     </html>

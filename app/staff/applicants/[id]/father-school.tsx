@@ -2,8 +2,9 @@
 
 import { useId, useMemo, useState, useTransition } from "react"
 
-import { Icon as GuidedIcon, TypeAheadField } from "@/components/guided-form"
+import { TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
+import { Icon } from "@/components/icons"
 import { Button, ButtonRow, ChoiceTiles, EmptyValue, Field, InPlaceForm, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
@@ -300,7 +301,7 @@ export function PreviousSchoolRow({
               if (next !== "" && next !== OUTSIDE_TANZANIA) setCountry("")
               setError(null)
             }}
-            lead={() => <GuidedIcon name="pin" small />}
+            lead={() => <Icon name="pin" size={16} />}
             labels={REGION_LABELS}
           />
           {region === OUTSIDE_TANZANIA && (

@@ -2,10 +2,9 @@
 import { forwardRef, useImperativeHandle, type ImgHTMLAttributes } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const stubs = vi.hoisted(() => ({ submit: vi.fn(), check: vi.fn(), reset: vi.fn(), reveal: vi.fn(() => false), refresh: vi.fn(), toast: vi.fn(), token: "fake-token" }))
+const stubs = vi.hoisted(() => ({ submit: vi.fn(), check: vi.fn(), reset: vi.fn(), reveal: vi.fn(() => false), refresh: vi.fn(), token: "fake-token" }))
 
 vi.mock("server-only", () => ({}))
-vi.mock("sonner", () => ({ toast: stubs.toast, Toaster: () => null }))
 vi.mock("@/lib/office", () => ({ OFFICE_PHONE: "+255 700 000 001" }))
 // The page is built once per language state and served to every visitor, so
 // it reads nothing from the request: any read of the cookies fails this test.
@@ -63,7 +62,6 @@ beforeEach(() => {
   stubs.reset.mockReset()
   stubs.reveal.mockReset().mockReturnValue(false)
   stubs.refresh.mockReset()
-  stubs.toast.mockReset()
   stubs.token = "fake-token"
 })
 

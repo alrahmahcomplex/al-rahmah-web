@@ -1,6 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -183,11 +181,11 @@
     --sidebar-ring: oklch(0.556 0 0);
 }
 
-/* Inside the new staff shell (DESIGN.md, Components), shadcn parts used
-   through a kit wrapper take the brand: indigo for the checked box, the
+/* Inside the new staff shell (DESIGN.md, Components), parts that read these
+   variables take the brand: indigo for the checked box, the
    chosen day and the focus ring, Indigo Line outlines and 16px corners
    (rounded-xl then gives the 22px menu). The public pages never carry
-   data-shell="new", so their shadcn parts keep the values above. */
+   data-shell="new", so they keep the values above. */
 [data-shell="new"] {
     --primary: var(--gf-indigo);
     --ring: var(--gf-indigo);

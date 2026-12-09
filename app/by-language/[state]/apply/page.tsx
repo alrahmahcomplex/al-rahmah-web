@@ -65,7 +65,7 @@ export default async function ApplyPage({ params }: Props) {
           showLanguagePrompt={promptNeededInState(state)}
         />
       </div>
-      {/* The kit's toasts (a refused copy); the root layout's Toaster keeps the form's others until step 8 of #508. */}
+      {/* The kit's toasts: Start over, a new form, a refused copy. */}
       <Toaster />
     </PageMain>
   )

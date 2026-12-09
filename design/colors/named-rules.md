@@ -3,7 +3,7 @@
 
 **The ShuleFasta Button Rule.** Every orange action looks the same.
 - `#ee7300`, white Exo 600 italic text, `#cc6200` on hover, the Sun lift shadow, an indigo focus ring, a full pill.
-- Build it with `ContinuePill` (`variant="go"`) or the `orange` variant of `components/ui/button.tsx`.
+- Build it with the kit `Button` or `ButtonLink` (Go, the default), or `ContinuePill` (`variant="go"`) in a guided form.
 - White on `#ee7300` measures about 3.0:1. WCAG AA asks 4.5:1 for normal text.
 - The owner accepted this on 2026-11-06 and chose `#ee7300` on 2026-11-09. It is a recorded risk, not a defect to fix.
 - Do not add dark text or a darker orange to raise the contrast.

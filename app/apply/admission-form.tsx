@@ -1,11 +1,10 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react"
-import { toast } from "sonner"
 
 import { BrandTopBar } from "@/components/brand"
 import { buzz, GuidedStack, ProgressBar, prefersReducedMotion, revealStep, useKeepFocusInView } from "@/components/guided-form"
-import { afterFold, answerPause, LiveAnnouncer, StartOverSheet, useAnnouncer } from "@/components/kit"
+import { afterFold, answerPause, LiveAnnouncer, StartOverSheet, toast, useAnnouncer } from "@/components/kit"
 import type { TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { usePageLanguage } from "@/components/page-language"
 import { admissionYears, childNameKey, MAX_CHILDREN, type FieldProblem, type FormField, type NamePart } from "@/lib/admission-form"
@@ -1111,7 +1110,7 @@ export function AdmissionFormSteps({
         onClose={() => setSheet(null)}
         onClear={() => {
           restart()
-          toast(copy.resetDone)
+          toast(copy.resetDone, { tone: "good" })
         }}
       />
       <OfferSheet

@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react"
-import { toast } from "sonner"
 
 import { BrandTopBar } from "@/components/brand"
 import { Icon } from "@/components/icons"
@@ -24,7 +23,7 @@ import {
   SummaryRow,
   type PersonName,
 } from "@/components/guided-form"
-import { answerPause, Button, ButtonLink, CallOffice, CodeDisplay, FinishedState, LinkBox, OptionalField, selectToCopy, StartOverSheet, TextLinkTo, toast as kitToast } from "@/components/kit"
+import { answerPause, Button, ButtonLink, CallOffice, CodeDisplay, FinishedState, LinkBox, OptionalField, selectToCopy, StartOverSheet, TextLinkTo, toast } from "@/components/kit"
 import { rainConfetti } from "@/components/kit/confetti"
 import { agentCodePrefix, agentFullName, agentRegistrationProblem, type AgentDraft, type AgentField } from "@/lib/agent-registration"
 import { copyText } from "@/lib/clipboard"
@@ -432,7 +431,7 @@ export function DiscountCodeForm({
       onClose={() => setConfirming(false)}
       onClear={() => {
         startOver()
-        toast(copy.clearedToast)
+        toast(copy.clearedToast, { tone: "good" })
       }}
     />
   )
@@ -878,7 +877,7 @@ function Confirmation({
     if (await copyText(done.link)) return setCopied(true)
     setCopied(false)
     selectToCopy(linkRef.current)
-    kitToast(copy.copyFailed, { tone: "bad" })
+    toast(copy.copyFailed, { tone: "bad" })
   }
 
   return (

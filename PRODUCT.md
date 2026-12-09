@@ -45,7 +45,7 @@ Al-Rahmah Complex (Al-Rahmah Schools) offers Islamic values alongside academic r
 ## Capabilities and Constraints
 
 - **Languages**: the public site is bilingual, English and Swahili, with a language switcher. The staff portal is in English. Result messages to parents are in Swahili.
-- **Stack**: Next.js App Router, TypeScript, Tailwind v4, shadcn (`base-nova`), Supabase and Vercel, as recorded in [AGENTS.md](AGENTS.md).
+- **Stack**: Next.js App Router, TypeScript, Tailwind v4, the design kit, Supabase and Vercel, as recorded in [AGENTS.md](AGENTS.md).
 - Public pages must stay up when Supabase or staff sign-in is down.
 - Admissions records are never deleted, only marked Inactive or Archived. Payments are never edited, only adjusted.
 - Class names are fixed: DAY CARE, KG 1, KG 2, STD 1 to STD 7, FORM 1 to FORM 4. Pre-Form One is a programme on a FORM 1 lead, not a class.

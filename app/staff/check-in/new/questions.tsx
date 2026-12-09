@@ -8,7 +8,6 @@ import {
   ContinuePill,
   FullNameBox,
   Hint,
-  Icon as GuidedIcon,
   LastNameChoice,
   PersonNameBoxes,
   QuestionTitle,
@@ -21,6 +20,7 @@ import {
   type CodeOption,
   type StudentName,
 } from "@/components/guided-form"
+import { Icon } from "@/components/icons"
 import {
   afterFold,
   answerAgain as again,
@@ -378,7 +378,7 @@ export function SchoolQuestion({
             value={region}
             invalid={!!error && !region}
             aria-describedby={errId}
-            lead={() => <GuidedIcon name="pin" small />}
+            lead={() => <Icon name="pin" size={16} />}
             labels={REGION_LABELS}
             onValueChange={(v, how) => {
               setRegion(v)

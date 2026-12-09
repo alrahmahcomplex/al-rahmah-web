@@ -2,7 +2,7 @@
 
 - All of these are built once and shared.
 - Parent pages and staff pages import the same components.
-- A staff screen never restyles a shadcn default in place.
+- A screen never restyles a kit part in place.
 
 **The Kit First Rule.** Build every screen, staff and public, only from the design kit: `components/kit`, the guided form's parts (`components/guided-form`), the icons (`components/icons`), the illustrations (`components/illustrations`) and the brand parts (`components/brand`). If the kit does not have a part yet, add it to the kit first. A part is, for example, a field variant, a button, a card, a banner, an empty state, an icon or an illustration. Add it in this order:
 

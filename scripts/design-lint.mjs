@@ -37,7 +37,7 @@ const SCRIPT = /\.(tsx?|mjs|jsx?)$/
 // most this many. A new upright Exo anywhere, or one more in these files,
 // fails; so does one fewer, until the count here is lowered to match.
 export const UPRIGHT_EXO_ALLOWED = {
-  "app/auth/confirm/confirm-form.tsx": { count: 4, reason: "Set your password page: hint, errors and the Log in link" },
+  "app/auth/confirm/confirm-form.tsx": { count: 3, reason: "Set your password page: hint, an error and the Log in link" },
   "app/discount-code/account-message.tsx": { count: 1, reason: "Discount code sign-in error" },
   "app/discount-code/link-request-form.tsx": { count: 4, reason: "Discount code link request: status, link, fallback and expired intro" },
   "app/auth/login-form.tsx": { count: 2, reason: "Sign-in page: the Forgot password link and the error" },

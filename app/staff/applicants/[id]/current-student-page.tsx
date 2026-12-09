@@ -1,4 +1,4 @@
-import { Bento, ButtonLink, Card, KeyValueList, Note, RecordHeader, StatusChip, StepCard, Tag } from "@/components/kit"
+import { Bento, ButtonLink, Card, KeyValueList, Note, PageStack, RecordHeader, StatusChip, StepCard, Tag } from "@/components/kit"
 import { firstLastInitials } from "@/lib/format"
 import { getMovedUpFrom } from "@/lib/services/current-students"
 import { getLeadFamily, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
@@ -140,7 +140,7 @@ export async function CurrentStudentPage({
   const mayManage = open && staff.permissions.includes("current_students.manage")
 
   return (
-    <div className="lr-page">
+    <PageStack>
       <RecordHeader
         initials={firstLastInitials(lead.studentName)}
         title={name}
@@ -193,6 +193,6 @@ export async function CurrentStudentPage({
           </Card>
         ))}
       </Bento>
-    </div>
+    </PageStack>
   )
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { ButtonLink, Card, Note, pageTitle } from "@/components/kit"
+import { ButtonLink, Card, Note, PageStack, pageTitle } from "@/components/kit"
 import { getLead, isClosed, type Lead } from "@/lib/services/leads"
 import { getLeadReopenings, type ReopeningSource } from "@/lib/services/reopening-requests"
 import type { StaffMember } from "@/lib/services/staff-auth"
@@ -47,7 +47,7 @@ export default async function ReopenLeadPage({
   }
 
   return (
-    <div className="lr-page">
+    <PageStack>
       {source === "duplicate_match" && isClosed(lead.data) && (
         <Note role="alert">
           This student is already on file, so no new record was made. To bring the family back, ask for this application
@@ -67,7 +67,7 @@ export default async function ReopenLeadPage({
           </ButtonLink>
         </div>
       )}
-    </div>
+    </PageStack>
   )
 }
 

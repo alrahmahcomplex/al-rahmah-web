@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import type { OffReason } from "@/app/discount-code/account-copy"
 import { WELCOME_COOKIE } from "@/app/discount-code/students/welcome"
 import { Icon } from "@/components/icons"
-import { ButtonLink, Card, CardHead, CodeChip, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, pageTitle } from "@/components/kit"
+import { ButtonLink, Card, CardHead, CodeChip, Columns, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, pageTitle } from "@/components/kit"
 import { referralLink, requestOrigin } from "@/lib/agent-registration"
 import { getLanguage, type Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
@@ -175,10 +175,10 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
       )}
 
       {allTotal === 0 ? (
-        <div className="ag-cols">
+        <Columns className="ag-cols">
           <Note>{studentsCopy.emptyNote}</Note>
           {shareCard}
-        </div>
+        </Columns>
       ) : (
         <>
           <Card aria-labelledby="ag-where">
@@ -210,7 +210,7 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
             )}
           </Card>
 
-          <div className={reminders.length > 0 ? "ag-cols" : "ag-cols ag-cols-single"}>
+          <Columns className="ag-cols">
             {reminders.length > 0 && (
               <Card title={studentsCopy.remindHeading(reminders.length)}>
                 {shownReminders.map((item) => (
@@ -237,7 +237,7 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
               </Card>
             )}
             {shareCard}
-          </div>
+          </Columns>
         </>
       )}
 

@@ -87,7 +87,7 @@ test("a family in both schools lists the viewer's students first, and a move int
   await page.goto(family.href)
 
   // The viewer's two students come first; the FORM 2 child shows name and class only, last.
-  const students = page.locator(".fam-stack").first().getByRole("region")
+  const students = page.locator(".fam-cols > .kit-pagestack").first().getByRole("region")
   await expect(students).toHaveCount(3)
   await expect(students.nth(0)).toHaveAccessibleName(std5)
   await expect(students.nth(1)).toHaveAccessibleName(kg2)

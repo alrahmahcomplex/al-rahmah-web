@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, ListRow, Note, OtherSchoolCard, PageHeader, pageTitle, TotalBand } from "@/components/kit"
+import { Card, Columns, ListRow, Note, OtherSchoolCard, PageHeader, PageStack, pageTitle, TotalBand } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
 
@@ -116,8 +116,8 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         title={familyTitle(students.map((s) => ({ studentName: s.lead.studentName, fatherFullName: s.father, lastNameFrom: s.lastNameFrom })))}
         back={{ fallback: "/staff", within: "/staff" }}
       />
-      <div className="fam-cols">
-        <div className="fam-stack">
+      <Columns className="fam-cols">
+        <PageStack>
           {students.map((s) => (
             <StudentCard
               key={s.lead.id}
@@ -138,8 +138,8 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
           {family.hidden.map((child) => (
             <OtherSchoolCard key={child.leadId} name={child.studentName} studentClass={child.className} school={child.school} />
           ))}
-        </div>
-        <div className="fam-stack">
+        </PageStack>
+        <PageStack>
           <CustodiansCard custodians={custodians} broughtBy={broughtBy} />
           {fees.length > 0 && (
             <Card title={feesTitle(fees.map(({ s }) => s.lead.enrollmentYear), fromRecord)}>
@@ -166,8 +166,8 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
               )}
             </Card>
           )}
-        </div>
-      </div>
+        </PageStack>
+      </Columns>
     </div>
   )
 }

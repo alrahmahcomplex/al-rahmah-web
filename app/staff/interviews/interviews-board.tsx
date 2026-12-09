@@ -12,27 +12,28 @@ import {
   DateChoice,
   DatePanel,
   EmptyState,
+  type FilterChoice,
   FilterGroupsMenu,
   FilterLine,
   Highlight,
   ListFoot,
   NameCell,
   PageHeader,
+  PageStack,
   ResultTag,
   RowsChip,
+  type RowsPerPage,
   scrollStageToTop,
   SearchField,
   Select,
   StickyTools,
   Table,
+  type TableColumn,
   Tag,
   TextLink,
   ToolsRow,
   useRememberedRows,
   ValuePanel,
-  type FilterChoice,
-  type RowsPerPage,
-  type TableColumn,
   writeListAddress,
 } from "@/components/kit"
 import { listedValues, pickedValues, pickFrom, pickWords } from "@/lib/list-board"
@@ -370,7 +371,7 @@ export function InterviewsBoard({
   return (
     <>
       <PageHeader title="Interviews" count={rows.length} countLabel={`${rows.length} ${rows.length === 1 ? "interview" : "interviews"} for ${year}`} />
-      <div className="iv-stack">
+      <PageStack>
         <StickyTools>
           <ToolsRow>
             <SearchField
@@ -483,7 +484,7 @@ export function InterviewsBoard({
             }}
           />
         )}
-      </div>
+      </PageStack>
 
       {canSend && many.sheet}
 

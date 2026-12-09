@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Note, PageHeader, pageTitle, SeatTiles, Tag, TagRow } from "@/components/kit"
+import { Card, Note, PageHeader, PageStack, pageTitle, SeatTiles, Tag, TagRow } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { StreamSeat } from "@/lib/services/stream-seats"
 import { streamName } from "@/lib/services/streams"
@@ -90,7 +90,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
           </TagRow>
         }
       />
-      <div className="sm-stack">
+      <PageStack>
         <SeatTiles label="Kinds of seat" tiles={seatTiles(counts, year)} />
         <Card className="sm-room-card">
           <StreamSeatsView
@@ -105,7 +105,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
             mayCall={mayViewLeads && staff.permissions.includes("follow_ups.record")}
           />
         </Card>
-      </div>
+      </PageStack>
     </>
   )
 }

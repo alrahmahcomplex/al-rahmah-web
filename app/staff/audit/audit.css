@@ -2,7 +2,6 @@
    card, four-column table with two-line phone rows (the kit Table's stack="lines"), and plain-word changes in
    the side sheet. Tokens come from app/tokens.css only (scripts/design-lint.mjs). */
 
-.au-page { display: flex; flex-direction: column; gap: 16px; }
 
 /* The filter row is the kit's FilterBar. */
 

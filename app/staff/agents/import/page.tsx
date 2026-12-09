@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, ListRow, PageHeader, pageTitle } from "@/components/kit"
+import { Card, ListRow, PageHeader, PageStack, pageTitle } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import { listAgentImports } from "@/lib/services/agent-import"
 import { createClient } from "@/utils/supabase/server"
@@ -22,7 +22,7 @@ export default async function AgentImportPage() {
   const imports = await listAgentImports(await createClient(), 10)
 
   return (
-    <div className="ag-page">
+    <PageStack>
       <PageHeader
         title="Import agents"
         trail={[{ label: "Marketing Agents", href: "/staff/agents" }]}
@@ -52,6 +52,6 @@ export default async function AgentImportPage() {
           </div>
         </Card>
       )}
-    </div>
+    </PageStack>
   )
 }

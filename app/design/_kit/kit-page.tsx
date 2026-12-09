@@ -37,6 +37,7 @@ import {
   ClosedCard,
   CodeBlock,
   CodeText,
+  Columns,
   CompactItem,
   CompactList,
   ContactBlock,
@@ -68,6 +69,7 @@ import {
   LoadingState,
   MessageBox,
   MessageText,
+  PageStack,
   ReadOut,
   MoneyRow,
   MoveList,
@@ -766,6 +768,30 @@ function SummaryRowsCard() {
 }
 
 // ---------- Layout and lists ----------
+
+function PageLayoutCard() {
+  return (
+    <Card id="page-layout" title="Page stack and two columns" data-bento="full">
+      <Columns>
+        <PageStack>
+          <div className="kp-slot" data-tall="">A student&rsquo;s card</div>
+          <div className="kp-slot">Another student&rsquo;s card</div>
+        </PageStack>
+        <PageStack>
+          <div className="kp-slot">Custodians</div>
+          <div className="kp-slot">Fees</div>
+        </PageStack>
+      </Columns>
+      <p className="kp-spec">
+        <code>PageStack</code>: a page&rsquo;s cards, 18px apart. A form&rsquo;s or a sheet&rsquo;s fields keep their own 12px.{" "}
+        <code>Columns</code>: the main column, then the side, 18px apart; the side is 0.9 of the width, or a fixed 300px with{" "}
+        <code>fixedSide</code> (Home). One column under a 1000px window, or when only one column has anything in it. Used on the
+        Family page, Home, and the agents&rsquo; Home and student page; every list and record page stacks its cards in a{" "}
+        <code>PageStack</code>.
+      </p>
+    </Card>
+  )
+}
 
 function PageHeaderCard() {
   return (
@@ -2338,6 +2364,7 @@ const CARDS: Record<string, () => ReactNode> = {
   slider: SliderCard,
   "sign-up-steps": SignUpPartsCard,
   "page-header": PageHeaderCard,
+  "page-layout": PageLayoutCard,
   "filter-table": FilterTableSlot,
   table: TableCard,
   "list-row": ListRowCard,

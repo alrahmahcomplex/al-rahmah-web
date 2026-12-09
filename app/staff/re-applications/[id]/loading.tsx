@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "../re-applications.css"
 
@@ -9,9 +9,9 @@ export default function Loading() {
   return (
     <SkeletonPage label="Loading the re-application…">
       <SkeletonHeader trail={200} title={240} subtitle="min(36rem, 100%)" actions={[128]} actionHeight={36} />
-      <div className="ra-stack">
+      <PageStack>
         <SkeletonBlock height={338} shape="card" />
-      </div>
+      </PageStack>
     </SkeletonPage>
   )
 }

@@ -1,7 +1,6 @@
 /* Marketing Agents, its import, Promo codes and WhatsApp groups (#330): the
    layout between the kit's parts. Colours are tokens only (scripts/design-lint.mjs). */
 
-.ag-page { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .ag-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ag-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ag-row-start { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }

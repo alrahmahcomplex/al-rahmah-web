@@ -137,7 +137,7 @@
 
 /* The list tools' cards (list-tools-parts.tsx). */
 .kp-name { color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-/* The toolbar and its filter line stacked as the list pages' .iv-stack does, so FilterLine's -4px leaves 10px. */
+/* The toolbar and its filter line stacked 14px apart, as StickyTools does on a list page, so FilterLine's -4px leaves 10px. */
 .kp-tools { display: flex; flex-direction: column; gap: 14px; }
 /* The kit's ToolsRow; the example sits inside a card, so it tightens a little sooner than Interviews does. */
 @media (max-width: 420px) {
@@ -183,3 +183,7 @@
 .kp-addr { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--gf-chrome); border: 1px solid var(--gf-mist); font-size: 12.5px; color: var(--gf-ink-soft); overflow-wrap: anywhere; }
 .kp-addr .gf-ic { width: 16px; height: 16px; flex: none; }
 .kp-addr b { color: var(--gf-indigo); }
+
+/* The Page stack and two columns card: grey stand-ins for cards. */
+.kp-slot { padding: 10px 14px; border: var(--gf-stroke) solid var(--gf-mist); border-radius: 14px; background: var(--gf-chrome); color: var(--gf-quiet); font-size: 13px; }
+.kp-slot[data-tall] { min-height: 96px; }

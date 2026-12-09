@@ -35,6 +35,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `YearBand` | a hand-made "Joining in 2027" band with its own icon and Change Year link |
 | `ReadOut` | words to read to a family in a hand-made tinted box or in quotes |
 | `TextArea` | `ui/textarea` |
+| `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
+| `Columns` (`fixedSide`, `stretch`) | a page's own two-column grid |
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
 | `Pagination` | hand-made page links, Load more |
@@ -293,6 +295,15 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
   <Card title="Parent or guardian">…</Card>
   <Card title="Family">…</Card>
 </Bento>
+```
+
+A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or a sheet's fields keep their own 12px. A `ListFoot` straight in a `PageStack` sits 12px under its table. A loading page takes `SkeletonPage stack` for the same 18px. A main column beside a side column is `Columns`: 18px apart, the side 0.9 of the width, or a fixed 300px with `fixedSide`. `stretch` makes both columns as tall as the taller one. They fall to one column under a 1000px window, or when only one column has anything in it. The Family page, Home and the agents' Home and student page use it. Home falls to one column sooner, under 820px of its own width (home.css): its check-in bar, label and Find the family don't fit beside the 300px column below that.
+
+```tsx
+<Columns>
+  <PageStack>{students}</PageStack>
+  <PageStack>{custodians}{fees}</PageStack>
+</Columns>
 ```
 
 `StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself. A `StatCardHoverButton` in `actions` shows only while the card is hovered or holds focus, and always on a touch screen (Home's Reset).

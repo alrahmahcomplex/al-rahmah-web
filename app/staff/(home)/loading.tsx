@@ -1,4 +1,4 @@
-import { Bento, SkeletonBlock, SkeletonPage } from "@/components/kit"
+import { Bento, Columns, SkeletonBlock, SkeletonPage } from "@/components/kit"
 
 import { ActivitySkeleton } from "../_home/activity-log"
 import "../_home/home.css"
@@ -15,7 +15,7 @@ export default function Loading() {
         <SkeletonBlock height={48} shape="pill" />
         <SkeletonBlock height={56} shape="pill" />
       </div>
-      <div className="hm-body">
+      <Columns fixedSide stretch className="hm-body">
         <div className="hm-main">
           <SkeletonBlock height={423} shape="card" />
         </div>
@@ -23,7 +23,7 @@ export default function Loading() {
           <SkeletonBlock height={205} shape="card" />
           <SkeletonBlock height={205} shape="card" />
         </div>
-      </div>
+      </Columns>
       <nav aria-hidden="true" className="hm-qa">
         <Bento columns={3}>
           <SkeletonBlock height={70} shape="card" />

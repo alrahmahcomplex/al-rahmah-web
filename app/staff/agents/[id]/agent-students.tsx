@@ -9,13 +9,16 @@ import {
   ColumnHeader,
   DatePanel,
   EmptyState,
+  type FilterChoice,
   FilterGroupsMenu,
   FilterLine,
   Highlight,
   KeyValueList,
   ListFoot,
   NameCell,
+  PageStack,
   RowsChip,
+  type RowsPerPage,
   scrollStageToTop,
   SearchField,
   Section,
@@ -24,14 +27,12 @@ import {
   StatusChip,
   StickyTools,
   Table,
+  type TableColumn,
   TextLink,
   ToolsRow,
   useLastShown,
   useRememberedRows,
   ValuePanel,
-  type FilterChoice,
-  type RowsPerPage,
-  type TableColumn,
   writeListAddress,
 } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
@@ -242,12 +243,12 @@ export function AgentStudents({
 
   if (!anyStudents) {
     return (
-      <div className="iv-stack">
+      <PageStack>
         <Card role="status">
           <EmptyState illustration="inbox" title="No students referred yet." />
         </Card>
         {hiddenLine}
-      </div>
+      </PageStack>
     )
   }
 
@@ -256,7 +257,7 @@ export function AgentStudents({
   const openRow = state.open ? (rows.find((row) => row.id === state.open) ?? null) : null
 
   return (
-    <div className="iv-stack">
+    <PageStack>
       <StickyTools>
         <ToolsRow>
           <SearchField
@@ -357,7 +358,7 @@ export function AgentStudents({
           if (!next) set({ open: null })
         }}
       />
-    </div>
+    </PageStack>
   )
 }
 

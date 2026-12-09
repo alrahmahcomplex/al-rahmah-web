@@ -7,7 +7,7 @@ import "../agents/agents.css"
 // saved link and the form.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading WhatsApp groups…" className="ag-page">
+    <SkeletonPage label="Loading WhatsApp groups…" stack>
       <SkeletonHeader title={240} subtitle={["min(36rem, 100%)", "min(18rem, 60%)"]} />
       <SkeletonBlock width={234} height={44} shape="pill" />
       <SkeletonBlock height={470} shape="card" />

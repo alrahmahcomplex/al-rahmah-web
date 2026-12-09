@@ -17,10 +17,8 @@
 .ag-earlier { margin-top: 18px; }
 .ag-past-note { margin: 0 0 14px; }
 
-/* ---------- two-column layouts (/home and /students/[id]) ---------- */
-.ag-cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr); gap: 18px; align-items: start; margin-top: 18px; }
-@media (max-width: 1000px) { .ag-cols { grid-template-columns: minmax(0, 1fr); } }
-.ag-cols-single { grid-template-columns: minmax(0, 1fr); }
+/* ---------- two-column layouts (/home and /students/[id]): the kit Columns, 18px under what is above ---------- */
+.ag-cols { margin-top: 18px; }
 
 .ag-row-cls { font-weight: 400; color: var(--gf-quiet); }
 .ag-allrow { display: flex; justify-content: flex-end; margin-top: 8px; }

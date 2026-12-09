@@ -207,16 +207,19 @@ export function SkeletonPage({
   label,
   className,
   fill,
+  stack,
   children,
 }: {
   label: string
   className?: string
   /** The page fills the stage (`data-stage-fill` in the shell), as Staff and roles does. */
   fill?: boolean
+  /** The blocks stand 18px apart, as the page's own PageStack. */
+  stack?: boolean
   children: ReactNode
 }) {
   return (
-    <div role="status" aria-busy="true" className={className} data-stage-fill={fill ? "" : undefined}>
+    <div role="status" aria-busy="true" className={cn(stack && "kit-pagestack", className)} data-stage-fill={fill ? "" : undefined}>
       <span className="sr-only">{label}</span>
       {children}
     </div>

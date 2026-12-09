@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { ButtonLink, Card, CardStack, EmptyState, LinkBox, Note, PageHeader, pageTitle, StatusLine, Tabs, YearPicker } from "@/components/kit"
+import { ButtonLink, Card, CardStack, EmptyState, LinkBox, Note, PageHeader, PageStack, pageTitle, StatusLine, Tabs, YearPicker } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaTime } from "@/lib/school-calendar"
 import { countInvitedFamilies } from "@/lib/services/group-invitations"
 import { listGroupLinks } from "@/lib/services/group-links"
@@ -32,7 +32,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
   // Delete beside Open to test, for staff who hold Delete records and set group links (#648).
   const found = saved && year !== null && mayDelete(staff.permissions, "group_link") ? await findYearRecordId(supabase, "group_link", year) : null
   const linkId = found?.ok ? found.data : null
-  return <div className="ag-page">
+  return <PageStack>
     <PageHeader title="WhatsApp groups" subtitle="Save the admissions WhatsApp group link for each Enrollment year, even before its Fee schedule is ready." />
     <form action="/staff/group-links" aria-label="Choose year">
       <YearPicker id="group-year" name="year" aria-label="Enrollment year" defaultValue={requested ?? String(year)} required pattern="2\d{3}" />
@@ -60,5 +60,5 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
           {staff.permissions.includes("group_links.manage") && <LinkForm key={year} year={year} saved={saved?.url ?? null} />}
         </CardStack>
       </Card>}
-  </div>
+  </PageStack>
 }

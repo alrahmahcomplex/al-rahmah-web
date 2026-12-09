@@ -9,7 +9,7 @@ const FIELDS = ["date", "date", "narrow", "medium", "wide"] as const
 // rows, then the table card.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading the audit…" className="au-page">
+    <SkeletonPage label="Loading the audit…" stack>
       <SkeletonHeader title={120} flush />
       <FilterBar as="div">
         {FIELDS.map((size, index) => (

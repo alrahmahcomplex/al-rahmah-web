@@ -294,7 +294,8 @@ export function ListAddressCard() {
     setList((now) => ({ status: changes.status ?? now.status, q: changes.q ?? now.q, page: pageAfter(changes, now.page) }))
   const params = new URLSearchParams()
   if (list.status !== "all") params.set("status", list.status)
-  if (list.q) params.set("q", list.q)
+  // The box keeps what was typed; the address holds it trimmed.
+  if (list.q.trim()) params.set("q", list.q.trim())
   if (list.page > 1) params.set("page", String(list.page))
   const query = params.toString()
   return (
@@ -306,7 +307,7 @@ export function ListAddressCard() {
         </span>
       </div>
       <FilterPills label="Status" options={[...STATUSES]} value={list.status} onChange={(status) => change({ status: status as Status })} />
-      <Field id="b-list-q" size="search" icon="search" aria-label="Search a name" placeholder="Search a name" value={list.q} onChange={(e) => change({ q: e.target.value.trim() })} />
+      <Field id="b-list-q" size="search" icon="search" aria-label="Search a name" placeholder="Search a name" value={list.q} onChange={(e) => change({ q: e.target.value })} />
       <div className="kp-rowx">
         <Button variant="ghost" size="small" onClick={() => change({ page: list.page + 1 })}>
           Next page

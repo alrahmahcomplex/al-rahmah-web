@@ -1,6 +1,6 @@
 "use client"
 
-import { Card, CardStack, KeyValueList, PageStack, Table } from "@/components/kit"
+import { Card, CardStack, KeyValueList, NameCell, PageStack, Table } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { BAND_NAMES, FEE_BANDS, type FeeBand, type FeeSchedule } from "@/lib/services/fees"
@@ -24,10 +24,7 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
               {
                 header: "Band",
                 cell: (band) => (
-                  <span className="fs-band" id={feeAnchor(band)}>
-                    <b>{BAND_NAMES[band]}</b>
-                    <small>{bandClasses(band)}</small>
-                  </span>
+                  <NameCell id={feeAnchor(band)} name={BAND_NAMES[band]} caption={bandClasses(band)} />
                 ),
               },
               { header: "Day (TZS)", align: "end", cell: (band) => formatCount(schedule.bands[band].day) },

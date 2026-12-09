@@ -278,9 +278,13 @@ function TypeCard() {
       <p className="kit-text kit-pre">{"A note kept as typed:\nits line breaks stay."}</p>
       <p className="kit-quiet">Quiet text: the student had no parent on file, so the form was matched by full name, class and year.</p>
       <p className="kit-small">Small text: Recorded by ZAINAB ALI on 8 Dec 2026</p>
+      <p className="kit-text">
+        <span className="kit-strong">AMINA HAMISI JUMA</span> <span className="kit-meta">· STD 3</span>
+      </p>
       <p className="kp-spec">
         Three text styles: <code>kit-text</code> Body 14px Ink, <code>kit-quiet</code> Quiet 14px Slate Quiet, <code>kit-small</code> Small 12.5px Slate
-        Quiet. Screens also use <code>kit-strong</code>, <code>kit-pre</code>, <code>kit-nowrap</code> and <code>kit-num</code>.
+        Quiet. Screens also use <code>kit-strong</code>, <code>kit-pre</code>, <code>kit-nowrap</code> and <code>kit-num</code>, and{" "}
+        <code>kit-meta</code> for quiet words inside a line at its own size, as the class after a name above or a table cell&apos;s &ldquo;None&rdquo;.
       </p>
     </Card>
   )
@@ -1056,7 +1060,14 @@ function TableCard() {
           {
             header: "Student",
             rowHeader: true,
-            cell: (r) => <NameCell name={r.name} caption={r.number} closed={!!r.closed} tags={r.closed && <Tag tone="bad">{r.closed}</Tag>} />,
+            cell: (r) => (
+              <NameCell
+                name={r.name}
+                caption={r.link ? <a href="#table">{r.number}</a> : r.number}
+                closed={!!r.closed}
+                tags={r.closed && <Tag tone="bad">{r.closed}</Tag>}
+              />
+            ),
           },
           { header: "Class", cell: (r) => r.cls },
         ]}
@@ -1099,7 +1110,9 @@ function TableCard() {
       </p>
       <p className="kp-spec">
         The standard list page&apos;s name cell (<code>NameCell</code>): the name in 600 Ink with any tags after it, and a quiet 12.5px line under it, such as the
-        Admission Number or a mobile. A closed row&apos;s name turns Slate Soft. Used on Applicants, Interviews, Marketing Agents and an agent&apos;s students.
+        Admission Number or a mobile. A link in the line stays a link, as the third row&apos;s Admission Number on Reopening requests. A closed row&apos;s
+        name turns Slate Soft. Every table cell with a name over a quiet line uses it: Applicants, Interviews, Marketing Agents, an agent&apos;s students,
+        Fee schedule, Audit, Promo codes, Reopening requests and Re-applications.
       </p>
       <p className="kp-spec">
         Rows can wait under a fold row at the end (<code>more</code>), which opens and closes them as a Disclosure does. A table of a few columns
@@ -1124,8 +1137,9 @@ const AUDIT_LINES = [
 const FLUSH_FEES = [{ name: "AMINA JUMA MRISHO", detail: "FORM 1 · Day · new student", fee: "TZS 1,450,000" }]
 
 const NAME_CELLS = [
-  { name: "AMINA JUMA MRISHO", number: "AR-2027-0142", cls: "FORM 1", closed: null },
-  { name: "HAMISI ALLY BAKARI", number: "AR-2027-0098", cls: "STD 3", closed: "Declined" },
+  { name: "AMINA JUMA MRISHO", number: "AR-2027-0142", cls: "FORM 1", closed: null, link: false },
+  { name: "HAMISI ALLY BAKARI", number: "AR-2027-0098", cls: "STD 3", closed: "Declined", link: false },
+  { name: "ZUHURA SAIDI OMARI", number: "AR-2027-0061", cls: "STD 5", closed: null, link: true },
 ]
 
 const COMPARED = [

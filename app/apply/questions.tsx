@@ -240,7 +240,7 @@ function summary(p: QuestionsProps, key: StepKey): ReactNode {
           value={
             fatherIsCustodian(parent) ? (
               <>
-                {fatherName(p.children)} <span className="font-normal text-slate-500">· {copy.relationships.Father}</span>
+                {fatherName(p.children)} <span className="kit-meta">· {copy.relationships.Father}</span>
               </>
             ) : (
               custodianName(parent, p.children)
@@ -280,7 +280,7 @@ function summary(p: QuestionsProps, key: StepKey): ReactNode {
             code ? (
               <>
                 {code}
-                {status && <span className="font-normal text-slate-500"> · {copy.codeStatus[status]}</span>}
+                {status && <span className="kit-meta"> · {copy.codeStatus[status]}</span>}
               </>
             ) : (
               copy.codeNone
@@ -297,7 +297,7 @@ function summary(p: QuestionsProps, key: StepKey): ReactNode {
           label={copy.feeQ}
           value={
             <>
-              {tzs(p.feeEach * p.children.length)} <span className="font-normal text-slate-500">· {copy.feeStudents(p.children.length)}</span>
+              {tzs(p.feeEach * p.children.length)} <span className="kit-meta">· {copy.feeStudents(p.children.length)}</span>
             </>
           }
           action={p.discountEach > 0 ? <OfferPill onClick={p.on.offer}>{copy.offerPill}</OfferPill> : undefined}

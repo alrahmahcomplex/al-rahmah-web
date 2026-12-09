@@ -218,7 +218,7 @@ export function ApplicantsBoard({
             change[key] = pickFrom(picked, lists[key], wholes[key], state[key])
             set(change)
           }}
-          show={(value) => (value === "" ? <span className="iv-quiet">{column.none}</span> : value)}
+          show={(value) => (value === "" ? <span className="kit-meta">{column.none}</span> : value)}
           text={(value) => (value === "" ? (column.none ?? "") : value)}
           clearLabel={clearLabel}
           onDone={close}
@@ -353,7 +353,7 @@ export function ApplicantsBoard({
       width: 104,
       header: header("Referral", "referral", valuePanel("referral", "Show every referral"), NAME_SORT_WORDS),
       ariaSort: ariaSort("referral"),
-      cell: (row) => (row.referralCode ? <b className="ap-code">{row.referralCode}</b> : <span className="iv-quiet">None</span>),
+      cell: (row) => (row.referralCode ? <b className="ap-code">{row.referralCode}</b> : <span className="kit-meta">None</span>),
     },
     {
       name: "Next step",
@@ -408,7 +408,7 @@ export function ApplicantsBoard({
         NAME_SORT_WORDS,
       ),
       ariaSort: ariaSort("assignee"),
-      cell: (row) => (row.assignee ? <span className="ap-assignee">{row.assignee.name}</span> : <span className="iv-quiet">Not assigned</span>),
+      cell: (row) => (row.assignee ? <span className="ap-assignee">{row.assignee.name}</span> : <span className="kit-meta">Not assigned</span>),
     },
   ]
 

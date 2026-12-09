@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { StatusChip, Table, TagRow } from "@/components/kit"
+import { NameCell, StatusChip, Table, TagRow } from "@/components/kit"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
 import "./reopenings.css"
@@ -32,23 +32,27 @@ export function RequestsTable({ rows }: { rows: RequestRow[] }) {
         {
           header: "Student",
           cell: (row) => (
-            <>
-              <b>{row.studentName}</b>
-              <Link href={`/staff/applicants/${row.leadId}`} className="rq-number">
-                {row.admissionNumber}
-              </Link>
-            </>
+            <NameCell
+              name={row.studentName}
+              caption={
+                <Link href={`/staff/applicants/${row.leadId}`}>
+                  {row.admissionNumber}
+                </Link>
+              }
+            />
           ),
         },
         {
           header: "Asked by",
           cell: (row) => (
-            <>
-              <b>{row.requestedBy}</b>
-              <small>
-                <time dateTime={row.requestedAt}>{row.requestedOn}</time> · {row.source}
-              </small>
-            </>
+            <NameCell
+              name={row.requestedBy}
+              caption={
+                <>
+                  <time dateTime={row.requestedAt}>{row.requestedOn}</time> · {row.source}
+                </>
+              }
+            />
           ),
         },
         { header: "Why the family is back", cell: (row) => <span className="rq-reason">{row.reason}</span> },

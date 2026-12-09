@@ -201,7 +201,7 @@ export function InterviewsBoard({
           change[key] = pickFrom(picked, lists[key], wholes[key], state[key])
           set(change)
         }}
-        show={(value) => (value === "" ? <span className="iv-quiet">{said(key, value)}</span> : said(key, value))}
+        show={(value) => (value === "" ? <span className="kit-meta">{said(key, value)}</span> : said(key, value))}
         text={(value) => said(key, value)}
         clearLabel={clearLabel}
         onDone={close}
@@ -306,7 +306,7 @@ export function InterviewsBoard({
         ),
       }),
       ariaSort: ariaSort("result"),
-      cell: (row) => (row.result === null ? <span className="iv-quiet kit-nowrap">No result yet</span> : <ResultTag result={row.result} />),
+      cell: (row) => (row.result === null ? <span className="kit-meta kit-nowrap">No result yet</span> : <ResultTag result={row.result} />),
     },
     {
       name: "Score",
@@ -314,7 +314,7 @@ export function InterviewsBoard({
       header: header("Score", "score", valuePanel("score", "Show every score")),
       ariaSort: ariaSort("score"),
       align: "end",
-      cell: (row) => (row.score === null ? <span className="iv-quiet">–</span> : `${row.score}%`),
+      cell: (row) => (row.score === null ? <span className="kit-meta">–</span> : `${row.score}%`),
     },
     {
       name: "Interview fee",

@@ -6,7 +6,6 @@
 
 /* The read-only lists and tables: money and dates right-aligned, tabular. */
 .fs-kv-end dd { text-align: right; }
-.fs-band small { display: block; }
 
 /* Edit-in-place: the form (the kit's ReadWithEdit draws the Edit bar). */
 .fs-form { display: flex; flex-direction: column; gap: 22px; max-width: 42rem; min-width: 0; }

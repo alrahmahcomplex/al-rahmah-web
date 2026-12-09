@@ -175,7 +175,7 @@ function Details({
           <ul className="iv-others">
             {details.others.map((other) => (
               <li key={other.id}>
-                S/N {other.serialNumber} for {other.enrollmentYear} · {other.result ? <ResultTag result={other.result} /> : <span className="iv-quiet">No result yet</span>}
+                S/N {other.serialNumber} for {other.enrollmentYear} · {other.result ? <ResultTag result={other.result} /> : <span className="kit-meta">No result yet</span>}
                 {other.score !== null && ` · ${other.score}%`}
               </li>
             ))}

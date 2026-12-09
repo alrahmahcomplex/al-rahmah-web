@@ -7,7 +7,7 @@
 - **Key-value list:** a grid of `minmax(110px, 0.8fr) minmax(0, 1.4fr)`, 8px × 14px gaps, 14px. The key in Slate Quiet, the value 600. A reason line under a value is 12.5px Slate Quiet; a key may take its own 12.5px lines too (`keyReason`), such as the fee band under Annual fee.
 - **Section:** inside a card or sheet. 14px padding, a 1px Lavender Mist line between sections, a Section title on top.
 - **Filter pills:** 36px outlined pills with a 13px indigo label, in a row above a list, `aria-pressed`. Pressed: indigo with white Exo 700 italic. A count after the words (`count`) is in tabular figures. Two states of one list are two pills, as Re-applications' Unreviewed and Reviewed, never one button that flips.
-- **Name cell** (`NameCell`, the standard list page): the name in 600 Ink, any tags after it on the same line, and under it, 3px down, a 12.5px 500 Slate Quiet line (the Admission Number, a mobile). A closed row's name is Slate Soft.
+- **Name cell** (`NameCell`): every table cell with a name over a quiet line. The name in 600 Ink, any tags after it on the same line, and under it, 2px down, a 12.5px 400 Slate Quiet line (the Admission Number, a mobile, a fee band's classes, a promo code's note). A link in that line stays a link: 600 Rahmah Indigo, underlined (Reopening requests' Admission Number). A closed row's name is Slate Soft. Used on Applicants, Interviews, Marketing Agents, an agent's students, Fee schedule, Audit, Promo codes, Reopening requests and Re-applications.
 - **Compact list** (`CompactList`, Marketing Agents and Promo codes): in a sheet, 13.5px lines over 12.5px quiet captions, 8px above and below, a Lavender Mist line between. Past 12rem it scrolls inside the sheet.
 - **Import check rows** (`ReviewRows`, Import agents): one card a row, 10px apart, 20px corners, a 1.5px Indigo Line, 12px × 16px inside, 14px. The row in 600 and its tags, the reason, then each value as uploaded and as it will be saved, keys in Slate Quiet, and a 12.5px quiet line last. Changed since the check: Orange Tint inside a Sunrise Orange line.
 - **Custodians** (`ContactBlock`, Family): the 16px user icon, the name in 600 Ink, "· relationship" in Slate Soft, and a 13px text link at the end; a 12.5px quiet line; the 16px phone icon and the numbers in 14px Slate Soft tabular figures. 3px between lines, 12px above and below, a Lavender Mist line between blocks and none under the card's title. Names under a quiet label (`ContactPeople`): "Brought on the visit by".
@@ -43,7 +43,7 @@
 - A round 32px Clear shows once something is typed. Escape clears too.
 - A Select may name itself inside its pill (`prefix`, Slate Quiet 13px, hidden on a phone) and add a quiet note to each choice in its open list (`hint`).
 - The list changes on every letter typed. There is no Search button.
-- The row is `ToolsRow`; the search is its first part.
+- The row is `ToolsRow`; the search is its first part. A list with pills alone (Re-applications) puts them in `ToolsRow` too, with no space of their own under them.
 - On a phone the search takes the first line. The rest share one row under it, as wide as the search: the year's pill with its value alone, the chip picker taking the room left (so it keeps one size), the round date button and Filter.
 - Chip picker on a phone: its name and value close together. Once something is picked, the value alone. At 380px and under it takes less inner room so the longest class name fits; at 360px and under, always the value alone.
 
@@ -97,6 +97,7 @@
 - Foot: Clear filters and Done.
 - A choice applies at once.
 - A line under the toolbar says what is on ("Filtered by …"), with Clear filters (`FilterLine`): 13.5px Slate Soft, the filters in 600 Ink.
+- A search's results go in the page title's line in the same words (`FilterLine as="span"`): "Results for **“asha”** · 3 · all years" and Show all, the searched words in 600 Ink (the agents' Students).
 
 **Stopped step track** (`StepTrackStopped`)
 - When a student's steps stopped (Declined), the step track gives way to the word in red, Exo 800 italic 22px, with why under it.

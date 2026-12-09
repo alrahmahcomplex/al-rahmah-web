@@ -695,11 +695,23 @@ export function ToolsRow({ children }: { children: ReactNode }) {
 /**
  * The line under a list's tools saying what is on (DESIGN.md, Lists, Filter
  * button with groups): "Filtered by **Class 1 · Passed**" and Clear filters.
- * Without `filters` it holds a line of its own in the same words' style.
+ * Without `filters` it holds a line of its own in the same words' style, such
+ * as a search's results in a page title's line (`as="span"`, inside
+ * PageHeader's subtitle): "Results for **“asha”** · 3" and Show all.
  */
-export function FilterLine({ filters, onClear, children }: { filters?: readonly string[]; onClear?: () => void; children?: ReactNode }) {
+export function FilterLine({
+  filters,
+  onClear,
+  as: Tag = "p",
+  children,
+}: {
+  filters?: readonly string[]
+  onClear?: () => void
+  as?: "p" | "span"
+  children?: ReactNode
+}) {
   return (
-    <p className="kit-fline">
+    <Tag className="kit-fline">
       {filters ? (
         <>
           Filtered by <b>{filters.join(" · ")}</b>
@@ -708,7 +720,7 @@ export function FilterLine({ filters, onClear, children }: { filters?: readonly 
       ) : (
         children
       )}
-    </p>
+    </Tag>
   )
 }
 

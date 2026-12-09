@@ -64,9 +64,9 @@
 - The plot: a Lavender Mist line for each step of the scale (at most five), its number in 11px Slate Quiet on the left; each mark's label under it in 11.5px Slate Soft, a long name on two lines.
 - Columns: a thin indigo column a point, at most 28px wide, 4px top corners, 80% opacity on hover or focus.
 - The line: 2.5px Rahmah Indigo with a violet glow under it and a 9px dot a point. The point still running is a lighter dot that the line runs into dashed. A hovered or focused point shows a guide line and its dot grows.
-- Bars: a 26px bar a row fading in from the left, its number in 600 Ink past its end; a quiet row is lighter.
+- Bars: a 26px bar a row fading in from the left, its number in 600 Ink past its end (no tooltip); a quiet row is lighter. On a card under 520px wide the names take 80px in 12px.
 - The ring: 200px, slices with small round corners and a soft indigo shadow, the total in Exo 800 italic 34px Rahmah Indigo over a 12px Slate Soft word. Its list beside it: shade, name, number in 600, share in quiet figures; a row lights Lavender Whisper on hover or focus.
-- Every mark shows its number in bold over what it is in a light tooltip on hover and keyboard focus: Paper, 10px corners, a thin Indigo Line, 14px 700 Indigo Night over 11.5px Slate Quiet. It stays inside the chart, stays open while the pointer is on it, and Esc hides it.
+- A column, a point of the line, a seat capsule or a row of the ring's list shows its number in bold over what it is in a light tooltip on hover and keyboard focus: Paper, 10px corners, a thin Indigo Line, 14px 700 Indigo Night over 11.5px Slate Quiet. It stays inside the chart, stays open while the pointer is on it, and Esc hides it.
 - On a card under 520px wide (`kit-ch-box`) the labels stand up, hanging from the axis.
 - Nothing to count: a plain Slate Soft line in the card (`ChartEmpty`).
 

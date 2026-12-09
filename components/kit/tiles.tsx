@@ -52,10 +52,10 @@ export function StatTile({ href, label, value, tone }: { href: string; label: Re
  * figures over a quiet line saying how it is counted. The card's head and
  * its filter come before it.
  */
-export function CountFigure({ value, caption, ...props }: Omit<HTMLAttributes<HTMLParagraphElement>, "children"> & { value: ReactNode; caption: ReactNode }) {
+export function CountFigure({ value, caption, className, ...props }: Omit<HTMLAttributes<HTMLParagraphElement>, "children"> & { value: ReactNode; caption: ReactNode }) {
   return (
     <div>
-      <p className="kit-count" {...props}>
+      <p className={cn("kit-count", className)} {...props}>
         {value}
       </p>
       <p className="kit-count-cap">{caption}</p>

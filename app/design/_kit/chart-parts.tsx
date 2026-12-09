@@ -73,7 +73,7 @@ export function ChartPlotCard() {
 
 export function BarListCard() {
   return (
-    <Card id="bar-list" title="Bar list">
+    <Card id="bar-list" title="Bar list" className="kit-ch-box">
       <BarList
         rows={[
           { label: "Applied", value: 50 },
@@ -84,7 +84,7 @@ export function BarListCard() {
         ]}
       />
       <p className="kp-spec">
-        A 26px bar a row that fades in from the left, its number in 600 Ink past its end; a quiet row is lighter. Names in a 96px column in 13px Slate Soft. Used on one
+        A 26px bar a row that fades in from the left, its number in 600 Ink past its end; a quiet row is lighter. Names in a 96px column in 13px Slate Soft; on a card under 520px wide, 80px and 12px. Used on one
         screen: Home&apos;s chart card (Status).
       </p>
     </Card>

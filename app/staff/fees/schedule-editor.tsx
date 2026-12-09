@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, DateField, Field, FieldTable, NamedField, Note, PageStack, ReadWithEdit } from "@/components/kit"
+import { Button, ButtonRow, DateField, Field, FieldHint, FieldTable, NamedField, Note, PageStack, ReadWithEdit } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { BAND_NAMES, FEE_BANDS, type FeeAmounts, type FeeBand, type FeeField } from "@/lib/services/fees"
 
@@ -216,9 +216,9 @@ function ScheduleForm({
             )
           }}
         />
-        <p id={shareHintId} className="fs-hint" aria-live="polite">
+        <FieldHint id={shareHintId} aria-live="polite">
           The three shares must add up to 100%.{shareTotal !== null && ` Now: ${shareTotal}%.`}
-        </p>
+        </FieldHint>
       </fieldset>
 
       <fieldset>

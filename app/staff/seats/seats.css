@@ -10,15 +10,13 @@
 
 /* The sheets. */
 .st-form { display: flex; flex-direction: column; gap: 14px; }
-.st-field { display: flex; flex-direction: column; }
+.st-field { display: flex; flex-direction: column; gap: 6px; }
 .st-label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: var(--gf-ink); }
-.st-hint { margin: 6px 0 0; font-size: 13px; color: var(--gf-quiet); }
-.st-form > .st-hint:first-child { margin-top: 0; }
 
 /* Changing who a stream takes (owner 2026-11-26, prototype v4). */
 .st-q { display: block; font: italic 800 17px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
 .st-out { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--gf-mist); }
-.st-out .kit-sec-title + .st-hint { margin-top: 4px; }
+.st-out .kit-sec-title + .kit-hint { margin-top: 4px; }
 
 /* The class page and the stream page (#581, prototype "Class Seat Map" v23): layout only, the parts are the kit's. */
 .sm-pop { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 13.5px; color: var(--gf-ink); }

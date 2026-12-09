@@ -9,7 +9,6 @@
 .drs-list .drs-bad { color: var(--gf-red); }
 .drs-fld { display: flex; flex-direction: column; gap: 6px; }
 .drs-fld > label { font-size: 13px; font-weight: 600; }
-.drs-hint { margin: 0; font-size: 12.5px; color: var(--gf-quiet); }
 /* What is typed shows in CAPITALS; the placeholder as it is. */
 .drs-caps { text-transform: uppercase; }
 .drs-caps::placeholder { text-transform: none; }

@@ -19,6 +19,7 @@ export { CallRow, CaptionCut, ListRow, RowEnd, type CallRowProps, type ListRowPr
 export { CompactItem, CompactList, ReviewRow, ReviewRows, type ReviewPair } from "./review-rows"
 export { ContactBlock, ContactPeople, MoneyRow, TotalBand, Trail, WaitingRequest } from "./record-rows"
 export { BringList, BringRow, MoveList, MoveRow, RankedList, RankedRow } from "./ranked-list"
+export { LogList, LogRow } from "./log-list"
 export { PersonList, PersonRow, RailCard, RailItem, TickLabel, TickList, TickText } from "./role-parts"
 export { Eyebrow, PAGE_ACTIONS_ID, PageActions, PageHeader, TitleCount, TitleSchool, TitleTrail, type PageBack, type TrailStep } from "./page-header"
 export { pageTitle } from "./page-title"

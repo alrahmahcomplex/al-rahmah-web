@@ -1268,3 +1268,38 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-person-mail { margin: 0; color: var(--gf-quiet); font-size: 12.5px; overflow-wrap: anywhere; }
 .kit-person-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .kit-person-reasons { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--gf-quiet); font-size: 12.5px; }
+
+/* ---------- a day's log (log-list.tsx) ---------- */
+/* Five columns under quiet names, a thread between the icons. The list sizes by its own width: Home's
+   card has 22px padding and a 0.75px border each side, so 714.5px here is Home at 760px. */
+.kit-log { container: kit-log / inline-size; }
+.kit-log-cols, .kit-log-r { display: grid; grid-template-columns: 56px 40px minmax(170px, 1fr) minmax(0, 2fr) 190px; gap: 14px; align-items: center; }
+.kit-log-cols { padding: 0 10px 8px; border-bottom: var(--gf-stroke) solid var(--gf-mist); font-size: 12px; font-weight: 600; color: var(--gf-quiet); }
+.kit-log-rows { margin: 0; padding: 0; list-style: none; }
+.kit-log-r { position: relative; padding: 10px; border-radius: 14px; cursor: pointer; transition: background var(--gf-t-med) var(--gf-ease-out); }
+.kit-log-r:hover { background: var(--gf-chrome); }
+/* The thread between two icons. */
+.kit-log-r + .kit-log-r::before { content: ""; position: absolute; left: calc(10px + 56px + 14px + 19.5px); top: -10px; height: 20px; width: 1.5px; background: var(--gf-mist); }
+.kit-log-t { font-size: 13px; font-weight: 600; color: var(--gf-ink-soft); font-variant-numeric: tabular-nums; }
+.kit-log-ico { width: 40px; height: 40px; border-radius: 50%; background: var(--gf-whisper); color: var(--gf-indigo); display: grid; place-items: center; position: relative; z-index: 1; }
+.kit-log-n { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; border-radius: 8px; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; }
+.kit-log-n b { font-weight: 600; font-size: 14.5px; color: var(--gf-ink); }
+.kit-log-n small { font-size: 12.5px; color: var(--gf-quiet); overflow-wrap: anywhere; }
+.kit-log-d { font-size: 13.5px; line-height: 1.45; color: var(--gf-ink-soft); min-width: 0; overflow-wrap: anywhere; }
+.kit-log-a { justify-self: end; }
+.kit-log-a .kit-btn { white-space: nowrap; }
+/* A quiet line across the columns that starts a group of rows; the thread stops above it. */
+.kit-log-sep { grid-column: 1 / -1; margin: 8px 0 2px; padding-top: 12px; border-top: var(--gf-stroke) solid var(--gf-mist); font-size: 12px; font-weight: 600; color: var(--gf-quiet); }
+.kit-log-r[data-group-start]::before { display: none; }
+.kit-log-done { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--gf-quiet); text-align: right; }
+@container kit-log (max-width: 714.5px) {
+  .kit-log-cols { display: none; }
+  .kit-log-r { grid-template-columns: 48px 40px minmax(0, 1fr); row-gap: 6px; }
+  .kit-log-d, .kit-log-a { grid-column: 3; }
+  .kit-log-a { justify-self: start; }
+  .kit-log-r + .kit-log-r::before { left: calc(10px + 48px + 14px + 19.5px); }
+}
+@media (max-width: 560px) {
+  .kit-log-a { max-width: 100%; }
+  .kit-log-a .kit-btn { white-space: normal; height: auto; min-height: 36px; padding: 6px 14px; text-align: left; }
+}

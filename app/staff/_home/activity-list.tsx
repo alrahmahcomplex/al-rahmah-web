@@ -2,8 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Icon } from "@/components/icons"
-import { Button, ButtonLink, Card, copyWithToast, DateChoice, EmptyState, KeyValueList, Note, Pagination, Sheet, toast, type KeyValueItem } from "@/components/kit"
+import { Button, ButtonLink, Card, copyWithToast, DateChoice, EmptyState, KeyValueList, LogList, LogRow, Note, Pagination, Sheet, toast, type KeyValueItem } from "@/components/kit"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -433,51 +432,23 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
         />
       ) : (
         <>
-          <div className="al-cols" aria-hidden="true">
-            <span>Time</span>
-            <span />
-            <span>Task</span>
-            <span>Details</span>
-            <span>Next</span>
-          </div>
-          <ol className="al" aria-busy={pending || undefined}>
+          <LogList busy={pending}>
             {shown.rows.map((row, index) => (
-              <li key={row.key} className="al-r" data-icon-host="" data-first-waiting={index === firstWaiting && index > 0 ? "" : undefined} onClick={() => openSheet(row)}>
-                {index === firstWaiting && <span className="al-sep">Still waiting from earlier days</span>}
-                <span className="al-t">{row.time}</span>
-                <span className="al-i">
-                  <span className="al-ico">
-                    <Icon name={row.icon} size={18} />
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="al-n"
-                  aria-label={`${row.task}, ${whoLine(row)}. Open the details`}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    openSheet(row)
-                  }}
-                >
-                  <b>{row.task}</b>
-                  <small>{whoLine(row)}</small>
-                </button>
-                <span className="al-d">{row.details}</span>
-                <span className="al-a">
-                  {row.action ? (
-                    stepButton(row, row.action)
-                  ) : (
-                    row.done && (
-                      <span className="al-done">
-                        <Icon name="check" size={16} />
-                        {row.done}
-                      </span>
-                    )
-                  )}
-                </span>
-              </li>
+              <LogRow
+                key={row.key}
+                before={index === firstWaiting ? "Still waiting from earlier days" : undefined}
+                time={row.time}
+                icon={row.icon}
+                title={row.task}
+                caption={whoLine(row)}
+                openLabel={`${row.task}, ${whoLine(row)}. Open the details`}
+                details={row.details}
+                end={row.action ? stepButton(row, row.action) : undefined}
+                done={row.done}
+                onOpen={() => openSheet(row)}
+              />
             ))}
-          </ol>
+          </LogList>
           <Pagination
             label="Activity pages"
             page={shown.page}

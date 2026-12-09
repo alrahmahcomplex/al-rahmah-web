@@ -42,6 +42,8 @@ import {
   GoBackOrHome,
   KeyValueList,
   ListRow,
+  LogList,
+  LogRow,
   LoadingLine,
   LoadingState,
   MessageBox,
@@ -1385,6 +1387,56 @@ function PersonRowCard() {
   )
 }
 
+function LogListCard() {
+  return (
+    <Card id="log-list" title="Day's log" data-bento="full">
+      <LogList>
+        <LogRow
+          time="09:12"
+          icon="applicants"
+          title="AMINA JUMA MRISHO applied"
+          caption="By the family online"
+          openLabel="AMINA JUMA MRISHO applied, by the family online. Open the details"
+          details="FORM 1 · Day · 2027"
+          end={
+            <Button variant="ghost" size="small">
+              Book the interview
+            </Button>
+          }
+          onOpen={() => {}}
+        />
+        <LogRow
+          time="10:40"
+          icon="interviews"
+          title="HAMISI ALLY BAKARI interviewed"
+          caption="By REHEMA M."
+          openLabel="HAMISI ALLY BAKARI interviewed, by REHEMA M. Open the details"
+          details="Passed, 78%"
+          done="Called by REHEMA M."
+          onOpen={() => {}}
+        />
+        <LogRow
+          before="Still waiting from earlier days"
+          time="7 Dec"
+          icon="discounts"
+          title="Sibling discount asked"
+          caption="By JUMA S."
+          openLabel="Sibling discount asked, by JUMA S. Open the details"
+          details="ZAINAB OMARI SALIM"
+          onOpen={() => {}}
+        />
+      </LogList>
+      <p className="kp-spec">
+        A day&apos;s log (<code>LogList</code>) in five columns, Time, the icon, Task, Details and Next, under 12px quiet names. The time in 13px 600 figures; the
+        icon in a 40px Lavender Whisper disc, a Lavender Mist thread between discs; the task&apos;s name a button in 600 14.5px over a quiet line; the details in
+        13.5px Slate Soft; a small button or who took the step at the end. The whole row opens it and turns Lavender Chrome on hover. A quiet line across the
+        columns may start a group of rows, the thread stopping above it. Narrower than 714.5px (Home at 760px), the names go and the details and the end move
+        under the task. Used on one screen: Home&apos;s Activity log.
+      </p>
+    </Card>
+  )
+}
+
 function FilterBarCard() {
   return (
     <Card id="filter-bar" title="Filter row with Apply" data-bento="full">
@@ -1724,6 +1776,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "tick-list": TickListCard,
   "person-row": PersonRowCard,
   "filter-bar": FilterBarCard,
+  "log-list": LogListCard,
   accordion: AccordionCard,
   timeline: TimelineCard,
   "seat-tiles": SeatTilesCard,

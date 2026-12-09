@@ -34,7 +34,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // who may also view leads.
 export default async function StreamSeatsPage({ params }: { params: Params }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("payments.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("payments.view")) return <StaffForbidden title="Seats" thing="seats" />
   const { year: yearText, class: slug, stream: streamId } = await params
   const year = parseScheduleYear(yearText)
   const className = classFromSlug(slug)
@@ -44,7 +44,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
   const mayViewLeads = staff.permissions.includes("leads.view")
   const read = await readStreamSeats(supabase, year, className, streamId)
   if (!read.ok && read.error === "not_found") return <StaffNotFound />
-  if (!read.ok && read.error === "forbidden") return <StaffForbidden />
+  if (!read.ok && read.error === "forbidden") return <StaffForbidden title={className} thing="seats" />
   const trail = [
     { label: "Seats", href: `/staff/seats?year=${year}` },
     { label: className, href: classHref(year, className) },

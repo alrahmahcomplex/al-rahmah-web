@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 // For the Super Admin alone (#237).
 export default async function LeadHistoryPage({ params }: { params: Promise<{ id: string }> }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("audit.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("audit.view")) return <StaffForbidden title="History" thing="this application’s history" />
 
   const { id } = await params
   const supabase = await createClient()

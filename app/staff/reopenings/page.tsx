@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 // forbidden and nothing here could be decided. Drawn in the new shell (#322).
 export default async function ReopeningRequestsPage() {
   const staff = await requireStaff()
-  if (!canDecideReopening(staff.permissions) || !staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!canDecideReopening(staff.permissions) || !staff.permissions.includes("leads.view")) return <StaffForbidden title="Reopening requests" thing="reopening requests" />
 
   const requests = await listPendingReopeningRequests(await createClient())
 

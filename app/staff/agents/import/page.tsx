@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 // the refused rows. Earlier imports link to the agents each created.
 export default async function AgentImportPage() {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("agents.approve")) return <StaffForbidden />
+  if (!staff.permissions.includes("agents.approve")) return <StaffForbidden title="Import agents" thing="importing agents" />
   const imports = await listAgentImports(await createClient(), 10)
 
   return (

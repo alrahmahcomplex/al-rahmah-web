@@ -1,24 +1,12 @@
 "use client"
 
-// The error, forbidden and not-found pages of the staff side.
+// The error and not-found pages of the staff side; forbidden.tsx has the No access one.
 
 import { Button, ButtonLink } from "@/components/kit/button"
 import { Card } from "@/components/kit/card"
 import { GoBackOrHome } from "@/components/kit/go-back-or-home"
 import { PageHeader } from "@/components/kit/page-header"
 import { EmptyState } from "@/components/kit/states"
-
-/** A staff page the role may not open: what happened, and the way back. */
-export function PageNotice({ title, text }: { title: string; text: string }) {
-  return (
-    <>
-      <PageHeader title={title} subtitle={text} />
-      <div className="ns-state-act">
-        <ButtonLink href="/staff">Back to the staff area</ButtonLink>
-      </div>
-    </>
-  )
-}
 
 /**
  * A staff page or record that is not there (#509): the Empty state with the

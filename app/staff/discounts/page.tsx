@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 // opens a review sheet with the decision (#327). Drawn in the new shell.
 export default async function DiscountRequestsPage() {
   const staff = await requireStaff()
-  if (!canDecideDiscount(staff.permissions)) return <StaffForbidden />
+  if (!canDecideDiscount(staff.permissions)) return <StaffForbidden title="Discount requests" thing="discount requests" />
 
   const supabase = await createClient()
   const [requests, siblingRequests] = await Promise.all([listPendingDiscountRequests(supabase), listPendingSiblingRequests(supabase)])

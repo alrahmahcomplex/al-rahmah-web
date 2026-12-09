@@ -26,7 +26,7 @@ const yearHref = (year: number) => `/staff/seats?year=${year}`
 // staff who manage academic years change them. Drawn in the new shell (#329).
 export default async function SeatsPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("payments.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("payments.view")) return <StaffForbidden title="Seats" thing="seats" />
   const supabase = await createClient()
   const schedules = await listFeeSchedules(supabase)
   const years = schedules.ok ? schedules.data.map((schedule) => schedule.year).toSorted((a, b) => a - b) : []

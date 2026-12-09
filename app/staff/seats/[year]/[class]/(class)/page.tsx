@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 // chart and from a class's title on Seats; for staff who may view payments.
 export default async function ClassSeatsPage({ params }: { params: Params }) {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("payments.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("payments.view")) return <StaffForbidden title="Seats" thing="seats" />
   const { year: yearText, class: slug } = await params
   const year = parseScheduleYear(yearText)
   const className = classFromSlug(slug)
@@ -34,7 +34,7 @@ export default async function ClassSeatsPage({ params }: { params: Params }) {
 
   const read = await readClassSeats(await createClient(), year, className)
   if (!read.ok && read.error === "not_found") return <StaffNotFound />
-  if (!read.ok && read.error === "forbidden") return <StaffForbidden />
+  if (!read.ok && read.error === "forbidden") return <StaffForbidden title={className} thing="seats" />
   const trail = [{ label: "Seats", href: `/staff/seats?year=${year}` }]
   if (!read.ok) {
     return (

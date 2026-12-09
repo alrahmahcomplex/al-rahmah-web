@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 // creates and changes them.
 export default async function PromoCodesPage() {
   const staff = await requireStaff()
-  if (!staff.permissions.includes("leads.view")) return <StaffForbidden />
+  if (!staff.permissions.includes("leads.view")) return <StaffForbidden title="Promo codes" thing="promo codes" />
   const canManage = staff.permissions.includes("discount_codes.manage")
 
   const supabase = await createClient()

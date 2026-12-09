@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+import { useDesignBase } from "@/app/design/design-href"
 import { AccessRequestCard, Card, NoAccess, OtherSchoolCard, SiblingRows, type AccessRequestState } from "@/components/kit"
 
 // The school split's parts (#614, prototype Vz38RcCw1TviygruTuRoVz v6),
@@ -10,6 +11,7 @@ import { AccessRequestCard, Card, NoAccess, OtherSchoolCard, SiblingRows, type A
 
 export function NoAccessCard() {
   const [request, setRequest] = useState<AccessRequestState>({ state: "ask", to: "IDRISA MOHAMED" })
+  const base = useDesignBase()
   return (
     <Card id="no-access" title="No access">
       <NoAccess thing="applicants" request={request} onRequest={() => setRequest({ state: "sent", to: "IDRISA MOHAMED" })} />
@@ -20,6 +22,11 @@ export function NoAccessCard() {
         For a page or data a role can’t see. The Empty state with the <code>locked</code> picture; the line says who gets the request. One orange Request access,
         reading Sending… while it is sent; once sent, a ghost Request sent that can’t be pressed; after a decline, Request again. The page keeps its title and loses its count, actions, search and
         filters.
+      </p>
+      <NoAccess thing="the audit log" ask="Your role doesn’t include it. Ask an Admissions Manager if you need it." home={base} />
+      <p className="kp-spec">
+        A page a role can’t open at all has no request to send: the line says who to ask, and a ghost Back to Home takes the button’s place. Used on every staff page
+        a role can’t open, from one file (<code>app/staff/forbidden.tsx</code>).
       </p>
     </Card>
   )

@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react"
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react"
 
 import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -89,7 +89,9 @@ export function MessageBox({ id, value, onChange, copyLabel, copiedMessage, copy
  * inside past 24rem. The agents' share and reminder messages, and the
  * record's WhatsApp invitation, result message and SMS. `live` reads it out
  * again when another message is picked in its place; `label` names it as a
- * group ("SMS text"); `ref` is for a Copy button's `shown`.
+ * group ("SMS text"); `ref` is for a Copy button's `shown`. A message taller
+ * than the box takes keyboard focus, with the focus ring, so the keyboard can
+ * scroll it; with a `label` it is then a region of that name.
  */
 export function MessageText({
   live,
@@ -106,14 +108,34 @@ export function MessageText({
   ref?: Ref<HTMLParagraphElement>
   children: ReactNode
 }) {
+  const box = useRef<HTMLParagraphElement | null>(null)
+  const [scrolls, setScrolls] = useState(false)
+  const setRefs = useCallback(
+    (node: HTMLParagraphElement | null) => {
+      box.current = node
+      if (typeof ref === "function") ref(node)
+      else if (ref) ref.current = node
+    },
+    [ref],
+  )
+  useLayoutEffect(() => {
+    const node = box.current
+    if (!node) return
+    const measure = () => setScrolls(node.scrollHeight > node.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [children])
   return (
     <p
-      ref={ref}
+      ref={setRefs}
       className={cn("kit-msgtext", className)}
       lang={lang}
-      role={label ? "group" : undefined}
+      role={label ? (scrolls ? "region" : "group") : undefined}
       aria-label={label}
       aria-live={live ? "polite" : undefined}
+      tabIndex={scrolls ? 0 : undefined}
     >
       {children}
     </p>

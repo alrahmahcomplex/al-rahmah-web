@@ -48,7 +48,7 @@ async function joinedStaff() {
 async function setNewPassword(page: Page) {
   await expect(page.getByRole("heading", { name: "Weka nenosiri jipya" })).toBeVisible()
   await page.getByLabel("Nenosiri jipya", { exact: true }).fill(NEW_PASSWORD)
-  await page.getByLabel("Rudia nenosiri jipya").fill(NEW_PASSWORD)
+  await page.getByLabel("Rudia nenosiri", { exact: true }).fill(NEW_PASSWORD)
   await page.getByRole("button", { name: "Weka nenosiri" }).click()
 }
 

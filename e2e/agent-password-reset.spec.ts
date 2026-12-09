@@ -86,7 +86,7 @@ async function requestLink(page: Page, address: string) {
 
 async function setPassword(page: Page) {
   await page.getByLabel("Nenosiri jipya", { exact: true }).fill(PASSWORD)
-  await page.getByLabel("Rudia nenosiri jipya").fill(PASSWORD)
+  await page.getByLabel("Rudia nenosiri", { exact: true }).fill(PASSWORD)
   await page.getByRole("button", { name: "Weka nenosiri" }).click()
 }
 

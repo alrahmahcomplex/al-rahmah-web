@@ -487,6 +487,7 @@ export function RolePane({
       <Sheet
         open={confirmation !== null}
         onOpenChange={(open) => !open && setConfirmation(null)}
+        busy={pending}
         placement="centre"
         title={asked?.title}
         hint={asked?.description}
@@ -495,14 +496,20 @@ export function RolePane({
           <>
             <Button
               size="wide"
+              pending={pending}
               onClick={() => {
-                if (confirmation) run(confirmation.change)
-                setConfirmation(null)
+                const change = confirmation?.change
+                if (!change) return
+                // The sheet stays open, its Cancel dimmed, until the change lands (#508 step 2).
+                startTransition(async () => {
+                  setOutcome(await change())
+                  setConfirmation(null)
+                })
               }}
             >
-              {asked?.action}
+              {pending ? "Saving…" : asked?.action}
             </Button>
-            <Button variant="ghost" size="wide" onClick={() => setConfirmation(null)}>
+            <Button variant="ghost" size="wide" aria-disabled={pending} onClick={() => setConfirmation(null)}>
               Cancel
             </Button>
           </>
@@ -527,7 +534,7 @@ export function RolePane({
             <Button variant="bad" size="wide" disabled={saving} onClick={() => leaving && leave(leaving)}>
               Leave without saving
             </Button>
-            <Button variant="ghost" size="wide" disabled={saving} onClick={keepEditing}>
+            <Button variant="ghost" size="wide" aria-disabled={saving} onClick={keepEditing}>
               Keep editing
             </Button>
           </>
@@ -778,6 +785,7 @@ function NameSheet({
     <Sheet
       open={open}
       onOpenChange={changeOpen}
+      busy={saving}
       placement="centre"
       title={title}
       hint={description}
@@ -787,7 +795,7 @@ function NameSheet({
           <Button type="submit" form={formId} size="wide" disabled={saving}>
             {submit}
           </Button>
-          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)}>
+          <Button variant="ghost" size="wide" aria-disabled={saving} onClick={() => changeOpen(false)}>
             Cancel
           </Button>
         </>

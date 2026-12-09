@@ -118,7 +118,7 @@ export function CreateAgent() {
                 <Button type="submit" form={formId} size="wide" disabled={busy || draft.fullName.trim() === "" || draft.phone.trim() === ""}>
                   {pending ? "Checking…" : "Check details"}
                 </Button>
-                <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} disabled={busy}>
+                <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={busy}>
                   Cancel
                 </Button>
               </>
@@ -160,7 +160,7 @@ export function CreateAgent() {
                   <Button size="wide" onClick={() => create(step.checked)} disabled={busy}>
                     {pending ? "Saving…" : "Create agent"}
                   </Button>
-                  <Button variant="ghost" size="wide" onClick={() => setStep({ name: "form" })} disabled={busy}>
+                  <Button variant="ghost" size="wide" onClick={() => setStep({ name: "form" })} aria-disabled={busy}>
                     Edit
                   </Button>
                 </>

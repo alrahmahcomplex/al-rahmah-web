@@ -121,7 +121,7 @@ export function AgentStatusSheet({
           >
             {pending ? "Saving…" : `${verb} ${agent.code}`}
           </Button>
-          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} disabled={pending}>
+          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending}>
             Cancel
           </Button>
         </>

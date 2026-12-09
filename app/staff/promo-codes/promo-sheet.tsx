@@ -349,7 +349,7 @@ function EditablePromo({
             <Button type="submit" form={`${ids}-form`} size="wide" pending={pending} disabled={!changed || statePending}>
               {pending ? (isNew ? "Creating…" : "Saving…") : isNew ? "Create code" : "Save"}
             </Button>
-            <Button variant="ghost" size="wide" disabled={busy} onClick={() => (isNew || !changed ? changeOpen(false) : revert())}>
+            <Button variant="ghost" size="wide" aria-disabled={busy} onClick={() => (isNew || !changed ? changeOpen(false) : revert())}>
               Cancel
             </Button>
           </>
@@ -638,7 +638,7 @@ function StateChange({
             </KitNote>
           )}
           <div className="ag-inline-act">
-            <Button variant="ghost" size="small" disabled={pending} onClick={() => setTo(null)}>
+            <Button variant="ghost" size="small" aria-disabled={pending} onClick={() => setTo(null)}>
               Keep as is
             </Button>
             {/* End is for good: outlined red. Pause can be undone: outlined dark orange. */}

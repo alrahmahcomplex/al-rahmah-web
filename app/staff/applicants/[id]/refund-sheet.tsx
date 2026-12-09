@@ -158,7 +158,7 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
             <Button type="submit" form={formId} size="wide" pending={pending}>
               {pending ? "Checking…" : "Review the refund"}
             </Button>
-            <Button variant="ghost" size="wide" disabled={pending} onClick={onClose}>
+            <Button variant="ghost" size="wide" aria-disabled={pending} onClick={onClose}>
               Cancel
             </Button>
           </>

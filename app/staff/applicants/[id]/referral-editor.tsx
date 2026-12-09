@@ -37,11 +37,12 @@ export function ReferralEditor({
   const [refusal, setRefusal] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
-  function send(code: string | null, onSaved: () => void) {
+  function send(code: string | null, onSaved: () => void, onAnswer?: () => void) {
     setRefusal(null)
     setSaved(null)
     startTransition(async () => {
       const outcome: ReferralOutcome = await orLost(() => saveLeadReferralCode(leadId, code), LOST_REQUEST)
+      onAnswer?.()
       if (outcome.status === "saved") {
         onSaved()
         setSaved(outcome.message)
@@ -92,6 +93,7 @@ export function ReferralEditor({
         <Sheet
           open={confirmClear}
           onOpenChange={setConfirmClear}
+          busy={pending}
           title="Clear the referral code?"
           hint={
             <>
@@ -107,14 +109,13 @@ export function ReferralEditor({
               <Button
                 variant="bad"
                 size="wide"
-                onClick={() => {
-                  setConfirmClear(false)
-                  send(null, () => {})
-                }}
+                pending={pending}
+                // The sheet stays open, its Cancel dimmed, until the answer comes (#508 step 2).
+                onClick={() => send(null, () => {}, () => setConfirmClear(false))}
               >
-                Clear code
+                {pending ? "Clearing…" : "Clear code"}
               </Button>
-              <Button variant="ghost" size="wide" onClick={() => setConfirmClear(false)}>
+              <Button variant="ghost" size="wide" aria-disabled={pending} onClick={() => setConfirmClear(false)}>
                 Cancel
               </Button>
             </>

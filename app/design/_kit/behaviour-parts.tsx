@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useRef, useState } from "react"
+import { createPortal } from "react-dom"
 
 import { useDesignBase } from "@/app/design/design-href"
 import { LanguagePrompt } from "@/components/brand/language-prompt"
@@ -305,7 +306,7 @@ export function ListAddressCard() {
         </span>
       </div>
       <FilterPills label="Status" options={[...STATUSES]} value={list.status} onChange={(status) => change({ status: status as Status })} />
-      <Field id="b-list-q" size="search" aria-label="Search a name" placeholder="Search a name" value={list.q} onChange={(e) => change({ q: e.target.value.trim() })} />
+      <Field id="b-list-q" size="search" icon="search" aria-label="Search a name" placeholder="Search a name" value={list.q} onChange={(e) => change({ q: e.target.value.trim() })} />
       <div className="kp-rowx">
         <Button variant="ghost" size="small" onClick={() => change({ page: list.page + 1 })}>
           Next page
@@ -333,7 +334,8 @@ export function LanguageCardCard() {
           Show the language card
         </Button>
       </div>
-      {opened > 0 && <LanguagePrompt key={opened} show demo language="sw" menuButtonRef={button} />}
+      {/* Over the whole page, as on a form: out of the card, whose rise makes its own layer. */}
+      {opened > 0 && createPortal(<LanguagePrompt key={opened} show demo language="sw" menuButtonRef={button} />, document.body)}
     </Card>
   )
 }

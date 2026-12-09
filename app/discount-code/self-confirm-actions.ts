@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { referralLink, requestOrigin } from "@/lib/agent-registration"
+import { maskPhone } from "@/lib/mask-phone"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { agentsOrigin } from "@/lib/site-hosts"
 import {
@@ -34,12 +35,6 @@ export type NumberStatus =
   | { status: "sent"; masked: string | null; onRecord: boolean }
   | { status: "expired" | "locked" | "too-soon" | "limited" | "no-sms" | "unavailable" }
 
-function mask(phone: string): string {
-  // +255712345123 → 07•• ••• 123
-  const local = `0${phone.slice(4)}`
-  return `${local.slice(0, 2)}•• ••• ${local.slice(-3)}`
-}
-
 export async function sendSelfConfirmNumber(attempt: string): Promise<NumberStatus> {
   const supabase = smsClient()
   const browser = await browserToken(false)
@@ -50,7 +45,7 @@ export async function sendSelfConfirmNumber(attempt: string): Promise<NumberStat
     case "sent":
       // The mobile is shown only when it is the one typed (O-N9): otherwise
       // not even its masked digits leave the server.
-      return { status: "sent", masked: sent.data.show ? mask(sent.data.phone) : null, onRecord: sent.data.onRecord }
+      return { status: "sent", masked: sent.data.show ? maskPhone(sent.data.phone) : null, onRecord: sent.data.onRecord }
     case "expired":
     case "off":
       return { status: "expired" }

@@ -161,9 +161,9 @@ import {
 } from "./behaviour-more"
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
 import { KeyHintCard, SearchResultsCard } from "./search-parts"
-import { ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
+import { CheckInBarCard, ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
 import { AccountMenuCard, BellCard, PersonPillCard, QuietRoundButton, TopBarSearchCard } from "./shell-parts"
-import { CodeChipCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
+import { CodeChipCard, DeclinedStepCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
@@ -171,7 +171,7 @@ import { BottomSheetCard, BrandTopBarCard, CodePickerCard, GuidedIcons, OfferPri
 import "@/components/kit/folding-button.css"
 
 import "./kit-page.css"
-import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./overlays"
+import { FinishCard, PopoverCard, SheetCard, SheetDeleteSectionCard, SheetFootCountCard, SideSheetCard, ToastCard } from "./overlays"
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { TablePickCard } from "./pick-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
@@ -1331,6 +1331,15 @@ function CardsChipsCard() {
         <code>PersonCardHead</code>: a card&apos;s head for one person, a 40px initial, the name at 18px with a quiet number under it, and the chips on the right.
         Used on one screen: the Family page.
       </p>
+    </Card>
+  )
+}
+
+/** Import agents' sticky foot, the one CardStickyFoot (#508, a part used once gets its own card). */
+function StickyCardFootCard() {
+  return (
+    <Card id="sticky-card-foot" title="Sticky card foot">
+      <p className="kit-text">The rows of an uploaded sheet sit above, and the actions stay in view while the page scrolls.</p>
       <p className="kp-spec">
         <code>CardStickyFoot</code>: actions that stick to the bottom of the page&apos;s scroll inside an ordinary card, stretched to its edges over a Mist line;
         it goes last in the card. Used on one screen: Import agents&apos; check.
@@ -1341,6 +1350,20 @@ function CardsChipsCard() {
           Upload a different file
         </Button>
       </CardStickyFoot>
+    </Card>
+  )
+}
+
+/** The agents' Students coloured status word, the one StatusWord (#508, a part used once gets its own card). */
+function StatusWordCard() {
+  return (
+    <Card id="status-word" title="Status word">
+      <p className="kp-rowx">
+        STD 3 · <StatusWord>Interviewed</StatusWord> · STD 4 · <StatusWord tone="good">Enrolled</StatusWord> · FORM 1 · <StatusWord tone="bad">Declined</StatusWord>
+      </p>
+      <p className="kp-spec">
+        <code>StatusWord</code>: a status as a coloured word in a caption, not a chip. Used on one screen: the agents&apos; Students list.
+      </p>
     </Card>
   )
 }
@@ -2001,12 +2024,6 @@ function ChipsCard() {
         ))}
       </div>
       <p className="kp-rowx">
-        STD 3 · <StatusWord>Interviewed</StatusWord> · STD 4 · <StatusWord tone="good">Enrolled</StatusWord> · FORM 1 · <StatusWord tone="bad">Declined</StatusWord>
-      </p>
-      <p className="kp-spec">
-        <code>StatusWord</code>: a status as a coloured word in a caption, not a chip. Used on one screen: the agents&apos; Students list.
-      </p>
-      <p className="kp-rowx">
         Activity log <NewBadge>New</NewBadge>
       </p>
       <p className="kp-spec">
@@ -2457,6 +2474,12 @@ const CARDS: Record<string, () => ReactNode> = {
   "link-box": LinkBoxCard,
   "call-office": CallOfficeCard,
   "code-text": CodeTextCard,
+  "sticky-card-foot": StickyCardFootCard,
+  "status-word": StatusWordCard,
+  "check-in-bar": CheckInBarCard,
+  "sheet-foot-summary": SheetFootCountCard,
+  "danger-section": SheetDeleteSectionCard,
+  "declined-step": DeclinedStepCard,
   "entry-list": EntryListCard,
   "compact-list": CompactListCard,
   "review-rows": ReviewRowsCard,

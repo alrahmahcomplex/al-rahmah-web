@@ -1113,16 +1113,6 @@ function CardsChipsCard() {
         gives it the wait note&apos;s tint. Used on one screen: a student&apos;s record (the current and earlier interviews, Pre-Form One, Register for interview, a
         Family step).
       </p>
-      <p className="kp-spec">
-        <code>CardStickyFoot</code>: actions that stick to the bottom of the page&apos;s scroll inside an ordinary card, stretched to its edges over a Mist line;
-        it goes last in the card. Used on one screen: Import agents&apos; check.
-      </p>
-      <CardStickyFoot>
-        <Button size="small">Import 12 agents</Button>
-        <Button variant="ghost" size="small">
-          Upload a different file
-        </Button>
-      </CardStickyFoot>
       <StepCard title="Next step: Record the visit" caption="The family has not visited the school yet.">
         <Button size="small" chevron>
           Record visit
@@ -1152,6 +1142,16 @@ function CardsChipsCard() {
         <code>PersonCardHead</code>: a card&apos;s head for one person, a 40px initial, the name at 18px with a quiet number under it, and the chips on the right.
         Used on one screen: the Family page.
       </p>
+      <p className="kp-spec">
+        <code>CardStickyFoot</code>: actions that stick to the bottom of the page&apos;s scroll inside an ordinary card, stretched to its edges over a Mist line;
+        it goes last in the card. Used on one screen: Import agents&apos; check.
+      </p>
+      <CardStickyFoot>
+        <Button size="small">Import 12 agents</Button>
+        <Button variant="ghost" size="small">
+          Upload a different file
+        </Button>
+      </CardStickyFoot>
     </Card>
   )
 }

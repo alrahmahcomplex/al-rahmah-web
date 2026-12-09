@@ -267,7 +267,7 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-chip[data-tone="girls"] { background: var(--gf-chip-girls); color: var(--gf-chip-girls-ink); }
 /* A tag with an icon: 14px, 4px from the words, in the tag's own colour (Tag icon). */
 .kit-chip[data-icon-tone="inherit"] { gap: 4px; }
-.kit-chip > .gf-ic { width: 14px; height: 14px; }
+.kit-chip[data-icon-tone="inherit"] > .gf-ic { width: 14px; height: 14px; }
 /* Chips and tags side by side (TagRow). */
 .kit-tagrow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 

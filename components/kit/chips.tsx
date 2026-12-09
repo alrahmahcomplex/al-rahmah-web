@@ -46,7 +46,7 @@ export function Tag({ tone, icon, className, children }: { tone?: TagTone; icon?
   )
 }
 
-/** Status chips and tags side by side, 6px apart, wrapping: a sheet's head, a record's title, a card's head. */
+/** Status chips and tags side by side, 6px apart, wrapping: a side sheet's head, a record's title. */
 export function TagRow({ className, children }: { className?: string; children: ReactNode }) {
   return <span className={cn("kit-tagrow", className)}>{children}</span>
 }

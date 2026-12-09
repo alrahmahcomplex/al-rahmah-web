@@ -21,7 +21,7 @@
 
 - The lifecycle colours mean only lifecycle.
 - A tag with an icon (`Tag icon`): the icon 14px, 4px from the words, in the tag's own colour, never Rahmah Indigo on a green or red tag.
-- Chips side by side sit 6px apart and wrap (`TagRow`): a sheet's head, a record's title (12px after the name), a card's head.
+- Chips side by side sit 6px apart and wrap (`TagRow`): a side sheet's head and a record's title, 12px after the name, its "since" line among them. A person's card head (`PersonCardHead`) spaces its chips the same way itself.
 - Other tags on a lead (Returning family, Initially declined, Seat priority) use the Line chip, and so does a Mixed stream.
 - An interview result is a tag (`ResultTag`): Passed takes the "ok" tag, Conditional the Waiting tag, Failed the "bad" tag.
 - A status inside a caption line is a coloured word, not a chip (`StatusWord`): indigo, green for Enrolled, red for Declined.

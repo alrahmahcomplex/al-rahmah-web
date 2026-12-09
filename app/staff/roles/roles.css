@@ -17,6 +17,8 @@
 
 /* The pane. */
 .ro-pane > .kit-card-body { display: flex; flex-direction: column; gap: 4px; }
+/* The body already spaces its parts 4px apart, so the head adds 8px to make its 12px. */
+.ro-pane .kit-card-head { margin-bottom: 8px; }
 .ro-top { height: 0; margin-bottom: -4px; }
 .ro-out-line { display: block; }
 .ro-retired { color: var(--gf-quiet); }

@@ -13,7 +13,7 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   title?: ReactNode
   /** A Slate Quiet line under the title. */
   caption?: ReactNode
-  /** Buttons, a link or a chip beside the title: the card then opens with a `CardHead`. */
+  /** Buttons, a link or a chip beside the title: the card then opens with a `CardHead`. Needs `title`; without one they don't show. */
   actions?: ReactNode
   /** The heading's id; one is made when left out. A card with a title is a region named by it. */
   titleId?: string

@@ -12,7 +12,9 @@ import "./kit.css"
  * form of its own, such as Review payment. InlineEditor stays the centred
  * confirm inside a sheet.
  */
-export function InPlaceForm({ as, className, ...props }: FormHTMLAttributes<HTMLFormElement> & { as?: "form" | "section" }) {
+type InPlaceFormProps = ({ as?: "form" } & FormHTMLAttributes<HTMLFormElement>) | ({ as: "section" } & HTMLAttributes<HTMLElement>)
+
+export function InPlaceForm({ as, className, ...props }: InPlaceFormProps) {
   if (as === "section") return <section className={cn("kit-inplace", className)} {...(props as HTMLAttributes<HTMLElement>)} />
-  return <form className={cn("kit-inplace", className)} {...props} />
+  return <form className={cn("kit-inplace", className)} {...(props as FormHTMLAttributes<HTMLFormElement>)} />
 }

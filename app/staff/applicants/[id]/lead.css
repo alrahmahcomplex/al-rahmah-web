@@ -32,7 +32,7 @@ a.lr-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offse
 
 /* The father's full name and the previous school under Student (#310). */
 .fs-row { display: flex; flex-direction: column; gap: 12px; }
-.fs-nk { align-self: center; }
+.fs-nk { align-self: flex-start; }
 .fs-rows { display: flex; flex-direction: column; gap: 8px; margin-top: -6px; }
 
 /* The Sibling fee edit (#311): the line above the choice. */

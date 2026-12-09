@@ -1,6 +1,7 @@
 "use server"
 
 import { renderSiblingProof } from "@/lib/activity-messages"
+import { maskPhone } from "@/lib/mask-phone"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import {
   readSiblingProofDraft,
@@ -82,13 +83,6 @@ export type ProofDraftOutcome = { status: "ok"; draft: ProofDraft } | { status: 
 
 const RELATION = { Mother: "the mother", Father: "the father", Guardian: "the guardian", Other: "the custodian" } as const
 
-/** "07•• ••• 214" for a stored Tanzanian number. */
-function masked(phone: string): string | null {
-  if (!/^\+255\d{9}$/.test(phone)) return null
-  const local = `0${phone.slice(4)}`
-  return `${local.slice(0, 2)}•• ••• ${local.slice(-3)}`
-}
-
 /** #432: the WhatsApp message and the SMS asking the parents for proof. Records nothing. */
 export async function siblingProofDraft(requestId: string): Promise<ProofDraftOutcome> {
   if (typeof requestId !== "string" || !UUID.test(requestId)) return { status: "refused", message: STEP_WORDS.not_found }
@@ -106,7 +100,7 @@ export async function siblingProofDraft(requestId: string): Promise<ProofDraftOu
     draft: {
       to: draft.parentName ? `${relation}, ${draft.parentName.toUpperCase()}` : relation,
       // The number the sheet's first button sends to.
-      maskedPhone: masked(whatsapp ? draft.phone : draft.smsPhone),
+      maskedPhone: maskPhone(whatsapp ? draft.phone : draft.smsPhone),
       whatsapp,
       sms: { text: messages.sms.text, templateId: messages.sms.templateId, segments: messages.sms.segments },
     },

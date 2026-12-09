@@ -1,22 +1,19 @@
 "use client"
 
-import { User } from "lucide-react"
 import { useActionState, useRef, useState, useTransition, type FormEvent } from "react"
 
 import { ACCOUNT_COPY } from "@/app/discount-code/account-copy"
 import { AccountMessageView, SignOutNotice } from "@/app/discount-code/account-message"
 import { requestPasswordLink } from "@/app/discount-code/link-request-actions"
 import { LINK_REQUEST_COPY, type LinkRequestStatus } from "@/app/discount-code/link-request-copy"
-import { AuthHeading } from "@/components/auth-card"
-import { AUTH_SUBMIT, IconField, PasswordField } from "@/components/auth-fields"
+import { IconField } from "@/components/auth-fields"
 import { ConfirmationNumber, NoticeBox, type ConfirmationNumberHandle, type ConfirmationResult } from "@/components/guided-form"
-import { StatusLine, useCountdown } from "@/components/kit"
+import { Button, PasswordField, StatusLine, TaskTitle, useCountdown } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { formatSeconds } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { readSignInLogin } from "@/lib/phone"
-import { cn } from "@/lib/utils"
 
 import { LOGIN_COPY } from "./copy"
 import { checkSmsReset, requestSmsReset, saveSmsResetPassword, type SmsCheckError, type SmsRequestStatus } from "./sms-reset-actions"
@@ -92,7 +89,7 @@ function StartStep({ language, onSms }: { language: Language; onSms: (phone: str
   if (status === "sent") {
     return (
       <>
-        <AuthHeading>{copy.forgotHeading}</AuthHeading>
+        <TaskTitle className="mb-5">{copy.forgotHeading}</TaskTitle>
         <StatusLine tone="good" centred>
           {copy.sent}
         </StatusLine>
@@ -102,16 +99,16 @@ function StartStep({ language, onSms }: { language: Language; onSms: (phone: str
 
   return (
     <>
-      <AuthHeading intro={copy.forgotIntro}>{copy.forgotHeading}</AuthHeading>
+      <TaskTitle intro={copy.forgotIntro} className="mb-5">{copy.forgotHeading}</TaskTitle>
       <form onSubmit={onSubmit} className="flex flex-col" noValidate>
         <div className="flex flex-col gap-3">
-          <IconField id="forgot-login" name="login" label={copy.login} icon={User} type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+          <IconField id="forgot-login" name="login" label={copy.login} icon="user" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
           {status && <AccountMessageView language={language} message={copy.messages[status]} />}
         </div>
         <TurnstileWidget ref={turnstile} action="agent-link" language={language} className="mt-3" />
-        <button type="submit" disabled={pending} className={cn(AUTH_SUBMIT, "mt-3")}>
+        <Button type="submit" size="wide" chevron pending={pending} className="mt-3">
           {pending ? copy.sending : copy.sendForgot}
-        </button>
+        </Button>
       </form>
     </>
   )
@@ -227,7 +224,7 @@ function SmsStep({
 
   return (
     <>
-      <AuthHeading intro={sms.sent}>{sms.heading}</AuthHeading>
+      <TaskTitle intro={sms.sent} className="mb-5">{sms.heading}</TaskTitle>
       <form ref={form} onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-3" noValidate>
         <ConfirmationNumber ref={boxes} label={sms.number} digitLabel={sms.digit} onComplete={check} onSettled={settled} disabled={resending} autoFocus />
         {note && (
@@ -296,7 +293,7 @@ function SignedInNotice({ language }: { language: Language }) {
   const copy = LINK_REQUEST_COPY[language]
   return (
     <>
-      <AuthHeading>{copy.forgotHeading}</AuthHeading>
+      <TaskTitle className="mb-5">{copy.forgotHeading}</TaskTitle>
       <SignOutNotice language={language} message={copy.signedIn} back="/auth/forgot-password" />
     </>
   )
@@ -320,7 +317,6 @@ function PasswordStep({ language, proven }: { language: Language; proven: string
   const copy = ACCOUNT_COPY[language]
   const reset = LINK_REQUEST_COPY[language]
   const [state, formAction, pending] = useActionState(saveSmsResetPassword, null)
-  const [shown, setShown] = useState(false)
   const error = state?.error ?? null
   const message =
     error === null
@@ -333,17 +329,18 @@ function PasswordStep({ language, proven }: { language: Language; proven: string
 
   return (
     <>
-      <AuthHeading intro={reset.sms.passwordIntro}>{reset.resetHeading}</AuthHeading>
+      <TaskTitle intro={reset.sms.passwordIntro} className="mb-5">{reset.resetHeading}</TaskTitle>
       <form action={formAction} className="flex flex-col gap-3">
         <input type="hidden" name="proven" value={proven} />
         <PasswordField
           id="password"
-          label={copy.newPassword}
+          name="password"
+          aria-label={copy.newPassword}
+          placeholder={copy.newPassword}
           autoComplete="new-password"
           required
-          shown={shown}
-          onToggle={() => setShown((value) => !value)}
-          toggleLabels={{ show: copy.showPassword, hide: copy.hidePassword }}
+          showLabel={copy.showPassword}
+          hideLabel={copy.hidePassword}
           aria-describedby="password-rule"
           minLength={MINIMUM_PASSWORD_LENGTH}
           autoFocus
@@ -351,11 +348,21 @@ function PasswordStep({ language, proven }: { language: Language; proven: string
         <p id="password-rule" className="-mt-1 pl-4 text-[12px] text-slate-500">
           {copy.passwordRule}
         </p>
-        <PasswordField id="confirm" label={copy.confirmPassword} autoComplete="new-password" required shown={shown} minLength={MINIMUM_PASSWORD_LENGTH} />
+        <PasswordField
+          id="confirm"
+          name="confirm"
+          aria-label={copy.confirmPassword}
+          placeholder={copy.confirmPassword}
+          autoComplete="new-password"
+          required
+          showLabel={copy.showPassword}
+          hideLabel={copy.hidePassword}
+          minLength={MINIMUM_PASSWORD_LENGTH}
+        />
         {message && <AccountMessageView language={language} message={message} />}
-        <button type="submit" disabled={pending} className={AUTH_SUBMIT}>
+        <Button type="submit" size="wide" chevron pending={pending}>
           {pending ? copy.saving : copy.setPassword}
-        </button>
+        </Button>
       </form>
     </>
   )

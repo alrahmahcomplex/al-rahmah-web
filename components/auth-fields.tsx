@@ -1,37 +1,31 @@
 "use client"
 
-import type { LucideIcon } from "lucide-react"
 import type { InputHTMLAttributes, Ref } from "react"
 
-import { Icon } from "@/components/icons"
-import { buttonVariants } from "@/components/ui/button"
+import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
 // The input boxes of the sign-in card (#264): an icon, then the label as the
 // placeholder. A visually hidden <label> names the box for screen readers,
-// and it keeps its name after the placeholder disappears.
+// and it keeps its name after the placeholder disappears. The card's submit
+// is the kit Go button, wide with the chevron.
 
 const INPUT =
   "h-11 w-full rounded-full border border-blue-600/30 bg-white pl-10 pr-4 text-base text-slate-800 outline-none transition-colors placeholder:text-slate-500 focus:border-blue-600"
-
-export const AUTH_SUBMIT = cn(
-  buttonVariants({ variant: "orange" }),
-  "h-11 w-full rounded-full font-exo text-base italic shadow-md shadow-orange-500/20 transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-70 disabled:hover:translate-y-0",
-)
 
 type FieldProps = { id: string; label: string; ref?: Ref<HTMLInputElement> } & Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "id" | "placeholder" | "className"
 >
 
-export function IconField({ id, label, icon: Icon, name, ...input }: FieldProps & { icon: LucideIcon }) {
+export function IconField({ id, label, icon, name, ...input }: FieldProps & { icon: IconName }) {
   return (
     <div className="relative">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
       <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
-        <Icon className="h-4 w-4 text-slate-400" strokeWidth={1.5} />
+        <Icon name={icon} size={16} />
       </div>
       <input id={id} name={name ?? id} placeholder={label} className={INPUT} {...input} />
     </div>

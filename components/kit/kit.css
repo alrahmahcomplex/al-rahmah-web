@@ -1559,7 +1559,7 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 
 /* ---------- public pages (#508 step 8): parts the sign-in pages, the Discount code and the Admission form share ---------- */
 /* TaskTitle: a public step's or result's title; big on the landing page, 404 and 500. */
-.kit-title { margin: 0; font: italic 800 26px/1.18 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: -0.01em; text-wrap: balance; color: var(--gf-indigo); text-align: center; overflow-wrap: anywhere; outline: none; }
+.kit-title { font: italic 800 26px/1.18 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: -0.01em; text-wrap: balance; color: var(--gf-indigo); text-align: center; overflow-wrap: anywhere; outline: none; }
 .kit-title[data-size="big"] { font-size: clamp(1.625rem, 7vw, 2rem); line-height: 1.25; letter-spacing: 0; }
 .kit-title-w { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .kit-title-intro { margin: 0; font-size: 14px; line-height: 1.5; color: var(--gf-ink-soft); text-align: center; }

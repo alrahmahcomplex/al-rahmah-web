@@ -1,15 +1,12 @@
 "use client"
 
-import Link from "next/link"
 import { useActionState } from "react"
 
 import { ACCOUNT_COPY, type AccountMessage } from "@/app/discount-code/account-copy"
 import { AccountMessageView } from "@/app/discount-code/account-message"
 import { LINK_REQUEST_COPY } from "@/app/discount-code/link-request-copy"
 import { ExpiredLink } from "@/app/discount-code/link-request-form"
-import { AuthHeading } from "@/components/auth-card"
-import { AUTH_SUBMIT } from "@/components/auth-fields"
-import { ButtonLink, FinishMark, Note, PasswordField } from "@/components/kit"
+import { Button, ButtonLink, FinishMark, Note, PasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { AGENTS_ORIGIN, PORTAL_ORIGIN } from "@/lib/site-hosts"
@@ -59,7 +56,7 @@ export function ResetPasswordForm({
     return (
       <div className="flex flex-col items-center gap-4 text-center">
         <FinishMark />
-        <AuthHeading>{reset.resetHeading}</AuthHeading>
+        <TaskTitle className="mb-5">{reset.resetHeading}</TaskTitle>
         <Note tone="good">
           <span>
             {words.before}
@@ -83,7 +80,9 @@ export function ResetPasswordForm({
 
   return (
     <div className="flex flex-col">
-      <AuthHeading intro={showForm ? reset.resetIntro : undefined}>{reset.resetHeading}</AuthHeading>
+      <TaskTitle intro={showForm ? reset.resetIntro : undefined} className="mb-5">
+        {reset.resetHeading}
+      </TaskTitle>
 
       {showForm ? (
         <form action={formAction} className="flex flex-col gap-3">
@@ -117,16 +116,14 @@ export function ResetPasswordForm({
 
           {message && <AccountMessageView language={language} message={message} />}
 
-          <button type="submit" disabled={pending} className={AUTH_SUBMIT}>
+          <Button type="submit" size="wide" chevron pending={pending}>
             {pending ? copy.saving : copy.setPassword}
-          </button>
+          </Button>
         </form>
       ) : (
         <div className="flex flex-col items-center gap-4">
           {message && <AccountMessageView language={language} message={message} />}
-          <Link href="/auth" className="font-exo text-[13px] text-blue-600 underline underline-offset-2">
-            {copy.goToSignIn}
-          </Link>
+          <TextLinkTo href="/auth">{copy.goToSignIn}</TextLinkTo>
         </div>
       )}
     </div>

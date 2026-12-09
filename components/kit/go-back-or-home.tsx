@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import type { ReactNode } from "react"
 
 import { Button, ButtonLink, type ButtonSize } from "./button"
@@ -16,11 +15,8 @@ export type GoBackOrHomeProps = {
   /** Counts only a page before it under this path, such as "/staff" (useCameFromApp). */
   within?: string
   size?: ButtonSize
-  /**
-   * Draws no kit button, only `className`: for the public pages, whose orange
-   * button keeps the landing page's look.
-   */
-  bare?: boolean
+  /** A long label wraps to a second line instead of running out of the button (Button's wrap). */
+  wrap?: boolean
   className?: string
   /** Shows one case whatever the tab holds, for the design site's examples. */
   cameFromApp?: boolean
@@ -41,7 +37,7 @@ export function GoBackOrHome({
   homeLabel = "Go to Home",
   within,
   size,
-  bare,
+  wrap,
   className,
   cameFromApp,
   onBack,
@@ -49,22 +45,14 @@ export function GoBackOrHome({
   const way = useGoBack({ within, cameFromApp })
   if (way.cameFromApp) {
     const back = onBack ?? way.goBack
-    return bare ? (
-      <button type="button" onClick={back} className={className}>
-        {backLabel}
-      </button>
-    ) : (
-      <Button size={size} onClick={back} className={className}>
+    return (
+      <Button size={size} wrap={wrap} onClick={back} className={className}>
         {backLabel}
       </Button>
     )
   }
-  return bare ? (
-    <Link href={homeHref} className={className}>
-      {homeLabel}
-    </Link>
-  ) : (
-    <ButtonLink href={homeHref} size={size} className={className}>
+  return (
+    <ButtonLink href={homeHref} size={size} wrap={wrap} className={className}>
       {homeLabel}
     </ButtonLink>
   )

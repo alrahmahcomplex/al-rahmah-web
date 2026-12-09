@@ -34,7 +34,7 @@ html:has(.ns) body { background: var(--gf-paper); }
   position: absolute; left: 50px; top: 9px; height: 36px;
   transition: opacity var(--gf-t-med) var(--gf-ease-out), transform var(--gf-side) var(--gf-ease-out);
 }
-.ns[data-folded] .kit-brandname { opacity: 0; transform: translateX(-10px); pointer-events: none; }
+.ns[data-folded] .ns-head > .kit-brandname { opacity: 0; transform: translateX(-10px); pointer-events: none; }
 
 /* The list always fits: rows shrink from 34px to 24px and group gaps from
    38px to 15px on a short screen; past that it scrolls with no bar. Rows are

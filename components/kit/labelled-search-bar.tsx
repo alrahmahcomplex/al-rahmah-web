@@ -1,7 +1,11 @@
+"use client"
+
 import type { ReactNode } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 
+import "./kit.css"
+import "./list-tools.css"
 import "./labelled-search-bar.css"
 
 // A big round search bar with its name on the left and one action on the right

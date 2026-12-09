@@ -4,6 +4,7 @@
 - The round logo: a 36px circle with a thin Indigo Line outline, 6px from the left.
 - Beside it: "Al-Rahmah Complex" (Brand title) over "Admissions Portal" (Geist, 0.8× the title's size, Slate Quiet).
 - The pair is centred on the logo's centre line at every title size.
+- The logo and name are the kit's `BrandLockup`, which the bare shell uses too.
 
 **Groups**
 - Order: Front desk, Admissions, Referrals, Money, Admin, each named in the Sidebar group style.

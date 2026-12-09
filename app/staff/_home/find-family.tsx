@@ -233,38 +233,38 @@ export function FindFamily() {
           </Button>
         }
       >
-          <Field
-            ref={inputRef}
-            size="compact"
-            icon="search"
-            alignStart
-            name="number"
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.target.value)
-              setError(undefined)
-              setActive(0)
-              setExpanded(false)
-            }}
-            onFocus={() => {
-              setFocused(true)
-              setActive(0)
-            }}
-            onBlur={() => setFocused(false)}
-            onKeyDown={onKeyDown}
-            readOnly={pending}
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={open ? listId : undefined}
-            aria-autocomplete="list"
-            aria-activedescendant={activeId ?? undefined}
-            placeholder="Student name or Admission Number"
-            aria-label="Student name or Admission Number"
-            autoComplete="off"
-            spellCheck={false}
-            invalid={!!error}
-            aria-describedby="hm-find-error"
-          />
+        <Field
+          ref={inputRef}
+          size="compact"
+          icon="search"
+          alignStart
+          name="number"
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.target.value)
+            setError(undefined)
+            setActive(0)
+            setExpanded(false)
+          }}
+          onFocus={() => {
+            setFocused(true)
+            setActive(0)
+          }}
+          onBlur={() => setFocused(false)}
+          onKeyDown={onKeyDown}
+          readOnly={pending}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={activeId ?? undefined}
+          placeholder="Student name or Admission Number"
+          aria-label="Student name or Admission Number"
+          autoComplete="off"
+          spellCheck={false}
+          invalid={!!error}
+          aria-describedby="hm-find-error"
+        />
       </LabelledSearchBar>
       <FieldError id="hm-find-error" message={error} alignStart />
       {open && (

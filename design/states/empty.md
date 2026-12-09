@@ -5,7 +5,7 @@
 - At most one action. A list that is empty only because of its search or filters may instead show its two text links, Clear the search and Clear filters, side by side (`clear`), each only while it has something to clear.
 - It stands where the list would be, inside the same card.
 - Plain, specific words: "No applicant matches. Clear the filter to see everyone."
-- Where a picture won't fit, the title alone as one 14px Slate Soft line (`size="line"`): the bell's "Nothing is waiting.", a search's no match under its box.
+- Where a picture won't fit, the title alone as one 14px Slate Quiet line (`size="line"`, the Quiet text style): the bell's "Nothing is waiting.", a search's no match under its box, and a record's "No follow-up scheduled." A screen never writes its own grey "nothing yet" line.
 
 **Not found** (#509)
 - For a page or record that is not there: the Empty state with the `notfound` picture, in a card.

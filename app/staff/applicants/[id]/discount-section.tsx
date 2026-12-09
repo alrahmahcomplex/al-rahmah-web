@@ -1,4 +1,4 @@
-import { CardPart, EntryList, FieldHint, Note, SubHeading, WaitingRequest } from "@/components/kit"
+import { CardPart, EmptyState, EntryList, FieldHint, Note, SubHeading, WaitingRequest } from "@/components/kit"
 import { DISCOUNT_KINDS, getLeadDiscounts, type DiscountRequest } from "@/lib/services/discounts"
 import { getPriorSibling } from "@/lib/services/sibling-groups"
 import { createClient } from "@/utils/supabase/server"
@@ -51,7 +51,7 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
           }
         />
       ) : decided.length === 0 ? (
-        <p className="lr-quiet">No Staff child or Qualified orphan discount requested.</p>
+        <EmptyState size="line" title="No Staff child or Qualified orphan discount requested." />
       ) : null}
       {!pending && mayRequest && requestable.length > 0 && <RequestDiscount leadId={lead.id} kinds={requestable} />}
       {decided.length > 0 && (
@@ -125,7 +125,7 @@ function DecidedRequest({ request }: { request: DiscountRequest }) {
       <FieldHint as="span">
         Requested by {request.requestedBy ?? "a staff member"} on {dayOf(request.requestedAt)}
       </FieldHint>
-      <span className="lr-small kit-pre">{request.note}</span>
+      <span className="kit-small kit-pre">{request.note}</span>
     </li>
   )
 }

@@ -243,9 +243,11 @@ function TypeCard() {
         line, <span className="kit-nowrap">9 Dec 2026</span>.
       </p>
       <p className="kit-text kit-pre">{"A note kept as typed:\nits line breaks stay."}</p>
+      <p className="kit-quiet">Quiet text: the student had no parent on file, so the form was matched by full name, class and year.</p>
+      <p className="kit-small">Small text: Recorded by ZAINAB ALI on 8 Dec 2026</p>
       <p className="kp-spec">
-        Screens write their text with the kit&apos;s classes: <code>kit-text</code>, <code>kit-strong</code>, <code>kit-pre</code>, <code>kit-nowrap</code> and{" "}
-        <code>kit-num</code>.
+        Three text styles: <code>kit-text</code> Body 14px Ink, <code>kit-quiet</code> Quiet 14px Slate Quiet, <code>kit-small</code> Small 12.5px Slate
+        Quiet. Screens also use <code>kit-strong</code>, <code>kit-pre</code>, <code>kit-nowrap</code> and <code>kit-num</code>.
       </p>
     </Card>
   )

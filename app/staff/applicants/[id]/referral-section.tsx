@@ -1,4 +1,4 @@
-import { CardPart, FieldHint, Note, Tag } from "@/components/kit"
+import { CardPart, EmptyState, FieldHint, Note, Tag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { getLeadInterviews, type LeadInterview } from "@/lib/services/interviews"
 import { getLeadReferral, type LeadReferral, type ReferralState } from "@/lib/services/referral"
@@ -55,7 +55,7 @@ export async function ReferralSection({ leadId, canEdit }: { leadId: string; can
 }
 
 function Code({ referral }: { referral: LeadReferral }) {
-  if (!referral.code || !referral.state) return <p className="lr-quiet">No referral code.</p>
+  if (!referral.code || !referral.state) return <EmptyState size="line" title="No referral code." />
   const promo = referral.kind === "promo"
   const deleted = referral.discountState === "deleted"
   const label = deleted
@@ -75,21 +75,21 @@ function Code({ referral }: { referral: LeadReferral }) {
       {promo ? (
         <>
           <p className="kit-text">
-            <span className="lr-quiet">Promo code: </span>
+            <span className="kit-quiet">Promo code: </span>
             {referral.holderName}
-            {referral.amountOff > 0 && <span className="lr-quiet"> · {tzs(referral.amountOff)} off</span>}
+            {referral.amountOff > 0 && <span className="kit-quiet"> · {tzs(referral.amountOff)} off</span>}
           </p>
-          <p className="lr-quiet">{PROMO_NO_AGENT}</p>
+          <p className="kit-quiet">{PROMO_NO_AGENT}</p>
         </>
       ) : (
         <p className="kit-text">
           {referral.agentName || (deleted && referral.holderName) ? (
             <>
-              <span className="lr-quiet">Marketing Agent: </span>
+              <span className="kit-quiet">Marketing Agent: </span>
               {referral.agentName ?? referral.holderName}
             </>
           ) : (
-            <span className="lr-quiet">
+            <span className="kit-quiet">
               No Marketing Agent or Promo code has this code. Correct it if the family can check it.
             </span>
           )}
@@ -108,7 +108,7 @@ function Fee({ referral, current }: { referral: LeadReferral; current: LeadInter
         <span className="font-semibold" aria-label={line.label}>
           {line.amount}
         </span>
-        {line.note && <span className="lr-quiet"> · {line.note}</span>}
+        {line.note && <span className="kit-quiet"> · {line.note}</span>}
       </p>
       {line.pending && <FieldHint>The discount applies once the Manager approves the agent.</FieldHint>}
     </CardPart>

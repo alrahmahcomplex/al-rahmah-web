@@ -58,7 +58,7 @@ async function RefundClosed({ lead }: { lead: LeadPanelProps["lead"] }) {
 
   return (
     <ClosedCard nested titleId="lead-refund-closed" title="The application is closed">
-      <p className="lr-quiet">{refundClosedText(refund)}</p>
+      <p className="kit-quiet">{refundClosedText(refund)}</p>
     </ClosedCard>
   )
 }

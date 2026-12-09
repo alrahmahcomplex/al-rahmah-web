@@ -1,4 +1,4 @@
-import { CardPart, EntryList, FieldHint, Note, SubHeading, Tag } from "@/components/kit"
+import { CardPart, EmptyState, EntryList, FieldHint, Note, SubHeading, Tag } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadFollowUps, listContactStaff, type FollowUp, type FollowUpRecord } from "@/lib/services/follow-ups"
 import { isLeadClosed, type DeclinedReason } from "@/lib/services/lead-closure"
@@ -60,7 +60,7 @@ export async function FollowUpSection({
           {followUps.data.open ? (
             <OpenFollowUp followUp={followUps.data.open} today={today} leadOpen={open} />
           ) : (
-            <p className="lr-quiet">No follow-up scheduled.</p>
+            <EmptyState size="line" title="No follow-up scheduled." />
           )}
           {open && canRecord && staff && (
             <FollowUpActions
@@ -88,7 +88,7 @@ function OpenFollowUp({ followUp, today, leadOpen }: { followUp: FollowUp; today
   const due = dueLabel(followUp.dueOn, today)
   return (
     <div className="flex flex-col gap-2">
-      <p className="lr-quiet">{leadOpen ? "Next follow-up" : "Last planned follow-up"}</p>
+      <p className="kit-quiet">{leadOpen ? "Next follow-up" : "Last planned follow-up"}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="kit-strong kit-num text-lg" aria-label="Follow-up date">
           {formatDate(followUp.dueOn)}
@@ -97,7 +97,7 @@ function OpenFollowUp({ followUp, today, leadOpen }: { followUp: FollowUp; today
         {leadOpen && <Tag tone={due.overdue ? "bad" : "line"}>{due.text}</Tag>}
       </div>
       <p className="kit-text kit-pre">
-        {followUp.note ?? <span className="lr-quiet">No note.</span>}
+        {followUp.note ?? <span className="kit-quiet">No note.</span>}
       </p>
     </div>
   )
@@ -152,7 +152,7 @@ function Records({ records, followUps }: { records: FollowUpRecord[]; followUps:
                 </FieldHint>
               </>
             )}
-            <p className="lr-small">
+            <p className="kit-small">
               {recordOutcomeText(record, record.nextFollowUpId ? (dueOn.get(record.nextFollowUpId) ?? null) : null)}
             </p>
           </li>
@@ -180,7 +180,7 @@ function EarlierDates({ earlier, all }: { earlier: FollowUp[]; all: (FollowUp | 
                 <span className="line-through">{formatDate(followUp.dueOn)}</span>
                 {next && <> moved to {formatDate(next.dueOn)}</>}
               </span>
-              {next?.changeReason && <span className="lr-small break-words">Reason: {next.changeReason}</span>}
+              {next?.changeReason && <span className="kit-small break-words">Reason: {next.changeReason}</span>}
             </li>
           )
         })}

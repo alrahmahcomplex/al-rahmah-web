@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
-import { AffectedList, Button, InsetBox, StatusChip, Table, Tag } from "@/components/kit"
+import { AffectedList, Button, EmptyState, InsetBox, StatusChip, Table, Tag } from "@/components/kit"
 import { isClosed, type LeadFamily, type LeadFamilyChild } from "@/lib/services/leads"
 
 import { childHref, relationshipLabel } from "../../check-in/family"
@@ -109,7 +109,7 @@ export function FamilyPanel({
       )}
 
       {listChildren &&
-        (others.length === 0 ? <p className="lr-quiet">No other children are in this Family.</p> : <FamilyTable rows={others} />)}
+        (others.length === 0 ? <EmptyState size="line" title="No other children are in this Family." /> : <FamilyTable rows={others} />)}
 
       {step === "separate" && (
         <InsetBox>
@@ -175,7 +175,7 @@ function SettleStep({
       <div className="kit-text">
         <p>{ask}</p>
         <AffectedList items={reaches.map((child) => ({ id: child.id, name: child.studentName, number: child.admissionNumber }))} />
-        {note && <p className="lr-quiet mt-2">{note}</p>}
+        {note && <p className="kit-quiet mt-2">{note}</p>}
       </div>
       <div className="lr-acts">
         <Button type="submit" variant={variant} size="small" pending={pending}>

@@ -49,7 +49,7 @@ export function PreFormOneProgramme({
             {
               key: "Pre-Form One fee",
               keyReason: dayOrBoarding ? `${dayOrBoarding}, no discount` : "No discount",
-              value: programme.fee === null ? <span className="lr-quiet">No fee schedule</span> : tzs(programme.fee),
+              value: programme.fee === null ? <span className="kit-quiet">No fee schedule</span> : tzs(programme.fee),
               numeric: true,
             },
             { key: "Pre-Form One paid", value: tzs(programme.paid), numeric: true },

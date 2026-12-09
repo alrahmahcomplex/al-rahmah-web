@@ -66,7 +66,7 @@ export async function ResultReleaseSection({ leadId }: { leadId: string }) {
             </div>
           )}
           {view.data.blocked !== null ? (
-            <p className="lr-quiet">{blockedText(view.data.blocked, view.data.amountOwed)}</p>
+            <p className="kit-quiet">{blockedText(view.data.blocked, view.data.amountOwed)}</p>
           ) : !view.data.offer || !view.data.interviewId ? null : beem ? (
             <SendResult
               key={view.data.interviewId}
@@ -89,7 +89,7 @@ export async function ResultReleaseSection({ leadId }: { leadId: string }) {
               repeat={repeat}
               whatsappPreview={
                 <>
-                  <p className="lr-quiet">
+                  <p className="kit-quiet">
                     By WhatsApp to {spacedPhone(view.data.offer.whatsappPhone ?? "")}. Check the name and score; the
                     wording is fixed.
                   </p>
@@ -105,7 +105,7 @@ export async function ResultReleaseSection({ leadId }: { leadId: string }) {
             />
           ) : (
             <>
-              <p className="lr-quiet">
+              <p className="kit-quiet">
                 {view.data.offer.channel === "whatsapp"
                   ? "The names on this application make the message too long for WhatsApp, so it goes by SMS. Check the student's and the parent's names."
                   : "None of the parent's numbers can take a WhatsApp link, so the result goes by SMS."}{" "}

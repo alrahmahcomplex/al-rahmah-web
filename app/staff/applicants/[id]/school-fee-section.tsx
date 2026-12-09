@@ -1,4 +1,4 @@
-import { CardPart, KeyValueList, Note, SubHeading } from "@/components/kit"
+import { CardPart, EmptyState, KeyValueList, Note, SubHeading } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { FEE_DISCOUNT_NAMES } from "@/lib/services/discounts"
@@ -95,7 +95,7 @@ export async function SchoolFeeSection({
         <Note tone="bad" role="alert">The School fee could not be loaded. Try again in a moment.</Note>
       ) : fee.data.kind === "no-schedule" ? (
         <div className="lr-form">
-          <p className="lr-quiet">No fee schedule for {fee.data.year} yet.</p>
+          <EmptyState size="line" title={<>No fee schedule for {fee.data.year} yet.</>} />
           <PreFormOneProgramme leadId={leadId} programme={fee.data.preFormOne} dayOrBoarding={null} canEdit={canEditPreFormOne} />
         </div>
       ) : (
@@ -118,7 +118,7 @@ export async function SchoolFeeSection({
               {
                 key: "Seat priority",
                 keyReason: fee.data.priorityReachedOn && <>Since {formatDate(fee.data.priorityReachedOn)}</>,
-                value: fee.data.priority ? <SeatPriorityTag priority={fee.data.priority} /> : <span className="lr-quiet">None yet</span>,
+                value: fee.data.priority ? <SeatPriorityTag priority={fee.data.priority} /> : <span className="kit-quiet">None yet</span>,
               },
               ...(fee.data.enrolment
                 ? [{ key: "Enrolled", keyReason: <>On {formatDate(fee.data.enrolment.on)}</>, value: enrolledBy(fee.data.enrolment) }]
@@ -170,7 +170,7 @@ export async function SchoolFeeSection({
         {!payments.ok || !refunds.ok ? (
           <Note tone="bad" role="alert">The payments could not be loaded. Try again in a moment.</Note>
         ) : payments.data.length === 0 ? (
-          <p className="lr-quiet">No payments recorded yet.</p>
+          <EmptyState size="line" title="No payments recorded yet." />
         ) : (
           <PaymentList leadId={leadId} payments={payments.data} refunds={refunds.data} canAdjust={canAdjust} />
         )}

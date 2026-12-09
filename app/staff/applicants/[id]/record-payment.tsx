@@ -316,7 +316,7 @@ function PaymentForm({
         )}
       </Field>
       {waived ? (
-        <p className="lr-quiet">
+        <p className="kit-quiet">
           Fee waived has no amount. The Qualified orphan discount covers the whole School fee, and recording it makes the applicant Full.
         </p>
       ) : (

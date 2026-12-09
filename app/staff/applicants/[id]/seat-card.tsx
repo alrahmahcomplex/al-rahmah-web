@@ -63,7 +63,7 @@ export async function readSeatCard(supabase: SupabaseClient, lead: Lead, staff: 
           ) : (
             <RequestStreamButton target={{ leadId: lead.id }} className={lead.className} need={need} size="wide" alreadySent={asked} />
           )}
-          <p className="lr-quiet">The interview fee can still be recorded while the streams are full.</p>
+          <p className="kit-quiet">The interview fee can still be recorded while the streams are full.</p>
         </div>
       ),
     }

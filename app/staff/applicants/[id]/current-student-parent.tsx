@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button, KeyValueList, CardHead } from "@/components/kit"
+import { Button, CardHead, EmptyState, KeyValueList } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import type { ContactChild, Lead } from "@/lib/services/leads"
 
@@ -49,7 +49,7 @@ export function CurrentStudentParent({
             ]}
           />
         ) : (
-          <p className="lr-quiet">No parent on file.</p>
+          <EmptyState size="line" title="No parent on file." />
         )}
         {canEdit && (
           <div className="lr-acts">

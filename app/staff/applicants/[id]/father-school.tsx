@@ -238,7 +238,7 @@ export function PreviousSchoolRow({
             value: (
               <>
                 {!asked ? (
-                  <span className="lr-quiet">Not asked below STD 2</span>
+                  <span className="kit-quiet">Not asked below STD 2</span>
                 ) : known ? (
                   <span>{schoolLine(known)}</span>
                 ) : school?.kind === "not-known" ? (

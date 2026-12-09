@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 
-import { Button, ButtonLink, FilterChoices, KeyValueList, Note, Section, Sheet, SheetSkeleton, StatusChip, Tag, useLastShown } from "@/components/kit"
+import { Button, ButtonLink, EmptyState, FilterChoices, KeyValueList, Note, Section, Sheet, SheetSkeleton, StatusChip, Tag, useLastShown } from "@/components/kit"
 import type { StaffName } from "@/lib/services/applicant-assignees"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
@@ -203,7 +203,7 @@ function AssigneeSection({ assignee }: { assignee: SheetAssignee }) {
   return (
     <Section title="Assignee">
       <div className="ap-assign">
-        {current ? <b>{current.name}</b> : <span className="ap-quiet">Not assigned</span>}
+        {current ? <b>{current.name}</b> : <span className="kit-quiet">Not assigned</span>}
         {staff && (
           <Button variant="ghost" size="small" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)} pending={saving}>
             {saving ? "Saving…" : current ? "Change" : "Assign"}
@@ -212,7 +212,7 @@ function AssigneeSection({ assignee }: { assignee: SheetAssignee }) {
       </div>
       {staff && choosing && (
         <div className="ap-assign-list">
-          <p className="ap-small">Staff you manage</p>
+          <p className="kit-small">Staff you manage</p>
           <FilterChoices
             label="Assign to"
             allLabel="Not assigned"
@@ -253,7 +253,7 @@ function FeeSection({
           The School fee could not be loaded. Try again in a moment.
         </Note>
       ) : fee.state === "no-schedule" ? (
-        <p className="ap-quiet">No fee schedule for {fee.year} yet.</p>
+        <EmptyState size="line" title={<>No fee schedule for {fee.year} yet.</>} />
       ) : (
         <>
           <KeyValueList

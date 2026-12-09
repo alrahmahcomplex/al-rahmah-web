@@ -228,7 +228,7 @@ function Upload({ checking, onFile }: { checking: string | null; onFile: (file: 
   return (
     <>
       {checking ? (
-        <LoadingState label={<span className="ap-text">Checking {checking}…</span>} />
+        <LoadingState label={<span className="kit-text wrap-anywhere">Checking {checking}…</span>} />
       ) : (
         <FilePicker
           key={attempt}
@@ -245,7 +245,7 @@ function Upload({ checking, onFile }: { checking: string | null; onFile: (file: 
         />
       )}
 
-      <p className="ap-small">
+      <p className="kit-small">
         Start from the template so the columns match.{" "}
         <TextLink onClick={() => downloadCsv("students-import-template.csv", STUDENT_IMPORT_TEMPLATE)}>Download template</TextLink>
       </p>
@@ -260,7 +260,7 @@ function Upload({ checking, onFile }: { checking: string | null; onFile: (file: 
           rows={TEMPLATE_COLUMNS}
           rowKey={([column]) => column}
         />
-        <p className="ap-small">Not imported: interview payment, result, score, comments and follow-ups.</p>
+        <p className="kit-small">Not imported: interview payment, result, score, comments and follow-ups.</p>
       </Disclosure>
     </>
   )
@@ -276,8 +276,8 @@ function Review({
   return (
     <>
       <div className="ap-lines">
-        <p className="ap-text">
-          <span className="kit-strong">{review.fileName}</span> <span className="ap-small">· {rowsChecked(summary.total)}</span>
+        <p className="kit-text wrap-anywhere">
+          <span className="kit-strong">{review.fileName}</span> <span className="kit-small">· {rowsChecked(summary.total)}</span>
         </p>
         <div aria-label="Summary" className="ap-chips">
           {summaryChips(summary).map((chip) => (
@@ -286,7 +286,7 @@ function Review({
             </Tag>
           ))}
         </div>
-        <p className="ap-small">
+        <p className="kit-small">
           Only &ldquo;to create&rdquo; and &ldquo;joins a family&rdquo; rows are saved. Rows already present are skipped, since they are
           on file. Flagged and refused rows are skipped and written to a file you can fix and upload again.
         </p>

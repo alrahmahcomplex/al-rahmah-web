@@ -29,9 +29,9 @@ export async function ReApplicationSection({ lead }: LeadPanelProps) {
               <Link href={`/staff/re-applications/${entry.id}`} className="lr-link">
                 <time dateTime={entry.receivedAt}>{when(entry.receivedAt)}</time>
               </Link>
-              <span className="lr-quiet">{differingText(entry.differingFields.length)}</span>
+              <span className="kit-quiet">{differingText(entry.differingFields.length)}</span>
               {entry.reviewedAt ? (
-                <span className="lr-quiet">Reviewed by {entry.reviewedBy ?? "Unknown"}</span>
+                <span className="kit-quiet">Reviewed by {entry.reviewedBy ?? "Unknown"}</span>
               ) : (
                 <Tag tone="wait">Not reviewed</Tag>
               )}

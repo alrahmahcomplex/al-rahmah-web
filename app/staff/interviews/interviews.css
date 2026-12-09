@@ -18,7 +18,8 @@
 .iv-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .iv-sn-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 8px; }
 .iv-sn-big b { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.iv-sn-rule { margin: 4px 0 0; font-size: 13px; color: var(--gf-quiet); }
-.iv-text { margin: 8px 0 0; font-size: 14px; }
 .iv-send-list { margin: 0 0 12px; padding-left: 20px; list-style: disc; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .iv-others { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+/* Kit text keeps its own margin at 0, so the gaps here are the screen's. */
+.iv-sn-big + .kit-small { margin-top: 4px; }
+.kit-sec > .iv-gap { margin-top: 8px; }

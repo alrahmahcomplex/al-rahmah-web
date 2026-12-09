@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { EntryList, KeyValueList, Note, CardHead } from "@/components/kit"
+import { CardHead, EmptyState, EntryList, KeyValueList, Note } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
@@ -67,7 +67,7 @@ export async function StudentPanel({ lead, staff, open }: LeadPanelProps) {
       key: "Boy or girl",
       value: (
         <span className="lr-answer">
-          {lead.gender ?? <span className="lr-quiet">Not given</span>}
+          {lead.gender ?? <span className="kit-quiet">Not given</span>}
           {canEditDetails && (
             <GenderSheet leadId={lead.id} studentName={lead.studentName} className={lead.className} gender={lead.gender} />
           )}
@@ -195,7 +195,7 @@ export async function FeeSummaryPanel({ lead, staff, link = true }: LeadPanelPro
       {!fee.ok ? (
         <Note tone="bad" role="alert">The School fee could not be loaded. Try again in a moment.</Note>
       ) : fee.data.kind === "no-schedule" ? (
-        <p className="lr-quiet">No fee schedule for {fee.data.year} yet.</p>
+        <EmptyState size="line" title={<>No fee schedule for {fee.data.year} yet.</>} />
       ) : (
         <KeyValueList
           items={[
@@ -248,12 +248,12 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
       {!history.ok ? (
         <Note tone="bad" role="alert">The history could not be loaded. Try again in a moment.</Note>
       ) : entries.length === 0 ? (
-        <p className="lr-quiet">No changes yet.</p>
+        <EmptyState size="line" title="No changes yet." />
       ) : (
         <EntryList ordered aria-label="Recent activity">
           {entries.map((entry) => (
             <li key={entry.id} className="flex gap-3">
-              <time dateTime={entry.at} className="lr-small w-24 shrink-0 pt-px">
+              <time dateTime={entry.at} className="kit-small w-24 shrink-0 pt-px">
                 {formatDate(tanzaniaToday(new Date(entry.at)))}
               </time>
               <p className="kit-text min-w-0 break-words">

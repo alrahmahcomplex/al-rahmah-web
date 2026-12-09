@@ -320,6 +320,8 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 /* A card's head (#508 step 2): title and caption left, the actions top-right
    6px apart, wrapping under the title on a phone; 12px down to the body. */
 .kit-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; min-height: 32px; margin-bottom: 12px; }
+/* Never squeezed by a scrolling card body (Roles). */
+.kit-card-head { flex-shrink: 0; }
 .kit-card-head-t { flex: 1 1 12rem; min-width: 0; padding-top: 5px; }
 .kit-card-head-t .kit-card-title { overflow-wrap: anywhere; }
 .kit-card-head-a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; }

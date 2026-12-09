@@ -2,10 +2,6 @@
    components/kit/ and app/staff/_new-shell/. Colours come from app/tokens.css
    only (no hex colours, no upright Exo). */
 
-@media (max-width: 480px) {
-  [data-agents-shell] .ns-search .kit-field[data-size="search"] { padding-right: 12px; }
-}
-
 /* The kit Wide button; only its gap to the stat tiles is set here. */
 .ag-wa { margin: 0 0 18px; }
 

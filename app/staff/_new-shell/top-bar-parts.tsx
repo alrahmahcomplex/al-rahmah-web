@@ -13,7 +13,7 @@ import type { BellRequest } from "./bell-requests"
 import { ResetDemoRow, ResetDemoSheet } from "./reset-demo"
 
 // The top bar search lives in top-bar-search.tsx (prototype KiK2z8WYtqW3ujuhKijF5u v5).
-export { TopBarSearch } from "./top-bar-search"
+export { StaffSearch } from "./top-bar-search"
 
 type Loaded = { state: "loading" } | { state: "failed" } | { state: "ready"; requests: BellRequest[] }
 

@@ -19,6 +19,15 @@ type AgentsCopy = {
   language: string
   back: string
   topSearch: string
+  // The top bar search's own words (#508 step 5).
+  search: {
+    clear: string
+    emptyHint: string
+    failedTitle: string
+    failedHint: string
+    openIn: string
+    words: { label: string; waiting: string; more: (count: number) => string; move: string; open: string; close: string }
+  }
   filter: string
   resultsFor: string
   profileTitle: string
@@ -66,6 +75,14 @@ export const AGENTS_COPY: Record<Language, AgentsCopy> = {
     language: "Lugha",
     back: "Rudi",
     topSearch: "Tafuta mwanafunzi",
+    search: {
+      clear: "Futa utafutaji",
+      emptyHint: "Angalia herufi, au andika sehemu ya jina.",
+      failedTitle: "Utafutaji haukufanikiwa.",
+      failedHint: "Jaribu tena baada ya muda mfupi.",
+      openIn: "Fungua kwenye Wanafunzi",
+      words: { label: "Matokeo ya utafutaji", waiting: "Inatafuta…", more: (count) => `Onyesha ${count} zaidi`, move: "sogeza", open: "fungua", close: "funga" },
+    },
     filter: "Chuja",
     resultsFor: "Matokeo ya",
     profileTitle: "Wasifu wako",
@@ -114,6 +131,14 @@ export const AGENTS_COPY: Record<Language, AgentsCopy> = {
     language: "Language",
     back: "Back",
     topSearch: "Search a student",
+    search: {
+      clear: "Clear the search",
+      emptyHint: "Check the spelling, or try part of a name.",
+      failedTitle: "The search could not be run.",
+      failedHint: "Try again in a moment.",
+      openIn: "Open in Students",
+      words: { label: "Search results", waiting: "Searching…", more: (count) => `Show ${count} more`, move: "move", open: "open", close: "close" },
+    },
     filter: "Filter",
     resultsFor: "Results for",
     profileTitle: "Your profile",

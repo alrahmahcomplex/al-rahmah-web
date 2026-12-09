@@ -84,7 +84,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `StepTrack`, `StepTrackStopped` | a hand-made stepper, or a Declined line drawn in its place |
 | `BrandLockup` | the round logo and school name drawn in a shell |
 | `Shell`, `BareShell` (`components/kit/shell/`) | a site's own frame, sidebar or stage |
-| `BellFrame`, `BellLine`, `CountPip`, `PersonPill`, `AccountMenu`, `TopBarSearchField`, `TopBarSearchForm` | a hand-made bell, count pip, person pill, account menu or top-bar search box |
+| `BellFrame`, `BellLine`, `CountPip`, `PersonPill`, `AccountMenu`, `TopBarSearch` (the box alone: `TopBarSearchField`) | a hand-made bell, count pip, person pill, account menu, top-bar search box or its results |
 | `RoundButton quiet` | screen CSS that takes a Round button's outline away |
 | `KeyHint`, `KeyCap` | a bare `<kbd>`, a shortcut written out in words |
 | `toast` and `Toaster` from the kit | `toast` from `sonner`, `ui/sonner` |

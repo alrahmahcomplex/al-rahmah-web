@@ -1,8 +1,7 @@
 "use client"
 
 import { Popover as BasePopover } from "@base-ui/react/popover"
-import Form from "next/form"
-import type { ButtonHTMLAttributes, ComponentProps, InputHTMLAttributes, ReactNode, Ref } from "react"
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -168,13 +167,14 @@ export type TopBarSearchFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>,
 }
 
 /**
- * The staff top bar's search box: 520px, the search icon, the key hint
- * inside its right end at rest and the round Clear × while typing. The site
- * runs the search; pass combobox props through to the input.
+ * The top bar's search box: 520px, the search icon, the key hint inside its
+ * right end at rest and the round Clear × while typing. The words leave room
+ * only for what sits at the end. `TopBarSearch` runs it; pass combobox props
+ * through to the input.
  */
 export function TopBarSearchField({ areaLabel, keys, focused, onClear, clearLabel, children, ref, boxRef, value, ...props }: TopBarSearchFieldProps) {
   return (
-    <div ref={boxRef} role="search" aria-label={areaLabel} className="ns-search">
+    <div ref={boxRef} role="search" aria-label={areaLabel} className="ns-search" data-end={value !== "" ? "clear" : focused ? undefined : "keys"}>
       <Icon name="search" size={17} className="ns-search-ic" />
       <input ref={ref} type="search" value={value} data-size="search" data-align="start" className="kit-field" {...props} />
       {!focused && value === "" && <KeyHint keys={keys} className="ns-search-keys" />}
@@ -185,24 +185,5 @@ export function TopBarSearchField({ areaLabel, keys, focused, onClear, clearLabe
       )}
       {children}
     </div>
-  )
-}
-
-/**
- * The top bar's plain search form (the agents app, the design site): the
- * 40px search field in a `role="search"` form. With an `action` it is a
- * Next.js form that opens that page with the words.
- */
-export function TopBarSearchForm({ action, className, children, ...props }: Omit<ComponentProps<"form">, "action"> & { action?: string }) {
-  if (action)
-    return (
-      <Form action={action} role="search" className={cn("ns-search", className)} {...props}>
-        {children}
-      </Form>
-    )
-  return (
-    <form role="search" className={cn("ns-search", className)} {...props}>
-      {children}
-    </form>
   )
 }

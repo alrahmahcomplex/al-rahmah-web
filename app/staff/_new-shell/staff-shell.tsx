@@ -6,7 +6,7 @@ import { Shell } from "@/components/kit"
 
 import { NAV_GROUPS, currentNavHref } from "../navigation"
 import type { ShellProps } from "../shell-types"
-import { Bell, PersonMenu, TopBarSearch } from "./top-bar-parts"
+import { Bell, PersonMenu, StaffSearch } from "./top-bar-parts"
 
 /**
  * The staff side in the kit's shell: the staff groups, the row the page
@@ -26,7 +26,7 @@ export function StaffShell({ items, person, bell, folded, sidebarWidth, canSearc
       navLabel="Staff"
       topBarEnd={
         <>
-          {canSearch && <TopBarSearch pages={items} />}
+          {canSearch && <StaffSearch pages={items} />}
           <span className="ns-spacer" />
           {bell && <Bell pending={bell.pending} />}
           <PersonMenu person={person} />

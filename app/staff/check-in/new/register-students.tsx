@@ -231,9 +231,13 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
   const [sheetRound, setSheetRound] = useState(0)
   const [timers] = useState(() => new Set<number>())
 
+  // An untouched Register students form keeps no draft, as the Admission form and the agent sign-up don't.
+  const registering = mode === undefined
   useEffect(() => {
-    if (!finished) saveDraft(staffId, answers, mode?.family)
-  }, [answers, staffId, finished, mode?.family])
+    if (finished) return
+    if (registering && isEmpty(answers)) clearDraft(staffId)
+    else saveDraft(staffId, answers, mode?.family)
+  }, [answers, staffId, finished, registering, mode?.family])
   useEffect(() => () => timers.forEach((t) => window.clearTimeout(t)), [timers])
   useEffect(() => {
     latest.current = { answers, onFileFees }

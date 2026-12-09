@@ -1,5 +1,7 @@
 import type { RefObject } from "react"
 
+import { prefersReducedMotion } from "./reduced-motion"
+
 // Focus moves the screens make by hand (kit inventory #508, step 4).
 
 /** Focuses `ref` on the next frame, once the element this render draws is on the page. */
@@ -16,4 +18,13 @@ export function focusSheetTitle(from: Element): void {
   // The sheet is found now, while `from` is on the page; the title once the step has drawn.
   const sheet = from.closest<HTMLElement>("[role=dialog]")
   requestAnimationFrame(() => sheet?.querySelector<HTMLElement>(".kit-sheet-title")?.focus())
+}
+
+/**
+ * How long to wait before moving the keyboard into a part that folds open or
+ * away: the fold's 300 ms and a little more, so the part has its full height.
+ * None when motion is turned down, as the fold is then at once.
+ */
+export function afterFold(): number {
+  return prefersReducedMotion() ? 0 : 330
 }

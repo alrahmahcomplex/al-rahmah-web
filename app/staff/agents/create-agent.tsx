@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useCallback, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, CodeText, focusNextFrame, focusSheetTitle, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, focusSheetTitle, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import type { AgentCheck, AgentConflict } from "@/lib/services/marketing-agents"
@@ -56,11 +56,11 @@ export function CreateAgent() {
 
   const close = useCallback(() => setOpen(false), [])
   // Back to the form puts the keyboard on Check details, the button that opened the steps after it.
-  const checkRef = useRef<HTMLButtonElement>(null)
+  const checkId = useId()
   const backToForm = useCallback(() => {
     setStep({ name: "form" })
-    focusNextFrame(checkRef)
-  }, [])
+    requestAnimationFrame(() => document.getElementById(checkId)?.focus())
+  }, [checkId])
   const formId = useId()
   const recreate = useRecreateForm({
     active: open && step.name === "recreate",
@@ -126,7 +126,7 @@ export function CreateAgent() {
             ),
             foot: (
               <>
-                <Button ref={checkRef} type="submit" form={formId} size="wide" disabled={busy || draft.fullName.trim() === "" || draft.phone.trim() === ""}>
+                <Button id={checkId} type="submit" form={formId} size="wide" disabled={busy || draft.fullName.trim() === "" || draft.phone.trim() === ""}>
                   {pending ? "Checking…" : "Check details"}
                 </Button>
                 <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={busy}>

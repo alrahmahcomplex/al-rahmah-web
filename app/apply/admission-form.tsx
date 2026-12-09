@@ -5,7 +5,7 @@ import { toast } from "sonner"
 
 import { BrandTopBar } from "@/components/brand"
 import { buzz, GuidedStack, ProgressBar, prefersReducedMotion, revealStep, useKeepFocusInView } from "@/components/guided-form"
-import { answerPause } from "@/components/kit"
+import { afterFold, answerPause } from "@/components/kit"
 import type { TurnstileWidgetHandle } from "@/components/turnstile-widget"
 import { usePageLanguage } from "@/components/page-language"
 import { admissionYears, childNameKey, MAX_CHILDREN, type FieldProblem, type FormField, type NamePart } from "@/lib/admission-form"
@@ -771,7 +771,7 @@ export function AdmissionFormSteps({
     window.setTimeout(() => {
       const li = document.getElementById(stepId(open))
       if (li) onOpened(li as HTMLLIElement)
-    }, 340)
+    }, afterFold())
   }
 
   // Start over, "Fill in another form" and "Clear the whole form": an empty

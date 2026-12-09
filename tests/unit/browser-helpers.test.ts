@@ -33,16 +33,16 @@ describe("saveFile and downloadCsv", () => {
     URL.revokeObjectURL = vi.fn()
   })
 
-  it("clicks a link named for the file, then frees the address after the wait", () => {
+  it("clicks a link named for the file, then frees the address a minute later", () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
       expect(this.download).toBe("class.png")
       expect(this.href).toBe("blob:file")
       expect(this.isConnected).toBe(true)
     })
-    saveFile(new Blob(["x"]), "class.png", 10_000)
+    saveFile(new Blob(["x"]), "class.png")
     expect(click).toHaveBeenCalledTimes(1)
     expect(document.querySelector("a")).toBeNull()
-    vi.advanceTimersByTime(9_999)
+    vi.advanceTimersByTime(59_999)
     expect(URL.revokeObjectURL).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:file")

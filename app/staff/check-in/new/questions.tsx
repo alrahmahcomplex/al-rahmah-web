@@ -22,6 +22,7 @@ import {
   type StudentName,
 } from "@/components/guided-form"
 import {
+  afterFold,
   answerAgain as again,
   answerPause,
   Button,
@@ -310,7 +311,7 @@ export function SchoolQuestion({
     focusTimer.current = window.setTimeout(() => {
       if (onlyIfActiveId && document.activeElement?.id !== onlyIfActiveId) return
       formRef.current?.querySelector<HTMLInputElement>(`[id="${targetId}"]`)?.focus({ preventScroll: true })
-    }, 330)
+    }, afterFold())
   }
 
   function submit(e: FormEvent) {
@@ -626,7 +627,7 @@ function useFamilyLookup(phone: string, whatsapp: string, enabled: boolean): Loo
         next = { phone: key, state: "unavailable" }
       }
       if (latest.current === key) setFound(next)
-    }, 400)
+    }, 300)
     return () => window.clearTimeout(timer)
   }, [key, enabled, phone, whatsapp])
   if (!enabled || !phoneOk(phone)) return null
@@ -751,7 +752,7 @@ export function CustodianQuestion({
     focusTimer.current = window.setTimeout(() => {
       if (on) phoneRef.current?.focus({ preventScroll: true })
       else if (!first && !(prefill && !formDad)) formRef.current?.querySelector<HTMLInputElement>(`[id="${id}-cn-firstName"]`)?.focus({ preventScroll: true })
-    }, 330)
+    }, afterFold())
   }
 
   return (
@@ -834,7 +835,7 @@ export function CustodianQuestion({
               onClick={() => {
                 setWaOpen(true)
                 window.clearTimeout(focusTimer.current)
-                focusTimer.current = window.setTimeout(() => waRef.current?.focus({ preventScroll: true }), 320)
+                focusTimer.current = window.setTimeout(() => waRef.current?.focus({ preventScroll: true }), afterFold())
               }}
             >
               Their WhatsApp number is different

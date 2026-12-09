@@ -35,7 +35,6 @@ export type NoAccessProps = {
     }
 )
 
-
 /**
  * No access (school split, prototype v6): the kit EmptyState with the
  * `locked` picture, "You don’t have access to <thing>.", a line saying who

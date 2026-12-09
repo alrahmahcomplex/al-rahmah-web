@@ -1,5 +1,4 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { Suspense } from "react"
 
 import { Card, Note, PageHeader, pageTitle, ScrollToAnchor } from "@/components/kit"
@@ -54,11 +53,9 @@ export default async function FeeSchedulePage({ params }: { params: Promise<{ ye
 
   return (
     <>
-      <Link href="/staff/fees" className="kit-link fs-back">
-        All years
-      </Link>
       <PageHeader
         title={`Fee schedule ${year}`}
+        trail={[{ label: "All years", href: "/staff/fees" }]}
         actions={
           scheduleId && <DeleteRecordButton target={{ kind: "fee_schedule", id: scheduleId, name: String(year) }} after="/staff/fees" />
         }

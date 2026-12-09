@@ -33,6 +33,11 @@ export type TableColumn<Row> = {
   width?: number
   /** The box column of `pick`, which the table adds itself. */
   pick?: boolean
+  /**
+   * Where the cell goes when a `stack="lines"` table folds on a phone: `main`
+   * and `side` on the first line, `sub` and `sub-side` on the second.
+   */
+  line?: "main" | "side" | "sub" | "sub-side"
 }
 
 /**
@@ -96,8 +101,13 @@ export type TableProps<Row> = {
    * then each other cell under its column's words (`stackLabel`). The
    * headings stay for a screen reader. For a table of a few columns
    * compared side by side (prototype XscvDpZzbCKhQWiPZ8W8oD v2).
+   *
+   * `lines`: on a phone (640px and under) each row becomes two short lines
+   * instead, its cells placed by their column's `line`: the main words and
+   * a quiet side value on the first, the smaller words and a second side
+   * value on the second (the Audit's entries).
    */
-  stack?: boolean
+  stack?: boolean | "lines"
   /** Ticking rows: a box column before the others. */
   pick?: TablePick<Row>
   /**
@@ -265,7 +275,8 @@ export function Table<Row>({
       aria-label={label}
       data-fixed={fixed ? "" : undefined}
       data-compact={fixed && compact ? "" : undefined}
-      data-stack={stack ? "" : undefined}
+      data-stack={stack === true ? "" : undefined}
+      data-lines={stack === "lines" ? "" : undefined}
       style={tableStyle}
     >
       {colgroup}
@@ -302,7 +313,8 @@ export function Table<Row>({
                   scope={column.rowHeader ? "row" : undefined}
                   data-align={column.align === "end" ? "end" : undefined}
                   data-wrap={column.wrap ? "" : undefined}
-                  data-label={stack && !column.rowHeader && !column.pick ? (column.stackLabel ?? plainName(column)) || undefined : undefined}
+                  data-label={stack === true && !column.rowHeader && !column.pick ? (column.stackLabel ?? plainName(column)) || undefined : undefined}
+                  data-line={stack === "lines" ? column.line : undefined}
                   className={column.pick ? "kit-pick" : undefined}
                 >
                   {column.cell(row)}

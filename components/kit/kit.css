@@ -117,6 +117,13 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 /* A code box (#508 step 1): at most 12rem, capitals, a little letter-spacing; the placeholder in ordinary letters. */
 .kit-field[data-width="code"] { max-width: 12rem; text-transform: uppercase; letter-spacing: 0.03em; }
 .kit-field[data-width="code"]::placeholder { text-transform: none; letter-spacing: 0; }
+/* The year box (YearPicker): 8rem, the year centred in even figures, its small ghost button beside it. */
+.kit-field[data-width="year"] { width: 8rem; font-variant-numeric: tabular-nums; }
+.kit-yearrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* LinkBox: a saved link in full, mono on Lavender Whisper, under its label. */
+.kit-linkbox { display: grid; gap: 14px; min-width: 0; }
+.kit-linkbox-label { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--gf-ink-soft); }
+.kit-linkbox-url { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--gf-whisper); font: 500 13.5px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-indigo-night); overflow-wrap: anywhere; }
 .kit-field[data-size="search"] { height: 40px; font-size: 16px; padding-left: 40px; background: var(--gf-chrome); }
 .kit-field[data-size="search"]:focus { background: var(--gf-paper); }
 @media (min-width: 861px) {
@@ -525,6 +532,22 @@ a.kit-row { border-radius: 14px; }
     content: attr(data-label); position: absolute; top: 0; left: 0; width: 92px; color: var(--kit-quiet, var(--gf-quiet));
   }
   .kit-tbl[data-stack] tbody .kit-tr-fold > td { padding: 0; }
+}
+/* A `stack="lines"` table on a phone: two short lines per row, by each column's `line`. */
+@media (max-width: 640px) {
+  .kit-tbl[data-lines] thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .kit-tbl[data-lines] tbody tr:not(.kit-tr-empty, .kit-tr-fold) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main side" "sub subside";
+    gap: 2px 12px; padding: 12px 8px; border-top: 1px solid var(--gf-mist);
+  }
+  .kit-tbl[data-lines] tbody tr:first-child { border-top: 0; }
+  .kit-tbl[data-lines] tbody tr:not(.kit-tr-empty, .kit-tr-fold) > :is(td, th) { padding: 0; border: 0; min-width: 0; }
+  .kit-tbl[data-lines] [data-line="main"] { grid-area: main; font-weight: 600; }
+  .kit-tbl[data-lines] [data-line="side"] { grid-area: side; text-align: right; font-size: 12.5px; }
+  .kit-tbl[data-lines] [data-line="sub"] { grid-area: sub; font-size: 12.5px; }
+  .kit-tbl[data-lines] [data-line="sub-side"] { grid-area: subside; text-align: right; font-size: 12.5px; }
 }
 .kit-tr-empty-in { position: sticky; left: 0; width: var(--kit-tw-w, 100%); max-width: 100%; }
 /* Sticky headings (v9): shown in a bar that sticks under the list's tools; the table keeps a hidden copy for screen readers.

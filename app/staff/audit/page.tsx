@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, EmptyState, Note, PageHeader, Pagination, pageTitle } from "@/components/kit"
+import { Card, EmptyState, ListFoot, Note, PageHeader, pageTitle } from "@/components/kit"
 import { auditFilters, auditHref, getAuditActors, getAuditPage } from "@/lib/services/system-audit"
 import { getAuditLookups } from "@/lib/services/system-audit-lookups"
 import { createClient } from "@/utils/supabase/server"
@@ -56,18 +56,18 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           ) : (
             <>
               <AuditTable entries={entries} />
-              <div className="au-foot">
-                <p className="au-total">{`${page.data.total} ${page.data.total === 1 ? "entry" : "entries"}`}</p>
-                <Pagination
-                  label="Audit pages"
-                  page={page.data.page}
-                  pageCount={page.data.pageCount}
-                  href={(p) => auditHref(filters, p)}
-                  previousLabel="Newer"
-                  nextLabel="Older"
-                  pageLabel={(p) => `Page ${p}`}
-                />
-              </div>
+              <ListFoot
+                summary={`${page.data.total} ${page.data.total === 1 ? "entry" : "entries"}`}
+                pagination={{
+                  label: "Audit pages",
+                  page: page.data.page,
+                  pageCount: page.data.pageCount,
+                  href: (p) => auditHref(filters, p),
+                  previousLabel: "Newer",
+                  nextLabel: "Older",
+                  pageLabel: (p) => `Page ${p}`,
+                }}
+              />
             </>
           )}
         </Card>

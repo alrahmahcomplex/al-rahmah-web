@@ -1,8 +1,6 @@
 /* Re-applications: the queue, one re-application and its comparison (DESIGN.md, Lists). Tokens only. */
 .ra-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ra-stack > .ra-stack { gap: 12px; }
-.ra-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.ra-count { margin: 0; color: var(--gf-quiet); font-size: 14px; }
 
 .ra-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .ra-name { color: var(--gf-ink); font-weight: 600; overflow-wrap: anywhere; }

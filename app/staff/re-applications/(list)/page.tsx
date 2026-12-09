@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { ButtonLink, Card, EmptyState, Note, PageHeader, pageTitle, Pagination } from "@/components/kit"
+import { Card, EmptyState, FilterPills, ListFoot, Note, PageHeader, pageTitle } from "@/components/kit"
 import { listReApplications, type ReApplicationList } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 }
 
 // Admission forms that named a child already on file. The queue holds the
-// unreviewed ones, oldest first; Show reviewed lists the ones dealt with.
+// unreviewed ones, oldest first; Reviewed lists the ones dealt with.
 // Drawn in the new shell (#328).
 export default async function ReApplicationsPage({
   searchParams,
@@ -44,16 +44,16 @@ export default async function ReApplicationsPage({
   const search = parseReApplicationSearch(await searchParams)
   const results = await listReApplications(await createClient(), search)
   const reviewed = search.filter === "reviewed"
+  const stateOptions = [
+    { label: "Unreviewed", href: reApplicationsHref(search, { filter: "unreviewed", page: 1 }) },
+    { label: "Reviewed", href: reApplicationsHref(search, { filter: "reviewed", page: 1 }) },
+  ]
 
   return (
     <>
       <PageHeader title="Re-applications" subtitle="Admission forms that named a child already on file." />
       <div className="ra-stack">
-        <nav aria-label="Review state" className="ra-tools">
-          <ButtonLink href={reApplicationsHref(search, { filter: reviewed ? "unreviewed" : "reviewed", page: 1 })} variant="ghost" size="small">
-            {reviewed ? "Show unreviewed" : "Show reviewed"}
-          </ButtonLink>
-        </nav>
+        <FilterPills label="Review state" options={stateOptions} current={reApplicationsHref(search, { filter: reviewed ? "reviewed" : "unreviewed", page: 1 })} />
 
         {!results.ok ? (
           <Note tone="bad" role="alert">
@@ -94,11 +94,7 @@ function Results({ results, search }: { results: ReApplicationList; search: ReAp
             title={reviewed ? "No re-application has been reviewed yet." : "No re-applications wait for review."}
           />
         </Card>
-      ) : (
-        <p className="ra-count" aria-live="polite">
-          {counted}
-        </p>
-      )}
+      ) : null}
 
       {rows.length > 0 && (
         <Card>
@@ -106,15 +102,20 @@ function Results({ results, search }: { results: ReApplicationList; search: ReAp
         </Card>
       )}
 
-      <Pagination
-        label="Re-application pages"
-        page={page}
-        pageCount={pageCount}
-        href={(each) => reApplicationsHref(search, { page: each })}
-        previousLabel="Previous page"
-        nextLabel="Next page"
-        pageLabel={(each) => `Page ${each}`}
-      />
+      {total > 0 && (
+        <ListFoot
+          summary={counted}
+          pagination={{
+            label: "Re-application pages",
+            page,
+            pageCount,
+            href: (each) => reApplicationsHref(search, { page: each }),
+            previousLabel: "Previous page",
+            nextLabel: "Next page",
+            pageLabel: (each) => `Page ${each}`,
+          }}
+        />
+      )}
     </section>
   )
 }

@@ -55,6 +55,7 @@ import {
   FinishedState,
   GoBackOrHome,
   KeyValueList,
+  LinkBox,
   ListRow,
   LogList,
   LogRow,
@@ -110,6 +111,7 @@ import {
   TotalBand,
   Trail,
   WaitingRequest,
+  YearPicker,
 } from "@/components/kit"
 import { useDesignPage } from "@/app/design/design-href"
 import { tanzaniaToday } from "@/lib/school-calendar"
@@ -969,6 +971,18 @@ function TableCard() {
         ]}
         total={["New student this year", "TZS 1,450,000"]}
       />
+      <Table
+        label="Audit entries"
+        rows={AUDIT_LINES}
+        rowKey={(r) => r.at}
+        stack="lines"
+        columns={[
+          { header: "Date", line: "side", cell: (r) => r.at },
+          { header: "Actor", line: "sub-side", cell: (r) => r.who },
+          { header: "Event", rowHeader: true, line: "main", cell: (r) => r.event },
+          { header: "Record", line: "sub", cell: (r) => r.record },
+        ]}
+      />
       <p className="kp-spec">
         <code>flush</code> keeps the table inside its column instead of 8px past each side, and puts each <code>small</code> in a cell on a line of its own. Used on
         one screen: Register students&apos; fee step.
@@ -983,9 +997,19 @@ function TableCard() {
         words (<code>stackLabel</code>). An <code>end</code> column never wraps, as money must not; a column of counts that may hold words, such as
         Reports&apos; &ldquo;Seats not set&rdquo;, takes <code>wrap</code> so the table fits a phone.
       </p>
+      <p className="kp-spec">
+        <code>stack=&quot;lines&quot;</code> folds each row into two short lines on a phone (640px and under), each cell placed by its column&apos;s{" "}
+        <code>line</code>: <code>main</code> and <code>side</code> on the first, <code>sub</code> and <code>sub-side</code> on the second. The side
+        cells sit right in 12.5px, the main words in 600. Used on one screen: Audit.
+      </p>
     </Card>
   )
 }
+
+const AUDIT_LINES = [
+  { at: "4 Dec 2026, 10:20", who: "FATUMA ALLY", event: "Payment recorded", record: "AMINA JUMA MRISHO" },
+  { at: "4 Dec 2026, 09:05", who: "System", event: "Interview booked", record: "SALIM HAMISI JUMA" },
+]
 
 const FLUSH_FEES = [{ name: "AMINA JUMA MRISHO", detail: "FORM 1 · Day · new student", fee: "TZS 1,450,000" }]
 
@@ -1837,6 +1861,32 @@ function NoteCard() {
   )
 }
 
+function YearPickerCard() {
+  return (
+    <Card id="year-picker" title="Year box">
+      <form aria-label="Choose year" onSubmit={(event) => event.preventDefault()}>
+        <YearPicker id="kp-year" name="year" aria-label="Enrollment year" defaultValue="2027" />
+      </form>
+      <p className="kp-spec">
+        <code>YearPicker</code>: a compact box 8rem wide, the year centred in even figures, and a small ghost Open year beside it. Put it in a GET form:
+        Enter in the box opens the year too. Used on WhatsApp groups and Fee schedule.
+      </p>
+    </Card>
+  )
+}
+
+function LinkBoxCard() {
+  return (
+    <Card id="link-box" title="Link box">
+      <LinkBox label="The group link families get">https://chat.whatsapp.com/EXAMPLE2027form1</LinkBox>
+      <p className="kp-spec">
+        <code>LinkBox</code>: a saved link in full under a 13.5px label, in 500 mono Indigo Night on Lavender Whisper, wrapping anywhere. A ghost
+        button beside the page&apos;s other actions opens it. Used on WhatsApp groups.
+      </p>
+    </Card>
+  )
+}
+
 function StatusLineCard() {
   return (
     <Card id="status-line" title="Status line">
@@ -2085,6 +2135,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "link-rows": LinkRowsCard,
   "sections-kv": SectionsCard,
   "card-parts": CardPartsCard,
+  "link-box": LinkBoxCard,
   "entry-list": EntryListCard,
   "compact-list": CompactListCard,
   "review-rows": ReviewRowsCard,
@@ -2123,6 +2174,7 @@ const CARDS: Record<string, () => ReactNode> = {
   chips: ChipsCard,
   note: NoteCard,
   "status-line": StatusLineCard,
+  "year-picker": YearPickerCard,
   toast: ToastCard,
   tooltips: TooltipsCard,
   "empty-state": EmptyStateCard,

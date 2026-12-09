@@ -1,6 +1,5 @@
 /* Fee schedule: its cards, forms and lists in the kit's look (DESIGN.md). Tokens only. */
 .fs-stack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.fs-back { align-self: flex-start; margin-bottom: 10px; font-size: 13.5px; }
 .fs-text { margin: 0; color: var(--gf-ink-soft); font-size: 14.5px; }
 .fs-card-body { margin-top: 12px; }
 .fs-list { margin: 6px 0 0; padding: 0; list-style: none; }
@@ -21,12 +20,3 @@
 .fs-field { display: flex; flex-direction: column; min-width: 0; }
 .fs-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* The new schedule's year: right-aligned tabular figures, as the tables show them. */
-.kit-field.fs-money { text-align: right; font-variant-numeric: tabular-nums; }
-
-/* New schedule: the year and Open year on one line. */
-.fs-year-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.fs-year-row .kit-field { width: 8rem; }
-
-/* The way back's skeleton (#510): the link's line, 21px tall, as it stands inline. */
-.fs-skel-back { margin: 1px 0 2px; }

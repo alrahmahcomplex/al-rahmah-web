@@ -25,6 +25,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `TextLink` | an underlined `ui/button` `variant="link"` |
 | `Field` (its words inside, as the placeholder), `NamedField` (name inside the box, for a box that opens filled; `words` for a name, mobile or email; `locked` with its reason), `FieldError` | `ui/input`, `auth-fields`, a label above the box |
 | `FieldTable` | a label on every box of a grid of boxes |
+| `YearPicker` (the 8rem year box and a small ghost button, "Open year" unless `button` says otherwise; takes a field's props) | a hand-made year box and button (WhatsApp groups, Fee schedule) |
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
@@ -38,6 +39,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Accordion` | a stack of `Disclosure`s for questions |
 | `PersonNameBoxes`, `StudentNameBoxes`, `FatherNameBoxes`, `FullNameBox`, `CodeBox` from the guided form | one free-text name field, a code field without the hyphen |
 | `Disclosure` | `ui/collapsible`, `<details>` |
+| `LinkBox` (a saved link in mono on Lavender Whisper under its 13.5px label) | a link shown as plain text in a card (WhatsApp groups) |
 | `FilePicker` | a bare `<input type="file">` |
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, a status word coloured in a screen, a hand-made New pill |
@@ -229,7 +231,7 @@ The parts the owner picked on v38's Design system page (#402). Their styles are 
 <Accordion items={[{ title: "Who sees the family’s Discount code?", content: <p>…</p> }]} />
 ```
 
-- **Tabs C, sliding track:** equal tabs on a Lavender Whisper track; one indigo pill slides to the chosen one (at once under reduced motion). `Tabs` are links, for a page's sections or a search param; the pill moves on the click, before the page arrives. `TabSwitch` is a tablist with one panel, for sections inside one screen. Left and Right arrows, Home and End move along both; in `TabSwitch` they choose the tab too. A long label is cut with an ellipsis, so keep labels short.
+- **Tabs C, sliding track:** equal tabs on a Lavender Whisper track; one indigo pill slides to the chosen one (at once under reduced motion). `Tabs` are links, for a page's sections or a search param; the pill moves on the click, before the page arrives. `TabSwitch` is a tablist with one panel, for sections inside one screen. Left and Right arrows, Home and End move along both; in `TabSwitch` they choose the tab too. A long label is cut with an ellipsis, so keep labels short. `scrolls` keeps each tab at least 56px wide, so a year shows whole, and lets the track scroll sideways when they don't fit, with the chosen tab brought into view (WhatsApp groups' saved years).
 - **Pagination A, numbered pills:** for a list longer than 10 rows. At most seven places: the first and last page always, `…` for the rest (`pageWindow`). `href` makes links (a server page); `onPage` makes buttons (a client part). Nothing shows for one page.
 - **Avatars B, soft tints:** `indigo`, `orange` or `green`; sizes 24, 32, 40 and 56. `AvatarGroup` stacks 36px avatars in those tints in turn, then "+3".
 - **Tooltips A, light:** white, the thin line, the soft shadow, above the button on hover and keyboard focus; Escape hides it. It removes the button's `title`, so the browser's own tooltip does not show too. The button keeps its name.

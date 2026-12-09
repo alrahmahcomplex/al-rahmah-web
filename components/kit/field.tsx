@@ -22,8 +22,8 @@ export type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
   unitAt?: "start" | "end"
   /** Draws the red outline and sets aria-invalid. Pair it with a FieldError linked by aria-describedby. */
   invalid?: boolean
-  /** `code`: a code box, at most 12rem, in capitals with a little letter-spacing; the placeholder stays in ordinary letters. */
-  width?: "code"
+  /** `code`: a code box, at most 12rem, in capitals with a little letter-spacing; the placeholder stays in ordinary letters. `year`: 8rem, even figures (the YearPicker box). */
+  width?: "code" | "year"
   ref?: Ref<HTMLInputElement>
 }
 

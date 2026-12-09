@@ -3,16 +3,19 @@ import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 import "../re-applications.css"
 
 // Re-applications while it opens, in the page's own boxes (#510): the header,
-// the reviewed switch, the count, then the table's card.
+// the Unreviewed and Reviewed pills, the table's card, then the count under it.
 export default function Loading() {
   return (
     <SkeletonPage label="Loading re-applications…">
       <SkeletonHeader title={250} subtitle="min(26rem, 90%)" />
       <div className="ra-stack">
-        <SkeletonBlock width={132} height={36} shape="pill" />
+        <div className="kit-tools">
+          <SkeletonBlock width={109} height={36} shape="pill" />
+          <SkeletonBlock width={95} height={36} shape="pill" />
+        </div>
         <div className="ra-stack">
-          <SkeletonBlock width={160} height={16} />
           <SkeletonBlock height={260} shape="card" />
+          <SkeletonBlock width={180} height={18} />
         </div>
       </div>
     </SkeletonPage>

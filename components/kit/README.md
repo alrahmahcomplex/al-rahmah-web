@@ -297,7 +297,7 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 </Bento>
 ```
 
-A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or a sheet's fields keep their own 12px. A loading page takes `SkeletonPage stack` for the same 18px. A main column beside a side column is `Columns`: 18px apart, the side 0.9 of the width, or a fixed 300px with `fixedSide`. `stretch` makes both columns as tall as the taller one. They fall to one column under a 1000px window, or when only one column has anything in it. The Family page, Home and the agents' Home and student page use it.
+A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or a sheet's fields keep their own 12px. A loading page takes `SkeletonPage stack` for the same 18px. A main column beside a side column is `Columns`: 18px apart, the side 0.9 of the width, or a fixed 300px with `fixedSide`. `stretch` makes both columns as tall as the taller one. They fall to one column under a 1000px window, or when only one column has anything in it. The Family page, Home and the agents' Home and student page use it. Home falls to one column sooner, under 820px of its own width (home.css): its check-in bar, label and Find the family don't fit beside the 300px column below that.
 
 ```tsx
 <Columns>

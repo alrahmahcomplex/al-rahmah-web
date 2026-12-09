@@ -144,8 +144,8 @@
   width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--gf-indigo); border-color: var(--gf-paper);
   box-shadow: 0 0 0 1.5px var(--gf-indigo);
 }
-.kit-spark-tip {
-  position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 10px)); padding: 4px 10px; border-radius: 10px;
-  background: var(--gf-paper); border: var(--gf-stroke) solid var(--gf-mist); box-shadow: var(--gf-card-shadow); pointer-events: none;
-  font-weight: 700; font-size: 13px; color: var(--gf-indigo-night); white-space: nowrap;
-}
+/* The 7-day line's tooltip is the chart's (.kit-ch-tip), over its dot. Over the first
+   and last dots it opens inwards, so it stays inside the card. */
+.kit-spark-tip { z-index: 2; transform: translate(-50%, calc(-100% - 10px)); pointer-events: none; }
+.kit-spark-tip[data-edge="start"] { transform: translate(-12px, calc(-100% - 10px)); }
+.kit-spark-tip[data-edge="end"] { transform: translate(calc(-100% + 12px), calc(-100% - 10px)); }

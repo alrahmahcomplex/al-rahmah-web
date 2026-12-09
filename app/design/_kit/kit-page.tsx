@@ -38,6 +38,7 @@ import {
   ClosedCard,
   CodeBlock,
   CodeText,
+  NumberText,
   Columns,
   CompactItem,
   CompactList,
@@ -2211,6 +2212,30 @@ function CallOfficeCard() {
   )
 }
 
+function NumberTextCard() {
+  return (
+    <Card id="number-text" title="Number in a line">
+      <p className="kit-quiet">
+        A parent or guardian change also reaches <NumberText>AR/2027/0152</NumberText>, who shares this contact.
+      </p>
+      <FieldError
+        id="number-text-error"
+        alignStart
+        small
+        message={
+          <>
+            That would make this student match <NumberText>AR/2027/0152</NumberText>, already on file. Nothing was saved.
+          </>
+        }
+      />
+      <p className="kp-spec">
+        <code>NumberText</code>: an Admission Number inside a sentence, 600 tabular figures in the line&apos;s own colour: quiet in a quiet line, red in an error. Used
+        on one screen: Re-applications.
+      </p>
+    </Card>
+  )
+}
+
 function CodeTextCard() {
   return (
     <Card id="code-text" title="Code in a line">
@@ -2503,6 +2528,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "card-parts": CardPartsCard,
   "link-box": LinkBoxCard,
   "call-office": CallOfficeCard,
+  "number-text": NumberTextCard,
   "code-text": CodeTextCard,
   "sticky-card-foot": StickyCardFootCard,
   "status-word": StatusWordCard,

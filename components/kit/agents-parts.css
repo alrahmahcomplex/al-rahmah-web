@@ -123,8 +123,9 @@
 .kit-statword[data-tone="good"] { color: var(--gf-green); }
 .kit-statword[data-tone="bad"] { color: var(--gf-red); }
 
-/* The step track stopped: Declined in its place (agents' student page), as it looks today. */
-.kit-steps-stop {
+/* The step track stopped: Declined in its place (agents' student page). Under a card's title too,
+   where the card's caption rule would make it 13px grey. */
+.kit-steps-stop, .kit-card-title + .kit-steps-stop {
   margin: 6px 0 2px; font: italic 800 22px/1.2 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-red);
 }
 .kit-steps-stop-why { margin: 0 0 16px; color: var(--gf-ink-soft); font-size: 14.5px; }

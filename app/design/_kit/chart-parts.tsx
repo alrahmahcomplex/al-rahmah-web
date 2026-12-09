@@ -45,7 +45,8 @@ const SOURCES = [
   { ...point("Walk-in at the desk", 5, "Walk-in at the desk", "Walk-in"), percent: 10 },
 ].map((each) => ({ ...each, tip: { number: `${each.value} · ${each.percent}%`, words: each.label } }))
 
-const WEEK = [3, 5, 2, 6, 4, 8, 7].map((value, i) => ({ key: `day-${i}`, value }))
+const WEEK_DAYS = ["Mon 7 Dec", "Tue 8 Dec", "Wed 9 Dec", "Thu 10 Dec", "Fri 11 Dec", "Sat 12 Dec", "Sun 13 Dec"]
+const WEEK = [3, 5, 2, 6, 4, 8, 7].map((value, i) => ({ key: `day-${i}`, value, words: WEEK_DAYS[i] }))
 
 export function ChartPlotCard() {
   return (
@@ -114,7 +115,8 @@ export function SparkCard() {
       </div>
       <p className="kp-spec">
         A smooth violet curve through a point a day that never overshoots, a soft glow under it, a white dot a day and a stronger indigo last dot (<code>Spark</code>).
-        Hovering a dot shows its number in a small tooltip. Spoken as one picture. Used on one screen: Home&apos;s stat cards.
+        Hovering a dot shows the chart&apos;s tooltip: the number in bold over the day, such as Wed 9 Dec. Spoken as one picture. Used on one screen: Home&apos;s stat
+        cards.
       </p>
     </Card>
   )

@@ -292,9 +292,10 @@ export function ChartEmpty({ children }: { children: ReactNode }) {
 /**
  * The 7-day line at the foot of a stat card (#323): a smooth violet curve
  * with a soft glow, a dot a day and a stronger indigo last dot; hovering a
- * dot shows its number. Spoken as one picture named by `label`.
+ * dot shows the chart's tooltip, its number over its day (`words`). Spoken
+ * as one picture named by `label`.
  */
-export function Spark({ points, label }: { points: readonly { key: string; value: number }[]; label: string }) {
+export function Spark({ points, label }: { points: readonly { key: string; value: number; words: string }[]; label: string }) {
   // useId can hold characters a url(#…) reference does not take.
   const id = `spark${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
   const [hovered, setHovered] = useState<number | null>(null)
@@ -322,8 +323,14 @@ export function Spark({ points, label }: { points: readonly { key: string; value
         />
       ))}
       {tip && hovered !== null && (
-        <span className="kit-spark-tip" aria-hidden="true" style={{ left: `${tip.left}%`, top: `${tip.top}%` }}>
-          {points[hovered].value}
+        <span
+          className="kit-ch-tip kit-spark-tip"
+          aria-hidden="true"
+          data-edge={hovered === 0 ? "start" : hovered === shape.dots.length - 1 ? "end" : undefined}
+          style={{ left: `${tip.left}%`, top: `${tip.top}%` }}
+        >
+          <b className="kit-num">{points[hovered].value}</b>
+          <small>{points[hovered].words}</small>
         </span>
       )}
     </div>

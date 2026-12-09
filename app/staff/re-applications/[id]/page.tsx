@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { Icon } from "@/components/icons"
-import { ButtonLink, Card, CardStack, Note, PageHeader, PageStack, pageTitle, type TrailStep } from "@/components/kit"
+import { ButtonLink, Card, CardStack, Note, NumberText, PageHeader, PageStack, pageTitle, type TrailStep } from "@/components/kit"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
 import { getReApplicationAccess } from "@/lib/services/lead-access"
@@ -285,7 +285,7 @@ function ComparisonBody({
           {siblings.map((child, index) => (
             <span key={child.id}>
               {index > 0 && ", "}
-              <span className="ra-mono">{child.admissionNumber}</span>
+              <NumberText>{child.admissionNumber}</NumberText>
             </span>
           ))}
           , who {siblings.length === 1 ? "shares" : "share"} this contact.

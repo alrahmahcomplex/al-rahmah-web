@@ -11,7 +11,7 @@ import { mondayOf, shortDay, type StatCard as StatCardData } from "./stats"
 function Spark({ days }: { days: StatCardData["days"] }) {
   return (
     <KitSpark
-      points={days.map((day) => ({ key: day.date, value: day.value }))}
+      points={days.map((day) => ({ key: day.date, value: day.value, words: shortDay(day.date) }))}
       label={`Last 7 days. ${days.map((day) => `${shortDay(day.date)}: ${day.value}`).join(", ")}`}
     />
   )

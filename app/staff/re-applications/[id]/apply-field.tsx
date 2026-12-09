@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldError, toast } from "@/components/kit"
+import { Button, FieldError, NumberText, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { AppliedField } from "@/lib/services/re-application-apply"
 
@@ -49,8 +49,8 @@ export function ApplyField({
     ) : outcome?.status === "duplicate" ? (
       <>
         That would make this student match{" "}
-        <Link href={outcome.href} className="ra-mono ra-error-link">
-          {outcome.admissionNumber}
+        <Link href={outcome.href} className="ra-error-link">
+          <NumberText>{outcome.admissionNumber}</NumberText>
         </Link>
         , already on file. Nothing was saved.
       </>

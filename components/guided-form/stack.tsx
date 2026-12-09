@@ -199,6 +199,23 @@ export function GuidedHead({ children, aside, leaving, instant, as: Tag = "h3", 
   )
 }
 
+/**
+ * A sub-heading inside a group, level 3 (#508 step 8): one student's name
+ * over that student's questions, with an action such as Remove at the right.
+ * 15px Slate Ink semibold; it takes focus without a ring (`id`) when the
+ * form moves to it. Put it in a `GuidedNote`.
+ */
+export function GuidedSubHead({ id, children, aside }: { id?: string; children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <h3 id={id} tabIndex={-1} className="m-0 min-w-0 text-[15px] font-semibold text-slate-800 [overflow-wrap:anywhere] outline-none">
+        {children}
+      </h3>
+      {aside && <span className="ml-auto flex flex-none">{aside}</span>}
+    </div>
+  )
+}
+
 /** A free row in the stack, e.g. a `NoticeBox` or a student's folded line (`li.item.note`). */
 export function GuidedNote({
   children,

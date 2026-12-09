@@ -86,7 +86,9 @@ function FinishedCard({ finished }: { finished: GuidedTaskFinished }) {
 export function GuidedReveal({ open, children, className }: { open: boolean; children: ReactNode; className?: string }) {
   return (
     <div className={cn("kit-rv", className)} data-open={open ? "" : undefined} inert={!open || undefined}>
-      <div>{children}</div>
+      <div>
+        <div className="kit-rv-in">{children}</div>
+      </div>
     </div>
   )
 }

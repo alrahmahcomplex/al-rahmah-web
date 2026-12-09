@@ -1,7 +1,7 @@
 // The kit (DESIGN.md, Components). Converted staff screens import from here.
 // See README.md for what to use instead of the old parts.
 export { FoldingButton, type FoldingButtonProps } from "./folding-button"
-export { BackPill, Button, ButtonLink, RoundButton, RoundButtonLink, QuietLink, TextLink, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonLinkProps, type RoundButtonProps, type TextLinkProps } from "./button"
+export { BackPill, Button, ButtonLink, RoundButton, RoundButtonLink, QuietLink, TextLink, TextLinkTo, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonLinkProps, type RoundButtonProps, type TextLinkProps } from "./button"
 export { Bento, type BentoProps } from "./bento"
 export { ButtonRow, Columns, PageStack, type ButtonRowProps, type ColumnsProps } from "./page-layout"
 export { Card, CardHead, CardStack, CardStickyFoot, InsetBox, TaskCard, type CardProps } from "./card"
@@ -135,3 +135,4 @@ export { isSearchShortcut, useSearchShortcut } from "./use-search-shortcut"
 export { LiveAnnouncer, useAnnouncer } from "./live-announcer"
 export { writeListAddress } from "./list-address"
 export { YearBand } from "./year-band"
+export { CodeDisplay, CopyResult, FeeSummary, FieldWithButton, IconList, OptionalField, Saving, StartOverSheet, TaskTitle, type FeeRow, type StartOverWords } from "./public-parts"

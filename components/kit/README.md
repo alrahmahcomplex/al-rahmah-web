@@ -20,9 +20,16 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 
 | Use | Not |
 |---|---|
-| `Button` (`variant`, `size`, `pending`), `ButtonLink` | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive` |
+| `Button` (`variant`, `size`, `pending`), `ButtonLink` (`newTab` for an outside address such as a WhatsApp message) | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive`; a raw `kit-btn` class on an `<a>` |
 | `RoundButton` | `ui/button` with `size="icon"` |
-| `TextLink` | an underlined `ui/button` `variant="link"` |
+| `TextLink`, `TextLinkTo` (a link to a page inside a line) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
+| `TaskTitle` (26px, `size="big"`, `intro`) | a public page's own Exo title and intro line |
+| `CodeDisplay` (big, `size="small"`) | a hand-made dashed code box |
+| `OptionalField` | a hand-made "My WhatsApp number is different" link and box that pops in |
+| `FieldWithButton` | a screen's own row of a box and its button |
+| `StartOverSheet` | a form's own Start over sheet or red box |
+| `FeeSummary`, `Saving`, `IconList` | hand-made fee rows, a hex-coloured total or saving box, lucide icons in a list |
+| `CopyResult` | a hand-made Copy link beside a number |
 | `QuietLink` (a quiet 44px-tall link under a centred status line, indigo and underlined on hover) | a plain `Link` restyled under a sign-in error |
 | `CallOffice` (a centred label over the office number as a phone link with its icon) | a hand-made "Call the office" line |
 | `CodeText` (a code in mono, as typed) | a code in a screen's own mono span |
@@ -63,7 +70,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `KeyFacts` | a hand-made row of facts under a record page's title |
 | `ValuePanel` in a `ColumnHeader`'s `filter` | a hand-made list of tick boxes in a column's popup |
 | `Timeline` | a hand-made list of dated entries |
-| `Note`, `NoteLines` | `ui/alert`, screen CSS that stacks a note's lines or puts its button beside or under the words |
+| `Note` (`pending` while a check runs), `NoteLines` | `ui/alert`, screen CSS that stacks a note's lines or puts its button beside or under the words, a button spinner in a note |
 | `EmptyState`, `LoadingState`, `FinishedState`, `FinishMark`, `useFocusFinishedTitle` | `staff/empty-state`, `staff/success-mark` on a finished task, a hand-written effect that focuses its title |
 | `NoAccess` | "Not available to your role", "not found" or an empty list shown for missing access; with `ask` and `home`, a page a role can't open |
 | `OtherSchoolCard`, `OtherSchoolLine` | a hand-made card or line for a student in a school the viewer can't see |
@@ -329,7 +336,7 @@ Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` sp
 - `SiblingRows rows={…}` draws the Sibling group's children, one line each, and the fee rule once at the foot; the card's heading and its requests stay with the screen. A row's `note` puts a prompt to act under its line, such as "Granted: fee edit needed."
 - `AccessRequestCard name from when permissions onAdd onDecline` draws a waiting access request on Staff and roles. `selected` says every permission asked for is already selected (by default when `permissions` is empty); `declining` turns Decline into Declining… while the decline is sent; `disabled` holds the buttons while another change is sent.
 - `LoadingState label="Finding the family…"` while a task waits; `role="status"`. `illustration="sending"` for longer work such as a batch.
-- `FinishedState` inside a `TaskCard`: the finish mark, title, hint, `results` (Admission Numbers), then notes and the next actions as children.
+- `FinishedState` inside a `TaskCard`: the finish mark, title, hint, `results` (Admission Numbers), then notes and the next actions as children, 16px apart. `resultsLook="stacked"` puts each label over its 24px number with an `action` (`CopyResult`), and `rise` brings the rows in one after another. `mark` swaps the finish mark for a 64px Lavender Whisper disc with a featured icon, for a result that is not a success. `level={1}` when the result is the whole page; `titleRef` and `markRef` when the page focuses the title or bursts confetti from the mark.
 - `FinishMark` is that mark on its own: the live Admission form's 84px green circle, drawn, then its tick left to right. Pass it (its `ref`) to `rainConfetti`.
 - The pictures are `Illustration` from `@/components/illustrations`: line drawings in style C, "Soft circle", never isometric. They move until removed and stand still under reduced motion.
 - `SkeletonBlock` builds a page's `loading.tsx`: Skeleton Lavender blocks with a moving sheen (still under reduced motion) at the real sizes (`shape="pill"` or `"card"`), inside an element with `role="status"` that names what is loading.

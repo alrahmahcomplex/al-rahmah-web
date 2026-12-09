@@ -7,10 +7,7 @@ import type { CachedPublicPath } from "@/lib/language-state"
 import { SyncPageLanguage, usePageLanguage, useSwitchAndRefresh, useSwitchInPlace } from "@/components/page-language"
 import { cn } from "@/lib/utils"
 
-const OPTIONS: readonly { lang: Language; label: string }[] = [
-  { lang: "sw", label: "Kiswahili" },
-  { lang: "en", label: "English" },
-]
+import { LANGUAGE_OPTIONS } from "./copy"
 
 const GROUP_LABEL: Record<Language, string> = { sw: "Lugha", en: "Language" }
 
@@ -49,31 +46,49 @@ export function LanguageSwitch({
       {/* A page rendered per request reads the cookie, so it reports the language. */}
       {returnTo ? null : <SyncPageLanguage language={language} />}
       {returnTo ? <input type="hidden" name="return_to" value={returnTo} /> : null}
-      <div
-        role="group"
-        aria-label={GROUP_LABEL[language]}
-        className="inline-flex max-w-full flex-wrap items-stretch justify-center rounded-[1.5rem] border border-blue-600/30 bg-white p-0.5 shadow-sm sm:rounded-full sm:p-1"
-      >
-        {OPTIONS.map(({ lang, label }) => {
-          const current = lang === language
-          return (
-            <button
-              key={lang}
-              type="submit"
-              name="lang"
-              value={lang}
-              lang={lang}
-              aria-pressed={current}
-              className={cn(
-                "min-h-11 grow rounded-full px-3 font-exo text-sm font-bold italic transition-colors outline-none focus-visible:ring-3 focus-visible:ring-blue-600/40 sm:min-h-[34px] sm:px-4",
-                current ? "bg-blue-600 text-white" : "text-blue-600 hover:bg-blue-50",
-              )}
-            >
-              {label}
-            </button>
-          )
-        })}
-      </div>
+      <LanguageButtons language={language} label={GROUP_LABEL[language]} />
     </form>
+  )
+}
+
+/**
+ * The Kiswahili | English buttons, the one look of the language switch:
+ * `card` above a sign-in card, on the landing page and in the agents menu;
+ * `menu` full width in the brand menu. Each is a submit button inside the
+ * caller's form (name "lang"), so the caller decides what a pick does.
+ */
+export function LanguageButtons({ language, label, size = "card" }: { language: Language; label: string; size?: "card" | "menu" }) {
+  const menu = size === "menu"
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={
+        menu
+          ? "flex w-full rounded-full border border-blue-600/22 bg-white p-[3px]"
+          : "inline-flex max-w-full flex-wrap items-stretch justify-center rounded-[1.5rem] border border-blue-600/30 bg-white p-0.5 shadow-sm sm:rounded-full sm:p-1"
+      }
+    >
+      {LANGUAGE_OPTIONS.map(({ lang, label: name }) => {
+        const current = lang === language
+        return (
+          <button
+            key={lang}
+            type="submit"
+            name="lang"
+            value={lang}
+            lang={lang}
+            aria-pressed={current}
+            className={cn(
+              "min-h-11 rounded-full font-exo text-sm font-bold italic transition-colors outline-none focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)",
+              menu ? "flex-1 px-3.5" : "grow px-3 sm:min-h-[34px] sm:px-4",
+              current ? "bg-blue-600 text-white" : "text-blue-600 hover:bg-blue-50",
+            )}
+          >
+            {name}
+          </button>
+        )
+      })}
+    </div>
   )
 }

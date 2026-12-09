@@ -207,13 +207,15 @@ html.rm .gf-gn.gf-cheer { animation: none; }
 .gf-swt small { font-size: 13px; color: var(--gf-ink-soft); letter-spacing: 0.02em; overflow-wrap: anywhere; }
 
 /* ---------- a part that folds open and shut (the custodian's name boxes under the switch) ---------- */
+/* Only the fold and the fade move (#508 step 8): the margin stays at -14px (closed, it
+   cancels the stack's gap) and the space sits inside, so the open part ends where it did. */
 .gf-reveal {
-  display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); opacity: 0; margin: -7px -6px;
-  transition: grid-template-rows var(--gf-fold) var(--gf-ease-out), opacity var(--gf-fade) var(--gf-ease-out), margin var(--gf-fold) var(--gf-ease-out);
+  display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); opacity: 0; margin: -14px -6px 0;
+  transition: grid-template-rows var(--gf-fold) var(--gf-ease-out), opacity var(--gf-fade) var(--gf-ease-out);
 }
-.gf-reveal > div { min-height: 0; overflow: hidden; padding: 0 6px; }
-.gf-reveal.gf-on { grid-template-rows: 1fr; opacity: 1; margin: 0 -6px; }
-.gf-reveal.gf-on > div { padding: 6px; }
+.gf-reveal > div { min-height: 0; overflow: hidden; }
+.gf-reveal-in { padding: 20px 6px 6px; }
+.gf-reveal.gf-on { grid-template-rows: 1fr; opacity: 1; }
 
 /* the full name the boxes build, under them */
 .gf-full-line { min-height: 21px; overflow-wrap: anywhere; }

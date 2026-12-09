@@ -189,3 +189,6 @@
 /* The Page stack and two columns card: grey stand-ins for cards. */
 .kp-slot { padding: 10px 14px; border: var(--gf-stroke) solid var(--gf-mist); border-radius: 14px; background: var(--gf-chrome); color: var(--gf-quiet); font-size: 13px; }
 .kp-slot[data-tall] { min-height: 96px; }
+/* The public parts (#508 step 8): a column of demos, and the public wash behind the brand cards. */
+.kp-col { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+.kp-wash { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; padding: 24px 12px; border-radius: 20px; background: var(--gf-paper) var(--gf-public-wash); }

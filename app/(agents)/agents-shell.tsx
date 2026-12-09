@@ -29,7 +29,7 @@ import {
   type TopBarSearchAnswer,
   type ShellItem,
 } from "@/components/kit"
-import { LanguageSwitch } from "@/components/language-switch"
+import { LanguageSwitch } from "@/components/brand/language-switch"
 import { initials } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import type { AgentRecentChange } from "@/lib/services/agent-students"

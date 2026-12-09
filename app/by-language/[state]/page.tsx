@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 
-import { LanguageSwitch } from "@/components/language-switch"
+import { LanguageSwitch } from "@/components/brand/language-switch"
 import { buttonVariants } from "@/components/ui/button"
 import type { Language } from "@/lib/language"
 import { isLanguageState, LANGUAGE_STATES, languageOfState, type LanguageState } from "@/lib/language-state"

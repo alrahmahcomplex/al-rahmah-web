@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 
 import { RoundButton } from "../button"
 import { KeyHint, type KeyHintKey } from "../key-hint"
+import "../list-tools.css"
 import { Popover } from "../popover"
 import "./shell.css"
 
@@ -58,9 +59,9 @@ export function BellFrame({
 }
 
 /** The bell's one quiet line: "Loading…", "Nothing is waiting." */
-export function BellLine({ children, ...props }: ComponentProps<"p">) {
+export function BellLine({ className, children, ...props }: ComponentProps<"p">) {
   return (
-    <p className="ns-pop-line" {...props}>
+    <p className={cn("ns-pop-line", className)} {...props}>
       {children}
     </p>
   )
@@ -151,7 +152,9 @@ export function AccountMenuSignOut({ children, onClick }: { children: ReactNode;
   )
 }
 
-export type TopBarSearchFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "className"> & {
+export type TopBarSearchFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "className" | "value"> & {
+  /** The words in the box: the key hint shows while it is empty, the Clear × while it is not. */
+  value: string
   /** Names the search landmark. */
   areaLabel: string
   /** The keys that come to the box, as a key hint inside its end while it is empty and out of focus. */

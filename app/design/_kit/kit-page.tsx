@@ -387,8 +387,7 @@ function ButtonStatesCard() {
         <TextLink tap>Not known yet</TextLink>
       </div>
       <p className="kp-spec">
-        The quiet Round button (<code>RoundButton quiet</code>), the shell&apos;s sidebar toggle: no outline or fill at rest, its icon 19px Ink Soft; Lavender Chrome and
-        indigo on hover; a Lavender Whisper circle while pressed (<code>aria-pressed</code>).
+        The quiet Round button (<code>RoundButton quiet</code>), the shell&apos;s sidebar toggle: no outline or fill at rest, its icon 19px indigo; Lavender Chrome on hover; a Lavender Whisper circle while pressed (<code>aria-pressed</code>).
       </p>
     </Card>
   )

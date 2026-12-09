@@ -5,7 +5,6 @@
 .ra-count { margin: 0; color: var(--gf-quiet); font-size: 14px; }
 
 .ra-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.ra-nowrap { white-space: nowrap; }
 .ra-name { color: var(--gf-ink); font-weight: 600; overflow-wrap: anywhere; }
 .ra-mono { font-variant-numeric: tabular-nums; font-weight: 600; }
 .ra-number {

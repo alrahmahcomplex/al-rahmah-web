@@ -54,7 +54,7 @@ export default async function LeadHistoryPage({ params }: { params: Promise<{ id
         subtitle={
           lead.ok && (
             <>
-              {lead.data.studentName} · <span className="lr-number">{lead.data.admissionNumber}</span>
+              {lead.data.studentName} · <span className="kit-strong kit-num">{lead.data.admissionNumber}</span>
             </>
           )
         }

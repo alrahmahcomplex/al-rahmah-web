@@ -29,7 +29,7 @@ export async function GroupInvitationSection({ lead, open }: LeadPanelProps) {
         <>
           {view.data.latest ? (
             <div className="flex flex-col gap-1">
-              <p className="lr-text">{sentLine(view.data.latest)}</p>
+              <p className="kit-text">{sentLine(view.data.latest)}</p>
               {view.data.latest.earlierLink && <p className="lr-warn font-medium">{EARLIER_LINK_TEXT}</p>}
             </div>
           ) : (

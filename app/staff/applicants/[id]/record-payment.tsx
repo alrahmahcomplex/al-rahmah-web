@@ -217,7 +217,7 @@ function PaymentForm({
     return (
       <section aria-label="Review payment" className="lr-form lr-inline">
         {siblingNote}
-        <p className="lr-text font-semibold">Check this payment before you confirm it. Once recorded, it can&apos;t be changed.</p>
+        <p className="kit-text font-semibold">Check this payment before you confirm it. Once recorded, it can&apos;t be changed.</p>
         {refusalAlert}
         {seat && <Note tone="wait">{seat.note}</Note>}
         <KeyValueList

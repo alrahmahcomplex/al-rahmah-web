@@ -29,9 +29,9 @@ function EarlierInterview({ interview }: { interview: LeadInterview }) {
   const paid = interview.feeStatus === "Paid"
   return (
     <InsetBox as="article" aria-label={`S/N ${interview.serialNumber}, earlier interview`} className="gap-2 text-sm">
-      <p className="lr-text">
+      <p className="kit-text">
         <span className="lr-quiet">S/N </span>
-        <span className="lr-num font-semibold">{interview.serialNumber}</span>
+        <span className="kit-num font-semibold">{interview.serialNumber}</span>
         <span className="lr-quiet"> for {interview.enrollmentYear}</span>
       </p>
       <KeyValueList

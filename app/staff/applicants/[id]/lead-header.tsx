@@ -64,7 +64,7 @@ export function LeadHeader({
               ))}
           </div>
           <p className="lr-meta">
-            <span className="lr-number" aria-label="Admission Number">
+            <span className="kit-strong kit-num" aria-label="Admission Number">
               {lead.admissionNumber}
             </span>
             <span aria-hidden="true">·</span>

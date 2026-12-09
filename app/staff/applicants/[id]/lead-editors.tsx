@@ -71,7 +71,7 @@ export function Refusal({ refusal }: { refusal: Unsaved | null }) {
     return (
       <Note tone="bad" role="alert">
         This change would make the student a duplicate of{" "}
-        <Link href={refusal.href} className="lr-num font-semibold underline">
+        <Link href={refusal.href} className="kit-num font-semibold underline">
           {refusal.admissionNumber}
         </Link>
         , which is already on file. Nothing was changed.
@@ -552,7 +552,7 @@ export function ContactForm({
           <ul className="lr-bullets">
             {siblings.map((child) => (
               <li key={child.id}>
-                {child.studentName} <span className="lr-num">{child.admissionNumber}</span>
+                {child.studentName} <span className="kit-num">{child.admissionNumber}</span>
               </li>
             ))}
           </ul>

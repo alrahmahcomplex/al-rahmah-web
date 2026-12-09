@@ -184,13 +184,13 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
                 key: "Applicant",
                 value: (
                   <>
-                    {lead.studentName}, <span className="lr-num whitespace-nowrap">{lead.admissionNumber}</span>
+                    {lead.studentName}, <span className="kit-num whitespace-nowrap">{lead.admissionNumber}</span>
                   </>
                 ),
               },
               { key: "Status now", value: lead.status },
               { key: "Reason", value: reason },
-              ...(note ? [{ key: "Explanation", value: <span className="lr-pre">{note}</span> }] : []),
+              ...(note ? [{ key: "Explanation", value: <span className="kit-pre">{note}</span> }] : []),
             ]}
           />
           {refusal && (

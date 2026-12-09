@@ -147,14 +147,14 @@ function EarlierRequest({ request }: { request: ReopeningRequest }) {
 
   return (
     <li className="flex flex-col gap-0.5">
-      <span className="lr-strong">{outcome}</span>
+      <span className="kit-strong">{outcome}</span>
       {request.state === "approved" && <ApprovedEffect request={request} />}
       <span className="lr-hint">
         Requested by {request.requestedBy} on {dayOf(request.requestedAt)}
       </span>
-      <span className="lr-pre">{request.reason}</span>
+      <span className="kit-pre">{request.reason}</span>
       {request.rejectionReason && (
-        <span className="lr-small lr-pre">
+        <span className="lr-small kit-pre">
           Reason for rejecting: {request.rejectionReason}
         </span>
       )}

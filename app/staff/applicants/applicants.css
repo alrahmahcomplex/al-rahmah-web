@@ -3,7 +3,6 @@
 
 /* The chips of an import's summary. */
 .ap-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.ap-nowrap { white-space: nowrap; }
 
 .ap-quiet { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
 
@@ -15,7 +14,6 @@
 .ap-group-title { margin: 8px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kit-quiet, var(--gf-quiet)); }
 .ap-small { margin: 0; font-size: 13px; line-height: 1.45; color: var(--kit-quiet, var(--gf-quiet)); }
 .ap-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--gf-ink); overflow-wrap: anywhere; }
-.ap-strong { font-weight: 600; color: var(--gf-ink); }
 .ap-lines { display: flex; flex-direction: column; gap: 2px; }
 
 .ap-reason { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }

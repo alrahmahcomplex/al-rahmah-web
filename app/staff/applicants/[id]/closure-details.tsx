@@ -32,7 +32,7 @@ export async function ClosedLeadDetails({ leadId }: { leadId: string }) {
 // The closure mark: the reason, the note, who set it and when.
 export function ClosureFacts({ closure }: { closure: LeadClosureMark }) {
   const items: KeyValueItem[] = [{ key: "Reason", value: closure.reason }]
-  if (closure.note) items.push({ key: "Note", value: <span className="lr-pre">{closure.note}</span> })
+  if (closure.note) items.push({ key: "Note", value: <span className="kit-pre">{closure.note}</span> })
   items.push(
     { key: `${closure.mark} by`, value: closure.closedBy ?? "Not recorded" },
     {

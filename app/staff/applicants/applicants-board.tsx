@@ -307,7 +307,7 @@ export function ApplicantsBoard({
         ),
       }),
       ariaSort: ariaSort("applied"),
-      cell: (row) => <span className="ap-nowrap">{formatDate(row.appliedOn)}</span>,
+      cell: (row) => <span className="kit-nowrap">{formatDate(row.appliedOn)}</span>,
     },
     {
       // The name, and its Admission Number under it; the whole row opens the sheet.

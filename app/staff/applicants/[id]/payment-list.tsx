@@ -84,12 +84,12 @@ export function PaymentList({
               adjusted && (
                 <>
                   <li>
-                    <span className="lr-strong">Original entry: </span>
+                    <span className="kit-strong">Original entry: </span>
                     {paymentSummary(payment)}. Recorded by {by(payment.recordedBy, payment.recordedAt)}.
                   </li>
                   {payment.adjustments.map((adjustment) => (
                     <li key={adjustment.id}>
-                      <span className="lr-strong">{adjustmentText(adjustment)}</span> Adjusted by{" "}
+                      <span className="kit-strong">{adjustmentText(adjustment)}</span> Adjusted by{" "}
                       {by(adjustment.recordedBy, adjustment.recordedAt)}.
                       {adjustment.note && <span className="block whitespace-pre-line">Note: {adjustment.note}</span>}
                     </li>

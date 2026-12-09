@@ -6,7 +6,7 @@ import type { LeadDecline } from "@/lib/services/lead-closure"
 // declined it and when, and the status it held before.
 export function DeclineFacts({ decline }: { decline: LeadDecline }) {
   const items: KeyValueItem[] = [{ key: "Reason", value: decline.reason }]
-  if (decline.explanation) items.push({ key: "Explanation", value: <span className="lr-pre">{decline.explanation}</span> })
+  if (decline.explanation) items.push({ key: "Explanation", value: <span className="kit-pre">{decline.explanation}</span> })
   items.push(
     { key: "Declined by", value: decline.declinedBy ?? "Not recorded" },
     {

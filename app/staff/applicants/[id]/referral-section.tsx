@@ -67,14 +67,14 @@ function Code({ referral }: { referral: LeadReferral }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="lr-num lr-strong text-lg" aria-label="Code">
+        <p className="kit-num kit-strong text-lg" aria-label="Code">
           {referral.code}
         </p>
         <Tag tone={good ? "ok" : referral.state === "unrecognised" && !promo ? "bad" : "line"}>{label}</Tag>
       </div>
       {promo ? (
         <>
-          <p className="lr-text">
+          <p className="kit-text">
             <span className="lr-quiet">Promo code: </span>
             {referral.holderName}
             {referral.amountOff > 0 && <span className="lr-quiet"> · {tzs(referral.amountOff)} off</span>}
@@ -82,7 +82,7 @@ function Code({ referral }: { referral: LeadReferral }) {
           <p className="lr-quiet">{PROMO_NO_AGENT}</p>
         </>
       ) : (
-        <p className="lr-text">
+        <p className="kit-text">
           {referral.agentName || (deleted && referral.holderName) ? (
             <>
               <span className="lr-quiet">Marketing Agent: </span>
@@ -104,7 +104,7 @@ function Fee({ referral, current }: { referral: LeadReferral; current: LeadInter
   return (
     <div className="lr-part gap-0.5">
       <p className="lr-hint">{line.label}</p>
-      <p className="lr-text">
+      <p className="kit-text">
         <span className="font-semibold" aria-label={line.label}>
           {line.amount}
         </span>

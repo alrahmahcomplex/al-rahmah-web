@@ -6,6 +6,11 @@
 
 .kit-exo { font-family: var(--font-exo), "Exo", system-ui, sans-serif; font-style: italic; }
 .kit-num { font-variant-numeric: tabular-nums; }
+/* The screens' text (Hierarchy): body text, a strong word, a note kept as typed, a value kept on one line. */
+.kit-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--gf-ink); }
+.kit-strong { font-weight: 600; color: var(--gf-ink); }
+.kit-pre { white-space: pre-line; overflow-wrap: anywhere; }
+.kit-nowrap { white-space: nowrap; }
 
 /* One focus ring for buttons, choices, links and rows; fields draw their own. */
 :is(.kit-btn, .kit-round, .kit-link, .kit-chipb, .kit-fpill, .kit-row, .kit-tr-open, .kit-tw):focus-visible {

@@ -285,7 +285,7 @@ function Review({
     <>
       <div className="ap-lines">
         <p className="ap-text">
-          <span className="ap-strong">{review.fileName}</span> <span className="ap-small">· {rowsChecked(summary.total)}</span>
+          <span className="kit-strong">{review.fileName}</span> <span className="ap-small">· {rowsChecked(summary.total)}</span>
         </p>
         <div aria-label="Summary" className="ap-chips">
           {summaryChips(summary).map((chip) => (
@@ -314,8 +314,8 @@ function Review({
         columns={[
           { header: "Row", cell: (row: StudentImportRow) => row.sheetRow },
           { header: "Student", rowHeader: true, cell: (row: StudentImportRow) => row.normalized.studentName ?? row.original.studentName },
-          { header: "Class", cell: (row: StudentImportRow) => <span className="ap-nowrap">{classOf(row)}</span> },
-          { header: "Parent phone", cell: (row: StudentImportRow) => <span className="ap-nowrap">{row.normalized.phone ?? row.original.phone}</span> },
+          { header: "Class", cell: (row: StudentImportRow) => <span className="kit-nowrap">{classOf(row)}</span> },
+          { header: "Parent phone", cell: (row: StudentImportRow) => <span className="kit-nowrap">{row.normalized.phone ?? row.original.phone}</span> },
           { header: "Result", cell: (row: StudentImportRow) => <Result row={row} /> },
         ]}
         rows={review.rows}

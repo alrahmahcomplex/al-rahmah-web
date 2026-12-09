@@ -1359,3 +1359,9 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
   margin: 0 -24px -22px; padding: 14px 24px; border-top: 1px solid var(--gf-mist); background: var(--gf-paper); border-radius: 0 0 24px 24px;
 }
 @media (max-width: 860px) { .kit-card-stickyfoot { margin: 0 -18px -18px; padding: 12px 18px; } }
+
+/* The quiet Round button (RoundButton quiet), the shell's sidebar toggle: no outline at rest, Lavender Chrome on hover, a Lavender Whisper circle while pressed. */
+.kit-round[data-look="quiet"] { border-color: transparent; background: transparent; color: var(--gf-ink-soft); }
+.kit-round[data-look="quiet"]:hover { background: var(--gf-chrome); color: var(--gf-indigo); }
+.kit-round[data-look="quiet"][aria-pressed="true"] { background: var(--gf-whisper); color: var(--gf-indigo); }
+.kit-round[data-look="quiet"] .gf-ic { width: 19px; height: 19px; }

@@ -104,6 +104,7 @@ import { BarListCard, ChartPlotCard, LinkTileCard, RingChartCard, SparkCard, Sta
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
 import { KeyHintCard, SearchResultsCard } from "./search-parts"
 import { ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
+import { AccountMenuCard, BellCard, PersonPillCard, QuietRoundButton, TopBarSearchCard } from "./shell-parts"
 import { CodeChipCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FormPartsCard, ListInPopoverCard, YearChipCard } from "./form-parts"
@@ -379,11 +380,16 @@ function ButtonStatesCard() {
         <RoundButton icon="bell" label="New requests" size={40} />
         <RoundButton icon="x" label="Close" size={36} />
         <RoundButtonLink href="#button-states" icon="back" label="Back" size={40} />
+        <QuietRoundButton />
         <TextLink>Edit</TextLink>
         <TextLink>Add</TextLink>
         <TextLink>Clear</TextLink>
         <TextLink tap>Not known yet</TextLink>
       </div>
+      <p className="kp-spec">
+        The quiet Round button (<code>RoundButton quiet</code>), the shell&apos;s sidebar toggle: no outline or fill at rest, its icon 19px Ink Soft; Lavender Chrome and
+        indigo on hover; a Lavender Whisper circle while pressed (<code>aria-pressed</code>).
+      </p>
     </Card>
   )
 }
@@ -1825,7 +1831,7 @@ function ShellCard() {
     <Card id="shell" title="Shell: frame, top bar and sidebar" data-bento="full">
       <p className="kp-spec">
         Every site’s frame, the one this page sits in. A white frame holds the top bar and one rounded stage with a thin outline; every page sits inside the stage. The
-        sidebar opens with its pages in 38px rows, 4px apart, and folds to a 60px rail of icons in 38px circles; on a phone it is a drawer. A page with sections lists
+        sidebar opens with its pages in 34px rows, 2px apart, and folds to a 60px rail of icons in circles up to 34px; on a phone it is a drawer. A page with sections lists
         them under its row, in groups that open one at a time, and the section on screen is marked as the page scrolls. On a page change each block of the page
         rises 10px and fades in (<code>data-rise=&quot;page&quot;</code> on the page column); a column or grid marked <code>data-rise=&quot;group&quot;</code>{" "}
         staggers its own blocks.
@@ -1835,6 +1841,12 @@ function ShellCard() {
       </div>
       <p className="kp-spec">
         <code>BrandLockup</code>: the round logo and the school&apos;s name over the site&apos;s, at the top of the sidebar and on the bare shell. The shell places it.
+      </p>
+      <p className="kp-spec">
+        <code>Shell</code> takes the site&apos;s rows and groups, the row that is current, the sidebar as its cookies left it, and what the top bar holds: staff pass
+        the search, the bell and the person, the agents app its own bar, this site its search and the lock. <code>BareShell</code> is the frame with only the brand
+        in the top bar, for a page shown before anyone may go further. This page sits in the shell: fold the sidebar, drag its edge, or narrow the window to see the
+        drawer.
       </p>
     </Card>
   )
@@ -1949,6 +1961,10 @@ const CARDS: Record<string, () => ReactNode> = {
   popover: PopoverCard,
   "profile-row": ProfileRowCard,
   shell: ShellCard,
+  bell: BellCard,
+  "person-pill": PersonPillCard,
+  "account-menu": AccountMenuCard,
+  "top-bar-search": TopBarSearchCard,
   avatars: AvatarsCard,
   "code-chip": CodeChipCard,
   seat: SeatCard,

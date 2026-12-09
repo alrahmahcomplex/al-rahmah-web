@@ -1,8 +1,9 @@
 ### Top bar parts
-- **Bell:** a 40px round button with the `bell` icon. Unread requests show the orange pip on its top-right corner: a 17px pill, white Geist 700 10.5px number, a 2px white ring. Opening the popover clears the pip.
-- **The person:** a 40px outlined pill: a 30px indigo circle with the initials in Exo 800 italic 12px white, then the name (Geist 600 12.5px) over the role (11px Slate Quiet).
+- **Bell** (`BellFrame`): a 40px round button with the `bell` icon. Unread requests show the orange pip (`CountPip`) on its top-right corner: a 17px pill, white Geist 700 10.5px number, a 2px white ring. Opening the popover clears the pip. Its one-line states are `BellLine`.
+- **The person** (`PersonPill`): a 40px outlined pill: a 30px indigo circle with the initials in Exo 800 italic 12px white, then the name (Geist 600 12.5px) over the role (11px Slate Quiet). An icon can take the initials' place.
+- **Account menu** (`AccountMenu`, the agents app): the 40px Menu button opens a 270px menu: the profile row, a Lavender Mist line (`AccountMenuRule`), the language under a quiet name (`AccountMenuLabel`), and Sign out in Red (`AccountMenuSignOut`).
 
-**Search** (prototype KiK2z8WYtqW3ujuhKijF5u v5)
+**Search** (prototype KiK2z8WYtqW3ujuhKijF5u v5; `TopBarSearchField`)
 - The 40px top-bar search, 520px wide, "Search a student, an agent code, or something else", with 112px of right padding so the words clear the key hint.
 - At rest the key hint sits 12px inside its right end. Focus hides it. Leaving an empty box brings it back.
 - While there are words, the round Clear × (32px, centred in its Lavender Whisper hover circle) takes that place.
@@ -11,6 +12,7 @@
 - Shift+S comes to the box (`aria-keyshortcuts="Shift+S"`) whenever focus is not in a text field, a text area, a choice list or editable text, with no Ctrl, Meta or Alt held.
 - It is a combobox. The arrows move through the rows (`aria-activedescendant`). Enter opens the active row or the first. Esc clears, then leaves the box.
 - On a phone there is no key hint.
+- The agents app and the design site use the plain form (`TopBarSearchForm`): the search field in a `role="search"` form, with no key hint.
 
 **Key hint** (`KeyHint`, `KeyCap`)
 - Each key is a small keycap: 22px tall, 6px corners, Paper, the Line Strong edge with a 2px bottom so it reads as a key, Geist 600 11px Ink Soft.

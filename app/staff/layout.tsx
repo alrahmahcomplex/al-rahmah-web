@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next"
 import { cookies } from "next/headers"
 
+import type { ShellItem } from "@/components/kit/shell/types"
+import { parseSidebarCookies, SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE } from "@/components/kit/shell/cookies"
 import { MotionProvider } from "@/components/motion-provider"
 import { PORTAL_APP_METADATA, PORTAL_THEME_COLOR } from "@/lib/portal-app"
 import { managesStaff } from "@/lib/services/staff-auth"
@@ -10,10 +12,9 @@ import { BELL_SCREENS } from "./bell-screens"
 import { bellPending, requestCounts } from "./nav-counts"
 import { navFor, STAFF_HOME } from "./navigation"
 import { requireStaff } from "./session"
-import { parseSidebarCookies, SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE } from "./shell-cookies"
-import { NewShell } from "./_new-shell/new-shell"
+import type { ShellBell } from "./shell-types"
 import { SEARCH_PAGE_HREFS } from "./_new-shell/search-areas"
-import type { ShellBell, ShellItem } from "./shell-types"
+import { StaffShell } from "./_new-shell/staff-shell"
 
 // Kept out of search results. The not-found and forbidden notices are drawn by
 // the pages themselves, so Next.js no longer marks them (#437, #441). Part of
@@ -38,7 +39,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
 
   return (
     <MotionProvider>
-      <NewShell
+      <StaffShell
         items={items}
         person={{
           name: staff.name,
@@ -51,7 +52,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
         canSearch={entries.some((entry) => SEARCH_PAGE_HREFS.includes(entry.href))}
       >
         {children}
-      </NewShell>
+      </StaffShell>
     </MotionProvider>
   )
 }

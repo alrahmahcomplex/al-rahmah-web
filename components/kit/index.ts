@@ -114,3 +114,7 @@ export { SeatCapsuleKey, SeatCapsules, type SeatCapsule, type SeatCapsuleKind } 
 export { CLASS_PICTURE_IMAGES, CLASS_PICTURE_WIDTH, ClassPicture, classPictureImage, type ClassPictureProps, type ClassPictureWords } from "./class-picture"
 export { LabelledSearchBar, type LabelledSearchBarProps } from "./labelled-search-bar"
 export { BrandLockup } from "./brand-lockup"
+export { Shell, type ShellProps } from "./shell/shell"
+export { BareShell } from "./shell/bare-shell"
+export type { ShellItem, ShellSectionGroup, ShellSections } from "./shell/types"
+export { AccountMenu, AccountMenuLabel, AccountMenuRule, AccountMenuSignOut, BellFrame, BellLine, CountPip, PersonPill, TopBarSearchField, TopBarSearchForm, type PersonPillProps, type TopBarSearchFieldProps } from "./shell/top-bar"

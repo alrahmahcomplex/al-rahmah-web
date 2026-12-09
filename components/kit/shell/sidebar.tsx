@@ -4,11 +4,10 @@ import Link from "next/link"
 import { Component, Fragment, useState, type ReactNode, type Ref } from "react"
 
 import { Icon } from "@/components/icons"
-import { BrandLockup } from "@/components/kit/brand-lockup"
 
-import { groupNav } from "../navigation"
-import type { ShellItem, ShellSections } from "../shell-types"
+import { BrandLockup } from "../brand-lockup"
 import { SidebarSections } from "./sidebar-sections"
+import type { ShellItem, ShellSections } from "./types"
 
 type SidebarProps = {
   items: ShellItem[]
@@ -18,16 +17,24 @@ type SidebarProps = {
   onChoose?: () => void
   /** The brand title, which the width code measures. */
   nameRef?: Ref<HTMLDivElement>
-  /** Subtitle under "Al-Rahmah Complex". Defaults to "Admissions Portal" for staff. */
-  brandSubtitle?: string
-  /** Accessible name of the navigation landmark. Defaults to "Staff". */
-  navLabel?: string
-  /** The groups, in order, for a site other than staff. */
-  groups?: readonly string[]
+  /** Subtitle under "Al-Rahmah Complex" ("Admissions Portal" for staff). */
+  brandSubtitle: string
+  /** Accessible name of the navigation landmark ("Staff" for staff). */
+  navLabel: string
+  /** The groups, in order. */
+  groups: readonly string[]
   /** A page's sections, listed under its row. */
   sections?: ShellSections
   /** Tells the sections apart when the sidebar and the drawer both hold them. */
   sectionsId?: string
+}
+
+/**
+ * The entries by group, in the order of `groups` and each group's entries in
+ * the order given, leaving out every group with nothing in it.
+ */
+export function groupNav<T extends { group: string }, G extends string>(entries: readonly T[], groups: readonly G[]): { name: G; entries: T[] }[] {
+  return groups.map((name) => ({ name, entries: entries.filter((entry) => entry.group === name) })).filter((group) => group.entries.length > 0)
 }
 
 /** The chevron that folds a page's sections, beside its row. */
@@ -50,8 +57,8 @@ export function SidebarContent({
   folded = false,
   onChoose,
   nameRef,
-  brandSubtitle = "Admissions Portal",
-  navLabel = "Staff",
+  brandSubtitle,
+  navLabel,
   groups,
   sections,
   sectionsId = "ns-sections",

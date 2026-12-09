@@ -4,11 +4,9 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
 import { createPortal } from "react-dom"
 
-import { Icon } from "@/components/icons"
-import { Highlight, KeyHint, SearchResults, StatusChip, Tag, type SearchResultGroup, type SearchResultRow } from "@/components/kit"
+import { Highlight, SearchResults, StatusChip, Tag, TopBarSearchField, type SearchResultGroup, type SearchResultRow, type ShellItem } from "@/components/kit"
 
 import { currentNavHref } from "../navigation"
-import type { ShellItem } from "../shell-types"
 import { searchStaffAppAction } from "./search-actions"
 import { orderGroups, pageGroup, type Marked, type SearchViewGroup, type SearchViewRow } from "./search-view"
 
@@ -250,54 +248,41 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
   const byId = new Map(items.map((item) => [item.id, item]))
 
   return (
-    <div ref={boxRef} role="search" aria-label="Staff app" className="ns-search">
-      <Icon name="search" size={17} className="ns-search-ic" />
-      <input
-        ref={inputRef}
-        type="search"
-        value={value}
-        onChange={(event) => {
-          setValue(event.target.value)
-          setActive(0)
-          setExpanded(new Set())
-        }}
-        onFocus={() => {
-          setFocused(true)
-          setActive(0)
-        }}
-        onBlur={() => setFocused(false)}
-        onKeyDown={onKeyDown}
-        role="combobox"
-        aria-label="Search the staff app"
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        aria-autocomplete="list"
-        aria-activedescendant={open && activeId ? activeId : undefined}
-        aria-keyshortcuts="Shift+S"
-        placeholder="Search a student, an agent code, or something else"
-        autoComplete="off"
-        spellCheck={false}
-        enterKeyHint="search"
-        data-size="search"
-        data-align="start"
-        className="kit-field"
-      />
-      {!focused && value === "" && <KeyHint keys={KEYS} className="ns-search-keys" />}
-      {value !== "" && (
-        <button
-          type="button"
-          className="kit-search-x ns-search-x"
-          aria-label="Clear the search"
-          data-icon-host=""
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            clear()
-            inputRef.current?.focus()
-          }}
-        >
-          <Icon name="x" size={16} />
-        </button>
-      )}
+    <TopBarSearchField
+      boxRef={boxRef}
+      ref={inputRef}
+      areaLabel="Staff app"
+      keys={KEYS}
+      focused={focused}
+      clearLabel="Clear the search"
+      onClear={() => {
+        clear()
+        inputRef.current?.focus()
+      }}
+      value={value}
+      onChange={(event) => {
+        setValue(event.target.value)
+        setActive(0)
+        setExpanded(new Set())
+      }}
+      onFocus={() => {
+        setFocused(true)
+        setActive(0)
+      }}
+      onBlur={() => setFocused(false)}
+      onKeyDown={onKeyDown}
+      role="combobox"
+      aria-label="Search the staff app"
+      aria-expanded={open}
+      aria-controls={open ? listId : undefined}
+      aria-autocomplete="list"
+      aria-activedescendant={open && activeId ? activeId : undefined}
+      aria-keyshortcuts="Shift+S"
+      placeholder="Search a student, an agent code, or something else"
+      autoComplete="off"
+      spellCheck={false}
+      enterKeyHint="search"
+    >
       {open &&
         place &&
         createPortal(
@@ -319,6 +304,6 @@ export function TopBarSearch({ pages }: { pages: readonly ShellItem[] }) {
           />,
           document.body,
         )}
-    </div>
+    </TopBarSearchField>
   )
 }

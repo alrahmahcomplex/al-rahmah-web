@@ -5,9 +5,10 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type MouseEvent } from "react"
 
 import { Icon } from "@/components/icons"
-import { NewBadge, prefersReducedMotion } from "@/components/kit"
 
-import type { ShellSectionGroup } from "../shell-types"
+import { NewBadge } from "../chips"
+import { prefersReducedMotion } from "../reduced-motion"
+import type { ShellSectionGroup } from "./types"
 
 /**
  * A page's sections under its row in the sidebar (DESIGN.md, The sidebar;
@@ -16,7 +17,7 @@ import type { ShellSectionGroup } from "../shell-types"
  * there. While the stage scrolls, the section on screen is marked current
  * and its group opens. Pressed on another page, it opens the sections' page
  * (`pageHref`) at that section. Hidden while the sidebar is folded
- * (new-shell.css).
+ * (shell.css).
  */
 
 // A section asked for from another page, scrolled to once its page is drawn.

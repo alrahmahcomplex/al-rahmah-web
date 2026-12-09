@@ -4,14 +4,14 @@ import { Dialog } from "@base-ui/react/dialog"
 import { usePathname } from "next/navigation"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react"
 
-import { RoundButton, ScrollBar, Toaster, useInBrowser } from "@/components/kit"
-
-import { currentNavHref } from "../navigation"
-import { SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE, clearedSidebarCookie, sidebarCookie } from "../shell-cookies"
-import type { ShellProps, ShellSections } from "../shell-types"
-import "@/components/kit/rise.css"
-import "./new-shell.css"
+import { RoundButton } from "../button"
+import "../rise.css"
+import { ScrollBar } from "../scroll-bar"
+import { Toaster } from "../toast"
+import { useInBrowser } from "../use-in-browser"
+import { SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE, clearedSidebarCookie, sidebarCookie } from "./cookies"
 import { rememberScroll, savedScroll } from "./scroll-memory"
+import "./shell.css"
 import { SidebarBoundary, SidebarContent } from "./sidebar"
 import {
   FIRST_WIDTH,
@@ -23,7 +23,7 @@ import {
   titleSize,
   type SidebarLimits,
 } from "./sidebar-width"
-import { Bell, PersonMenu, TopBarSearch } from "./top-bar-parts"
+import type { ShellItem, ShellSections } from "./types"
 
 const PHONE = "(max-width: 860px)"
 // A row's side padding, the gap after its icon and the icon (new-shell.css).
@@ -77,55 +77,56 @@ function measure(parts: Parts): { limits: SidebarLimits; titleLeft: number; titl
   return { limits, titleLeft: name.offsetLeft || TITLE_LEFT, titleWidth }
 }
 
-export type NewShellProps = Omit<ShellProps, "person"> & {
-  person?: ShellProps["person"]
-  /** Subtitle under "Al-Rahmah Complex" in the sidebar. Defaults to "Admissions Portal". */
-  brandSubtitle?: string
-  /** Accessible name of the sidebar navigation landmark. Defaults to "Staff". */
-  navLabel?: string
-  /** Custom top-bar controls (used by the agents app; staff keeps the default bar unchanged). */
+export type ShellProps = {
+  items: ShellItem[]
+  /** The sidebar's groups, in order; a group with nothing in it is left out. */
+  groups: readonly string[]
+  /** The href of the sidebar row marked current, or none. */
+  current: string | undefined
+  /** The sidebar folded to its icons when the document loads, from the rail cookie. */
+  folded: boolean
+  /** The sidebar's open width when the document loads, from its cookie; null for the narrowest. */
+  sidebarWidth: number | null
+  /** Subtitle under "Al-Rahmah Complex" in the sidebar ("Admissions Portal" for staff). */
+  brandSubtitle: string
+  /** Accessible name of the sidebar navigation landmark ("Staff" for staff). */
+  navLabel: string
+  /** Custom top-bar controls after the toggle, with no Menu or drawer (the agents app). */
   topBar?: ReactNode
-  /** Overrides which sidebar href is marked current (e.g. /reminders -> /home). */
-  currentHref?: string
-  /** Distinguishes the staff and agents shells without affecting staff attributes or behaviour. */
-  shellApp?: "staff" | "agents" | "design"
+  /** What the top bar holds after the toggle; the phone's Menu and drawer stay (staff: search, bell and person). */
+  topBarEnd?: ReactNode
+  /** Which site the shell frames, as a data attribute on it. */
+  site?: "staff" | "agents" | "design"
   /** Document language attribute for the shell container (used by bilingual agents pages). */
   lang?: string
-  /** The sidebar's groups, in order, for a site other than staff (the design site). */
-  groups?: readonly string[]
   /** A page's sections, listed under its row in the sidebar (the design site). */
   sections?: ShellSections
-  /** What the top bar holds after the toggle, in place of the staff search, bell and person; the phone's Menu and drawer stay. */
-  topBarEnd?: ReactNode
+  children: ReactNode
 }
 
 /**
- * The new staff shell (DESIGN.md, The staff shell): the sidebar, the top bar
+ * Every site's frame (DESIGN.md, The staff shell): the sidebar, the top bar
  * in the white frame, and the rounded stage holding the page. From 861px the
  * sidebar folds to its icons and can be dragged wider; up to 860px it is a
- * drawer opened from the Menu button. Also reused by the agents app (#539)
- * with its own top bar and sidebar entries; staff behaviour is unchanged.
+ * drawer opened from the Menu button. Staff, the agents app and the design
+ * site each pass their own rows and top bar.
  */
-export function NewShell({
+export function Shell({
   items,
-  person,
-  bell,
+  groups,
+  current,
   folded: foldedAtLoad,
   sidebarWidth: widthAtLoad,
-  canSearch,
   brandSubtitle,
   navLabel,
   topBar,
-  currentHref,
-  shellApp = "staff",
-  lang,
-  groups,
-  sections,
   topBarEnd,
+  site = "staff",
+  lang,
+  sections,
   children,
-}: NewShellProps) {
+}: ShellProps) {
   const pathname = usePathname()
-  const current = currentHref ?? currentNavHref(pathname, items.map((item) => item.href))
 
   // The layout keeps the shell mounted across staff pages, so the sidebar
   // preferences live here, and so does whether the person has moved from
@@ -299,9 +300,9 @@ export function NewShell({
         ref={rootRef}
         lang={lang}
         data-shell="new"
-        data-staff-shell={shellApp === "staff" ? "" : undefined}
-        data-agents-shell={shellApp === "agents" ? "" : undefined}
-        data-design-shell={shellApp === "design" ? "" : undefined}
+        data-staff-shell={site === "staff" ? "" : undefined}
+        data-agents-shell={site === "agents" ? "" : undefined}
+        data-design-shell={site === "design" ? "" : undefined}
         data-folded={folded ? "" : undefined}
         data-resizing={resizing ? "" : undefined}
         data-live={live ? "" : undefined}
@@ -351,6 +352,7 @@ export function NewShell({
                   icon="panel"
                   label="Fold or open the sidebar"
                   size={40}
+                  quiet
                   className="ns-tog"
                   aria-pressed={!folded}
                   aria-controls="staff-sidebar"
@@ -384,19 +386,13 @@ export function NewShell({
                   icon="panel"
                   label="Fold or open the sidebar"
                   size={40}
+                  quiet
                   className="ns-tog"
                   aria-pressed={!folded}
                   aria-controls="staff-sidebar"
                   onClick={toggle}
                 />
-                {topBarEnd ?? (
-                  <>
-                    {canSearch && <TopBarSearch pages={items} />}
-                    <span className="ns-spacer" />
-                    {bell && <Bell pending={bell.pending} />}
-                    {person && <PersonMenu person={person} />}
-                  </>
-                )}
+                {topBarEnd}
               </>
             )}
           </header>

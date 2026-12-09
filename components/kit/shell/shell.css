@@ -163,11 +163,7 @@ html:has(.ns) body { background: var(--gf-paper); }
 /* Above the stage and the shell's other layers, under the toaster. */
 .ns-results { z-index: 60; }
 
-/* The sidebar toggle: no outline at rest, a Lavender Whisper circle while the sidebar is open. */
-.ns .ns-tog { border-color: transparent; background: transparent; color: var(--gf-ink-soft); }
-.ns .ns-tog:hover { background: var(--gf-chrome); color: var(--gf-indigo); }
-.ns .ns-tog[aria-pressed="true"] { background: var(--gf-whisper); color: var(--gf-indigo); }
-.ns .ns-tog .gf-ic { width: 19px; height: 19px; }
+/* The sidebar toggle is the quiet RoundButton (kit.css): no outline at rest, a Lavender Whisper circle while the sidebar is open. */
 
 .ns-bellw { position: relative; flex: none; }
 .ns-pip {
@@ -192,9 +188,21 @@ html:has(.ns) body { background: var(--gf-paper); }
 
 /* The bell's "Nothing is waiting" line. */
 .ns-pop-line { margin: 4px 0 8px; font-size: 13px; color: var(--gf-ink-soft); }
+
+/* The account menu (AccountMenu): 270px, its rows 6px apart, a Mist line between its parts, Sign out in Red. */
+.kit-pop.kit-acct-pop { width: min(270px, calc(100vw - 32px)); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.kit-acct-hr { width: 100%; height: 1px; border: 0; background: var(--gf-mist); margin: 4px 0; }
+.kit-acct-label { margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--gf-ink-soft); }
+.kit-acct-out {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0;
+  border-radius: 14px; background: transparent; font: 600 15px/1 var(--font-sans), system-ui, sans-serif;
+  color: var(--gf-red); text-align: left; cursor: pointer; transition: background var(--gf-t-fast);
+}
+.kit-acct-out:hover { background: var(--gf-red-tint); }
+.kit-acct-out:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: -2px; }
 .ns-signout { display: flex; flex-direction: column; }
 
-/* ---------- the bare shell: the brand in the top bar, no sidebar (bare-shell.tsx) ---------- */
+/* ---------- the bare shell: the brand in the top bar, no sidebar (BareShell) ---------- */
 .ns[data-bare] { grid-template-columns: minmax(0, 1fr); }
 .ns-brand { display: flex; align-items: center; gap: 8px; padding-left: 6px; }
 .ns-page-centre { min-height: 100%; display: grid; place-items: center; }

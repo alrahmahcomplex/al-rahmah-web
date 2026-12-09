@@ -3,10 +3,7 @@
 import { useRouter, useSelectedLayoutSegments } from "next/navigation"
 import { useMemo, useState, type ReactNode } from "react"
 
-import { NewShell } from "@/app/staff/_new-shell/new-shell"
-import type { ShellItem, ShellSections } from "@/app/staff/shell-types"
-import { Icon } from "@/components/icons"
-import { Button, Field, Popover } from "@/components/kit"
+import { Button, Field, PersonPill, Popover, Shell, TopBarSearchForm, type ShellItem, type ShellSections } from "@/components/kit"
 import { PART_GROUPS, partsIn } from "@/lib/design-site/catalog"
 
 import { useDesignBase, useDesignPage } from "./design-href"
@@ -35,17 +32,7 @@ function LockPill() {
   return (
     <Popover
       size="narrow"
-      trigger={
-        <button type="button" className="ns-me" data-icon-host="">
-          <i aria-hidden="true" data-icon-host="indigo">
-            <Icon name="lock" size={16} featured />
-          </i>
-          <span>
-            <b>Open</b>
-            <small>For 30 days</small>
-          </span>
-        </button>
-      }
+      trigger={<PersonPill icon="lock" name="Open" detail="For 30 days" />}
       title="This browser is open"
       description="It stays open for 30 days. Lock it on a shared computer."
       closeLabel="Close"
@@ -81,24 +68,20 @@ export function DesignShell({ children }: { children: ReactNode }) {
 
   return (
     <PartSearch.Provider value={query}>
-      <NewShell
-        shellApp="design"
+      <Shell
+        site="design"
         items={items}
         groups={GROUPS}
         sections={{ href: kit, groups, current: section === "parts" ? page : undefined }}
-        currentHref={section === "connect" ? connect : section === "rules" ? rules : kit}
+        current={section === "connect" ? connect : section === "rules" ? rules : kit}
         brandSubtitle="Design system"
         navLabel="Design system"
-        bell={null}
-        canSearch={false}
         folded={false}
         sidebarWidth={null}
         topBarEnd={
           <>
-            <form
-              role="search"
+            <TopBarSearchForm
               aria-label="Design system"
-              className="ns-search"
               onSubmit={(event) => {
                 event.preventDefault()
                 if (!onStart) router.push(kit)
@@ -116,14 +99,14 @@ export function DesignShell({ children }: { children: ReactNode }) {
                 placeholder="Search a part or a colour"
                 aria-label="Search the design system"
               />
-            </form>
+            </TopBarSearchForm>
             <span className="ns-spacer" />
             <LockPill />
           </>
         }
       >
         {children}
-      </NewShell>
+      </Shell>
     </PartSearch.Provider>
   )
 }

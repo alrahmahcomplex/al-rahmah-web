@@ -69,6 +69,9 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `StatCard`, `StatCardHoverButton` | a hand-made number card, or screen CSS that hides a card's button until hover |
 | `StepTrack`, `StepTrackStopped` | a hand-made stepper, or a Declined line drawn in its place |
 | `BrandLockup` | the round logo and school name drawn in a shell |
+| `Shell`, `BareShell` (`components/kit/shell/`) | a site's own frame, sidebar or stage |
+| `BellFrame`, `BellLine`, `CountPip`, `PersonPill`, `AccountMenu`, `TopBarSearchField`, `TopBarSearchForm` | a hand-made bell, count pip, person pill, account menu or top-bar search box |
+| `RoundButton quiet` | screen CSS that takes a Round button's outline away |
 | `KeyHint`, `KeyCap` | a bare `<kbd>`, a shortcut written out in words |
 | `toast` and `Toaster` from the kit | `toast` from `sonner`, `ui/sonner` |
 | `Seat`, `SeatDrawing`, `Padlock` | a desk, a seat number or a padlock drawn in a page |
@@ -87,7 +90,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `useRememberedRows`, `scrollStageToTop`, `ScrollToAnchor`, `useInBrowser` from the kit; `pageAfter` from `@/lib/list-board` (design/behaviours/lists-and-pages.md) | a rows cookie read in a list, `document.querySelector("[data-stage-scroll]")`, a hand-written first-page rule, `useSyncExternalStore` for a browser flag |
 | `useOpenWithToday`, `useFreshOpen`, `useLastShown`, `focusNextFrame`, `answerAgain`, `useCountdown`, `prefersReducedMotion` from the kit; `laterDay` and `formatSeconds` from `@/lib/` (design/behaviours/sheets-and-focus.md) | a hand-written Opening… transition, a `laterOf` and an opening counter, a remembered row in a sheet, `requestAnimationFrame` focus, a re-pick click handler, a `setInterval` countdown, a `matchMedia` reduced-motion check |
 
-The shell (#322) draws every staff route; ESLint refuses the old parts in every file under `app/staff/` (#332). Its page column carries `data-rise="page"` (`rise.css`), so each block of a page rises on a page change; mark a narrow column or a grid `data-rise="group"` to stagger its own blocks.
+The shell (`Shell`, #322) draws every staff route, the agents app and the design site; ESLint refuses the old parts in every file under `app/staff/` (#332). Its page column carries `data-rise="page"` (`rise.css`), so each block of a page rises on a page change; mark a narrow column or a grid `data-rise="group"` to stagger its own blocks.
 
 ## Buttons
 

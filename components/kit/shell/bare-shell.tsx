@@ -1,8 +1,8 @@
-import { BrandLockup } from "@/components/kit/brand-lockup"
 import type { ReactNode } from "react"
 
-import "@/components/kit/rise.css"
-import "./new-shell.css"
+import { BrandLockup } from "../brand-lockup"
+import "../rise.css"
+import "./shell.css"
 
 /**
  * The shell with nothing to go to yet (design site, prototype v6): the white

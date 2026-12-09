@@ -1,21 +1,9 @@
 import type { ReactNode } from "react"
 
-import type { IconName } from "@/components/icons"
+import type { ShellItem } from "@/components/kit/shell/types"
 
-// What app/staff/layout.tsx hands the shell.
-
-// One destination: an entry the staff member may see, with its icon by name.
-// No count: the bell is the only one (The One Pip Rule). `group` is one of
-// the staff groups (StaffNavGroup), or of the groups another site passes.
-export type ShellItem = { href: string; label: string; group: string; iconName: IconName }
-
-// A page's sections, listed under its row in the sidebar (design site,
-// prototype v6): groups that open one at a time, each section a link to the
-// card or block with that id on the page. A section with an href is a
-// page of its own (the design docs): the link opens that page.
-export type ShellSectionGroup = { name: string; sections: { id: string; label: string; badge?: string; href?: string }[] }
-// `current` is the id of the section whose page is on screen, when sections are pages.
-export type ShellSections = { href: string; groups: ShellSectionGroup[]; current?: string }
+// What app/staff/layout.tsx hands the staff shell (_new-shell/staff-shell.tsx).
+// The kit shell's own types are in components/kit/shell/types.ts.
 
 // `canResetDemo`: the menu offers Reset demo (the demo deployment only, to
 // staff whose role holds lifecycle.intervene).

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 import type { ReactNode } from "react"
 
 import { WELCOME_COOKIE } from "@/app/discount-code/students/welcome"
-import { parseSidebarCookies, SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE } from "@/app/staff/shell-cookies"
+import { parseSidebarCookies, SIDEBAR_RAIL_COOKIE, SIDEBAR_WIDTH_COOKIE } from "@/components/kit/shell/cookies"
 import { referralLink, requestOrigin } from "@/lib/agent-registration"
 import { getLanguage } from "@/lib/language"
 import { formatTanzanianMobile } from "@/lib/mask-login"

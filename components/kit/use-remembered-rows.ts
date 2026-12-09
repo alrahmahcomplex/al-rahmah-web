@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react"
 
-import { LIST_ROWS_COOKIE, readCookie, sidebarCookie } from "@/app/staff/shell-cookies"
+import { LIST_ROWS_COOKIE, readCookie, sidebarCookie } from "./shell/cookies"
 
 import { parseRows, type RowsPerPage } from "./rows"
 

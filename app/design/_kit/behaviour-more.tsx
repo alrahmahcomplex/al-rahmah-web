@@ -151,7 +151,7 @@ export function LatestRequestCard() {
         slow answer to an older search never replaces a newer one. A check whose details changed while it ran drops its answer the same way.
       </p>
       <p className="kp-spec">
-        Used by Home&apos;s family search, the top bar search, Check-in&apos;s Discount code check and Add agent&apos;s check, each shaped to its screen.{" "}
+        Used by, among others, Home&apos;s family search, the top bar search, Check-in&apos;s Discount code check and Add agent&apos;s check, each shaped to its screen.{" "}
         <code>useLatestAnswer</code> does the same for a new lookup as the person types.
       </p>
     </Card>
@@ -270,7 +270,7 @@ export function ShellMemoryCard() {
       <p className="kp-spec">
         Cookies keep the sidebar folded or open and its open width, so a reload paints it as it was (<code>components/kit/shell/cookies.ts</code>,{" "}
         <code>sidebar-width.ts</code>). The stage keeps where it was scrolled for each history entry, so Back returns to the same place (
-        <code>scroll-memory.ts</code>). Part of the kit shell, so the staff app, the agents app and this site all have it.
+        <code>scroll-memory.ts</code>). Part of the kit shell: the staff and agents apps keep all of it; this site keeps only the scroll.
       </p>
     </Card>
   )

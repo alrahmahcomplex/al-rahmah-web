@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { answerPause, Button, ChoiceTiles, Note, NoteLines, Sheet, toast } from "@/components/kit"
+import { answerPause, Button, ChoiceTiles, NamePair, Note, NoteLines, Sheet, toast } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 import { SAVE_LOST } from "@/lib/save"
 
 import { saveFatherName, type FatherOutcome } from "./sibling-actions"
-import { Compare, SiblingRequestSheet, useRefreshed } from "./sibling-group"
+import { SiblingRequestSheet, useRefreshed } from "./sibling-group"
 import type { SiblingPerson } from "./sibling-read"
 
 // Saving a father's full name and what follows it (#310): a name close to a
@@ -208,7 +208,7 @@ export function useFatherNameFlow({
           closeLabel="Close"
         >
           <div className="sg-col">
-            <Compare
+            <NamePair
               a={{ label: fatherLabel, name: flow.name }}
               b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
             />
@@ -279,7 +279,7 @@ export function useFatherNameFlow({
         >
           <div className="sg-col">
             {flow.sibling && (
-              <Compare
+              <NamePair
                 a={{ label: fatherLabel, name: flow.father }}
                 b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
               />
@@ -323,7 +323,7 @@ export function useFatherNameFlow({
         >
           <div className="sg-col">
             {flow.sibling && (
-              <Compare
+              <NamePair
                 a={{ label: `${first}’s father`, name: flow.father }}
                 b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
               />
@@ -368,7 +368,7 @@ export function useFatherNameFlow({
           }
         >
           <div className="sg-col">
-            <Compare
+            <NamePair
               a={{ label: `${first}’s father`, name: flow.father }}
               b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
             />

@@ -32,6 +32,8 @@ import {
   Field,
   FieldError,
   GuidedReveal,
+  LiveName,
+  NamePair,
   Note,
   Sheet,
   Table,
@@ -139,13 +141,7 @@ export function NameQuestion({ id, next, saved, onDone }: { id: string; next: bo
           }}
         />
         <LastNameChoice name={`${id}-ln`} father={name} value={lastNameFrom} onChange={setLastNameFrom} labels={LAST_NAME_LABELS} />
-        <p className="gf-hint rs-live" aria-live="polite">
-          {full && (
-            <>
-              Student’s full name: <b>{full}</b>
-            </>
-          )}
-        </p>
+        <LiveName label="Student’s full name:" name={full} />
         <FieldError id={errId} message={bad ? "Type the student’s name and all three of the father’s names." : undefined} />
         <ContinuePill type="submit">Continue</ContinuePill>
       </form>
@@ -485,29 +481,15 @@ export function SiblingQuestion({
   )
 }
 
-/** Two fathers' names side by side. */
-function Compare({ a, b }: { a: { label: string; name: string }; b: { label: string; name: string } }) {
-  return (
-    <div className="rs-cmp">
-      {[a, b].map((x) => (
-        <div key={x.label}>
-          <small>{x.label}</small>
-          <b>{x.name}</b>
-        </div>
-      ))}
-    </div>
-  )
-}
+export type FatherNamePair = { mine: { first: string; father: string }; theirs: { first: string; father: string } }
 
-export type NamePair = { mine: { first: string; father: string }; theirs: { first: string; father: string } }
-
-export function TypoSheet({ open, pair, onAnswer, onClose }: { open: boolean; pair: NamePair | null; onAnswer: (v: "mine" | "theirs" | "different") => void; onClose: () => void }) {
+export function TypoSheet({ open, pair, onAnswer, onClose }: { open: boolean; pair: FatherNamePair | null; onAnswer: (v: "mine" | "theirs" | "different") => void; onClose: () => void }) {
   const [value, setValue] = useState<string | null>(null)
   if (!pair) return null
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()} placement="centre" title="One name, or two?" closeLabel="Close">
       <div className="rs-col">
-        <Compare a={{ label: `${pair.mine.first}’s father`, name: pair.mine.father }} b={{ label: `${pair.theirs.first}’s father`, name: pair.theirs.father }} />
+        <NamePair a={{ label: `${pair.mine.first}’s father`, name: pair.mine.father }} b={{ label: `${pair.theirs.first}’s father`, name: pair.theirs.father }} />
         <p className="rs-centre">These two names are almost the same. Is it one name with a typing mistake, or are they two different names?</p>
         <ChoiceTiles
           name="rs-typo"
@@ -537,7 +519,7 @@ export function MismatchSheet({
   onClose,
 }: {
   open: boolean
-  pair: NamePair | null
+  pair: FatherNamePair | null
   lowerFee: string | null
   onRequest: (note: string) => void
   onNotSiblings: () => void
@@ -566,7 +548,7 @@ export function MismatchSheet({
       }
     >
       <div className="rs-col">
-        <Compare a={{ label: `${pair.mine.first}’s father`, name: pair.mine.father }} b={{ label: `${pair.theirs.first}’s father`, name: pair.theirs.father }} />
+        <NamePair a={{ label: `${pair.mine.first}’s father`, name: pair.mine.father }} b={{ label: `${pair.theirs.first}’s father`, name: pair.theirs.father }} />
         <p className="rs-centre">
           The 10% sibling discount needs proof that they are siblings.
           {lowerFee && (

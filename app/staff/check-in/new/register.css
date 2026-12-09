@@ -6,18 +6,8 @@
 .rs-centre { margin: 0; text-align: center; }
 .rs-nk { align-self: center; }
 
-.rs-live { min-height: 21px; overflow-wrap: anywhere; }
-.rs-live:empty { display: none; }
-.rs-live b { color: var(--gf-ink); font-weight: 600; letter-spacing: 0.02em; }
-
 /* "Joining in 2027 · Change Year", as the Admission form shows the year. */
 
-/* Two fathers' names side by side. */
-.rs-cmp { display: grid; grid-template-columns: 1fr 1fr; border-radius: 20px; border: var(--gf-stroke) solid var(--gf-indigo); overflow: hidden; text-align: center; }
-.rs-cmp div { padding: 12px 10px; min-width: 0; }
-.rs-cmp div + div { border-left: var(--gf-stroke) dashed var(--gf-line-strong); }
-.rs-cmp small { display: block; font-size: 13px; color: var(--gf-ink-soft); }
-.rs-cmp b { font-size: 16px; overflow-wrap: anywhere; }
 
 /* End of the form and Register for interview sheet (#511, prototype v54-v55). */
 .rs-done-name { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }

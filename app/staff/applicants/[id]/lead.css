@@ -37,11 +37,6 @@ a.lr-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offse
 .sg-head h2, .sg-head h3 { margin: 0; }
 .sg-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .sg-lead { margin: 0; text-align: center; font-size: 15px; }
-.sg-cmp { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--gf-indigo); border-radius: 20px; overflow: hidden; text-align: center; }
-.sg-cmp div { min-width: 0; padding: 12px 10px; }
-.sg-cmp div + div { border-left: 1.5px dashed var(--gf-line-strong); }
-.sg-cmp small { display: block; font-size: 13px; color: var(--gf-ink-soft); }
-.sg-cmp b { font-size: 15px; overflow-wrap: anywhere; }
 
 /* The father's full name and the previous school under Student (#310). */
 .fs-row { display: flex; flex-direction: column; gap: 12px; }

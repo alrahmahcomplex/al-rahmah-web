@@ -2,10 +2,11 @@
 
 import { useId, useState } from "react"
 
-import { Card, ChoiceTiles, Field, FieldHint, FieldLegend } from "@/components/kit"
+import { Card, ChoiceTiles, Field, FieldHint, FieldLegend, LiveName, NamePair } from "@/components/kit"
 
 // The quiet line under a field and the name over a group of choices on the
-// staff sheets (FieldHint, FieldLegend).
+// staff sheets (FieldHint, FieldLegend), the whole name as it is typed
+// (LiveName) and two names side by side (NamePair).
 
 export function FieldHintCard() {
   const id = useId()
@@ -34,6 +35,38 @@ export function FieldHintCard() {
         The hint (<code>FieldHint</code>): 12.5px Slate Quiet at 1.4, no margin, under the field it explains; give the field <code>aria-describedby</code> its id. On a
         tinted box it takes the box&apos;s <code>--kit-quiet</code>. <code>as=&quot;span&quot;</code> puts it in a line of a list. The choice name
         (<code>FieldLegend</code>): 13px Geist 600 Ink, as the <code>legend</code> of <code>ChoiceTiles</code>, or <code>as=&quot;p&quot;</code> over a row of chips.
+      </p>
+    </Card>
+  )
+}
+
+export function LiveNameCard() {
+  const [first, setFirst] = useState("NEEMA")
+  const name = first.trim() === "" ? "" : `${first.trim().toUpperCase()} JUMA MRISHO`
+  return (
+    <Card id="live-name" title="Live name line">
+      <div className="flex max-w-md flex-col gap-1.5">
+        <Field value={first} onChange={(event) => setFirst(event.target.value)} placeholder="Student’s name" aria-label="Student’s name" />
+        <LiveName label="Student’s full name:" name={name} />
+      </div>
+      <p className="kp-spec">
+        <code>LiveName</code>: the whole name as it is typed, under the name boxes. 13.5px Ink Soft, the name 600 Ink with its letters 0.02em apart. Empty, it keeps
+        its line of room, so the form doesn&apos;t jump at the first letter; clear the box above to see it. Screen readers hear each change. Register students and the
+        Family page&apos;s Change the name.
+      </p>
+    </Card>
+  )
+}
+
+export function NamePairCard() {
+  return (
+    <Card id="name-pair" title="Two names side by side">
+      <div className="max-w-md">
+        <NamePair a={{ label: "On this application", name: "HAMISI JUMA ALLY" }} b={{ label: "YUSUF’s father", name: "HAMISI J. ALLY" }} />
+      </div>
+      <p className="kp-spec">
+        <code>NamePair</code>: two names to compare, each 15px under its small 13px Ink Soft label, in a 0.75px Indigo outline with 20px corners and a dashed
+        line between. Register students&apos; typing-mistake sheets, and the applicant record&apos;s sibling group and father&apos;s name sheets.
       </p>
     </Card>
   )

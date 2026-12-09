@@ -1543,6 +1543,17 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-hint[data-tone="bad"] { color: var(--gf-red); font-weight: 500; }
 .kit-legend { font-size: 13px; font-weight: 600; color: var(--gf-ink); }
 
+/* The whole name as it is typed (LiveName): its line of room kept while empty. */
+.kit-live-name { margin: 0; min-height: 1.4em; font-size: 13.5px; line-height: 1.4; color: var(--gf-ink-soft); overflow-wrap: anywhere; }
+.kit-live-name b { color: var(--gf-ink); font-weight: 600; letter-spacing: 0.02em; }
+
+/* Two names side by side (NamePair): the kit's 0.75px Indigo outline, a dashed line between. */
+.kit-name-pair { display: grid; grid-template-columns: 1fr 1fr; border: var(--gf-stroke) solid var(--gf-indigo); border-radius: 20px; overflow: hidden; text-align: center; }
+.kit-name-pair > div { min-width: 0; padding: 12px 10px; }
+.kit-name-pair > div + div { border-left: var(--gf-stroke) dashed var(--gf-line-strong); }
+.kit-name-pair small { display: block; font-size: 13px; color: var(--gf-ink-soft); }
+.kit-name-pair b { font-size: 15px; font-weight: 700; color: var(--gf-ink); overflow-wrap: anywhere; }
+
 /* A step's bar or result note that a script gives the keyboard to: no ring, as a sheet's title (focusNextFrame). */
 .kit-selbar[tabindex="-1"], .kit-note[tabindex="-1"] { outline: none; }
 

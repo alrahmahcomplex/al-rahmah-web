@@ -1,6 +1,5 @@
 "use client"
 
-import { Lock } from "lucide-react"
 import { useActionState, useEffect, useRef, useState, useTransition } from "react"
 
 import {
@@ -16,7 +15,8 @@ import {
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { useCountdown } from "@/components/kit"
+import { Icon } from "@/components/icons"
+import { TextLink, useCountdown } from "@/components/kit"
 import { formatSeconds, localMobile } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
@@ -290,9 +290,7 @@ export function SelfConfirmFlow({
             {copy.emailSentTo} <b className="wrap-anywhere text-slate-800">{step.email}</b>. {copy.spam}
           </p>
           {!started.emailOnRecord && (
-            <button type="button" className="font-semibold text-blue-700 underline underline-offset-2" onClick={onChangeEmail ?? (() => setStep({ at: "ask-email" }))}>
-              {copy.changeEmail}
-            </button>
+            <TextLink onClick={onChangeEmail ?? (() => setStep({ at: "ask-email" }))}>{copy.changeEmail}</TextLink>
           )}
         </>
       )}
@@ -471,17 +469,13 @@ function Sms({
           {(note.status === "wrong" || note.status === "unavailable") && (
             <>
               <br />
-              <button type="button" className="font-semibold text-blue-700 underline underline-offset-2" onClick={() => (setNote(null), boxes.current?.reset())}>
-                {copy.tryAgain}
-              </button>
+              <TextLink onClick={() => (setNote(null), boxes.current?.reset())}>{copy.tryAgain}</TextLink>
             </>
           )}
           {note.status === "locked" && onEmail && (
             <>
               <br />
-              <button type="button" className="font-semibold text-blue-700 underline underline-offset-2" onClick={onEmail}>
-                {copy.useEmail}
-              </button>
+              <TextLink onClick={onEmail}>{copy.useEmail}</TextLink>
             </>
           )}
         </NoticeBox>
@@ -499,9 +493,9 @@ function Sms({
             copy.sendAgain
           )}
         </ContinuePill>
-        <button type="button" className="text-[14px] font-semibold text-blue-700 underline underline-offset-2" onClick={() => setNoSms((open) => !open)} aria-expanded={noSms}>
+        <TextLink onClick={() => setNoSms((open) => !open)} aria-expanded={noSms}>
           {copy.noSms}
-        </button>
+        </TextLink>
         {noSms && (
           <div className="flex w-full flex-col gap-3 text-left">
             <p className="text-sm text-slate-600">{copy.noSmsHint}</p>
@@ -605,7 +599,7 @@ function Password({
         minLength={MINIMUM_PASSWORD_LENGTH}
         required
         alignStart
-        icon={<Lock className="size-5" strokeWidth={1.75} aria-hidden />}
+        icon={<Icon name="lock" />}
         aria-describedby="self-confirm-rule"
       />
       <label htmlFor="self-confirm-confirm" className="sr-only">
@@ -620,7 +614,7 @@ function Password({
         minLength={MINIMUM_PASSWORD_LENGTH}
         required
         alignStart
-        icon={<Lock className="size-5" strokeWidth={1.75} aria-hidden />}
+        icon={<Icon name="lock" />}
         aria-describedby="self-confirm-rule"
       />
       {/* The rule under both boxes, as the approved prototype draws it. */}

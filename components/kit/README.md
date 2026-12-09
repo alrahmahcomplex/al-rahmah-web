@@ -27,7 +27,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `CodeDisplay` (big, `size="small"`) | a hand-made dashed code box |
 | `OptionalField` | a hand-made "My WhatsApp number is different" link and box that pops in |
 | `FieldWithButton` | a screen's own row of a box and its button |
-| `StartOverSheet` | a form's own Start over sheet or red box |
+| `StartOverSheet` (its words: `START_OVER_WORDS` in lib/start-over-words.ts) | a form's own Start over sheet or red box |
 | `FeeSummary`, `Saving`, `IconList` | hand-made fee rows, a hex-coloured total or saving box, lucide icons in a list |
 | `CopyResult` | a hand-made Copy link beside a number |
 | `QuietLink` (a quiet 44px-tall link on its own line, indigo and underlined on hover; `plain` for an address another host may answer, such as Staff sign-in) | a plain `Link` or `<a>` restyled under a card |
@@ -54,7 +54,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Accordion` | a stack of `Disclosure`s for questions |
 | `PersonNameBoxes`, `StudentNameBoxes`, `FatherNameBoxes`, `FullNameBox`, `CodeBox` from the guided form | one free-text name field, a code field without the hyphen |
 | `Disclosure` | `ui/collapsible`, `<details>` |
-| `LinkBox` (a saved link in mono on Lavender Whisper under its 13.5px label) | a link shown as plain text in a card (WhatsApp groups) |
+| `LinkBox` (a saved link in mono on Lavender Whisper under its 13.5px label; `urlRef` lets a refused copy select it) | a link shown as plain text in a card (WhatsApp groups) |
 | `FilePicker` | a bare `<input type="file">` |
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `TagRow`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, an icon put inside a tag by hand, a screen's own row of chips, a status word coloured in a screen, a hand-made New pill |

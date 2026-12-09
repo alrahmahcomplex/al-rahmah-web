@@ -1,10 +1,10 @@
 "use client"
 
-import { Eye, EyeOff, Lock } from "lucide-react"
-import Link from "next/link"
 import { useActionState, useState, type InputHTMLAttributes } from "react"
 
 import { ContinuePill, FieldInput, Hint } from "@/components/guided-form"
+import { Icon } from "@/components/icons"
+import { TaskTitle, TextLinkTo } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 
@@ -17,8 +17,6 @@ type ErrorKey = NonNullable<SetAgentPasswordState>["error"]
 
 // Errors after which the link is spent or can't be used here, so the form goes away.
 const FINAL = new Set<ErrorKey>(["invalid-link", "switched-off", "retired", "access-off", "not-agent", "joined-unavailable"])
-
-const HEADING = "font-exo text-[26px] leading-[1.18] font-extrabold tracking-[-0.01em] text-balance text-blue-600 italic"
 
 // For the invite link. Reset links land on the shared reset page (#265). A
 // link that has expired or was used shows "Tuma kiungo kipya" instead.
@@ -43,7 +41,7 @@ export function SetPasswordForm({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2 text-center">
-        <h2 className={HEADING}>{copy.setPasswordHeading}</h2>
+        <TaskTitle as="h2">{copy.setPasswordHeading}</TaskTitle>
         {showForm && <p className="text-[15px] text-slate-600">{copy.setPasswordIntro}</p>}
       </div>
 
@@ -74,12 +72,7 @@ export function SetPasswordForm({
         <div className="flex flex-col items-center gap-4">
           {message && <AccountMessageView language={language} message={message} />}
           {!message?.signIn && (
-            <Link
-              href="/auth"
-              className="inline-flex min-h-11 items-center rounded-full px-2.5 text-[15px] font-semibold text-blue-600 underline decoration-blue-600/35 underline-offset-4"
-            >
-              {copy.goToSignIn}
-            </Link>
+            <TextLinkTo href="/auth">{copy.goToSignIn}</TextLinkTo>
           )}
         </div>
       )}
@@ -118,7 +111,7 @@ function PasswordInput({
           required
           minLength={MINIMUM_PASSWORD_LENGTH}
           alignStart
-          icon={<Lock className="size-5" strokeWidth={1.75} aria-hidden />}
+          icon={<Icon name="lock" />}
           {...input}
         />
         {toggle && (
@@ -129,7 +122,7 @@ function PasswordInput({
             aria-pressed={shown}
             className="absolute inset-y-0 right-1 my-auto grid size-11 place-items-center rounded-full text-slate-500 outline-none hover:text-slate-700 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
           >
-            {shown ? <EyeOff className="size-5" strokeWidth={1.75} aria-hidden /> : <Eye className="size-5" strokeWidth={1.75} aria-hidden />}
+            <Icon name={shown ? "eye-off" : "eye"} />
           </button>
         )}
       </div>

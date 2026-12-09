@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
-import { Button, InsetBox, StatusChip, Table, Tag } from "@/components/kit"
+import { AffectedList, Button, InsetBox, StatusChip, Table, Tag } from "@/components/kit"
 import { isClosed, type LeadFamily, type LeadFamilyChild } from "@/lib/services/leads"
 
 import { childHref, relationshipLabel } from "../../check-in/family"
@@ -174,13 +174,7 @@ function SettleStep({
       <Refusal refusal={refusal} />
       <div className="kit-text">
         <p>{ask}</p>
-        <ul className="lr-bullets">
-          {reaches.map((child) => (
-            <li key={child.id}>
-              {child.studentName} <span className="kit-num">{child.admissionNumber}</span>
-            </li>
-          ))}
-        </ul>
+        <AffectedList items={reaches.map((child) => ({ id: child.id, name: child.studentName, number: child.admissionNumber }))} />
         {note && <p className="lr-quiet mt-2">{note}</p>}
       </div>
       <div className="lr-acts">

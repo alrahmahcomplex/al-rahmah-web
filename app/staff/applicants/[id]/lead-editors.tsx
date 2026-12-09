@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, Field as KitField, Note, TextLink, toast, type FieldProps } from "@/components/kit"
+import { AffectedList, Button, ChoiceTiles, Field as KitField, Note, TextLink, toast, type FieldProps } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
@@ -549,13 +549,7 @@ export function ContactForm({
             This parent or guardian is shared with {siblings.length === 1 ? "another child" : `${siblings.length} other children`}.
             Saving changes their details too:
           </p>
-          <ul className="lr-bullets">
-            {siblings.map((child) => (
-              <li key={child.id}>
-                {child.studentName} <span className="kit-num">{child.admissionNumber}</span>
-              </li>
-            ))}
-          </ul>
+          <AffectedList items={siblings.map((child) => ({ id: child.id, name: child.studentName, number: child.admissionNumber }))} />
         </Note>
       )}
       <FormButtons pending={pending} onCancel={() => onDone(null)} />

@@ -1,0 +1,25 @@
+/* A student's record: its header, a step card and a closed card (DESIGN.md, Components), as they look today. Tokens only. */
+
+/* ---------- RecordHeader ---------- */
+.kit-rh { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 18px; }
+.kit-rh-who { display: flex; flex: 1 1 320px; min-width: 0; align-items: flex-start; gap: 14px; }
+/* The round Back left of the initials (#514), centred on the 48px disc. */
+.kit-rh-back { margin-top: 4px; flex: none; }
+.kit-rh-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.kit-rh-title .kit-ph-title { overflow-wrap: anywhere; }
+.kit-rh-since { color: var(--gf-quiet); font-size: 13px; }
+.kit-rh-facts { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: var(--gf-ink-soft); font-size: 14px; }
+.kit-rh-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* ---------- PersonCardHead: the initial, the name and number, the chips ---------- */
+.kit-pch { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; }
+.kit-pch-tx { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; }
+.kit-pch-name { margin: 0; font: italic 800 18px/1.25 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); overflow-wrap: anywhere; }
+.kit-pch-tx small { font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-pch-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------- StepCard and ClosedCard ---------- */
+.kit-step { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.kit-step > div:first-child { flex: 1 1 18rem; min-width: 0; }
+.kit-step .kit-card-cap { font-size: 14px; color: var(--gf-ink-soft); }
+.kit-closed { display: flex; flex-direction: column; gap: 12px; font-size: 14px; }

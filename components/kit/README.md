@@ -43,6 +43,9 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `StatusChip`, `Tag`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, a status word coloured in a screen, a hand-made New pill |
 | `Card`, `TaskCard`, `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
+| `RecordHeader`, `RecordSince`, `RecordHeaderSkeleton` | a hand-made header on a student's record: initials, name, chips, the facts line and the actions |
+| `StepCard`, `ClosedCard`, `PersonCardHead` | a hand-made Next step card, a closed-application card, a card head with an initial, a name and chips |
+| `ChangePreview`, `OutcomeList`, `AffectedList` | a hand-made "Before you save" list, an "If you grant it" list, a bulleted list of the children a change reaches |
 | `ListRow` | hand-made rows |
 | `Table` | `ui/table` |
 | `KeyValueList`, `Section` | hand-made `dl` grids |

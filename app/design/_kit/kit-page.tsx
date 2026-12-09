@@ -8,6 +8,7 @@ import { ProgressBar, type ProgressGroup } from "@/components/guided-form/progre
 import { Icon, ICONS, type IconName } from "@/components/icons"
 import { Illustration, type IllustrationName } from "@/components/illustrations"
 import {
+  AffectedList,
   BackButton,
   BackPill,
   Bento,
@@ -23,10 +24,14 @@ import {
   Card,
   CardCount,
   CardStickyFoot,
+  ChangePreview,
+  ChangePreviewList,
+  ChangePreviewRow,
   Checkbox,
   ChipButtons,
   ChoiceTiles,
   ClassPicker,
+  ClosedCard,
   CodeBlock,
   CompactItem,
   CompactList,
@@ -62,14 +67,19 @@ import {
   NewBadge,
   InsetBox,
   Note,
+  OutcomeList,
+  OutcomeRow,
   PageHeader,
   PasswordField,
+  PersonCardHead,
   PersonList,
   PersonRow,
   RailCard,
   RailItem,
   RankedList,
   RankedRow,
+  RecordHeader,
+  RecordSince,
   ResultTag,
   ReviewRow,
   ReviewRows,
@@ -84,6 +94,7 @@ import {
   StatCardHoverButton,
   StatusChip,
   StatusWord,
+  StepCard,
   Table,
   Tag,
   TaskCard,
@@ -753,6 +764,30 @@ function PageHeaderCard() {
         after that line, unless <code>actionsStay</code> keeps them beside the title (the Agents app). <code>flush</code> drops the 26px under the header, for a page that spaces its parts with its own gap, as Audit does; its
         <code>SkeletonHeader</code> takes <code>flush</code> too.
       </p>
+      <RecordHeader
+        back={{ fallback: "#page-header", onBack: () => {} }}
+        initials="AM"
+        title="AMINA JUMA MRISHO"
+        chips={
+          <>
+            <StatusChip status="Visited" />
+            <RecordSince>since 3 Dec 2026</RecordSince>
+            <Tag tone="line">Returning family</Tag>
+          </>
+        }
+        number="ADMSN-50142"
+        facts={["FORM 1", 2027, "Day", "Visited 3 Dec 2026"]}
+        actions={
+          <Button size="small" variant="ghost" icon="audit">
+            History
+          </Button>
+        }
+      />
+      <p className="kp-spec">
+        <code>RecordHeader</code>: a student&apos;s record has its own header: the Round Back, the 48px initials disc, the name with its chips (
+        <code>RecordSince</code> after the status chip), the facts line under it, the Admission Number first, and the actions on the right.{" "}
+        <code>RecordHeaderSkeleton</code> draws it while the page loads. Used on one screen: a student&apos;s record (and its Request reopening page).
+      </p>
     </Card>
   )
 }
@@ -990,6 +1025,18 @@ function ListRowCard() {
         A note too long for the row is cut short with an ellipsis and who asked follows it, or wraps below (<code>CaptionCut</code>). Several things at the end sit
         8px apart (<code>RowEnd</code>). A row can end in a count, Exo 800 italic 20px Indigo (<code>count</code>), as Reports&apos; sibling rows do.
       </p>
+      <OutcomeList>
+        <OutcomeRow name="AMINA" tag={<Tag tone="ok">10% off</Tag>}>
+          The 10% sibling discount starts on the next payment.
+        </OutcomeRow>
+        <OutcomeRow name="HAMISI" tag={<Tag tone="line">Full fee</Tag>}>
+          The first child keeps the full fee.
+        </OutcomeRow>
+      </OutcomeList>
+      <p className="kp-spec">
+        <code>OutcomeList</code>: what a decision would do to each person, the name in bold with a tag at the right and a line under them, no rule between rows.
+        Used on one screen: the Sibling group&apos;s request sheet (&ldquo;If you grant it&rdquo;).
+      </p>
     </Card>
   )
 }
@@ -1065,6 +1112,35 @@ function CardsChipsCard() {
         <code>InsetBox</code>: an outlined box inside a card that holds one item on its own, 20px corners and the 1.5px Indigo Line; <code>tone=&quot;wait&quot;</code>{" "}
         gives it the wait note&apos;s tint. Used on one screen: a student&apos;s record (the current and earlier interviews, Pre-Form One, Register for interview, a
         Family step).
+      </p>
+      <StepCard title="Next step: Record the visit" caption="The family has not visited the school yet.">
+        <Button size="small" chevron>
+          Record visit
+        </Button>
+      </StepCard>
+      <ClosedCard title="This application is Declined">
+        <p className="kit-text">Declined on 2 Dec 2026: No seat available.</p>
+      </ClosedCard>
+      <p className="kp-spec">
+        <code>StepCard</code>: the step to take, its title and a 14px Ink Soft line on the left and the action on the right, which wraps under them on a phone;{" "}
+        <code>ClosedCard</code>: why nothing can be done here, 12px apart in 14px text. <code>nested</code> draws either inside another card, with no box of
+        its own. Used on one screen: a student&apos;s record (Next step, Record the School fee, Refund the parent, a closed application).
+      </p>
+      <PersonCardHead
+        initial="A"
+        name="AMINA JUMA MRISHO"
+        nameId="kp-person-head"
+        number="ADMSN-50142"
+        chips={
+          <>
+            <StatusChip status="Interviewed" />
+            <Tag tone="line">Registered for interview</Tag>
+          </>
+        }
+      />
+      <p className="kp-spec">
+        <code>PersonCardHead</code>: a card&apos;s head for one person, a 40px initial, the name at 18px with a quiet number under it, and the chips on the right.
+        Used on one screen: the Family page.
       </p>
       <p className="kp-spec">
         <code>CardStickyFoot</code>: actions that stick to the bottom of the page&apos;s scroll inside an ordinary card, stretched to its edges over a Mist line;
@@ -1144,6 +1220,22 @@ function SectionsCard() {
       <p className="kp-spec">
         A key may take 12.5px lines under it (<code>keyReason</code>), such as the fee band under Annual fee, and a value its reason lines (<code>reason</code>);
         each is its own line. A Text link such as Edit may follow a value inside it.
+      </p>
+      <ChangePreview title="Before you save">
+        <ChangePreviewList>
+          <ChangePreviewRow here name="AMINA" note="Enrolled · this student" value="TZS 1,350,000">
+            <small>10% sibling discount</small>
+            <small>was TZS 1,450,000</small>
+          </ChangePreviewRow>
+          <ChangePreviewRow name="HAMISI" note="Applied" value="No change" dim>
+            <small>TZS 980,000</small>
+          </ChangePreviewRow>
+        </ChangePreviewList>
+      </ChangePreview>
+      <p className="kp-spec">
+        <code>ChangePreview</code>: &ldquo;Before you save&rdquo;, the people a change reaches in a box, the name and status on the left and the new value on the right,
+        with what it was under it; the student of the record in indigo (<code>here</code>), &ldquo;No change&rdquo; in Slate Quiet (<code>dim</code>).{" "}
+        <code>ChangePreviewNone</code> is the quiet line at its foot. Used on one screen: the Sibling fee edit.
       </p>
     </Card>
   )
@@ -1678,6 +1770,19 @@ function NoteCard() {
         Sent from the Admission form. Check-in fills in the missing answers.
       </Note>
       <Note tone="bad">The payment form could not open. Check your connection and try again.</Note>
+      <Note>
+        <p className="m-0">This parent or guardian is shared with 2 other children. Saving changes their details too:</p>
+        <AffectedList
+          items={[
+            { id: "a", name: "HAMISI JUMA MRISHO", number: "ADMSN-50143" },
+            { id: "b", name: "ZAINAB JUMA MRISHO", number: "ADMSN-50144" },
+          ]}
+        />
+      </Note>
+      <p className="kp-spec">
+        <code>AffectedList</code>: the children a change also reaches, a bulleted list with each Admission Number in tabular figures, at the size of the text
+        around it. Used on one screen: a student&apos;s record (a Family step, a shared parent).
+      </p>
     </Card>
   )
 }

@@ -1,3 +1,4 @@
+import { ClosedCard, StepCard } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadClosure } from "@/lib/services/lead-closure"
 import { listRefunds } from "@/lib/services/school-fee-refunds"
@@ -26,13 +27,7 @@ async function RefundStep({ lead, canRecord }: { lead: LeadPanelProps["lead"]; c
   if (totalPaid <= 0) return null
 
   return (
-    <section aria-labelledby="lead-refund" className="lr-step">
-      <div>
-        <h2 id="lead-refund" className="kit-card-title">
-          Refund the parent
-        </h2>
-        <p className="kit-card-cap">{refundStepText(lost.data)}</p>
-      </div>
+    <StepCard nested titleId="lead-refund" title="Refund the parent" caption={refundStepText(lost.data)}>
       {canRecord && (
         <RecordRefund
           child={{
@@ -44,7 +39,7 @@ async function RefundStep({ lead, canRecord }: { lead: LeadPanelProps["lead"]; c
           today={tanzaniaToday()}
         />
       )}
-    </section>
+    </StepCard>
   )
 }
 
@@ -62,11 +57,8 @@ async function RefundClosed({ lead }: { lead: LeadPanelProps["lead"] }) {
   if (!refund) return null
 
   return (
-    <section aria-labelledby="lead-refund-closed" className="lr-closed">
-      <h2 id="lead-refund-closed" className="kit-card-title">
-        The application is closed
-      </h2>
+    <ClosedCard nested titleId="lead-refund-closed" title="The application is closed">
       <p className="lr-quiet">{refundClosedText(refund)}</p>
-    </section>
+    </ClosedCard>
   )
 }

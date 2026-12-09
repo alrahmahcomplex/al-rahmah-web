@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react"
 
-import { Button, Note, Tag, useOpenWithToday } from "@/components/kit"
+import { Button, KeyValueList, Note, Tag, useOpenWithToday } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -220,69 +220,55 @@ function PaymentForm({
         <p className="lr-text font-semibold">Check this payment before you confirm it. Once recorded, it can&apos;t be changed.</p>
         {refusalAlert}
         {seat && <Note tone="wait">{seat.note}</Note>}
-        <dl className="kit-kv">
-          <dt>Payment</dt>
-          <dd>
-            {input.amount === null ? PAYMENT_TYPE_NAMES[input.type] : `${PAYMENT_TYPE_NAMES[input.type]}, ${tzs(input.amount)}`}
-            <small>Paid {formatDate(input.paidOn)}</small>
-          </dd>
-          {input.type === "pre_form_one_fee" ? (
-            <>
-              <dt>Pre-Form One paid after</dt>
-              <dd className="kit-num">
-                {tzs(preview.preFormOne.paidAfter)}
-                <small>now {tzs(preview.preFormOne.paid)}</small>
-              </dd>
-              {preview.preFormOne.balanceAfter !== null && (
-                <>
-                  <dt>Pre-Form One balance after</dt>
-                  <dd className="kit-num">
-                    {tzs(preview.preFormOne.balanceAfter)}
-                  </dd>
-                </>
-              )}
-              <dt>School fee</dt>
-              <dd>
-                Unchanged
-                <small>
-                  Total paid {tzs(preview.totalPaid)}, Seat priority {preview.priority ?? "none"}
-                </small>
-              </dd>
-            </>
-          ) : (
-            <>
-              <dt>Total paid after</dt>
-              <dd className="kit-num">
-                {tzs(preview.totalPaidAfter)}
-                <small>now {tzs(preview.totalPaid)}</small>
-              </dd>
-              <dt>Balance after</dt>
-              <dd className="kit-num">{tzs(preview.balanceAfter)}</dd>
-              <dt>Seat priority after</dt>
-              <dd>
-                {preview.priorityAfter ?? "None"}
-                <small>
-                  {preview.priorityAfter === preview.priority ? "unchanged" : `now ${preview.priority ?? "none"}`}
-                </small>
-              </dd>
-              {seat?.over && (
-                <>
-                  <dt>Stream after</dt>
-                  <dd>
-                    {seat.over.stream} {seat.over.overBy > 0 && <Tag tone="bad">Over by {seat.over.overBy}</Tag>}
-                    <small>{seat.over.line}</small>
-                  </dd>
-                </>
-              )}
-              {seat?.seat && (
-                <>
-                  <dt>Seat</dt>
-                  <dd>{seat.seat}</dd>
-                </>
-              )}
-            </>
-          )}
-        </dl>
+        <KeyValueList
+          items={[
+            {
+              key: "Payment",
+              value: input.amount === null ? PAYMENT_TYPE_NAMES[input.type] : `${PAYMENT_TYPE_NAMES[input.type]}, ${tzs(input.amount)}`,
+              reason: `Paid ${formatDate(input.paidOn)}`,
+            },
+            ...(input.type === "pre_form_one_fee"
+              ? [
+                  {
+                    key: "Pre-Form One paid after",
+                    value: tzs(preview.preFormOne.paidAfter),
+                    reason: `now ${tzs(preview.preFormOne.paid)}`,
+                    numeric: true,
+                  },
+                  ...(preview.preFormOne.balanceAfter !== null
+                    ? [{ key: "Pre-Form One balance after", value: tzs(preview.preFormOne.balanceAfter), numeric: true }]
+                    : []),
+                  {
+                    key: "School fee",
+                    value: "Unchanged",
+                    reason: `Total paid ${tzs(preview.totalPaid)}, Seat priority ${preview.priority ?? "none"}`,
+                  },
+                ]
+              : [
+                  { key: "Total paid after", value: tzs(preview.totalPaidAfter), reason: `now ${tzs(preview.totalPaid)}`, numeric: true },
+                  { key: "Balance after", value: tzs(preview.balanceAfter), numeric: true },
+                  {
+                    key: "Seat priority after",
+                    value: preview.priorityAfter ?? "None",
+                    reason: preview.priorityAfter === preview.priority ? "unchanged" : `now ${preview.priority ?? "none"}`,
+                  },
+                  ...(seat?.over
+                    ? [
+                        {
+                          key: "Stream after",
+                          value: (
+                            <>
+                              {seat.over.stream} {seat.over.overBy > 0 && <Tag tone="bad">Over by {seat.over.overBy}</Tag>}
+                            </>
+                          ),
+                          reason: seat.over.line,
+                        },
+                      ]
+                    : []),
+                  ...(seat?.seat ? [{ key: "Seat", value: seat.seat }] : []),
+                ]),
+          ]}
+        />
         <div className="lr-acts">
           <Button size="small" onClick={() => confirm(input, preview, requestId)} pending={pending}>
             {pending ? "Recording…" : "Confirm payment"}

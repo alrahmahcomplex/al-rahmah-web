@@ -1,3 +1,4 @@
+import { KeyValueList } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { LeadInterview } from "@/lib/services/interviews"
@@ -36,33 +37,23 @@ function EarlierInterview({ interview }: { interview: LeadInterview }) {
         <span className="lr-num font-semibold">{interview.serialNumber}</span>
         <span className="lr-quiet"> for {interview.enrollmentYear}</span>
       </p>
-      <dl className="kit-kv">
-        <dt>Registered on</dt>
-        <dd>{formatDate(tanzaniaToday(new Date(interview.registeredAt)))}</dd>
-        {interview.result === null ? (
-          <>
-            <dt>Result</dt>
-            <dd>No result recorded</dd>
-          </>
-        ) : (
-          <>
-            <dt>Interview date</dt>
-            <dd>{interview.interviewDate && formatDate(interview.interviewDate)}</dd>
-            <dt>Result</dt>
-            <dd>{interview.result}</dd>
-            <dt>Score</dt>
-            <dd>{interview.score}%</dd>
-          </>
-        )}
-        <dt>Interview fee</dt>
-        <dd>
-          {interview.feeStatus}, {tzs(interview.amount)}
-          {paid ? " paid" : " to pay"}
-          {interview.discountApplied && (
-            <small>Includes the Referral code discount.</small>
-          )}
-        </dd>
-      </dl>
+      <KeyValueList
+        items={[
+          { key: "Registered on", value: formatDate(tanzaniaToday(new Date(interview.registeredAt))) },
+          ...(interview.result === null
+            ? [{ key: "Result", value: "No result recorded" }]
+            : [
+                { key: "Interview date", value: interview.interviewDate && formatDate(interview.interviewDate) },
+                { key: "Result", value: interview.result },
+                { key: "Score", value: `${interview.score}%` },
+              ]),
+          {
+            key: "Interview fee",
+            value: `${interview.feeStatus}, ${tzs(interview.amount)}${paid ? " paid" : " to pay"}`,
+            reason: interview.discountApplied && "Includes the Referral code discount.",
+          },
+        ]}
+      />
     </article>
   )
 }

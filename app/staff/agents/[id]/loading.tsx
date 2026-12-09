@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { SkeletonBlock, SkeletonHeader, SkeletonPage, ToolsRow } from "@/components/kit"
 
 import "../../interviews/interviews.css"
 import "../agents.css"
@@ -12,11 +12,11 @@ export default function Loading() {
       <SkeletonHeader back title={260} count actions={[96, 112, 76]} actionHeight={36} />
       <SkeletonBlock height={84} shape="card" className="ag-rec-facts" />
       <div className="iv-stack">
-        <div className="iv-toolbar">
-          <SkeletonBlock height={44} shape="pill" className="iv-search" />
+        <ToolsRow>
+          <SkeletonBlock height={44} shape="pill" />
           <SkeletonBlock height={44} shape="pill" className="ag-skel-status" />
           <SkeletonBlock width={44} height={44} shape="pill" />
-        </div>
+        </ToolsRow>
         <SkeletonBlock height={420} shape="card" />
       </div>
     </SkeletonPage>

@@ -7,13 +7,21 @@ import "./kit.css"
 
 export type KeyValueItem = {
   key: ReactNode
+  /** 12.5px lines under the key, each on its own line: the fee band under Annual fee, the day a priority was reached. */
+  keyReason?: ReactNode | readonly ReactNode[]
   value: ReactNode
-  /** A 12.5px Slate Quiet line under the value: why a fee is what it is. */
-  reason?: ReactNode
+  /** 12.5px Slate Quiet lines under the value, each on its own line: why a fee is what it is, "now TZS …". */
+  reason?: ReactNode | readonly ReactNode[]
   /** Tabular figures for an Admission Number, money or a date. */
   numeric?: boolean
   /** A TextLink at the end of the row, such as Change. Any row with one rules the list: a line between rows, the action in its own column. */
   action?: ReactNode
+}
+
+/** Each of a key's or a value's reason lines as its own small, leaving out the empty ones. */
+function Reasons({ lines }: { lines: ReactNode | readonly ReactNode[] }) {
+  const all = Array.isArray(lines) ? (lines as readonly ReactNode[]) : [lines]
+  return all.map((line, i) => (line || line === 0 ? <small key={i}>{line}</small> : null))
 }
 
 /** Facts about one record (DESIGN.md, Lists): the key in Slate Quiet, the value in 600. */
@@ -23,10 +31,13 @@ export function KeyValueList({ items, className }: { items: KeyValueItem[]; clas
       <dl className={cn("kit-kv-ruled", className)}>
         {items.map((item, i) => (
           <div key={i} className="kit-kv-row">
-            <dt>{item.key}</dt>
+            <dt>
+              {item.key}
+              {item.keyReason !== undefined && <Reasons lines={item.keyReason} />}
+            </dt>
             <dd className={item.numeric ? "kit-num" : undefined}>
               {item.value}
-              {item.reason && <small>{item.reason}</small>}
+              {item.reason !== undefined && <Reasons lines={item.reason} />}
             </dd>
             {/* A dl row may hold only dt and dd, so the action is a second dd; a row without one draws no cell. */}
             {item.action ? <dd className="kit-kv-act">{item.action}</dd> : null}
@@ -39,10 +50,13 @@ export function KeyValueList({ items, className }: { items: KeyValueItem[]; clas
     <dl className={cn("kit-kv", className)}>
       {items.map((item, i) => (
         <div key={i} className="contents">
-          <dt>{item.key}</dt>
+          <dt>
+            {item.key}
+            {item.keyReason !== undefined && <Reasons lines={item.keyReason} />}
+          </dt>
           <dd className={item.numeric ? "kit-num" : undefined}>
             {item.value}
-            {item.reason && <small>{item.reason}</small>}
+            {item.reason !== undefined && <Reasons lines={item.reason} />}
           </dd>
         </div>
       ))}

@@ -1,4 +1,4 @@
-import { Note } from "@/components/kit"
+import { KeyValueList, Note } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { FEE_DISCOUNT_NAMES } from "@/lib/services/discounts"
@@ -100,42 +100,31 @@ export async function SchoolFeeSection({
         </div>
       ) : (
         <div className="lr-form">
-          <dl className="kit-kv">
-            <dt>
-              Annual fee
-              <small>
-                {BAND_NAMES[fee.data.band]}, {fee.data.dayOrBoarding}
-              </small>
-              {fee.data.discount && (
-                <small>
-                  {FEE_DISCOUNT_NAMES[fee.data.discount.kind]} discount, {fee.data.discount.percent}% off TZS{" "}
-                  {formatCount(fee.data.bandFee)}
-                </small>
-              )}
-              {byHand && <small>{byHand.charAt(0).toUpperCase() + byHand.slice(1)}</small>}
-            </dt>
-            <dd className="kit-num">{tzs(fee.data.schoolFee)}</dd>
-            <dt>Total paid</dt>
-            <dd className="kit-num">{tzs(fee.data.totalPaid)}</dd>
-            <dt>Balance</dt>
-            <dd className="kit-num">{tzs(fee.data.balance)}</dd>
-            <dt>
-              Seat priority
-              {fee.data.priorityReachedOn && <small>Since {formatDate(fee.data.priorityReachedOn)}</small>}
-            </dt>
-            <dd>
-              {fee.data.priority ? <SeatPriorityTag priority={fee.data.priority} /> : <span className="lr-quiet">None yet</span>}
-            </dd>
-            {fee.data.enrolment && (
-              <>
-                <dt>
-                  Enrolled
-                  <small>On {formatDate(fee.data.enrolment.on)}</small>
-                </dt>
-                <dd>{enrolledBy(fee.data.enrolment)}</dd>
-              </>
-            )}
-          </dl>
+          <KeyValueList
+            items={[
+              {
+                key: "Annual fee",
+                keyReason: [
+                  `${BAND_NAMES[fee.data.band]}, ${fee.data.dayOrBoarding}`,
+                  fee.data.discount &&
+                    `${FEE_DISCOUNT_NAMES[fee.data.discount.kind]} discount, ${fee.data.discount.percent}% off TZS ${formatCount(fee.data.bandFee)}`,
+                  byHand && byHand.charAt(0).toUpperCase() + byHand.slice(1),
+                ],
+                value: tzs(fee.data.schoolFee),
+                numeric: true,
+              },
+              { key: "Total paid", value: tzs(fee.data.totalPaid), numeric: true },
+              { key: "Balance", value: tzs(fee.data.balance), numeric: true },
+              {
+                key: "Seat priority",
+                keyReason: fee.data.priorityReachedOn && `Since ${formatDate(fee.data.priorityReachedOn)}`,
+                value: fee.data.priority ? <SeatPriorityTag priority={fee.data.priority} /> : <span className="lr-quiet">None yet</span>,
+              },
+              ...(fee.data.enrolment
+                ? [{ key: "Enrolled", keyReason: `On ${formatDate(fee.data.enrolment.on)}`, value: enrolledBy(fee.data.enrolment) }]
+                : []),
+            ]}
+          />
 
           <InstalmentTable
             rows={fee.data.instalments.map((instalment, index) => ({

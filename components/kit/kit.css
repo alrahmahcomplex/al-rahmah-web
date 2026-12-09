@@ -436,6 +436,13 @@ a.kit-row { border-radius: 14px; }
 .kit-tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
 /* A figure that needs attention (#590): Red and bold. */
 .kit-fig[data-tone="bad"] { color: var(--gf-red); font-weight: 700; }
+/* A row's name cell on the standard list page (NameCell). */
+/* The name in plain ink (the whole row opens the sheet), the quiet line under it (v9). */
+.kit-namecell { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.kit-namecell-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.kit-namecell-name { color: var(--gf-ink); font-weight: 600; overflow-wrap: anywhere; }
+.kit-namecell-name[data-closed] { color: var(--gf-ink-soft); }
+.kit-namecell-cap { font-size: 12.5px; font-weight: 500; color: var(--kit-quiet, var(--gf-quiet)); letter-spacing: 0.01em; }
 .kit-tbl thead th { font-size: 12px; font-weight: 600; color: var(--kit-quiet, var(--gf-quiet)); padding: 6px 12px 10px; white-space: nowrap; }
 .kit-tbl :is(td, tbody th) { padding: 12px; border-top: 1px solid var(--gf-mist); vertical-align: middle; font-variant-numeric: tabular-nums; }
 .kit-tbl tbody tr { transition: background var(--gf-t-med) var(--gf-ease-out); }
@@ -516,6 +523,22 @@ a.kit-row { border-radius: 14px; }
 .kit-sr-head th > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 860px) { .kit-tbl-head { --kit-head-top: 18px; --kit-head-in: 18px; } }
 
+/* ---------- a short list that scrolls in its sheet, and the rows of an uploaded sheet (review-rows.tsx) ---------- */
+.kit-compact { margin: 0; padding: 0; list-style: none; max-height: 12rem; overflow-y: auto; display: flex; flex-direction: column; }
+.kit-compact li { padding: 8px 0; font-size: 13.5px; line-height: 1.45; }
+.kit-compact li + li { border-top: 1px solid var(--gf-mist); }
+.kit-compact small { display: block; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; }
+.kit-review-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.kit-review { border-radius: 20px; border: 1.5px solid var(--gf-line); padding: 12px 16px; font-size: 14px; }
+.kit-review[data-changed] { border-color: var(--gf-orange); background: var(--gf-orange-tint); --kit-quiet: var(--gf-quiet-on-tint); }
+.kit-review-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kit-review-title { font-weight: 600; color: var(--gf-ink); }
+.kit-review-why { margin: 6px 0 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.kit-review dl { margin: 6px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; }
+.kit-review dt { color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-review dd { margin: 0; overflow-wrap: anywhere; }
+.kit-review-foot { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
+
 /* ---------- key-value list and section ---------- */
 .kit-kv { margin: 0; display: grid; grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.4fr); gap: 8px 14px; font-size: 14px; }
 .kit-kv dt { color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
@@ -530,6 +553,7 @@ a.kit-row { border-radius: 14px; }
 .kit-kv-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 2px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--gf-mist); }
 .kit-kv-row:first-child { border-top: 0; }
 .kit-kv-row dt { color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
+.kit-kv-row dt small { display: block; font-size: 12.5px; line-height: 1.35; }
 .kit-kv-row dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .kit-kv-row dd small { display: block; font-weight: 400; font-size: 12.5px; line-height: 1.35; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-kv-row > .kit-kv-act { display: flex; justify-content: flex-end; }

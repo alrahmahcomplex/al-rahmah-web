@@ -1,4 +1,4 @@
-import { LoadingLine, Note } from "@/components/kit"
+import { CompactItem, CompactList, LoadingLine, Note } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 
@@ -24,23 +24,30 @@ export function FeeImpact({ impact }: { impact: ImpactState }) {
           <p className="ag-p ag-strong">{feeImpactLine(families.length)}</p>
           {families.length > 0 && (
             <>
-              <ul aria-label="Families not yet Paid" className="ag-families">
+              <CompactList label="Families not yet Paid">
                 {families.map((family) => (
-                  <li key={family.leadId}>
-                    <span className="ag-strong">{family.studentName}</span>{" "}
-                    <span className="ag-quiet">
-                      · {family.admissionNumber} · {family.className}
-                    </span>
-                    <small>
-                      {family.contactName} ·{" "}
-                      <a href={`tel:${family.contactPhone}`} className="ag-tel">
-                        {family.contactPhone}
-                      </a>{" "}
-                      · {tzs(family.feeNow)} → {tzs(family.feeAfter)}
-                    </small>
-                  </li>
+                  <CompactItem
+                    key={family.leadId}
+                    title={
+                      <>
+                        <span className="ag-strong">{family.studentName}</span>{" "}
+                        <span className="ag-quiet">
+                          · {family.admissionNumber} · {family.className}
+                        </span>
+                      </>
+                    }
+                    caption={
+                      <>
+                        {family.contactName} ·{" "}
+                        <a href={`tel:${family.contactPhone}`} className="ag-tel">
+                          {family.contactPhone}
+                        </a>{" "}
+                        · {tzs(family.feeNow)} → {tzs(family.feeAfter)}
+                      </>
+                    }
+                  />
                 ))}
-              </ul>
+              </CompactList>
               <div className="ag-read">
                 <p className="ag-small ag-quiet">Read this to each family:</p>
                 <p lang="sw">{familyLine(families[0])}</p>

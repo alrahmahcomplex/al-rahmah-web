@@ -10,9 +10,11 @@ import {
   DatePanel,
   EmptyState,
   FilterGroupsMenu,
+  FilterLine,
   Highlight,
   KeyValueList,
   ListFoot,
+  NameCell,
   RowsChip,
   scrollStageToTop,
   SearchField,
@@ -23,6 +25,7 @@ import {
   StickyTools,
   Table,
   TextLink,
+  ToolsRow,
   useLastShown,
   useRememberedRows,
   ValuePanel,
@@ -212,16 +215,11 @@ export function AgentStudents({
       ariaSort: ariaSort("name"),
       rowHeader: true,
       cell: (row) => (
-        <span className="iv-student">
-          <span className="iv-student-top">
-            <span className="iv-name" data-closed={row.closed ? "" : undefined}>
-              <Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />
-            </span>
-          </span>
-          <span className="iv-adm">
-            <Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />
-          </span>
-        </span>
+        <NameCell
+          name={<Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />}
+          caption={<Highlight text={row.admissionNumber} marks={admissionMarks(row.admissionNumber, terms)} />}
+          closed={!!row.closed}
+        />
       ),
     },
     { name: "Class", width: 120, header: valueHeader("class", CLASS_SORT_WORDS), ariaSort: ariaSort("class"), cell: (row) => row.className },
@@ -262,13 +260,12 @@ export function AgentStudents({
   return (
     <div className="iv-stack">
       <StickyTools>
-        <div className="iv-toolbar">
+        <ToolsRow>
           <SearchField
             value={state.q}
             onChange={(q) => set({ q })}
             label="Search students by name or Admission Number"
             placeholder="Search a name or Admission Number"
-            className="iv-search"
           />
           <Select
             aria-label="Enrollment year"
@@ -287,12 +284,9 @@ export function AgentStudents({
               { key: "fee", label: "Interview fee", many: true, look: "grid", options: FEE_CHOICES, value: menuValue("fee"), onChange: menuChange("fee") },
             ]}
           />
-        </div>
+        </ToolsRow>
         {on.length > 0 && (
-          <p className="iv-fline">
-            Filtered by <b>{on.join(" · ")}</b>
-            <TextLink onClick={clearFilters}>Clear filters</TextLink>
-          </p>
+          <FilterLine filters={on} onClear={clearFilters} />
         )}
         <p className="sr-only" aria-live="polite">
           {matching ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : ""}

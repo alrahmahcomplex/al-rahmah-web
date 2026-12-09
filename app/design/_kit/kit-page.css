@@ -134,21 +134,14 @@
 
 /* The list tools' cards (list-tools-parts.tsx). */
 .kp-name { color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.kp-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.kp-grow { flex: 1 1 240px; }
-@media (max-width: 860px) {
-  .kp-grow { flex-basis: 100%; }
-  /* As on Interviews: one row under the search, the chip picker (grow) taking the room left. */
-  .kp-toolbar { gap: 8px; }
-}
-/* The example sits inside a card, so it tightens a little sooner than Interviews does. */
+/* The kit's ToolsRow; the example sits inside a card, so it tightens a little sooner than Interviews does. */
 @media (max-width: 420px) {
-  .kp-toolbar { gap: 6px; }
-  .kp-toolbar .kit-sel.kp-year { gap: 4px; padding: 0 8px 0 14px; }
-  .kp-toolbar .kit-sel.kit-chippick { gap: 2px; padding: 0 6px 0 10px; }
-  .kp-toolbar .kit-chippick .kit-sel-pre { display: none; }
+  .kp-tools .kit-tools-row { gap: 6px; }
+  .kp-tools .kit-sel.kp-year { gap: 4px; padding: 0 8px 0 14px; }
+  .kp-tools .kit-sel.kit-chippick { gap: 2px; padding: 0 6px 0 10px; }
+  .kp-tools .kit-chippick .kit-sel-pre { display: none; }
   /* Never squeezed past its value: on the narrowest phones the example wraps instead. */
-  .kp-toolbar .kit-sel.kit-chippick { min-width: 72px; }
+  .kp-tools .kit-sel.kit-chippick { min-width: 72px; }
 }
 
 /* The search results card: the popover and its states side by side, as the top bar shows them. */

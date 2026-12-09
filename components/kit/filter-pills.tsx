@@ -7,7 +7,12 @@ import { cn } from "@/lib/utils"
 
 import "./kit.css"
 
-export type FilterOption = { value: string; label: ReactNode }
+export type FilterOption = {
+  value: string
+  label: ReactNode
+  /** A count after the words, in tabular figures: "Refused 12". */
+  count?: ReactNode
+}
 
 export type FilterLink = {
   /** The pill's words. A count is part of them, as text: "Retired (3)". */
@@ -76,6 +81,12 @@ export function FilterPills(props: ButtonMode | LinkMode) {
       {options.map((option) => (
         <button key={option.value} type="button" className="kit-fpill" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>
           {option.label}
+          {option.count !== undefined && (
+            <>
+              {" "}
+              <span className="kit-num">{option.count}</span>
+            </>
+          )}
         </button>
       ))}
       {children}

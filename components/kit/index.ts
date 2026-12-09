@@ -16,6 +16,7 @@ export { FieldTable, type FieldTableColumn, type FieldTableProps } from "./field
 export { GuidedReveal, GuidedTask, type GuidedTaskFinished, type GuidedTaskProps } from "./guided-task"
 export { FilterPills, type FilterLink, type FilterOption } from "./filter-pills"
 export { ListRow, type ListRowProps } from "./list-row"
+export { CompactItem, CompactList, ReviewRow, ReviewRows, type ReviewPair } from "./review-rows"
 export { PAGE_ACTIONS_ID, PageActions, PageHeader, TitleCount, TitleSchool, TitleTrail, type PageBack, type TrailStep } from "./page-header"
 export { pageTitle } from "./page-title"
 export { EmptyState, FinishedState, FinishMark, LoadingLine, LoadingState, SkeletonBlock, SkeletonHeader, SkeletonPage, type FinishedResult } from "./states"
@@ -34,7 +35,7 @@ export { NoAccess, type AccessRequestState } from "./no-access"
 export { OtherSchoolCard, OtherSchoolLine, SCHOOL_NAME, type School } from "./school"
 export { SIBLING_FEE_RULE, SiblingRows, type SiblingRow, type SiblingRowOther, type SiblingRowSeen } from "./sibling-rows"
 export { AccessRequestCard } from "./access-request"
-export { Table, TableFigure, type TableColumn, type TablePick, type TableProps } from "./table"
+export { NameCell, Table, TableFigure, type TableColumn, type TablePick, type TableProps } from "./table"
 export { SelectionBar } from "./selection-bar"
 export { rainConfetti } from "./confetti"
 export { Popover, PopoverClose, type PopoverProps } from "./popover"
@@ -73,12 +74,14 @@ export {
   DatePanel,
   FilterChoices,
   FilterGroupsMenu,
+  FilterLine,
   Highlight,
   ListFoot,
   PopFoot,
   RowsChip,
   SearchField,
   StickyTools,
+  ToolsRow,
   type FilterChoice,
   type FilterGroup,
   type SortDirection,

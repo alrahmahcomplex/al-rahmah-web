@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Checkbox, FieldHint, LoadingLine, Note, TextArea, toast } from "@/components/kit"
+import { Button, Checkbox, FieldHint, LoadingLine, Note, TextArea, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import type { RecreatePreview } from "@/lib/services/marketing-agents"
 
 import { readRecreatePreview, recreateMarketingAgent, type AgentDraftInput } from "./actions"
@@ -39,29 +39,24 @@ export function useRecreateForm({
   onDone: () => void
   onBack?: () => void
 }): RecreateParts {
-  const [preview, setPreview] = useState<Preview>({ status: "loading" })
-  const [draft, setDraft] = useState<AgentDraftInput>(initial ?? EMPTY)
-  const [same, setSame] = useState(false)
-  const [reason, setReason] = useState("")
-  const [refusal, setRefusal] = useState<DraftRefusal | null>(null)
+  // A fresh start each time the step opens, for this record: the step is a
+  // hook, not a sheet of its own, so its session starting is the opening.
+  const session = active ? agentId : null
+  const [started, setStarted] = useState<string | null>(null)
+  const fresh = useFreshOpen()
+  if (started !== session) {
+    setStarted(session)
+    if (session !== null) fresh.start()
+  }
+  const [preview, setPreview] = useFreshState<Preview>(fresh.opening, { status: "loading" })
+  const [draft, setDraft] = useFreshState<AgentDraftInput>(fresh.opening, initial ?? EMPTY)
+  const [same, setSame] = useFreshState(fresh.opening, false)
+  const [reason, setReason] = useFreshState(fresh.opening, "")
+  const [refusal, setRefusal] = useFreshState<DraftRefusal | null>(fresh.opening, null)
   const [pending, startTransition] = useTransition()
   const formId = useId()
   const reasonId = useId()
   const sameId = useId()
-
-  // A fresh start each time the step opens, for this record.
-  const session = active ? agentId : null
-  const [started, setStarted] = useState<string | null>(null)
-  if (started !== session) {
-    setStarted(session)
-    if (session !== null) {
-      setPreview({ status: "loading" })
-      setDraft(initial ?? EMPTY)
-      setSame(false)
-      setReason("")
-      setRefusal(null)
-    }
-  }
 
   useEffect(() => {
     if (session === null) return
@@ -79,7 +74,7 @@ export function useRecreateForm({
     return () => {
       current = false
     }
-  }, [session, initial])
+  }, [session, initial, setDraft, setPreview])
 
   useEffect(() => onBusy(pending), [pending, onBusy])
 

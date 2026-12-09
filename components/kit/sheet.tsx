@@ -88,10 +88,19 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
   const scrolls = useScrolls(body)
   const inset = useKeyboardInset(open)
   const style = inset ? ({ "--kit-kb": `${inset.cover}px`, "--kit-vvh": `${inset.height}px` } as CSSProperties) : undefined
+  // Base UI animates only a change to open, so a sheet mounted already open
+  // (a fresh form keyed by its opening) stays closed for one frame and then
+  // opens with the same motion as any other sheet.
+  const [mounted, setMounted] = useState(!open)
+  useEffect(() => {
+    if (mounted) return
+    const frame = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(frame)
+  }, [mounted])
 
   return (
     <Dialog.Root
-      open={open}
+      open={open && mounted}
       onOpenChange={(next, details) => {
         // A portaled TypeAheadField list inside the sheet holds focus outside Dialog.Popup;
         // don't let focus moving into it or Escape inside it dismiss the sheet behind it.

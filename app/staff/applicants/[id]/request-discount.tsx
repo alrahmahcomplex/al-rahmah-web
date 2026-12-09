@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note } from "@/components/kit"
+import { Button, Note, useFreshOpen, useFreshState } from "@/components/kit"
 import { DISCOUNT_TEXT_MAX, type DiscountKind } from "@/lib/services/discounts"
 
 import { requestDiscountAction } from "./discount-actions"
@@ -14,20 +14,19 @@ const LOST_REQUEST = "The request could not be confirmed. Check your connection 
 
 // Request discount on the discount panel. The form opens in place of the
 // button and offers the kinds the lead doesn't hold yet. One id per opened
-// form, so a Request retried after a lost response is sent once.
+// form, so a Request retried after a lost response is sent once. Each
+// opening starts afresh.
 export function RequestDiscount({ leadId, kinds }: { leadId: string; kinds: readonly DiscountKind[] }) {
   const [open, setOpen] = useState(false)
-  const [requestId, setRequestId] = useState("")
-  const [kind, setKind] = useState<DiscountKind | "">("")
-  const [note, setNote] = useState("")
-  const [refusal, setRefusal] = useState<string | null>(null)
+  const fresh = useFreshOpen()
+  const [requestId] = useFreshState(fresh.opening, () => crypto.randomUUID())
+  const [kind, setKind] = useFreshState<DiscountKind | "">(fresh.opening, "")
+  const [note, setNote] = useFreshState(fresh.opening, "")
+  const [refusal, setRefusal] = useFreshState<string | null>(fresh.opening, null)
   const [pending, startTransition] = useTransition()
 
   function start() {
-    setRequestId(crypto.randomUUID())
-    setKind("")
-    setNote("")
-    setRefusal(null)
+    fresh.start()
     setOpen(true)
   }
 

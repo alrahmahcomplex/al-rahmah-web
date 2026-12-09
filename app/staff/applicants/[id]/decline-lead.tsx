@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, KeyValueList, Note, Sheet } from "@/components/kit"
+import { Button, KeyValueList, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DECLINE_EXPLANATION_MAX, type DeclinedReason } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -171,9 +171,9 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
             </p>
           </div>
           {error && (
-            <p id={errorId} role="alert" className="lr-error">
+            <StatusLine id={errorId}>
               {error}
-            </p>
+            </StatusLine>
           )}
         </form>
       ) : (

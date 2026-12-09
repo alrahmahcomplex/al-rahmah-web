@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type R
 import { cn } from "@/lib/utils"
 
 import { Button, RoundButton } from "./button"
+import { StatusLine } from "./status-line"
 import { useScrolls } from "./use-scrolls"
 import "./kit.css"
 
@@ -261,9 +262,7 @@ export function ReadWithEdit({ editLabel, onEdit, saved, children }: { editLabel
         <Button type="button" variant="ghost" size="small" onClick={onEdit}>
           {editLabel}
         </Button>
-        <p role="status" className="kit-rwe-saved">
-          {saved}
-        </p>
+        <StatusLine tone="good">{saved}</StatusLine>
       </div>
       {children}
     </div>

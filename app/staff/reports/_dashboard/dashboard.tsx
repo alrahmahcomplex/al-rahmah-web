@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { CountFigure, TileGrid } from "@/components/kit"
+import { CountFigure, StatusLine, TileGrid } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadsByClass, getMetricCounts, getSeatFiguresByClass, listEnrollmentYears, type DashboardMetric } from "@/lib/services/dashboard"
@@ -76,7 +76,7 @@ export async function Dashboard({
             {tile.count.ok ? (
               <CountFigure value={formatCount(tile.count.data)} caption={tile.counts} data-testid={`${tile.key}-count`} />
             ) : (
-              <p className="rp-err">This count could not be loaded. Try again in a moment.</p>
+              <StatusLine role={false}>This count could not be loaded. Try again in a moment.</StatusLine>
             )}
           </DashboardPanel>
         ))}
@@ -93,7 +93,7 @@ export async function Dashboard({
           {byClass.ok ? (
             <LeadsByClassTable counts={byClass.data} />
           ) : (
-            <p className="rp-err">These counts could not be loaded. Try again in a moment.</p>
+            <StatusLine role={false}>These counts could not be loaded. Try again in a moment.</StatusLine>
           )}
         </DashboardPanel>
         {/* Left out for staff who may not view payments. */}

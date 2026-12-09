@@ -1,4 +1,4 @@
-import { Disclosure } from "@/components/kit"
+import { Disclosure, StatusLine } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import type { Result } from "@/lib/services/result"
 import type { HistoryEntry } from "@/lib/services/staff-admin"
@@ -10,7 +10,7 @@ export function History({ result }: { result: Result<HistoryEntry[], "forbidden"
     <div className="ro-history">
       <Disclosure label="History" variant="plain">
         {!result.ok ? (
-          <p className="ro-history-err">History could not be loaded. Try again in a moment.</p>
+          <StatusLine role={false} className="ro-history-err">History could not be loaded. Try again in a moment.</StatusLine>
         ) : result.data.length === 0 ? (
           <p className="ro-plain ro-quiet">No changes yet.</p>
         ) : (

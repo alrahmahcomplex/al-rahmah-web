@@ -4,7 +4,7 @@ import { useId, useMemo, useState, useTransition } from "react"
 
 import { TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
-import { Button, ChipButtons, ChoiceTiles, Field, KeyValueList, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ChipButtons, ChoiceTiles, Field, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, sameSchoolName, schoolChanged, schoolKey } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -132,9 +132,9 @@ export function FatherNameRow({
             maxLength={60}
           />
           {error && (
-            <p id={errorId} role="alert" className="lr-error">
+            <StatusLine id={errorId}>
               {error}
-            </p>
+            </StatusLine>
           )}
           <div className="lr-acts fs-acts">
             <Button type="submit" size="small" pending={pending}>
@@ -347,9 +347,9 @@ export function PreviousSchoolRow({
             </div>
           )}
           {error && (
-            <p id={errorId} role="alert" className="lr-error">
+            <StatusLine id={errorId}>
               {error}
-            </p>
+            </StatusLine>
           )}
           <div className="lr-acts fs-acts">
             <Button type="submit" size="small" pending={pending}>

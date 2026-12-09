@@ -93,6 +93,7 @@ import {
   StatCard,
   StatCardHoverButton,
   StatusChip,
+  StatusLine,
   StatusWord,
   StepCard,
   Table,
@@ -1787,6 +1788,27 @@ function NoteCard() {
   )
 }
 
+function StatusLineCard() {
+  return (
+    <Card id="status-line" title="Status line">
+      <StatusLine role={false}>Write why the discount is refused.</StatusLine>
+      <StatusLine tone="good" role={false}>
+        Saved.
+      </StatusLine>
+      <StatusLine tone="wait" role={false}>
+        An earlier link was sent. Families who open it still reach the group.
+      </StatusLine>
+      <StatusLine centred role={false}>
+        Wrong email, mobile number or password.
+      </StatusLine>
+      <p className="kp-spec">
+        <code>StatusLine</code>: <code>tone</code> bad (the default), good or wait; <code>centred</code> under a centred card. An error is role alert and a
+        saved line role status; with no words it draws nothing and keeps its live region.
+      </p>
+    </Card>
+  )
+}
+
 function EmptyStateCard() {
   return (
     <Card id="empty-state" title="Empty state">
@@ -2049,6 +2071,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "list-toolbar": ListToolbarCard,
   chips: ChipsCard,
   note: NoteCard,
+  "status-line": StatusLineCard,
   toast: ToastCard,
   tooltips: TooltipsCard,
   "empty-state": EmptyStateCard,

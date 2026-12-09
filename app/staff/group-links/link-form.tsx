@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Button, Field } from "@/components/kit"
+import { Button, Field, StatusLine } from "@/components/kit"
 import type { SetGroupLinkError } from "@/lib/services/group-links"
 import { saveGroupLink } from "./actions"
 import "../agents/agents.css"
@@ -32,7 +32,7 @@ export function LinkForm({ year, saved }: { year: number; saved: string | null }
       <Field id="group-link" name="link" type="url" size="compact" alignStart required maxLength={200} defaultValue={saved ?? ""}
         placeholder="WhatsApp group link" aria-label="WhatsApp group link" aria-describedby="replace-note" disabled={pending} />
       <p id="replace-note" className="ag-hint">Replacing the link only affects new invitations. Families already invited still hold the earlier link.</p>
-      {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "ag-p" : "ag-error"}>{message.text}</p>}
+      {message && <StatusLine tone={message.ok ? "good" : "bad"}>{message.text}</StatusLine>}
       <div><Button type="submit" pending={pending}>{pending ? "Saving…" : "Save link"}</Button></div>
     </form>
   )

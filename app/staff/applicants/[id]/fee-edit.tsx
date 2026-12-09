@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonLink, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, ChipButtons, ChoiceTiles, Field, LoadingState, Note, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonLink, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, ChipButtons, ChoiceTiles, Field, LoadingState, Note, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { FEE_EDIT_REASONS } from "@/lib/sibling-sentences"
@@ -108,9 +108,9 @@ export function SiblingFeeControls({
 
 function ErrorLine({ id, message }: { id: string; message: string | null }) {
   return message ? (
-    <p id={id} role="alert" className="lr-error">
+    <StatusLine id={id}>
       {message}
-    </p>
+    </StatusLine>
   ) : null
 }
 

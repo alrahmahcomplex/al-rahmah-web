@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, focusNextFrame, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, type SiblingRow, SiblingRows, Tag, toast } from "@/components/kit"
+import { Button, focusNextFrame, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, type SiblingRow, SiblingRows, StatusLine, Tag, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -298,9 +298,9 @@ export function SiblingRequestSheet({
             For example: both birth certificates on Thursday.
           </p>
           {error && (
-            <p id={errorId} role="alert" className="lr-error">
+            <StatusLine id={errorId}>
               {error}
-            </p>
+            </StatusLine>
           )}
         </form>
       </div>

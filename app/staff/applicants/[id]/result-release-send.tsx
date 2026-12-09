@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react"
 
-import { Button, Note, Sheet } from "@/components/kit"
+import { Button, Note, Sheet, StatusLine } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { spacedPhone } from "@/lib/format"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
@@ -155,7 +155,7 @@ export function SendResult({
   // two ways at once without the repeat-send question.
   const held = (channel: Channel) => (pending && sending !== channel) || undefined
   const whatsappSent = outcome?.status === "whatsapp" && (
-    <p role="status" className="lr-saved">
+    <StatusLine tone="good">
       {outcome.blockedLink ? (
         <>
           Recorded as sent. The browser blocked the WhatsApp tab:{" "}
@@ -167,7 +167,7 @@ export function SendResult({
       ) : (
         "Recorded as sent. WhatsApp opened in a new tab: press send there."
       )}
-    </p>
+    </StatusLine>
   )
   const copied = outcome?.status === "sms" && <SmsToSend text={outcome.text} phone={outcome.phone} note={outcome.note} />
   const refused = outcome?.status === "refused" && (
@@ -306,7 +306,7 @@ export function SendResult({
         </Button>
       </div>
       {whatsappSent}
-      {smsNote && !sentBySms && <p className="lr-warn">{smsNote}</p>}
+      {smsNote && !sentBySms && <StatusLine tone="wait">{smsNote}</StatusLine>}
       {copied}
       {refused}
       {sheet}
@@ -317,9 +317,9 @@ export function SendResult({
 function SmsToSend({ text, phone, note }: { text: string; phone: string; note: string | null }) {
   return (
     <div className="lr-card">
-      <p role="status" className="lr-saved">
+      <StatusLine tone="good">
         Recorded as sent. Send this text from the office phone.
-      </p>
+      </StatusLine>
       <div className="flex flex-wrap items-center gap-2">
         <p className="kit-text">
           To <span className="font-medium">{spacedPhone(phone)}</span>
@@ -329,7 +329,7 @@ function SmsToSend({ text, phone, note }: { text: string; phone: string; note: s
       <div role="group" aria-label="SMS text" className="lr-quote">
         {text}
       </div>
-      {note && <p className="lr-warn">{note}</p>}
+      {note && <StatusLine tone="wait">{note}</StatusLine>}
       <div>
         <CopyButton label="Copy text" value={text} />
       </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, Note, Sheet, TextArea, toast } from "@/components/kit"
+import { Button, Note, Sheet, StatusLine, TextArea, toast } from "@/components/kit"
 import type { AgentStatusAction, FeeImpact as FeeImpactList } from "@/lib/services/marketing-agents"
 
 import { changeMarketingAgentStatus, readAgentFeeImpact } from "./actions"
@@ -157,9 +157,9 @@ export function AgentStatusSheet({
           </p>
         </div>
         {missing && (
-          <p id={errorId} role="alert" className="ag-error">
+          <StatusLine id={errorId}>
             Write why you are making this change.
-          </p>
+          </StatusLine>
         )}
         {refusal && (
           <Note tone="bad" role="alert">

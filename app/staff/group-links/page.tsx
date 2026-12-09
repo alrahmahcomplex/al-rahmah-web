@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Button, Card, EmptyState, Field, Note, PageHeader, pageTitle } from "@/components/kit"
+import { Button, Card, EmptyState, Field, Note, PageHeader, pageTitle, StatusLine } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaTime } from "@/lib/school-calendar"
 import { countInvitedFamilies } from "@/lib/services/group-invitations"
 import { listGroupLinks } from "@/lib/services/group-links"
@@ -36,8 +36,8 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
     <form action="/staff/group-links" className="ag-field ag-year" aria-label="Choose year">
       <div className="ag-row"><Field id="group-year" name="year" size="compact" placeholder="Year" aria-label="Enrollment year" defaultValue={requested ?? String(year)} required pattern="2\d{3}" inputMode="numeric" /><Button variant="ghost" type="submit">Open year</Button></div>
     </form>
-    {year === null ? <p role="alert" className="ag-error">Enter an Enrollment year from 2000 to 2999.</p> : !links.ok ?
-      <p role="alert" className="ag-error">The group links could not be loaded. Reload the page to try again.</p> :
+    {year === null ? <StatusLine>Enter an Enrollment year from 2000 to 2999.</StatusLine> : !links.ok ?
+      <StatusLine>The group links could not be loaded. Reload the page to try again.</StatusLine> :
       <Card aria-label={`Group ${year}`}>
         <h2 className="kit-card-title">Admissions {year}</h2>
         <div className="ag-card-body ag-narrow">
@@ -49,7 +49,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
           {families && (families.ok ? <div className="ag-stack">
             <p className="ag-p">{familiesInvitedText(families.data)}</p>
             {warning && <Note tone="wait" role="alert">{warning}</Note>}
-          </div> : <p role="alert" className="ag-error">The families invited could not be counted. Reload the page to try again.</p>)}
+          </div> : <StatusLine>The families invited could not be counted. Reload the page to try again.</StatusLine>)}
           {staff.permissions.includes("group_links.manage") && <LinkForm key={year} year={year} saved={saved?.url ?? null} />}
         </div>
       </Card>}

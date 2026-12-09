@@ -1,12 +1,11 @@
 "use client"
 
-import { Bento, Card, CodeBlock, CodeChip, EmptyState, KeyValueList, ListRow, PageHeader, Tag } from "@/components/kit"
-import { PART_GROUPS, partMatches, partsIn } from "@/lib/design-site/catalog"
+import { Bento, Card, CodeBlock, CodeChip, KeyValueList, ListRow, PageHeader, Tag } from "@/components/kit"
+import { PART_GROUPS, partsIn } from "@/lib/design-site/catalog"
 import { HOME_LEAD, HOME_RULES } from "@/lib/design-site/home"
 
 import "../_kit/kit-page.css"
 import { useDesignBase } from "../design-href"
-import { usePartSearch } from "../part-search"
 import { Prose } from "./prose"
 
 // The pages of the design docs (29 Nov 2026): the start page, a rule's page
@@ -26,36 +25,27 @@ function AiPath({ path }: { path: string }) {
   return <CodeChip code={path} prefix="The path for an AI" copyValue={path} copyLabel="Copy path" {...COPY} />
 }
 
-/** The start page: the rules for every screen, then every part by group. The top bar's search narrows the parts. */
+/** The start page: the rules for every screen, then every part by group. The top bar's search finds a part. */
 export function StartPage() {
   const base = useDesignBase()
-  const query = usePartSearch()
-  const searching = query.trim() !== ""
-  const groups = PART_GROUPS.map((group) => ({ group, parts: partsIn(group).filter((part) => partMatches(part, query)) })).filter((g) => g.parts.length > 0)
+  const groups = PART_GROUPS.map((group) => ({ group, parts: partsIn(group) }))
   return (
     <>
       <PageHeader title="Design system" subtitle={HOME_LEAD} />
-      {!searching && (
-        <Card id="rules" title="Rules" caption="These rules apply to each screen. Open a rule to read all of it." className="kp-part">
-          {HOME_RULES.map((rule, i) => (
-            <ListRow key={rule.text} inset leading={<Tag tone="line">{i + 1}</Tag>} title={rule.text} href={rule.path ? `${base}/${pageOf(rule.path)}` : undefined} />
-          ))}
-        </Card>
-      )}
+      <Card id="rules" title="Rules" caption="These rules apply to each screen. Open a rule to read all of it." className="kp-part">
+        {HOME_RULES.map((rule, i) => (
+          <ListRow key={rule.text} inset leading={<Tag tone="line">{i + 1}</Tag>} title={rule.text} href={rule.path ? `${base}/${pageOf(rule.path)}` : undefined} />
+        ))}
+      </Card>
       <Bento columns={3} className="kp-part">
         {groups.map(({ group, parts }) => (
           <Card key={group} title={group} caption={parts.length === 1 ? "1 part" : `${parts.length} parts`}>
             {parts.map((part) => (
-              <ListRow key={part.id} inset title={part.title} caption={searching ? part.summary : undefined} href={`${base}/parts/${part.id}`} />
+              <ListRow key={part.id} inset title={part.title} href={`${base}/parts/${part.id}`} />
             ))}
           </Card>
         ))}
       </Bento>
-      {groups.length === 0 && (
-        <Card className="kp-part">
-          <EmptyState illustration="search" title="No part matches" hint="Clear the search to see every part." />
-        </Card>
-      )}
     </>
   )
 }

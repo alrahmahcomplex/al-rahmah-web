@@ -11,16 +11,17 @@ import {
   BellLine,
   Button,
   Card,
-  Field,
+  Highlight,
   ListRow,
   MenuProfileRow,
   PersonPill,
   Popover,
   PopoverRows,
   RoundButton,
-  TopBarSearchField,
-  TopBarSearchForm,
+  TopBarSearch,
+  type TopBarSearchAnswer,
 } from "@/components/kit"
+import { searchWords, wordMarks } from "@/lib/staff-search"
 
 // The top bar's parts (DESIGN.md, Top bar parts), each live: the bell, the
 // person's pill, the agents' account menu and the search boxes.
@@ -117,40 +118,60 @@ export function AccountMenuCard() {
   )
 }
 
-const KEYS = [{ label: "Shift", icon: "shift" as const }, { label: "S" }]
+// Made-up students for the example: the search finds the names holding every word typed.
+const EXAMPLE_STUDENTS = [
+  { id: "s1", name: "AMINA HAMISI JUMA", caption: "STD 3 · 2027 · Applied" },
+  { id: "s2", name: "YUSUF SAID OMARI", caption: "FORM 1 · 2027 · Interviewed" },
+  { id: "s3", name: "HALIMA SALUM ALLY", caption: "STD 1 · 2027 · Enrolled" },
+  { id: "s4", name: "NEEMA JUMA MRISHO", caption: "KG 2 · 2027 · Visited" },
+  { id: "s5", name: "JUMA ALLY HAMISI", caption: "STD 5 · 2027 · Applied" },
+]
+
+async function searchExample(query: string): Promise<TopBarSearchAnswer> {
+  const words = searchWords(query)
+  const found = EXAMPLE_STUDENTS.filter((student) => words.every((word) => student.name.toLowerCase().includes(word)))
+  return {
+    ok: true,
+    groups: [
+      {
+        key: "students",
+        title: "Students",
+        count: found.length,
+        rows: found.map((student) => ({
+          key: student.id,
+          href: "#top-bar-search",
+          icon: "applicants" as const,
+          title: <Highlight text={student.name} marks={wordMarks(student.name, words)} />,
+          caption: student.caption,
+        })),
+      },
+    ],
+  }
+}
 
 export function TopBarSearchCard() {
-  const [value, setValue] = useState("")
-  const [focused, setFocused] = useState(false)
-  const [plain, setPlain] = useState("")
   return (
     <Card id="top-bar-search" title="Top bar search">
       <div className="kp-rowx">
-        <TopBarSearchField
+        <TopBarSearch
           areaLabel="Top bar search example"
-          aria-label="Search, an example"
-          keys={KEYS}
-          focused={focused}
-          clearLabel="Clear the search"
-          onClear={() => setValue("")}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          label="Search, an example"
           placeholder="Search a student, an agent code, or something else"
-          autoComplete="off"
+          clearLabel="Clear the search"
+          search={searchExample}
+          emptyTitle={(query) => `Nothing matches “${query}”.`}
+          emptyHint="Try JUMA or AMINA."
+          failedTitle="The search could not be run."
+          failedHint="Try again in a moment."
         />
       </div>
-      <div className="kp-rowx">
-        <TopBarSearchForm aria-label="Plain search example" onSubmit={(event) => event.preventDefault()}>
-          <Field size="search" icon="search" value={plain} onChange={(event) => setPlain(event.target.value)} placeholder="Search your students" aria-label="Search your students" />
-        </TopBarSearchForm>
-      </div>
       <p className="kp-spec">
-        The staff top bar&apos;s search (<code>TopBarSearchField</code>): the 40px search field, 520px wide, with 112px of room on the right so the words clear the key
-        hint, which sits 12px inside its end while the box is empty and out of focus. While there are words the round Clear × takes that place. The site runs the
-        search and passes the combobox props and its results. Under it, the plain form (<code>TopBarSearchForm</code>) the agents app and the design site use: the
-        search field in a <code>role=&quot;search&quot;</code> form, a Next.js form when it has an <code>action</code>.
+        The one top bar search (<code>TopBarSearch</code>) of the staff app, the agents app and the design site: the 40px search field, 520px wide, the search icon,
+        the Shift + S key hint 12px inside its end while the box is empty and out of focus, and the round Clear × while there are words. The words leave room only
+        for what sits at the end: 112px beside the key hint, 44px beside the Clear ×, 20px otherwise. The first letter typed opens the results under the box (<code>SearchResults</code>),
+        grouped, 3 a group with Show N more; arrows move, Enter opens, Esc clears and then leaves the box, Shift + S comes to it from anywhere you are not typing.
+        Each site passes its own words and its own <code>search</code>: the staff search, the agent&apos;s students, the kit&apos;s parts. The box alone is{" "}
+        <code>TopBarSearchField</code>.
       </p>
     </Card>
   )

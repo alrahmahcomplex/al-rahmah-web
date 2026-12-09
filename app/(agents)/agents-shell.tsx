@@ -1,7 +1,7 @@
 "use client"
 
-import { usePathname, useSearchParams } from "next/navigation"
-import { Suspense, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react"
+import { usePathname } from "next/navigation"
+import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react"
 import { useFormStatus } from "react-dom"
 
 import { signOutLocalAndReturn } from "@/app/actions/session"
@@ -15,7 +15,6 @@ import {
   Button,
   CodeText,
   copyWithToast,
-  Field,
   KeyValueList,
   ListRow,
   MenuProfileRow,
@@ -24,51 +23,80 @@ import {
   Shell,
   Sheet,
   TopBarHomeOrBack,
-  TopBarSearchForm,
+  Highlight,
+  StatusWord,
+  TopBarSearch,
+  type TopBarSearchAnswer,
   type ShellItem,
 } from "@/components/kit"
 import { LanguageSwitch } from "@/components/language-switch"
 import { initials } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import type { AgentRecentChange } from "@/lib/services/agent-students"
+import { searchWords, wordMarks } from "@/lib/staff-search"
 
 import "./agents.css"
 import { countUnreadRecent, openedAtFor, readLastOpenedAt, subscribeLastOpenedAt, writeLastOpenedAt } from "@/components/kit/shell/bell-seen"
 import { ACCOUNT_COPY, AGENTS_COPY, DISCOUNT_COPY, STUDENTS_COPY } from "./copy"
+import { searchAgentStudentsAction } from "./search-actions"
 
 const SSR_BELL_SNAPSHOT = "__ssr__"
 // The agents' two rows sit in one unnamed group.
 const GROUPS = [""] as const
 
-function AgentsSearchForm({ placeholder, query }: { placeholder: string; query: string }) {
-  const [typed, setTyped] = useState(query)
-  const [typedFor, setTypedFor] = useState(query)
-  if (typedFor !== query) {
-    setTypedFor(query)
-    setTyped(query)
-  }
-  return (
-    <TopBarSearchForm action="/students">
-      <Field
-        value={typed}
-        onChange={(event) => setTyped(event.target.value)}
-        size="search"
-        icon="search"
-        name="q"
-        placeholder={placeholder}
-        aria-label={placeholder}
-        autoComplete="off"
-        maxLength={100}
-      />
-    </TopBarSearchForm>
-  )
-}
+// The agents' top bar search (#508 step 5): the kit's one search box, fed by
+// the agent's own students. "Open in Students" opens the Students page's
+// search with the words.
+function AgentsSearch({ language }: { language: Language }) {
+  const copy = AGENTS_COPY[language]
+  const studentsCopy = STUDENTS_COPY[language]
 
-function StudentsAwareSearch({ placeholder }: { placeholder: string }) {
-  const onStudents = usePathname() === "/students"
-  const params = useSearchParams()
-  const query = onStudents ? (params.get("q") ?? "") : ""
-  return <AgentsSearchForm placeholder={placeholder} query={query} />
+  async function search(query: string): Promise<TopBarSearchAnswer> {
+    const answer = await searchAgentStudentsAction(query)
+    if (!answer.ok) return { ok: false }
+    const words = searchWords(query)
+    return {
+      ok: true,
+      groups: [
+        {
+          key: "students",
+          title: copy.navStudents,
+          count: answer.matched,
+          openIn: { label: copy.search.openIn, href: `/students?${new URLSearchParams({ q: query })}` },
+          rows: answer.students.map((student) => ({
+            key: student.id,
+            href: `/students/${student.id}`,
+            icon: "applicants",
+            title: <Highlight text={student.name} marks={wordMarks(student.name, words)} />,
+            caption: (
+              <>
+                {student.className}
+                {student.year !== null && ` · ${student.year}`}
+                {" · "}
+                <StatusWord tone={student.status === "Enrolled" ? "good" : student.status === "Declined" ? "bad" : undefined}>{studentsCopy.statuses[student.status]}</StatusWord>
+                {student.notActive && ` · ${studentsCopy.notActive}`}
+              </>
+            ),
+          })),
+        },
+      ],
+    }
+  }
+
+  return (
+    <TopBarSearch
+      areaLabel={copy.navStudents}
+      label={copy.topSearch}
+      placeholder={copy.topSearch}
+      clearLabel={copy.search.clear}
+      search={search}
+      emptyTitle={() => studentsCopy.noMatch}
+      emptyHint={copy.search.emptyHint}
+      failedTitle={copy.search.failedTitle}
+      failedHint={copy.search.failedHint}
+      words={copy.search.words}
+    />
+  )
 }
 
 export function AgentsBell({ language, recent }: { language: Language; recent: readonly AgentRecentChange[] }) {
@@ -273,11 +301,7 @@ export function AgentsShell({
         backLabel={copy.back}
         backFallbackHref={backFallbackHref}
       />
-      {!limited && (
-        <Suspense fallback={<AgentsSearchForm placeholder={copy.topSearch} query="" />}>
-          <StudentsAwareSearch placeholder={copy.topSearch} />
-        </Suspense>
-      )}
+      {!limited && <AgentsSearch language={language} />}
       <span className="ns-spacer" />
       {!limited && <AgentsBell language={language} recent={recent} />}
       <AgentsMenu language={language} profile={profile} />

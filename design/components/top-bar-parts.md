@@ -3,8 +3,10 @@
 - **The person** (`PersonPill`): a 40px outlined pill: a 30px indigo circle with the initials in Exo 800 italic 12px white, then the name (Geist 600 12.5px) over the role (11px Slate Quiet). An icon can take the initials' place.
 - **Account menu** (`AccountMenu`, the agents app): the 40px Menu button opens a 270px menu: the profile row, a Lavender Mist line (`AccountMenuRule`), the language under a quiet name (`AccountMenuLabel`), and Sign out in Red, its icon too (`AccountMenuSignOut`).
 
-**Search** (prototype KiK2z8WYtqW3ujuhKijF5u v5; `TopBarSearchField`)
-- The 40px top-bar search, 520px wide, "Search a student, an agent code, or something else", with 112px of right padding so the words clear the key hint.
+**Search** (prototype KiK2z8WYtqW3ujuhKijF5u v5; `TopBarSearch`, the box alone `TopBarSearchField`)
+- One search for every site: the staff app, the agents app and the design site. Each passes its own words and its own `search` (the staff search; the agent's own students; the kit's parts).
+- The 40px top-bar search, 520px wide, "Search a student, an agent code, or something else" on the staff app.
+- The words leave room only for what sits at the end: 112px beside the key hint, 44px beside the Clear ×, 20px otherwise.
 - At rest the key hint sits 12px inside its right end. Focus hides it. Leaving an empty box brings it back.
 - While there are words, the round Clear × (32px, centred in its Lavender Whisper hover circle) takes that place.
 - Clicking the box opens nothing. The first letter typed opens the results.
@@ -12,7 +14,6 @@
 - Shift+S comes to the box (`aria-keyshortcuts="Shift+S"`) whenever focus is not in a text field, a text area, a choice list or editable text, with no Ctrl, Meta or Alt held.
 - It is a combobox. The arrows move through the rows (`aria-activedescendant`). Enter opens the active row or the first. Esc clears, then leaves the box.
 - On a phone there is no key hint.
-- The agents app and the design site use the plain form (`TopBarSearchForm`): the search field in a `role="search"` form, with no key hint.
 
 **Key hint** (`KeyHint`, `KeyCap`)
 - Each key is a small keycap: 22px tall, 6px corners, Paper, the Line Strong edge with a 2px bottom so it reads as a key, Geist 600 11px Ink Soft.
@@ -22,7 +23,7 @@
 
 **Search results** (`SearchResults`)
 - A popover under the box (Menus and popovers), as wide as the box and at least 560px, inside the window (the window less 24px on a phone), scrolling inside.
-- One group per page, in the sidebar's order with the page you are on first.
+- One group per page (on the staff app in the sidebar's order, the page you are on first), or per part group on the design site.
 - A group's quiet head: "Applicants · 12" (Geist 600 12.5px), with an "Open in …" link where that page has its own search.
 - A group shows 3 rows, then "Show N more" (indigo Geist 600 13px with the `down` icon) for the rest of what came back.
 - A row is 52px: the page's icon in a 36px Lavender Whisper disc, the name in Geist 600 14.5px with the matched letters marked (Search match), one quiet 12.5px line, and the page's own tags at its end.

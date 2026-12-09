@@ -229,10 +229,10 @@ export function SheetFootCount({ children }: { children: ReactNode }) {
  */
 export function SheetSteps({ steps, current }: { steps: readonly string[]; current: number }) {
   return (
-    <ol aria-label="Steps" className="kit-steps">
+    <ol aria-label="Steps" className="kit-sheetsteps">
       {steps.map((label, index) => (
         <li key={label} aria-current={index === current ? "step" : undefined} data-past={index < current || undefined}>
-          {index > 0 && <span aria-hidden="true" className="kit-steps-line" />} {label}
+          {index > 0 && <span aria-hidden="true" className="kit-sheetsteps-line" />} {label}
         </li>
       ))}
     </ol>

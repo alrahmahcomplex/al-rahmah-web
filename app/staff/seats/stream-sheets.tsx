@@ -624,9 +624,11 @@ export function ChangeStreamButton({
           )}
           <SheetDeleteSection
             note={
-              stream.placed === 0
-                ? undefined
-                : `Only an empty stream can be deleted. ${stream.placed} ${stream.placed === 1 ? "child is" : "children are"} placed in ${full}.`
+              stream.placed > 0 && (
+                <>
+                  Only an empty stream can be deleted. {stream.placed} {stream.placed === 1 ? "child is" : "children are"} placed in {full}.
+                </>
+              )
             }
           >
             {stream.placed === 0 && (

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { ButtonLink, Card, Note, PageHeader, RankedList, RankedRow, StreamRow, StreamRows, Tag } from "@/components/kit"
+import { Bento, ButtonLink, Card, Note, PageHeader, RankedList, RankedRow, StreamRow, StreamRows, Tag } from "@/components/kit"
 import { formatDate, tanzaniaClock } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -380,7 +380,7 @@ export function StreamsView({
 
         <WaitingCard classes={data.classes} who={who} />
 
-        <div className="st-grid">
+        <Bento columns={2}>
           {LEAD_CLASSES.map((className) => (
             <ClassCard
               key={className}
@@ -391,7 +391,7 @@ export function StreamsView({
               placed={placed === null ? null : placed.filter((child) => child.className === className)}
             />
           ))}
-        </div>
+        </Bento>
       </div>
     </>
   )

@@ -187,7 +187,7 @@ html:has(.ns) body { background: var(--gf-paper); }
 .ns-me small { display: block; font-size: 11px; line-height: 1.2; color: var(--gf-quiet); }
 
 /* The bell's "Nothing is waiting" line. */
-.ns-pop-line { margin: 4px 0 8px; font-size: 13px; color: var(--gf-ink-soft); }
+.kit-empty-line.ns-pop-line { margin: 4px 0 8px; }
 
 /* The account menu (AccountMenu): 270px, its rows 6px apart, a Mist line between its parts, Sign out in Red. */
 .kit-pop.kit-acct-pop { width: min(270px, calc(100vw - 32px)); padding: 12px; display: flex; flex-direction: column; gap: 6px; }

@@ -92,6 +92,7 @@ import {
   RowEnd,
   SeatRow,
   Section,
+  SheetSkeleton,
   SkeletonBlock,
   SkeletonHeader,
   StatCard,
@@ -1926,6 +1927,11 @@ function EmptyStateCard() {
         clear={[<TextLink key="search">Clear the search</TextLink>, <TextLink key="filters">Clear filters</TextLink>]}
       />
       <EmptyState illustration="done" title="All caught up" hint="New work shows up here." />
+      <EmptyState size="line" title="Nothing is waiting." />
+      <p className="kp-spec">
+        <code>size=&quot;line&quot;</code>: the title alone, one 14px Slate Soft line, where a picture would be too big: the bell, a search&apos;s no match
+        under its box. <code>role=&quot;status&quot;</code> for a line that changes, such as Loading…
+      </p>
       <EmptyState illustration="oops" title="Something went wrong" hint="Your answers are kept." action={<Button size="small">Try again</Button>} />
       <EmptyState
         illustration="notfound"
@@ -2015,6 +2021,13 @@ function SkeletonCard() {
           <code>SkeletonPage</code>, inside the page’s own layout classes.
         </p>
         <SkeletonHeader title={180} count subtitle="min(24rem, 90%)" actions={[110]} actionHeight={36} />
+      </div>
+      <div className="kp-skel">
+        <p className="kp-spec">
+          <code>SheetSkeleton</code>: a side sheet&apos;s record while it loads, blocks where the name, its line, the details and the button will be.
+          Applicants and Interviews.
+        </p>
+        <SheetSkeleton label="Opening the record…" />
       </div>
     </Card>
   )

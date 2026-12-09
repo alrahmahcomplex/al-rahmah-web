@@ -83,7 +83,7 @@ function YearPick({ years, year, current }: { years: number[]; year: number; cur
       </span>
       <Select
         aria-labelledby={labelId}
-        className="hm-ch-yearpick"
+        fit
         options={years.map((option) => ({ value: String(option), label: String(option) }))}
         value={String(year)}
         onValueChange={show}

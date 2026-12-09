@@ -29,13 +29,6 @@
 .rs-done-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rs-done-two > :only-child { grid-column: 1 / -1; }
 .rs-done-two .kit-btn { min-height: 56px; height: auto; padding: 8px 14px; white-space: normal; line-height: 1.2; text-align: center; font-size: 16px; border-radius: 22px; }
-.rs-iv-list { display: flex; flex-direction: column; }
-.rs-iv-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 12px 0; border-top: 1px solid var(--gf-mist); }
-.rs-iv-row:first-child { border-top: 0; padding-top: 2px; }
-.rs-iv-tx { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; text-align: left; }
-.rs-iv-tx b { font: italic 800 17px/1.25 var(--font-exo), "Exo", sans-serif; color: var(--gf-indigo); overflow-wrap: anywhere; }
-.rs-iv-tx small { font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }
-.rs-iv-act { flex: none; display: flex; }
 .rs-iv-chip { gap: 4px; }
 .rs-iv-chip svg { width: 14px; height: 14px; }
 .rs-iv-foot { display: flex; flex-direction: column; gap: 10px; width: 100%; }

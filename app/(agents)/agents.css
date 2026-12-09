@@ -38,6 +38,7 @@
 }
 .ag-more { margin: 14px auto 8px; display: flex; }
 .ag-empty-line { margin: 12px 0; color: var(--gf-ink-soft); font-size: 14.5px; }
+.kit-empty-line.ag-nomatch { margin: 12px 0; }
 
 /* ---------- /students/[id] ---------- */
 .ag-step-wrap { margin: 10px 0 18px; }

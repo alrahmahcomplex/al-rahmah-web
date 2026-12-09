@@ -34,7 +34,7 @@
 .ag-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
 
 /* The families a change moves. */
-.ag-fold { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px; font-size: 13.5px; line-height: 1.45; color: var(--gf-ink-soft); }
+.ag-fold { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.45; color: var(--gf-ink-soft); }
 .ag-read { border-radius: 16px; background: var(--gf-whisper); padding: 10px 14px; font-size: 14px; --kit-quiet: var(--gf-quiet-on-tint); }
 .ag-read p { margin: 0; }
 
@@ -47,7 +47,7 @@
 .ag-inline-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
 /* The Promo code sheet's More options: one box per line, so the named date and the grey words keep their room in the side sheet. */
-.ag-two { display: grid; gap: 14px; padding: 4px 14px 14px; }
+.ag-two { display: grid; gap: 10px; }
 
 
 /* The import's rows. */

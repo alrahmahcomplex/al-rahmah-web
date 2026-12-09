@@ -10,15 +10,10 @@
 .st-notice > span { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .st-notice > span > span { flex: 1 1 260px; min-width: 0; }
 
-.st-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
-@media (min-width: 900px) { .st-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .st-class-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; }
 .st-class-head > div { min-width: 0; }
 .st-empty { margin-top: 10px; }
 
-.st-edit { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--gf-indigo); }
-.st-edit:hover { background: var(--gf-whisper); }
-.st-edit:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
 
 /* The sheets. */
 .st-form { display: flex; flex-direction: column; gap: 14px; }

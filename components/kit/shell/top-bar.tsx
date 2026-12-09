@@ -11,6 +11,7 @@ import { RoundButton } from "../button"
 import { KeyHint, type KeyHintKey } from "../key-hint"
 import "../list-tools.css"
 import { Popover } from "../popover"
+import { EmptyState } from "../states"
 import "./shell.css"
 
 // The parts in the shell's top bar (DESIGN.md, Top bar parts). Each site
@@ -58,13 +59,9 @@ export function BellFrame({
   )
 }
 
-/** The bell's one quiet line: "Loading…", "Nothing is waiting." */
-export function BellLine({ className, children, ...props }: ComponentProps<"p">) {
-  return (
-    <p className={cn("ns-pop-line", className)} {...props}>
-      {children}
-    </p>
-  )
+/** The bell's one quiet line, the EmptyState's line size: "Loading…", "Nothing is waiting." */
+export function BellLine({ className, children, role }: { className?: string; children: ReactNode; role?: "status" }) {
+  return <EmptyState size="line" title={children} role={role} className={cn("ns-pop-line", className)} />
 }
 
 export type PersonPillProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {

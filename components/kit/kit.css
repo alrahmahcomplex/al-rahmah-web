@@ -232,11 +232,6 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-chip[data-tone="girls"] { background: var(--gf-chip-girls); color: var(--gf-chip-girls-ink); }
 
 /* ---------- page header ---------- */
-/* A line above a page's first part (Eyebrow), such as Home's date. */
-.kit-eyebrow {
-  margin: 0; font: italic 700 13px/1 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--gf-orange-deep);
-}
 .kit-ph { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; margin-bottom: 26px; }
 .kit-ph > div:first-child { flex: 1 1 320px; min-width: 0; }
 .kit-ph-title {
@@ -289,6 +284,11 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-card-title { margin: 0; font: italic 800 17px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
 /* A caption, or any line straight under a card's title, as the prototype draws it. */
 .kit-card-cap, .kit-card-title + p { margin: 2px 0 0; color: var(--kit-quiet, var(--gf-quiet)); font-size: 13px; }
+/* A line above a page's first part (Eyebrow), such as Home's date. After the rule above, and as specific, so it holds under a card's title too. */
+p.kit-eyebrow {
+  margin: 0; font: italic 700 13px/1 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--gf-orange-deep);
+}
 .kit-task { background: var(--gf-paper); border-radius: 40px; padding: 30px 28px; box-shadow: var(--gf-lift); min-width: 0; }
 @media (max-width: 860px) {
   .kit-card { padding: 18px; }

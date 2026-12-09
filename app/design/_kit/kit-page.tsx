@@ -175,12 +175,19 @@ function ColourCard() {
 function TypeCard() {
   return (
     <Card id="type" title="Type">
-      <Eyebrow>Wednesday 9 December</Eyebrow>
       <div className="kp-question">Mwanafunzi anaitwa nani?</div>
       <p className="kp-spec">
         Headings and questions: <code>Exo 800 italic</code>. Buttons and the current tab: <code>Exo 600–700 italic</code>. Exo is never upright.
       </p>
       <p className="kp-reading">Reading text, tables and what people type are Geist, upright, so long names stay easy to read.</p>
+    </Card>
+  )
+}
+
+function EyebrowCard() {
+  return (
+    <Card id="eyebrow" title="Eyebrow">
+      <Eyebrow>Wednesday 9 December</Eyebrow>
       <p className="kp-spec">
         A line above a page&apos;s first part (<code>Eyebrow</code>): Exo 700 italic 13px in capitals, 0.06em apart, Sunrise Deep. Used on one screen: Home&apos;s
         date.
@@ -1215,7 +1222,7 @@ function MoneyRowCard() {
 function CallRowCard() {
   return (
     <Card id="call-row" title="Follow-up row" data-bento="full">
-      <ul className="kp-money">
+      <ul className="kp-calls">
         <CallRow
           icon="followups"
           name="AMINA JUMA MRISHO"
@@ -1494,6 +1501,7 @@ function ShellCard() {
 const CARDS: Record<string, () => ReactNode> = {
   colour: ColourCard,
   type: TypeCard,
+  eyebrow: EyebrowCard,
   icons: IconsCard,
   illustrations: IllustrationsCard,
   buttons: ButtonsCard,

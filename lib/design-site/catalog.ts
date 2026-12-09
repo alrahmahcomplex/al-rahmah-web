@@ -48,7 +48,8 @@ const FORM = (name: string) => `components/guided-form/${name}`
 export const PARTS: readonly Part[] = [
   // Foundations
   { id: "colour", title: "Colour", group: "Foundations", summary: "Rahmah Indigo, Sunrise Orange, the lavenders, slate text and the status tints, as --gf-* tokens.", files: ["app/tokens.css"], rules: ["Primary", "Secondary", "Tertiary", "Neutral", "The page wash", "Named Rules"] },
-  { id: "type", title: "Type", group: "Foundations", summary: "Exo, always italic, for headings, questions and actions; Geist for reading text and what people type; the Eyebrow line above a page's first part.", files: ["app/tokens.css", "app/layout.tsx", KIT("page-header.tsx")], rules: ["Hierarchy"] },
+  { id: "type", title: "Type", group: "Foundations", summary: "Exo, always italic, for headings, questions and actions; Geist for reading text and what people type.", files: ["app/tokens.css", "app/layout.tsx"], rules: ["Hierarchy"] },
+  { id: "eyebrow", title: "Eyebrow", group: "Foundations", summary: "A line above a page's first part: Exo 700 italic 13px in capitals, Sunrise Deep. Used on one screen: Home's date.", files: [KIT("page-header.tsx"), KIT("kit.css")], rules: ["Hierarchy"] },
   { id: "icons", title: "Icons", group: "Foundations", summary: "Set 1, two lines: indigo at rest, the detail orange in use. Never drawn in a page.", files: ["components/icons/icon.tsx", "components/icons/icons.css", "components/icons/registry.tsx", "components/icons/index.ts"], rules: ["Icons"] },
   { id: "illustrations", title: "Illustrations", group: "Foundations", summary: "Style C line drawings for empty, loading, working, error, no-access and not-found moments.", files: ["components/illustrations/illustration.tsx", "components/illustrations/illustrations.css", "components/illustrations/index.ts"], rules: ["Illustrations"] },
 

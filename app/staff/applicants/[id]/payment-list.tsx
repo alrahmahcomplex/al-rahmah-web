@@ -42,7 +42,7 @@ export function PaymentList({
           key={refund.id}
           title="Refund"
           tags={<Tag tone="line">Refund</Tag>}
-          caption={`Paid back ${formatDate(refund.refundedOn)}. Recorded by ${by(refund.recordedBy, refund.recordedAt)}.`}
+          caption={<>Paid back {formatDate(refund.refundedOn)}. Recorded by {by(refund.recordedBy, refund.recordedAt)}.</>}
           amount={tzs(refund.amount)}
         />
       ))}
@@ -64,7 +64,7 @@ export function PaymentList({
                 ? payment.effective === null
                   ? `No longer counts toward ${payment.type === "pre_form_one_fee" ? "the Pre-Form One fee" : "Total paid"}.`
                   : `Paid ${formatDate(shown.paidOn)}.`
-                : `Paid ${formatDate(payment.paidOn)}. Recorded by ${by(payment.recordedBy, payment.recordedAt)}.`
+                : <>Paid {formatDate(payment.paidOn)}. Recorded by {by(payment.recordedBy, payment.recordedAt)}.</>
             }
             amount={shown.amount === null ? "Waived" : tzs(shown.amount)}
             voided={payment.effective === null}

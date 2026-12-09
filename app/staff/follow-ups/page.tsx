@@ -205,7 +205,7 @@ function Row({ item, today }: { item: FollowUpQueueItem; today: string }) {
       href={leadTabHref(item.lead.id, "follow-ups", "lead-follow-ups")}
       number={item.lead.admissionNumber}
       chip={<StatusChip status={item.lead.status} />}
-      line={`${item.lead.className} · ${item.lead.enrollmentYear}`}
+      line={<>{item.lead.className} · {item.lead.enrollmentYear}</>}
       when={{
         before: item.kind === "needs_date" ? "Reopened" : undefined,
         date: item.dueOn,

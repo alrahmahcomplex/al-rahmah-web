@@ -102,7 +102,7 @@ function PendingRequest({
           Requested by {mine ? "you" : request.requestedBy} on {dayOf(request.requestedAt)}
         </>
       }
-      hint={`From the ${SOURCE_LABELS[request.source].toLowerCase()}. Waiting for a Manager.`}
+      hint={<>From the {SOURCE_LABELS[request.source].toLowerCase()}. Waiting for a Manager.</>}
       note={request.reason}
     >
       {mine && canWithdraw && (

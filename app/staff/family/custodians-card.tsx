@@ -60,8 +60,8 @@ export function CustodiansCard({ custodians, broughtBy }: { custodians: Custodia
               </TextLink>
             )
           }
-          caption={`Custodian of ${list(c.members.map((m) => m.firstName), "and")}`}
-          phones={`${c.phone}${c.whatsapp ? ` · WhatsApp ${c.whatsapp}` : ""}`}
+          caption={<>Custodian of {list(c.members.map((m) => m.firstName), "and")}</>}
+          phones={<>{c.phone}{c.whatsapp ? ` · WhatsApp ${c.whatsapp}` : ""}</>}
         >
           {members && children && (
             <CustodianSheet

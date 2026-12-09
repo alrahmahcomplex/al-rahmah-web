@@ -8,4 +8,5 @@
 - `scrollStageToTop()` from the kit takes the stage back to the top when a list turns a page.
 - `scrollCardToTop(from)` from the kit takes a card whose body scrolls on its own back to its top, so a save's result shows. `from` is anything inside the card's body. Used on one screen: Staff and roles.
 - `<ScrollToAnchor />` from the kit brings the element the address's #anchor names into view once the page is drawn, as the top bar search opens a band, a class or a person.
+- A form with questions keeps the open one in its address (`?q=`). Each new question adds a history entry, so a phone's Back goes to the question before, and a reload opens the same one. Used on one screen: the Admission form, which also keeps the Discount code from the latest Referral link in a cookie (`lib/referral-link.ts`).
 - `useInBrowser()` from the kit is false in the server's HTML and true once the page runs in the browser. Use it for a part that needs `window` and must match the server's first paint.

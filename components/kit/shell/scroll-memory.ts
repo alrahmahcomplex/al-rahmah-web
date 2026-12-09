@@ -1,7 +1,7 @@
 // Where the stage was scrolled, per history entry, so Back returns to the
 // same place. Each entry gets its own key in history.state, next to Next.js's
 // own fields (a state that carries __NA passes through Next's patched
-// replaceState untouched). The positions live for the tab's life.
+// replaceState untouched). The positions last until the page reloads.
 
 const KEY = "staffScrollKey"
 const positions = new Map<string, number>()

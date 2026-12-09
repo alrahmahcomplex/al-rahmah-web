@@ -2,8 +2,8 @@
 
 import { useId, useState } from "react"
 
-import { CapitalsBox, ChangeLink, ChoiceTiles, cleanName, Hint, Icon, LastNameChoice, ProgressBar, StudentNameBoxes, TypeAheadField, type StudentName } from "@/components/guided-form"
-import { Card } from "@/components/kit"
+import { CapitalsBox, ChangeLink, ChoiceTiles, cleanName, Icon, LastNameChoice, ProgressBar, StudentNameBoxes, TypeAheadField, type StudentName } from "@/components/guided-form"
+import { Card, LiveName } from "@/components/kit"
 import { studentFullName, type LastNameFrom } from "@/lib/names"
 import { COUNTRY_NAMES, OUTSIDE_TANZANIA, regionsOutsideFirst } from "@/lib/places"
 
@@ -39,13 +39,7 @@ export function LastNameCard() {
       <div className="flex flex-col gap-3">
         <StudentNameBoxes id={id} labels={{ ...NAME_LABELS, student: "Student’s name", father: "Father’s name" }} value={name} onChange={setName} required={false} />
         <LastNameChoice name={`${id}-ln`} father={name} value={from} onChange={setFrom} labels={LAST_NAME} />
-        <Hint className="text-center" aria-live="polite">
-          {full.trim() && (
-            <>
-              Student’s full name: <b>{full}</b>
-            </>
-          )}
-        </Hint>
+        <LiveName label="Student’s full name:" name={full.trim()} />
       </div>
     </Card>
   )

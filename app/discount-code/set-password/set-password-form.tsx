@@ -72,7 +72,9 @@ export function SetPasswordForm({
         <div className="flex flex-col items-center gap-4">
           {message && <AccountMessageView language={language} message={message} />}
           {!message?.signIn && (
-            <TextLinkTo href="/auth">{copy.goToSignIn}</TextLinkTo>
+            <TextLinkTo href="/auth" tap>
+              {copy.goToSignIn}
+            </TextLinkTo>
           )}
         </div>
       )}

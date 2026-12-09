@@ -22,7 +22,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 |---|---|
 | `Button` (`variant`, `size`, `pending`), `ButtonLink` (`newTab` for an outside address such as a WhatsApp message) | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive`; a raw `kit-btn` class on an `<a>` |
 | `RoundButton` | `ui/button` with `size="icon"` |
-| `TextLink`, `TextLinkTo` (a link to a page inside a line) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
+| `TextLink`, `TextLinkTo` (a link to a page inside a line; `tap` for a 44px target on its own line) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
 | `TaskTitle` (26px, `size="big"`, `intro`) | a public page's own Exo title and intro line |
 | `CodeDisplay` (big, `size="small"`) | a hand-made dashed code box |
 | `OptionalField` | a hand-made "My WhatsApp number is different" link and box that pops in |

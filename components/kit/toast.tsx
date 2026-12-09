@@ -8,9 +8,9 @@ import { Icon, type IconName } from "@/components/icons"
 import type { NoteTone } from "./details"
 import "./kit.css"
 
-// The new look's toast is the app's one toast library, sonner, drawn as a
-// tinted note at the bottom centre. Its toasts carry this id, so the root
-// layout's Toaster (the public pages') never shows them and keeps its own look.
+// The app's one toast: sonner, drawn as a tinted note at the bottom centre.
+// Only this file imports sonner (eslint.config.mjs). Its toasts carry this id,
+// so they show only in this Toaster.
 const TOASTER_ID = "kit"
 const DURATION = 2600
 
@@ -20,8 +20,8 @@ const SAFE_BOTTOM = "max(24px, env(safe-area-inset-bottom, 0px))"
 let shown: string | number | undefined
 
 /**
- * Where the new look's toasts appear: bottom centre, one at a time. The new
- * shell mounts it once.
+ * Where the toasts appear: bottom centre, one at a time. The staff and agents
+ * shells, the Admission form and the Discount code pages each mount it once.
  */
 export function Toaster() {
   return (
@@ -33,7 +33,7 @@ export function Toaster() {
       offset={{ bottom: SAFE_BOTTOM }}
       mobileOffset={{ bottom: SAFE_BOTTOM }}
       className="kit-toaster"
-      // No Alt+T: the root Toaster keeps that key, and these toasts hold nothing to reach.
+      // No Alt+T: these toasts hold nothing to reach.
       hotkey={[]}
       // The pill sizes to its sentence, up to the window less 32px.
       style={{ "--width": "calc(100vw - 32px)" } as CSSProperties}

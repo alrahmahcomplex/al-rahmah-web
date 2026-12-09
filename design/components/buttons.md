@@ -3,7 +3,7 @@
 - **Ghost:** white pill, thin Line Strong outline, indigo label. Hover: Lavender Whisper. The other way forward ("Review", "Yes, add a student").
 - **Bad:** white pill, thin Alert Red outline, red label. Hover: Red Tint. A step that removes, declines or clears ("Decline application", "Yes, clear the form").
 - **Warn:** white pill, thin Sunrise Deep (`#b35500`) outline and label. Hover: Orange Tint. A step back that can be undone ("Withdraw request").
-- **Only Go is filled.** No button is ever filled red or indigo. A sheet that asks whether to sign out confirms with a Bad button. A notice whose only step is to sign out uses the Go button. The `destructive` variant of `components/ui/button.tsx` is outlined too.
+- **Only Go is filled.** No button is ever filled red or indigo. A sheet that asks whether to sign out confirms with a Bad button. A notice whose only step is to sign out uses the Go button.
 - **Small:** 36px tall, 16px padding, 14px label. For actions inside a card or a page header.
 - **Wide:** full width, at least 52px, 18px label. At the foot of a task card or sheet. A wide ghost is 64px with 24px corners.
 - **Slim** (`size="slim"`, owner 30 Nov 2026): full width, at least 52px, 16px label, a full pill in every variant. For plain actions stacked in a card, such as Share and Copy in the Discount code app, the second step under a sign-in form, and the pair at the end of Register. A screen never squeezes a wide button to get this size.
@@ -41,6 +41,6 @@
 **Focus**
 - Buttons, choices, links and rows show a 3px indigo outline at 47% (`--gf-focus-ring`), 2px out: 3.16:1 on Paper and 3.07:1 on Lavender Whisper, over the 3:1 a focus ring needs.
 - The guided form draws the same ring everywhere, the public forms included (#403). Its choices, round buttons and switch draw it in `guided-form.css`. `ContinuePill`, `ChangeLink`, `OfferPill`, `InfoButton`, the sheet's close button and the brand menu draw it through `ring-(color:--gf-focus-ring)` (they were 40%, 2.59:1 on Paper).
-- The `orange` button variant of `components/ui/button.tsx` and the Discount code pages' own links and buttons draw the same `--gf-focus-ring` ring (#451).
+- Every kit button and link draws the same `--gf-focus-ring` ring (#451).
 - Fields are different: their outline turns solid indigo, with a 4px ring at 12% (see Inputs).
 - A sub-page that always goes back to one page (Register students, Check-in) has the Back pill above it (`BackPill`): a small outlined pill on white, "‹ Home".

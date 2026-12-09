@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
+import { Icon as KitIcon } from "@/components/icons"
 import { countryFlag } from "@/lib/places"
 import { cn } from "@/lib/utils"
 
@@ -91,8 +92,8 @@ function focusBeside(box: HTMLElement | null, backwards: boolean) {
 /** A country's flag, in the colour emoji font. */
 const flag = (country: string) => <span className="gf-flag">{countryFlag(country)}</span>
 
-/** The country box's lead: the picked country's flag, or a globe while none is picked. */
-const countryLead = (country: string) => (country ? flag(country) : <Icon name="globe" small />)
+/** The country box's lead: the picked country's flag, or the set 1 globe while none is picked. */
+const countryLead = (country: string) => (country ? flag(country) : <KitIcon name="globe" size={16} />)
 
 /**
  * A box that takes one option from a list (#511, prototype v53). Typing
@@ -199,7 +200,8 @@ export function TypeAheadField({
   }
 
   return (
-    <div ref={wrapRef} className={cn("gf-ta", compact && "gf-ta-md", open && "gf-open", className)}>
+    // A set 1 lead icon lights up while the box is hovered.
+    <div ref={wrapRef} className={cn("gf-ta", compact && "gf-ta-md", open && "gf-open", className)} data-icon-host={lead ? "" : undefined}>
       {lead && (
         <span className="gf-ta-lead" aria-hidden="true">
           {lead(value)}

@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 
 import { continueToStudents, spendWelcome } from "@/app/discount-code/students/actions"
-import { Icon } from "@/components/icons"
-import { Button, CallOffice, ChipButtons, copyWithToast, FinishMark, MessageText, Note, rainConfetti } from "@/components/kit"
+import { Button, ButtonLink, CallOffice, ChipButtons, copyWithToast, FinishMark, MessageText, Note, rainConfetti } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { whatsAppShareHref } from "@/lib/whatsapp"
 
@@ -46,10 +45,9 @@ export function HomeMessagePicker({
         onChange={(next) => setKind(next as MessageKind)}
       />
       <MessageText live>{text}</MessageText>
-      <a href={whatsAppShareHref(text)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-ghost kit-slim">
-        <Icon name="chat" />
-        <span>{share.share}</span>
-      </a>
+      <ButtonLink href={whatsAppShareHref(text)} newTab variant="ghost" size="slim" icon="chat">
+        {share.share}
+      </ButtonLink>
       <Button variant="ghost" size="slim" icon="copy" onClick={() => copyValue(text, copy.messageCopied)}>
         {copy.copyMessage}
       </Button>
@@ -103,10 +101,9 @@ export function WaitingCodeView({
         <div className="ag-wt-col">
           <p className="ag-wt-lab">{share.linkLabel}</p>
           <p className="ag-link-box">{link}</p>
-          <a href={whatsAppShareHref(shareText)} target="_blank" rel="noopener noreferrer" className="kit-btn kit-go kit-wide">
-            <Icon name="chat" />
-            <span>{share.share}</span>
-          </a>
+          <ButtonLink href={whatsAppShareHref(shareText)} newTab size="wide" icon="chat">
+            {share.share}
+          </ButtonLink>
           <Button variant="ghost" size="wide" icon="copy" onClick={copyLink}>
             {share.copy}
           </Button>

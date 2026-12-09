@@ -2,31 +2,32 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-// Every staff screen is drawn in the new look (#316, #332): no file under
-// app/staff/ may import the old parts. The public pages still use some.
+// Every screen is built from the kit (#316, #332, #508): no file under
+// app/staff/ may import the old parts, and only the kit's toast imports sonner.
 const OLD_PARTS = "is an old part: a staff screen uses components/kit and components/icons only (components/kit/README.md).";
+const SONNER = { name: "sonner", message: "Use toast and Toaster from components/kit: only components/kit/toast.tsx imports sonner." };
 
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["**/*.{ts,tsx,mjs}"],
+    ignores: ["app/staff/**", "components/kit/toast.tsx"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [SONNER] }],
+    },
+  },
   {
     files: ["app/staff/**"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
-          paths: [
-            { name: "lucide-react", message: `lucide-react ${OLD_PARTS}` },
-            { name: "sonner", message: `sonner's toast ${OLD_PARTS}` },
-          ],
+          paths: [SONNER],
           patterns: [
             {
               regex: "(^@/|/)components/staff(/|$)",
               message: `components/staff ${OLD_PARTS}`,
-            },
-            {
-              regex: "(^@/|/)components/ui(/|$)",
-              message: `components/ui ${OLD_PARTS}`,
             },
             {
               regex: "(^|/)_shell(/|$)",

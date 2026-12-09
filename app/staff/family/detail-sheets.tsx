@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 
-import { CapitalsBox, Icon as GuidedIcon, Reveal, TypeAheadField } from "@/components/guided-form"
+import { CapitalsBox, Reveal, TypeAheadField } from "@/components/guided-form"
+import { Icon } from "@/components/icons"
 import { answerPause, Button, ChoiceTiles, ClassPicker, FieldError, LockedFields, Note, Sheet, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { SAVE_LOST } from "@/lib/save"
@@ -287,7 +288,7 @@ export function SchoolSheet({
               if (next !== "" && next !== OUTSIDE_TANZANIA) setCountry("")
               setProblem(null)
             }}
-            lead={() => <GuidedIcon name="pin" small />}
+            lead={() => <Icon name="pin" size={16} />}
             labels={schoolPlaceLabels("region", "regions")}
             aria-describedby={problem ? `${id}-error` : undefined}
           />

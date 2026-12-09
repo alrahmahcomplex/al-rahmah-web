@@ -2,7 +2,8 @@
 
 import { useId, useState } from "react"
 
-import { CapitalsBox, ChangeLink, ChoiceTiles, cleanName, Icon, LastNameChoice, ProgressBar, StudentNameBoxes, TypeAheadField, type StudentName } from "@/components/guided-form"
+import { CapitalsBox, ChangeLink, ChoiceTiles, cleanName, LastNameChoice, ProgressBar, StudentNameBoxes, TypeAheadField, type StudentName } from "@/components/guided-form"
+import { Icon } from "@/components/icons"
 import { Card, LiveName } from "@/components/kit"
 import { studentFullName, type LastNameFrom } from "@/lib/names"
 import { COUNTRY_NAMES, OUTSIDE_TANZANIA, regionsOutsideFirst } from "@/lib/places"
@@ -66,7 +67,7 @@ export function PlaceListsCard() {
             setRegion(v)
             if (v !== OUTSIDE_TANZANIA) setCountry("")
           }}
-          lead={() => <Icon name="pin" small />}
+          lead={() => <Icon name="pin" size={16} />}
           labels={listLabels("region", "regions")}
         />
         {out && (

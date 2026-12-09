@@ -5,9 +5,8 @@
 - **Don't** show a count badge in the sidebar, a tab or a page title. The bell's pip is the only unread marker.
 - **Don't** show a scrollbar in the sidebar, or cut off one of its entries.
 - **Don't** lift more than one card on a page, or use grey shadows.
-- **Don't** use lucide or any other icon set on a staff screen, or draw an icon inline in a page.
+- **Don't** use any icon set but set 1 (`components/icons`), or draw an icon inline in a page.
 - **Don't** put an illustration on a working screen, beside a field, or in a card header.
-- **Don't** use old shadcn-neutral parts on a staff screen.
 - **Don't** draw a part on a screen that the kit lacks, or change a kit part's look in a screen's own CSS.
 - **Don't** set typed text below 16px on a phone.
 - **Don't** add a colour outside the palette, or style a lead's status outside the status chip.

@@ -14,7 +14,9 @@ import "./kit.css"
  * waits, `oops` for a failure shown with Try again, `locked` for no access
  * (use NoAccess, which brings its words and button), `notfound` for a page
  * that does not exist. `heading` makes the title the page's h1 or an h2,
- * in the same look, when the state is all the page holds.
+ * in the same look, when the state is all the page holds. `size="line"` is
+ * the title alone as one 14px Slate Soft line, for a place too small for a
+ * picture: the bell, a search's no match under its box.
  */
 export function EmptyState({
   title,
@@ -23,6 +25,8 @@ export function EmptyState({
   clear,
   illustration = "search",
   heading,
+  size,
+  role,
   className,
 }: {
   title: ReactNode
@@ -32,8 +36,18 @@ export function EmptyState({
   clear?: ReactNode[]
   illustration?: "search" | "done" | "inbox" | "oops" | "locked" | "notfound"
   heading?: 1 | 2
+  /** `line`: the title alone, one quiet line, no picture. */
+  size?: "line"
+  /** `status` for a line that changes while it shows, such as Loading… */
+  role?: "status"
   className?: string
 }) {
+  if (size === "line")
+    return (
+      <p role={role} className={cn("kit-empty-line", className)}>
+        {title}
+      </p>
+    )
   const clears = clear?.filter(Boolean) ?? []
   const Title = heading === 1 ? "h1" : heading === 2 ? "h2" : "b"
   return (
@@ -160,6 +174,27 @@ export function SkeletonBlock({
   className?: string
 }) {
   return <span aria-hidden="true" className={cn("kit-bone", className)} data-shape={shape === "line" ? undefined : shape} style={{ width, height }} />
+}
+
+/**
+ * A side sheet's record while it loads (#508 step 1): blocks where the
+ * name, its line, the details and the button will be. The same on every
+ * sheet that opens a record, in place of a picture.
+ */
+export function SheetSkeleton({ label, rows = 5 }: { label: string; rows?: number }) {
+  return (
+    <div role="status" aria-busy="true" className="kit-sheetwait">
+      <span className="sr-only">{label}</span>
+      <SkeletonBlock width="60%" height={22} />
+      <SkeletonBlock width="40%" height={14} />
+      <div className="kit-sheetwait-kv">
+        {Array.from({ length: rows * 2 }, (_, index) => (
+          <SkeletonBlock key={index} height={14} />
+        ))}
+      </div>
+      <SkeletonBlock height={44} shape="pill" />
+    </div>
+  )
 }
 
 /**

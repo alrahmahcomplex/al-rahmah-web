@@ -11,4 +11,3 @@
 .hm-ch-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .hm-ch-foot > :first-child { flex: 1 1 auto; min-width: 0; }
 .hm-ch-year { flex: none; }
-.hm-ch-yearpick { width: auto; padding: 0 14px 0 18px; }

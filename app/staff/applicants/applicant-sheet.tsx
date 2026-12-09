@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 
-import { Button, ButtonLink, FilterChoices, KeyValueList, LoadingState, Note, Section, Sheet, StatusChip, Tag, useLastShown } from "@/components/kit"
+import { Button, ButtonLink, FilterChoices, KeyValueList, Note, Section, Sheet, SheetSkeleton, StatusChip, Tag, useLastShown } from "@/components/kit"
 import type { StaffName } from "@/lib/services/applicant-assignees"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
@@ -110,7 +110,7 @@ export function ApplicantSheet({
       }
     >
       {answer === null ? (
-        <LoadingState label="Opening the record…" />
+        <SheetSkeleton label="Opening the record…" />
       ) : answer.status === "not-found" ? (
         <Note tone="bad" role="alert">
           This application can&apos;t be found. It may have been removed.

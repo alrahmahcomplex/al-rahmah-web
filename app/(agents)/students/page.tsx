@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { ButtonLink, Card, FilterMenu, ListRow, Note, PageHeader, StatusWord, Tag, pageTitle, type FilterMenuOption } from "@/components/kit"
+import { ButtonLink, Card, EmptyState, FilterMenu, ListRow, Note, PageHeader, StatusWord, Tag, pageTitle, type FilterMenuOption } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { getAgentStudents, type AgentStudentStatus } from "@/lib/services/agent-students"
 import { createClient } from "@/utils/supabase/server"
@@ -130,7 +130,7 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
     ) : (
       <Card list>
         {matched === 0 ? (
-          <p className="ag-empty-line">{studentsCopy.noMatch}</p>
+          <EmptyState size="line" title={studentsCopy.noMatch} className="ag-nomatch" />
         ) : (
           rows.map((student) => (
             <ListRow

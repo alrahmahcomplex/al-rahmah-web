@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 
 import { Icon } from "@/components/icons"
-import { Button, Note, Sheet, Tag, toast } from "@/components/kit"
+import { Button, ListRow, Note, Sheet, Tag, toast } from "@/components/kit"
 import type { LeadClass } from "@/lib/services/leads"
 
 import { registerInterviewFromFinish } from "./interview-actions"
@@ -156,17 +156,18 @@ export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; 
               {reg.error}
             </Note>
           )}
-          <div className="rs-iv-list">
+          <div>
             {students.map((s) => {
               const busy = !!reg.busyOne[s.leadId]
               return (
-                <div key={s.leadId} className="rs-iv-row">
-                  <span className="rs-iv-tx">
-                    <b>{s.name}</b>
-                    <small>{`${s.className} · ${s.admissionNumber}`}</small>
-                  </span>
-                  <span className="rs-iv-act">
-                    {reg.interviewed[s.leadId] ? (
+                <ListRow
+                  key={s.leadId}
+                  wrap
+                  icon="user"
+                  title={s.name}
+                  caption={`${s.className} · ${s.admissionNumber}`}
+                  trailing={
+                    reg.interviewed[s.leadId] ? (
                       <RegisteredChip />
                     ) : (
                       // One orange button per screen: outlined while Register all shows.
@@ -179,9 +180,9 @@ export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; 
                       >
                         {busy ? "Registering…" : "Register for interview"}
                       </Button>
-                    )}
-                  </span>
-                </div>
+                    )
+                  }
+                />
               )
             })}
           </div>

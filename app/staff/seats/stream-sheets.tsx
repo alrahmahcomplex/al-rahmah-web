@@ -2,8 +2,8 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Icon, type IconName } from "@/components/icons"
-import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, MoveList, MoveRow, NamedField, Note, Sheet, SheetDeleteSection, Tag, TextLink, toast } from "@/components/kit"
+import type { IconName } from "@/components/icons"
+import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, MoveList, MoveRow, NamedField, Note, RoundButton, Sheet, SheetDeleteSection, Tag, TextLink, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -363,9 +363,7 @@ export function ChangeStreamButton({
 
   return (
     <>
-      <button type="button" className="st-edit" aria-label={`Change ${full}`} data-icon-host="" onClick={() => changeOpen(true)}>
-        <Icon name="pen" size={16} />
-      </button>
+      <RoundButton icon="pen" label={`Change ${full}`} size={36} onClick={() => changeOpen(true)} />
       <Sheet
         open={open}
         onOpenChange={changeOpen}

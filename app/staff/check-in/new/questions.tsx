@@ -34,6 +34,7 @@ import {
   Sheet,
   Table,
   Tag,
+  TextArea,
   TextLink,
 } from "@/components/kit"
 import { Icon } from "@/components/icons"
@@ -586,9 +587,7 @@ export function MismatchSheet({
           mother’s name must match on both.
         </Note>
         {/* The database refuses a Sibling request without a note on the proof (#310). */}
-        <Field
-          size="compact"
-          alignStart
+        <TextArea
           placeholder="Note for the Admissions Manager"
           aria-label="Note for the Admissions Manager"
           autoComplete="off"

@@ -92,6 +92,7 @@ import {
   RowEnd,
   SeatRow,
   Section,
+  SheetSkeleton,
   SkeletonBlock,
   SkeletonHeader,
   StatCard,
@@ -1054,9 +1055,21 @@ function ListRowCard() {
         />
       ))}
       <ListRow title="Brothers and sisters not yet linked" caption="Applicants this year with a sibling on file" href="#list-row" count="12" />
+      <ListRow
+        wrap
+        icon="user"
+        title="MWANAISHA SALIMU OMARI"
+        caption="STD 4 · ADMSN-2027-0042"
+        trailing={
+          <Button variant="go" size="small">
+            Register for interview
+          </Button>
+        }
+      />
       <p className="kp-spec">
         A note too long for the row is cut short with an ellipsis and who asked follows it, or wraps below (<code>CaptionCut</code>). Several things at the end sit
-        8px apart (<code>RowEnd</code>). A row can end in a count, Exo 800 italic 20px Indigo (<code>count</code>), as Reports&apos; sibling rows do.
+        8px apart (<code>RowEnd</code>). A row can end in a count, Exo 800 italic 20px Indigo (<code>count</code>), as Reports&apos; sibling rows do. A row whose
+        end is a long button (<code>wrap</code>, Register for interview) puts the end under the caption under 600px, 48px in after a disc.
       </p>
       <OutcomeList>
         <OutcomeRow name="AMINA" tag={<Tag tone="ok">10% off</Tag>}>
@@ -1926,6 +1939,11 @@ function EmptyStateCard() {
         clear={[<TextLink key="search">Clear the search</TextLink>, <TextLink key="filters">Clear filters</TextLink>]}
       />
       <EmptyState illustration="done" title="All caught up" hint="New work shows up here." />
+      <EmptyState size="line" title="Nothing is waiting." />
+      <p className="kp-spec">
+        <code>size=&quot;line&quot;</code>: the title alone, one 14px Slate Soft line, where a picture would be too big: the bell, a search&apos;s no match
+        under its box. <code>role=&quot;status&quot;</code> for a line that changes, such as Loading…
+      </p>
       <EmptyState illustration="oops" title="Something went wrong" hint="Your answers are kept." action={<Button size="small">Try again</Button>} />
       <EmptyState
         illustration="notfound"
@@ -2015,6 +2033,13 @@ function SkeletonCard() {
           <code>SkeletonPage</code>, inside the page’s own layout classes.
         </p>
         <SkeletonHeader title={180} count subtitle="min(24rem, 90%)" actions={[110]} actionHeight={36} />
+      </div>
+      <div className="kp-skel">
+        <p className="kp-spec">
+          <code>SheetSkeleton</code>: a side sheet&apos;s record while it loads, blocks where the name, its line, the details and the button will be.
+          Applicants and Interviews.
+        </p>
+        <SheetSkeleton label="Opening the record…" />
       </div>
     </Card>
   )

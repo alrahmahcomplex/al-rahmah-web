@@ -14,7 +14,7 @@
 - On a phone the room is the same, smaller: thinner walls, narrow walkways, larger digits.
 - Seat tiles count each kind for a stream or a class: five across, two across in a narrow space.
 - The Stream table lists a class's streams: the stream's name as a link over the whole row, its bar in the seat colours, its seats and how many of each kind.
-- A Stream row is one stream on Seats: its place, its name as a link over the whole row, its tags, the stream meter, the count and the pencil. A full stream, or one over its seats, turns Red Tint with a red tag: "Full" or "Over by N".
+- A Stream row is one stream on Seats: its place, its name as a link over the whole row, its tags, the stream meter, the count and the pencil (a 36px Round button, "Change …"). A full stream, or one over its seats, turns Red Tint with a red tag: "Full" or "Over by N".
 - The stream meter is indigo within the seats and red once full. Over the seats it runs red to the end, with a white mark where the seats end.
 - Seats capsules show one class each: paid in full, partial payment and current students stacked from the foot, and children over the seats on top in Red. Over the seats, the empty part turns Red Tint. "Full" and "N over" are red.
 - The Class picture is the image parents get, 1080 wide. It shows the plain logo, the indigo school pill in Exo 800 italic, the ISO 9001:2015 mark, the class, its line, the key, the classroom and three closing lines.

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 
-import { ButtonLink, type KeyValueItem, KeyValueList, Note, ResultTag, Section, Sheet, SkeletonBlock, Tag, useLastShown } from "@/components/kit"
+import { ButtonLink, type KeyValueItem, KeyValueList, Note, ResultTag, Section, Sheet, SheetSkeleton, Tag, useLastShown } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -12,10 +12,6 @@ import { InterviewResultEditor } from "../applicants/[id]/interview-result"
 import "../applicants/[id]/lead.css"
 import type { BoardRow } from "./board"
 import { loadInterviewSheet, type SheetOutcome } from "./sheet-actions"
-
-// The interview's details while they load (#510): Interview, its S/N, the
-// line under it, then the label and value of each row.
-const KV_SKELETON = [96, 82, 100, 104, 60]
 
 /**
  * The interview of a row on the Interviews list, in a side sheet (prototype
@@ -90,17 +86,7 @@ export function InterviewSheet({
     >
       {current &&
         (loaded === null ? (
-          <div className="iv-sheet-wait" aria-busy="true" aria-label="Loading the interview">
-            <SkeletonBlock width={90} height={20} />
-            <SkeletonBlock width={200} height={30} />
-            <SkeletonBlock width="90%" height={14} />
-            <div className="kit-kv">
-              {KV_SKELETON.map((width, index) => [
-                <SkeletonBlock key={`k${index}`} width={width} height={18} />,
-                <SkeletonBlock key={`v${index}`} width={110} height={18} />,
-              ])}
-            </div>
-          </div>
+          <SheetSkeleton label="Loading the interview" />
         ) : !loaded.ok ? (
           <Note tone="bad" role="alert">
             {loaded.message}

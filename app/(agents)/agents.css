@@ -88,16 +88,6 @@
 .ag-call-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
 
 /* ---------- top-bar menu popover & sheets ---------- */
-.ag-menu-pop { width: min(270px, calc(100vw - 32px)); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-.ag-hr { width: 100%; height: 1px; border: 0; background: var(--gf-mist); margin: 4px 0; }
-.ag-menu-label { margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--gf-ink-soft); }
-.ag-menu-pop .ag-lsw { width: 100%; }
-.ag-menu-out {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0;
-  border-radius: 14px; background: transparent; font: 600 15px/1 var(--font-sans), system-ui, sans-serif;
-  color: var(--gf-red); text-align: left; cursor: pointer; transition: background var(--gf-t-fast);
-}
-.ag-menu-out:hover { background: var(--gf-red-tint); }
-.ag-menu-out:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: -2px; }
+.kit-acct-pop .ag-lsw { width: 100%; }
 .ag-profile-link-label { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; color: var(--gf-ink-soft); }
 .ag-signout-form { display: flex; flex-direction: column; }

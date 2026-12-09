@@ -3,7 +3,7 @@
 import { useState, useTransition, type MouseEvent } from "react"
 import { useFormStatus } from "react-dom"
 
-import { Button, ListRow, Note, Popover, PopoverRows, RoundButton } from "@/components/kit"
+import { BellFrame, BellLine, Button, ListRow, Note, PersonPill, Popover, PopoverRows } from "@/components/kit"
 import { initials } from "@/lib/format"
 
 import { signOut } from "../actions"
@@ -49,47 +49,37 @@ export function Bell({ pending }: { pending: number }) {
   }
 
   return (
-    <span className="ns-bellw">
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next)
-          if (next) {
-            setSeen(pending)
-            load()
-          }
-        }}
-        trigger={<RoundButton icon="bell" label={unread ? `New requests, ${unread} waiting` : "New requests"} size={40} />}
-        title="New requests"
-        closeLabel="Close"
-      >
-        {loaded.state === "loading" && (
-          <p role="status" className="ns-pop-line">
-            Loading…
-          </p>
-        )}
-        {loaded.state === "failed" && (
-          <Note tone="bad" role="alert">
-            The requests could not be loaded. Try again in a moment.
-          </Note>
-        )}
-        {loaded.state === "ready" &&
-          (loaded.requests.length === 0 ? (
-            <p className="ns-pop-line">Nothing is waiting.</p>
-          ) : (
-            <PopoverRows onClick={closeOnLink}>
-              {loaded.requests.map((request) => (
-                <ListRow key={request.key} icon={request.icon} title={request.title} caption={request.caption} href={request.href} />
-              ))}
-            </PopoverRows>
-          ))}
-      </Popover>
-      {unread > 0 && (
-        <i className="ns-pip" aria-hidden="true">
-          {unread}
-        </i>
+    <BellFrame
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) {
+          setSeen(pending)
+          load()
+        }
+      }}
+      label={unread ? `New requests, ${unread} waiting` : "New requests"}
+      title="New requests"
+      closeLabel="Close"
+      count={unread}
+    >
+      {loaded.state === "loading" && <BellLine role="status">Loading…</BellLine>}
+      {loaded.state === "failed" && (
+        <Note tone="bad" role="alert">
+          The requests could not be loaded. Try again in a moment.
+        </Note>
       )}
-    </span>
+      {loaded.state === "ready" &&
+        (loaded.requests.length === 0 ? (
+          <BellLine>Nothing is waiting.</BellLine>
+        ) : (
+          <PopoverRows onClick={closeOnLink}>
+            {loaded.requests.map((request) => (
+              <ListRow key={request.key} icon={request.icon} title={request.title} caption={request.caption} href={request.href} />
+            ))}
+          </PopoverRows>
+        ))}
+    </BellFrame>
   )
 }
 
@@ -142,15 +132,7 @@ function PersonPopover({
       open={open}
       onOpenChange={onOpenChange}
       size="narrow"
-      trigger={
-        <button type="button" className="ns-me">
-          <i aria-hidden="true">{initials(person.name)}</i>
-          <span>
-            <b>{person.name}</b>
-            <small>{person.roleName}</small>
-          </span>
-        </button>
-      }
+      trigger={<PersonPill initials={initials(person.name)} name={person.name} detail={person.roleName} />}
       title={person.name}
       description={person.roleName}
       closeLabel="Close"

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { BareShell } from "@/app/staff/_new-shell/bare-shell"
+import { BareShell } from "@/components/kit/shell/bare-shell"
 
 import { UnlockForm } from "./unlock-form"
 

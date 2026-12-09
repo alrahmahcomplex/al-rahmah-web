@@ -1,28 +1,30 @@
 "use client"
 
-import { Popover as BasePopover } from "@base-ui/react/popover"
-import Form from "next/form"
 import { usePathname, useSearchParams } from "next/navigation"
 import { Suspense, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react"
 import { useFormStatus } from "react-dom"
 
 import { signOutLocalAndReturn } from "@/app/actions/session"
-import { NewShell } from "@/app/staff/_new-shell/new-shell"
-import type { ShellItem } from "@/app/staff/shell-types"
-import { Icon } from "@/components/icons"
 import {
+  AccountMenu,
+  AccountMenuLabel,
+  AccountMenuRule,
+  AccountMenuSignOut,
+  BellFrame,
+  BellLine,
   Button,
   copyWithToast,
   Field,
   KeyValueList,
   ListRow,
   MenuProfileRow,
-  Popover,
   PopoverRows,
   ProfileHeader,
-  RoundButton,
+  Shell,
   Sheet,
   TopBarHomeOrBack,
+  TopBarSearchForm,
+  type ShellItem,
 } from "@/components/kit"
 import { LanguageSwitch } from "@/components/language-switch"
 import { initials } from "@/lib/format"
@@ -34,6 +36,8 @@ import { countUnreadRecent, openedAtFor, readLastOpenedAt, subscribeLastOpenedAt
 import { ACCOUNT_COPY, AGENTS_COPY, DISCOUNT_COPY, STUDENTS_COPY } from "./copy"
 
 const SSR_BELL_SNAPSHOT = "__ssr__"
+// The agents' two rows sit in one unnamed group.
+const GROUPS = [""] as const
 
 function AgentsSearchForm({ placeholder, query }: { placeholder: string; query: string }) {
   const [typed, setTyped] = useState(query)
@@ -43,7 +47,7 @@ function AgentsSearchForm({ placeholder, query }: { placeholder: string; query: 
     setTyped(query)
   }
   return (
-    <Form action="/students" role="search" className="ns-search">
+    <TopBarSearchForm action="/students">
       <Field
         value={typed}
         onChange={(event) => setTyped(event.target.value)}
@@ -55,7 +59,7 @@ function AgentsSearchForm({ placeholder, query }: { placeholder: string; query: 
         autoComplete="off"
         maxLength={100}
       />
-    </Form>
+    </TopBarSearchForm>
   )
 }
 
@@ -84,45 +88,33 @@ export function AgentsBell({ language, recent }: { language: Language; recent: r
   }
 
   return (
-    <span className="ns-bellw">
-      <Popover
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next)
-          if (next) markAllSeen()
-        }}
-        trigger={
-          <RoundButton
-            icon="bell"
-            label={unread > 0 ? `${copy.newsTitle} (${unread})` : copy.newsTitle}
-            size={40}
-          />
-        }
-        title={copy.newsTitle}
-        closeLabel={studentsCopy.close}
-      >
-        {recent.length === 0 ? (
-          <p className="ns-pop-line">{copy.noNews}</p>
-        ) : (
-          <PopoverRows onClick={closeOnLink}>
-            {recent.map((item) => (
-              <ListRow
-                key={item.id}
-                icon="applicants"
-                title={item.name}
-                caption={`${studentsCopy.statuses[item.status]} · ${copy.ago(item.days)}`}
-                href={`/students/${item.id}`}
-              />
-            ))}
-          </PopoverRows>
-        )}
-      </Popover>
-      {unread > 0 && (
-        <i className="ns-pip" aria-hidden="true">
-          {unread}
-        </i>
+    <BellFrame
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) markAllSeen()
+      }}
+      label={unread > 0 ? `${copy.newsTitle} (${unread})` : copy.newsTitle}
+      title={copy.newsTitle}
+      closeLabel={studentsCopy.close}
+      count={unread}
+    >
+      {recent.length === 0 ? (
+        <BellLine>{copy.noNews}</BellLine>
+      ) : (
+        <PopoverRows onClick={closeOnLink}>
+          {recent.map((item) => (
+            <ListRow
+              key={item.id}
+              icon="applicants"
+              title={item.name}
+              caption={`${studentsCopy.statuses[item.status]} · ${copy.ago(item.days)}`}
+              href={`/students/${item.id}`}
+            />
+          ))}
+        </PopoverRows>
       )}
-    </span>
+    </BellFrame>
   )
 }
 
@@ -163,49 +155,33 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
 
   return (
     <>
-      <BasePopover.Root open={menuOpen} onOpenChange={setMenuOpen} modal="trap-focus">
-        <BasePopover.Trigger
-          render={<RoundButton icon="menu" label={copy.menu} size={40} aria-haspopup="menu" aria-expanded={menuOpen} />}
-        />
-        <BasePopover.Portal>
-          <BasePopover.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={16} className="kit-pop-pos">
-            <BasePopover.Popup role="menu" aria-label={copy.menu} className="kit-pop ag-menu-pop">
-              {profile && (
-                <>
-                  <MenuProfileRow
-                    initials={initials(profile.fullName)}
-                    name={profile.fullName}
-                    subtitle={profile.code}
-                    onClick={() => {
-                      setMenuOpen(false)
-                      setProfileOpen(true)
-                    }}
-                  />
-                  <hr className="ag-hr" />
-                </>
-              )}
-              <p className="ag-menu-label">{copy.language}</p>
-              <LanguageSwitch language={language} className="ag-lsw" />
-              <hr className="ag-hr" />
-              <button
-                type="button"
-                role="menuitem"
-                className="ag-menu-out"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setSignOutOpen(true)
-                }}
-              >
-                <Icon name="signout" size={18} />
-                <span>{account.signOut}</span>
-              </button>
-              <BasePopover.Close className="sr-only" tabIndex={-1}>
-                {studentsCopy.close}
-              </BasePopover.Close>
-            </BasePopover.Popup>
-          </BasePopover.Positioner>
-        </BasePopover.Portal>
-      </BasePopover.Root>
+      <AccountMenu label={copy.menu} closeLabel={studentsCopy.close} open={menuOpen} onOpenChange={setMenuOpen}>
+        {profile && (
+          <>
+            <MenuProfileRow
+              initials={initials(profile.fullName)}
+              name={profile.fullName}
+              subtitle={profile.code}
+              onClick={() => {
+                setMenuOpen(false)
+                setProfileOpen(true)
+              }}
+            />
+            <AccountMenuRule />
+          </>
+        )}
+        <AccountMenuLabel>{copy.language}</AccountMenuLabel>
+        <LanguageSwitch language={language} className="ag-lsw" />
+        <AccountMenuRule />
+        <AccountMenuSignOut
+          onClick={() => {
+            setMenuOpen(false)
+            setSignOutOpen(true)
+          }}
+        >
+          {account.signOut}
+        </AccountMenuSignOut>
+      </AccountMenu>
 
       {profile && (
         <Sheet
@@ -308,20 +284,19 @@ export function AgentsShell({
   )
 
   return (
-    <NewShell
-      shellApp="agents"
+    <Shell
+      site="agents"
       lang={language}
       items={items}
+      groups={GROUPS}
       brandSubtitle={copy.codeTitle}
       navLabel={copy.menu}
-      currentHref={currentHref}
-      bell={null}
-      canSearch={false}
+      current={currentHref}
       folded={folded}
       sidebarWidth={sidebarWidth}
       topBar={topBar}
     >
       {children}
-    </NewShell>
+    </Shell>
   )
 }

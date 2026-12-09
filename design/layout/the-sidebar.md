@@ -8,7 +8,7 @@
 
 **Groups**
 - Order: Front desk, Admissions, Referrals, Money, Admin, each named in the Sidebar group style.
-- A group with nothing the person may see is left out (`app/staff/navigation.ts`).
+- A group with nothing the person may see is left out (`groupNav` in `components/kit/shell/sidebar.tsx`).
 - Each group name sits in a 38px block, about 20px above the name and 8px under it, so the groups read apart (owner, 28 Nov 2026).
 
 **Rows**

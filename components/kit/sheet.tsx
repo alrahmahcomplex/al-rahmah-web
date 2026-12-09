@@ -82,6 +82,11 @@ function useKeyboardInset(active: boolean) {
  * Escape and the backdrop close it; focus moves to the title, stays inside,
  * and returns to the opener. On a phone the foot stays above the keyboard.
  */
+/** A sheet open and not closing: the one a sheet mounting now would replace. */
+function sheetOnScreen(): boolean {
+  return typeof document !== "undefined" && document.querySelector(".kit-sheet:not([data-ending-style])") !== null
+}
+
 export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, busy = false, finalFocus, children, className }: SheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
@@ -90,8 +95,9 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
   const style = inset ? ({ "--kit-kb": `${inset.cover}px`, "--kit-vvh": `${inset.height}px` } as CSSProperties) : undefined
   // Base UI animates only a change to open, so a sheet mounted already open
   // (a fresh form keyed by its opening) stays closed for one frame and then
-  // opens with the same motion as any other sheet.
-  const [mounted, setMounted] = useState(!open)
+  // opens with the same motion as any other sheet. One that takes the place
+  // of a sheet still on screen (Promo's delete view) opens at once, in place.
+  const [mounted, setMounted] = useState(() => !open || sheetOnScreen())
   useEffect(() => {
     if (mounted) return
     const frame = requestAnimationFrame(() => setMounted(true))

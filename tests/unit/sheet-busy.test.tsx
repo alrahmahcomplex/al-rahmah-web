@@ -83,4 +83,24 @@ describe("Sheet opening", () => {
     later.rerender(sheet(true))
     expect(screen.getByRole("dialog")).toBeTruthy()
   })
+
+  it("opens at once, in place, when it takes the place of a sheet still on screen", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    const view = (step: string) => (
+      <Sheet key={step} open onOpenChange={() => {}} title={step} closeLabel="Close">
+        <p>The form</p>
+      </Sheet>
+    )
+    const swapping = render(view("Edit code"))
+    expect(await screen.findByRole("dialog", { name: "Edit code" })).toBeTruthy()
+    swapping.rerender(view("Delete code?"))
+    expect(screen.getByRole("dialog", { name: "Delete code?" })).toBeTruthy()
+  })
 })

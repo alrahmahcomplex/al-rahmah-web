@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, ListRow, Note, OtherSchoolCard, PageHeader, pageTitle } from "@/components/kit"
+import { Card, ListRow, Note, OtherSchoolCard, PageHeader, pageTitle, TotalBand } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
 
@@ -142,7 +142,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         <div className="fam-stack">
           <CustodiansCard custodians={custodians} broughtBy={broughtBy} />
           {fees.length > 0 && (
-            <Card title={feesTitle(fees.map(({ s }) => s.lead.enrollmentYear), fromRecord)} className="fam-side">
+            <Card title={feesTitle(fees.map(({ s }) => s.lead.enrollmentYear), fromRecord)}>
               <div>
                 {fees.map(({ s, fee }) => (
                   <ListRow
@@ -162,10 +162,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                 ))}
               </div>
               {feesComplete && (
-                <div className="fam-tot">
-                  <span>Total</span>
-                  <b className="kit-num">{formatCount(total)}</b>
-                </div>
+                <TotalBand label="Total" amount={formatCount(total)} />
               )}
             </Card>
           )}

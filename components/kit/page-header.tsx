@@ -149,3 +149,11 @@ export function PageActions({ children }: { children: ReactNode }) {
   if (!slot) return null
   return createPortal(children, slot)
 }
+
+/**
+ * A short line above a page's first part, such as Home's date: Exo 700
+ * italic 13px in capitals, spaced, in Sunrise Deep.
+ */
+export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("kit-eyebrow", className)}>{children}</p>
+}

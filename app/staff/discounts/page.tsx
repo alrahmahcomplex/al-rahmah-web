@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, EmptyState, ListRow, Note, PageHeader, pageTitle, Tag } from "@/components/kit"
+import { CaptionCut, Card, EmptyState, ListRow, Note, PageHeader, pageTitle, RowEnd, Tag } from "@/components/kit"
 import { listPendingDiscountRequests } from "@/lib/services/discounts"
 import { listPendingSiblingRequests } from "@/lib/services/sibling-requests"
 import { firstName } from "@/lib/sibling-group-view"
@@ -74,16 +74,18 @@ export default async function DiscountRequestsPage() {
                       icon="discounts"
                       title={`${request.studentName} · Sibling · 10%`}
                       caption={
-                        <span className="dr-cap">
-                          <span className="dr-why">Fathers’ names don’t match</span>
-                          <span className="dr-by">
-                            · {request.requestedBy ?? "a staff member"} · {waiting === 0 ? "today" : `waiting ${waiting} ${waiting === 1 ? "day" : "days"}`}
-                            {request.status === "Enrolled" ? " · already Enrolled" : ""}
-                          </span>
-                        </span>
+                        <CaptionCut
+                          text="Fathers’ names don’t match"
+                          after={
+                            <>
+                              · {request.requestedBy ?? "a staff member"} · {waiting === 0 ? "today" : `waiting ${waiting} ${waiting === 1 ? "day" : "days"}`}
+                              {request.status === "Enrolled" ? " · already Enrolled" : ""}
+                            </>
+                          }
+                        />
                       }
                       trailing={
-                        <span className="dr-end">
+                        <RowEnd>
                           {!request.leadOpen && <Tag tone="line">Closed</Tag>}
                           <Tag tone="wait">{DISCOUNT_STATE_LABELS.pending}</Tag>
                           <ReviewSibling
@@ -100,7 +102,7 @@ export default async function DiscountRequestsPage() {
                               sibling,
                             }}
                           />
-                        </span>
+                        </RowEnd>
                       }
                     />
                   </li>
@@ -115,13 +117,10 @@ export default async function DiscountRequestsPage() {
                       icon="discounts"
                       title={`${request.studentName} · ${discount}`}
                       caption={
-                        <span className="dr-cap">
-                          <span className="dr-why">{request.note}</span>
-                          <span className="dr-by">· Requested by {requestedByOn}</span>
-                        </span>
+                        <CaptionCut text={request.note} after={<>· Requested by {requestedByOn}</>} />
                       }
                       trailing={
-                        <span className="dr-end">
+                        <RowEnd>
                           {!request.leadOpen && <Tag tone="line">Closed</Tag>}
                           <Tag tone="wait">{DISCOUNT_STATE_LABELS.pending}</Tag>
                           <ReviewDiscount
@@ -136,7 +135,7 @@ export default async function DiscountRequestsPage() {
                             requestedByOn={requestedByOn}
                             canGrant={request.leadOpen}
                           />
-                        </span>
+                        </RowEnd>
                       }
                     />
                   </li>

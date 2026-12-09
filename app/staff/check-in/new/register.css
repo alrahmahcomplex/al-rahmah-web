@@ -26,11 +26,6 @@
 .rs-cmp small { display: block; font-size: 13px; color: var(--gf-ink-soft); }
 .rs-cmp b { font-size: 16px; overflow-wrap: anywhere; }
 
-/* The fee table sits inside the card's column. */
-.rs-fees { margin: 0; text-align: left; font-size: 13.5px; }
-.rs-fees th b, .rs-fees td b { display: block; font-weight: 600; }
-.rs-fees small { display: block; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; font-weight: 400; }
-
 /* End of the form and Register for interview sheet (#511, prototype v54-v55). */
 .rs-done-name { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
 .rs-done-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

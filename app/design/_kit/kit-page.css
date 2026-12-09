@@ -161,3 +161,11 @@
 .kp-vdemo { display: grid; grid-template-columns: 288px minmax(0, 1fr); gap: 20px; align-items: start; }
 .kit-pop.kp-vpop { position: static; width: 288px; max-width: 100%; height: 330px; padding: 12px; display: flex; flex-direction: column; }
 @media (max-width: 860px) { .kp-vdemo { grid-template-columns: minmax(0, 1fr); } }
+
+/* Payment rows: a list as the record draws it, a Mist line between rows. */
+.kp-money { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; font-size: 14px; }
+.kp-money > li { padding: 11px 0; min-width: 0; }
+.kp-money > li + li { border-top: 1px solid var(--gf-mist); }
+.kp-money > li:first-child { padding-top: 0; }
+/* The follow-up row: a plain list, as Follow-ups draws it; the row pads itself. */
+.kp-calls { margin: 0; padding: 0; list-style: none; }

@@ -284,6 +284,11 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-card-title { margin: 0; font: italic 800 17px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
 /* A caption, or any line straight under a card's title, as the prototype draws it. */
 .kit-card-cap, .kit-card-title + p { margin: 2px 0 0; color: var(--kit-quiet, var(--gf-quiet)); font-size: 13px; }
+/* A line above a page's first part (Eyebrow), such as Home's date. After the rule above, and as specific, so it holds under a card's title too. */
+p.kit-eyebrow {
+  margin: 0; font: italic 700 13px/1 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--gf-orange-deep);
+}
 .kit-task { background: var(--gf-paper); border-radius: 40px; padding: 30px 28px; box-shadow: var(--gf-lift); min-width: 0; }
 @media (max-width: 860px) {
   .kit-card { padding: 18px; }
@@ -433,6 +438,10 @@ a.kit-row { border-radius: 14px; }
 /* ---------- tables ---------- */
 /* position: relative keeps an sr-only label in a cell inside the scroll box, so it never widens the page (#374). */
 .kit-tw { position: relative; overflow-x: auto; margin: 0 -8px; }
+/* A table that keeps inside its column, each caption on its own line (Table flush). */
+.kit-tw[data-flush] { margin: 0; }
+.kit-tw[data-flush] :is(th, td) b { display: block; font-weight: 600; }
+.kit-tw[data-flush] small { display: block; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; font-weight: 400; }
 .kit-tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
 /* A figure that needs attention (#590): Red and bold. */
 .kit-fig[data-tone="bad"] { color: var(--gf-red); font-weight: 700; }
@@ -734,6 +743,8 @@ html.rm .kit-bone { animation: none; }
 .kit-pop .kit-card-title + .kit-row { margin-top: 0; }
 .kit-pop .kit-row { border-radius: 14px; }
 .kit-pop .kit-row-chev { display: none; }
+/* A popover's list (PopoverRows) scrolls inside it once taller than the window. */
+.kit-pop-rows { display: flex; flex-direction: column; max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; }
 /* The prototype removes a popover at once; only its opening moves. */
 .kit-pop[data-ending-style] { transition: none; }
 
@@ -1112,3 +1123,80 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-sheetsteps .kit-sheetsteps-line { width: 16px; height: 1px; background: var(--gf-mist); }
 .kit-delsec { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 16px; border-top: 1px solid var(--gf-mist); }
 .kit-delsec-note { margin: 0; font-size: 13px; color: var(--kit-quiet, var(--gf-quiet)); }
+
+/* ---------- record rows (record-rows.tsx) ---------- */
+/* A person to reach (ContactBlock): Mist lines between blocks, none under the card's title. */
+.kit-contact { display: flex; flex-direction: column; gap: 3px; padding: 12px 0; border-top: 1px solid var(--gf-mist); }
+.kit-card-title + .kit-contact { border-top: 0; margin-top: 4px; }
+.kit-contact-t { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--gf-indigo); }
+.kit-contact-t b { color: var(--gf-ink); font-weight: 600; overflow-wrap: anywhere; }
+.kit-contact-t span { color: var(--gf-ink-soft); }
+.kit-contact-t .kit-link { margin-left: auto; font-size: 13px; }
+.kit-contact small { font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-contact > b { font-weight: 600; }
+.kit-contact-p { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--gf-ink-soft); }
+.kit-contact-p .gf-ic, .kit-contact-t .gf-ic { flex: none; }
+/* A total on the peach band (TotalBand). */
+.kit-totalband {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 10px; padding: 12px 16px; border-radius: 18px;
+  background: var(--gf-chip-peach); color: var(--gf-chip-peach-ink); font-weight: 600;
+}
+.kit-totalband b { font-size: 17px; }
+/* A request waiting for a Manager (WaitingRequest). */
+.kit-waiting { display: flex; flex-direction: column; gap: 8px; }
+.kit-waiting-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.kit-waiting-title { margin: 0; font-size: 14px; line-height: 1.5; color: var(--gf-ink); }
+.kit-waiting-title[data-strong] { font-weight: 600; }
+.kit-waiting-hint { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--gf-quiet); }
+.kit-waiting-note { white-space: pre-line; overflow-wrap: anywhere; }
+/* A payment or refund (MoneyRow), and a record's small history under a row (Trail). */
+.kit-money { display: flex; flex-direction: column; gap: 8px; }
+.kit-money-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.kit-money-text { min-width: 0; }
+.kit-money-title { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; color: var(--gf-ink); }
+.kit-money-cap { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--gf-quiet); }
+.kit-money-end { display: flex; flex-shrink: 0; flex-direction: column; align-items: flex-end; gap: 4px; }
+.kit-money-amount { margin: 0; text-align: right; font-weight: 600; color: var(--gf-ink); }
+.kit-money-amount[data-void] { font-size: 14px; line-height: 1.5; font-weight: inherit; color: var(--gf-quiet); text-decoration-line: line-through; }
+.kit-trail {
+  margin: 8px 0 0; padding: 0 0 0 12px; list-style: none; display: flex; flex-direction: column; gap: 4px;
+  border-left: 1.5px solid var(--gf-mist); font-size: 12.5px; color: var(--gf-quiet);
+}
+
+/* ---------- list row extras (list-row.tsx) ---------- */
+/* A ListRow's count: Exo 800 italic 20px Indigo. */
+.kit-row-n { font: italic 800 20px/1 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
+/* Several things at the row's end (RowEnd). */
+.kit-row-end { display: flex; align-items: center; gap: 8px; flex: none; }
+/* A caption on one line, its first words cut short (CaptionCut); the rest follows it, or wraps below. */
+.kit-cut { display: flex; flex-wrap: wrap; column-gap: 4px; min-width: 0; }
+.kit-cut-text { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kit-cut-after { flex: none; max-width: 100%; }
+/* A row to call about (CallRow): the name's link covers the row; the phone sits above it. */
+.kit-callrow { position: relative; border-radius: 14px; transition: background var(--gf-t-med) var(--gf-ease-out); }
+.kit-callrow:hover { background: var(--gf-chrome); --kit-quiet: var(--gf-quiet-on-tint); }
+.kit-callrow .kit-row { align-items: flex-start; }
+.kit-callrow-open { color: inherit; text-decoration: none; }
+.kit-callrow-open::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+.kit-callrow-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.kit-callrow-open:focus-visible { outline: none; }
+.kit-callrow-open:focus-visible::after { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+.kit-callrow-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.kit-callrow-number { color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.kit-callrow-line { display: block; margin-top: 3px; }
+.kit-callrow-when { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.kit-callrow-date { color: var(--gf-ink); font-weight: 600; }
+.kit-callrow-note { color: var(--gf-ink); white-space: pre-line; overflow-wrap: anywhere; }
+.kit-callrow-who { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; max-width: 45%; text-align: right; font-size: 14px; }
+.kit-callrow-person { color: var(--gf-ink); overflow-wrap: anywhere; }
+.kit-callrow-phone {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 32px;
+  color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.kit-callrow-phone:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
+/* On a phone the person goes under the caption. */
+@media (max-width: 600px) {
+  .kit-callrow .kit-row { flex-wrap: wrap; }
+  .kit-callrow .kit-row-text { flex-basis: calc(100% - 48px); }
+  .kit-callrow-who { align-items: flex-start; max-width: none; margin-left: 48px; text-align: left; }
+}

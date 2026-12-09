@@ -3,7 +3,7 @@
 import { useState, useTransition, type MouseEvent } from "react"
 import { useFormStatus } from "react-dom"
 
-import { Button, ListRow, Note, Popover, RoundButton } from "@/components/kit"
+import { Button, ListRow, Note, Popover, PopoverRows, RoundButton } from "@/components/kit"
 import { initials } from "@/lib/format"
 
 import { signOut } from "../actions"
@@ -77,11 +77,11 @@ export function Bell({ pending }: { pending: number }) {
           (loaded.requests.length === 0 ? (
             <p className="ns-pop-line">Nothing is waiting.</p>
           ) : (
-            <div className="ns-requests" onClick={closeOnLink}>
+            <PopoverRows onClick={closeOnLink}>
               {loaded.requests.map((request) => (
                 <ListRow key={request.key} icon={request.icon} title={request.title} caption={request.caption} href={request.href} />
               ))}
-            </div>
+            </PopoverRows>
           ))}
       </Popover>
       {unread > 0 && (

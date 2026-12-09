@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 
-import { ButtonLink, Card, EmptyState, ListRow, Note, PageHeader, pageTitle, Pagination, StatusChip, Tag } from "@/components/kit"
+import { ButtonLink, CallRow, Card, EmptyState, Note, PageHeader, pageTitle, Pagination, StatusChip, Tag } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getFollowUpQueue, type FollowUpQueueItem, type FollowUpQueuePage, type FollowUpQueueSection } from "@/lib/services/follow-ups"
@@ -200,43 +199,22 @@ function Rows({
 function Row({ item, today }: { item: FollowUpQueueItem; today: string }) {
   const due = rowDue(item, today)
   return (
-    <li className="fu-row">
-      <ListRow
-        icon={item.kind === "needs_date" ? "reopen" : "followups"}
-        title={
-          <span className="fu-title">
-            <Link href={leadTabHref(item.lead.id, "follow-ups", "lead-follow-ups")} className="fu-open">
-              {item.lead.studentName}
-            </Link>
-            <span className="fu-number">{item.lead.admissionNumber}</span>
-            <StatusChip status={item.lead.status} />
-          </span>
-        }
-        caption={
-          <>
-            <span className="fu-line">
-              {item.lead.className} · {item.lead.enrollmentYear}
-            </span>
-            <span className="fu-line fu-due">
-              {item.kind === "needs_date" && <span>Reopened</span>}
-              <time dateTime={item.dueOn} className="fu-date">
-                {formatDate(item.dueOn)}
-              </time>
-              <Tag tone={due.overdue ? "bad" : "line"}>{due.text}</Tag>
-            </span>
-            {item.note && <span className="fu-line fu-note">{item.note}</span>}
-            <span className="fu-line">{lastContactText(item.lastContact)}</span>
-          </>
-        }
-        trailing={
-          <span className="fu-who">
-            <span className="fu-guardian">{item.guardian.name}</span>
-            <a href={`tel:${item.guardian.phone}`} className="fu-phone">
-              {spacedPhone(item.guardian.phone)}
-            </a>
-          </span>
-        }
-      />
-    </li>
+    <CallRow
+      icon={item.kind === "needs_date" ? "reopen" : "followups"}
+      name={item.lead.studentName}
+      href={leadTabHref(item.lead.id, "follow-ups", "lead-follow-ups")}
+      number={item.lead.admissionNumber}
+      chip={<StatusChip status={item.lead.status} />}
+      line={<>{item.lead.className} · {item.lead.enrollmentYear}</>}
+      when={{
+        before: item.kind === "needs_date" ? "Reopened" : undefined,
+        date: item.dueOn,
+        dateText: formatDate(item.dueOn),
+        tag: <Tag tone={due.overdue ? "bad" : "line"}>{due.text}</Tag>,
+      }}
+      note={item.note}
+      last={lastContactText(item.lastContact)}
+      person={{ name: item.guardian.name, phone: item.guardian.phone, phoneText: spacedPhone(item.guardian.phone) }}
+    />
   )
 }

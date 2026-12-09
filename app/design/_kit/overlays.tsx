@@ -19,6 +19,7 @@ import {
   Note,
   Popover,
   PopoverClose,
+  PopoverRows,
   rainConfetti,
   RoundButton,
   Section,
@@ -778,9 +779,11 @@ function Popovers() {
             title="New requests"
             closeLabel="Close"
           >
-            {NEW_REQUESTS.map((r) => (
-              <ListRow key={r.title} icon={r.icon} title={r.title} caption={r.caption} onClick={() => setBellOpen(false)} />
-            ))}
+            <PopoverRows>
+              {NEW_REQUESTS.map((r) => (
+                <ListRow key={r.title} icon={r.icon} title={r.title} caption={r.caption} onClick={() => setBellOpen(false)} />
+              ))}
+            </PopoverRows>
           </Popover>
           {unread > 0 && (
             <i className="kp-pip" aria-hidden="true">
@@ -825,6 +828,10 @@ function Popovers() {
           </ActionMenuItem>
         </ActionMenu>
       </div>
+      <p className="kp-spec">
+        The bell&apos;s rows sit in <code>PopoverRows</code>, which scrolls inside the popover once the list is taller than the window, without scrolling the page
+        under it.
+      </p>
     </Card>
   )
 }

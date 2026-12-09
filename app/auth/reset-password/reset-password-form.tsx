@@ -1,15 +1,15 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState, useState } from "react"
+import { useActionState } from "react"
 
 import { ACCOUNT_COPY, type AccountMessage } from "@/app/discount-code/account-copy"
 import { AccountMessageView } from "@/app/discount-code/account-message"
 import { LINK_REQUEST_COPY } from "@/app/discount-code/link-request-copy"
 import { ExpiredLink } from "@/app/discount-code/link-request-form"
 import { AuthHeading } from "@/components/auth-card"
-import { AUTH_SUBMIT, PasswordField } from "@/components/auth-fields"
-import { ButtonLink, FinishMark, Note } from "@/components/kit"
+import { AUTH_SUBMIT } from "@/components/auth-fields"
+import { ButtonLink, FinishMark, Note, PasswordField } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { AGENTS_ORIGIN, PORTAL_ORIGIN } from "@/lib/site-hosts"
@@ -49,7 +49,6 @@ export function ResetPasswordForm({
   const copy = ACCOUNT_COPY[language]
   const reset = LINK_REQUEST_COPY[language]
   const [state, formAction, pending] = useActionState(resetPassword, null)
-  const [shown, setShown] = useState(false)
 
   if (state && "savedMoved" in state) {
     const login = LOGIN_COPY[language]
@@ -91,12 +90,13 @@ export function ResetPasswordForm({
           <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
           <PasswordField
             id="password"
-            label={copy.newPassword}
+            name="password"
+            aria-label={copy.newPassword}
+            placeholder={copy.newPassword}
             autoComplete="new-password"
             required
-            shown={shown}
-            onToggle={() => setShown((value) => !value)}
-            toggleLabels={{ show: copy.showPassword, hide: copy.hidePassword }}
+            showLabel={copy.showPassword}
+            hideLabel={copy.hidePassword}
             aria-describedby="password-rule"
             minLength={MINIMUM_PASSWORD_LENGTH}
           />
@@ -105,10 +105,13 @@ export function ResetPasswordForm({
           </p>
           <PasswordField
             id="confirm"
-            label={copy.confirmPassword}
+            name="confirm"
+            aria-label={copy.confirmPassword}
+            placeholder={copy.confirmPassword}
             autoComplete="new-password"
             required
-            shown={shown}
+            showLabel={copy.showPassword}
+            hideLabel={copy.hidePassword}
             minLength={MINIMUM_PASSWORD_LENGTH}
           />
 

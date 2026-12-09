@@ -106,6 +106,8 @@ import {
   Table,
   Tag,
   TaskCard,
+  CallOffice,
+  QuietLink,
   TextLink,
   TickLabel,
   TickList,
@@ -116,6 +118,7 @@ import {
   YearPicker,
 } from "@/components/kit"
 import { useDesignPage } from "@/app/design/design-href"
+import { OFFICE_PHONE } from "@/lib/office"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { DESIGN_ORIGIN, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -405,6 +408,7 @@ function ButtonStatesCard() {
         <TextLink>Add</TextLink>
         <TextLink>Clear</TextLink>
         <TextLink tap>Not known yet</TextLink>
+        <QuietLink href="#button-states">Forgot your password?</QuietLink>
       </div>
       <p className="kp-spec">
         The quiet Round button (<code>RoundButton quiet</code>), the shell&apos;s sidebar toggle: no outline or fill at rest, its icon 19px indigo; Lavender Chrome on hover; a Lavender Whisper circle while pressed (<code>aria-pressed</code>).
@@ -1889,6 +1893,17 @@ function YearPickerCard() {
   )
 }
 
+function CallOfficeCard() {
+  return (
+    <Card id="call-office" title="Call the office">
+      <CallOffice label="Stuck? Call the office." phone={OFFICE_PHONE} />
+      <p className="kp-spec">
+        <code>CallOffice</code>: a quiet 14px line, then the office&apos;s number as an 18px Exo call link with the phone icon, centred. The Admission form, the agents&apos; Home and the public pages.
+      </p>
+    </Card>
+  )
+}
+
 function CodeTextCard() {
   return (
     <Card id="code-text" title="Code in a line">
@@ -2177,6 +2192,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "sections-kv": SectionsCard,
   "card-parts": CardPartsCard,
   "link-box": LinkBoxCard,
+  "call-office": CallOfficeCard,
   "code-text": CodeTextCard,
   "entry-list": EntryListCard,
   "compact-list": CompactListCard,

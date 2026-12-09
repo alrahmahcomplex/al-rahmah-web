@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react"
 
 import { CallOffice, ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
+import { Note } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { formatCount, tzs } from "@/lib/format"
 import { whatsAppShareHref } from "@/lib/whatsapp"
@@ -85,9 +86,9 @@ export function Confirmation({
       )}
 
       {alreadySent && (
-        <p className="m-0 w-full rounded-[20px] bg-orange-50 px-4 py-3 text-left text-[15px] text-orange-950">
+        <Note tone="wait" icon="alert" className="w-full text-left">
           {alreadySent === "all" ? copy.alreadySent : copy.alreadySentInPart}
-        </p>
+        </Note>
       )}
 
       <a

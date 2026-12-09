@@ -6,6 +6,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react"
 
 import { AUTH_SUBMIT, IconField } from "@/components/auth-fields"
 import { ContinuePill, FieldInput } from "@/components/guided-form"
+import { StatusLine } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/turnstile-widget"
 import type { Language } from "@/lib/language"
 import { cn } from "@/lib/utils"
@@ -58,9 +59,9 @@ export function LinkRequestForm({
 
   if (status === "sent") {
     return (
-      <p role="status" className="text-center font-exo text-[14px] text-slate-700">
+      <StatusLine tone="good" centred>
         {copy.sent}
-      </p>
+      </StatusLine>
     )
   }
 

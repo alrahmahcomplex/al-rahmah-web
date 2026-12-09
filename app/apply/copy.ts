@@ -55,6 +55,8 @@ type Copy = {
   chooseOther: string
   sheetTitle: string
   classGroups: { nursery: string; primary: string; secondary: string }
+  /** Names the class sheet's levels for a screen reader. */
+  levelsLabel: string
   close: string
   joining: (year: number) => { before: string; year: string }
   yearName: string
@@ -225,6 +227,7 @@ export const COPY: Record<Language, Copy> = {
     chooseOther: "Chagua darasa lingine",
     sheetTitle: "Chagua darasa",
     classGroups: { nursery: "Awali", primary: "Msingi", secondary: "Sekondari" },
+    levelsLabel: "Ngazi ya shule",
     close: "Funga",
     joining: (year) => ({ before: "Kujiunga mwaka", year: String(year) }),
     yearName: "Mwaka wa kujiunga",
@@ -411,6 +414,7 @@ export const COPY: Record<Language, Copy> = {
     chooseOther: "Choose another class",
     sheetTitle: "Choose a class",
     classGroups: { nursery: "Nursery", primary: "Primary", secondary: "Secondary" },
+    levelsLabel: "School level",
     close: "Close",
     joining: (year) => ({ before: "Joining in", year: String(year) }),
     yearName: "Year of enrolment",

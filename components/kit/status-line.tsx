@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -26,6 +26,8 @@ export function StatusLine({
   centred,
   role,
   id,
+  ref,
+  tabIndex,
   className,
   children,
 }: {
@@ -33,6 +35,9 @@ export function StatusLine({
   centred?: boolean
   role?: "alert" | "status" | "note" | false
   id?: string
+  /** For a line that takes focus when it appears, with `tabIndex={-1}` (the robot check). */
+  ref?: Ref<HTMLParagraphElement>
+  tabIndex?: number
   className?: string
   children?: ReactNode
 }) {
@@ -40,6 +45,8 @@ export function StatusLine({
   return (
     <p
       id={id}
+      ref={ref}
+      tabIndex={tabIndex}
       role={role === false ? undefined : (role ?? STATUS_ROLE[tone])}
       className={cn("kit-status", className)}
       data-tone={tone}

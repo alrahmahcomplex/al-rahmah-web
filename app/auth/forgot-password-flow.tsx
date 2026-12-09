@@ -10,7 +10,7 @@ import { LINK_REQUEST_COPY, type LinkRequestStatus } from "@/app/discount-code/l
 import { AuthHeading } from "@/components/auth-card"
 import { AUTH_SUBMIT, IconField, PasswordField } from "@/components/auth-fields"
 import { ConfirmationNumber, NoticeBox, type ConfirmationNumberHandle, type ConfirmationResult } from "@/components/guided-form"
-import { useCountdown } from "@/components/kit"
+import { StatusLine, useCountdown } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/turnstile-widget"
 import { formatSeconds } from "@/lib/format"
 import type { Language } from "@/lib/language"
@@ -93,9 +93,9 @@ function StartStep({ language, onSms }: { language: Language; onSms: (phone: str
     return (
       <>
         <AuthHeading>{copy.forgotHeading}</AuthHeading>
-        <p role="status" className="text-center text-[14px] text-slate-700">
+        <StatusLine tone="good" centred>
           {copy.sent}
-        </p>
+        </StatusLine>
       </>
     )
   }

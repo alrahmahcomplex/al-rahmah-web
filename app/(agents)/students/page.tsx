@@ -169,7 +169,7 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
             {studentsCopy.more}
           </ButtonLink>
         )}
-        {!preview && matched > students.length && shown >= MAX_SHOWN && <p className="ag-empty-line">{studentsCopy.searchForMore}</p>}
+        {!preview && matched > students.length && shown >= MAX_SHOWN && <EmptyState size="line" className="ag-nomatch" title={studentsCopy.searchForMore} />}
       </Card>
     )
 

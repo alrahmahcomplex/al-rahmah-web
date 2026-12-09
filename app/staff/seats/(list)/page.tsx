@@ -70,7 +70,7 @@ export default async function SeatsPage({ searchParams }: { searchParams: Promis
         <PageHeader title="Seats" />
         <div className="st-stack">
           {tabs}
-          <p className="st-text">
+          <p className="kit-text">
             {requested === undefined ? "No fee schedule has been set up yet, so there are no seats to count." : "Choose a year from 2000 to 2999."}
           </p>
         </div>

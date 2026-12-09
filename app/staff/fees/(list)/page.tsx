@@ -39,7 +39,7 @@ export default async function FeeSchedulesPage({ searchParams }: { searchParams:
     return (
       <>
         <PageHeader title="Fee schedule" />
-        <p className="fs-text">{NOT_SHOWN_WITHOUT_PAYMENTS_VIEW}</p>
+        <p className="kit-text">{NOT_SHOWN_WITHOUT_PAYMENTS_VIEW}</p>
       </>
     )
   }

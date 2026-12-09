@@ -57,7 +57,6 @@
 /* The agent form's code box: its grey words look like the other boxes'; what is typed stays mono capitals. */
 .ag-code-field::placeholder { font-family: var(--font-sans), system-ui, sans-serif; text-transform: none; }
 /* A titled card's content, under its title and caption. */
-.ag-card-body { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; min-width: 0; }
 .ag-gap-top { margin-top: 6px; }
 .ag-left { text-align: left; }
 
@@ -104,4 +103,4 @@
   .ag-rec-narrow { display: grid; }
 }
 /* The students in a school the caller can't see: a quiet line, centred under the table. */
-.ag-rec-hidden { margin: 0 6px; text-align: center; color: var(--kit-quiet, var(--gf-quiet)); font-size: 13.5px; }
+.ag-rec-hidden { text-align: center; }

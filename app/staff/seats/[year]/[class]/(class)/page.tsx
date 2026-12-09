@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Note, PageHeader, pageTitle, SeatTiles, StreamTable, Tag } from "@/components/kit"
+import { Card, Note, PageHeader, pageTitle, SeatTiles, StreamTable, Tag, TagRow } from "@/components/kit"
 import { createClient } from "@/utils/supabase/server"
 
 import { parseScheduleYear } from "../../../../fees/years"
@@ -53,12 +53,12 @@ export default async function ClassSeatsPage({ params }: { params: Params }) {
         title={className}
         trail={trail}
         subtitle={
-          <span className="sm-chips">
+          <TagRow>
             <Tag>Year {year}</Tag>
             <Tag>{plural(streams.length, "stream", "streams")}</Tag>
             <Tag>{counts.seats} seats</Tag>
             {counts.empty > 0 ? <Tag>{counts.empty} empty</Tag> : <Tag tone="bad">Full</Tag>}
-          </span>
+          </TagRow>
         }
       />
       <div className="sm-stack">

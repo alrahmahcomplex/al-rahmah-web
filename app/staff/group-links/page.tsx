@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { ButtonLink, Card, EmptyState, LinkBox, Note, PageHeader, pageTitle, StatusLine, Tabs, YearPicker } from "@/components/kit"
+import { ButtonLink, Card, CardStack, EmptyState, LinkBox, Note, PageHeader, pageTitle, StatusLine, Tabs, YearPicker } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaTime } from "@/lib/school-calendar"
 import { countInvitedFamilies } from "@/lib/services/group-invitations"
 import { listGroupLinks } from "@/lib/services/group-links"
@@ -44,7 +44,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
       <StatusLine>The group links could not be loaded. Reload the page to try again.</StatusLine> :
       <Card aria-label={`Group ${year}`}>
         <h2 className="kit-card-title">Admissions {year}</h2>
-        <div className="ag-card-body ag-narrow">
+        <CardStack className="ag-narrow">
           {saved ? <div className="ag-saved">
             <LinkBox label="The group link families get">{saved.url}</LinkBox>
             <p className="ag-p ag-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{tanzaniaTime(saved.setAt)}</time> (Tanzania)</p>
@@ -58,7 +58,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
             {warning && <Note tone="wait" role="alert">{warning}</Note>}
           </div> : <StatusLine>The families invited could not be counted. Reload the page to try again.</StatusLine>)}
           {staff.permissions.includes("group_links.manage") && <LinkForm key={year} year={year} saved={saved?.url ?? null} />}
-        </div>
+        </CardStack>
       </Card>}
   </div>
 }

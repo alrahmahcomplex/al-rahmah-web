@@ -67,7 +67,7 @@ export default async function FeeSchedulePage({ params }: { params: Promise<{ ye
 
       <div className="fs-stack">
         {schedule === null ? (
-          <p className="fs-text">{NOT_SHOWN_WITHOUT_PAYMENTS_VIEW}</p>
+          <p className="kit-text">{NOT_SHOWN_WITHOUT_PAYMENTS_VIEW}</p>
         ) : !schedule.ok && schedule.error === "unavailable" ? (
           <Note tone="bad" role="alert">
             This fee schedule could not be loaded. Try again in a moment.
@@ -81,7 +81,7 @@ export default async function FeeSchedulePage({ params }: { params: Promise<{ ye
         ) : schedule.ok ? (
           <ScheduleView schedule={schedule.data} />
         ) : (
-          <p className="fs-text">
+          <p className="kit-text">
             No fee schedule for {year} yet.
             {canSetYear && ` Once the Accountant creates it, you can set the Academic-year start here.`}
           </p>

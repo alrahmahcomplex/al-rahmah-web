@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { HTMLAttributes, ReactNode } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import type { InterviewResult } from "@/lib/services/interviews"
@@ -46,9 +46,13 @@ export function Tag({ tone, icon, className, children }: { tone?: TagTone; icon?
   )
 }
 
-/** Status chips and tags side by side, 6px apart, wrapping: a side sheet's head, a record's title. */
-export function TagRow({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={cn("kit-tagrow", className)}>{children}</span>
+/** Status chips and tags side by side, 6px apart, wrapping: a side sheet's head, a record's title, a status cell, a page header's facts. */
+export function TagRow({ className, children, ...props }: HTMLAttributes<HTMLSpanElement>) {
+  return (
+    <span {...props} className={cn("kit-tagrow", className)}>
+      {children}
+    </span>
+  )
 }
 
 /** An interview result's tag tone: Passed green, Conditional orange, Failed red. */

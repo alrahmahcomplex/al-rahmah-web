@@ -1870,8 +1870,8 @@ function ChipsCard() {
         <Tag tone="line">Imported</Tag>
       </TagRow>
       <p className="kp-spec">
-        <code>TagRow</code>: chips side by side, 6px apart, wrapping. The Applicants and Interviews side sheets&apos; heads, and a
-        record&apos;s title through <code>RecordHeader</code>.
+        <code>TagRow</code>: chips side by side, 6px apart, wrapping. The Applicants and Interviews side sheets&apos; heads, a
+        record&apos;s title through <code>RecordHeader</code>, a status cell, the Seats class page&apos;s facts and an import&apos;s summary.
       </p>
       <div className="kp-rowx">
         <Tag tone="boys">Boys</Tag>

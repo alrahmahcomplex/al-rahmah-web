@@ -2,7 +2,6 @@
 .ra-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .ra-stack > .ra-stack { gap: 12px; }
 
-.ra-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .ra-name { color: var(--gf-ink); font-weight: 600; overflow-wrap: anywhere; }
 .ra-mono { font-variant-numeric: tabular-nums; font-weight: 600; }
 .ra-number {

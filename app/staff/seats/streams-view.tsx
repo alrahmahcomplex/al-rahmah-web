@@ -296,7 +296,7 @@ function WaitingCard({ classes, who }: { classes: ClassStreams[]; who: Who }) {
             action={
               // A current student is removed from their record, never declined (#581).
               who.mayDecline && !child.currentStudent
-                ? { href: declineHref(child.leadId, SEAT_RELEASE_REASON), label: `Decline: ${SEAT_RELEASE_REASON}`, ariaLabel: `Decline ${childName(child)}: ${SEAT_RELEASE_REASON}` }
+                ? { href: declineHref(child.leadId, SEAT_RELEASE_REASON), label: <>Decline: {SEAT_RELEASE_REASON}</>, ariaLabel: `Decline ${childName(child)}: ${SEAT_RELEASE_REASON}` }
                 : undefined
             }
           />

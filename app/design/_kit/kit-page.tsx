@@ -1316,7 +1316,7 @@ function RailCardCard() {
         </RailCard>
       </div>
       <p className="kp-spec">
-        A rail of choices beside the chosen one&apos;s pane (<code>RailCard</code>): a filling card, 12px inside, its list scrolling inside it, a Section title on top
+        A rail of choices beside the chosen one&apos;s pane (<code>RailCard</code>): a filling card with the card&apos;s own padding, its list scrolling inside it, a Section title on top
         and a Lavender Mist line between rows. On a phone the rows are a strip that scrolls sideways, each on one line. Used on one screen: Staff and roles.
       </p>
     </Card>

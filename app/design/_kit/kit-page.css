@@ -171,3 +171,4 @@
 .kp-calls { margin: 0; padding: 0; list-style: none; }
 /* The rail beside a pane: a filling card needs a height to fill. */
 .kp-rail { display: flex; flex-direction: column; height: 260px; }
+.kp-rail > .kit-card-wrap { flex: 1; }

@@ -1235,7 +1235,6 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 
 /* ---------- rails, tick lists and people (role-parts.tsx) ---------- */
 /* A rail beside a pane (RailCard): a filling card, so its list scrolls inside with the app's scrollbar. */
-.kit-rail > .kit-card-body { padding: 12px; }
 .kit-rail .kit-sec-title { padding: 4px 8px 6px; }
 /* The line between rows sits on the items. */
 .kit-rail-list { margin: 0; padding: 0; list-style: none; }

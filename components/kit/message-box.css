@@ -12,3 +12,4 @@
 
 /* A message shown as it will be sent, not a box to type in. */
 .kit-msgtext { margin: 0; padding: 14px 16px; border-radius: 18px; background: var(--gf-whisper); color: var(--gf-ink); font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow-y: auto; }
+.kit-msgtext:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }

@@ -1991,7 +1991,7 @@ function MessageBoxCard() {
       </p>
       <MessageText>{SAMPLE_MESSAGE}</MessageText>
       <p className="kp-spec">
-        <code>MessageText</code>: a message that can’t be changed, shown as it will be sent, with its line breaks, scrolling inside past 24rem. The agents&apos;
+        <code>MessageText</code>: a message that can’t be changed, shown as it will be sent, with its line breaks, scrolling inside past 24rem; a taller message takes keyboard focus and the focus ring, and with a label is a region of that name. The agents&apos;
         share and reminder messages, and the record&apos;s WhatsApp invitation, result message and SMS. <code>label</code> names it as a group (&ldquo;SMS
         text&rdquo;).
       </p>

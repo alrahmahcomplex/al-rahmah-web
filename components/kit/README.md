@@ -46,7 +46,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `FilePicker` | a bare `<input type="file">` |
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, a status word coloured in a screen, a hand-made New pill |
-| `Card`, `TaskCard`, `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
+| `Card`, `CardHead`, `CardStack`, `TaskCard`, `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `RecordHeader`, `RecordSince`, `RecordHeaderSkeleton` | a hand-made header on a student's record: initials, name, chips, the facts line and the actions |
 | `StepCard`, `ClosedCard`, `PersonCardHead` | a hand-made Next step card, a closed-application card, a card head with an initial, a name and chips |
@@ -278,6 +278,8 @@ export const metadata = { title: pageTitle("Applicants") }
   <ListRow icon="interviews" title="3 interviews today" caption="The first is at 10:00" href="/staff/interviews" />
 </Card>
 ```
+
+A card with buttons beside its title takes `actions`: `<Card title="Sibling group" actions={<ButtonLink …>Open family</ButtonLink>}>` opens with a `CardHead`. Use `CardHead` on its own for a head the card can't draw, such as an h3 (`level={3}`) or a line under the buttons. Put the body in a `CardStack`, which spaces its parts 14px apart.
 
 Cards side by side go in a `Bento` (prototype v40, Design system): every card in a row is as tall as the tallest, its content at the top, and a short last row fills the width, so no hole is left. It takes one column, two from 580px of its own width and three from 880px; `columns={2}` stops at two. A card with `data-bento="full"` spans the row. Put full cards first or last, or start a new `Bento` after one (back-to-back grids sit 14px apart, like one grid). The last row counts only the cards that show: a full, hidden or empty card is left out, and an empty card takes no place.
 

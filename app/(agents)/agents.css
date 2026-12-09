@@ -10,11 +10,8 @@
 
 /* ---------- stat tiles on /home ---------- */
 /* The kit StatTiles, 12px under the year chip. */
-.ag-stats { margin-top: 12px; }
 
 /* ---------- the admission year (prototype 93qdTgmXvcfSSBWa8Pw13G v3) ---------- */
-.ag-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ag-stat-note { margin-top: 12px; }
 .ag-yr { font-weight: 600; color: var(--gf-ink); }
 .ag-earlier { margin-top: 18px; }
 .ag-past-note { margin: 0 0 14px; }

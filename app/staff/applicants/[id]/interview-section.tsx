@@ -50,7 +50,7 @@ export async function InterviewSection({
   const canRegister = canRecord && interviews.ok && kind !== null
 
   return (
-    <section aria-labelledby="lead-interview" className="lr-card">
+    <section aria-labelledby="lead-interview" className="kit-card-stack">
       <h2 id="lead-interview" className="kit-card-title">
         Interview
       </h2>

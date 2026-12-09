@@ -154,6 +154,8 @@ html.rm button.kit-seat:hover > .kit-seat-svg, html.rm button.kit-seat:is([data-
 
 /* ---------- Stream rows (#449, prototype v42; full and over from "Class Over Places" v3) ---------- */
 .kit-srows { margin: 10px 0 0; padding: 0; list-style: none; }
+/* Under a card head, whose own 12px margin spaces the rows. */
+.kit-card-head + .kit-srows { margin-top: 0; }
 .kit-srow {
   position: relative; display: grid; grid-template-columns: 26px minmax(0, 1.4fr) minmax(60px, 1fr) auto auto; align-items: center; gap: 12px;
   padding: 10px 2px; border-top: 0.75px solid var(--gf-mist); border-radius: 14px; transition: background var(--gf-t-med) var(--gf-ease-out);

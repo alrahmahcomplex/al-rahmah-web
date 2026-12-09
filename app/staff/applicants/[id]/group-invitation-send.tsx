@@ -47,7 +47,7 @@ export function SendGroupInvitation({ leadId, year, url }: Omit<Props, "message"
   }
 
   return (
-    <div className="lr-card">
+    <div className="kit-card-stack">
       <div>
         <Button variant="ghost" size="small" onClick={send} pending={pending}>
           {pending ? "Opening WhatsApp…" : "Send WhatsApp group invitation"}
@@ -92,7 +92,7 @@ export function CopyGroupInvitation({ leadId, year, url, message }: Props) {
   }
 
   return (
-    <div className="lr-card">
+    <div className="kit-card-stack">
       <div>
         <Button variant="ghost" size="small" onClick={copy} pending={pending}>
           {pending ? "Copying…" : "Copy invitation"}

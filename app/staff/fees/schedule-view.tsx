@@ -1,6 +1,6 @@
 "use client"
 
-import { Card, KeyValueList, Table } from "@/components/kit"
+import { Card, CardStack, KeyValueList, Table } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { BAND_NAMES, FEE_BANDS, type FeeBand, type FeeSchedule } from "@/lib/services/fees"
@@ -15,7 +15,7 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
   return (
     <div className="fs-stack">
       <Card title="Annual school fees" titleId="fees-annual">
-        <div className="fs-card-body">
+        <CardStack>
           <Table<FeeBand>
             label="Fees by band"
             rows={[...FEE_BANDS]}
@@ -34,11 +34,11 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
               { header: "Boarding (TZS)", align: "end", cell: (band) => formatCount(schedule.bands[band].boarding) },
             ]}
           />
-        </div>
+        </CardStack>
       </Card>
 
       <Card title="Instalments" titleId="fees-instalments">
-        <div className="fs-card-body">
+        <CardStack>
           <Table<Instalment>
             label="Shares and due dates"
             rows={[...INSTALMENTS]}
@@ -49,11 +49,11 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
               { header: "Due", align: "end", cell: ([, key]) => formatDate(schedule.dueDates[key]) },
             ]}
           />
-        </div>
+        </CardStack>
       </Card>
 
       <Card title="Deposit and programmes" titleId="fees-other">
-        <div className="fs-card-body">
+        <CardStack>
           <KeyValueList
             className="fs-kv-end"
             items={[
@@ -62,7 +62,7 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
               { key: "Pre-Form One programme, Boarding", value: tzs(schedule.preFormOne.boarding), numeric: true },
             ]}
           />
-        </div>
+        </CardStack>
       </Card>
     </div>
   )

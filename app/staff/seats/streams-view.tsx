@@ -1,7 +1,7 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { Bento, ButtonLink, Card, Note, PageHeader, RankedList, RankedRow, StreamRow, StreamRows, Tag } from "@/components/kit"
+import { Bento, ButtonLink, Card, CardHead, Note, PageHeader, RankedList, RankedRow, StreamRow, StreamRows, Tag } from "@/components/kit"
 import { formatDate, tanzaniaClock } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -211,14 +211,8 @@ function ClassCard({
   if (streams.length === 0) {
     return (
       <Card className="st-class" id={seatsAnchor(className)}>
-        <header className="st-class-head">
-          <div>
-            <h2 className="kit-card-title">{className}</h2>
-            <p className="kit-card-cap">Seats not set · no limit</p>
-          </div>
-          {add}
-        </header>
-        <p className="st-text st-empty">Any child can take a seat in {className}: it has no streams, so nothing is ever blocked here.</p>
+        <CardHead title={className} caption="Seats not set · no limit" actions={add} />
+        <p className="st-text">Any child can take a seat in {className}: it has no streams, so nothing is ever blocked here.</p>
       </Card>
     )
   }
@@ -226,19 +220,19 @@ function ClassCard({
   const seats = streams.reduce((sum, s) => sum + s.seats, 0)
   return (
     <Card className="st-class" id={seatsAnchor(className)}>
-      <header className="st-class-head">
-        <div>
-          <h2 className="kit-card-title">
-            <Link href={classHref(year, className)} className="st-cls-link">
-              {className}
-            </Link>
-          </h2>
-          <p className="kit-card-cap st-num">
+      <CardHead
+        title={
+          <Link href={classHref(year, className)} className="st-cls-link">
+            {className}
+          </Link>
+        }
+        caption={
+          <span className="st-num">
             {held} of {seats} seats filled · {streams.length} {streams.length === 1 ? "stream" : "streams"}
-          </p>
-        </div>
-        {add}
-      </header>
+          </span>
+        }
+        actions={add}
+      />
       <StreamRows label={`${className} streams`}>
         {streams.map((stream, i) => (
           <StreamRow

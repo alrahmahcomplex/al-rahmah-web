@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import type { OffReason } from "@/app/discount-code/account-copy"
 import { WELCOME_COOKIE } from "@/app/discount-code/students/welcome"
 import { Icon } from "@/components/icons"
-import { Card, CodeChip, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, pageTitle } from "@/components/kit"
+import { Card, CardHead, CodeChip, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, pageTitle } from "@/components/kit"
 import { referralLink, requestOrigin } from "@/lib/agent-registration"
 import { getLanguage, type Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
@@ -183,10 +183,10 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
       ) : (
         <>
           <Card aria-labelledby="ag-where">
-            <div className="ag-card-head">
-              <h2 id="ag-where" className="kit-card-title">
-                {studentsCopy.whereFamilies}
-              </h2>
+            <CardHead
+              titleId="ag-where"
+              title={studentsCopy.whereFamilies}
+              actions={
               <HomeYearChip
                 label={copy.yearLabel}
                 year={year}
@@ -197,13 +197,12 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
                 }))}
                 hrefs={Object.fromEntries(years.map((each) => [String(each.year), withYear("/home", each.year, current)]))}
               />
-            </div>
+              }
+            />
             {total === 0 ? (
-              <div className="ag-stat-note">
-                <Note>{copy.emptyYearHome(year)}</Note>
-              </div>
+              <Note>{copy.emptyYearHome(year)}</Note>
             ) : (
-              <StatTiles className="ag-stats">
+              <StatTiles>
                 <StatTile href={studentsHref()} label={copy.allApplied} value={total} />
                 <StatTile href={studentsHref("Interviewed")} label={studentsCopy.statuses.Interviewed} value={steps.Interviewed} />
                 <StatTile href={studentsHref("Enrolled")} label={studentsCopy.statuses.Enrolled} value={steps.Enrolled} tone="good" />

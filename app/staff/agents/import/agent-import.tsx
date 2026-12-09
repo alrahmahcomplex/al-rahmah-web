@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, CardStickyFoot, FilePicker, FilterPills, FinishedState, Note, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, useFocusFinishedTitle } from "@/components/kit"
+import { Button, ButtonLink, Card, CardStack, CardStickyFoot, FilePicker, FilterPills, FinishedState, Note, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, useFocusFinishedTitle } from "@/components/kit"
 import {
   AGENT_IMPORT_CLASSES,
   AGENT_IMPORT_COLUMNS,
@@ -141,7 +141,7 @@ function Upload({ onUpload, pending }: { onUpload: (form: FormData) => void; pen
   return (
     <>
       <Card title="1. Fill in the template">
-        <div className="ag-card-body">
+        <CardStack>
           <div>
             <Button variant="ghost" onClick={() => downloadCsv("agents-template.csv", AGENT_IMPORT_TEMPLATE)}>
               Download the template
@@ -167,11 +167,11 @@ function Upload({ onUpload, pending }: { onUpload: (form: FormData) => void; pen
               </ol>
             </span>
           </Note>
-        </div>
+        </CardStack>
       </Card>
 
       <Card title="2. Upload the file">
-        <form action={onUpload} className="ag-card-body">
+        <CardStack as="form" action={onUpload}>
           <FilePicker
             id={inputId}
             name="file"
@@ -187,7 +187,7 @@ function Upload({ onUpload, pending }: { onUpload: (form: FormData) => void; pen
               {pending ? "Checking…" : "Check file"}
             </Button>
           </div>
-        </form>
+        </CardStack>
       </Card>
     </>
   )
@@ -222,7 +222,7 @@ function CheckScreen({
       title={<span className="ag-wrap">Check {check.fileName}</span>}
       caption="Nothing is saved yet. Each row shows its row number in the sheet, and what was uploaded beside what will be saved."
     >
-      <div className="ag-card-body">
+      <CardStack>
         {check.changedCount > 0 && (
           <Note tone="wait" role="alert">
             <span className="ag-lines">
@@ -264,7 +264,7 @@ function CheckScreen({
             Upload a different file
           </Button>
         </CardStickyFoot>
-      </div>
+      </CardStack>
     </Card>
   )
 }

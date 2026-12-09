@@ -26,7 +26,7 @@ export async function ReferralSection({ leadId, canEdit }: { leadId: string; can
   const current = interviews.ok ? (interviews.data[0] ?? null) : null
 
   return (
-    <section aria-labelledby="lead-referral" className="lr-card">
+    <section aria-labelledby="lead-referral" className="kit-card-stack">
       <h2 id="lead-referral" className="kit-card-title">
         Referral code
       </h2>

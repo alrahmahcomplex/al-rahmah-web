@@ -2,12 +2,11 @@
 
 import { useState } from "react"
 
-import { Button, KeyValueList } from "@/components/kit"
+import { Button, KeyValueList, CardHead } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import type { ContactChild, Lead } from "@/lib/services/leads"
 
 import { addParent } from "./current-student-actions"
-import { CardHeading } from "./lead-card"
 import { ContactForm, Field, FormButtons, Input, Refusal, Saved, useCorrection } from "./lead-editors"
 
 // The Parent or guardian card of a current student (#581, prototype Class
@@ -71,8 +70,8 @@ export function CurrentStudentParent({
     )
 
   return (
-    <section aria-labelledby="lead-parent" className="lr-card">
-      <CardHeading id="lead-parent" title="Parent or guardian" />
+    <section aria-labelledby="lead-parent" className="kit-card-stack">
+      <CardHead titleId="lead-parent" title="Parent or guardian" />
       {body}
     </section>
   )

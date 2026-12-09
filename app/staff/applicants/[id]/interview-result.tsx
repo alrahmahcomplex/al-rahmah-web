@@ -58,7 +58,7 @@ export function InterviewResultEditor({ leadId, interview }: { leadId: string; i
   }
 
   return (
-    <div className="lr-card">
+    <div className="kit-card-stack">
       <div>
         <Button variant="ghost" size="small" onClick={open} pending={opening}>
           {opening ? "Opening…" : recorded ? "Correct result" : "Record result"}

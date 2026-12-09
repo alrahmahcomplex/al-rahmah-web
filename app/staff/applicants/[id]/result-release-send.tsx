@@ -279,7 +279,7 @@ export function SendResult({
     }
 
     return (
-      <div className="lr-card">
+      <div className="kit-card-stack">
         {body}
         {whatsappSent}
         {copied}
@@ -292,7 +292,7 @@ export function SendResult({
   const sentBySms = outcome?.status === "sms"
 
   return (
-    <div className="lr-card">
+    <div className="kit-card-stack">
       {whatsappPreview !== undefined &&
         (sentBySms ? <p className="lr-quiet">Sent by SMS instead of WhatsApp.</p> : whatsappPreview)}
       <div className="lr-acts">
@@ -316,7 +316,7 @@ export function SendResult({
 
 function SmsToSend({ text, phone, note }: { text: string; phone: string; note: string | null }) {
   return (
-    <div className="lr-card">
+    <div className="kit-card-stack">
       <StatusLine tone="good">
         Recorded as sent. Send this text from the office phone.
       </StatusLine>

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react"
 
-import { BrandCard } from "@/components/brand/brand-card"
+import { BrandCard, PUBLIC_WASH } from "@/components/brand/brand-card"
 import { LanguageSwitch } from "@/components/brand/language-switch"
 import { PageMain } from "@/components/page-language"
 import type { Language } from "@/lib/language"
 import type { CachedPublicPath } from "@/lib/language-state"
+import { cn } from "@/lib/utils"
 
 // The card every sign-in page uses (#264): /auth, /auth/forgot-password,
 // and the pages the set-password and reset emails open. The language switch
@@ -22,7 +23,7 @@ export function AuthCard({
   returnTo?: CachedPublicPath
   children: ReactNode
 }) {
-  const className = "relative flex min-h-dvh w-full flex-col items-center bg-gradient-to-br from-blue-50 via-blue-100/50 to-white p-4 sm:p-8"
+  const className = cn("relative flex min-h-dvh w-full flex-col items-center p-4 sm:p-8", PUBLIC_WASH)
   const content = (
     <>
       <LanguageSwitch language={language} returnTo={returnTo} inPlace={!!returnTo} className="shrink-0" />
@@ -39,14 +40,5 @@ export function AuthCard({
     <main lang={language} className={className}>
       {content}
     </main>
-  )
-}
-
-export function AuthHeading({ children, intro }: { children: ReactNode; intro?: ReactNode }) {
-  return (
-    <div className="mb-5 flex flex-col items-center gap-2 text-center">
-      <h1 className="font-exo text-2xl font-extrabold italic text-blue-600">{children}</h1>
-      {intro && <p className="font-exo text-[13px] text-slate-600">{intro}</p>}
-    </div>
   )
 }

@@ -1,15 +1,14 @@
 "use client"
 
-import { Mail, Phone } from "lucide-react"
-import Link from "next/link"
+import { Mail } from "lucide-react"
 import { useRef, useState, useTransition, type FormEvent } from "react"
 
-import { AUTH_SUBMIT, IconField } from "@/components/auth-fields"
+import { IconField } from "@/components/auth-fields"
 import { ContinuePill, FieldInput } from "@/components/guided-form"
-import { StatusLine } from "@/components/kit"
+import { Icon } from "@/components/icons"
+import { Button, StatusLine, TextLinkTo } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
-import { cn } from "@/lib/utils"
 
 import { AccountMessageView } from "./account-message"
 import { requestPasswordLink } from "./link-request-actions"
@@ -89,7 +88,7 @@ export function LinkRequestForm({
             />
           </div>
         ) : (
-          <IconField id={`${form}-email`} name="email" label={copy.email} icon={Mail} type="email" autoComplete="email" required />
+          <IconField id={`${form}-email`} name="email" label={copy.email} icon="mail" type="email" autoComplete="email" required />
         )}
 
         {status && <AccountMessageView language={language} message={copy.messages[status]} />}
@@ -105,9 +104,9 @@ export function LinkRequestForm({
           {pending ? copy.sending : copy.send}
         </ContinuePill>
       ) : (
-        <button type="submit" disabled={pending} className={cn(AUTH_SUBMIT, "mt-3")}>
+        <Button type="submit" size="wide" chevron pending={pending} className="mt-3">
           {pending ? copy.sending : copy.send}
-        </button>
+        </Button>
       )}
     </form>
   )
@@ -115,9 +114,9 @@ export function LinkRequestForm({
 
 export function SignInLink({ language }: { language: Language }) {
   return (
-    <Link href="/auth" className="text-center font-exo text-[13px] text-blue-600 underline underline-offset-2">
+    <TextLinkTo href="/auth" className="self-center">
       {LINK_REQUEST_COPY[language].goToSignIn}
-    </Link>
+    </TextLinkTo>
   )
 }
 
@@ -131,7 +130,7 @@ export function CallOffice({ language, officePhone }: { language: Language; offi
         href={`tel:${officePhone.replace(/\s/g, "")}`}
         className="inline-flex items-center gap-2 font-exo text-[14px] font-bold italic text-blue-600 underline underline-offset-2"
       >
-        <Phone className="h-4 w-4" strokeWidth={1.5} />
+        <Icon name="phone" size={16} />
         {copy.callOffice}: {officePhone}
       </a>
     </div>

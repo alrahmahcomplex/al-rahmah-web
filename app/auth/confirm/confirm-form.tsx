@@ -1,22 +1,18 @@
 "use client"
 
-import Image from "next/image"
-import Link from "next/link"
 import { useActionState, useState } from "react"
 
 import { AGENT_SESSION, OtherSessionNotice } from "@/app/auth/other-session-notice"
+import { BrandCard, PublicPage } from "@/components/brand/brand-card"
+import { Hint } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
 import { Illustration } from "@/components/illustrations"
-import { StatusLine } from "@/components/kit"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, ButtonLink, StatusLine, TaskTitle, TextLinkTo } from "@/components/kit"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
-import { cn } from "@/lib/utils"
 
 import { setInvitePassword, type AcceptInviteState } from "./actions"
 
 const EXPIRED = "This invite link has expired or was already used. Ask an Admissions Manager to send a new one."
-
-const ORANGE = cn(buttonVariants({ variant: "orange" }), "rounded-full font-exo italic shadow-md shadow-orange-500/20")
 
 const MESSAGES: Record<NonNullable<AcceptInviteState>["error"], string> = {
   "password-too-short": `Use at least ${MINIMUM_PASSWORD_LENGTH} characters.`,
@@ -47,27 +43,12 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
   if (expired) return <ExpiredInvite />
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-blue-100/50 to-white w-full p-4 sm:p-8 relative">
-      {/* 400px with 288px contents, as components/auth-card.tsx (owner, agent sign-up prototype v5). */}
-      <div className="w-[400px] max-w-[90vw] shrink-0 bg-white px-8 py-[40px] rounded-[40px] sm:rounded-[50px] shadow-[0_30px_80px_-15px] shadow-blue-600/25 flex flex-col items-center">
-        <div className="mb-5 shrink-0">
-          <Image
-            src="/Al-Rahmah_Official_Logo.svg"
-            alt="Al-Rahmah Logo"
-            width={140}
-            height={140}
-            className="object-contain w-[130px] h-auto"
-            priority
-          />
-        </div>
-
-        <div className="flex w-full max-w-[288px] flex-col items-center" data-auth-card-contents>
-        <h1 className="text-blue-600 font-exo font-extrabold italic text-2xl mb-2">Set your password</h1>
-        {showForm && (
-          <p className="text-center text-[12px] font-exo text-slate-500 mb-5">
-            You&apos;ll use it with your email address to sign in to the staff side.
-          </p>
-        )}
+    <PublicPage className="relative flex w-full items-center justify-center p-4 sm:p-8">
+      {/* The sign-in card (components/brand/brand-card.tsx), at most 90% of a phone's width. */}
+      <BrandCard className="max-w-[90vw]">
+        <TaskTitle intro={showForm ? "You'll use it with your email address to sign in to the staff side." : undefined} className={showForm ? "mb-5" : "mb-2"}>
+          Set your password
+        </TaskTitle>
 
         {agentSession && tokenHash ? (
           <OtherSessionNotice
@@ -115,44 +96,37 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
               <StatusLine centred>{message}</StatusLine>
             )}
 
-            <button
-              disabled={pending}
-              type="submit"
-              className={cn(ORANGE, "h-11 w-full text-base transition-transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-70 disabled:hover:translate-y-0")}
-            >
+            <Button type="submit" size="wide" chevron pending={pending}>
               {pending ? "Saving..." : "Set password"}
-            </button>
+            </Button>
           </form>
         ) : (
           <div className="flex flex-col items-center gap-4">
             <StatusLine centred>{message}</StatusLine>
-            <Link href="/auth" className="text-[12px] font-exo text-blue-600 underline underline-offset-2">
-              Go to sign-in
-            </Link>
+            <TextLinkTo href="/auth">Go to sign-in</TextLinkTo>
           </div>
         )}
-        </div>
-      </div>
-    </main>
+      </BrandCard>
+    </PublicPage>
   )
 }
 
 /** The invite link is spent or out of date: the not-found picture in place of the logo, and Go to sign-in as the card's one action. */
 function ExpiredInvite() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-blue-100/50 to-white w-full p-4 sm:p-8 relative">
-      <div className="w-[400px] max-w-[90vw] shrink-0 bg-white px-8 py-[40px] rounded-[40px] sm:rounded-[50px] shadow-[0_30px_80px_-15px] shadow-blue-600/25 flex flex-col items-center">
-        <Illustration name="notfound" size={150} className="mb-2" />
-        <div className="flex w-full max-w-[288px] flex-col items-center text-center" data-auth-card-contents>
-          <h1 className="text-blue-600 font-exo font-extrabold italic text-2xl mb-2 text-balance">This invite link has expired</h1>
-          <p role="alert" className="text-[15px] text-slate-600">
+    <PublicPage className="relative flex w-full items-center justify-center p-4 sm:p-8">
+      <BrandCard plain className="max-w-[90vw]">
+        <div className="flex flex-col items-center text-center">
+          <Illustration name="notfound" size={150} className="mb-2" />
+          <TaskTitle className="mb-2">This invite link has expired</TaskTitle>
+          <Hint role="alert" className="text-[15px]">
             It may be old or already used. Ask an Admissions Manager to send a new one.
-          </p>
-          <Link href="/auth" className={cn(ORANGE, "mt-6 h-12 w-full text-lg")}>
+          </Hint>
+          <ButtonLink href="/auth" size="wide" chevron className="mt-6">
             Go to sign-in
-          </Link>
+          </ButtonLink>
         </div>
-      </div>
-    </main>
+      </BrandCard>
+    </PublicPage>
   )
 }

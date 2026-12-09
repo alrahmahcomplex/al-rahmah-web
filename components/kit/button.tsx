@@ -192,9 +192,16 @@ export function TextLinkTo({ href, className, children }: { href: string; classN
 /**
  * A quiet text link on its own line under a centred card's line ("Forgot
  * your password?"): 14px Slate Quiet, no underline until hover, when it
- * turns indigo; a 44px tall tap target.
+ * turns indigo; a 44px tall tap target. `plain` draws a plain `<a>` with no
+ * prefetch, for an address another host may answer (Staff sign-in, #497).
  */
-export function QuietLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+export function QuietLink({ href, plain, className, children }: { href: string; plain?: boolean; className?: string; children: ReactNode }) {
+  if (plain)
+    return (
+      <a href={href} className={cn("kit-link", className)} data-quiet="">
+        {children}
+      </a>
+    )
   return (
     <Link href={href} className={cn("kit-link", className)} data-quiet="">
       {children}

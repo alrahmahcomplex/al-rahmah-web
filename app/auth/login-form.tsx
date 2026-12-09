@@ -1,16 +1,13 @@
 "use client"
 
-import { User } from "lucide-react"
-import Link from "next/link"
 import { useActionState, useEffect, useRef, useState } from "react"
 
-import { AUTH_SUBMIT, IconField, PasswordField } from "@/components/auth-fields"
+import { IconField, PasswordField } from "@/components/auth-fields"
 import { NoticeBox } from "@/components/guided-form"
-import { ButtonLink, Note, QuietLink, StatusLine } from "@/components/kit"
+import { Button, ButtonLink, Note, QuietLink, StatusLine, TaskTitle } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
 import { AGENTS_ORIGIN, PORTAL_ORIGIN } from "@/lib/site-hosts"
-import { cn } from "@/lib/utils"
 
 import { signIn, type SignInState } from "./actions"
 import { LOGIN_COPY, type LoginMessage, type LoginNotice } from "./copy"
@@ -75,7 +72,7 @@ export function LoginForm({
 
   return (
     <>
-      <h1 className="mb-5 text-center font-exo text-2xl font-extrabold italic text-blue-600">{copy.welcome}</h1>
+      <TaskTitle className="mb-5">{copy.welcome}</TaskTitle>
 
       <form ref={form} action={formAction} className="flex w-full flex-col">
         <div className="flex flex-col gap-3">
@@ -86,7 +83,7 @@ export function LoginForm({
           <IconField
             id="login"
             label={copy.login}
-            icon={User}
+            icon="user"
             type="text"
             autoComplete="username"
             autoCapitalize="none"
@@ -129,18 +126,15 @@ export function LoginForm({
             check leaves no gap (#273). */}
         <TurnstileWidget ref={turnstile} action="sign-in" language={language} className="mt-3" />
 
-        <button disabled={pending} type="submit" className={cn(AUTH_SUBMIT, "mt-3")}>
+        <Button type="submit" size="wide" chevron pending={pending} className="mt-3">
           {pending ? copy.processing : copy.logIn}
-        </button>
+        </Button>
       </form>
 
       {!message?.forgot && (
-        <Link
-          href={FORGOT_PASSWORD_PATH}
-          className="mt-4 self-center font-exo text-[12px] text-slate-500 underline-offset-2 hover:text-blue-600 hover:underline"
-        >
+        <QuietLink href={FORGOT_PASSWORD_PATH} className="mt-1 self-center">
           {copy.forgot}
-        </Link>
+        </QuietLink>
       )}
 
       {showSignUp && (

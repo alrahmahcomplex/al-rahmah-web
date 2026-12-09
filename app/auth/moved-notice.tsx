@@ -1,8 +1,7 @@
 import { signOutLocalAndReturn } from "@/app/actions/session"
 import { COPY as DISCOUNT_COPY } from "@/app/discount-code/copy"
-import { AuthHeading } from "@/components/auth-card"
 import { Icon } from "@/components/icons"
-import { ButtonLink, Note } from "@/components/kit"
+import { ButtonLink, CodeDisplay, Note, TaskTitle, TextLink } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
 import { AGENTS_HOST, AGENTS_ORIGIN } from "@/lib/site-hosts"
@@ -23,7 +22,7 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
         <Icon name="signout" size={24} featured />
       </span>
 
-      <AuthHeading>{copy.movedTitle}</AuthHeading>
+      <TaskTitle className="mb-5">{copy.movedTitle}</TaskTitle>
 
       <p className="-mt-2 text-[14.5px] leading-relaxed text-slate-700">
         {copy.movedTextPrefix}
@@ -39,9 +38,7 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
         )}
       </p>
 
-      <p className="w-full rounded-2xl border border-dashed border-[var(--gf-line-strong)] px-3.5 py-2.5 font-exo text-[15px] font-bold italic text-[var(--gf-indigo)] [overflow-wrap:anywhere]">
-        {AGENTS_HOST}
-      </p>
+      <CodeDisplay size="small">{AGENTS_HOST}</CodeDisplay>
 
       <ButtonLink href={`${AGENTS_ORIGIN}/auth?from=moved`} size="slim" chevron>
         {copy.movedGo}
@@ -51,12 +48,9 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
 
       <form action={signOutLocalAndReturn}>
         <input type="hidden" name="back" value="/auth" />
-        <button
-          type="submit"
-          className="kit-link mt-1"
-        >
+        <TextLink type="submit" className="mt-1">
           {copy.signOut}
-        </button>
+        </TextLink>
       </form>
 
       <div className="mt-1 flex flex-col items-center">

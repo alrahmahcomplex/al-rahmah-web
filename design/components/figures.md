@@ -13,5 +13,5 @@
 
 **Price that went down** (`Change strike`)
 - The old price struck through (1.5px), the arrow with a space each side, the new price, all in the size, colour and weight of the line around it.
-- One screen: the Admission form's "Have a code?" price box (`PriceAnchor`), "50,000 → 40,000" under the saving. It says nothing between the prices to a screen reader.
+- One screen: the Admission form's "Have a code?" price box (`PriceAnchor`), "50,000 → 40,000" under the saving. A screen reader reads the arrow between the prices, as it always has.
 - Any other changed value is plain Was → now.

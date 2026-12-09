@@ -7,8 +7,6 @@
 
 .st-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .st-bar > .st-text { margin-right: auto; }
-.st-notice > span { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-.st-notice > span > span { flex: 1 1 260px; min-width: 0; }
 
 
 
@@ -51,7 +49,6 @@
 .st-import-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .st-import-form { display: flex; flex-direction: column; gap: 12px; }
 .st-import-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--gf-ink); }
-.st-import-lines { display: flex; flex-direction: column; gap: 4px; }
 
 /* The classroom's skeleton (#510), at the room card's height. */
 .sm-skel-room { height: 662px; }

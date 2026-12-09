@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { answerPause, Button, ChoiceTiles, Note, Sheet, toast } from "@/components/kit"
+import { answerPause, Button, ChoiceTiles, Note, NoteLines, Sheet, toast } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 import { SAVE_LOST } from "@/lib/save"
 
@@ -291,12 +291,11 @@ export function useFatherNameFlow({
             </Note>
             {flow.moves.length > 0 && (
               <Note>
-                <b>Fees that change</b>
-                {flow.moves.map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))}
+                <NoteLines title="Fees that change">
+                  {flow.moves.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </NoteLines>
               </Note>
             )}
           </div>
@@ -332,12 +331,11 @@ export function useFatherNameFlow({
             {flow.sentence && <Note tone="wait">{flow.sentence}</Note>}
             {flow.moves.length > 0 && (
               <Note>
-                <b>Fees that changed</b>
-                {flow.moves.map((line) => (
-                  <span key={line} className="block">
-                    {line}
-                  </span>
-                ))}
+                <NoteLines title="Fees that changed">
+                  {flow.moves.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </NoteLines>
               </Note>
             )}
           </div>

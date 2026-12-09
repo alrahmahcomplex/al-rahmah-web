@@ -34,9 +34,6 @@
 
 
 /* ---------- the notices, until they have a prototyped place ---------- */
-.hm-notices-title { display: block; font-weight: 600; }
-.hm-notices-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-.hm-notices-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
 
 /* Below 820px of Home the bar, its label and Find the family no longer fit
    beside a 300px column: everything stacks, Register students full width. */

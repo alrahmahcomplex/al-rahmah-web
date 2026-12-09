@@ -73,6 +73,7 @@ import {
   NewBadge,
   InsetBox,
   Note,
+  NoteLines,
   OutcomeList,
   OutcomeRow,
   PageHeader,
@@ -1884,6 +1885,27 @@ function NoteCard() {
         Sent from the Admission form. Check-in fills in the missing answers.
       </Note>
       <Note tone="bad">The payment form could not open. Check your connection and try again.</Note>
+      <Note>
+        <NoteLines title="Fees that change">
+          <span>HAMISI JUMA MRISHO pays the full fee.</span>
+          <span>ZAINAB JUMA MRISHO keeps the Sibling 10%.</span>
+        </NoteLines>
+      </Note>
+      <Note
+        tone="wait"
+        action={
+          <Button size="small" variant="go">
+            Open a new STD 6 stream
+          </Button>
+        }
+      >
+        <b>The STD 6 streams are full.</b> A child who pays the deposit now goes over the seats of the stream with the fewest students.
+      </Note>
+      <p className="kp-spec">
+        <code>NoteLines</code>: the bold title, then each line on its own, 4px apart. <code>action</code>: a button or link under the words, 10px down,
+        keeping its own colour. Used on: Import applicants, Import agents, Import current students, Staff and roles, a student&apos;s father&apos;s name,
+        Home&apos;s account changes, Seats, Follow-ups and Add an agent.
+      </p>
       <Note>
         <p className="m-0">This parent or guardian is shared with 2 other children. Saving changes their details too:</p>
         <AffectedList

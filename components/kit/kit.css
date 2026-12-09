@@ -668,6 +668,10 @@ a.kit-row { border-radius: 14px; }
 .kit-note[data-tone="wait"] > .gf-ic { color: var(--gf-orange-deep); }
 .kit-note[data-tone="bad"] { background: var(--gf-red-tint); color: var(--gf-note-bad-ink); border-color: rgb(200 30 30 / 0.38); }
 .kit-note[data-tone="bad"] > .gf-ic { color: var(--gf-red); }
+/* A note's lines and its action (#508 step 2): lines 4px apart; the action under the words, 10px down. */
+.kit-note-lines { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kit-note-in { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.kit-note-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 
 /* ---------- states ---------- */
 .kit-empty { text-align: center; padding: 28px 12px; color: var(--kit-quiet, var(--gf-quiet)); }

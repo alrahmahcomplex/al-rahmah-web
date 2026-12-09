@@ -11,6 +11,7 @@ import {
   Field,
   FieldError,
   Note,
+  NoteLines,
   PersonList,
   PersonRow as KitPersonRow,
   Popover,
@@ -259,14 +260,11 @@ export function RolePane({
         <div data-testid="role-outcome">
           <Note tone={outcome.ok ? "good" : "bad"} role={outcome.ok ? "status" : "alert"}>
             {outcome.lines && outcome.lines.length > 0 ? (
-              <>
-                <b>{outcome.message}</b>
+              <NoteLines title={outcome.message}>
                 {outcome.lines.map((line) => (
-                  <span key={line} className="ro-out-line">
-                    {line}
-                  </span>
+                  <span key={line}>{line}</span>
                 ))}
-              </>
+              </NoteLines>
             ) : (
               outcome.message
             )}

@@ -5,6 +5,8 @@
 - Never filled.
 - A note says one thing and what to do about it.
 - A note may open with a bold sentence (`title`) that names the thing; the rest runs on after it on the same line, at 400.
+- **Lines** (`NoteLines`, #508 step 2): a bold title, then each line on its own, 4px apart. For a message and its Swahili, or a list of what changed.
+- **With a button** (`action`): the button or link goes under the words, 10px down, and keeps its own colour.
 - **Status line** (`StatusLine`): how something just went, in one line with no box. An error in Red, a saved or sent message in Green, a warning in Sunrise Deep; 14px, weight 500, a 16px icon (alert, or a tick when saved). Errors are `role="alert"`, saved lines `role="status"`. Centred under a centred card, as on the sign-in pages.
 - A saved line stays where the person saved until they leave or change something. It is not a toast.
 - Never write a status line by hand in a screen: no screen CSS for its size, weight or colour.

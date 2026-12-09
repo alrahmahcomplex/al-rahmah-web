@@ -52,3 +52,12 @@ export function AvatarGroup({ people, max = 4, label, className }: { people: { i
     </span>
   )
 }
+
+/** A record's 48px disc: the initials in white on solid indigo, beside the page title. Decoration only. */
+export function InitialsDisc({ initials }: { initials: string }) {
+  return (
+    <span aria-hidden="true" className="kit-initials">
+      {initials}
+    </span>
+  )
+}

@@ -3,16 +3,19 @@
 import { useState } from "react"
 
 import {
+  Button,
   Card,
   ChipPanel,
   ChipPicker,
   ColumnHeader,
   DateChoice,
   EmptyState,
+  Field,
   FilterChoices,
   FilterGroupsMenu,
   FilterLine,
   Highlight,
+  LabelledSearchBar,
   ListFoot,
   RowsChip,
   SearchField,
@@ -51,12 +54,38 @@ const classSummary = (picked: readonly string[]) => (picked.length === 1 ? picke
 
 export function SearchFieldCard() {
   const [q, setQ] = useState("ami")
+  const [bar, setBar] = useState("")
   return (
     <Card id="search-field" title="Search field with Clear">
       <SearchField value={q} onChange={setQ} label="Search the example list" placeholder="Search a name or Admission Number" />
       <p className="kp-spec">
         The compact field with the search icon. The list changes on every letter, with no Search button; the round × shows once
         something is typed, and it and Escape clear the field and keep the cursor in it.
+      </p>
+      <LabelledSearchBar
+        icon="checkin"
+        label="Check in a family"
+        clearable={bar !== ""}
+        onClear={() => setBar("")}
+        action={
+          <Button variant="ghost" size="small">
+            Find the family
+          </Button>
+        }
+      >
+        <Field
+          size="compact"
+          icon="search"
+          alignStart
+          value={bar}
+          onChange={(event) => setBar(event.target.value)}
+          placeholder="Student name or Admission Number"
+          aria-label="Student name or Admission Number"
+        />
+      </LabelledSearchBar>
+      <p className="kp-spec">
+        <code>LabelledSearchBar</code>: a big round search bar with its name on the left and one action on the right; it lights up while it holds focus, and on a
+        phone only the icon stays. Used on one screen: Home&apos;s check-in bar.
       </p>
     </Card>
   )

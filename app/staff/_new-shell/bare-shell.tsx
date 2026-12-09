@@ -1,4 +1,4 @@
-import Image from "next/image"
+import { BrandLockup } from "@/components/kit/brand-lockup"
 import type { ReactNode } from "react"
 
 import "@/components/kit/rise.css"
@@ -17,11 +17,7 @@ export function BareShell({ brandSubtitle, children }: { brandSubtitle: string; 
       <div className="ns-main">
         <header className="ns-tb">
           <div className="ns-brand">
-            <Image className="ns-logo" src="/brand/logo-round.png" alt="" width={36} height={36} priority />
-            <div className="ns-name">
-              <b>Al-Rahmah Complex</b>
-              <small>{brandSubtitle}</small>
-            </div>
+            <BrandLockup subtitle={brandSubtitle} />
           </div>
         </header>
         <div className="ns-stage">

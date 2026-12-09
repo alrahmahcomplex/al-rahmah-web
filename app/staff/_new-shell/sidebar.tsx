@@ -1,10 +1,10 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { Component, Fragment, useState, type ReactNode, type Ref } from "react"
 
 import { Icon } from "@/components/icons"
+import { BrandLockup } from "@/components/kit/brand-lockup"
 
 import { groupNav } from "../navigation"
 import type { ShellItem, ShellSections } from "../shell-types"
@@ -60,11 +60,7 @@ export function SidebarContent({
   return (
     <>
       <div className="ns-head">
-        <Image className="ns-logo" src="/brand/logo-round.png" alt="" width={36} height={36} priority />
-        <div ref={nameRef} className="ns-name">
-          <b>Al-Rahmah Complex</b>
-          <small>{brandSubtitle}</small>
-        </div>
+        <BrandLockup subtitle={brandSubtitle} nameRef={nameRef} />
       </div>
       <nav aria-label={navLabel} className="ns-nav">
         {groupNav(items, groups).map((group) => [

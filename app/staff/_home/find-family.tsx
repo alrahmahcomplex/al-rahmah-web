@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent } from "react"
 
-import { Icon } from "@/components/icons"
-import { Button, ButtonLink, Field, FieldError, Highlight, SearchResults, Tag, type SearchResultGroup, type SearchResultRow } from "@/components/kit"
+import { Button, ButtonLink, Field, FieldError, Highlight, LabelledSearchBar, SearchResults, Tag, type SearchResultGroup, type SearchResultRow } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import { lookUpAdmissionNumber } from "../check-in/actions"
@@ -219,65 +218,54 @@ export function FindFamily() {
 
   return (
     <form className="hm-find" role="search" aria-label="Check in a family" onSubmit={submit} noValidate>
-      <div className="hm-find-bar">
-        <span className="hm-find-l" aria-hidden="true">
-          <Icon name="checkin" size={18} />
-          <b>Check in a family</b>
-        </span>
-        <div className="hm-find-q">
-          <Field
-            ref={inputRef}
-            size="compact"
-            icon="search"
-            alignStart
-            name="number"
-            value={typed}
-            onChange={(event) => {
-              setTyped(event.target.value)
-              setError(undefined)
-              setActive(0)
-              setExpanded(false)
-            }}
-            onFocus={() => {
-              setFocused(true)
-              setActive(0)
-            }}
-            onBlur={() => setFocused(false)}
-            onKeyDown={onKeyDown}
-            readOnly={pending}
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={open ? listId : undefined}
-            aria-autocomplete="list"
-            aria-activedescendant={activeId ?? undefined}
-            placeholder="Student name or Admission Number"
-            aria-label="Student name or Admission Number"
-            autoComplete="off"
-            spellCheck={false}
-            invalid={!!error}
-            aria-describedby="hm-find-error"
-          />
-          {typed !== "" && (
-            <button
-              type="button"
-              className="kit-search-x hm-find-x"
-              aria-label="Clear the search"
-              data-icon-host=""
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                clear()
-                inputRef.current?.focus()
-              }}
-            >
-              <Icon name="x" size={16} />
-            </button>
-          )}
-        </div>
-        {/* A press keeps the focus in the bar, so the list stays open and Find the family opens its active row. */}
-        <Button type="submit" variant="ghost" size="small" pending={pending} onMouseDown={(event) => event.preventDefault()}>
-          Find the family
-        </Button>
-      </div>
+      <LabelledSearchBar
+        icon="checkin"
+        label="Check in a family"
+        clearable={typed !== ""}
+        onClear={() => {
+          clear()
+          inputRef.current?.focus()
+        }}
+        action={
+          // A press keeps the focus in the bar, so the list stays open and Find the family opens its active row.
+          <Button type="submit" variant="ghost" size="small" pending={pending} onMouseDown={(event) => event.preventDefault()}>
+            Find the family
+          </Button>
+        }
+      >
+        <Field
+          ref={inputRef}
+          size="compact"
+          icon="search"
+          alignStart
+          name="number"
+          value={typed}
+          onChange={(event) => {
+            setTyped(event.target.value)
+            setError(undefined)
+            setActive(0)
+            setExpanded(false)
+          }}
+          onFocus={() => {
+            setFocused(true)
+            setActive(0)
+          }}
+          onBlur={() => setFocused(false)}
+          onKeyDown={onKeyDown}
+          readOnly={pending}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={activeId ?? undefined}
+          placeholder="Student name or Admission Number"
+          aria-label="Student name or Admission Number"
+          autoComplete="off"
+          spellCheck={false}
+          invalid={!!error}
+          aria-describedby="hm-find-error"
+        />
+      </LabelledSearchBar>
       <FieldError id="hm-find-error" message={error} alignStart />
       {open && (
         <SearchResults

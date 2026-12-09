@@ -1,0 +1,8 @@
+/* The round logo and brand name (the staff shell's sidebar and bare shell), as they look today. */
+.kit-logo { width: 36px; height: 36px; border-radius: 50%; border: var(--gf-stroke) solid var(--gf-line); background: var(--gf-paper); object-fit: cover; }
+.kit-brandname { display: flex; flex-direction: column; justify-content: center; white-space: nowrap; }
+.kit-brandname b {
+  display: block; color: var(--gf-indigo);
+  font: italic 800 var(--ns-title, 14px) / 1.2 var(--font-exo), "Exo", system-ui, sans-serif;
+}
+.kit-brandname small { display: block; font-size: calc(var(--ns-title, 14px) * 0.8); line-height: 1.2; color: var(--gf-quiet); }

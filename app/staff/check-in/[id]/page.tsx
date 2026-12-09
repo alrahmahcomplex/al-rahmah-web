@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { ButtonLink, Note, PageHeader, pageTitle } from "@/components/kit"
+import { BackPill, Note, PageHeader, pageTitle } from "@/components/kit"
 import { admissionYears } from "@/lib/admission-form"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { getAdmissionFormFamily, waitingChildren } from "@/lib/services/admission-form-family"
@@ -60,9 +60,7 @@ export default async function CheckInFamilyPage({ params }: { params: Promise<{ 
 
   return (
     <div className="rs-page">
-      <ButtonLink href="/staff" variant="ghost" size="small" icon="back" className="rs-home">
-        Home
-      </ButtonLink>
+      <BackPill href="/staff">Home</BackPill>
       {family.data.contact?.familyMatch ? (
         <>
           <PageHeader title={title} />

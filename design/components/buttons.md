@@ -40,3 +40,4 @@
 - The guided form draws the same ring everywhere, the public forms included (#403). Its choices, round buttons and switch draw it in `guided-form.css`. `ContinuePill`, `ChangeLink`, `OfferPill`, `InfoButton`, the sheet's close button and the brand menu draw it through `ring-(color:--gf-focus-ring)` (they were 40%, 2.59:1 on Paper).
 - The `orange` button variant of `components/ui/button.tsx` and the Discount code pages' own links and buttons draw the same `--gf-focus-ring` ring (#451).
 - Fields are different: their outline turns solid indigo, with a 4px ring at 12% (see Inputs).
+- A sub-page that always goes back to one page (Register students, Check-in) has the Back pill above it (`BackPill`): a small outlined pill on white, "‹ Home".

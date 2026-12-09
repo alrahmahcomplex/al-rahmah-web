@@ -29,6 +29,8 @@ export type Part = {
   files: readonly string[]
   /** The rule sections that hold its rules, by heading ("Buttons" is design/components/buttons.md). */
   rules: readonly string[]
+  /** Its code is its files as they are, never cut down to the components its example draws (the shell, whose example draws only BrandLockup). */
+  whole?: boolean
 }
 
 export const PART_GROUPS: readonly PartGroup[] = [
@@ -54,7 +56,7 @@ export const PARTS: readonly Part[] = [
   { id: "illustrations", title: "Illustrations", group: "Foundations", summary: "Style C line drawings for empty, loading, working, error, no-access and not-found moments.", files: ["components/illustrations/illustration.tsx", "components/illustrations/illustrations.css", "components/illustrations/index.ts"], rules: ["Illustrations"] },
 
   // Actions
-  { id: "buttons", title: "Buttons", group: "Actions", summary: "Go (the one orange next step), Ghost, Bad, Warn, Round and Text link, in small, wide and slim sizes. A text link on a line of its own is a 44px tap row.", files: [KIT("button.tsx"), KIT("kit.css")], rules: ["Buttons"] },
+  { id: "buttons", title: "Buttons", group: "Actions", summary: "Go (the one orange next step), Ghost, Bad, Warn, Round and Text link, in small, wide and slim sizes. A text link on a line of its own is a 44px tap row. The Back pill goes above a sub-page.", files: [KIT("button.tsx"), KIT("kit.css")], rules: ["Buttons"] },
   { id: "button-states", title: "Button states", group: "Actions", summary: "Pending, disabled and link buttons, round buttons at each size, and text links, one of them at the 44px tap height.", files: [KIT("button.tsx")], rules: ["Buttons"] },
   { id: "folding-button", title: "Folding button", group: "Actions", summary: "A page's main Go link that folds into a round orange button in the stage's corner once it scrolls away, and unfolds on the way back.", files: [KIT("folding-button.tsx"), KIT("folding-button.css")], rules: ["Buttons"] },
   { id: "back-button", title: "Back", group: "Actions", summary: "The 40px Round Back left of a page title: to the page before it in the tab when that page is ours, otherwise to the page's fallback.", files: [KIT("back-button.tsx")], rules: ["Buttons"] },
@@ -78,7 +80,7 @@ export const PARTS: readonly Part[] = [
   { id: "names-codes", title: "Names and codes", group: "Inputs", summary: "Name boxes for a person, a student, a father and a full name, the code box with its hyphen, an agent's code box, and the typing rules behind them.", files: [FORM("names.tsx"), FORM("typing.ts")], rules: ["Inputs", "Guided form"] },
   { id: "code-picker", title: "Code picker", group: "Inputs", summary: "The code box with an arrow that lists every Promo and agent code under a search box, and a faint completion of the first code the letters begin.", files: [FORM("code-picker.tsx"), FORM("code-list.ts"), FORM("guided-form.css")], rules: ["Inputs", "Guided form"] },
   { id: "form-parts", title: "Form parts on the student’s record", group: "Inputs", summary: "Tabs as links, the choice list (its chosen row lavender with indigo words and a tick), date and time fields, the calendar, checkboxes, switches, the text area, the file picker and fold-open sections.", files: [KIT("select.tsx"), KIT("date-field.tsx"), KIT("calendar.tsx"), KIT("dates.ts"), KIT("tick.tsx"), KIT("text-area.tsx"), KIT("file-picker.tsx"), KIT("disclosure.tsx"), KIT("tabs.tsx")], rules: ["Inputs", "Choices"] },
-  { id: "search-field", title: "Search field with Clear", group: "Inputs", summary: "The compact field with the search icon and a round Clear; the list changes on every letter.", files: [KIT("list-tools.tsx"), KIT("list-tools.css")], rules: ["Inputs"] },
+  { id: "search-field", title: "Search field with Clear", group: "Inputs", summary: "The compact field with the search icon and a round Clear; the list changes on every letter. Home's check-in bar is the labelled search bar.", files: [KIT("list-tools.tsx"), KIT("list-tools.css"), KIT("labelled-search-bar.tsx"), KIT("labelled-search-bar.css")], rules: ["Inputs"] },
   { id: "date-choice", title: "Date choice", group: "Inputs", summary: "A day to show, or any day: the Select's pill with the calendar icon, the month calendar, and the reset (Any date) and Today at its foot.", files: [KIT("list-tools.tsx")], rules: ["Inputs"] },
 
   // Forms and steps
@@ -98,7 +100,7 @@ export const PARTS: readonly Part[] = [
   { id: "filter-table", title: "Filter pills and table", group: "Layout and lists", summary: "Status filter pills over a table whose rows open a record; a pill may carry a count in tabular figures.", files: [KIT("filter-pills.tsx"), KIT("table.tsx")], rules: ["Lists"] },
   { id: "table", title: "Table", group: "Layout and lists", summary: "14px rows, quiet headings, money right-aligned; fixed column widths, compact cells for eight columns or more, the empty state under the headings, headings that stick as the card's clean rounded top, the list page's name cell, and a flush table inside a guided question.", files: [KIT("table.tsx"), KIT("kit.css")], rules: ["Lists"] },
   { id: "list-row", title: "List row", group: "Layout and lists", summary: "A row with an optional disc icon, a title over a caption cut short when it is long, and a trailing chip, button or count.", files: [KIT("list-row.tsx"), KIT("kit.css")], rules: ["Lists"] },
-  { id: "stat-card", title: "Stat card", group: "Layout and lists", summary: "A number card: icon and title, the big number, its trend and the card's graph.", files: [KIT("stat-card.tsx")], rules: ["Cards"] },
+  { id: "stat-card", title: "Stat card", group: "Layout and lists", summary: "A number card: icon and title, the big number, its trend and the card's graph, with a button that shows on hover.", files: [KIT("stat-card.tsx")], rules: ["Cards"] },
   { id: "tabs", title: "Tabs: sliding track", group: "Layout and lists", summary: "Sections of one record, one indigo pill sliding to the chosen tab.", files: [KIT("tabs.tsx"), KIT("picked.css")], rules: ["Choices"] },
   { id: "list-toolbar", title: "List toolbar", group: "Layout and lists", summary: "Search, a Select named inside its pill and as wide as its words, a chip picker, a date choice and the Filter button in one row edge to edge, staying at the top of the stage as the rows scroll; the Filtered by line under it.", files: [KIT("list-tools.tsx"), KIT("list-tools.css"), KIT("select.tsx")], rules: ["Lists"] },
   { id: "column-header", title: "Sortable column heading", group: "Layout and lists", summary: "Two small chevrons that sort a column, and a name that opens the column's filter.", files: [KIT("list-tools.tsx"), KIT("table.tsx")], rules: ["Lists"] },
@@ -143,7 +145,7 @@ export const PARTS: readonly Part[] = [
 
   // Feedback
   { id: "search-match", title: "Search match", group: "Feedback", summary: "The letters a search matched, marked in light orange.", files: [KIT("list-tools.tsx")], rules: ["Lists"] },
-  { id: "chips", title: "Chips", group: "Feedback", summary: "Status chips for a lead's lifecycle, tags, and an interview result as a tag.", files: [KIT("chips.tsx")], rules: ["Chips"] },
+  { id: "chips", title: "Chips", group: "Feedback", summary: "Status chips for a lead's lifecycle, tags, an interview result as a tag, and the New badge.", files: [KIT("chips.tsx")], rules: ["Chips"] },
   { id: "note", title: "Note", group: "Feedback", summary: "A tinted box that says one thing and what to do about it, with an optional bold first sentence.", files: [KIT("details.tsx")], rules: ["Notes"] },
   { id: "toast", title: "Toast", group: "Feedback", summary: "One sentence at the bottom after a save or a failure.", files: [KIT("toast.tsx")], rules: ["Toasts"] },
   { id: "tooltips", title: "Tooltips: light", group: "Feedback", summary: "A short name for an icon button, on hover and keyboard focus.", files: [KIT("tooltip.tsx"), KIT("picked.css")], rules: ["Menus and popovers"] },
@@ -163,8 +165,8 @@ export const PARTS: readonly Part[] = [
   { id: "profile-row", title: "Menu profile row and profile sheet", group: "Overlays", summary: "The profile row in a menu and the sheet it opens.", files: [KIT("menu-profile-row.tsx"), KIT("agents-parts.css")], rules: ["Menus and popovers"] },
 
   // App parts
-  { id: "shell", title: "Shell: frame, top bar and sidebar", group: "App parts", summary: "Every site's frame: the top bar in the white frame, the sidebar (open, folded to icons, a drawer on a phone) with a page's sections under its row, and the outlined stage holding the page.", files: ["app/staff/_new-shell/new-shell.tsx", "app/staff/_new-shell/new-shell.css", "app/staff/_new-shell/sidebar.tsx", "app/staff/_new-shell/sidebar-sections.tsx", "app/staff/_new-shell/top-bar-parts.tsx", "app/staff/_new-shell/top-bar-search.tsx", KIT("rise.css")], rules: ["The staff shell (desktop, from 861px)", "The sidebar", "The staff shell on a phone or small tablet (up to 860px)"] },
-  { id: "avatars", title: "Avatars: soft tints", group: "App parts", summary: "Initials in soft tints, alone or stacked with a count.", files: [KIT("avatar.tsx"), KIT("picked.css")], rules: ["Top bar parts"] },
+  { id: "shell", title: "Shell: frame, top bar and sidebar", group: "App parts", summary: "Every site's frame: the top bar in the white frame, the sidebar (open, folded to icons, a drawer on a phone) with a page's sections under its row, the logo and school name at the sidebar's top, and the outlined stage holding the page.", files: ["app/staff/_new-shell/new-shell.tsx", "app/staff/_new-shell/new-shell.css", KIT("brand-lockup.tsx"), KIT("brand-lockup.css"), "app/staff/_new-shell/sidebar.tsx", "app/staff/_new-shell/sidebar-sections.tsx", "app/staff/_new-shell/top-bar-parts.tsx", "app/staff/_new-shell/top-bar-search.tsx", KIT("rise.css")], rules: ["The staff shell (desktop, from 861px)", "The sidebar", "The staff shell on a phone or small tablet (up to 860px)"], whole: true },
+  { id: "avatars", title: "Avatars: soft tints", group: "App parts", summary: "Initials in soft tints, alone or stacked with a count, and a record's solid indigo disc.", files: [KIT("avatar.tsx"), KIT("picked.css")], rules: ["Top bar parts"] },
   { id: "code-chip", title: "Code chip with copy", group: "App parts", summary: "A Discount code in an outlined pill with a copy button.", files: [KIT("code-chip.tsx"), KIT("agents-parts.css")], rules: ["Chips"] },
   { id: "access-request", title: "Access request", group: "App parts", summary: "A waiting access request on Staff and roles: who asks, from where and when, an Add button for each missing permission, and Decline.", files: [KIT("access-request.tsx"), KIT("school-parts.css")], rules: ["Cards"] },
   { id: "key-hint", title: "Key hint", group: "App parts", summary: "A shortcut as small keycaps, [⇧ Shift] + [S], in the top bar search at rest.", files: [KIT("key-hint.tsx"), KIT("key-hint.css")], rules: ["Top bar parts"] },

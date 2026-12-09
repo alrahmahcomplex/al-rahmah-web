@@ -30,3 +30,6 @@
 - While the first search runs: a 14px spinner and "Searching…".
 - When nothing matches: the kit EmptyState with its `search` picture, "Nothing matches “…”." and "Check the spelling, or try part of a name or a code."
 - Choosing a row opens it where it lives and empties the box.
+
+**Initials disc** (`InitialsDisc`)
+- A record's page has its initials in a 48px solid indigo disc beside the title.

@@ -3,6 +3,7 @@
 - **Left-aligned fields** (`alignStart`): for long free text and the search field.
 - **Compact field:** 44px, 15px.
 - **Top-bar search:** 40px. It rests on Lavender Chrome and turns Paper on focus. A 17px search icon 14px in, 40px left padding. It searches the whole staff app (Top bar parts).
+- **Labelled search bar:** Home's check-in bar is the labelled search bar (`LabelledSearchBar`): 56px and round, its name left of a thin line, one small button at the right end. It lights up while it holds focus; on a phone only the icon stays.
 
 **No label above a box** (owner 30 Nov and 2 Dec 2026, prototype 8Povri4VxwVSqr4uLFoiRb v3)
 - No visible label sits above or beside a box, anywhere. Text boxes, long text, choice lists, dates, amounts and search are all boxes.

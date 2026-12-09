@@ -347,8 +347,10 @@ export async function partFacts(part: Part): Promise<PartFacts> {
   for (const file of part.files.filter(isCode)) {
     for (const piece of await piecesOf(file, used)) if (!pieces.some((one) => one.codeFile === piece.codeFile && one.original === piece.original)) pieces.push(piece)
   }
+  // A whole part names its components for the import line, but its code is its files as they are.
+  if (part.whole) for (const piece of pieces) pairs.push({ name: piece.name, place: await importPath(piece.givenBy, piece.name) })
   // By the file that holds the code, in the order the part names its files.
-  for (const file of [...new Set(pieces.map((piece) => piece.codeFile))]) {
+  for (const file of [...new Set((part.whole ? [] : pieces).map((piece) => piece.codeFile))]) {
     const mine = pieces.filter((piece) => piece.codeFile === file)
     const blocks = mine[0].blocks
     components.push({ file, names: mine.map((piece) => piece.name) })

@@ -1,4 +1,4 @@
-import { Bento, ButtonLink, Card, KeyValueList, Note, StatusChip, Tag } from "@/components/kit"
+import { Bento, ButtonLink, Card, InitialsDisc, KeyValueList, Note, StatusChip, Tag } from "@/components/kit"
 import { firstLastInitials } from "@/lib/format"
 import { getMovedUpFrom } from "@/lib/services/current-students"
 import { getLeadFamily, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
@@ -147,9 +147,7 @@ export async function CurrentStudentPage({
     <div className="lr-page">
       <header className="lr-head">
         <div className="lr-head-who">
-          <span aria-hidden="true" className="lr-initials">
-            {firstLastInitials(lead.studentName)}
-          </span>
+          <InitialsDisc initials={firstLastInitials(lead.studentName)} />
           <div className="min-w-0">
             <div className="lr-head-title">
               <h1 className="kit-ph-title">{name}</h1>

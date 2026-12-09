@@ -27,14 +27,14 @@ export default function NotFound() {
             backLabel={
               <>
                 <span lang="sw">Rudi nyuma</span>
-                {" "}<span aria-hidden="true">·</span>{" "}
+                {" "}<span aria-hidden="true">·</span>&nbsp;
                 <span>Go back</span>
               </>
             }
             homeLabel={
               <>
                 <span lang="sw">Rudi mwanzo</span>
-                {" "}<span aria-hidden="true">·</span>{" "}
+                {" "}<span aria-hidden="true">·</span>&nbsp;
                 <span>Home</span>
               </>
             }

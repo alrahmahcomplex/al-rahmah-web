@@ -1055,9 +1055,21 @@ function ListRowCard() {
         />
       ))}
       <ListRow title="Brothers and sisters not yet linked" caption="Applicants this year with a sibling on file" href="#list-row" count="12" />
+      <ListRow
+        wrap
+        icon="user"
+        title="MWANAISHA SALIMU OMARI"
+        caption="STD 4 · ADMSN-2027-0042"
+        trailing={
+          <Button variant="go" size="small">
+            Register for interview
+          </Button>
+        }
+      />
       <p className="kp-spec">
         A note too long for the row is cut short with an ellipsis and who asked follows it, or wraps below (<code>CaptionCut</code>). Several things at the end sit
-        8px apart (<code>RowEnd</code>). A row can end in a count, Exo 800 italic 20px Indigo (<code>count</code>), as Reports&apos; sibling rows do.
+        8px apart (<code>RowEnd</code>). A row can end in a count, Exo 800 italic 20px Indigo (<code>count</code>), as Reports&apos; sibling rows do. A row whose
+        end is a long button (<code>wrap</code>, Register for interview) puts the end under the caption under 600px, 48px in after a disc.
       </p>
       <OutcomeList>
         <OutcomeRow name="AMINA" tag={<Tag tone="ok">10% off</Tag>}>

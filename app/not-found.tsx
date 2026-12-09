@@ -23,6 +23,7 @@ export default function NotFound() {
           <GoBackOrHome
             homeHref="/"
             size="wide"
+            wrap
             backLabel={
               <>
                 <span lang="sw">Rudi nyuma</span>

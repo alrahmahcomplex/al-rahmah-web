@@ -25,7 +25,7 @@ export default function ErrorPage({ error, retry }: { error: Error & { digest?: 
             <span lang="sw">Ukurasa huu haukufunguka.</span>{" "}
             <span className="text-slate-600">This page could not be shown.</span>
           </p>
-          <Button size="wide" icon="reset" onClick={() => retry()} className="mt-8">
+          <Button size="wide" icon="reset" wrap onClick={() => retry()} className="mt-8">
             <span lang="sw">Jaribu tena</span>
             {" "}<span aria-hidden="true">·</span>{" "}
             <span>Try again</span>

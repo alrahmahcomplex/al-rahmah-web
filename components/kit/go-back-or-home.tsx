@@ -15,6 +15,8 @@ export type GoBackOrHomeProps = {
   /** Counts only a page before it under this path, such as "/staff" (useCameFromApp). */
   within?: string
   size?: ButtonSize
+  /** A long label wraps to a second line instead of running out of the button (Button's wrap). */
+  wrap?: boolean
   className?: string
   /** Shows one case whatever the tab holds, for the design site's examples. */
   cameFromApp?: boolean
@@ -35,6 +37,7 @@ export function GoBackOrHome({
   homeLabel = "Go to Home",
   within,
   size,
+  wrap,
   className,
   cameFromApp,
   onBack,
@@ -43,13 +46,13 @@ export function GoBackOrHome({
   if (way.cameFromApp) {
     const back = onBack ?? way.goBack
     return (
-      <Button size={size} onClick={back} className={className}>
+      <Button size={size} wrap={wrap} onClick={back} className={className}>
         {backLabel}
       </Button>
     )
   }
   return (
-    <ButtonLink href={homeHref} size={size} className={className}>
+    <ButtonLink href={homeHref} size={size} wrap={wrap} className={className}>
       {homeLabel}
     </ButtonLink>
   )

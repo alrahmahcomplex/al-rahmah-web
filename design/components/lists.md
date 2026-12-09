@@ -103,7 +103,7 @@
 - When a student's steps stopped (Declined), the step track gives way to the word in red, Exo 800 italic 22px, with why under it.
 
 **Lists of rows** (`EntryList`, `EntryMeta`)
-- Every list of rows is one ruled list: 11px above and below each row, a 1px Lavender Mist line between them, no box and no side inset. The first row starts at the top of the list and the last ends at its foot (no 11px above the first or below the last), so the card's own spacing frames it.
+- Every list of rows is one ruled list: 11px above and below each row, a 1px Lavender Mist line between them, no box and no side inset. The first row starts at the top of the list and the last ends at its foot (no 11px above the first or below the last), so the card's own spacing frames it. A row that tints on hover (a link row, a Follow-up row) keeps its 11px inside the tint; the list pulls it out by 11px instead, so its words land in the same place and the tint spills into the card's space.
 - `EntryList` draws it, with 14px entries. The other row lists are built on it and keep only their own row layout: `ListRow`s in an `EntryList` (Discount requests, Fee schedule's years), `CallList`, `RankedList`, `MoveList`, `BringList` and `CompactList`. A list that scrolls keeps its scroll.
 - **Dated entries:** an entry's date or time sits on its own 12.5px Slate Quiet line in tabular figures, never at the end of the sentence. Contacts, Earlier dates, payments and Staff and roles' history use it.
 

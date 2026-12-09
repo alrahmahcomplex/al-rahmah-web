@@ -1462,7 +1462,8 @@ function EntryListCard() {
       <p className="kp-spec">
         Every list of rows (<code>EntryList</code>): 11px above and below each row, a Mist line between them, no box and no side inset. The first row
         starts at the list&apos;s top and the last ends at its foot, as both lists above show, so the card&apos;s own spacing frames it. Rows of{" "}
-        <code>ListRow</code> sit in it as they are (Discount requests, Fee schedule&apos;s years, above); <code>CallList</code>, <code>RankedList</code>,{" "}
+        <code>ListRow</code> sit in it, trimmed at the ends the same way (Discount requests, Fee schedule&apos;s years, above); a row that tints on hover
+        keeps its 11px inside the tint, which spills past the list&apos;s ends; <code>CallList</code>, <code>RankedList</code>,{" "}
         <code>MoveList</code>, <code>BringList</code> and <code>CompactList</code> are built on it. Dated entries are 14px and lay out their own lines;{" "}
         <code>EntryMeta</code> puts the date or time on its own 12.5px Slate Quiet line.
       </p>

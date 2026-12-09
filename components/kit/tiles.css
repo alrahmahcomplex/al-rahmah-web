@@ -1,0 +1,62 @@
+/* The kit tiles (tiles.tsx): Home's link tiles, the agents' linked number
+   tiles, and Reports' count cards beside a tall table. */
+
+/* ---------- a link tile (Home's Quick actions) ---------- */
+.kit-ltile {
+  display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; border-radius: 22px; background: var(--gf-paper);
+  border: var(--gf-stroke) solid var(--gf-line-soft); color: inherit; text-align: left; text-decoration: none;
+  transition: border-color var(--gf-t-med), transform var(--gf-t-fast) var(--gf-ease-out), box-shadow var(--gf-t-med);
+}
+.kit-ltile:hover { border-color: var(--gf-line-strong); transform: translateY(-2px); box-shadow: var(--gf-card-shadow); }
+.kit-ltile:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+.kit-ltile-disc {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--gf-whisper); color: var(--gf-indigo);
+  display: grid; place-items: center;
+}
+.kit-ltile-text { flex: 1; min-width: 0; }
+.kit-ltile-text b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.kit-ltile-text small { display: block; font-size: 12px; line-height: 1.35; color: var(--gf-quiet); }
+.kit-ltile-chev { flex: none; color: var(--gf-indigo); }
+@media (prefers-reduced-motion: reduce) { .kit-ltile:hover { transform: none; } }
+
+/* ---------- small linked number tiles (the agents' Home) ---------- */
+.kit-stiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) { .kit-stiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kit-stile {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 14px 16px;
+  border-radius: 20px; border: var(--gf-stroke) solid var(--gf-line); background: var(--gf-chrome);
+  text-decoration: none; color: inherit; min-width: 0;
+  transition: border-color var(--gf-t-med), background var(--gf-t-med), transform var(--gf-t-fast) var(--gf-ease-out);
+}
+.kit-stile:hover { border-color: var(--gf-line-strong); background: var(--gf-whisper); transform: translateY(-1px); }
+.kit-stile:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+.kit-stile small { font-size: 13px; font-weight: 500; color: var(--gf-ink-soft); line-height: 1.3; }
+.kit-stile b {
+  font: italic 800 32px/1 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo);
+  font-variant-numeric: tabular-nums;
+}
+.kit-stile[data-tone="good"] b { color: var(--gf-green); }
+.kit-stile[data-tone="bad"] b { color: var(--gf-red); }
+@media (prefers-reduced-motion: reduce) { .kit-stile:hover { transform: none; } }
+
+/* ---------- a count in a dashboard card (Reports) ---------- */
+.kit-count { margin: 4px 0 0; font: 600 30px/1.2 var(--font-sans), system-ui, sans-serif; color: var(--gf-ink); font-variant-numeric: tabular-nums; }
+.kit-count-cap { margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
+
+/* ---------- count cards beside a tall table (Reports) ----------
+   The kit's bento rule (#455), drawn here because the table stands beside the
+   tiles: cards in a row are as tall as each other, and a lone last tile spans
+   both tile columns. */
+.kit-cgrid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 14px; }
+@media (min-width: 640px) {
+  .kit-cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kit-cgrid > :nth-child(odd of .kit-cgrid-tile):nth-last-child(1 of .kit-cgrid-tile) { grid-column: 1 / span 2; }
+  /* Under the tiles, the tall table and the wide cards take the width. */
+  .kit-cgrid-side, .kit-cgrid-wide { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  /* The tile rows share the table's height evenly, so the table ends level with the last tile. */
+  .kit-cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, 1fr); }
+  /* The tall table stands in the right-hand column, beside the tiles. */
+  .kit-cgrid-side { grid-column: 3; grid-row: 1 / span 3; }
+}

@@ -1,0 +1,151 @@
+/* The kit charts (charts.tsx), as Home's chart card draws them (#405,
+   prototype 24tWDhYZ28Qs6CsJowG1h9). One indigo hue: --gf-indigo and its
+   lighter steps (--gf-chart-*), the glow in --gf-confetti-violet. */
+
+/* The box whose width decides when the labels stand up: the chart's card. */
+.kit-ch-box { container: kit-chart / inline-size; }
+.kit-ch-none { margin: 12px 0 0; color: var(--gf-ink-soft); }
+
+.kit-ch { position: relative; flex: 1; display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
+
+/* ---------- the plot: a light grid with its numbers on the left ---------- */
+.kit-ch-plot { position: relative; flex: 1 0 auto; height: 220px; padding: 22px 0 0 30px; }
+/* The marks fill the plot whatever height it grows to. */
+.kit-ch-plot > :is(.kit-ch-area, .kit-ch-cols) { position: absolute; inset: 22px 0 0 30px; height: auto; }
+.kit-ch-grid { position: absolute; inset: 22px 0 0 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.kit-ch-grid span { position: relative; border-top: var(--gf-stroke) solid var(--gf-mist); }
+.kit-ch-grid small { position: absolute; left: 0; top: -8px; padding-right: 4px; font-size: 11px; color: var(--gf-quiet); background: var(--gf-paper); }
+
+/* ---------- the axis: one label per mark, a long class name on two lines ---------- */
+.kit-ch-xw { margin-left: 30px; }
+.kit-ch-x {
+  display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); margin-top: 6px;
+  font-size: 11.5px; line-height: 1.25; color: var(--gf-ink-soft); text-align: center;
+}
+.kit-ch-x span { min-width: 0; overflow-wrap: normal; }
+
+/* ---------- Months: the glow line ---------- */
+.kit-ch-area { position: relative; height: 100%; }
+.kit-ch-area svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kit-ch-glow { stop-color: var(--gf-confetti-violet); stop-opacity: 0.32; }
+.kit-ch-fade { stop-color: var(--gf-confetti-violet); stop-opacity: 0; }
+.kit-ch-stroke { fill: none; stroke: var(--gf-indigo); stroke-width: 2.5; stroke-linecap: round; }
+/* Into the month still running: lighter and dashed. */
+.kit-ch-stroke[data-part] { stroke: var(--gf-chart-3); stroke-dasharray: 5 5; }
+.kit-ch-hits { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.kit-ch-hits span { position: relative; border-radius: 8px; outline-offset: -2px; }
+.kit-ch-hits span::before {
+  content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px solid var(--gf-line); opacity: 0;
+  transition: opacity var(--gf-t-fast);
+}
+.kit-ch-hits span[data-on]::before { opacity: 1; }
+.kit-ch-hits i {
+  position: absolute; left: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%;
+  background: var(--gf-paper); border: 2px solid var(--gf-indigo); transition: transform var(--gf-t-fast);
+}
+.kit-ch-hits i[data-part] { border-color: var(--gf-chart-3); }
+.kit-ch-hits span[data-on] i {
+  transform: scale(1.35); background: var(--gf-indigo); box-shadow: 0 0 0 3px var(--gf-paper), 0 4px 12px rgb(9 0 187 / 0.35);
+}
+
+/* ---------- Classes: thin columns ---------- */
+.kit-ch-cols { position: relative; height: 100%; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; align-items: end; }
+.kit-ch-col { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.kit-ch-bar {
+  display: block; width: min(28px, 70%); border-radius: 4px 4px 0 0; background: var(--gf-indigo); outline-offset: 3px;
+  transition: opacity var(--gf-t-fast);
+}
+.kit-ch-bar:hover, .kit-ch-bar[data-on] { opacity: 0.8; }
+
+/* ---------- Status: a bar a row, fading in from the left ---------- */
+.kit-ch-rows { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; margin: 8px 0 0; padding: 0; list-style: none; }
+.kit-ch-rows li { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; font-size: 13px; color: var(--gf-ink-soft); }
+.kit-ch-run { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* --f: the bar's share of the longest; 40px is kept for the number past its end. */
+.kit-ch-run i {
+  flex: none; display: block; height: 26px; width: calc((100% - 40px) * var(--f)); border-radius: 0 7px 7px 0;
+  background: linear-gradient(90deg, rgb(9 0 187 / 0), var(--gf-indigo));
+}
+.kit-ch-rows li[data-off] .kit-ch-run i { background: linear-gradient(90deg, rgb(143 137 245 / 0), var(--gf-chart-3)); }
+.kit-ch-run b { font-weight: 600; color: var(--gf-ink); }
+
+/* Seats capsules draw themselves (seat-capsules.tsx, seat-map.css); a chart holds them for the tooltip. */
+
+/* ---------- Sources: the ring and its list ---------- */
+.kit-ch-ring { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 22px 40px; padding: 8px 0 4px; }
+.kit-ch-rw { position: relative; width: 200px; height: 200px; }
+.kit-ch-rw svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 18px rgb(9 0 187 / 0.22)); }
+.kit-ch-arc { fill: none; stroke-width: 15; }
+/* A slice and its round-joined stroke in one shade: the stroke grows it to full width with small round corners. */
+.kit-ch-slice { stroke-linejoin: round; }
+.kit-ch-total { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.kit-ch-total b { font: italic 800 34px/1 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
+/* Ink Soft, about 7:1 on the ring's shadow (#444). */
+.kit-ch-total small { font-size: 12px; color: var(--gf-ink-soft); }
+.kit-ch-legend { display: flex; flex-direction: column; gap: 4px; min-width: 220px; margin: 0; padding: 0; list-style: none; }
+.kit-ch-legend li {
+  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 40px; align-items: center; gap: 10px; padding: 7px 10px;
+  border-radius: 10px; font-size: 13.5px;
+}
+.kit-ch-legend li[data-on] { background: var(--gf-whisper); }
+.kit-ch-legend i { width: 12px; height: 12px; border-radius: 4px; }
+.kit-ch-legend b { font-weight: 600; }
+.kit-ch-legend small { color: var(--gf-quiet-on-tint); text-align: right; }
+.kit-ch-arc[data-shade="0"] { stroke: var(--gf-indigo); }
+.kit-ch-arc[data-shade="1"] { stroke: var(--gf-chart-2); }
+.kit-ch-arc[data-shade="2"] { stroke: var(--gf-chart-3); }
+.kit-ch-arc[data-shade="3"] { stroke: var(--gf-chart-4); }
+:is(.kit-ch-slice, .kit-ch-legend i)[data-shade="0"] { fill: var(--gf-indigo); stroke: var(--gf-indigo); background: var(--gf-indigo); }
+:is(.kit-ch-slice, .kit-ch-legend i)[data-shade="1"] { fill: var(--gf-chart-2); stroke: var(--gf-chart-2); background: var(--gf-chart-2); }
+:is(.kit-ch-slice, .kit-ch-legend i)[data-shade="2"] { fill: var(--gf-chart-3); stroke: var(--gf-chart-3); background: var(--gf-chart-3); }
+:is(.kit-ch-slice, .kit-ch-legend i)[data-shade="3"] { fill: var(--gf-chart-4); stroke: var(--gf-chart-4); background: var(--gf-chart-4); }
+
+/* ---------- the tooltip: the light kit tooltip's look ---------- */
+.kit-ch-tip {
+  position: absolute; z-index: 4; padding: 8px 12px; border-radius: 10px; background: var(--gf-paper); border: var(--gf-stroke) solid var(--gf-line);
+  box-shadow: 0 8px 18px -10px rgb(9 0 187 / 0.4); text-align: center; white-space: nowrap;
+}
+.kit-ch-tip b { display: block; font-weight: 700; font-size: 14px; line-height: 1.2; color: var(--gf-indigo-night); }
+.kit-ch-tip small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: var(--gf-quiet); }
+
+.kit-ch :is([data-on], .kit-ch-hits span, .kit-ch-bar, .kit-ch-legend li):focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 3px; }
+
+/* A narrow card (phones): the labels under the marks stand up, one per mark,
+   hanging from the axis. The Seats capsules stand theirs up themselves. */
+@container kit-chart (max-width: 520px) {
+  .kit-ch-x, .kit-ch-cols { gap: 3px; }
+  .kit-ch-x span {
+    justify-self: center; align-self: start; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left;
+    font-size: 10px; line-height: 1; white-space: nowrap;
+  }
+  .kit-ch-plot { padding-left: 24px; }
+  .kit-ch-plot > :is(.kit-ch-area, .kit-ch-cols) { left: 24px; }
+  .kit-ch-xw { margin-left: 24px; }
+  .kit-ch-legend { min-width: 0; width: 100%; }
+  .kit-ch-rows li { grid-template-columns: 80px minmax(0, 1fr); font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-ch-hits span::before, .kit-ch-hits i, .kit-ch-bar { transition: none; }
+}
+
+/* ---------- the 7-day line under a stat card: a soft glow under it, a dot a day, the last day stronger ---------- */
+.kit-spark { position: relative; height: 76px; }
+.kit-spark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kit-spark-glow { stop-color: var(--gf-confetti-violet); stop-opacity: 0.26; }
+.kit-spark-fade { stop-color: var(--gf-confetti-violet); stop-opacity: 0; }
+.kit-spark-line { fill: none; stroke: var(--gf-confetti-violet); stroke-width: 2.25; stroke-linecap: round; }
+.kit-spark i {
+  position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--gf-paper);
+  border: 1.75px solid var(--gf-confetti-violet);
+}
+.kit-spark i::after { content: ""; position: absolute; inset: -8px; }
+.kit-spark i[data-last] {
+  width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--gf-indigo); border-color: var(--gf-paper);
+  box-shadow: 0 0 0 1.5px var(--gf-indigo);
+}
+.kit-spark-tip {
+  position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 10px)); padding: 4px 10px; border-radius: 10px;
+  background: var(--gf-paper); border: var(--gf-stroke) solid var(--gf-mist); box-shadow: var(--gf-card-shadow); pointer-events: none;
+  font-weight: 700; font-size: 13px; color: var(--gf-indigo-night); white-space: nowrap;
+}

@@ -65,7 +65,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
           <div className="hm-main">
             <NoAccessCard
               flat
-              className="hm-chart"
+              className="hm-chart kit-ch-box"
               aria-label="Charts"
               thing="applicants’ numbers"
               page="home"

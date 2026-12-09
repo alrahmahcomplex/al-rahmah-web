@@ -52,3 +52,36 @@
 - Under reduced motion the circle fades in without growing.
 - The owner asked for the change to stay small and quiet (2026-11-25).
 - A stat card's button that matters only sometimes (Reset after a past day) shows on hover or focus, and always on a touch screen (`StatCardHoverButton`).
+
+**7-day line** (`Spark`, Home's stat cards, #323)
+- At the foot of a stat card, 76px tall: a smooth Confetti Violet curve, 2.25px, through a point a day. It never overshoots between two days.
+- A soft violet glow under it, a 7px white dot a day with a violet ring, and a 10px Rahmah Indigo last dot.
+- Hovering a dot shows its number in a small tooltip: Paper, 10px corners, a thin Lavender Mist line, the Card shadow, 700 13px Indigo Night.
+- A screen reader hears one picture: "Last 7 days", then each day and its number.
+
+**Charts** (`Chart`, `ColumnChart`, `LineChart`, `BarList`, `RingChart`, Home's chart card, #405)
+- One indigo hue: Rahmah Indigo and its lighter steps (`--gf-chart-*`), the glow in Confetti Violet.
+- The plot: a Lavender Mist line for each step of the scale (at most five), its number in 11px Slate Quiet on the left; each mark's label under it in 11.5px Slate Soft, a long name on two lines.
+- Columns: a thin indigo column a point, at most 28px wide, 4px top corners, 80% opacity on hover or focus.
+- The line: 2.5px Rahmah Indigo with a violet glow under it and a 9px dot a point. The point still running is a lighter dot that the line runs into dashed. A hovered or focused point shows a guide line and its dot grows.
+- Bars: a 26px bar a row fading in from the left, its number in 600 Ink past its end (no tooltip); a quiet row is lighter. On a card under 520px wide the names take 80px in 12px.
+- The ring: 200px, slices with small round corners and a soft indigo shadow, the total in Exo 800 italic 34px Rahmah Indigo over a 12px Slate Soft word. Its list beside it: shade, name, number in 600, share in quiet figures; a row lights Lavender Whisper on hover or focus.
+- A column, a point of the line, a seat capsule or a row of the ring's list shows its number in bold over what it is in a light tooltip on hover and keyboard focus: Paper, 10px corners, a thin Indigo Line, 14px 700 Indigo Night over 11.5px Slate Quiet. It stays inside the chart, stays open while the pointer is on it, and Esc hides it.
+- On a card under 520px wide (`kit-ch-box`) the labels stand up, hanging from the axis.
+- Nothing to count: a plain Slate Soft line in the card (`ChartEmpty`).
+
+**Link tile** (`LinkTile`, Home's Quick actions)
+- Paper, 22px corners, a Line Soft outline, 14px × 16px padding.
+- The featured icon in a 40px Lavender Whisper disc, the title in 600 14px over a 12px Slate Quiet caption, an indigo chevron at the end.
+- Hover: Line Strong, a 2px lift and the Card shadow; no lift under reduced motion.
+- Laid out in a Bento.
+
+**Linked number tiles** (`StatTiles`, `StatTile`, the agents' Home)
+- Four across, two up to 860px, 12px apart.
+- Each: Lavender Chrome, 20px corners, the thin Indigo Line, 14px × 16px padding; a 13px 500 Slate Soft label over an Exo 800 italic 32px number in Rahmah Indigo.
+- `tone` turns the number green (good) or red (bad).
+- Hover: Lavender Whisper, Line Strong and a 1px lift; no lift under reduced motion.
+
+**Count cards beside a tall table** (`CountFigure`, `TileGrid`, Reports)
+- A count: Geist 600 30px tabular figures in Ink over a 12.5px Slate Quiet line saying how it is counted.
+- The grid: one column; two from 640px, a lone last tile spanning both; three from 1024px, the tall table in the third column across three tile rows, so it ends level with the last tile. A card across under them takes the width.

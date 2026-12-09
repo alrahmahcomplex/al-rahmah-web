@@ -100,6 +100,7 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import { DESIGN_ORIGIN, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import type { LeadStatus } from "@/lib/services/leads"
 
+import { BarListCard, ChartPlotCard, LinkTileCard, RingChartCard, SparkCard, StatTilesCard, TileGridCard } from "./chart-parts"
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
 import { KeyHintCard, SearchResultsCard } from "./search-parts"
 import { ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
@@ -1881,6 +1882,13 @@ const CARDS: Record<string, () => ReactNode> = {
   table: TableCard,
   "list-row": ListRowCard,
   "stat-card": StatCardCard,
+  spark: SparkCard,
+  "chart-plot": ChartPlotCard,
+  "bar-list": BarListCard,
+  "ring-chart": RingChartCard,
+  "link-tile": LinkTileCard,
+  "stat-tiles": StatTilesCard,
+  "tile-grid": TileGridCard,
   tabs: TabsCard,
   pagination: PaginationCard,
   "cards-chips": CardsChipsCard,

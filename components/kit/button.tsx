@@ -179,11 +179,12 @@ export function TextLink({ className, type = "button", tap, ref, children, ...pr
 
 /**
  * The underlined indigo text link to a page, inside a line of text ("Already
- * set a password? Sign in", "Go to sign-in"). The same look as TextLink.
+ * set a password? Sign in", "Go to sign-in"). The same look as TextLink;
+ * `tap` makes it a 44px tall tap target on its own line.
  */
-export function TextLinkTo({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+export function TextLinkTo({ href, tap, className, children }: { href: string; tap?: boolean; className?: string; children: ReactNode }) {
   return (
-    <Link href={href} className={cn("kit-link", className)}>
+    <Link href={href} className={cn("kit-link", className)} data-tap={tap ? "" : undefined}>
       {children}
     </Link>
   )

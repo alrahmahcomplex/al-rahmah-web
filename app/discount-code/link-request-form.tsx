@@ -1,6 +1,5 @@
 "use client"
 
-import { Mail } from "lucide-react"
 import { useRef, useState, useTransition, type FormEvent } from "react"
 
 import { IconField } from "@/components/auth-fields"
@@ -84,7 +83,7 @@ export function LinkRequestForm({
               autoCapitalize="none"
               spellCheck={false}
               required
-              icon={<Mail className="size-5" strokeWidth={1.75} aria-hidden />}
+              icon={<Icon name="mail" />}
             />
           </div>
         ) : (

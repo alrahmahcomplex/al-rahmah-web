@@ -1,13 +1,11 @@
 "use client"
 
-import { Check, ChevronDown, ChevronRight, Copy, MessageCircle, Phone, Plus } from "lucide-react"
-import Link from "next/link"
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react"
 import { toast } from "sonner"
 
 import { BrandTopBar } from "@/components/brand"
+import { Icon } from "@/components/icons"
 import {
-  BottomSheet,
   ChangeLink,
   ChoiceTiles,
   AgentCodeBox,
@@ -26,17 +24,15 @@ import {
   SummaryRow,
   type PersonName,
 } from "@/components/guided-form"
-import { answerPause, selectToCopy, toast as kitToast } from "@/components/kit"
+import { answerPause, Button, ButtonLink, CallOffice, CodeDisplay, FinishedState, LinkBox, OptionalField, selectToCopy, StartOverSheet, TextLinkTo, toast as kitToast } from "@/components/kit"
 import { rainConfetti } from "@/components/kit/confetti"
-import { FinishMark } from "@/components/kit/states"
-import { buttonVariants } from "@/components/ui/button"
 import { agentCodePrefix, agentFullName, agentRegistrationProblem, type AgentDraft, type AgentField } from "@/lib/agent-registration"
 import { copyText } from "@/lib/clipboard"
 import { discountCodeShareLink } from "@/lib/discount-code-share"
 import { tzs } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { orLost } from "@/lib/save"
-import { cn } from "@/lib/utils"
+import { START_OVER_WORDS } from "@/lib/start-over-words"
 
 import { clearDraft, readDraft, writeDraft } from "./draft"
 import { clearFlow, readFlow, type SavedStep } from "./flow-state"
@@ -632,7 +628,7 @@ export function DiscountCodeForm({
                     autoComplete="tel"
                     placeholder="0712 345 678"
                     enterKeyHint="next"
-                    icon={<Phone className="size-5" strokeWidth={1.75} aria-hidden />}
+                    icon={<Icon name="phone" />}
                     value={draft.phone}
                     onChange={(event) => update({ phone: event.target.value })}
                     onKeyDown={onEnter("phone")}
@@ -642,35 +638,29 @@ export function DiscountCodeForm({
                   />
                   <FieldError id="phone-error" message={message("phone")} />
                 </div>
-                <div className="flex flex-col items-center gap-2">
-                  <ChangeLink aria-expanded={whatsappOn} aria-controls="whatsapp-field" onClick={() => setWhatsappOn((on) => !on)}>
-                    {whatsappOn ? <ChevronDown className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
-                    {copy.whatsappDifferent}
-                  </ChangeLink>
-                  {whatsappOn && (
-                    <div id="whatsapp-field" className="flex w-full flex-col gap-1.5">
-                      <FieldInput
-                        id="whatsapp"
-                        name="whatsapp"
-                        data-field="whatsapp"
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="off"
-                        // The full words clip on a phone: the box shows the shorter ones.
-                        placeholder={`WhatsApp (${copy.optional})`}
-                        aria-label={`${copy.whatsapp} (${copy.optional})`}
-                        icon={<MessageCircle className="size-5" strokeWidth={1.75} aria-hidden />}
-                        value={draft.whatsapp}
-                        onChange={(event) => update({ whatsapp: event.target.value })}
-                        onKeyDown={onEnter("phone")}
-                        maxLength={200}
-                        invalid={!!message("whatsapp")}
-                        aria-describedby={describedBy(!!message("whatsapp") && "whatsapp-error")}
-                      />
-                      <FieldError id="whatsapp-error" message={message("whatsapp")} />
-                    </div>
-                  )}
-                </div>
+                <OptionalField id="whatsapp-field" label={copy.whatsappDifferent} open={whatsappOn} onToggle={() => setWhatsappOn((on) => !on)}>
+                  <div className="flex w-full flex-col gap-1.5">
+                  <FieldInput
+                    id="whatsapp"
+                    name="whatsapp"
+                    data-field="whatsapp"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    // The full words clip on a phone: the box shows the shorter ones.
+                    placeholder={`WhatsApp (${copy.optional})`}
+                    aria-label={`${copy.whatsapp} (${copy.optional})`}
+                    icon={<Icon name="chat" />}
+                    value={draft.whatsapp}
+                    onChange={(event) => update({ whatsapp: event.target.value })}
+                    onKeyDown={onEnter("phone")}
+                    maxLength={200}
+                    invalid={!!message("whatsapp")}
+                    aria-describedby={describedBy(!!message("whatsapp") && "whatsapp-error")}
+                  />
+                  <FieldError id="whatsapp-error" message={message("whatsapp")} />
+                  </div>
+                </OptionalField>
                 <ContinuePill onClick={() => next("phone")}>{copy.next}</ContinuePill>
               </GuidedStep>
             )}
@@ -811,9 +801,7 @@ export function DiscountCodeForm({
                     {notice === "joined" && (
                       <>
                         {" "}
-                        <Link href="/auth" className="font-semibold underline underline-offset-4">
-                          {copy.signIn}
-                        </Link>
+                        <TextLinkTo href="/auth">{copy.signIn}</TextLinkTo>
                       </>
                     )}
                   </NoticeBox>
@@ -834,40 +822,22 @@ export function DiscountCodeForm({
             for someone who has already set a password. */}
         <p className="mt-6 text-center text-sm text-slate-600">
           {copy.signInPrompt}{" "}
-          <Link
-            href="/auth"
-            className="font-semibold text-blue-600 underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
-          >
-            {copy.signIn}
-          </Link>
+          <TextLinkTo href="/auth">{copy.signIn}</TextLinkTo>
         </p>
       </section>
 
-      <BottomSheet open={confirming} onClose={() => setConfirming(false)} title={copy.startOverSheet.title} closeLabel={copy.startOverSheet.close}>
-        <div className="flex flex-col gap-3">
-          <Hint>{copy.startOverSheet.body}</Hint>
-          <NoticeBox tone="bad">{copy.startOverSheet.warning}</NoticeBox>
-          <button
-            type="button"
-            className="dc-clear inline-flex min-h-13 w-full items-center justify-center rounded-full border-[1.5px] border-[#c81e1e] bg-white px-6 font-exo text-lg font-semibold text-[#c81e1e] italic outline-none hover:bg-red-50 focus-visible:ring-3 focus-visible:ring-red-700/40 active:scale-[0.97]"
-            onClick={() => {
-              startOver()
-              toast(copy.clearedToast)
-            }}
-          >
-            {copy.startOverSheet.yes}
-          </button>
-          <ContinuePill variant="ghost" onClick={() => setConfirming(false)}>
-            {copy.startOverSheet.no}
-          </ContinuePill>
-        </div>
-      </BottomSheet>
+      <StartOverSheet
+        words={START_OVER_WORDS[language]}
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        onClear={() => {
+          startOver()
+          toast(copy.clearedToast)
+        }}
+      />
     </>
   )
 }
-
-const OUTLINED_PILL =
-  "inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full border-[1.5px] border-blue-600/45 px-6 font-exo text-lg font-semibold italic text-blue-600 outline-none transition-[background,transform] hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring) active:scale-[0.97]"
 
 function Note({ tone, children }: { tone: "wait" | "info"; children: ReactNode }) {
   return (
@@ -904,73 +874,46 @@ function Confirmation({
   }
 
   return (
-    <section className={cn(CARD, "flex flex-col items-center gap-4 text-center")}>
+    <section className={CARD}>
       {/* Sent: no progress bar and no Start over (owner, prototype v61). */}
-      <FinishMark ref={mark} />
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="font-exo text-[26px] leading-[1.18] font-extrabold tracking-[-0.01em] text-balance text-blue-600 italic outline-none"
-      >
-        {done.status === "registered" ? copy.doneTitle : copy.claimDoneTitle}
-      </h1>
-      <p
-        data-own-code
-        className="max-w-full rounded-2xl border-[1.5px] border-dashed border-blue-600/40 px-6 py-2 font-exo text-[2.5rem] leading-tight font-extrabold tracking-wide wrap-anywhere text-blue-600 italic tabular-nums max-[330px]:text-[2rem]"
-      >
-        {done.code}
-      </p>
+      <FinishedState title={done.status === "registered" ? copy.doneTitle : copy.claimDoneTitle} level={1} titleRef={headingRef} markRef={mark}>
+        <CodeDisplay data-own-code="">{done.code}</CodeDisplay>
 
-      <div className="flex w-full flex-col gap-3 text-left">
-        <p className="text-sm font-semibold text-slate-700">{copy.linkLabel}</p>
-        <p ref={linkRef} className="-mt-1.5 rounded-2xl bg-[#f8f7fd] px-4 py-3 font-mono text-sm break-all text-slate-800 ring-1 ring-blue-600/15 select-all">
-          {done.link}
-        </p>
-        <button type="button" onClick={copyLink} className={OUTLINED_PILL}>
-          {copied ? <Check className="size-5" aria-hidden /> : <Copy className="size-5" aria-hidden />}
-          {copied ? copy.copied : copy.copy}
-        </button>
-        {/* Outlined like Copy link: the one orange button is the way on (owner's pick D3). */}
-        {shareHref && (
-          <a href={shareHref} target="_blank" rel="noopener noreferrer" className={OUTLINED_PILL}>
-            <MessageCircle className="size-5" aria-hidden />
-            {copy.share}
-          </a>
+        <div className="flex w-full flex-col gap-3 text-left">
+          <LinkBox label={copy.linkLabel} urlRef={linkRef}>
+            {done.link}
+          </LinkBox>
+          <Button variant="ghost" size="slim" icon={copied ? "check" : "copy"} onClick={copyLink}>
+            {copied ? copy.copied : copy.copy}
+          </Button>
+          {/* Outlined like Copy link: the one orange button is the way on (owner's pick D3). */}
+          {shareHref && (
+            <ButtonLink href={shareHref} newTab variant="ghost" size="slim" icon="chat">
+              {copy.share}
+            </ButtonLink>
+          )}
+          <p aria-live="polite" className="sr-only">
+            {copied ? copy.copied : ""}
+          </p>
+        </div>
+
+        {done.status === "registered" ? (
+          <>
+            <Note tone="wait">{copy.confirmNote}</Note>
+            <Note tone="info">
+              <span className="wrap-anywhere">{copy.emailNote(done.email)}</span>
+            </Note>
+          </>
+        ) : (
+          <Note tone="info">{copy.claimDoneNote}</Note>
         )}
-        <p aria-live="polite" className="sr-only">
-          {copied ? copy.copied : ""}
-        </p>
-      </div>
 
-      {done.status === "registered" ? (
-        <>
-          <Note tone="wait">{copy.confirmNote}</Note>
-          <Note tone="info">
-            <span className="wrap-anywhere">{copy.emailNote(done.email)}</span>
-          </Note>
-        </>
-      ) : (
-        <Note tone="info">{copy.claimDoneNote}</Note>
-      )}
+        <ButtonLink href="/home" size="wide" chevron wrap>
+          {copy.seeStudents}
+        </ButtonLink>
 
-      <Link
-        href="/home"
-        className={cn(buttonVariants({ variant: "orange" }), "h-auto min-h-13 w-full justify-between gap-3 rounded-full py-2.5 pr-4 pl-6 text-left font-exo text-lg whitespace-normal italic shadow-md shadow-orange-500/20")}
-      >
-        {copy.seeStudents}
-        <ChevronRight className="size-5" aria-hidden />
-      </Link>
-
-      <div className="flex flex-col items-center">
-        <p className="text-sm text-slate-600">{copy.call}</p>
-        <a
-          href={`tel:${officePhone.replaceAll(" ", "")}`}
-          className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-exo text-lg font-bold text-blue-600 italic outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
-        >
-          <Phone className="size-5" strokeWidth={2} aria-hidden />
-          {officePhone}
-        </a>
-      </div>
+        <CallOffice label={copy.call} phone={officePhone} />
+      </FinishedState>
     </section>
   )
 }

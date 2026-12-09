@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type ReactNode, type Ref } from "react"
+import { useEffect, useState, type HTMLAttributes, type ReactNode, type Ref } from "react"
 
 import { BottomSheet, ChangeLink, Hint, NoticeBox } from "@/components/guided-form"
 import { Icon, type IconName } from "@/components/icons"
@@ -58,9 +58,9 @@ export function TaskTitle({
  * Exo, 32px under 330px. `size="small"` is the same outline at 15px for an
  * address ("agents.alrahmahcomplex.or.tz").
  */
-export function CodeDisplay({ size, className, children }: { size?: "small"; className?: string; children: ReactNode }) {
+export function CodeDisplay({ size, className, children, ...props }: { size?: "small"; className?: string; children: ReactNode } & Omit<HTMLAttributes<HTMLParagraphElement>, "children">) {
   return (
-    <p className={cn("kit-codeshow", className)} data-size={size}>
+    <p {...props} className={cn("kit-codeshow", className)} data-size={size}>
       {children}
     </p>
   )

@@ -115,7 +115,7 @@ export function InsetBox({
 
 /**
  * Actions that stick to the bottom of the stage's scroll inside an ordinary
- * (not filling) Card, stretched to the card's edges over a Lavender Mist line.
+ * (not filling) kit card, stretched to its edges over a Lavender Mist line.
  * Goes last in the card. Used on one screen: Import agents' check.
  */
 export function CardStickyFoot({ children }: { children: ReactNode }) {

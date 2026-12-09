@@ -19,6 +19,7 @@ import {
 } from "@/components/kit"
 import { downloadCsv } from "@/lib/download"
 import { IMPORT_LIMITS, importFileMessage } from "@/lib/import"
+import { tanzaniaTime } from "@/lib/school-calendar"
 import {
   STUDENT_IMPORT_TEMPLATE,
   confirmationOf,
@@ -64,15 +65,6 @@ type Step =
 
 const STEPS = ["Upload", "Review", "Done"] as const
 const STEP_INDEX: Record<Step["name"], number> = { upload: 0, review: 1, done: 2 }
-
-const WHEN = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Africa/Dar_es_Salaam",
-})
 
 // What the template's columns hold, against the admissions workbook's own.
 const TEMPLATE_COLUMNS: [string, string][] = [
@@ -364,7 +356,7 @@ function Done({ done }: { done: Extract<Step, { name: "done" }> }) {
         <KeyValueList
           items={[
             { key: "Imported by", value: done.importedBy },
-            { key: "When", value: <time dateTime={done.importedAt}>{WHEN.format(new Date(done.importedAt))}</time> },
+            { key: "When", value: <time dateTime={done.importedAt}>{tanzaniaTime(done.importedAt)}</time> },
             { key: "Recorded", value: "Audit history, one line" },
           ]}
         />

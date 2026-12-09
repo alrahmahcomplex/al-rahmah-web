@@ -1,13 +1,13 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { useState } from "react"
 
 import { Calendar, FilterPopover, Select } from "@/components/kit"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { DashboardFilters, Period, PeriodKind } from "@/lib/services/dashboard"
 
 import { anchorFor, filtersKey, isFiltered, mondayOf, panelHref } from "./filters"
+import { useLatestPick } from "./latest-pick"
 
 const PERIOD_LABELS: Record<PeriodKind, string> = {
   all: "All time",
@@ -54,26 +54,8 @@ export function PanelFilter({
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // The filters as the lists show them. A change shows at once, before
-  // the page for it arrives, so a second change made meanwhile builds on the
-  // first instead of undoing it. `pending` lists every change still on its
-  // way, oldest first. A page for an earlier one is passed over; the page's
-  // filters take over again when the latest one arrives, or when a page
-  // arrives that none of them asked for (back, forward, a link).
-  const [shown, setShown] = useState(filters)
-  const [pending, setPending] = useState<string[]>([])
-  const [arrived, setArrived] = useState(filtersKey(filters))
-  if (filtersKey(filters) !== arrived) {
-    const key = filtersKey(filters)
-    setArrived(key)
-    const at = pending.indexOf(key)
-    if (at === -1 || at === pending.length - 1) {
-      setShown(filters)
-      setPending([])
-    } else {
-      setPending(pending.slice(at + 1))
-    }
-  }
+  // The filters as the lists show them: the latest pick, until its page arrives.
+  const [shown, pick] = useLatestPick(filters, filtersKey)
 
   const { period, enrollmentYear } = shown
   const anchor = period.kind === "all" ? null : period.anchor
@@ -83,9 +65,7 @@ export function PanelFilter({
   function apply(changes: Partial<DashboardFilters>) {
     const next = { ...shown, ...changes }
     // Nothing to wait for: the page for it would never arrive as a change.
-    if (filtersKey(next) === filtersKey(shown)) return
-    setShown(next)
-    setPending([...pending, filtersKey(next)])
+    if (!pick(next)) return
     router.push(panelHref(new URLSearchParams(searchParams), panelKey, next, defaultYear), { scroll: false })
   }
 

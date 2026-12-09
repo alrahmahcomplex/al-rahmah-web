@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { counted, firstLastInitials, formatCount, initials, spacedPhone, tzs, wholeTzs } from "@/lib/format"
+import { counted, firstLastInitials, formatCount, initials, localMobile, spacedPhone, tzs, wholeTzs } from "@/lib/format"
 import { formatDate, tanzaniaClock, tanzaniaDay, tanzaniaDayMonth, tanzaniaTime, tanzaniaToday } from "@/lib/school-calendar"
 
 // The shared formatters replaced copies that each screen kept (#508, step 4).
@@ -56,6 +56,12 @@ describe("phones and initials", () => {
       expect(spacedPhone(phone)).toBe(old(phone))
     }
     expect(spacedPhone("+255700000401")).toBe("+255 700 000 401")
+  })
+
+  it("writes a stored +255 mobile as people here do, 0712 345 678, and leaves any other as it is", () => {
+    expect(localMobile("+255712345678")).toBe("0712 345 678")
+    expect(localMobile("+255612345678")).toBe("0612 345 678")
+    for (const phone of ["0712345678", "+25571234567", "+447700900123", ""]) expect(localMobile(phone)).toBe(phone)
   })
 
   it("takes up to two initials as the top bar and the access request did", () => {

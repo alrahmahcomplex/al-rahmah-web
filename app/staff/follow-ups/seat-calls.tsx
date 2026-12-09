@@ -1,7 +1,4 @@
-import Link from "next/link"
-import type { ReactNode } from "react"
-
-import { Card, ListRow, Tag } from "@/components/kit"
+import { CallList, Card, CardCount, SeatRow, Tag } from "@/components/kit"
 import type { SeatCallQueue } from "@/lib/services/seat-calls"
 
 import { leadTabHref } from "../applicants/[id]/tabs"
@@ -18,7 +15,7 @@ export function SeatCalls({ queue, today, canRecord }: { queue: SeatCallQueue; t
     <>
       {queue.orange.length > 0 && (
         <Card title={<Title text="Orange seats" count={queue.orange.length} />} titleId="follow-ups-orange" caption={orangeCaption(queue.orange)}>
-          <ul aria-labelledby="follow-ups-orange" className="fu-list">
+          <CallList labelledBy="follow-ups-orange">
             {queue.orange.map((row) => {
               const chip = orangeChip(row)
               const target: CallTarget = {
@@ -40,12 +37,12 @@ export function SeatCalls({ queue, today, canRecord }: { queue: SeatCallQueue; t
                 />
               )
             })}
-          </ul>
+          </CallList>
         </Card>
       )}
       {queue.lost.length > 0 && (
         <Card title={<Title text="Lost seats" count={queue.lost.length} />} titleId="follow-ups-lost" caption={LOST_CAPTION}>
-          <ul aria-labelledby="follow-ups-lost" className="fu-list">
+          <CallList labelledBy="follow-ups-lost">
             {queue.lost.map((row) => {
               const chip = lostChip(row)
               const target: CallTarget = {
@@ -60,11 +57,8 @@ export function SeatCalls({ queue, today, canRecord }: { queue: SeatCallQueue; t
               return (
                 <SeatRow
                   key={row.lostSeatId}
-                  name={
-                    <Link href={leadTabHref(row.leadId, "school-fee")} className="fu-seat-name">
-                      {target.studentName}
-                    </Link>
-                  }
+                  name={target.studentName}
+                  href={leadTabHref(row.leadId, "school-fee")}
                   number={row.admissionNumber}
                   caption={lostCaption(row)}
                   chip={<Tag tone={chip.tone}>{chip.text}</Tag>}
@@ -72,7 +66,7 @@ export function SeatCalls({ queue, today, canRecord }: { queue: SeatCallQueue; t
                 />
               )
             })}
-          </ul>
+          </CallList>
         </Card>
       )}
     </>
@@ -82,29 +76,7 @@ export function SeatCalls({ queue, today, canRecord }: { queue: SeatCallQueue; t
 function Title({ text, count }: { text: string; count: number }) {
   return (
     <>
-      {text} <span className="fu-number">{count}</span>
+      {text} <CardCount>{count}</CardCount>
     </>
-  )
-}
-
-function SeatRow({ name, number, caption, chip, action }: { name: ReactNode; number: string; caption: string; chip: ReactNode; action: ReactNode }) {
-  return (
-    <li className="fu-seat-row">
-      <ListRow
-        title={
-          <span className="fu-title">
-            {name}
-            <span className="fu-number">{number}</span>
-          </span>
-        }
-        caption={caption}
-        trailing={
-          <span className="fu-seat-end">
-            {chip}
-            {action}
-          </span>
-        }
-      />
-    </li>
   )
 }

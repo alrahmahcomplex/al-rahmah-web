@@ -155,3 +155,75 @@ export function CallRow({ icon, name, href, number, chip, line, when, note, last
     </li>
   )
 }
+
+/** The list that holds call rows (CallRow, SeatRow): no bullets, a Lavender Mist line between rows. */
+export function CallList({ label, labelledBy, children }: { label?: string; labelledBy?: string; children: ReactNode }) {
+  return (
+    <ul aria-label={label} aria-labelledby={labelledBy} className="kit-calls">
+      {children}
+    </ul>
+  )
+}
+
+/** Call rows under a Section title, such as Today and Later; a Lavender Mist line between groups. */
+export function CallGroup({ title, titleId, children }: { title: ReactNode; titleId: string; children: ReactNode }) {
+  return (
+    <div className="kit-call-group">
+      <h3 id={titleId} className="kit-sec-title">
+        {title}
+      </h3>
+      {children}
+    </div>
+  )
+}
+
+/** How many a card holds, after its title, in quiet 12.5px tabular figures: "Orange seats 3". */
+export function CardCount({ children }: { children: ReactNode }) {
+  return <span className="kit-callrow-number">{children}</span>
+}
+
+export type SeatRowProps = {
+  /** The name. With `href` it is a link that underlines in Rahmah Indigo on hover. */
+  name: ReactNode
+  href?: string
+  /** The number after the name, in quiet tabular figures. */
+  number: ReactNode
+  caption: ReactNode
+  /** The latest call's chip, at the end. */
+  chip?: ReactNode
+  /** A button at the end, after the chip. */
+  action?: ReactNode
+}
+
+/**
+ * A seat to call about (Follow-ups' Orange seats and Lost seats): a plain row,
+ * the name and its number over a caption, the chip and a button at the end;
+ * on a phone they go under the caption.
+ */
+export function SeatRow({ name, href, number, caption, chip, action }: SeatRowProps) {
+  return (
+    <li className="kit-seatrow">
+      <ListRow
+        title={
+          <span className="kit-callrow-title">
+            {href ? (
+              <Link href={href} className="kit-seatrow-name">
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+            <span className="kit-callrow-number">{number}</span>
+          </span>
+        }
+        caption={caption}
+        trailing={
+          <span className="kit-seatrow-end">
+            {chip}
+            {action}
+          </span>
+        }
+      />
+    </li>
+  )
+}

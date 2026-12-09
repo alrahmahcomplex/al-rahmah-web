@@ -1303,3 +1303,19 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
   .kit-log-a { max-width: 100%; }
   .kit-log-a .kit-btn { white-space: normal; height: auto; min-height: 36px; padding: 6px 14px; text-align: left; }
 }
+
+/* ---------- call lists: CallList, CallGroup and SeatRow (Follow-ups) ---------- */
+.kit-calls { list-style: none; margin: 6px 0 0; padding: 0; }
+.kit-calls > li + li { border-top: 1px solid var(--gf-mist); }
+.kit-call-group { margin-top: 14px; }
+.kit-call-group + .kit-call-group { padding-top: 14px; border-top: 1px solid var(--gf-mist); }
+.kit-call-group .kit-calls { margin-top: 0; }
+.kit-seatrow-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; flex: none; }
+.kit-seatrow-name { color: inherit; text-decoration: none; text-underline-offset: 3px; border-radius: 4px; }
+.kit-seatrow-name:hover { color: var(--gf-indigo); text-decoration: underline; }
+.kit-seatrow-name:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .kit-seatrow .kit-row { flex-wrap: wrap; }
+  .kit-seatrow .kit-row-text { flex-basis: 100%; }
+  .kit-seatrow-end { justify-content: flex-start; }
+}

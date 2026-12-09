@@ -14,9 +14,12 @@ import {
   BringRow,
   Button,
   ButtonLink,
+  CallGroup,
+  CallList,
   CallRow,
   CaptionCut,
   Card,
+  CardCount,
   Checkbox,
   ChipButtons,
   ChoiceTiles,
@@ -68,6 +71,7 @@ import {
   RoundButton,
   RoundButtonLink,
   RowEnd,
+  SeatRow,
   Section,
   SkeletonBlock,
   SkeletonHeader,
@@ -1241,7 +1245,8 @@ function MoneyRowCard() {
 function CallRowCard() {
   return (
     <Card id="call-row" title="Follow-up row" data-bento="full">
-      <ul className="kp-calls">
+      <CallGroup title="Today" titleId="kp-calls-today">
+        <CallList labelledBy="kp-calls-today">
         <CallRow
           icon="followups"
           name="AMINA JUMA MRISHO"
@@ -1254,11 +1259,55 @@ function CallRowCard() {
           last="Last call 2 Dec: no answer"
           person={{ name: "HALIMA ALLY JUMA", phone: "+255712345678", phoneText: "0712 345 678" }}
         />
-      </ul>
+        </CallList>
+      </CallGroup>
       <p className="kp-spec">
         A row to call about (<code>CallRow</code>): the name is a link that covers the whole row, which tints Chrome on hover; the Admission Number and the status
         chip follow it. Quiet lines under it, the date in 600 Ink with its tag, the note in Ink as written. The person to call sits at the end, the number a{" "}
-        <code>tel:</code> link above the row&apos;s own link. On a phone the person goes under the caption. Used on one screen: Follow-ups.
+        <code>tel:</code> link above the row&apos;s own link. On a phone the person goes under the caption. The rows sit in a <code>CallList</code>, a Lavender Mist line
+        between them; a <code>CallGroup</code> puts them under a Section title, such as Today and Later, 14px down, with a line between groups. Used on one screen:
+        Follow-ups.
+      </p>
+    </Card>
+  )
+}
+
+function SeatRowCard() {
+  return (
+    <Card id="seat-row" title="Seat call row" data-bento="full">
+      <h3 className="kit-card-title">
+        Orange seats <CardCount>2</CardCount>
+      </h3>
+      <CallList label="Seats to call about">
+        <SeatRow
+          name="AMINA JUMA MRISHO"
+          number="AR-2027-0142"
+          caption="FORM 1 A · HALIMA ALLY JUMA, 0712 345 678"
+          chip={<Tag tone="wait">No date · seat can go</Tag>}
+          action={
+            <Button variant="ghost" size="small">
+              Record the call
+            </Button>
+          }
+        />
+        <SeatRow
+          name="BARAKA SAIDI MOHAMED"
+          href="#seat-row"
+          number="AR-2027-0157"
+          caption="FORM 1 B · lost on 1 Dec 2026, paid TZS 500,000"
+          chip={<Tag tone="line">Called 3 Dec</Tag>}
+          action={
+            <Button variant="ghost" size="small">
+              Record the call
+            </Button>
+          }
+        />
+      </CallList>
+      <p className="kp-spec">
+        A seat to call about (<code>SeatRow</code>): a plain row, the name in 600 and its Admission Number in quiet figures over a caption; the latest
+        call&apos;s chip and a small ghost button at the end, 8px × 12px apart, which go under the caption on a phone. A name with <code>href</code> is a link
+        that turns Rahmah Indigo and underlines on hover. How many a card holds sits after its title in the same quiet figures (<code>CardCount</code>). Used on
+        one screen: Follow-ups&apos; Orange seats and Lost seats.
       </p>
     </Card>
   )
@@ -1771,6 +1820,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "waiting-request": WaitingRequestCard,
   "money-row": MoneyRowCard,
   "call-row": CallRowCard,
+  "seat-row": SeatRowCard,
   "ranked-list": RankedListCard,
   "rail-card": RailCardCard,
   "tick-list": TickListCard,

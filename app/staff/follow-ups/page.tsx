@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { ButtonLink, CallRow, Card, EmptyState, Note, PageHeader, pageTitle, Pagination, StatusChip, Tag } from "@/components/kit"
+import { ButtonLink, CallGroup, CallList, CallRow, Card, EmptyState, Note, PageHeader, pageTitle, Pagination, StatusChip, Tag } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getFollowUpQueue, type FollowUpQueueItem, type FollowUpQueuePage, type FollowUpQueueSection } from "@/lib/services/follow-ups"
@@ -91,20 +91,14 @@ export default async function FollowUpsPage({
             return (
               <>
                 {dueToday.length > 0 && (
-                  <div className="fu-group">
-                    <h3 id="follow-ups-today" className="kit-sec-title">
-                      Today
-                    </h3>
+                  <CallGroup title="Today" titleId="follow-ups-today">
                     <Rows items={dueToday} today={today} labelledBy="follow-ups-today" />
-                  </div>
+                  </CallGroup>
                 )}
                 {later.length > 0 && (
-                  <div className="fu-group">
-                    <h3 id="follow-ups-later" className="kit-sec-title">
-                      Later
-                    </h3>
+                  <CallGroup title="Later" titleId="follow-ups-later">
                     <Rows items={later} today={today} labelledBy="follow-ups-later" />
-                  </div>
+                  </CallGroup>
                 )}
               </>
             )
@@ -182,13 +176,13 @@ function Rows({
   labelledBy?: string
 }) {
   return (
-    <ul aria-label={label} aria-labelledby={labelledBy} className="fu-list">
+    <CallList label={label} labelledBy={labelledBy}>
       {items.map((item) => (
         // A lead that needs a follow-up date has no follow-up yet, and shows
         // at most once.
         <Row key={`${item.kind}:${item.followUpId ?? item.lead.id}`} item={item} today={today} />
       ))}
-    </ul>
+    </CallList>
   )
 }
 

@@ -86,7 +86,8 @@ test.describe("changing staff members", () => {
       .getByRole("listitem")
       .filter({ hasText: `${SUPER_ADMIN.name} changed ${target.name}` })
       .filter({ hasText: "Deactivated" })
-    await expect(change).toContainText("status: Active → Deactivated")
+    // The arrow is drawn; a screen reader hears "changed to" (kit Change).
+    await expect(change).toContainText(/status: Active\s*→\s*changed to\s*Deactivated/)
   })
 })
 

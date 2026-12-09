@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
-import { Icon } from "@/components/icons"
 import { Button, Card, KeyValueList, PersonCardHead, StatusChip, Tag, TextLink, toast, type KeyValueItem } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 import { OUTSIDE_TANZANIA } from "@/lib/places"
@@ -49,8 +48,7 @@ function schoolLine(school: LeadPreviousSchool, asked: boolean) {
 
 export function RegisteredChip() {
   return (
-    <Tag tone="ok" className="fam-iv">
-      <Icon name="check" size={16} />
+    <Tag tone="ok" icon="check">
       Registered for interview
     </Tag>
   )

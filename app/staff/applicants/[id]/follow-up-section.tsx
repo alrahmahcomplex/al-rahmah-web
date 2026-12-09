@@ -1,4 +1,4 @@
-import { CardPart, EmptyState, EntryList, FieldHint, Note, SubHeading, Tag } from "@/components/kit"
+import { CardPart, EmptyState, EntryList, FieldHint, KeyFigure, Note, SubHeading, Tag } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadFollowUps, listContactStaff, type FollowUp, type FollowUpRecord } from "@/lib/services/follow-ups"
 import { isLeadClosed, type DeclinedReason } from "@/lib/services/lead-closure"
@@ -87,19 +87,14 @@ export async function FollowUpSection({
 function OpenFollowUp({ followUp, today, leadOpen }: { followUp: FollowUp; today: string; leadOpen: boolean }) {
   const due = dueLabel(followUp.dueOn, today)
   return (
-    <div className="flex flex-col gap-2">
-      <p className="kit-quiet">{leadOpen ? "Next follow-up" : "Last planned follow-up"}</p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="kit-strong kit-num text-lg" aria-label="Follow-up date">
-          {formatDate(followUp.dueOn)}
-        </p>
-        {/* A closed lead is not chased, so its date is neither due nor late. */}
-        {leadOpen && <Tag tone={due.overdue ? "bad" : "line"}>{due.text}</Tag>}
-      </div>
-      <p className="kit-text kit-pre">
-        {followUp.note ?? <span className="kit-quiet">No note.</span>}
-      </p>
-    </div>
+    <KeyFigure
+      label={leadOpen ? "Next follow-up" : "Last planned follow-up"}
+      value={formatDate(followUp.dueOn)}
+      // A closed lead is not chased, so its date is neither due nor late.
+      after={leadOpen && <Tag tone={due.overdue ? "bad" : "line"}>{due.text}</Tag>}
+    >
+      <p className="kit-text kit-pre">{followUp.note ?? <span className="kit-quiet">No note.</span>}</p>
+    </KeyFigure>
   )
 }
 

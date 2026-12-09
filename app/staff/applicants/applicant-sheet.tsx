@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 
-import { Button, ButtonLink, EmptyState, FilterChoices, KeyValueList, Note, Section, Sheet, SheetSkeleton, StatusChip, Tag, useLastShown } from "@/components/kit"
+import { Button, ButtonLink, EmptyState, FilterChoices, KeyValueList, Note, Section, Sheet, SheetSkeleton, StatusChip, Tag, TagRow, useLastShown } from "@/components/kit"
 import type { StaffName } from "@/lib/services/applicant-assignees"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
@@ -82,7 +82,7 @@ export function ApplicantSheet({
       title={shown?.studentName ?? ""}
       chips={
         shown && (
-          <>
+          <TagRow>
             <StatusChip status={shown.status} />
             {shown.closure && <StatusChip status={shown.closure} />}
             {applicant?.tags?.map((tag) => (
@@ -90,7 +90,7 @@ export function ApplicantSheet({
                 {tag}
               </Tag>
             ))}
-          </>
+          </TagRow>
         )
       }
       closeLabel="Close"

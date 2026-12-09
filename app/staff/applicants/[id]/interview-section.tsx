@@ -1,4 +1,4 @@
-import { EmptyState, FieldHint, InsetBox, KeyValueList, Note, ResultTag } from "@/components/kit"
+import { EmptyState, InsetBox, KeyFigure, KeyValueList, Note, ResultTag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import {
@@ -95,17 +95,10 @@ function CurrentInterview({
   const paid = interview.feeStatus === "Paid"
   return (
     <InsetBox role="group" aria-label="Current interview">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="kit-quiet">Interview S/N</p>
-        <p className="kit-num kit-strong text-2xl" aria-label="Interview S/N">
-          {interview.serialNumber}
-        </p>
-        <p className="kit-text">for {interview.enrollmentYear}</p>
-      </div>
-      <FieldHint>
+      <KeyFigure label="Interview S/N" value={interview.serialNumber} after={<span>for {interview.enrollmentYear}</span>}>
         The S/N is the place on the {interview.enrollmentYear} interview list. It is not the Admission Number, which
         stays {admissionNumber}.
-      </FieldHint>
+      </KeyFigure>
       <KeyValueList
         items={[
           { key: "Registered on", value: formatDate(registeredOn) },

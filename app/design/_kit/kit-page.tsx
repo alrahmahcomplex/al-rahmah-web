@@ -26,6 +26,7 @@ import {
   CardPart,
   CardStack,
   CardStickyFoot,
+  Change,
   ChangePreview,
   ChangePreviewList,
   ChangePreviewRow,
@@ -56,6 +57,7 @@ import {
   FilterPills,
   FinishedState,
   GoBackOrHome,
+  KeyFigure,
   KeyValueList,
   LinkBox,
   ListRow,
@@ -107,6 +109,7 @@ import {
   SubHeading,
   Table,
   Tag,
+  TagRow,
   TaskCard,
   CallOffice,
   QuietLink,
@@ -1850,6 +1853,27 @@ function ChipsCard() {
         <Tag tone="taken">Taken and locked</Tag>
       </div>
       <div className="kp-rowx">
+        <Tag tone="ok" icon="check">
+          Registered for interview
+        </Tag>
+        <Tag tone="bad" icon="alert">
+          Didn&apos;t go
+        </Tag>
+      </div>
+      <p className="kp-spec">
+        <code>icon</code>: a 14px icon before the words, 4px from them, in the tag&apos;s own colour. Used on Check in, the Family page and
+        Interviews&apos; Send to many.
+      </p>
+      <TagRow>
+        <StatusChip status="Interviewed" />
+        <Tag tone="line">Returning family</Tag>
+        <Tag tone="line">Imported</Tag>
+      </TagRow>
+      <p className="kp-spec">
+        <code>TagRow</code>: chips side by side, 6px apart, wrapping. The Applicants and Interviews side sheets&apos; heads, and a
+        record&apos;s title through <code>RecordHeader</code>.
+      </p>
+      <div className="kp-rowx">
         <Tag tone="boys">Boys</Tag>
         <Tag tone="girls">Girls</Tag>
         <Tag tone="line">Mixed</Tag>
@@ -1870,6 +1894,42 @@ function ChipsCard() {
       </p>
       <p className="kp-spec">
         <code>NewBadge</code>: a tiny orange pill after a link&apos;s name. Used on one screen: a page&apos;s sections in the sidebar.
+      </p>
+    </Card>
+  )
+}
+
+function FiguresCard() {
+  return (
+    <Card id="figures" title="Key figure and was → now">
+      <InsetBox>
+        <KeyFigure label="Interview S/N" value={14} after={<span>for 2027</span>}>
+          The S/N is the place on the 2027 interview list. It is not the Admission Number, which stays AR/2027/0148.
+        </KeyFigure>
+      </InsetBox>
+      <KeyFigure label="Next follow-up" value="12 Dec 2026" after={<Tag tone="line">In 3 days</Tag>}>
+        <p className="kit-text">Ask about the birth certificate.</p>
+      </KeyFigure>
+      <KeyFigure label="Code" value="ABC-123" after={<Tag tone="ok">Approved</Tag>}>
+        <p className="kit-text">
+          <span className="kit-quiet">Marketing Agent: </span>HALIMA SALUM ALLY
+        </p>
+      </KeyFigure>
+      <p className="kp-spec">
+        <code>KeyFigure</code>: the label above in 13px Slate Quiet, the figure 22px 600 with its tag or word beside it, then its lines
+        in 13px, Quiet unless they say <code>kit-text</code>. Used on a record&apos;s Interview, Follow-ups and Referral cards and
+        Interviews&apos; side sheet.
+      </p>
+      <KeyValueList
+        items={[
+          { key: "Class", value: <Change was="STD 2" now="STD 3" /> },
+          { key: "Fee", value: <Change was="TZS 1,450,000" now="TZS 1,305,000" />, numeric: true },
+        ]}
+      />
+      <p className="kp-spec">
+        <code>Change</code>: the old value and the arrow in Slate Quiet, the new value 600 Ink; a screen reader hears &ldquo;changed
+        to&rdquo;, or <code>said</code>. Used in the Audit log, a student&apos;s history, Staff and roles&apos; History, Import
+        Marketing Agents and a discount&apos;s families.
       </p>
     </Card>
   )
@@ -2278,6 +2338,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "list-toolbar": ListToolbarCard,
   chips: ChipsCard,
   note: NoteCard,
+  figures: FiguresCard,
   "status-line": StatusLineCard,
   "year-picker": YearPickerCard,
   toast: ToastCard,

@@ -5,7 +5,8 @@
 .kit-rh-who { display: flex; flex: 1 1 320px; min-width: 0; align-items: flex-start; gap: 14px; }
 /* The round Back left of the initials (#514), centred on the 48px disc. */
 .kit-rh-back { margin-top: 4px; flex: none; }
-.kit-rh-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+/* The name, then its chips as one row (TagRow, 6px apart), 12px from the name. */
+.kit-rh-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .kit-rh-title .kit-ph-title { overflow-wrap: anywhere; }
 .kit-rh-since { color: var(--gf-quiet); font-size: 13px; }
 .kit-rh-facts { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: var(--gf-ink-soft); font-size: 14px; }

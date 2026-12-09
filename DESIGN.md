@@ -66,6 +66,7 @@ One design language for parents and staff: an open invitation, from the Admissio
   - [Lists](design/components/lists.md)
   - [Chips](design/components/chips.md)
   - [Notes](design/components/notes.md)
+  - [Figures](design/components/figures.md)
   - [Sheets and dialogs](design/components/sheets-and-dialogs.md)
   - [Menus and popovers](design/components/menus-and-popovers.md)
   - [Top bar parts](design/components/top-bar-parts.md)

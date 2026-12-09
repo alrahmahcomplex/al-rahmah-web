@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react"
 
-import { Icon } from "@/components/icons"
 import { Button, ListRow, Note, Sheet, Tag, toast } from "@/components/kit"
 import type { LeadClass } from "@/lib/services/leads"
 
@@ -114,8 +113,7 @@ export type InterviewRegistration = ReturnType<typeof useInterviewRegistration>
 /** The green chip with a tick, in the sheet and on the finished list. */
 export function RegisteredChip() {
   return (
-    <Tag tone="ok" className="rs-iv-chip">
-      <Icon name="check" size={16} />
+    <Tag tone="ok" icon="check">
       Registered for interview
     </Tag>
   )

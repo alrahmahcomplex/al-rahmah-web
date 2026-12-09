@@ -1,4 +1,4 @@
-import { CardPart, EmptyState, FieldHint, Note, Tag } from "@/components/kit"
+import { CardPart, EmptyState, FieldHint, KeyFigure, Note, Tag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { getLeadInterviews, type LeadInterview } from "@/lib/services/interviews"
 import { getLeadReferral, type LeadReferral, type ReferralState } from "@/lib/services/referral"
@@ -65,13 +65,11 @@ function Code({ referral }: { referral: LeadReferral }) {
       : STATE_LABEL[referral.state]
   const good = !deleted && (promo ? referral.discountState === "active" : referral.state === "approved")
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <p className="kit-num kit-strong text-lg" aria-label="Code">
-          {referral.code}
-        </p>
-        <Tag tone={good ? "ok" : referral.state === "unrecognised" && !promo ? "bad" : "line"}>{label}</Tag>
-      </div>
+    <KeyFigure
+      label="Code"
+      value={referral.code}
+      after={<Tag tone={good ? "ok" : referral.state === "unrecognised" && !promo ? "bad" : "line"}>{label}</Tag>}
+    >
       {promo ? (
         <>
           <p className="kit-text">
@@ -95,7 +93,7 @@ function Code({ referral }: { referral: LeadReferral }) {
           )}
         </p>
       )}
-    </div>
+    </KeyFigure>
   )
 }
 

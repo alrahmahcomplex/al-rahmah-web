@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, LockedFields, Note, Sheet, TextLink, toast } from "@/components/kit"
+import { Button, ChoiceTiles, FieldHint, FieldLegend, LockedFields, Note, Sheet, TextLink, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { STUDENT_GENDERS, type LeadClass, type StudentGender } from "@/lib/services/leads"
 import type { GenderOutlook } from "@/lib/services/streams"
@@ -143,14 +143,14 @@ export function GenderSheet({
           <LockedFields locked={pending}>
             <ChoiceTiles
               name={`${id}-gender`}
-              legend={<span className="lr-label">Boy or girl</span>}
+              legend={<FieldLegend>Boy or girl</FieldLegend>}
               layout="two"
               options={STUDENT_GENDERS.map((value) => ({ value, label: value }))}
               value={picked ?? ""}
               onChange={pick}
             />
           </LockedFields>
-          <p className="lr-hint">{genderHint({ studentName, gender })}</p>
+          <FieldHint>{genderHint({ studentName, gender })}</FieldHint>
           {warning && (
             <Note tone="wait" role="status" title={warning.title}>
               {warning.text}

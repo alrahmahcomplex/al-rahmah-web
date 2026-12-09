@@ -9,7 +9,6 @@
 /* Import and Export: the sheet's forms. */
 .ap-form { display: flex; flex-direction: column; gap: 18px; }
 .ap-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ap-legend { margin: 0 0 10px; padding: 0; font-size: 13px; font-weight: 600; color: var(--gf-ink); }
 .ap-group { display: flex; flex-direction: column; gap: 6px; }
 .ap-group-title { margin: 8px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kit-quiet, var(--gf-quiet)); }
 .ap-small { margin: 0; font-size: 13px; line-height: 1.45; color: var(--kit-quiet, var(--gf-quiet)); }

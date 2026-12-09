@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, FieldHint, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { CLOSURE_NOTE_MAX, CLOSURE_REASONS, type ClosureReason, type MarkMove } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -114,9 +114,9 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
             onChange={(event) => setNote(event.target.value)}
             aria-describedby={hintId}
           />
-          <p id={hintId} className="lr-hint">
+          <FieldHint id={hintId}>
             Optional. Anything the reason alone doesn&apos;t say.
-          </p>
+          </FieldHint>
         </div>
         {missing && (
           <StatusLine id={errorId}>

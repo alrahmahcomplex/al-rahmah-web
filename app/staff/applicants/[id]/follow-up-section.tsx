@@ -1,4 +1,4 @@
-import { CardPart, EntryList, Note, SubHeading, Tag } from "@/components/kit"
+import { CardPart, EntryList, FieldHint, Note, SubHeading, Tag } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadFollowUps, listContactStaff, type FollowUp, type FollowUpRecord } from "@/lib/services/follow-ups"
 import { isLeadClosed, type DeclinedReason } from "@/lib/services/lead-closure"
@@ -125,10 +125,10 @@ function Records({ records, followUps }: { records: FollowUpRecord[]; followUps:
                   {record.followUpId === null && <Tag tone="line">Unplanned</Tag>}
                 </p>
                 {record.followUpId && dueOn.get(record.followUpId) && (
-                  <p className="lr-hint">Planned for {formatDate(dueOn.get(record.followUpId)!)}</p>
+                  <FieldHint>Planned for {formatDate(dueOn.get(record.followUpId)!)}</FieldHint>
                 )}
                 {record.contactedAt && (
-                  <p className="lr-hint">
+                  <FieldHint>
                     <time dateTime={record.contactedAt}>{formatContactTime(record.contactedAt)}</time>
                     {enteredLate(record) && (
                       <>
@@ -136,7 +136,7 @@ function Records({ records, followUps }: { records: FollowUpRecord[]; followUps:
                         <time dateTime={record.enteredAt}>{formatContactTime(record.enteredAt)}</time>
                       </>
                     )}
-                  </p>
+                  </FieldHint>
                 )}
                 <p className="kit-text kit-pre">{record.comment}</p>
               </>
@@ -147,9 +147,9 @@ function Records({ records, followUps }: { records: FollowUpRecord[]; followUps:
                 {record.followUpId && dueOn.get(record.followUpId) && (
                   <p className="kit-strong">Planned for {formatDate(dueOn.get(record.followUpId)!)}</p>
                 )}
-                <p className="lr-hint">
+                <FieldHint>
                   <time dateTime={record.enteredAt}>{formatContactTime(record.enteredAt)}</time>
-                </p>
+                </FieldHint>
               </>
             )}
             <p className="lr-small">

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react"
 
-import { ActionMenu, ActionMenuItem, Button, ButtonLink, CodeText, KeyValueList, Note, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
+import { ActionMenu, ActionMenuItem, Button, ButtonLink, CodeText, FieldHint, KeyValueList, Note, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 import { tanzaniaDay, tanzaniaTime } from "@/lib/school-calendar"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
@@ -264,7 +264,7 @@ export function AgentSheet({
             )}
             {row.claims.length > 0 && (
               <Section title="Email claim">
-                {row.claims.length > 1 && <p className="ag-hint">{row.claims.length} attempts: confirming one rejects the rest.</p>}
+                {row.claims.length > 1 && <FieldHint>{row.claims.length} attempts: confirming one rejects the rest.</FieldHint>}
                 <div className="ag-stack">
                   {row.claims.map((claim) => (
                     <ClaimAttempt key={claim.id} agent={{ fullName: row.fullName, email: row.email, phone: row.phone }} claim={claim} canApprove={canApprove} />
@@ -297,9 +297,9 @@ export function AgentSheet({
                 ]}
               />
               {row.notes.map((note) => (
-                <p key={note} className="ag-hint">
+                <FieldHint key={note}>
                   {note}
-                </p>
+                </FieldHint>
               ))}
             </Section>
             {accountTag && row.account !== "claim" && (

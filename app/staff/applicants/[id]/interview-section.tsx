@@ -1,4 +1,4 @@
-import { InsetBox, KeyValueList, Note, ResultTag } from "@/components/kit"
+import { FieldHint, InsetBox, KeyValueList, Note, ResultTag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import {
@@ -102,10 +102,10 @@ function CurrentInterview({
         </p>
         <p className="kit-text">for {interview.enrollmentYear}</p>
       </div>
-      <p className="lr-hint">
+      <FieldHint>
         The S/N is the place on the {interview.enrollmentYear} interview list. It is not the Admission Number, which
         stays {admissionNumber}.
-      </p>
+      </FieldHint>
       <KeyValueList
         items={[
           { key: "Registered on", value: formatDate(registeredOn) },

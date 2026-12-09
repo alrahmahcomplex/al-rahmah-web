@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, KeyValueList, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, FieldHint, KeyValueList, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DECLINE_EXPLANATION_MAX, type DeclinedReason } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -166,9 +166,9 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
               aria-invalid={missing === "explanation" || undefined}
               aria-describedby={missing === "explanation" ? `${hintId} ${errorId}` : hintId}
             />
-            <p id={hintId} className="lr-hint">
+            <FieldHint id={hintId}>
               {reason === "Other" ? "Required for Other." : "Optional. Anything the reason alone doesn't say."}
-            </p>
+            </FieldHint>
           </div>
           {error && (
             <StatusLine id={errorId}>

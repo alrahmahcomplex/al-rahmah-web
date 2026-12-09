@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, ChoiceTiles, FieldHint, FieldLegend, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX } from "@/lib/services/reopening-requests"
 
@@ -111,7 +111,7 @@ function ApproveReopening({ leadId, requestId, studentName, admissionNumber, con
           {askRetake && (
             <ChoiceTiles
               name="retake"
-              legend={<span className="lr-label">The application was declined after its interview. How does it go on?</span>}
+              legend={<FieldLegend>The application was declined after its interview. How does it go on?</FieldLegend>}
               layout="rows"
               options={(["retake", "enrol"] as const).map((value) => ({ value, label: RETAKE_LABELS[value] }))}
               value={choice}
@@ -209,9 +209,9 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
               aria-invalid={missing || undefined}
               aria-describedby={missing ? `${hintId} ${errorId}` : hintId}
             />
-            <p id={hintId} className="lr-hint">
+            <FieldHint id={hintId}>
               Required.
-            </p>
+            </FieldHint>
           </div>
           {missing && (
             <StatusLine id={errorId}>

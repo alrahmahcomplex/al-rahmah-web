@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 
-import { Button, ButtonLink, ChipButtons, CodeBlock, MessageBox, Note } from "@/components/kit"
+import { Button, ButtonLink, ChipButtons, CodeBlock, FieldHint, FieldLegend, MessageBox, Note } from "@/components/kit"
 import { referralLink } from "@/lib/agent-registration"
 import { tzs } from "@/lib/format"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
@@ -57,7 +57,7 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
         {link}
       </CodeBlock>
       <div className="ag-stack">
-        <p className="ag-label">Message</p>
+        <FieldLegend as="p">Message</FieldLegend>
         <ChipButtons align="start" label="Message" options={SHARE_KINDS} value={share.kind} onChange={(value) => share.setKind(value as ShareKind)} />
         <ChipButtons align="start" label="Language" options={SHARE_LANGUAGES} value={share.language} onChange={(value) => share.setLanguage(value as ShareLanguage)} />
       </div>
@@ -93,7 +93,7 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
               )}
             </div>
           ) : (
-            <p className="ag-hint">You can change the message before you send it.</p>
+            <FieldHint>You can change the message before you send it.</FieldHint>
           )}
         </div>
       </div>

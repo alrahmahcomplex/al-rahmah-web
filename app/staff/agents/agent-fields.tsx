@@ -4,7 +4,7 @@ import { useId } from "react"
 
 import type { IconName } from "@/components/icons"
 import { formatAgentCode } from "@/components/guided-form/typing"
-import { Field } from "@/components/kit"
+import { Field, FieldHint } from "@/components/kit"
 import type { AgentDraftField } from "@/lib/services/marketing-agents"
 
 import type { AgentDraftInput } from "./actions"
@@ -91,9 +91,9 @@ export function AgentFields({
               </p>
             ) : (
               hint && (
-                <p id={`${id}-${field}-hint`} className="ag-hint">
+                <FieldHint id={`${id}-${field}-hint`}>
                   {hint}
-                </p>
+                </FieldHint>
               )
             )}
           </div>

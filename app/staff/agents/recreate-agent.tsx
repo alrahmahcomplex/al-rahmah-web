@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Checkbox, LoadingLine, Note, TextArea, toast } from "@/components/kit"
+import { Button, Checkbox, FieldHint, LoadingLine, Note, TextArea, toast } from "@/components/kit"
 import type { RecreatePreview } from "@/lib/services/marketing-agents"
 
 import { readRecreatePreview, recreateMarketingAgent, type AgentDraftInput } from "./actions"
@@ -136,9 +136,9 @@ export function useRecreateForm({
                 onChange={(event) => setReason(event.target.value)}
                 aria-describedby={`${reasonId}-hint`}
               />
-              <p id={`${reasonId}-hint`} className="ag-hint">
+              <FieldHint id={`${reasonId}-hint`}>
                 Required. Kept with the agent&apos;s history.
-              </p>
+              </FieldHint>
             </div>
           </>
         )}

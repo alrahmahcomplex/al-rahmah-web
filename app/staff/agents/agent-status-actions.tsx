@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, Note, Sheet, StatusLine, TextArea, toast } from "@/components/kit"
+import { Button, FieldHint, Note, Sheet, StatusLine, TextArea, toast } from "@/components/kit"
 import type { AgentStatusAction, FeeImpact as FeeImpactList } from "@/lib/services/marketing-agents"
 
 import { changeMarketingAgentStatus, readAgentFeeImpact } from "./actions"
@@ -152,9 +152,9 @@ export function AgentStatusSheet({
             aria-invalid={missing || undefined}
             aria-describedby={missing ? `${hintId} ${errorId}` : hintId}
           />
-          <p id={hintId} className="ag-hint">
+          <FieldHint id={hintId}>
             Required. Kept with the agent&apos;s history.
-          </p>
+          </FieldHint>
         </div>
         {missing && (
           <StatusLine id={errorId}>

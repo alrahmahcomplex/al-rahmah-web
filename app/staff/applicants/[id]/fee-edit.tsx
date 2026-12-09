@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonLink, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, ChipButtons, ChoiceTiles, Field, LoadingState, Note, StatusLine, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonLink, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, ChipButtons, ChoiceTiles, Field, FieldHint, LoadingState, Note, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { FEE_EDIT_REASONS } from "@/lib/sibling-sentences"
@@ -252,7 +252,7 @@ function FeeEditForm({ leadId, onCancel, onSaved }: { leadId: string; onCancel: 
           )}
         </ChangePreview>
       )}
-      <p className="lr-hint">Reason for the change</p>
+      <FieldHint>Reason for the change</FieldHint>
       <ChipButtons
         label="Reason for the change"
         options={FEE_EDIT_REASON_ORDER.map((r) => ({ value: r, label: FEE_EDIT_REASONS[r].en }))}

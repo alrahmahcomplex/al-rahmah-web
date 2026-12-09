@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, Note, StatusLine, TextArea } from "@/components/kit"
+import { Button, FieldHint, Note, StatusLine, TextArea } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX, type ReopeningSource } from "@/lib/services/reopening-requests"
 
@@ -59,9 +59,9 @@ export function RequestReopeningForm({ leadId, source }: { leadId: string; sourc
           invalid={missing}
           aria-describedby={missing ? `${hintId} ${errorId}` : hintId}
         />
-        <p id={hintId} className="lr-hint">
+        <FieldHint id={hintId}>
           Required. A Manager reads this before deciding.
-        </p>
+        </FieldHint>
         {missing && (
           <StatusLine id={errorId}>
             Write why the family is back.

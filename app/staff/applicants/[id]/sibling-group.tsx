@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, CardPart, focusNextFrame, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, type SiblingRow, SiblingRows, StatusLine, SubHeading, Tag, toast } from "@/components/kit"
+import { Button, CardPart, FieldHint, KeyValueList, LoadingState, Note, OutcomeList, OutcomeRow, Sheet, SiblingRows, StatusLine, SubHeading, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -294,9 +294,9 @@ export function SiblingRequestSheet({
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${noteId}-hint ${errorId}` : `${noteId}-hint`}
           />
-          <p id={`${noteId}-hint`} className="lr-hint">
+          <FieldHint id={`${noteId}-hint`}>
             For example: both birth certificates on Thursday.
-          </p>
+          </FieldHint>
           {error && (
             <StatusLine id={errorId}>
               {error}
@@ -462,7 +462,7 @@ export function SiblingReviewSheet({
           }}
         >
           <RefuseReason reason={why.reason} missing={why.missing} onChange={why.change} autoFocus />
-          <p className="lr-hint">{REFUSE_EFFECT}</p>
+          <FieldHint>{REFUSE_EFFECT}</FieldHint>
           {failure}
         </form>
       ) : (
@@ -506,7 +506,7 @@ export function SiblingReviewSheet({
                     </OutcomeList>
                   )}
                   {preview.changes !== null && (
-                    <p className="lr-hint">{preview.changes.length > 0 ? preview.changes.join(" ") : "No fee changes."}</p>
+                    <FieldHint>{preview.changes.length > 0 ? preview.changes.join(" ") : "No fee changes."}</FieldHint>
                   )}
                 </>
               )}

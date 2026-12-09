@@ -139,6 +139,7 @@ import { FinishCard, PopoverCard, SheetCard, SideSheetCard, ToastCard } from "./
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { TablePickCard } from "./pick-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
+import { FieldHintCard } from "./hint-parts"
 import { KeyFactsCard, LockedFieldCard, ValueListCard } from "./record-parts"
 import { AccessRequestCardCard, NoAccessCard, OtherSchoolCardCard, SiblingRowsCard } from "./school-parts"
 import { ClassPictureCard, ClassroomMapCard, SeatCapsulesCard, SeatCard, SeatTilesCard, StreamRowCard, StreamTableCard, TableFigureCard } from "./seat-parts"
@@ -2151,6 +2152,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "field-table": FieldTableCard,
   "password-field": PasswordFieldCard,
   "locked-field": LockedFieldCard,
+  "field-hint": FieldHintCard,
   selectors: SelectorsCard,
   "class-picker": ClassPickerCard,
   "confirmation-number": ConfirmationNumberCard,

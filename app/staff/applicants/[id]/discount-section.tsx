@@ -1,4 +1,4 @@
-import { CardPart, EntryList, Note, SubHeading, WaitingRequest } from "@/components/kit"
+import { CardPart, EntryList, FieldHint, Note, SubHeading, WaitingRequest } from "@/components/kit"
 import { DISCOUNT_KINDS, getLeadDiscounts, type DiscountRequest } from "@/lib/services/discounts"
 import { getPriorSibling } from "@/lib/services/sibling-groups"
 import { createClient } from "@/utils/supabase/server"
@@ -122,9 +122,9 @@ function DecidedRequest({ request }: { request: DiscountRequest }) {
       {request.refusalReason && (
         <span className="kit-pre">Reason for refusing: {request.refusalReason}</span>
       )}
-      <span className="lr-hint">
+      <FieldHint as="span">
         Requested by {request.requestedBy ?? "a staff member"} on {dayOf(request.requestedAt)}
-      </span>
+      </FieldHint>
       <span className="lr-small kit-pre">{request.note}</span>
     </li>
   )

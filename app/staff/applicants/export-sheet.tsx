@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Checkbox, ChoiceTiles, Note, Select, Sheet, SheetFootCount, toast } from "@/components/kit"
+import { Button, Checkbox, ChoiceTiles, FieldLegend, Note, Select, Sheet, SheetFootCount, toast } from "@/components/kit"
 import { saveFile } from "@/lib/download"
 import { counted } from "@/lib/format"
 import type { ExportTier } from "@/lib/services/student-export"
@@ -178,7 +178,7 @@ export function ExportSheet({
 
           <ChoiceTiles
             name="export-preset"
-            legend={<span className="ap-legend">Columns</span>}
+            legend={<FieldLegend>Columns</FieldLegend>}
             value={current.key}
             onChange={choosePreset}
             options={options.presets.map((each) => ({ value: each.key, label: each.label, description: each.description }))}

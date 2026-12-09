@@ -1,6 +1,5 @@
 "use client"
 
-import { ChevronDown, MessageCircle, Phone, Plus, Tag, User } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
 
 import {
@@ -14,7 +13,9 @@ import {
   GuidedHead,
   GuidedNote,
   GuidedStep,
+  GuidedSubHead,
   Hint,
+  Icon as FormIcon,
   InfoButton,
   LastNameChoice,
   NoticeBox,
@@ -27,7 +28,8 @@ import {
   StudentNameBoxes,
   SummaryRow,
 } from "@/components/guided-form"
-import { YearBand } from "@/components/kit"
+import { Icon } from "@/components/icons"
+import { Button, FeeSummary, FieldWithButton, OptionalField, YearBand } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { MAX_CHILDREN, MAX_NAME_PART, type FormField, type NamePart } from "@/lib/admission-form"
 import { formatCount, tzs } from "@/lib/format"
@@ -125,7 +127,7 @@ export function questionItems(p: QuestionsProps): ReactElement[] {
         aside={
           canAddOnHead ? (
             <ChangeLink small onClick={p.on.addStudent}>
-              <Plus className="size-3.5" aria-hidden />
+              <FormIcon name="plus" small />
               {copy.addStudent}
             </ChangeLink>
           ) : undefined
@@ -146,7 +148,7 @@ export function questionItems(p: QuestionsProps): ReactElement[] {
         <GuidedNote key={`cs:${child.card}`} flush>
           <SummaryRow
             stacked
-            icon={<User className="size-[15px]" aria-hidden />}
+            icon={<FormIcon name="user" small />}
             label={`${child.className} · ${yearOf(children, index, p.defaultYear)} · ${copy.dayOrBoarding[child.dayOrBoarding as DayOrBoarding]}`}
             value={studentName(child)}
             action={
@@ -162,14 +164,16 @@ export function questionItems(p: QuestionsProps): ReactElement[] {
     if (n > 1) {
       items.push(
         <GuidedNote key={`h:${child.card}`}>
-          <div className="flex items-center gap-2">
-            <h3 id={`kh-${child.card}`} tabIndex={-1} className="m-0 min-w-0 text-[15px] font-semibold text-slate-800 [overflow-wrap:anywhere] outline-none">
-              {label}
-            </h3>
-            <ChangeLink small tone="quiet" className="ml-auto" aria-label={copy.removeNamed(studentName(child) || copy.student(index + 1))} onClick={() => p.on.removeStudent(child.card)}>
-              {copy.removeStudent}
-            </ChangeLink>
-          </div>
+          <GuidedSubHead
+            id={`kh-${child.card}`}
+            aside={
+              <ChangeLink small tone="quiet" aria-label={copy.removeNamed(studentName(child) || copy.student(index + 1))} onClick={() => p.on.removeStudent(child.card)}>
+                {copy.removeStudent}
+              </ChangeLink>
+            }
+          >
+            {label}
+          </GuidedSubHead>
         </GuidedNote>,
       )
     }
@@ -581,40 +585,34 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
               autoComplete="tel"
               placeholder="0712 345 678"
               enterKeyHint="next"
-              icon={<Phone className="size-5" aria-hidden />}
+              icon={<Icon name="phone" />}
               invalid={Boolean(phoneError)}
               aria-describedby="h-phone e-phone"
               onChange={(event) => p.on.parent({ phone: event.target.value })}
             />
             <FieldError id="e-phone" message={phoneError} />
           </div>
-          <div className="flex flex-col items-center gap-2">
-            <ChangeLink aria-expanded={p.whatsappOn} aria-controls="whatsapp-field" onClick={p.on.toggleWhatsapp}>
-              {p.whatsappOn ? <ChevronDown className="size-4" aria-hidden /> : <Plus className="size-4" aria-hidden />}
-              {copy.whatsappDifferent}
-            </ChangeLink>
-            {p.whatsappOn && (
-              <div id="whatsapp-field" className="flex w-full flex-col gap-2 text-left">
-                <FieldInput
-                  id="whatsapp"
-                  data-field="whatsapp"
-                  type="tel"
-                  inputMode="tel"
-                  value={parent.whatsapp}
-                  maxLength={200}
-                  autoComplete="off"
-                  // The full words clip on a phone: the box shows the shorter ones.
-                  placeholder={`WhatsApp (${copy.optional})`}
-                  aria-label={`${copy.whatsapp} (${copy.optional})`}
-                  icon={<MessageCircle className="size-5" aria-hidden />}
-                  invalid={Boolean(whatsappError)}
-                  aria-describedby="e-whatsapp"
-                  onChange={(event) => p.on.parent({ whatsapp: event.target.value })}
-                />
-                <FieldError id="e-whatsapp" message={whatsappError} />
-              </div>
-            )}
-          </div>
+          <OptionalField id="whatsapp-field" label={copy.whatsappDifferent} open={p.whatsappOn} onToggle={p.on.toggleWhatsapp}>
+            <div className="flex w-full flex-col gap-2 text-left">
+              <FieldInput
+                id="whatsapp"
+                data-field="whatsapp"
+                type="tel"
+                inputMode="tel"
+                value={parent.whatsapp}
+                maxLength={200}
+                autoComplete="off"
+                // The full words clip on a phone: the box shows the shorter ones.
+                placeholder={`WhatsApp (${copy.optional})`}
+                aria-label={`${copy.whatsapp} (${copy.optional})`}
+                icon={<Icon name="chat" />}
+                invalid={Boolean(whatsappError)}
+                aria-describedby="e-whatsapp"
+                onChange={(event) => p.on.parent({ whatsapp: event.target.value })}
+              />
+              <FieldError id="e-whatsapp" message={whatsappError} />
+            </div>
+          </OptionalField>
           {next()}
         </>
       )
@@ -626,32 +624,19 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
       return (
         <>
           <QuestionTitle id={titleId}>{copy.feeQ}</QuestionTitle>
-          <div className="text-left">
-            <ul className="m-0 mt-1.5 mb-2.5 list-none p-0 tabular-nums">
-              {children.map((c) => (
-                <li key={c.card} className="flex justify-between gap-3 border-b border-blue-100 py-2 text-[15px]">
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{studentName(c)}</span>
-                  <span className="flex-none font-semibold whitespace-nowrap">
-                    {discounted && (
-                      <>
-                        <s className="mr-1.5 font-normal text-slate-500">{formatCount(STANDARD_INTERVIEW_FEE)}</s>
-                        <InfoButton label={copy.offerInfo} onClick={p.on.offer} />
-                      </>
-                    )}
-                    {tzs(p.feeEach)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="flex items-baseline justify-between gap-3 rounded-[18px] bg-[#fff4ec] px-4 py-3.5 text-[#6b2a00] tabular-nums">
-              <span className="text-sm font-semibold">{copy.feeTotal}</span>
-              <span className="text-right text-[17px] font-bold">{tzs(p.feeEach * children.length)}</span>
-            </div>
-            {p.discountEach > 0 && (
-              <p className="m-0 mt-2 text-center text-sm font-semibold text-[#0f7a3d]">{copy.savedTotal(tzs(p.discountEach * children.length))}</p>
-            )}
-            <Hint className="mt-2 text-center">{copy.feeWhen}</Hint>
-          </div>
+          <FeeSummary
+            rows={children.map((c) => ({
+              key: String(c.card),
+              name: studentName(c),
+              fee: tzs(p.feeEach),
+              was: discounted ? formatCount(STANDARD_INTERVIEW_FEE) : undefined,
+              info: discounted ? <InfoButton label={copy.offerInfo} onClick={p.on.offer} /> : undefined,
+            }))}
+            totalLabel={copy.feeTotal}
+            total={tzs(p.feeEach * children.length)}
+            saved={p.discountEach > 0 ? copy.savedTotal(tzs(p.discountEach * children.length)) : undefined}
+            hint={copy.feeWhen}
+          />
           {next()}
         </>
       )
@@ -666,7 +651,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
               can carry a code past a Discount code question the parent never
               opened. */}
           {p.discountCode.trim() !== "" && (
-            <NoticeBox tone="info" icon={<Tag className="mt-px size-4 flex-none" aria-hidden />}>
+            <NoticeBox tone="info" icon="tag">
               <span data-notice-version={FORM_NOTICE_VERSION}>{FORM_NOTICE[p.language]}</span>
             </NoticeBox>
           )}
@@ -697,7 +682,7 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
   if (filled && !error) {
     if (p.codeChecking) {
       notes.push(
-        <NoticeBox key="checking" tone="info" icon={<span className="gf-btn-spin mt-0.5 size-3.5 flex-none" aria-hidden="true" />}>
+        <NoticeBox key="checking" tone="info" pending>
           {copy.codeChecking}
         </NoticeBox>,
       )
@@ -759,12 +744,17 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
       />
       <Hint className="-mt-1">{copy.codeHint}</Hint>
       <div className="flex flex-col gap-2 text-left">
-        <div className="flex gap-2 max-[380px]:flex-wrap">
+        <FieldWithButton
+          button={
+            <Button variant="ghost" size="slim" onClick={p.on.codeCheck}>
+              {copy.codeCheck}
+            </Button>
+          }
+        >
           {/* Adds the hyphen by itself (AAN132 becomes AAN-132), prototype v38. */}
           <CodeBox
             id="discount-code"
             data-field="discount_code"
-            className="min-w-0 flex-1"
             // Beside its Check button the box is narrow: the shorter words.
             placeholder={copy.codeLabel}
             aria-label={`${copy.codeLabel} (${copy.optional})`}
@@ -775,16 +765,13 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
             onValueChange={p.on.code}
             onBlur={p.on.codeBlur}
           />
-          <ContinuePill variant="ghost" size="inline" onClick={p.on.codeCheck}>
-            {copy.codeCheck}
-          </ContinuePill>
-        </div>
+        </FieldWithButton>
         <FieldError id="e-discount-code" message={error} />
         <div id="code-notes" aria-live="polite" className="flex flex-col gap-2.5 empty:hidden">
           {notes}
         </div>
         {filled && (
-          <NoticeBox tone="info" icon={<Tag className="mt-px size-4 flex-none" aria-hidden />}>
+          <NoticeBox tone="info" icon="tag">
             <span id="discount-code-holder-notice" data-notice-version={FORM_NOTICE_VERSION}>
               {FORM_NOTICE[p.language]}
             </span>

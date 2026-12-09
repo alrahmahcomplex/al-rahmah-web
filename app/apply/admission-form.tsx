@@ -5,7 +5,7 @@ import { toast } from "sonner"
 
 import { BrandTopBar } from "@/components/brand"
 import { buzz, GuidedStack, ProgressBar, prefersReducedMotion, revealStep, useKeepFocusInView } from "@/components/guided-form"
-import { afterFold, answerPause, LiveAnnouncer, useAnnouncer } from "@/components/kit"
+import { afterFold, answerPause, LiveAnnouncer, StartOverSheet, useAnnouncer } from "@/components/kit"
 import type { TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { usePageLanguage } from "@/components/page-language"
 import { admissionYears, childNameKey, MAX_CHILDREN, type FieldProblem, type FormField, type NamePart } from "@/lib/admission-form"
@@ -16,6 +16,7 @@ import { discountCodeCookie, initialDiscountCode, normalizeDiscountCode, remembe
 import { FORM_NOTICE_VERSION } from "@/lib/referral-notice"
 import { orLost } from "@/lib/save"
 import { tanzaniaToday } from "@/lib/school-calendar"
+import { START_OVER_WORDS } from "@/lib/start-over-words"
 
 import { checkDiscountCode, submitAdmissionForm } from "./actions"
 import { Confirmation } from "./confirmation"
@@ -47,7 +48,7 @@ import {
 import { useLiveApply } from "./live"
 import type { AdmissionCalendar, AdmissionFormState, DiscountCodeCheck } from "./outcome"
 import { boxOf, questionItems, stepId } from "./questions"
-import { ClassSheet, OfferSheet, StartOverSheet } from "./sheets"
+import { ClassSheet, OfferSheet } from "./sheets"
 
 // The Admission form, one question at a time (concept C). Answered questions
 // fold into a line with a "Badilisha …" link; Continue on a reopened question
@@ -731,8 +732,9 @@ export function AdmissionFormSteps({
     switchTimer.current = window.setTimeout(() => void commit("pname"), answerPause())
   }
 
-  // Start over, on the left on the first question and on the right after: a
-  // toast on an empty form, the sheet otherwise.
+  // Start over, on the left on the first question and on the right after, and
+  // the menu's "Clear the whole form": a toast on an empty form, the sheet
+  // otherwise.
   function askStartOver() {
     const f = formRef.current
     const empty = f.done.size === 0 && f.discountCode === startingCode && isEmptyDraft({ parent: f.parent, children: f.children, discountCode: "", linkCode: "", done: [] })
@@ -769,9 +771,15 @@ export function AdmissionFormSteps({
     }, afterFold())
   }
 
+  // Start over or "Clear the whole form" after a send: a new form at once (v38).
+  function newForm() {
+    restart()
+    toast(copy.newFormToast)
+  }
+
   // Start over, "Fill in another form" and "Clear the whole form": an empty
   // form with the page's own code, and no draft.
-  function restart(message: string | null) {
+  function restart() {
     round.current += 1
     window.clearTimeout(switchTimer.current)
     clearDraft()
@@ -793,7 +801,6 @@ export function AdmissionFormSteps({
     pos.current = 0
     window.history.replaceState(null, "", urlFor(open, children))
     window.scrollTo({ top: 0 })
-    if (message) announce(message)
     focusSoon(`#student-name-${lastCard.current}-firstName`)
   }
 
@@ -950,7 +957,7 @@ export function AdmissionFormSteps({
         language={language}
         showLanguagePrompt={showLanguagePrompt}
         returnTo="/apply"
-        onClearForm={() => restart(copy.cleared)}
+        onClearForm={confirmed ? newForm : askStartOver}
       />
       <h1 className="sr-only">{copy.title}</h1>
       <section className="rounded-[32px] bg-white px-5 py-6 shadow-[0_30px_80px_-15px] shadow-blue-600/25 sm:rounded-[40px] sm:px-7 sm:py-8 max-[330px]:rounded-[26px] max-[330px]:px-3">
@@ -963,10 +970,7 @@ export function AdmissionFormSteps({
               canBack={false}
               onBack={() => {}}
               canReset
-              onReset={() => {
-                restart(null)
-                toast(copy.newFormToast)
-              }}
+              onReset={newForm}
               labels={{ back: copy.back, reset: copy.reset }}
               status={copy.progressFinished}
             />
@@ -979,7 +983,7 @@ export function AdmissionFormSteps({
               headingRef={doneHeading}
               savedTotal={confirmed.saved}
               applications={applications}
-              onAgain={() => restart(null)}
+              onAgain={() => restart()}
             />
           </>
         ) : (
@@ -1102,11 +1106,11 @@ export function AdmissionFormSteps({
         }}
       />
       <StartOverSheet
-        copy={copy}
+        words={START_OVER_WORDS[language]}
         open={sheet?.kind === "start-over"}
         onClose={() => setSheet(null)}
         onClear={() => {
-          restart(null)
+          restart()
           toast(copy.resetDone)
         }}
       />

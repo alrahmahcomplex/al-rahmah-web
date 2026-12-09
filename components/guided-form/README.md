@@ -20,7 +20,7 @@ const showPrompt = await languagePromptNeeded()
 |---|---|
 | `variant` | `"schools"` (parents, `/apply`) or `"complex"` (staff and code holders) |
 | `language` | Current page language; the menu marks it pressed |
-| `onClearForm?` | Adds "Futa fomu yote" with its confirm step; called after "Ndiyo, futa". Clear the draft here too |
+| `onClearForm?` | Adds "Futa fomu yote", which closes the menu and calls this. Open the page's `StartOverSheet` here, as the round Start over button does |
 | `showLanguagePrompt?` | Renders `LanguagePrompt` wired to the menu button |
 | `labels?` | Overrides for `BRAND_COPY[language]` |
 | `menuButtonRef?` | Pass your own ref if you render `LanguagePrompt` yourself |

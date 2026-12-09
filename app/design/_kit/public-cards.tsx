@@ -1,0 +1,253 @@
+"use client"
+
+import { useState } from "react"
+
+import { BrandCard } from "@/components/brand/brand-card"
+import { LanguageButtons } from "@/components/brand/language-switch"
+import { FieldInput, GuidedSubHead, ChangeLink, InfoButton } from "@/components/guided-form"
+import { Icon } from "@/components/icons"
+import {
+  Button,
+  Card,
+  CodeDisplay,
+  CopyResult,
+  FeeSummary,
+  Field,
+  FieldWithButton,
+  FinishedState,
+  IconList,
+  Note,
+  OptionalField,
+  Saving,
+  StartOverSheet,
+  TaskTitle,
+} from "@/components/kit"
+
+// The parts the public pages share (#508 step 8, prototype MJbntFTYTbX9PCQKrn14Bu):
+// the sign-in pages, the Discount code and the Admission form drew each by hand.
+
+export function TaskTitleCard() {
+  return (
+    <Card id="task-title" title="Task title">
+      <TaskTitle as="h2" intro="Type the email or mobile number you sign in with.">
+        Forgot your password?
+      </TaskTitle>
+      <TaskTitle as="h2" size="big">
+        Welcome to Al-Rahmah Schools
+      </TaskTitle>
+      <p className="kp-spec">
+        <code>TaskTitle</code>: a public step&apos;s or result&apos;s title, Exo 800 italic Indigo, 26px, balanced. With a <code>ref</code> it
+        takes focus without a ring when a step changes. <code>intro</code> is the 14px Slate Ink Soft line under it.{" "}
+        <code>size=&quot;big&quot;</code> (26–32px) is for the landing page, 404 and 500. The sign-in pages, the Discount code and the
+        Admission form.
+      </p>
+    </Card>
+  )
+}
+
+export function CodeDisplayCard() {
+  return (
+    <Card id="code-display" title="Code display">
+      <CodeDisplay>AAN-132</CodeDisplay>
+      <CodeDisplay size="small">agents.alrahmahcomplex.or.tz</CodeDisplay>
+      <p className="kp-spec">
+        <code>CodeDisplay</code>: a person&apos;s own code, large in a dashed Line Strong outline, 40px Exo (32px under 330px), 18px corners.{" "}
+        <code>size=&quot;small&quot;</code> is the same outline at 15px for an address. The Discount code result, the agents&apos; Home
+        while a code waits, and the moved notice.
+      </p>
+    </Card>
+  )
+}
+
+export function OptionalFieldCard() {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState("")
+  return (
+    <Card id="optional-field" title="Optional field">
+      <div className="kp-col">
+        <FieldInput aria-label="Phone" placeholder="0712 345 678" icon={<Icon name="phone" />} readOnly value="0712 345 678" />
+        <OptionalField id="kp-optional-wa" label="My WhatsApp number is different" open={open} onToggle={() => setOpen((o) => !o)}>
+          <FieldInput aria-label="WhatsApp (optional)" placeholder="WhatsApp (optional)" icon={<Icon name="chat" />} value={value} onChange={(e) => setValue(e.target.value)} />
+        </OptionalField>
+      </div>
+      <p className="kp-spec">
+        <code>OptionalField</code>: one more optional box under the main one. The form&apos;s Change link with a plus unfolds it, and folds
+        it shut again (a down chevron while open); only the fold and the fade move. Closed, Tab skips it. The Admission form and the
+        Discount code&apos;s phone step.
+      </p>
+    </Card>
+  )
+}
+
+export function FieldWithButtonCard() {
+  return (
+    <Card id="field-with-button" title="Field with a button">
+      <FieldWithButton
+        button={
+          <Button variant="ghost" size="slim">
+            Check Discount
+          </Button>
+        }
+      >
+        <Field aria-label="Discount code" placeholder="Discount code" defaultValue="AAN-132" />
+      </FieldWithButton>
+      <Note pending role="status">
+        Checking the code…
+      </Note>
+      <p className="kp-spec">
+        <code>FieldWithButton</code>: a box that takes the room with a Slim ghost button beside it; under 380px the button drops below.{" "}
+        <code>Note pending</code> (and the form&apos;s <code>NoticeBox pending</code>) swaps the icon for a 16px indigo spinner while the
+        check runs. The Admission form&apos;s Discount code question.
+      </p>
+    </Card>
+  )
+}
+
+export function StartOverSheetCard() {
+  const [open, setOpen] = useState(false)
+  return (
+    <Card id="start-over-sheet" title="Start over sheet">
+      <Button variant="ghost" icon="reset" onClick={() => setOpen(true)}>
+        Start over
+      </Button>
+      <StartOverSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        onClear={() => setOpen(false)}
+        words={{
+          title: "Start over?",
+          close: "Close",
+          body: "Every answer on this form will be removed from this phone.",
+          warning: "This can't be undone.",
+          yes: "Yes, clear the form",
+          no: "No, keep my answers",
+        }}
+      />
+      <p className="kp-spec">
+        <code>StartOverSheet</code>: the guided form&apos;s bottom sheet that asks before clearing, with a bad note, the red{" "}
+        <b>Yes, clear the form</b> (Bad, wide) and <b>No, keep my answers</b> (Ghost, wide). The words come as props. The Admission form,
+        the Discount code and the brand menu&apos;s Clear the whole form open it.
+      </p>
+    </Card>
+  )
+}
+
+export function FeeSummaryCard() {
+  return (
+    <Card id="fee-summary" title="Fee summary, saving and icon list">
+      <FeeSummary
+        rows={["AMINA HAMISI JUMA", "SALIM HAMISI JUMA"].map((name) => ({
+          key: name,
+          name,
+          was: "50,000",
+          info: <InfoButton label="About the limited time discount" onClick={() => undefined} />,
+          fee: "TZS 40,000",
+        }))}
+        totalLabel="Total"
+        total="TZS 80,000"
+        saved="You save TZS 20,000"
+        hint="You don't pay anything on this form. You pay when you come to the school."
+      />
+      <Saving label="You save" amount="TZS 20,000" />
+      <IconList
+        items={[
+          { key: "time", icon: "clock", text: "The TZS 10,000 discount for each student is for a limited time." },
+          { key: "withdrawn", icon: "alert", text: "It can be withdrawn at any time, even before your interview." },
+          { key: "bring", icon: "calendar", text: "Bring your students for the interview this week, on a working day." },
+        ]}
+      />
+      <p className="kp-spec">
+        <code>FeeSummary</code>: the fee for each student, the standard fee struck through with an ⓘ when a code lowers it, the total on
+        Orange Tint, the saving in green and a hint. <code>Saving</code> is the offer sheet&apos;s green box; <code>IconList</code> its
+        reasons, each after a featured icon. Used on one screen: the Admission form (the fee question and the offer sheet).
+      </p>
+    </Card>
+  )
+}
+
+export function FinishedResultsCard() {
+  return (
+    <Card id="finished-results" title="Finished state: numbers and disc">
+      <FinishedState
+        title="Application received!"
+        resultsLook="stacked"
+        rise
+        results={["AR-27-0142", "AR-27-0143"].map((n, i) => ({
+          label: `${i === 0 ? "AMINA" : "SALIM"} HAMISI JUMA · Admission Number`,
+          value: n,
+          action: <CopyResult value={n} label="Copy" copied="Copied" ariaLabel={`Copy ${n}`} failed="Could not copy. The number is selected: copy it by hand." />,
+        }))}
+      />
+      <FinishedState mark="clock" title="Your code is paused" hint="The Marketing Office paused it. Call them to start it again." />
+      <p className="kp-spec">
+        <code>resultsLook=&quot;stacked&quot;</code> puts each label over its number at 24px with an <code>action</code> at the right (
+        <code>CopyResult</code>: Copy, then Copied for 1.6s; a refused copy selects the number and shows a red toast). <code>rise</code>{" "}
+        brings the rows in once the mark has drawn (520ms, then 90ms each), at once under reduced motion. <code>mark</code> swaps the
+        finish mark for a 64px Lavender Whisper disc with a featured icon, for a result that is not a success. <code>level</code>,{" "}
+        <code>titleRef</code> and <code>markRef</code> (for <code>rainConfetti</code>) let a page own its title and mark. The Admission
+        form&apos;s result, the Discount code result and the agents&apos; Home.
+      </p>
+    </Card>
+  )
+}
+
+export function GuidedSubHeadCard() {
+  return (
+    <Card id="guided-subhead" title="Sub-heading">
+      <GuidedSubHead
+        aside={
+          <ChangeLink small tone="quiet">
+            Remove Student
+          </ChangeLink>
+        }
+      >
+        SALIM
+      </GuidedSubHead>
+      <p className="kp-spec">
+        <code>GuidedSubHead</code>: a level 3 heading inside a guided form&apos;s group, one student&apos;s name over that student&apos;s
+        questions, 15px Slate Ink semibold, with an action such as Remove at the right. It takes focus without a ring when the form moves to
+        it. Used on one screen: the Admission form, with two or more students.
+      </p>
+    </Card>
+  )
+}
+
+export function BrandCardCard() {
+  return (
+    <Card id="brand-card" title="Brand card and the public wash">
+      <div className="kp-wash">
+        <BrandCard>
+          <TaskTitle as="h2">Welcome!</TaskTitle>
+        </BrandCard>
+        <BrandCard plain>
+          <TaskTitle as="h2" size="big">
+            Page not found
+          </TaskTitle>
+        </BrandCard>
+      </div>
+      <p className="kp-spec">
+        <code>BrandCard</code> (components/brand): 400px on white with the indigo lift, 40px corners (50px from 640px), the logo at 130px
+        and the AL-RAHMAH COMPLEX band, with the contents kept at 288px. <code>plain</code> leaves out the logo and band (404 and 500).{" "}
+        <code>PublicPage</code> is the full-height page on <code>--gf-public-wash</code>: the lavender wash at 135°, fixed while the page
+        scrolls. The sign-in pages, the Discount code, the Admission form, the landing page, 404 and 500.
+      </p>
+    </Card>
+  )
+}
+
+export function LanguageSwitchCard() {
+  return (
+    <Card id="language-switch" title="Language switch">
+      <form className="kp-col" onSubmit={(event) => event.preventDefault()}>
+        <LanguageButtons language="en" label="Language" />
+        <LanguageButtons language="sw" label="Lugha" size="menu" />
+      </form>
+      <p className="kp-spec">
+        <code>LanguageButtons</code> (components/brand): Kiswahili | English, each named in its own language, the current one filled
+        Indigo. <code>card</code> sits above the sign-in card, on the landing page and in the agents&apos; menu (<code>LanguageSwitch</code>
+        posts it); <code>menu</code> fills the brand menu. Each is a submit button in the caller&apos;s form, so the caller decides what a
+        pick does.
+      </p>
+    </Card>
+  )
+}

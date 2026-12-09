@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode, Ref } from "react"
 
+import { Icon, type IconName } from "@/components/icons"
 import { Illustration } from "@/components/illustrations"
 import { cn } from "@/lib/utils"
 
@@ -109,42 +110,83 @@ export function FinishMark({ className, ref }: { className?: string; ref?: Ref<H
   )
 }
 
-export type FinishedResult = { label: ReactNode; value: ReactNode }
+/** One result row. `action` sits at its right, such as a Copy text link. */
+export type FinishedResult = { label: ReactNode; value: ReactNode; action?: ReactNode }
 
 /**
  * A finished task, inside its TaskCard: the finish mark, a title saying what
  * happened, a hint saying what to do next, the results (each Admission Number
- * on a Lavender Whisper row), then `children`: notes and the next actions.
+ * on a Lavender Whisper row), then `children`: notes and the next actions,
+ * 16px apart. `mark` swaps the finish mark for a 64px Lavender Whisper disc
+ * holding a featured icon, for a result that is not a success ("Your code is
+ * paused"). `level` makes the title the page's h1 when the result is all the
+ * page holds. `markRef` gives the mark to `rainConfetti`; `titleRef` lets
+ * the form move focus to the title.
+ *
+ * `resultsLook="stacked"` puts each label over its value at 24px, with room
+ * for an `action` (the Admission form's numbers, each with Copy); `rise`
+ * brings the rows in one after another once the mark has drawn (520ms, then
+ * 90ms each). Reduced motion shows them at once.
  */
 export function FinishedState({
   title,
   hint,
   results,
+  resultsLook = "row",
+  rise,
+  mark,
+  level = 2,
   titleId,
+  titleRef,
+  markRef,
   className,
   children,
 }: {
   title: ReactNode
   hint?: ReactNode
   results?: FinishedResult[]
+  resultsLook?: "row" | "stacked"
+  rise?: boolean
+  /** An icon on a disc in place of the finish mark. */
+  mark?: IconName
+  level?: 1 | 2
   /** The title takes focus (tabIndex -1) so the result is read out when the form gives way to it. */
   titleId?: string
+  titleRef?: Ref<HTMLHeadingElement>
+  markRef?: Ref<HTMLSpanElement>
   className?: string
   children?: ReactNode
 }) {
+  const Title = level === 1 ? "h1" : "h2"
   return (
     <div className={cn("kit-done", className)}>
-      <FinishMark />
-      <h2 id={titleId} tabIndex={-1} className="kit-done-title">
+      {mark ? (
+        <span ref={markRef} className="kit-done-disc" aria-hidden="true">
+          <Icon name={mark} size={24} featured />
+        </span>
+      ) : (
+        <FinishMark ref={markRef} />
+      )}
+      <Title ref={titleRef} id={titleId} tabIndex={-1} className="kit-done-title">
         {title}
-      </h2>
+      </Title>
       {hint && <p className="kit-done-hint">{hint}</p>}
       {results && results.length > 0 && (
-        <ul className="kit-nums">
+        <ul className="kit-nums" data-look={resultsLook === "stacked" ? "stacked" : undefined}>
           {results.map((result, i) => (
-            <li key={i}>
-              <span>{result.label}</span>
-              <b>{result.value}</b>
+            <li key={i} data-rise={rise ? "" : undefined} style={rise ? ({ animationDelay: `${520 + i * 90}ms` } as CSSProperties) : undefined}>
+              {resultsLook === "stacked" ? (
+                <span className="kit-nums-text">
+                  <span>{result.label}</span>
+                  <b data-result-value="">{result.value}</b>
+                </span>
+              ) : (
+                <>
+                  <span>{result.label}</span>
+                  <b data-result-value="">{result.value}</b>
+                </>
+              )}
+              {result.action}
             </li>
           ))}
         </ul>

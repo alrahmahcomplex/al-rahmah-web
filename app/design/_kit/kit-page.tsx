@@ -159,6 +159,18 @@ import {
   StepInAddressCard,
   TurnstileCard,
 } from "./behaviour-more"
+import {
+  BrandCardCard,
+  CodeDisplayCard,
+  FeeSummaryCard,
+  FieldWithButtonCard,
+  FinishedResultsCard,
+  GuidedSubHeadCard,
+  LanguageSwitchCard,
+  OptionalFieldCard,
+  StartOverSheetCard,
+  TaskTitleCard,
+} from "./public-cards"
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
 import { KeyHintCard, SearchResultsCard } from "./search-parts"
 import { ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
@@ -406,7 +418,8 @@ function ButtonsCard() {
       <p className="kp-spec">
         One orange button per screen: the next step. Everything else is outlined; only the orange action is ever filled. A red outline closes or removes; a dark
         orange outline is a step back that can be undone. Slim is the 52px pill for plain actions stacked in a card; <code>wrap</code> lets a long label
-        take a second line, centred.
+        take a second line, centred. <code>ButtonLink newTab</code> opens an outside address (a WhatsApp message) in a new tab, and{" "}
+        <code>TextLinkTo</code> is the text link to a page inside a line (&quot;Already set a password? Sign in&quot;).
       </p>
       <BackPill href={page}>Home</BackPill>
       <p className="kp-spec">
@@ -2101,6 +2114,9 @@ function NoteCard() {
         Sent from the Admission form. Check-in fills in the missing answers.
       </Note>
       <Note tone="bad">The payment form could not open. Check your connection and try again.</Note>
+      <Note pending role="status">
+        Checking the code…
+      </Note>
       <Note>
         <NoteLines title="Fees that change">
           <span>HAMISI JUMA MRISHO pays the full fee.</span>
@@ -2497,6 +2513,16 @@ const CARDS: Record<string, () => ReactNode> = {
   figures: FiguresCard,
   "price-change": PriceChangeCard,
   "year-band": YearBandCard,
+  "task-title": TaskTitleCard,
+  "guided-subhead": GuidedSubHeadCard,
+  "fee-summary": FeeSummaryCard,
+  "optional-field": OptionalFieldCard,
+  "field-with-button": FieldWithButtonCard,
+  "code-display": CodeDisplayCard,
+  "finished-results": FinishedResultsCard,
+  "start-over-sheet": StartOverSheetCard,
+  "brand-card": BrandCardCard,
+  "language-switch": LanguageSwitchCard,
   "status-line": StatusLineCard,
   "year-picker": YearPickerCard,
   toast: ToastCard,

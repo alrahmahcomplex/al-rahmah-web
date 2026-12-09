@@ -9,9 +9,9 @@ import { Icon as KitIcon } from "@/components/icons"
 import { useSwitchInPlace } from "@/components/page-language"
 import type { Language } from "@/lib/language"
 import type { CachedPublicPath } from "@/lib/language-state"
-import { cn } from "@/lib/utils"
 
-import { LANGUAGE_OPTIONS, type BrandCopy } from "./copy"
+import { type BrandCopy } from "./copy"
+import { LanguageButtons } from "./language-switch"
 import "@/components/guided-form/guided-form.css"
 
 /**
@@ -141,27 +141,7 @@ export function BrandMenu({ language, labels, onClearForm, buttonRef, returnTo, 
           }
         >
           {returnTo ? <input type="hidden" name="return_to" value={returnTo} /> : null}
-          <div role="group" aria-label={labels.language} className="flex w-full rounded-full border border-blue-600/22 bg-white p-[3px]">
-            {LANGUAGE_OPTIONS.map(({ lang, label }) => {
-              const current = lang === language
-              return (
-                <button
-                  key={lang}
-                  type="submit"
-                  name="lang"
-                  value={lang}
-                  lang={lang}
-                  aria-pressed={current}
-                  className={cn(
-                    "min-h-11 flex-1 rounded-full px-3.5 font-exo text-sm font-bold italic transition-colors outline-none focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)",
-                    current ? "bg-blue-600 text-white" : "text-blue-600 hover:bg-blue-50",
-                  )}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
+          <LanguageButtons language={language} label={labels.language} size="menu" />
         </form>
         {onClearForm && (
           <>

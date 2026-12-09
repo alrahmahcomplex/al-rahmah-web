@@ -84,11 +84,14 @@ const NOTE_ICON: Record<NoteTone, IconName> = { info: "info", good: "check", wai
  * `alert` for a failure the person must see now. `title` is the bold first
  * sentence ("Sibling request waiting."); the rest runs on after it.
  * `action` is a button or link under the words, 10px down (#508 step 2).
- * Lines that each start on their own go in a `NoteLines`.
+ * Lines that each start on their own go in a `NoteLines`. `pending` swaps
+ * the icon for a 16px indigo spinner while something is being checked
+ * ("Checking the code…"); give it `role="status"`.
  */
 export function Note({
   tone = "info",
   icon,
+  pending,
   role,
   title,
   action,
@@ -98,6 +101,8 @@ export function Note({
 }: {
   tone?: NoteTone
   icon?: IconName
+  /** A check is running: a spinner in place of the icon. */
+  pending?: boolean
   role?: "status" | "alert" | "note"
   /** For a step's result that takes the keyboard (focusNextFrame); the note then takes focus without a ring, as a sheet's title does. */
   ref?: Ref<HTMLDivElement>
@@ -119,7 +124,7 @@ export function Note({
   )
   return (
     <div ref={ref} tabIndex={ref ? -1 : undefined} role={role} className={cn("kit-note", className)} data-tone={tone === "info" ? undefined : tone}>
-      <Icon name={icon ?? NOTE_ICON[tone]} />
+      {pending ? <span className="kit-note-spin" aria-hidden="true" /> : <Icon name={icon ?? NOTE_ICON[tone]} />}
       {none(action) ? (
         <span>{words}</span>
       ) : (

@@ -92,10 +92,23 @@ export type ButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "chi
     children: ReactNode
     /** As next/link's: false keeps the scroll position, for a link that only shows more of the same page. */
     scroll?: boolean
+    /** An outside address that opens in a new tab, such as a WhatsApp message (wa.me). */
+    newTab?: boolean
   }
 
-/** A link drawn as a kit button, for a next step that is a page ("Open Applicants"). */
-export function ButtonLink({ variant, size, icon, chevron, wrap, className, children, href, scroll, ...props }: ButtonLinkProps) {
+/**
+ * A link drawn as a kit button, for a next step that is a page ("Open
+ * Applicants"). With `newTab` it opens an outside address in a new tab.
+ */
+export function ButtonLink({ variant, size, icon, chevron, wrap, className, children, href, scroll, newTab, ...props }: ButtonLinkProps) {
+  if (newTab)
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" {...props} className={lookClass({ variant, size, wrap }, className)}>
+        <Inside icon={icon} chevron={chevron}>
+          {children}
+        </Inside>
+      </a>
+    )
   return (
     <Link href={href} scroll={scroll} {...props} className={lookClass({ variant, size, wrap }, className)}>
       <Inside icon={icon} chevron={chevron}>
@@ -155,12 +168,24 @@ export type TextLinkProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "child
   ref?: Ref<HTMLButtonElement>
 }
 
-/** The underlined indigo text button ("Edit", "Add", "Clear"). */
+/** The underlined indigo text button ("Edit", "Add", "Clear"). For a link to a page, TextLinkTo. */
 export function TextLink({ className, type = "button", tap, ref, children, ...props }: TextLinkProps) {
   return (
     <button ref={ref} type={type} className={cn("kit-link", className)} data-tap={tap ? "" : undefined} {...props}>
       {children}
     </button>
+  )
+}
+
+/**
+ * The underlined indigo text link to a page, inside a line of text ("Already
+ * set a password? Sign in", "Go to sign-in"). The same look as TextLink.
+ */
+export function TextLinkTo({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+  return (
+    <Link href={href} className={cn("kit-link", className)}>
+      {children}
+    </Link>
   )
 }
 

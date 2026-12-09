@@ -265,10 +265,15 @@ const NOTICE_TONES = {
   info: "bg-blue-50 text-blue-900",
 } as const
 
-/** A tinted note (`.notice`): good, wait, bad or info, with a small icon. Left-aligned. */
+/**
+ * A tinted note (`.notice`): good, wait, bad or info, with a small icon.
+ * Left-aligned. `pending` swaps the icon for the kit's 16px indigo spinner
+ * while something is checked ("Checking the code…").
+ */
 export function NoticeBox({
   tone = "info",
   icon,
+  pending,
   role,
   size,
   children,
@@ -276,13 +281,16 @@ export function NoticeBox({
 }: {
   tone?: keyof typeof NOTICE_TONES
   icon?: IconName | ReactNode
+  pending?: boolean
   role?: "alert" | "status" | "note"
   /** `large`: 15px words, for a note that is the screen's main message, as on the confirmation. */
   size?: "large"
   children: ReactNode
   className?: string
 }) {
-  const glyph = typeof icon === "string" ? <Icon name={icon as IconName} small className="mt-px" /> : (icon ?? <Icon name={tone === "good" ? "check" : "alert"} small className="mt-px" />)
+  const glyph = pending
+    ? <span className="kit-note-spin" aria-hidden="true" />
+    : typeof icon === "string" ? <Icon name={icon as IconName} small className="mt-px" /> : (icon ?? <Icon name={tone === "good" ? "check" : "alert"} small className="mt-px" />)
   return (
     <p role={role} className={cn("m-0 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-left text-sm", NOTICE_TONES[tone], size === "large" && "text-[15px]", className)}>
       {glyph}

@@ -45,9 +45,11 @@
   --gf-sun: 0 4px 6px -1px rgb(238 115 0 / 0.25), 0 2px 4px -2px rgb(238 115 0 / 0.25);
   /* every resting white card on the stage */
   --gf-card-shadow: 0 1px 2px rgb(9 0 187 / 0.04), 0 12px 28px -18px rgb(9 0 187 / 0.22);
-  /* the staff stage's lavender wash; 30% fainter since prototype v38 (#401).
-     The public pages draw their own until they move to v38. */
+  /* the staff stage's lavender wash; 30% fainter since prototype v38 (#401) */
   --gf-wash: linear-gradient(135deg, #f6f5fd 0%, rgb(224 220 249 / 0.35) 45%, #fff 100%);
+  /* the public pages' stronger wash (#508 step 8): sign-in, the Discount code,
+     the Admission form, the landing page, 404 and 500. Fixed while the page scrolls. */
+  --gf-public-wash: linear-gradient(135deg, #f2f0fc 0%, rgb(224 220 249 / 0.5) 45%, #fff 100%);
   /* the thin line of every outlined part in the staff look: half the old
      1.5px since prototype v38 (#401) */
   --gf-stroke: 0.75px;

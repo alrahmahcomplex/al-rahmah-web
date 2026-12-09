@@ -59,7 +59,9 @@ export function SwitchRow({
 export function Reveal({ open, id, children }: { open: boolean; id?: string; children: ReactNode }) {
   return (
     <div id={id} className={cn("gf-reveal", open && "gf-on")} inert={!open}>
-      <div>{children}</div>
+      <div>
+        <div className="gf-reveal-in">{children}</div>
+      </div>
     </div>
   )
 }

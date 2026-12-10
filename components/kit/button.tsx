@@ -200,13 +200,15 @@ export function TextLink({ className, type = "button", tap, pending, ref, childr
  * `tap` makes it a 44px tall tap target on its own line. `inText` takes the
  * size and line height of the line or cell it sits in, as the staff record's
  * links do (Open Family, an Admission Number in a table). `external` opens
- * another site in a new tab (a WhatsApp link).
+ * another site in a new tab (a WhatsApp link). `scroll={false}` keeps the
+ * page where it is (Show all under a list).
  */
 export function TextLinkTo({
   href,
   tap,
   inText,
   external,
+  scroll,
   className,
   children,
   ...props
@@ -215,6 +217,7 @@ export function TextLinkTo({
   tap?: boolean
   inText?: boolean
   external?: boolean
+  scroll?: boolean
   children: ReactNode
 }) {
   const look = { className: cn("kit-link", className), "data-tap": tap ? "" : undefined, "data-intext": inText ? "" : undefined }
@@ -226,7 +229,7 @@ export function TextLinkTo({
     )
   }
   return (
-    <Link {...props} {...look} href={href}>
+    <Link {...props} {...look} href={href} scroll={scroll}>
       {children}
     </Link>
   )

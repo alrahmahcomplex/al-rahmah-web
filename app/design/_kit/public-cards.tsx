@@ -186,8 +186,11 @@ export function FinishedResultsCard() {
         <code>CopyResult</code>: Copy, then Copied for 1.6s; a refused copy selects the number and shows a red toast). <code>rise</code>{" "}
         brings the rows in once the mark has drawn (520ms, then 90ms each), at once under reduced motion. <code>mark</code> swaps the
         finish mark for a 64px Lavender Whisper disc with a featured icon, for a result that is not a success. <code>level</code>,{" "}
-        <code>titleRef</code> and <code>markRef</code> (for <code>rainConfetti</code>) let a page own its title and mark. The Admission
-        form&apos;s result, the Discount code result and the agents&apos; Home.
+        <code>titleRef</code> and <code>markRef</code> (for <code>rainConfetti</code>) let a page own its title and mark.{" "}
+        <code>mark=&quot;none&quot;</code> leaves the mark out (the agents&apos; waiting code after the first visit); with no{" "}
+        <code>title</code> it holds only its children (the agents&apos; Home when the service is down); <code>role=&quot;alert&quot;</code>{" "}
+        reads a result that is not a success out at once. The Admission form&apos;s result, the Discount code result and the agents&apos;
+        Home.
       </p>
     </Card>
   )

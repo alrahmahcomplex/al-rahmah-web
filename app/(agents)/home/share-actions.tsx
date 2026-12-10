@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 
 import { continueToStudents, spendWelcome } from "@/app/discount-code/students/actions"
-import { Button, ButtonLink, CallOffice, ChipButtons, copyWithToast, FinishMark, MessageText, Note, rainConfetti } from "@/components/kit"
+import { Button, ButtonLink, CallOffice, ChipButtons, CodeDisplay, copyWithToast, FinishedState, LinkBox, MessageText, Note, rainConfetti } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { whatsAppShareHref } from "@/lib/whatsapp"
 
@@ -59,8 +59,9 @@ export function HomeMessagePicker({
 }
 
 /**
- * Waiting code screen (/home while code is Pending, #503 / #539): big dashed
- * code, referral link, orange Share on WhatsApp first, outlined Copy link
+ * Waiting code screen (/home while code is Pending, #503 / #539), the kit
+ * FinishedState: the finish mark on the first visit only, big dashed code,
+ * referral link, orange Share on WhatsApp first, outlined Copy link
  * second, confirmation & mobile wait notes, and office phone.
  */
 export function WaitingCodeView({
@@ -93,14 +94,11 @@ export function WaitingCodeView({
   }
 
   return (
-    <div className="ag-done">
-      {justJoined && <FinishMark ref={markRef} />}
-      <h1 className="ag-done-title">{share.doneTitle}</h1>
-      <p className="ag-wt-code">{code}</p>
+    <FinishedState title={share.doneTitle} level={1} mark={justJoined ? undefined : "none"} markRef={markRef}>
+      <CodeDisplay>{code}</CodeDisplay>
       {link && shareText && (
         <div className="ag-wt-col">
-          <p className="ag-wt-lab">{share.linkLabel}</p>
-          <p className="ag-link-box">{link}</p>
+          <LinkBox label={share.linkLabel}>{link}</LinkBox>
           <ButtonLink href={whatsAppShareHref(shareText)} newTab size="wide" icon="chat">
             {share.share}
           </ButtonLink>
@@ -112,7 +110,7 @@ export function WaitingCodeView({
       <Note tone="wait">{share.confirmNote}</Note>
       <Note>{share.mobileWaitNote}</Note>
       <OfficeCallLine language={language} officePhone={officePhone} />
-    </div>
+    </FinishedState>
   )
 }
 
@@ -146,15 +144,12 @@ export function WelcomeFinishView({
   }, [])
 
   return (
-    <div className="ag-done">
-      <FinishMark ref={markRef} />
-      <h1 className="ag-done-title">{selfConfirmed ? copy.ready : copy.approved}</h1>
-      <p className="ag-done-hint">{copy.signedInNote}</p>
-      <form action={continueToStudents} style={{ width: "100%" }}>
+    <FinishedState title={selfConfirmed ? copy.ready : copy.approved} hint={copy.signedInNote} level={1} markRef={markRef}>
+      <form action={continueToStudents}>
         <ContinueButton label={share.seeStudents} />
       </form>
       <OfficeCallLine language={language} officePhone={officePhone} />
-    </div>
+    </FinishedState>
   )
 }
 

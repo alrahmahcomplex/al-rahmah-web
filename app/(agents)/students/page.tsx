@@ -1,8 +1,7 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 import { redirect } from "next/navigation"
 
-import { ButtonLink, Card, EmptyState, FilterLine, FilterMenu, ListRow, Note, PageHeader, StatusWord, Tag, pageTitle, type FilterMenuOption } from "@/components/kit"
+import { ButtonLink, Card, EmptyState, FilterLine, FilterMenu, ListRow, Note, PageHeader, StatusWord, Tag, TextLinkTo, pageTitle, type FilterMenuOption } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { getAgentStudents, type AgentStudentStatus } from "@/lib/services/agent-students"
 import { createClient } from "@/utils/supabase/server"
@@ -89,9 +88,9 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
       <span>
         {copy.resultsFor} <b>“{search}”</b> · {matched} · {copy.allYears}
       </span>
-      <Link href={studentsHref({ step })} className="kit-link">
+      <TextLinkTo href={studentsHref({ step })}>
         {studentsCopy.showAll}
-      </Link>
+      </TextLinkTo>
     </FilterLine>
   ) : (
     <FilterLine as="span">
@@ -157,9 +156,9 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
 
         {preview && (
           <div className="ag-allrow">
-            <Link href={studentsHref({ all: true })} scroll={false} className="kit-link">
+            <TextLinkTo href={studentsHref({ all: true })} scroll={false}>
               {studentsCopy.seeAllReminders(matched)}
-            </Link>
+            </TextLinkTo>
           </div>
         )}
         {!preview && matched > students.length && shown < MAX_SHOWN && (
@@ -179,9 +178,9 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
         <div className="ag-past-note">
           <Note icon="clock">
             {copy.pastNote(year, current)}{" "}
-            <Link href="/students" className="kit-link">
+            <TextLinkTo href="/students">
               {copy.backToYear(current)}
-            </Link>
+            </TextLinkTo>
           </Note>
         </div>
       )}

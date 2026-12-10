@@ -1,12 +1,10 @@
 import type { Metadata } from "next"
 import { cookies, headers } from "next/headers"
-import Link from "next/link"
 import { redirect } from "next/navigation"
 
 import type { OffReason } from "@/app/discount-code/account-copy"
 import { WELCOME_COOKIE } from "@/app/discount-code/students/welcome"
-import { Icon } from "@/components/icons"
-import { ButtonLink, Card, CardHead, CodeChip, Columns, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, pageTitle } from "@/components/kit"
+import { ButtonLink, Card, CardHead, CodeChip, Columns, FinishedState, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, TextLinkTo, pageTitle } from "@/components/kit"
 import { referralLink, requestOrigin } from "@/lib/agent-registration"
 import { getLanguage, type Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
@@ -35,14 +33,10 @@ function OffCard({ language, reason }: { language: Language; reason: OffReason }
   return (
     <div className="ag-narrow">
       <TaskCard>
-        <section role="alert" className="ag-done">
-          <span className="ag-disc" aria-hidden="true">
-            <Icon name={reason === "retired" ? "info" : "clock"} size={24} featured />
-          </span>
-          <h1 className="ag-done-title">{title}</h1>
+        <FinishedState role="alert" mark={reason === "retired" ? "info" : "clock"} title={title} level={1}>
           <Note tone={reason === "retired" ? "info" : "wait"}>{text}</Note>
           <OfficeCallLine language={language} officePhone={OFFICE_PHONE} />
-        </section>
+        </FinishedState>
       </TaskCard>
     </div>
   )
@@ -52,10 +46,10 @@ function UnavailableCard({ language }: { language: Language }) {
   return (
     <div className="ag-narrow">
       <TaskCard>
-        <section role="alert" className="ag-done">
+        <FinishedState role="alert" mark="none">
           <Note tone="bad">{ACCOUNT_COPY[language].messages.unavailable.text}</Note>
           <OfficeCallLine language={language} officePhone={OFFICE_PHONE} />
-        </section>
+        </FinishedState>
       </TaskCard>
     </div>
   )
@@ -229,9 +223,7 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
                 ))}
                 {reminders.length > 3 && (
                   <div className="ag-allrow">
-                    <Link href="/reminders" className="kit-link">
-                      {studentsCopy.seeAllReminders(reminders.length)}
-                    </Link>
+                    <TextLinkTo href="/reminders">{studentsCopy.seeAllReminders(reminders.length)}</TextLinkTo>
                   </div>
                 )}
               </Card>

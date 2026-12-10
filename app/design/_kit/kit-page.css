@@ -151,9 +151,9 @@
   .kp-tools .kit-sel.kit-chippick { min-width: 72px; }
 }
 
-/* The search results card: the popover and its states side by side, as the top bar shows them. */
 /* The previous school fields card: together on the left, one at a time on the right. */
 .kp-school { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; align-items: start; }
+/* The search results card: the popover and its states side by side, as the top bar shows them. */
 .kp-sr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; align-items: start; }
 /* The search box keys card: room under the box for its results, which open over what follows. */
 .kp-sbk-room { min-height: 300px; }

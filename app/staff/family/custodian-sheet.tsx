@@ -3,7 +3,7 @@
 import { useId, useState } from "react"
 
 import { PersonNameBoxes, type PersonName } from "@/components/guided-form/names"
-import { AffectedList, Button, ChoiceTiles, Field, FieldError, FieldLegend, LockedFields, Note, Sheet, toast } from "@/components/kit"
+import { AffectedList, Button, ChoiceTiles, Field, FieldError, FieldLegend, FieldStack, LockedFields, Note, Sheet, toast } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
 import type { ContactChanges, Relationship } from "@/lib/services/leads"
 
@@ -132,8 +132,9 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
         </Button>
       }
     >
-      <form id={`${id}-form`} noValidate onSubmit={submit} className="fam-form">
-        <LockedFields locked={pending} className="fam-form">
+      <FieldStack as="form" id={`${id}-form`} noValidate onSubmit={submit}>
+        <LockedFields locked={pending}>
+          <FieldStack>
           {!father && (
             <PersonNameBoxes
               id={`${id}-name`}
@@ -200,6 +201,7 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
               setProblem(null)
             }}
           />
+          </FieldStack>
         </LockedFields>
         {others.length > 0 && (
           // The record's warning (lead-editors.tsx, ContactForm), for the children outside this page.
@@ -212,7 +214,7 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
           </Note>
         )}
         <FieldError id={`${id}-error`} message={problem ?? undefined} />
-      </form>
+      </FieldStack>
     </Sheet>
   )
 }

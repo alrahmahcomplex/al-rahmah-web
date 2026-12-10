@@ -55,7 +55,7 @@ export function RequestsTable({ rows }: { rows: RequestRow[] }) {
             />
           ),
         },
-        { header: "Why the family is back", cell: (row) => <span className="rq-reason">{row.reason}</span> },
+        { header: "Why the family is back", cell: (row) => <span className="kit-pre rq-reason">{row.reason}</span> },
         {
           header: "Status",
           cell: (row) => (

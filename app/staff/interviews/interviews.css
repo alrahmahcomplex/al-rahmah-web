@@ -1,4 +1,4 @@
-/* Interviews: the skeleton's tool sizes, the table's cells and the side sheet's details (DESIGN.md, Lists). The tools' row, the filter line and the name cell are the kit's. Tokens only. */
+/* Interviews: the skeleton's tool sizes (DESIGN.md, Lists). The tools' row, the filter line, the name cell and the side sheet's parts are the kit's. Tokens only. */
 
 /* The list's skeleton (board-skeleton.tsx): its blocks take the tools' sizes, here beside the tools' own rules. */
 .iv-skel-year { width: 196px; }
@@ -9,10 +9,3 @@
   .iv-skel-class { flex: 1 1 0; min-width: 0; }
   .iv-skel-date { width: 44px; }
 }
-
-/* The side sheet. */
-/* The kit PlainList (#508 gap 2): its space under the sheet's words and under the section's title. */
-.kit-plainlist.iv-send-list { margin-bottom: 12px; }
-.kit-plainlist.iv-others { margin-top: 8px; }
-/* Kit text keeps its own margin at 0, so the gaps here are the screen's. */
-.kit-sec > .iv-gap { margin-top: 8px; }

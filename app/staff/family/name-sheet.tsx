@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 
 import { LastNameChoice, StudentNameBoxes, type StudentName } from "@/components/guided-form"
-import { Button, FieldError, LiveName, LockedFields, Sheet, toast } from "@/components/kit"
+import { Button, FieldError, FieldStack, LiveName, LockedFields, Sheet, toast } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 
 import { useFatherNameFlow } from "../applicants/[id]/father-flow"
@@ -239,8 +239,9 @@ export function NameSheet({
           </Button>
         }
       >
-        <form id={formId} noValidate onSubmit={submit} className="fam-form">
-          <LockedFields locked={pending} className="fam-form">
+        <FieldStack as="form" id={formId} noValidate onSubmit={submit}>
+          <LockedFields locked={pending}>
+            <FieldStack>
             <StudentNameBoxes
               id={`${leadId}-name`}
               labels={NAME_LABELS}
@@ -277,10 +278,11 @@ export function NameSheet({
                 setProblem(null)
               }}
             />
+            </FieldStack>
           </LockedFields>
           <LiveName label="Student’s full name:" name={full} />
           <FieldError id={errorId} message={shown ?? undefined} />
-        </form>
+        </FieldStack>
       </Sheet>
       {flow.sheets}
     </>

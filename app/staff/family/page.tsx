@@ -14,7 +14,6 @@ import { custodianFamilyHref, familyTitle, feesTitle, parseFamilyIds, parseFamil
 import { readCustodianFamily, readFamily, type Family, type FamilyStudent } from "./reads"
 import { StudentCard } from "./student-card"
 import "../applicants/[id]/lead.css"
-import "./family.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Family"),
@@ -116,7 +115,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         title={familyTitle(students.map((s) => ({ studentName: s.lead.studentName, fatherFullName: s.father, lastNameFrom: s.lastNameFrom })))}
         back={{ fallback: "/staff", within: "/staff" }}
       />
-      <Columns className="fam-cols">
+      <Columns>
         <PageStack>
           {students.map((s) => (
             <StudentCard

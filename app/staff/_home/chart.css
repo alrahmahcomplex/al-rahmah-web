@@ -7,7 +7,6 @@
    width, not the window's, decides when labels stand up (kit-ch-box). */
 .hm-chart { flex: 1; display: flex; flex-direction: column; }
 
-/* ---------- along the bottom: the Seats key, and the year list on the right ---------- */
-.hm-ch-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
-.hm-ch-foot > :first-child { flex: 1 1 auto; min-width: 0; }
-.hm-ch-year { flex: none; }
+/* ---------- along the bottom: the Seats key, and the year list on the right (the kit ActionLine),
+   the card stack's 14px under the chart ---------- */
+.hm-ch-foot { margin-top: 14px; }

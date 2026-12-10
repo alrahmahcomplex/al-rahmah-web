@@ -1,8 +1,0 @@
-/* Home's Activity log (#406), measured from prototype v39 → Home → Activity
-   log: full width under Home's grid. The card is the kit's Card log, the rows
-   its LogList and the page numbers its Pagination foot="rule". */
-
-.al-sheet-note { margin-top: 14px; }
-
-/* v2: the empty day's illustration. The message sheets are the kit's ReadOut. */
-.al-empty { padding: 20px 12px 12px; }

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react"
 
-import { answerPause, Button, ChoiceTiles, ClassPicker, FieldError, LockedFields, Note, SchoolFields, Sheet, toast, useSchoolFields } from "@/components/kit"
+import { answerPause, Button, ChoiceTiles, ClassPicker, FieldError, FieldStack, LockedFields, Note, SchoolFields, Sheet, toast, useSchoolFields } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool } from "@/lib/services/lead-details"
 import { DAY_OR_BOARDING, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
@@ -64,7 +64,7 @@ export function ClassSheet({
       hint={details.studentName}
       closeLabel="Close"
     >
-      <div className="fam-form" aria-busy={pending || undefined}>
+      <FieldStack aria-busy={pending || undefined}>
         <ClassPicker
           label="School level"
           levels={CLASS_LEVELS}
@@ -93,7 +93,7 @@ export function ClassSheet({
             {problem}
           </Note>
         )}
-      </div>
+      </FieldStack>
     </Sheet>
   )
 }
@@ -124,7 +124,7 @@ export function BoardingSheet({ details, open, onOpenChange }: { details: Studen
       hint={details.studentName}
       closeLabel="Close"
     >
-      <div className="fam-form">
+      <FieldStack>
         <LockedFields locked={pending}>
           <ChoiceTiles
             name={`${id}-board`}
@@ -162,7 +162,7 @@ export function BoardingSheet({ details, open, onOpenChange }: { details: Studen
             {problem}
           </Note>
         )}
-      </div>
+      </FieldStack>
     </Sheet>
   )
 }
@@ -229,12 +229,14 @@ export function SchoolSheet({
         </Button>
       }
     >
-      <form id={`${id}-form`} noValidate onSubmit={submit} className="fam-form">
-        <LockedFields locked={pending} className="fam-form">
-          <SchoolFields school={fields} id={id} regions={REGIONS} errorId={problem ? `${id}-error` : undefined} onChange={() => setProblem(null)} />
+      <FieldStack as="form" id={`${id}-form`} noValidate onSubmit={submit}>
+        <LockedFields locked={pending}>
+          <FieldStack>
+            <SchoolFields school={fields} id={id} regions={REGIONS} errorId={problem ? `${id}-error` : undefined} onChange={() => setProblem(null)} />
+          </FieldStack>
         </LockedFields>
         <FieldError id={`${id}-error`} message={problem ?? undefined} />
-      </form>
+      </FieldStack>
     </Sheet>
   )
 }

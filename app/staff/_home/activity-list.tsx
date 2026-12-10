@@ -40,7 +40,6 @@ import {
   type ProofDraft,
 } from "./activity-actions"
 import type { ActivityScreenPage } from "./activity-data"
-import "./activity.css"
 
 const LOST_REQUEST = "The Activity log could not be loaded. Check your connection and try again."
 const UNAVAILABLE = "The Activity log could not be loaded. Try again in a moment."
@@ -337,7 +336,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     <>
       <KeyValueList items={facts(open)} />
       {open.note && (
-        <Note tone={open.note.tone} icon={open.note.tone === "wait" ? "alert" : open.note.tone === "good" ? "check" : "info"} className="al-sheet-note">
+        <Note tone={open.note.tone} icon={open.note.tone === "wait" ? "alert" : open.note.tone === "good" ? "check" : "info"}>
           {open.note.text}
         </Note>
       )}
@@ -490,7 +489,6 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
           illustration={onToday ? "done" : "inbox"}
           title={onToday ? "Nothing yet today" : "Nothing on this day"}
           hint={`No student activity on ${dayInWords(shown.day)}.`}
-          className="al-empty"
         />
       ) : (
         <>

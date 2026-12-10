@@ -141,7 +141,7 @@ export function StudentCard({
   }
 
   return (
-    <Card className="fam-s" aria-labelledby={`fam-${lead.id}`}>
+    <Card stack aria-labelledby={`fam-${lead.id}`}>
       <PersonCardHead
         initial={(firstWord(lead.studentName)[0] ?? "?").toUpperCase()}
         name={lead.studentName}

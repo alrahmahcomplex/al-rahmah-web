@@ -1391,7 +1391,9 @@ function CardsChipsCard() {
         <code>Card</code> given <code>title</code> and <code>actions</code> draws it; on its own, <code>{"level={3}"}</code> makes the title an h3 inside a section,{" "}
         <code>quiet</code> puts the title in Slate Quiet (a retired role) and <code>note</code> adds a quiet 12.5px line across the head&apos;s full width, under
         the title and actions, such as why Retire role is off (Staff and roles).{" "}
-        <code>CardStack</code>: the card&apos;s body, its parts 14px apart, 12px under the title or head; <code>as=&quot;form&quot;</code> when the body is a form.
+        <code>CardStack</code>: the card&apos;s body, its parts 14px apart, 12px under the title or head; <code>as=&quot;form&quot;</code> when the body is a form.{" "}
+        <code>Card stack</code>: a card that is only that stack, its parts 14px apart with no wrapper of their own (the applicant record&apos;s cards, a
+        student on the Family page).
       </p>
       <Note tone="good">Fathers’ names match. The 10% sibling discount applies by itself.</Note>
       <Note tone="wait">Fathers’ names don’t match. Ask for proof.</Note>

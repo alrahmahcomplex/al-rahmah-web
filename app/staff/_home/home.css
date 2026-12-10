@@ -6,9 +6,9 @@
   .ns-scroll:has(.hm) { padding-right: 76px; }
 }
 
-/* Home lays out by its own width, not the window, so an open sidebar never
-   squeezes the check-in bar. */
-.hm { container: hm / inline-size; display: flex; flex-direction: column; gap: 18px; max-width: 1120px; margin: 0 auto; }
+/* Home is the kit PageStack, laid out by its own width, not the window, so an
+   open sidebar never squeezes the check-in bar. */
+.hm { container: hm / inline-size; max-width: 1120px; margin: 0 auto; }
 
 /* ---------- the top row: the check-in bar, and Register students as wide as the stat cards ---------- */
 /* The kit Columns with the fixed 300px side, one column under 820px of Home (collapse="page"); 4px up to the date,

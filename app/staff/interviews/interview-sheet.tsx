@@ -162,17 +162,17 @@ function Details({
       </Section>
       {details.release && (
         <Section title="Result release">
-          <p className={details.release.sent ? "kit-text iv-gap" : "kit-quiet iv-gap"}>{details.release.text}</p>
+          <p className={details.release.sent ? "kit-text" : "kit-quiet"}>{details.release.text}</p>
         </Section>
       )}
       {!details.current && (
         <Section title="Result release">
-          <p className="kit-quiet iv-gap">A later interview took this one&apos;s place. Its result is on the full record.</p>
+          <p className="kit-quiet">A later interview took this one&apos;s place. Its result is on the full record.</p>
         </Section>
       )}
       {details.others.length > 0 && (
         <Section title={details.others.length === 1 ? "Other interview" : "Other interviews"}>
-          <PlainList className="iv-others">
+          <PlainList>
             {details.others.map((other) => (
               <li key={other.id}>
                 S/N {other.serialNumber} for {other.enrollmentYear} · {other.result ? <ResultTag result={other.result} /> : <span className="kit-meta">No result yet</span>}

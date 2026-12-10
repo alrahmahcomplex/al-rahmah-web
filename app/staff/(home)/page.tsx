@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Columns, Eyebrow, FoldingButton, Note, pageTitle } from "@/components/kit"
+import { Columns, Eyebrow, FoldingButton, Note, PageStack, pageTitle } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { countPendingDiscountRequests } from "@/lib/services/discounts"
 import { getOverdueCount } from "@/lib/services/follow-ups"
@@ -57,7 +57,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   if (!opensStudentPage(staff)) {
     const notices = await getMyNotices(supabase)
     return (
-      <div className="hm" data-rise="group">
+      <PageStack className="hm" data-rise="group">
         <HomeNotices notices={notices} />
         <h1 className="sr-only">Home</h1>
         <Eyebrow>{homeDate(today)}</Eyebrow>
@@ -74,7 +74,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
             />
           </div>
         </Columns>
-      </div>
+      </PageStack>
     )
   }
   const params = await searchParams
@@ -133,7 +133,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
   ].filter((tab): tab is ChartTab => !!tab)
 
   return (
-    <div className="hm" data-rise="group">
+    <PageStack className="hm" data-rise="group">
       <HomeNotices notices={notices} />
       <h1 className="sr-only">Home</h1>
       <Eyebrow>{homeDate(today)}</Eyebrow>
@@ -163,7 +163,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
           <ActivityLog permissions={permissions} today={today} />
         </Suspense>
       )}
-    </div>
+    </PageStack>
   )
 }
 

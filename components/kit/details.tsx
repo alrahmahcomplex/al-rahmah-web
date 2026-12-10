@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode, Ref } from "react"
+import { useId, type HTMLAttributes, type ReactNode, type Ref } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -77,7 +77,8 @@ export function KeyValueList({ items, className }: { items: KeyValueItem[]; clas
  * Rows that carry on a key-value list, each its own part with an editor
  * (Father's full name, Previous school under Student): 8px apart, as the
  * list's own rows, their lists without a sheet's 14px around them. `join`
- * pulls it 6px up in a 14px stack, so it sits 8px under the list above it.
+ * pulls it 6px up in a 14px stack, so it sits 8px under the part above it:
+ * the list, or a note under the list.
  */
 export function KeyValueRows({ join, className, ...props }: HTMLAttributes<HTMLDivElement> & { join?: boolean }) {
   return <div {...props} data-join={join ? "" : undefined} className={cn("kit-kvrows", className)} />
@@ -106,7 +107,7 @@ type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   /**
    * A quiet 12.5px line under the title, 8px above what follows, that says
    * what the section does ("Their access requests come to this role.").
-   * `noteId` lets the section's `aria-describedby` name it.
+   * The section's `aria-describedby` names it; `noteId` sets its id.
    */
   note?: ReactNode
   noteId?: string
@@ -132,8 +133,12 @@ type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
 
 /** A part of a card or sheet under a Section title ("Student", "Custodian"); a Lavender Mist line between sections. */
 export function Section({ title, titleId, note, noteId, legend, actions, as = "div", className, children, ...props }: SectionProps) {
-  const noteLine = note !== undefined && (
-    <p id={noteId} className="kit-small kit-sec-note">
+  const madeId = useId()
+  const hasNote = !none(note)
+  const noteIdUsed = noteId ?? madeId
+  if (hasNote) props["aria-describedby"] = props["aria-describedby"] ?? noteIdUsed
+  const noteLine = hasNote && (
+    <p id={noteIdUsed} className="kit-small kit-sec-note">
       {note}
     </p>
   )

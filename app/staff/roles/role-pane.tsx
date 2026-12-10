@@ -371,13 +371,7 @@ export function RolePane({
       )}
 
       {role.canEditRoles ? (
-        <Section
-          legend
-          title="Manages the staff in"
-          note="Their access requests come to this role."
-          noteId={`${managedIdPrefix}-note`}
-          aria-describedby={`${managedIdPrefix}-note`}
-        >
+        <Section legend title="Manages the staff in" note="Their access requests come to this role.">
           {role.managedOptions.length === 0 ? (
             <p className="kit-quiet">There is no other role yet.</p>
           ) : (

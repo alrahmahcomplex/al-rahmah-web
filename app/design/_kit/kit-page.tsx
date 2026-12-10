@@ -1511,7 +1511,7 @@ function SectionsCard() {
         <Section as="section" aria-labelledby="kp-sec-sib" titleId="kp-sec-sib" title="Sibling group" actions={<TextLink>Open Family</TextLink>}>
           <p className="kit-text">RAHIM YUSUF SAIDI, FORM 2, and ZUHURA YUSUF SAIDI, STD 5.</p>
         </Section>
-        <Section legend title="Which school’s data" note="Their access requests come to this role." noteId="kp-sec-note" aria-describedby="kp-sec-note">
+        <Section legend title="Which school’s data" note="Staff in this role see only these schools’ students.">
           <TickList>
             <li>
               <Checkbox id="kp-sec-tick-1" checked />
@@ -1532,7 +1532,7 @@ function SectionsCard() {
       </div>
       <p className="kp-spec">
         <code>Section</code> options: <code>actions</code> puts a link or button at the title&apos;s right on a 32px row (the Sibling group in a sheet, with Open
-        Family; <code>null</code> keeps the row when there is no link); <code>legend</code> makes it a fieldset with the title as its legend, for a group of choices (Staff and roles); <code>note</code> puts a quiet 12.5px line under the title, 8px above what follows, with <code>noteId</code> for the section&apos;s <code>aria-describedby</code> (Staff and roles&apos; Manages the staff in); <code>as=&quot;section&quot;</code>{" "}
+        Family; <code>null</code> keeps the row when there is no link); <code>legend</code> makes it a fieldset with the title as its legend, for a group of choices (Staff and roles); <code>note</code> puts a quiet 12.5px line under the title, 8px above what follows, and the section&apos;s <code>aria-describedby</code> names it (Staff and roles&apos; Manages the staff in); <code>as=&quot;section&quot;</code>{" "}
         with <code>titleId</code> makes a region named by its title. <code>SectionTitle</code> is the title alone: an h3, <code>as=&quot;h2&quot;</code> for a
         page&apos;s heading over its cards (Reports), <code>as=&quot;legend&quot;</code> for a fieldset of fields (Fee schedule), and <code>flush</code> without its
         8px below (Reports, where the column spaces its parts).
@@ -1556,7 +1556,7 @@ function SectionsCard() {
       </KeyValueRows>
       <p className="kp-spec">
         A key may take 12.5px lines under it (<code>keyReason</code>), such as the fee band under Annual fee, and a value its reason lines (<code>reason</code>);
-        each is its own line. A Text link such as Edit or Change may follow a value inside it, 6px after it. Rows that carry on a list, each with its own editor (Father&apos;s full name, Previous school), go in <code>KeyValueRows</code>: 8px apart, as the list&apos;s own rows; <code>join</code> pulls it 6px up in a 14px stack, so it sits 8px under the list above. A value not there yet is <code>EmptyValue</code>: a quiet 400 Slate Quiet
+        each is its own line. A Text link such as Edit or Change may follow a value inside it, 6px after it. Rows that carry on a list, each with its own editor (Father&apos;s full name, Previous school), go in <code>KeyValueRows</code>: 8px apart, as the list&apos;s own rows; <code>join</code> pulls it 6px up in a 14px stack, so it sits 8px under the part above it, the list or a note under the list. A value not there yet is <code>EmptyValue</code>: a quiet 400 Slate Quiet
         line, &ldquo;Not recorded yet&rdquo; unless it says why. A state such as Missing or Not known yet stays a Tag.
       </p>
       <ChangePreview title="Before you save">

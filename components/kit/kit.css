@@ -926,7 +926,7 @@ html.rm .kit-bone { animation: none; }
 /* In a sheet a key-value list keeps the prototype's 14px above and below (its dl kept the browser's
    1em). Inside a section the space above folds into the title's 8px; the space below adds to the padding. */
 .kit-sheet-body .kit-kv { margin-block: 14px; }
-/* KeyValueRows: rows that carry on a key-value list, 8px apart; joined, 8px under the list in a 14px stack. */
+/* KeyValueRows: rows that carry on a key-value list, 8px apart; joined, 8px under the part above in a 14px stack. */
 .kit-kvrows { display: flex; flex-direction: column; gap: 8px; }
 .kit-kvrows[data-join] { margin-top: -6px; }
 .kit-kvrows .kit-kv { margin-block: 0; }

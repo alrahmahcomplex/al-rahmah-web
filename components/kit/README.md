@@ -51,7 +51,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
 | `FieldPair` (`collapse`: one under another on a phone) | a hand-made row of two fields that share the width |
-| `FieldStack` (`as="form"`, `narrow`), `FieldGroup`, `TextLines` (`as="li"` for an entry in an `EntryList`), `CardStack narrow` | a hand-made flex column of a form's fields, a hand-made 6px column of a field with its hint and error, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
+| `FieldStack` (`as="form"`, `narrow`), `FieldGroup`, `TextLines` (`as="li"` for an entry in an `EntryList`), `CardStack narrow` (`"centre"` to centre it) | a hand-made flex column of a form's fields, a hand-made 6px column of a field with its hint and error, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
 | `YearBand` | a hand-made "Joining in 2027" band with its own icon and Change Year link |
 | `ReadOut` (`name` names its message box, as "SMS text") | a ready message under its own label in a hand-made tinted box or in quotes |
@@ -328,7 +328,7 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 </Bento>
 ```
 
-A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or a sheet's fields keep their own 12px. A `ListFoot` straight in a `PageStack` sits 12px under its table. A loading page takes `SkeletonPage stack` for the same 18px. A main column beside a side column is `Columns`: 18px apart, the side 0.9 of the width, or a fixed 300px with `fixedSide`. `stretch` makes both columns as tall as the taller one. They fall to one column under a 1000px window, or when only one column has anything in it. The Family page, Home and the agents' Home and student page use it. `collapse="page"` falls to one column under 820px of the page's own width (its nearest inline-size container, which the page must set), whatever the window: Home's top row, whose check-in bar, label and Find the family don't fit beside the 300px column below that. Home's chart row falls at that width too (home.css), as well as under a 1000px window.
+A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or a sheet's fields keep their own 12px. A `ListFoot` straight in a `PageStack` sits 12px under its table or card; its `action` sets one link or ghost button at its end in place of the page numbers (the agents' Students "See all" and Show more). A loading page takes `SkeletonPage stack` for the same 18px. A main column beside a side column is `Columns`: 18px apart, the side 0.9 of the width, or a fixed 300px with `fixedSide`. `stretch` makes both columns as tall as the taller one. They fall to one column under a 1000px window, or when only one column has anything in it. The Family page, Home and the agents' Home and student page use it. `collapse="page"` falls to one column under 820px of the page's own width (its nearest inline-size container, which the page must set), whatever the window: Home's top row, whose check-in bar, label and Find the family don't fit beside the 300px column below that. Home's chart row falls at that width too (home.css), as well as under a 1000px window.
 
 ```tsx
 <Columns>

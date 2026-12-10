@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { ButtonLink, Card, EmptyState, FilterLine, FilterMenu, ListRow, Note, PageHeader, PageStack, StatusWord, Tag, TextLinkTo, pageTitle, type FilterMenuOption } from "@/components/kit"
+import { ButtonLink, Card, EmptyState, FilterLine, FilterMenu, ListFoot, ListRow, Note, PageHeader, PageStack, StatusWord, Tag, TextLinkTo, pageTitle, type FilterMenuOption } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { getAgentStudents, type AgentStudentStatus } from "@/lib/services/agent-students"
 import { createClient } from "@/utils/supabase/server"
@@ -154,18 +154,6 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
           ))
         )}
 
-        {preview && (
-          <div className="ag-allrow">
-            <TextLinkTo href={studentsHref({ all: true })} scroll={false}>
-              {studentsCopy.seeAllReminders(matched)}
-            </TextLinkTo>
-          </div>
-        )}
-        {!preview && matched > students.length && shown < MAX_SHOWN && (
-          <ButtonLink href={studentsHref({ q: search || null, step, n: shown + PAGE_SIZE })} scroll={false} variant="ghost" className="ag-more">
-            {studentsCopy.more}
-          </ButtonLink>
-        )}
         {!preview && matched > students.length && shown >= MAX_SHOWN && <EmptyState size="line" className="ag-nomatch" title={studentsCopy.searchForMore} />}
       </Card>
     )
@@ -183,6 +171,27 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
         )}
 
         {listCard}
+
+        {preview ? (
+          <ListFoot
+            action={
+              <TextLinkTo href={studentsHref({ all: true })} scroll={false}>
+                {studentsCopy.seeAllReminders(matched)}
+              </TextLinkTo>
+            }
+          />
+        ) : (
+          matched > students.length &&
+          shown < MAX_SHOWN && (
+            <ListFoot
+              action={
+                <ButtonLink href={studentsHref({ q: search || null, step, n: shown + PAGE_SIZE })} scroll={false} variant="ghost">
+                  {studentsCopy.more}
+                </ButtonLink>
+              }
+            />
+          )
+        )}
 
         {!search && isCurrent && otherYears.length > 0 && (
           <Card title={copy.earlier} caption={copy.earlierCaption}>

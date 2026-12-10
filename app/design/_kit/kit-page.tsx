@@ -2606,7 +2606,9 @@ function TaskFinishedCard() {
       </TaskCard>
       <p className="kp-spec">
         <code>useFocusFinishedTitle(ref)</code>: when a form gives way to a <code>FinishedState</code> used on its own, the title takes focus so it is read out;{" "}
-        <code>GuidedTask</code> does this itself. Used on one screen: Import agents&apos; result.
+        <code>GuidedTask</code> does this itself. Used on one screen: Import agents&apos; result. A page of one small card puts it in{" "}
+        <code>CardStack narrow=&quot;centre&quot;</code>: at most 36rem and centred (the agents&apos; app&apos;s waiting, welcome and switched-off cards, and a
+        student not found).
       </p>
     </Card>
   )

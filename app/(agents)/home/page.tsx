@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 
 import type { OffReason } from "@/app/discount-code/account-copy"
 import { WELCOME_COOKIE } from "@/app/discount-code/students/welcome"
-import { ButtonLink, Card, CardHead, CodeChip, Columns, FinishedState, ListRow, Note, PageHeader, PageStack, StatTile, StatTiles, TaskCard, TextLinkTo, pageTitle } from "@/components/kit"
+import { ButtonLink, Card, CardHead, CardStack, CodeChip, Columns, FinishedState, ListRow, Note, PageHeader, PageStack, StatTile, StatTiles, TaskCard, TextLinkTo, pageTitle } from "@/components/kit"
 import { referralLink, requestOrigin } from "@/lib/agent-registration"
 import { getLanguage, type Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
@@ -31,27 +31,27 @@ const isOff = (value: string): value is OffReason => OFF_REASONS.has(value)
 function OffCard({ language, reason }: { language: Language; reason: OffReason }) {
   const { title, text } = ACCOUNT_COPY[language].off[reason]
   return (
-    <div className="ag-narrow">
+    <CardStack narrow="centre">
       <TaskCard>
         <FinishedState role="alert" mark={reason === "retired" ? "info" : "clock"} title={title} level={1}>
           <Note tone={reason === "retired" ? "info" : "wait"}>{text}</Note>
           <OfficeCallLine language={language} officePhone={OFFICE_PHONE} />
         </FinishedState>
       </TaskCard>
-    </div>
+    </CardStack>
   )
 }
 
 function UnavailableCard({ language }: { language: Language }) {
   return (
-    <div className="ag-narrow">
+    <CardStack narrow="centre">
       <TaskCard>
         <FinishedState role="alert" mark="none">
           <Note tone="bad">{ACCOUNT_COPY[language].messages.unavailable.text}</Note>
           <OfficeCallLine language={language} officePhone={OFFICE_PHONE} />
         </FinishedState>
       </TaskCard>
-    </div>
+    </CardStack>
   )
 }
 
@@ -81,7 +81,7 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
     const shareText = link ? DISCOUNT_COPY[language].shareText(code, link, null) : null
     const welcomed = (cookieStore.get(WELCOME_COOKIE)?.value ?? "").split(".")[0]
     return (
-      <div className="ag-narrow">
+      <CardStack narrow="centre">
         <TaskCard>
           <WaitingCodeView
             language={language}
@@ -92,7 +92,7 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
             justJoined={Boolean(welcomed && welcomed === userId)}
           />
         </TaskCard>
-      </div>
+      </CardStack>
     )
   }
 
@@ -104,11 +104,11 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
   const [welcomed, how] = (welcomeValue ?? "").split(".")
   if (welcomed && welcomed === (await verifiedUserId(supabase))) {
     return (
-      <div className="ag-narrow">
+      <CardStack narrow="centre">
         <TaskCard>
           <WelcomeFinishView language={language} selfConfirmed={how === "self"} officePhone={OFFICE_PHONE} />
         </TaskCard>
-      </div>
+      </CardStack>
     )
   }
 
@@ -207,7 +207,10 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
 
             <Columns>
               {reminders.length > 0 && (
-                <Card title={studentsCopy.remindHeading(reminders.length)}>
+                <Card
+                  title={studentsCopy.remindHeading(reminders.length)}
+                  actions={reminders.length > 3 && <TextLinkTo href="/reminders">{studentsCopy.seeAllReminders(reminders.length)}</TextLinkTo>}
+                >
                   {shownReminders.map((item) => (
                     <ListRow
                       key={item.id}
@@ -222,11 +225,6 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
                       href={`/students/${item.id}`}
                     />
                   ))}
-                  {reminders.length > 3 && (
-                    <div className="ag-allrow">
-                      <TextLinkTo href="/reminders">{studentsCopy.seeAllReminders(reminders.length)}</TextLinkTo>
-                    </div>
-                  )}
                 </Card>
               )}
               {shareCard}

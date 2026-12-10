@@ -11,11 +11,7 @@
 .ro-role { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .ro-role > span:first-child { overflow-wrap: anywhere; }
 
-/* The pane. */
-.ro-pane > .kit-card-body { display: flex; flex-direction: column; gap: 4px; }
-/* The body already spaces its parts 4px apart, so the head adds 8px to make its 12px. */
-.ro-pane .kit-card-head { margin-bottom: 8px; }
-.ro-top { height: 0; margin-bottom: -4px; }
+/* The pane is a kit Card: a CardStack holding the outcome, the requests and the head with its Sections. */
 
 /* People in the role are the kit's PersonList and PersonRow. */
 

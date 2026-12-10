@@ -1,4 +1,4 @@
-import { ButtonLink, Card, EmptyState } from "@/components/kit"
+import { ButtonLink, Card, CardStack, EmptyState } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 
 import { AGENTS_COPY } from "../../copy"
@@ -8,7 +8,7 @@ export default async function AgentStudentNotFound() {
   const copy = AGENTS_COPY[language]
 
   return (
-    <div className="ag-narrow">
+    <CardStack narrow="centre">
       <Card>
         <EmptyState
           title={copy.notFoundTitle}
@@ -20,6 +20,6 @@ export default async function AgentStudentNotFound() {
           }
         />
       </Card>
-    </div>
+    </CardStack>
   )
 }

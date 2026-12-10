@@ -177,11 +177,12 @@
 /* ---------- list foot ---------- */
 /* The count on the left, the page numbers on the right (v12); on a phone both are centred (v14, below). */
 .kit-lfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
-.kit-lfoot > .kit-pga { margin-left: auto; }
-/* On a phone (v14): the count, then the page numbers under it, both centred. */
+.kit-lfoot > :is(.kit-pga, .kit-lfoot-a) { margin-left: auto; }
+/* On a phone (v14): the count, then the page numbers (or the action) under it, all centred. */
 @media (max-width: 860px) {
   .kit-lfoot { justify-content: center; text-align: center; }
   .kit-lfoot > .kit-pga { margin-left: 0; flex-basis: 100%; justify-content: center; }
+  .kit-lfoot > .kit-lfoot-a { margin-left: 0; }
 }
 /* The shown rows sit in the chip that sets how many a page shows. */
 .kit-lfoot-t .kit-sel.kit-sel-chip { display: inline-flex; vertical-align: middle; margin: -4px 2px 0; }

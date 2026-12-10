@@ -418,6 +418,7 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 /* A stack inside a card's stack: the outer stack's 14px alone, after a title too. */
 .kit-card-stack > :is(.kit-card-title, .kit-card-cap) + .kit-card-stack { margin-top: 0; }
 .kit-card-stack[data-narrow] { max-width: 36rem; }
+.kit-card-stack[data-narrow="centre"] { margin-inline: auto; }
 .kit-card-stack > .kit-card-head { margin-bottom: -2px; }
 /* A line above a page's first part (Eyebrow), such as Home's date. After the rule above, and as specific, so it holds under a card's title too. */
 p.kit-eyebrow {

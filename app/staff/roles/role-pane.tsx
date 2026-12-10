@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, SectionTitle, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
+import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
@@ -275,7 +275,8 @@ export function RolePane({
 
       <CardHead
         titleId="role-heading"
-        title={role.retired ? <span className="ro-retired">{role.name}</span> : role.name}
+        title={role.name}
+        quiet={role.retired}
         caption={role.subtitle}
         captionId={subtitleId}
         actions={
@@ -315,13 +316,9 @@ export function RolePane({
             </>
           )
         }
-      >
-        {role.retireBlocked && (
-          <p id={retireReasonId} className="ro-reason">
-            {role.retireBlocked}
-          </p>
-        )}
-      </CardHead>
+        note={role.retireBlocked}
+        noteId={retireReasonId}
+      />
 
       {role.canEditPermissions ? (
         <>
@@ -645,25 +642,26 @@ function InviteForm({ role, pending, run }: { role: RoleView; pending: boolean; 
   const nameId = useId()
   const emailId = useId()
   const blockedId = useId()
-  const form = useRef<HTMLFormElement>(null)
   const blocked = role.inviteBlocked !== null
 
   return (
-    <form
-      ref={form}
+    <Section
+      as="form"
+      title={`Invite someone to ${role.name}`}
+      titleId={`${nameId}-heading`}
       aria-labelledby={`${nameId}-heading`}
-      className="kit-sec ro-form"
+      className="ro-form"
       onSubmit={(event) => {
         event.preventDefault()
-        const data = new FormData(event.currentTarget)
+        const form = event.currentTarget as HTMLFormElement
+        const data = new FormData(form)
         run(async () => {
           const outcome = await inviteStaffMember(role.id, String(data.get("fullName") ?? ""), String(data.get("email") ?? ""))
-          if (outcome.created) form.current?.reset()
+          if (outcome.created) form.reset()
           return outcome
         })
       }}
     >
-      <SectionTitle id={`${nameId}-heading`}>Invite someone to {role.name}</SectionTitle>
       <fieldset className="kit-dim" disabled={pending || blocked} aria-describedby={blocked ? blockedId : undefined}>
         <div className="ro-form-fields">
           <Field id={nameId} name="fullName" size="compact" alignStart required autoComplete="off" placeholder="Full name" aria-label="Full name" />
@@ -676,7 +674,7 @@ function InviteForm({ role, pending, run }: { role: RoleView; pending: boolean; 
           <p id={blockedId}>{role.inviteBlocked ?? "They get an email with a link to set their password."}</p>
         </div>
       </fieldset>
-    </form>
+    </Section>
   )
 }
 

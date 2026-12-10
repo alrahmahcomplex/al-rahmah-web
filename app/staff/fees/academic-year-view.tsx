@@ -10,7 +10,7 @@ export function AcademicYearView({ schedule }: { schedule: FeeSchedule }) {
   return (
     <div>
       <KeyValueList
-        className="fs-kv-end"
+        valuesEnd
         items={[
           {
             key: "Academic-year start",

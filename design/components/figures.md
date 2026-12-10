@@ -15,3 +15,7 @@
 - The old price struck through (1.5px), the arrow with a space each side, the new price, all in the size, colour and weight of the line around it.
 - One screen: the Admission form's "Have a code?" price box (`PriceAnchor`), "50,000 → 40,000" under the saving. A screen reader reads the arrow between the prices, as it always has.
 - Any other changed value is plain Was → now.
+
+**Changed fields** (`ChangeLines`)
+- The fields one log entry changed, under it: a quiet 12.5px line each, 2px apart, "Field: was → now". A field that had no value shows its new value in Ink, weight 400; an empty value reads "none".
+- Used on one screen: Staff and roles' History.

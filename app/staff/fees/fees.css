@@ -1,8 +1,4 @@
 /* Fee schedule: its cards, forms and lists in the kit's look (DESIGN.md). Tokens only. */
-.fs-years .kit-row-cap { font-variant-numeric: tabular-nums; }
-
-/* The read-only lists and tables: money and dates right-aligned, tabular. */
-.fs-kv-end dd { text-align: right; }
 
 /* Edit-in-place: the form (the kit's ReadWithEdit draws the Edit bar). */
 .fs-form { display: flex; flex-direction: column; gap: 22px; max-width: 42rem; min-width: 0; }

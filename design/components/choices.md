@@ -4,3 +4,4 @@ From the Admission form, unchanged:
 - **Segmented choices** (`layout="two"` and `"four"`): 52px tiles, 16px corners, 8px apart. Selected: indigo.
 - **Default tile** (`DefaultTile`): one 76px tile for the common answer, a small tagline over an Exo 800 italic 26px value.
 - **Chip buttons:** 40px pills for many short options. Pressed: indigo.
+- **Tabs** (`Tabs`): sections of one record on a lavender track, one indigo pill sliding to the chosen tab. A row of a few tabs that would stretch too far keeps to 420px (`short`): a current student's three tabs and WhatsApp groups' saved years.

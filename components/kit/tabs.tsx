@@ -37,6 +37,7 @@ export function Tabs({
   current,
   scroll,
   scrolls,
+  short,
   className,
   children,
 }: {
@@ -49,6 +50,8 @@ export function Tabs({
   scroll?: boolean
   /** Keeps every tab at least 56px wide, so a year shows whole, and lets the track scroll sideways when they don't fit, as WhatsApp groups' saved years. */
   scrolls?: boolean
+  /** At most 420px wide, for a row of a few tabs that would stretch too far: a current student's three tabs, WhatsApp groups' saved years. */
+  short?: boolean
   className?: string
   /** Follows the track inside the nav, such as a Clear search link. */
   children?: ReactNode
@@ -83,7 +86,7 @@ export function Tabs({
   }
 
   return (
-    <nav ref={nav} aria-label={label} className={cn("kit-tabs", className)} data-scrolls={scrolls ? "" : undefined}>
+    <nav ref={nav} aria-label={label} className={cn("kit-tabs", className)} data-scrolls={scrolls ? "" : undefined} data-short={short ? "" : undefined}>
       <div className="kit-track" style={trackStyle(tabs.length, at)} onKeyDown={onKeyDown}>
         {at >= 0 && <span className="kit-track-pill" aria-hidden="true" />}
         {tabs.map((tab, i) => (

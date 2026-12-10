@@ -26,6 +26,9 @@
 /* scrolls: each tab keeps 56px, enough for a year; the nav scrolls and pads 4px so a focus ring isn't cut. */
 .kit-tabs[data-scrolls] { flex-wrap: nowrap; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: thin; }
 .kit-tabs[data-scrolls] > .kit-track { flex: 1 0 auto; min-width: calc(var(--n) * 56px + 8px); }
+/* short: 420px at most; a scrolling nav adds its 4px padding each side. */
+.kit-tabs[data-short] { max-width: 420px; }
+.kit-tabs[data-short][data-scrolls] { max-width: 428px; }
 /* The text follows the pill, which can be ahead of aria-current while a page loads. */
 .kit-track-tab[data-on] { color: var(--gf-paper); }
 .kit-tabpanel { margin-top: 14px; }

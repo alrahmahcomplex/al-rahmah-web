@@ -1,4 +1,4 @@
-import { Change, Disclosure, EmptyState, EntryList, EntryMeta, StatusLine } from "@/components/kit"
+import { ChangeLines, Disclosure, EmptyState, EntryList, EntryMeta, StatusLine } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import type { Result } from "@/lib/services/result"
 import type { HistoryEntry } from "@/lib/services/staff-admin"
@@ -23,20 +23,7 @@ export function History({ result }: { result: Result<HistoryEntry[], "forbidden"
                 <EntryMeta>
                   <time dateTime={entry.at}>{tanzaniaTime(entry.at)}</time>
                 </EntryMeta>
-                {entry.changes.length > 0 && (
-                  <ul className="ro-changes">
-                    {entry.changes.map((change) => (
-                      <li key={`${change.field}-${change.to}`}>
-                        {change.field}:{" "}
-                        {change.from !== null ? (
-                          <Change was={change.from} now={change.to ?? "none"} />
-                        ) : (
-                          <span className="ro-to">{change.to ?? "none"}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                {entry.changes.length > 0 && <ChangeLines changes={entry.changes} />}
               </li>
             ))}
           </EntryList>

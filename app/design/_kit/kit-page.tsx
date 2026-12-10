@@ -187,7 +187,7 @@ import { KeyHintCard, SearchBoxKeysCard, SearchResultsCard } from "./search-part
 import { CheckInBarCard, ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
 import { AccountMenuCard, BellCard, PersonPillCard, QuietRoundButton, TopBarSearchCard } from "./shell-parts"
 import { CodeChipCard, CompareGridCard, DeclinedStepCard, FilterMenuCard, LinkRowsCard, PopHeadCard, ProfileRowCard, StepTrackCard, TopBarSwapCard, WideOrRoundButtonCard } from "./agent-parts"
-import { PlainListCard, TypedTextCard } from "./line-parts"
+import { ChangeLinesCard, PlainListCard, PopoverBodyCard, TypedTextCard } from "./line-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FieldStackCard, FormPartsCard, InPlaceFormCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
@@ -434,7 +434,8 @@ function ButtonsCard() {
         <code>TextLinkTo</code> is the text link to a page inside a line (&quot;Already set a password? Sign in&quot;). With <code>inText</code> it takes the
         size of the line or cell it sits in, as the staff screens&apos; links do (Open Family, an Admission Number in a table, a mobile number as a <code>tel:</code> link); <code>external</code> opens
         another site in a new tab (a WhatsApp link); <code>ink</code> keeps the colour of an error line around it (a re-application&apos;s &quot;already on
-        file&quot;).
+        file&quot;). <code>heading</code> is a card title that opens its page, in the title&apos;s own font and colour,
+        underlined only under the mouse (a class&apos;s name on Seats).
       </p>
       <p className="kit-text">
         Admission Number <TextLinkTo href="#buttons" inText className="kit-num kit-nowrap">AR/2027/0148</TextLinkTo>
@@ -947,7 +948,8 @@ function PageHeaderCard() {
         (<code>school</code>). A record&apos;s status tags follow the title (<code>tags</code>). <code>back</code> puts the Round Back (<code>BackButton</code>) left
         of the title; no word, no line under the title. The actions sit on the title&apos;s row, even with a line of facts under it; on a phone they come
         after that line, unless <code>actionsStay</code> keeps them beside the title (the Agents app). <code>flush</code> drops the 26px under the header, for a page that spaces its parts with its own gap, as Audit does; its
-        <code>SkeletonHeader</code> takes <code>flush</code> too.
+        <code>SkeletonHeader</code> takes <code>flush</code> too. <code>PageActions</code> puts an action into the header from a client part of the page;
+        with <code>fill</code>, at 860px and narrower, the actions take the header&apos;s whole width (a stream page&apos;s Share through WhatsApp).
       </p>
       <RecordHeader
         back={{ fallback: "#page-header", onBack: () => {} }}
@@ -1344,7 +1346,8 @@ function CardsChipsCard() {
       <p className="kp-spec">
         White card, <code>0.75px</code> indigo line at 22%, a soft indigo shadow. Only the card that holds the task is lifted. <code>flat</code> drops the
         shadow and keeps 18px 20px inside at every width (Home&apos;s chart); <code>list</code> is 8px above and below, for a card of rows only;{" "}
-        <code>log</code> is 20px 22px 16px inside at every width, for a log of rows and its page numbers (used on one screen: Home&apos;s Activity log).
+        <code>log</code> is 20px 22px 16px inside at every width, for a log of rows and its page numbers (used on one screen: Home&apos;s Activity log);{" "}
+        <code>snug</code> keeps 8px at the sides at 860px and narrower, for a wide drawing that needs the width (used on one screen: a stream page&apos;s classroom).
       </p>
       <Card
         flat
@@ -1363,7 +1366,9 @@ function CardsChipsCard() {
       </Card>
       <p className="kp-spec">
         <code>CardHead</code>: the title and caption on the left, the actions top-right, 6px apart; on a phone they wrap under the title. A{" "}
-        <code>Card</code> given <code>title</code> and <code>actions</code> draws it; on its own, <code>{"level={3}"}</code> makes the title an h3 inside a section.{" "}
+        <code>Card</code> given <code>title</code> and <code>actions</code> draws it; on its own, <code>{"level={3}"}</code> makes the title an h3 inside a section,{" "}
+        <code>quiet</code> puts the title in Slate Quiet (a retired role) and <code>note</code> adds a quiet 12.5px line across the head&apos;s full width, under
+        the title and actions, such as why Retire role is off (Staff and roles).{" "}
         <code>CardStack</code>: the card&apos;s body, its parts 14px apart, 12px under the title or head; <code>as=&quot;form&quot;</code> when the body is a form.
       </p>
       <Note tone="good">Fathers’ names match. The 10% sibling discount applies by itself.</Note>
@@ -1580,7 +1585,8 @@ function SectionsCard() {
       <p className="kp-spec">
         <code>Section</code> options: <code>actions</code> puts a link or button at the title&apos;s right on a 32px row (the Sibling group in a sheet, with Open
         Family; <code>null</code> keeps the row when there is no link); <code>legend</code> makes it a fieldset with the title as its legend, for a group of choices (Staff and roles); <code>note</code> puts a quiet 12.5px line under the title, 8px above what follows, and the section&apos;s <code>aria-describedby</code> names it (Staff and roles&apos; Manages the staff in); <code>as=&quot;section&quot;</code>{" "}
-        with <code>titleId</code> makes a region named by its title. <code>SectionTitle</code> is the title alone: an h3, <code>as=&quot;h2&quot;</code> for a
+        with <code>titleId</code> makes a region named by its title, and <code>as=&quot;form&quot;</code> a section that is one form (Staff and roles&apos; Invite
+        someone). <code>SectionTitle</code> is the title alone: an h3, <code>as=&quot;h2&quot;</code> for a
         page&apos;s heading over its cards (Reports), <code>as=&quot;legend&quot;</code> for a fieldset of fields (Fee schedule), and <code>flush</code> without its
         8px below (Reports, where the column spaces its parts).
       </p>
@@ -1604,7 +1610,8 @@ function SectionsCard() {
       <p className="kp-spec">
         A key may take 12.5px lines under it (<code>keyReason</code>), such as the fee band under Annual fee, and a value its reason lines (<code>reason</code>);
         each is its own line. A Text link such as Edit or Change may follow a value inside it, 6px after it. Rows that carry on a list, each with its own editor (Father&apos;s full name, Previous school), go in <code>KeyValueRows</code>: 8px apart, as the list&apos;s own rows; <code>join</code> pulls it 6px up in a 14px stack, so it sits 8px under the part above it, the list or a note under the list. A value not there yet is <code>EmptyValue</code>: a quiet 400 Slate Quiet
-        line, &ldquo;Not recorded yet&rdquo; unless it says why. A state such as Missing or Not known yet stays a Tag.
+        line, &ldquo;Not recorded yet&rdquo; unless it says why. A state such as Missing or Not known yet stays a Tag. <code>valuesEnd</code> puts every
+        value at the right, for a list of money and dates (a Fee schedule).
       </p>
       <ChangePreview title="Before you save">
         <ChangePreviewList>
@@ -2662,6 +2669,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "code-text": CodeTextCard,
   "typed-text": TypedTextCard,
   "plain-list": PlainListCard,
+  "change-lines": ChangeLinesCard,
+  "popover-body": PopoverBodyCard,
   "compare-grid": CompareGridCard,
   "pop-head": PopHeadCard,
   "wide-or-round-button": WideOrRoundButtonCard,

@@ -65,11 +65,10 @@ export function TabsCard() {
       <TabSwitch label="Record sections" tabs={RECORD_TABS.map((t) => ({ value: t, label: t, panel: <p className="kp-spec">Showing: {t}</p> }))} />
       <p className="kp-spec">
         <code>scrolls</code> keeps each tab at least 56px wide, so a year shows whole, and scrolls the track sideways when they don&apos;t fit, as WhatsApp
-        groups&apos; saved years. Narrow the window to see it.
+        groups&apos; saved years. Narrow the window to see it. <code>short</code> keeps the row at most 420px wide, for a few tabs that would stretch too
+        far: WhatsApp groups&apos; years and a current student&apos;s three tabs.
       </p>
-      <div style={{ maxWidth: 420 }}>
-        <Tabs label="Saved group years" scrolls scroll={false} tabs={SAVED_YEARS.map((y) => ({ label: y, href: `#year-${y}` }))} current="#year-2027" />
-      </div>
+      <Tabs label="Saved group years" short scrolls scroll={false} tabs={SAVED_YEARS.map((y) => ({ label: y, href: `#year-${y}` }))} current="#year-2027" />
     </Card>
   )
 }

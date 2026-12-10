@@ -41,6 +41,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `PlainList` (short lines 6px apart at 14px; `indent`, `bullets`) | a screen's own `ul` with its size, gap and discs |
 | `CompareGrid` with `Attempt` (what was typed beside what is on record; attempts under a dashed line) | a hand-made `dl` grid of typed and held values |
 | `PopHead` (words and a TextLink over a Mist line at a column filter's top) | a hand-made line above a filter's list |
+| `ChangeLines` (the fields a log entry changed, a quiet line each) | a hand-made list of "field: was → now" lines |
+| `PopoverBody` (tags, words and links under a popover's title) | a hand-made column of lines in a popover |
 | `WideOrRoundButton` (a ghost button with words, a round icon button on a phone) | two buttons, one hidden by screen CSS |
 | `SchoolFields` with `useSchoolFields` (`guided` for one at a time) | a previous school's name, Private or Public, region and country built by hand |
 | `Field` (its words inside, as the placeholder), `NamedField` (name inside the box, for a box that opens filled; `words` for a name, mobile or email; `locked` with its reason), `FieldError` | `ui/input`, a label above the box |
@@ -314,7 +316,7 @@ export const metadata = { title: pageTitle("Applicants") }
 </Card>
 ```
 
-A card with buttons beside its title takes `actions`: `<Card title="Sibling group" actions={<ButtonLink …>Open family</ButtonLink>}>` opens with a `CardHead`. Use `CardHead` on its own for a head the card can't draw, such as an h3 (`level={3}`) or a line under the buttons. Put the body in a `CardStack`, which spaces its parts 14px apart.
+A card with buttons beside its title takes `actions`: `<Card title="Sibling group" actions={<ButtonLink …>Open family</ButtonLink>}>` opens with a `CardHead`. Use `CardHead` on its own for a head the card can't draw, such as an h3 (`level={3}`), a quiet title (`quiet`) or a line under the buttons (`note`). Put the body in a `CardStack`, which spaces its parts 14px apart.
 
 Cards side by side go in a `Bento` (prototype v40, Design system): every card in a row is as tall as the tallest, its content at the top, and a short last row fills the width, so no hole is left. It takes one column, two from 580px of its own width and three from 880px; `columns={2}` stops at two. A card with `data-bento="full"` spans the row. Put full cards first or last, or start a new `Bento` after one (back-to-back grids sit 14px apart, like one grid). The last row counts only the cards that show: a full, hidden or empty card is left out, and an empty card takes no place.
 

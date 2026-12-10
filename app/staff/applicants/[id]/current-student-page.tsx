@@ -176,9 +176,7 @@ export async function CurrentStudentPage({
 
       {open ? <RecordFeeCard lead={lead} staff={staff} /> : <ClosedLeadBanner lead={lead} canRequestReopening={canRequestReopening} />}
 
-      <div className="lr-tabs-short">
-        <LeadTabs leadId={lead.id} tab={shown} only={CURRENT_STUDENT_TABS} />
-      </div>
+      <LeadTabs leadId={lead.id} tab={shown} only={CURRENT_STUDENT_TABS} short />
 
       {!from.ok && (
         <Note tone="bad" role="alert">

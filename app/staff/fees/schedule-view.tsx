@@ -52,7 +52,7 @@ export function ScheduleView({ schedule }: { schedule: FeeSchedule }) {
       <Card title="Deposit and programmes" titleId="fees-other">
         <CardStack>
           <KeyValueList
-            className="fs-kv-end"
+            valuesEnd
             items={[
               { key: "Minimum Initial deposit", value: tzs(schedule.minimumDeposit), numeric: true },
               { key: "Pre-Form One programme, Day", value: tzs(schedule.preFormOne.day), numeric: true },

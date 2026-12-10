@@ -62,17 +62,17 @@ export default async function FeeSchedulesPage({ searchParams }: { searchParams:
           </Card>
         ) : (
           <Card>
-            <EntryList aria-label="Enrollment years" className="fs-years">
+            <EntryList aria-label="Enrollment years">
               {schedules.data.map((schedule) => (
                 <li key={schedule.year}>
                   <ListRow
                     href={`/staff/fees/${schedule.year}`}
                     title={schedule.year}
                     caption={
-                      <>
+                      <span className="kit-num">
                         Instalments {schedule.split.first} / {schedule.split.second} / {schedule.split.third}%, first due{" "}
                         {formatDate(schedule.dueDates.first)} · Minimum deposit {tzs(schedule.minimumDeposit)}
-                      </>
+                      </span>
                     }
                   />
                 </li>

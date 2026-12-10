@@ -12,7 +12,7 @@ function withFrom(href: string, from: string | undefined): string {
 // keeps its place. A record opened from the Interviews list keeps `from`
 // on every tab, so its title still leads back to that list.
 // A current student's page shows only some of them (`only`, #581).
-export function LeadTabs({ leadId, tab, from, only }: { leadId: string; tab: LeadTab; from?: string; only?: readonly LeadTab[] }) {
+export function LeadTabs({ leadId, tab, from, only, short }: { leadId: string; tab: LeadTab; from?: string; only?: readonly LeadTab[]; short?: boolean }) {
   const href = (key: LeadTab) => withFrom(leadTabHref(leadId, key), from)
   return (
     <Tabs
@@ -20,6 +20,7 @@ export function LeadTabs({ leadId, tab, from, only }: { leadId: string; tab: Lea
       tabs={LEAD_TABS.filter(({ key }) => !only || only.includes(key)).map(({ key, label }) => ({ label, href: href(key) }))}
       current={href(tab)}
       scroll={false}
+      short={short}
     />
   )
 }

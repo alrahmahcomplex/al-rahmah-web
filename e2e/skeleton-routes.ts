@@ -103,7 +103,7 @@ export const SKELETON_ROUTES: SkeletonRoute[] = [
   {
     loading: "app/staff/group-links/loading.tsx",
     path: "/staff/group-links",
-    optional: { "ag-years": "The saved years show once a group link is saved; other specs save them." },
+    optional: { "kit-tabs": "The saved years show once a group link is saved; other specs save them." },
   },
   { loading: "app/staff/reports/loading.tsx", path: "/staff/reports" },
   { loading: "app/staff/audit/loading.tsx", path: "/staff/audit" },

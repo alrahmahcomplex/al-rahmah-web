@@ -1,10 +1,6 @@
 /* The lead record (DESIGN.md, Components): its header, the card grid, and the
    forms and lists inside its cards and sheets. Tokens only. */
 
-/* ---------- page and cards (the page's cards are the kit PageStack) ---------- */
-/* A current student's three tabs keep a short row, as the prototype draws them (#581, v24). */
-.lr-tabs-short { width: 100%; max-width: 420px; }
-
 /* ---------- forms ---------- */
 
 /* The Sibling group (#310): the question over the choice in a sheet. */

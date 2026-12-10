@@ -117,6 +117,9 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 .kit-link[data-intext] { font-size: inherit; line-height: inherit; font-variant-numeric: inherit; }
 /* TextLinkTo ink: the line's own colour and weight, as a link inside an error line. */
 .kit-link[data-ink] { color: inherit; font-weight: inherit; }
+/* TextLinkTo heading: a card title that opens its page, in the title's own font and colour. */
+.kit-link[data-heading] { font: inherit; color: inherit; text-decoration: none; text-underline-offset: 4px; border-radius: 6px; }
+.kit-link[data-heading]:hover { text-decoration: underline; }
 /* A number as a link (an Admission Number): its figures the same width, as kit-num gives text; the font shorthand above would reset them. */
 .kit-link.kit-num { font-variant-numeric: tabular-nums; }
 /* The red row at a menu's foot (MenuDangerRow): Sign out, Clear the whole form. */
@@ -334,6 +337,10 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-chg[data-strike] :is(.kit-chg-was, .kit-chg-arrow, .kit-chg-now) { color: inherit; font-weight: inherit; }
 .kit-chg[data-strike] .kit-chg-arrow { margin: 0; }
 .kit-chg[data-strike] .kit-chg-was { text-decoration-thickness: 1.5px; }
+/* ChangeLines: a log entry's changed fields, one quiet line each. */
+.kit-chglines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--gf-quiet); font-size: 12.5px; }
+.kit-chglines > li { overflow-wrap: anywhere; }
+.kit-chglines-to { color: var(--gf-ink); }
 
 /* ---------- page header ---------- */
 .kit-ph { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; margin-bottom: 26px; }
@@ -346,6 +353,12 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-ph-sub { order: 3; flex: 0 0 100%; margin: -6px 0 0; padding-right: max(0px, calc(100% - 62ch)); color: var(--gf-ink-soft); font-size: 14.5px; }
 .kit-ph-act { order: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .kit-ph-act:empty { display: none; }
+/* PageActions fill: the actions sit in the slot as ever, and at 860px and narrower take its whole width. */
+.kit-ph-fill { display: contents; }
+@media (max-width: 860px) {
+  .kit-ph-act:has(> .kit-ph-fill) { flex-basis: 100%; }
+  .kit-ph-fill > * { flex: 1; }
+}
 @media (max-width: 860px) { .kit-ph-title { font-size: 24px; } }
 /* On a phone the actions come after the subtitle, so the title and what it is stay together. */
 @media (max-width: 719px) { .kit-ph-act { order: 4; } }
@@ -394,6 +407,9 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 .kit-card-head-t { flex: 1 1 12rem; min-width: 0; padding-top: 5px; }
 .kit-card-head-t .kit-card-title { overflow-wrap: anywhere; }
 .kit-card-head-a { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 32px; }
+/* quiet: a title put away, as a retired role. note: a quiet line under the title and actions, as why Retire is off. */
+.kit-card-title[data-quiet] { color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-card-head-note { flex-basis: 100%; margin: 0; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12.5px; }
 /* A card's body: its parts 14px apart. Under a bare title, 12px down; a head
    inside the stack keeps 12px to the part under it. */
 .kit-card-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -411,6 +427,7 @@ p.kit-eyebrow {
 .kit-task { background: var(--gf-paper); border-radius: 40px; padding: 30px 28px; box-shadow: var(--gf-lift); min-width: 0; }
 @media (max-width: 860px) {
   .kit-card { padding: 18px; }
+  .kit-card[data-snug] { padding-inline: 8px; }
   .kit-task { border-radius: 32px; padding: 24px 18px; }
 }
 /* Card flat (Home's chart), Card list (a card of rows only) and Card log; all win over the phone padding above. */
@@ -737,6 +754,8 @@ a.kit-row { border-radius: 14px; }
 .kit-kv { margin: 0; display: grid; grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.4fr); gap: 8px 14px; font-size: 14px; }
 .kit-kv dt { color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
 .kit-kv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* valuesEnd: money and dates at the right. */
+:is(.kit-kv, .kit-kv-ruled)[data-end] dd { text-align: right; }
 .kit-kv-empty { font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-kv dd small { display: block; font-weight: 400; font-size: 12.5px; line-height: 1.35; color: var(--kit-quiet, var(--gf-quiet)); }
 /* A key's own reason line, such as the band under Annual fee. */
@@ -1011,6 +1030,9 @@ html.rm .kit-bone { animation: none; }
 .kit-pop .kit-card-title + .kit-row { margin-top: 0; }
 .kit-pop .kit-row { border-radius: 14px; }
 .kit-pop .kit-row-chev { display: none; }
+/* PopoverBody: the words and links under a popover's title. */
+.kit-pop-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 13.5px; color: var(--gf-ink); }
+.kit-pop-body > p { margin: 0; }
 /* A popover's list (PopoverRows) scrolls inside it once taller than the window. */
 .kit-pop-rows { display: flex; flex-direction: column; max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; }
 /* The prototype removes a popover at once; only its opening moves. */

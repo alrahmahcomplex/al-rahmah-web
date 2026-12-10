@@ -1,9 +1,8 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
 
-import { Button, ButtonRow, ClassroomMap, PageActions, Popover, PopoverClose, Seat, Tag, TagRow, TextLink, type SeatCounts, type SeatInfo, type TagTone } from "@/components/kit"
+import { Button, ButtonRow, ClassroomMap, PageActions, Popover, PopoverBody, PopoverClose, Seat, Tag, TagRow, TextLink, TextLinkTo, type SeatCounts, type SeatInfo, type TagTone } from "@/components/kit"
 import { countSeats, deskLabel } from "@/lib/seat-map"
 
 import { CallSheet, callToday, useCallRequest, type CallTarget } from "../../../../follow-ups/record-call"
@@ -58,7 +57,7 @@ function DeskPopover({
       description={`${detail.studentName ? `${detail.admissionNumber} · ` : ""}${detail.currentStudent ? "Current student" : "New student"}`}
       trigger={trigger}
     >
-      <div className="sm-pop">
+      <PopoverBody>
         <TagRow>
           <DeskChip desk={desk} />
           {detail.call && <Tag tone={detail.call.chip.tone}>{detail.call.chip.text}</Tag>}
@@ -72,26 +71,26 @@ function DeskPopover({
               {detail.call && onCall && (
                 <PopoverClose render={<TextLink onClick={() => onCall(detail.call!.target)}>Record the call</TextLink>} />
               )}
-              <Link href={`/staff/applicants/${detail.leadId}`} className="kit-link">
+              <TextLinkTo href={`/staff/applicants/${detail.leadId}`}>
                 Open the student
-              </Link>
+              </TextLinkTo>
               {mayManage && (
                 <>
-                  <Link href={`/staff/applicants/${detail.leadId}?do=remove`} className="kit-link">
+                  <TextLinkTo href={`/staff/applicants/${detail.leadId}?do=remove`}>
                     Remove from {year}
-                  </Link>
-                  <Link href={`/staff/applicants/${detail.leadId}?do=move`} className="kit-link">
+                  </TextLinkTo>
+                  <TextLinkTo href={`/staff/applicants/${detail.leadId}?do=move`}>
                     Move to another class
-                  </Link>
+                  </TextLinkTo>
                 </>
               )}
             </ButtonRow>
           ) : (
-            <Link href={`/staff/applicants/${detail.leadId}`} className="kit-link">
+            <TextLinkTo href={`/staff/applicants/${detail.leadId}`}>
               Open the application
-            </Link>
+            </TextLinkTo>
           ))}
-      </div>
+      </PopoverBody>
     </Popover>
   )
 }
@@ -139,8 +138,8 @@ export function StreamSeatsView({
     : null
   return (
     <>
-      <PageActions>
-        <Button icon="chat" className="sm-share" onClick={() => setSharing(true)}>
+      <PageActions fill>
+        <Button icon="chat" onClick={() => setSharing(true)}>
           Share {short} through WhatsApp
         </Button>
       </PageActions>

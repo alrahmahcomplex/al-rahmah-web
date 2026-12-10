@@ -32,11 +32,6 @@
 .ag-gap-top { margin-top: 6px; }
 .ag-left { text-align: left; }
 
-/* WhatsApp groups. */
-/* The saved years as tabs, and a saved link: its box, who set it, then Open to test and Delete. */
-.ag-years { max-width: 420px; }
-.ag-saved { display: grid; gap: 14px; min-width: 0; }
-
 /* The list (#669, prototype v8). The Status box's skeleton is its own width. */
 .ag-skel-status { width: 150px; }
 @media (max-width: 640px) { .ag-skel-status { width: 96px; } }

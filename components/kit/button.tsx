@@ -224,13 +224,16 @@ export function TextLink({ className, type = "button", tap, pending, ref, childr
  * another site in a new tab (a WhatsApp link). `scroll={false}` keeps the
  * page where it is (Show all under a list). `ink` keeps the line's own
  * colour, for a link inside an error line (a re-application's "already on
- * file" Admission Number).
+ * file" Admission Number). `heading` is a card title that
+ * opens its page (a class on Seats): the title's own font and colour,
+ * underlined only under the mouse.
  */
 export function TextLinkTo({
   href,
   tap,
   inText,
   ink,
+  heading,
   external,
   scroll,
   className,
@@ -241,6 +244,7 @@ export function TextLinkTo({
   tap?: boolean
   inText?: boolean
   ink?: boolean
+  heading?: boolean
   external?: boolean
   scroll?: boolean
   children: ReactNode
@@ -250,6 +254,7 @@ export function TextLinkTo({
     "data-tap": tap ? "" : undefined,
     "data-intext": inText ? "" : undefined,
     "data-ink": ink ? "" : undefined,
+    "data-heading": heading ? "" : undefined,
   }
   if (external) {
     return (

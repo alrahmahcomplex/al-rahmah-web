@@ -32,10 +32,12 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   list?: boolean
   /** 20px 22px 16px inside at every width: a card around a log of rows and its page numbers. Used on one screen: Home's Activity log. */
   log?: boolean
+  /** 8px at the sides at 860px and narrower, for a wide drawing that needs the width. Used on one screen: a stream page's classroom. */
+  snug?: boolean
 }
 
 /** A resting white card: 24px corners, the thin Indigo Line, the Card shadow. */
-export function Card({ title, caption, actions, titleId, fill, foot, flat, list, log, className, children, ...props }: CardProps) {
+export function Card({ title, caption, actions, titleId, fill, foot, flat, list, log, snug, className, children, ...props }: CardProps) {
   const madeId = useId()
   const headingId = titleId ?? madeId
   const bodyRef = useRef<HTMLDivElement | null>(null)
@@ -71,6 +73,7 @@ export function Card({ title, caption, actions, titleId, fill, foot, flat, list,
         data-flat={flat ? "" : undefined}
         data-list={list ? "" : undefined}
         data-log={log ? "" : undefined}
+        data-snug={snug ? "" : undefined}
         {...props}
       >
         {content}
@@ -107,8 +110,10 @@ export function CardHead({
   titleId,
   captionId,
   level = 2,
+  quiet,
+  note,
+  noteId,
   className,
-  children,
 }: {
   title: ReactNode
   caption?: ReactNode
@@ -118,15 +123,19 @@ export function CardHead({
   /** The caption's id, for a button the caption explains. */
   captionId?: string
   level?: 2 | 3
+  /** The title in Slate Quiet, for a thing that is put away, such as a retired role. */
+  quiet?: boolean
+  /** A quiet 12.5px line across the head's full width, under the title and actions, such as why an action is off. */
+  note?: ReactNode
+  /** The note's id, for the button it explains. */
+  noteId?: string
   className?: string
-  /** A line across the head's full width, under the title and actions, such as why an action is off. Give it `flex-basis: 100%`. */
-  children?: ReactNode
 }) {
   const Heading = level === 3 ? "h3" : "h2"
   return (
     <div className={cn("kit-card-head", className)}>
       <div className="kit-card-head-t">
-        <Heading id={titleId} className="kit-card-title">
+        <Heading id={titleId} className="kit-card-title" data-quiet={quiet ? "" : undefined}>
           {title}
         </Heading>
         {caption && (
@@ -136,7 +145,11 @@ export function CardHead({
         )}
       </div>
       {actions && <div className="kit-card-head-a">{actions}</div>}
-      {children}
+      {note ? (
+        <p id={noteId} className="kit-card-head-note">
+          {note}
+        </p>
+      ) : null}
     </div>
   )
 }

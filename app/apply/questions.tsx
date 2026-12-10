@@ -29,7 +29,7 @@ import {
   SummaryRow,
 } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
-import { Button, FeeSummary, FieldWithButton, OptionalField, YearBand } from "@/components/kit"
+import { Button, FeeSummary, FieldGroup, FieldWithButton, OptionalField, YearBand } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { MAX_CHILDREN, MAX_NAME_PART, type FormField, type NamePart } from "@/lib/admission-form"
 import { formatCount, tzs } from "@/lib/format"
@@ -326,11 +326,10 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
       const full = studentName(child)
       return (
         <>
-          <QuestionTitle id={titleId}>{copy.studentNameQ(index + 1)}</QuestionTitle>
-          <div className="flex flex-col gap-2">
-            <Hint id={`h-${id}`} className="-mt-2 text-center">
-              {copy.studentNameHint}
-            </Hint>
+          <QuestionTitle id={titleId} hint={copy.studentNameHint} hintId={`h-${id}`}>
+            {copy.studentNameQ(index + 1)}
+          </QuestionTitle>
+          <FieldGroup>
             <StudentNameBoxes
               id={id}
               aria-labelledby={titleId}
@@ -358,7 +357,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
               )}
             </Hint>
             <FieldError id={`e-${id}`} message={error} />
-          </div>
+          </FieldGroup>
           {next()}
         </>
       )
@@ -373,12 +372,9 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
             <ChoiceTiles
               name={`gender-${child.card}`}
               legend={
-                <>
-                  <QuestionTitle id={titleId}>{copy.genderQ(firstName(child))}</QuestionTitle>
-                  <Hint id={hintId} className="mt-2 mb-4 text-center">
-                    {copy.genderHint}
-                  </Hint>
-                </>
+                <QuestionTitle id={titleId} hint={copy.genderHint} hintId={hintId}>
+                  {copy.genderQ(firstName(child))}
+                </QuestionTitle>
               }
               options={STUDENT_GENDERS.map((value) => ({ value, label: copy.genders[value] }))}
               value={child.gender || null}
@@ -467,7 +463,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
           <ContinuePill variant="ghost" icon="plus" onClick={p.on.addStudent}>
             {copy.anotherYes}
           </ContinuePill>
-          <ContinuePill className="mt-2.5" onClick={() => p.on.commit("more")}>
+          <ContinuePill onClick={() => p.on.commit("more")}>
             {copy.anotherNo}
           </ContinuePill>
         </>
@@ -487,12 +483,9 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
             <ChoiceTiles
               name="custodian"
               legend={
-                <>
-                  <QuestionTitle id={titleId}>{copy.custodianQ}</QuestionTitle>
-                  <Hint id="h-parent-name" className="mt-2 mb-4 text-center">
-                    {copy.custodianHint(one)}
-                  </Hint>
-                </>
+                <QuestionTitle id={titleId} hint={copy.custodianHint(one)} hintId="h-parent-name">
+                  {copy.custodianQ}
+                </QuestionTitle>
               }
               options={[
                 { value: "father", label: copy.custodianFather, description: father || copy.custodianFatherUnnamed },
@@ -506,7 +499,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
             </ChoiceTiles>
           </div>
           <Reveal open={other} id="custodian-names">
-            <div className="flex flex-col gap-3.5 pt-1">
+            <FieldGroup className="pt-1">
               <PersonNameBoxes
                 id="parent-name"
                 aria-labelledby={titleId}
@@ -518,7 +511,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
                 onChange={(name) => p.on.parent(name)}
               />
               <FieldError id="e-parent-name" message={other ? error : null} />
-            </div>
+            </FieldGroup>
           </Reveal>
           {next()}
         </>
@@ -542,20 +535,18 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
             onChange={(value) => p.on.parent({ relationship: value })}
           >
             {parent.relationship === "Other" && (
-              <div className="mt-1.5 flex flex-col gap-2 text-left">
-                <FieldInput
-                  id="relationship-description"
-                  placeholder={copy.relDescribeShort}
-                  aria-label={copy.relDescribe}
-                  data-field="relationship_description"
-                  value={parent.relationshipDescription}
-                  maxLength={200}
-                  enterKeyHint="next"
-                  invalid={Boolean(p.message("relationship_description"))}
-                  aria-describedby="e-relationship"
-                  onChange={(event) => p.on.parent({ relationshipDescription: event.target.value })}
-                />
-              </div>
+              <FieldInput
+                id="relationship-description"
+                placeholder={copy.relDescribeShort}
+                aria-label={copy.relDescribe}
+                data-field="relationship_description"
+                value={parent.relationshipDescription}
+                maxLength={200}
+                enterKeyHint="next"
+                invalid={Boolean(p.message("relationship_description"))}
+                aria-describedby="e-relationship"
+                onChange={(event) => p.on.parent({ relationshipDescription: event.target.value })}
+              />
             )}
             <FieldError id="e-relationship" message={error} />
           </ChoiceTiles>
@@ -572,7 +563,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
           <QuestionTitle id={titleId} htmlFor="phone">
             {copy.phoneQ(fatherIsCustodian(parent) ? namePart(switchFather(children).firstName) || null : null)}
           </QuestionTitle>
-          <div className="flex flex-col gap-2">
+          <FieldGroup>
             <Hint id="h-phone">{copy.phoneHint}</Hint>
             {fatherIsCustodian(parent) && <FatherNote copy={copy} father={fatherName(children)} />}
             <FieldInput
@@ -591,9 +582,9 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
               onChange={(event) => p.on.parent({ phone: event.target.value })}
             />
             <FieldError id="e-phone" message={phoneError} />
-          </div>
+          </FieldGroup>
           <OptionalField id="whatsapp-field" label={copy.whatsappDifferent} open={p.whatsappOn} onToggle={p.on.toggleWhatsapp}>
-            <div className="flex w-full flex-col gap-2 text-left">
+            <FieldGroup className="w-full">
               <FieldInput
                 id="whatsapp"
                 data-field="whatsapp"
@@ -611,7 +602,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
                 onChange={(event) => p.on.parent({ whatsapp: event.target.value })}
               />
               <FieldError id="e-whatsapp" message={whatsappError} />
-            </div>
+            </FieldGroup>
           </OptionalField>
           {next()}
         </>
@@ -644,8 +635,9 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
     case "send":
       return (
         <>
-          <QuestionTitle id={titleId}>{copy.reviewQ}</QuestionTitle>
-          <Hint className="-mt-2">{copy.reviewSub}</Hint>
+          <QuestionTitle id={titleId} hint={copy.reviewSub}>
+            {copy.reviewQ}
+          </QuestionTitle>
           {/* The form records FORM_NOTICE_VERSION with any code it sends, so the
               notice is on screen here too: a restored draft or a Referral link
               can carry a code past a Discount code question the parent never
@@ -742,8 +734,8 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
               : { from: amount(STANDARD_INTERVIEW_FEE), to: amount(STANDARD_INTERVIEW_FEE - figures.saving) }
         }
       />
-      <Hint className="-mt-1">{copy.codeHint}</Hint>
-      <div className="flex flex-col gap-2 text-left">
+      <Hint>{copy.codeHint}</Hint>
+      <FieldGroup>
         <FieldWithButton
           button={
             <Button variant="ghost" size="slim" onClick={p.on.codeCheck}>
@@ -777,7 +769,7 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
             </span>
           </NoticeBox>
         )}
-      </div>
+      </FieldGroup>
       {next(filled ? copy.continue : copy.codeSkip)}
     </>
   )

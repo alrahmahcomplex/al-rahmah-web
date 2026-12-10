@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils"
 import { Icon } from "./icons"
 import { focusedTextBoxIn, keepShowingAfter } from "./keep-in-view"
 import { foldMs, prefersReducedMotion } from "./motion"
+import "@/components/kit/kit.css"
 import "./guided-form.css"
 
 type ItemProps = { leaving?: boolean; instant?: boolean }
@@ -186,13 +187,13 @@ export function GuidedStep({ state, summary, children, onOpened, openOnMount = f
   )
 }
 
-/** A group title in the stack ("Mwanafunzi", "Msimamizi", "Usaili"): `li.item.head` with `h3.kid`. */
+/** A group title in the stack ("Mwanafunzi", "Msimamizi", "Usaili"): `li.item.head` with the kit card title (Exo 800 italic 17px Indigo). */
 export function GuidedHead({ children, aside, leaving, instant, as: Tag = "h3", className }: ItemProps & { children: ReactNode; aside?: ReactNode; as?: "h2" | "h3" | "h4"; className?: string }) {
   const motion = useItemMotion(leaving, instant)
   return (
     <li className={cn("gf-item gf-head", motion, className)} inert={leaving || undefined}>
       <div className="gf-item-in">
-        <Tag className="m-0 font-exo text-[17px] leading-[1.3] font-extrabold text-blue-600 italic">{children}</Tag>
+        <Tag className="kit-card-title">{children}</Tag>
         {aside && <div className="ml-auto">{aside}</div>}
       </div>
     </li>
@@ -202,13 +203,13 @@ export function GuidedHead({ children, aside, leaving, instant, as: Tag = "h3", 
 /**
  * A sub-heading inside a group, level 3 (#508 step 8): one student's name
  * over that student's questions, with an action such as Remove at the right.
- * 15px Slate Ink semibold; it takes focus without a ring (`id`) when the
- * form moves to it. Put it in a `GuidedNote`.
+ * The kit sub-heading (`.kit-subhead`, 15px Slate Ink 600); it takes focus
+ * without a ring (`id`) when the form moves to it. Put it in a `GuidedNote`.
  */
 export function GuidedSubHead({ id, children, aside }: { id?: string; children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex items-center gap-2">
-      <h3 id={id} tabIndex={-1} className="m-0 min-w-0 text-[15px] font-semibold text-gf-ink [overflow-wrap:anywhere] outline-none">
+      <h3 id={id} tabIndex={-1} className="kit-subhead">
         {children}
       </h3>
       {aside && <span className="ml-auto flex flex-none">{aside}</span>}

@@ -1,0 +1,9 @@
+---
+bump: patch
+---
+
+### IMPROVED
+
+- The landing page, 404, 500, the Admission form and the Discount code take their page edges, column and card spacing from the design kit. The landing page's title sits 8px higher; nothing else on these pages moves.
+- The Admission form's questions follow the kit's spacing. A question's hint always sits 8px under it, with boxes 16px below it (were 8px) and choice tiles 14px below it (were 30px). A box and its lines sit 6px apart (were 8px, and 14px under a custodian's names). "No more students" sits 16px under the add button (was 26px). The finished screen loses 8px of padding above and below.
+- The red line under a box on the Admission form and the Discount code is now the kit's: it sits closer to its box and is read out as soon as it shows.

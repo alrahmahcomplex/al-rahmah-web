@@ -87,10 +87,10 @@ Prototype CSS: `.stack`, `.item`, `.step`, `.sum-w`, `.fold`, `.settled`, `.head
 |---|---|---|
 | `SummaryRow` | Folded answer. Default: tick dot and label on the left, right-aligned answer and action on the right, stacking when narrow. `stacked`: 13px grey label with right-aligned action (`ChangeLink small`) on the top line, full-width 16px bold answer underneath (`none` renders plain regular grey), and optional 13.5px `sub` line below | `.sum` / `.rowx` |
 | `ChangeLink` | Change button on a folded row; give it an `aria-label` naming the student when there are several. `small` draws the 13px regular-weight link (with inline icon alignment) for `SummaryRow stacked` and `GuidedHead` `aside`; `tone="quiet"` turns it slate, for Remove beside a student's name | `.btn-text` / `.chg` |
-| `QuestionTitle` | Centred Exo italic question; `htmlFor` makes it the field label | `h2.q` |
+| `QuestionTitle` | Centred Exo italic question; `htmlFor` makes it the field label; `hint` (with `hintId`) puts the grey help line 8px under it | `h2.q` |
 | `Hint` (`inset`: 20px in, the password rule) | Grey help line | `.hint` |
 | `FieldInput` | Pill input, 52px, centred text; `invalid`, `icon`, `alignStart` | `.input` |
-| `FieldError` | Red line that folds open under a field | `.err` |
+| `FieldError` | The kit's red line that folds open under a field and is read out at once | `.kit-err` |
 | `ChoiceTiles` | Radios; `layout="rows"` (Boy/Girl, Day/Boarding and the custodian's The father / Someone else: tick on the right, an optional line under each label), `"two"` (year), `"four"` (relationship), `"pair"` (two big tiles with a line under each label, #511; no screen uses it since the custodian moved to rows) | `.choice`, `.seg`, `.cpk` |
 | `DefaultTile` | One-tap answer with tagline, e.g. FORM 1 with "Wazazi wengi huchagua" | `.pop` |
 | `ContinuePill` | Orange "Endelea ›" (`variant="go"`, chevron always added) or outlined (`variant="ghost"`, `icon="plus"` for "Ndiyo, ongeza mwanafunzi"); `pending` shows a spinner; `size="inline"` is the ghost pill at its own width, 52px high, beside a field (Check code), full width under 381px; `dimDisabled` fades it to 60% while disabled (Send again) | `.btn-go`, `.btn-ghost` |

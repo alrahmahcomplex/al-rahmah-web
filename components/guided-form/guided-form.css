@@ -163,9 +163,8 @@ html.rm .gf-gn.gf-cheer { animation: none; }
 .gf-body legend { padding: 0; margin: 0 0 14px; width: 100%; }
 
 /* error line under a field: opens with the same grid-row fold */
-.gf-err { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--gf-t-med) var(--gf-ease-out); }
-.gf-err > div { overflow: hidden; }
-.gf-err.gf-on { grid-template-rows: 1fr; }
+/* A question and its hint (QuestionTitle hint): the hint 8px under the title, centred. */
+.gf-qhead { display: flex; flex-direction: column; gap: 8px; text-align: center; }
 
 /* ---------- name boxes (prototype v38): two columns; a wide box runs across both ---------- */
 .gf-names, .gf-names-sub { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; text-align: left; }

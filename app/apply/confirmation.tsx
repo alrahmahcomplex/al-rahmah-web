@@ -48,7 +48,6 @@ export function Confirmation({
 
   return (
     <FinishedState
-      className="py-2"
       title={copy.doneTitle}
       titleRef={headingRef}
       markRef={mark}
@@ -68,7 +67,7 @@ export function Confirmation({
       <Confetti originRef={mark} />
 
       {smsTo && (
-        <NoticeBox icon="smscode" size="large" className="w-full">
+        <NoticeBox icon="smscode" size="large">
           {copy.smsSending(outcomes.length).before}
           <b className="whitespace-nowrap">{smsTo}</b>
           {copy.smsSending(outcomes.length).after}
@@ -76,7 +75,7 @@ export function Confirmation({
       )}
 
       {alreadySent && (
-        <Note tone="wait" icon="alert" className="w-full text-left">
+        <Note tone="wait" icon="alert">
           {alreadySent === "all" ? copy.alreadySent : copy.alreadySentInPart}
         </Note>
       )}

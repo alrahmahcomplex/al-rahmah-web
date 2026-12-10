@@ -41,13 +41,14 @@ export function TaskTitleCard() {
       <TaskTitle as="h2" intro="Type the email or mobile number you sign in with.">
         Forgot your password?
       </TaskTitle>
-      <TaskTitle as="h2" size="big">
+      <TaskTitle as="h2" size="big" introSize="big" intro={["Apply for a place in a few minutes.", "We will call you to book the interview."]}>
         Welcome to Al-Rahmah Schools
       </TaskTitle>
       <p className="kp-spec">
         <code>TaskTitle</code>: a public step&apos;s or result&apos;s title, Exo 800 italic Indigo, 26px, balanced. With a <code>ref</code> it
         takes focus without a ring when a step changes. <code>intro</code> is the 14px Slate Ink Soft line under it.{" "}
-        <code>size=&quot;big&quot;</code> (26–32px) is for the landing page, 404 and 500. The sign-in pages, the Discount code and the
+        <code>size=&quot;big&quot;</code> (26–32px) is for the landing page, 404 and 500. A list as the intro gives one paragraph each;{" "}
+        <code>introSize=&quot;big&quot;</code> sets them 16px Ink, 12px apart and under the title: the landing page&apos;s welcome. The sign-in pages, the Discount code and the
         Admission form.
       </p>
     </Card>
@@ -226,7 +227,7 @@ export function GuidedSubHeadCard() {
       </GuidedSubHead>
       <p className="kp-spec">
         <code>GuidedSubHead</code>: a level 3 heading inside a guided form&apos;s group, one student&apos;s name over that student&apos;s
-        questions, 15px Slate Ink semibold, with an action such as Remove at the right. It takes focus without a ring when the form moves to
+        questions, in the kit sub-heading (<code>.kit-subhead</code>, 15px Slate Ink 600), with an action such as Remove at the right. It takes focus without a ring when the form moves to
         it. Used on one screen: the Admission form, with two or more students.
       </p>
     </Card>
@@ -249,9 +250,14 @@ export function BrandCardCard() {
       <p className="kp-spec">
         <code>BrandCard</code> (components/brand): 400px on white with the indigo lift (<code>--gf-lift</code>), 40px corners (50px from 640px), the logo at 130px
         and the AL-RAHMAH COMPLEX band (the top bar&apos;s badge across the column, <code>gf-badge-band</code>), with the contents kept at 288px (the sign-in pages). <code>wide</code> lets them fill the card (the landing page, 404 and 500), and{" "}
-        <code>plain</code> leaves out the logo and band (404 and 500).{" "}
+        <code>plain</code> leaves out the logo and band (404 and 500). <code>big</code> spaces the card&apos;s parts for the landing page, 404
+        and 500: the title 12px under the picture, every other part 32px apart, the 500&apos;s reference 14px under its button.{" "}
         <code>PublicPage</code> is the full-height page on <code>--gf-public-wash</code>: the lavender wash at 135°, fixed while the page
-        scrolls. The sign-in pages, the Discount code, the Admission form, the landing page, 404 and 500.
+        scrolls. Its <code>layout</code> gives the public edges (16px; from 640px, 32px at the sides and 24px above and below) and the column:{" "}
+        <code>centre</code> holds one card in the middle of the height left (<code>PublicCentre</code>: the landing page, 404 and 500),{" "}
+        <code>column</code> is the form&apos;s 480px column with its parts 16px apart (the Discount code; <code>PublicColumn</code> on the
+        Admission form, which renders its own page) and <code>wide</code> the same at 640px (the Discount code account). The sign-in pages,
+        the Discount code, the Admission form, the landing page, 404 and 500.
       </p>
     </Card>
   )

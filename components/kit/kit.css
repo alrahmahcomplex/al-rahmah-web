@@ -399,6 +399,8 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
   padding: 22px 24px; min-width: 0;
 }
 .kit-card-title { margin: 0; font: italic 800 17px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
+/* Sub-heading: a name over its own questions inside a card or a guided group (GuidedSubHead). It takes focus without a ring. */
+.kit-subhead { margin: 0; min-width: 0; font-size: 15px; font-weight: 600; color: var(--gf-ink); overflow-wrap: anywhere; outline: none; }
 /* A caption, or any line straight under a card's title, as the prototype draws it. */
 .kit-card-cap, .kit-card-title + p { margin: 2px 0 0; color: var(--kit-quiet, var(--gf-quiet)); font-size: 13px; }
 /* A card's head (#508 step 2): title and caption left, the actions top-right
@@ -1719,6 +1721,14 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-title[data-size="big"] { font-size: clamp(1.625rem, 7vw, 2rem); line-height: 1.25; letter-spacing: 0; }
 .kit-title-w { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .kit-title-intro { margin: 0; font-size: 14px; line-height: 1.5; color: var(--gf-ink-soft); text-align: center; }
+/* The landing page's welcome sentences (introSize="big"): 16px Ink, 12px apart and under the title. */
+.kit-title-w[data-intro="big"] { gap: 12px; }
+.kit-title-w[data-intro="big"] > .kit-title-intro { font-size: 16px; line-height: 1.625; color: var(--gf-ink); }
+/* BrandCard big: a big card's parts (the landing page, 404 and 500). */
+.kit-bigstack { align-items: center; }
+.kit-bigstack > * + * { margin-top: 32px; }
+.kit-bigstack > .ill + * { margin-top: 12px; }
+.kit-bigstack > .kit-pgerr-ref { margin-top: 14px; }
 /* CodeDisplay: a person's own code, large in a dashed outline; small for an address. */
 .kit-codeshow {
   margin: 0 auto; max-width: 100%; padding: 6px 22px; border-radius: 18px; border: 1.5px dashed var(--gf-line-strong);

@@ -237,6 +237,21 @@ export function SkeletonBlock({
 }
 
 /**
+ * A card's rows while they load: `rows` blocks of `height`, 10px apart, 12px
+ * under the card's title (Loading: "the same blocks fill a card while its
+ * part loads"). Used on one screen: Home's Activity log.
+ */
+export function SkeletonRows({ rows = 4, height = 44 }: { rows?: number; height?: number }) {
+  return (
+    <div className="kit-skelrows">
+      {Array.from({ length: rows }, (_, i) => (
+        <SkeletonBlock key={i} height={height} />
+      ))}
+    </div>
+  )
+}
+
+/**
  * A side sheet's record while it loads (#508 step 1): blocks where the
  * name, its line, the details and the button will be. The same on every
  * sheet that opens a record, in place of a picture.

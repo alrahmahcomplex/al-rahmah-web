@@ -1,4 +1,4 @@
-import { CardPart, CardStack, EmptyState, EntryList, FieldHint, KeyFigure, Note, SubHeading, Tag } from "@/components/kit"
+import { CardPart, CardStack, EmptyState, EntryList, FieldHint, KeyFigure, Note, SubHeading, Tag, TagRow, TextLines } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadFollowUps, listContactStaff, type FollowUp, type FollowUpRecord } from "@/lib/services/follow-ups"
 import { isLeadClosed, type DeclinedReason } from "@/lib/services/lead-closure"
@@ -110,14 +110,16 @@ function Records({ records, followUps }: { records: FollowUpRecord[]; followUps:
       </SubHeading>
       <EntryList ordered aria-labelledby="lead-follow-up-records">
         {records.map((record) => (
-          <li key={record.id} className="flex flex-col gap-1">
+          <TextLines as="li" key={record.id}>
             {record.kind === "contact" ? (
               <>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="kit-strong">
-                    {record.method} by {record.contactedBy?.name ?? "a former staff member"}
-                  </span>
-                  {record.followUpId === null && <Tag tone="line">Unplanned</Tag>}
+                <p>
+                  <TagRow>
+                    <span className="kit-strong">
+                      {record.method} by {record.contactedBy?.name ?? "a former staff member"}
+                    </span>
+                    {record.followUpId === null && <Tag tone="line">Unplanned</Tag>}
+                  </TagRow>
                 </p>
                 {record.followUpId && dueOn.get(record.followUpId) && (
                   <FieldHint>Planned for {formatDate(dueOn.get(record.followUpId)!)}</FieldHint>
@@ -150,7 +152,7 @@ function Records({ records, followUps }: { records: FollowUpRecord[]; followUps:
             <p className="kit-small">
               {recordOutcomeText(record, record.nextFollowUpId ? (dueOn.get(record.nextFollowUpId) ?? null) : null)}
             </p>
-          </li>
+          </TextLines>
         ))}
       </EntryList>
     </CardPart>
@@ -170,13 +172,13 @@ function EarlierDates({ earlier, all }: { earlier: FollowUp[]; all: (FollowUp | 
         {moved.map((followUp) => {
           const next = replacement.get(followUp.id)
           return (
-            <li key={followUp.id} className="flex flex-col gap-0.5">
+            <TextLines as="li" key={followUp.id}>
               <span className="kit-text">
-                <span className="line-through">{formatDate(followUp.dueOn)}</span>
+                <s>{formatDate(followUp.dueOn)}</s>
                 {next && <> moved to {formatDate(next.dueOn)}</>}
               </span>
               {next?.changeReason && <span className="kit-small break-words">Reason: {next.changeReason}</span>}
-            </li>
+            </TextLines>
           )
         })}
       </EntryList>

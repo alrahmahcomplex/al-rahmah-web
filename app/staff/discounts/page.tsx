@@ -9,7 +9,7 @@ import { createClient } from "@/utils/supabase/server"
 
 import { canDecideDiscount, DISCOUNT_STATE_LABELS, discountLabel } from "../applicants/[id]/discount-outcome"
 import { dayOf } from "../applicants/[id]/reopening-outcome"
-import { daysBetween } from "../applicants/[id]/sibling-read"
+import { daysWaited } from "../applicants/[id]/sibling-read"
 import { leadTabHref } from "../applicants/[id]/tabs"
 import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
@@ -56,7 +56,7 @@ export default async function DiscountRequestsPage() {
           ) : (
             <EntryList ordered aria-label="Pending discount requests">
               {siblings.map((request) => {
-                const waiting = daysBetween(tanzaniaToday(new Date(request.requestedAt)), today)
+                const waiting = daysWaited(tanzaniaToday(new Date(request.requestedAt)), today)
                 const sibling = request.siblingOfLeadId
                   ? {
                       leadId: request.siblingOfLeadId,

@@ -4,7 +4,5 @@
 
 .al-sheet-note { margin-top: 14px; }
 
-.al-skel { display: grid; gap: 10px; margin-top: 12px; }
-
 /* v2: the empty day's illustration. The message sheets are the kit's ReadOut. */
 .al-empty { padding: 20px 12px 12px; }

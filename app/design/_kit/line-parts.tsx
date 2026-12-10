@@ -1,6 +1,6 @@
 "use client"
 
-import { Button, ButtonRow, Card, Change, ChangeLines, PlainList, Popover, PopoverBody, Tag, TagRow, TextLink, TypedText } from "@/components/kit"
+import { Beside, Button, ButtonRow, Card, Change, ChangeLines, PlainList, Popover, PopoverBody, Switch, SwitchValue, Tag, TagRow, TextLink, TypedText } from "@/components/kit"
 
 // Short lines and typed values (#508 gap 2). Fixture data only.
 
@@ -57,10 +57,21 @@ export function ChangeLinesCard() {
             { field: "Retired", from: "yes", to: null },
           ]}
         />
+        <p className="kit-text">
+          <b>TEST ADMISSIONS</b> changed the student
+        </p>
+        <ChangeLines
+          trail
+          changes={[
+            { field: "Class", from: "STD 3", to: "STD 4" },
+            { field: "Day or boarding", from: null, to: "Boarding" },
+          ]}
+        />
       </div>
       <p className="kp-spec">
         <code>ChangeLines</code>: the fields one log entry changed, a quiet 12.5px line each, 2px apart. A field that had a value shows <code>Change</code>; one
-        that had none shows its value in Ink; an empty value reads &ldquo;none&rdquo;. Used on one screen: Staff and roles&apos; History.
+        that had none shows its value in Ink; an empty value reads &ldquo;none&rdquo;. <code>trail</code> sets them after a Mist line on the left, 4px
+        apart and 8px down, as the kit <code>Trail</code>. Staff and roles&apos; History, and a record&apos;s History (<code>trail</code>).
       </p>
     </Card>
   )
@@ -85,6 +96,27 @@ export function PopoverBodyCard() {
       <p className="kp-spec">
         <code>PopoverBody</code>: the tags, words and links under a popover&apos;s title, left-aligned, 8px apart and 8px under the title, at 13.5px Ink.
         Used on one screen: a seat&apos;s popover on a stream page.
+      </p>
+    </Card>
+  )
+}
+
+export function BesideCard() {
+  return (
+    <Card id="beside" title="Part with a button beside it">
+      <Beside
+        action={
+          <Button variant="ghost" size="small">
+            Edit
+          </Button>
+        }
+      >
+        <Switch checked label="A brother or sister studied at Al-Rahmah before" />
+        <SwitchValue>AMINA JUMA MRISHO, FORM 2</SwitchValue>
+      </Beside>
+      <p className="kp-spec">
+        <code>Beside</code>: a part with a small button at its right, top-aligned, 8px apart, the part taking the rest of the width. Used on one screen:
+        the applicant record&apos;s prior sibling, its Switch with Edit beside it.
       </p>
     </Card>
   )

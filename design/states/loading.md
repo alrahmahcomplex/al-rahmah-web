@@ -6,7 +6,7 @@
 - A pale sheen (`--gf-skeleton-sheen`) runs left to right across every block, once each 1.7s (`--gf-t-sheen`), so the page reads as loading (#510).
 - Under reduced motion the blocks stay still, in the same colour.
 - The colour and the sheen live only in the kit's `.kit-bone`. A screen never colours or animates a block itself.
-- The same blocks fill a side sheet or a card while its part loads, such as the Activity log on Home.
+- The same blocks fill a side sheet or a card while its part loads. A card's rows are `SkeletonRows`, 10px apart and 12px under its title (the Activity log on Home).
 - A side sheet that opens a record shows `SheetSkeleton` while it loads, never a picture: blocks for the name, its line, five rows of details and the button. Applicants and Interviews use it.
 - **Keep it current.** A PR that moves a staff page's boxes moves its `loading.tsx` in the same PR. `e2e/skeleton-outline.spec.ts` opens every staff page from the route table in `e2e/skeleton-routes.ts` and fails when the page's top-level parts change, or when it loses, moves or renames a box the skeleton names. Boxes inside a bare block aren't checked. A new `loading.tsx` needs a row there; a unit test fails until it has one.
 - **One page, one outline.** A `loading.tsx` wraps every page in the folders below it. A page with pages under it keeps its `page.tsx` and `loading.tsx` in a route group, such as `fees/(list)/`, so opening a fee year never flashes the fee list's outline.

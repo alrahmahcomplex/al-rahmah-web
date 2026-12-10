@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, ChoiceTiles, FieldLegend, FieldStack, Note, Sheet, useFreshOpen } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, FieldGroup, FieldLegend, FieldStack, Note, Sheet, useFreshOpen } from "@/components/kit"
 import { addDays } from "@/components/kit/dates"
 import { orLost } from "@/lib/save"
 import { laterDay, tanzaniaToday } from "@/lib/school-calendar"
@@ -69,7 +69,7 @@ export function FollowUpActions({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <FieldGroup>
       <ButtonRow>
         {current ? (
           <>
@@ -118,7 +118,7 @@ export function FollowUpActions({
         contactStaff={contactStaff}
         onDone={done}
       />
-    </div>
+    </FieldGroup>
   )
 }
 

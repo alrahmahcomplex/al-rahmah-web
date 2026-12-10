@@ -97,6 +97,15 @@ export function addDays(value: string, days: number) {
   return iso(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate())
 }
 
+/** Whole days from `from` to `to`, both "YYYY-MM-DD": negative when `to` comes first. */
+export function daysBetween(from: string, to: string) {
+  const day = (value: string) => {
+    const [year, month, date] = value.split("-").map(Number)
+    return Date.UTC(year, month - 1, date)
+  }
+  return Math.round((day(to) - day(from)) / 86_400_000)
+}
+
 /** The Monday of the week `value` falls in, "YYYY-MM-DD". */
 export function mondayOf(value: string) {
   const [year, month, day] = value.split("-").map(Number)

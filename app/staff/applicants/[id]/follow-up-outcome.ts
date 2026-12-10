@@ -1,3 +1,4 @@
+import { daysBetween } from "@/components/kit/dates"
 import { formatDate } from "@/lib/school-calendar"
 import type { FollowUpField, FollowUpWriteError } from "@/lib/services/follow-ups"
 
@@ -92,14 +93,6 @@ export function followUpOutcome(
     case "unavailable":
       return { status: "refused", field: null, message: "The follow-up could not be saved. Nothing was changed. Try again in a moment." }
   }
-}
-
-function daysBetween(from: string, to: string): number {
-  const at = (date: string) => {
-    const [year, month, day] = date.split("-").map(Number)
-    return Date.UTC(year, month - 1, day)
-  }
-  return Math.round((at(to) - at(from)) / 86_400_000)
 }
 
 // How a follow-up's date stands against today in Tanzania.

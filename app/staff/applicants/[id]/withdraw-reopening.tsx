@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ConfirmSheet, StatusLine } from "@/components/kit"
+import { Button, ButtonRow, ConfirmSheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import { withdrawReopeningAction } from "./reopening-actions"
@@ -33,7 +33,7 @@ export function WithdrawReopening({ leadId, requestId }: { leadId: string; reque
   }
 
   return (
-    <div className="flex flex-col items-start gap-1">
+    <ButtonRow stack>
       <Button variant="ghost" size="small" onClick={() => setOpen(true)} pending={pending}>
         {pending ? "Withdrawing…" : "Withdraw"}
       </Button>
@@ -55,6 +55,6 @@ export function WithdrawReopening({ leadId, requestId }: { leadId: string; reque
         onConfirm={withdraw}
         cancel="Keep it"
       />
-    </div>
+    </ButtonRow>
   )
 }

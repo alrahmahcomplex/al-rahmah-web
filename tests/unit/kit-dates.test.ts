@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import { addDays, isoOf, localOf, mondayOf, parseDayFirst, showDayFirst } from "@/components/kit/dates"
+import { addDays, daysBetween, isoOf, localOf, mondayOf, parseDayFirst, showDayFirst } from "@/components/kit/dates"
 
 // The kit's day-first dates and 24-hour times (#358). A date is submitted as
 // "YYYY-MM-DD" and a date with a time as the datetime-local format, so no
@@ -33,5 +33,15 @@ describe("in a time zone ahead of UTC (Dar es Salaam)", () => {
     }
     expect(addDays("2026-10-31", 1)).toBe("2026-11-01")
     expect(mondayOf("2026-11-01")).toBe("2026-10-26")
+  })
+})
+
+describe("daysBetween", () => {
+  it("counts whole days either way, across months and a leap day", () => {
+    expect(daysBetween("2026-12-10", "2026-12-10")).toBe(0)
+    expect(daysBetween("2026-12-10", "2026-12-11")).toBe(1)
+    expect(daysBetween("2026-12-11", "2026-12-10")).toBe(-1)
+    expect(daysBetween("2028-02-28", "2028-03-01")).toBe(2)
+    expect(daysBetween("2026-12-31", "2027-01-01")).toBe(1)
   })
 })

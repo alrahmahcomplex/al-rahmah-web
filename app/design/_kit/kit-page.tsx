@@ -107,6 +107,7 @@ import {
   Section,
   SectionTitle,
   SheetSkeleton,
+  SkeletonRows,
   SkeletonBlock,
   SkeletonHeader,
   StatCard,
@@ -122,6 +123,7 @@ import {
   TaskCard,
   CallOffice,
   QuietLink,
+  TextLines,
   TextLink,
   TextLinkTo,
   TickLabel,
@@ -187,7 +189,7 @@ import { KeyHintCard, SearchBoxKeysCard, SearchResultsCard } from "./search-part
 import { CheckInBarCard, ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
 import { AccountMenuCard, BellCard, PersonPillCard, QuietRoundButton, TopBarSearchCard } from "./shell-parts"
 import { CodeChipCard, CompareGridCard, DeclinedStepCard, FilterMenuCard, LinkRowsCard, PopHeadCard, ProfileRowCard, StepTrackCard, TopBarSwapCard, WideOrRoundButtonCard } from "./agent-parts"
-import { ChangeLinesCard, PlainListCard, PopoverBodyCard, TypedTextCard } from "./line-parts"
+import { BesideCard, ChangeLinesCard, PlainListCard, PopoverBodyCard, TypedTextCard } from "./line-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FieldStackCard, FormPartsCard, InPlaceFormCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
@@ -1515,9 +1517,14 @@ function CardPartsCard() {
           Delete
         </Button>
       </CardPart>
+      <CardPart bare>
+        <SubHeading>Earlier requests</SubHeading>
+        <p className="kit-text">Approved by FATUMA ALLY on 3 Dec.</p>
+      </CardPart>
       <p className="kp-spec">
         <code>CardPart</code>: a later part of a card, a Lavender Mist line over it, 14px down to its first child, its children 12px apart.{" "}
-        <code>end</code> sets its children in a row at the right: a lone Delete under the Family page&apos;s student card.{" "}
+        <code>end</code> sets its children in a row at the right: a lone Delete under the Family page&apos;s student card. <code>bare</code> is the
+        same part with no line, where nothing comes above it in the card: a record&apos;s Earlier requests with none waiting, Earlier interviews.{" "}
         <code>SubHeading</code>: Exo 800 italic 15px in indigo, an h3 by default.
       </p>
     </Card>
@@ -1536,26 +1543,27 @@ function EntryListCard() {
         </li>
       </EntryList>
       <EntryList ordered aria-label="History">
-        <li className="flex flex-col gap-1">
+        <TextLines as="li">
           <p className="kit-text">
             <b>FATUMA ALLY</b> gave this role Delete records
           </p>
           <EntryMeta>4 Dec 2026, 10:20</EntryMeta>
-        </li>
-        <li className="flex flex-col gap-1">
+        </TextLines>
+        <TextLines as="li">
           <p className="kit-text">
             <b>TEST ADMISSIONS</b> renamed the role
           </p>
           <EntryMeta>1 Dec 2026, 08:02</EntryMeta>
-        </li>
+        </TextLines>
       </EntryList>
       <p className="kp-spec">
         Every list of rows (<code>EntryList</code>): 11px above and below each row, a Mist line between them, no box and no side inset. The first row
         starts at the list&apos;s top and the last ends at its foot, as both lists above show, so the card&apos;s own spacing frames it. Rows of{" "}
         <code>ListRow</code> sit in it, trimmed at the ends the same way (Discount requests, Fee schedule&apos;s years, above); a row that tints on hover
         keeps its 11px inside the tint, which spills past the list&apos;s ends; <code>CallList</code>, <code>RankedList</code>,{" "}
-        <code>MoveList</code>, <code>BringList</code> and <code>CompactList</code> are built on it. Dated entries are 14px and lay out their own lines;{" "}
-        <code>EntryMeta</code> puts the date or time on its own 12.5px Slate Quiet line.
+        <code>MoveList</code>, <code>BringList</code> and <code>CompactList</code> are built on it. Dated entries are 14px, their lines 2px apart in{" "}
+        <code>TextLines as=&quot;li&quot;</code>; <code>EntryMeta</code> puts the date or time on its own 12.5px Slate Quiet line (a record&apos;s Recent
+        activity, its follow-ups and requests).
       </p>
     </Card>
   )
@@ -2126,7 +2134,8 @@ function MessageBoxCard() {
       <p className="kp-spec">
         <code>ReadOut</code>: words staff read out to a family, or a ready message to send under its own label, &ldquo;Read this to each
         family:&rdquo; or &ldquo;SMS to 0712 345 123&rdquo; in Small over the message, 6px down. Switch a code back on, Change an agent&apos;s
-        discount, and the messages in Home&apos;s Activity log sheets. <code>ref</code> is the message&apos;s, for a Copy button.
+        discount, the messages in Home&apos;s Activity log sheets and the result SMS on the applicant record. <code>ref</code> is the message&apos;s,
+        for a Copy button; <code>name</code> names the message for a screen reader (&ldquo;SMS text&rdquo;).
       </p>
     </Card>
   )
@@ -2542,6 +2551,14 @@ function SkeletonCard() {
         </p>
         <SheetSkeleton label="Opening the record…" />
       </div>
+      <div className="kp-skel">
+        <p className="kp-spec">
+          <code>SkeletonRows</code>: a card&apos;s rows while they load, 10px apart and 12px under the card&apos;s title. Home&apos;s Activity log.
+        </p>
+        <Card title="Activity log" log>
+          <SkeletonRows rows={3} />
+        </Card>
+      </div>
     </Card>
   )
 }
@@ -2677,6 +2694,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "typed-text": TypedTextCard,
   "plain-list": PlainListCard,
   "change-lines": ChangeLinesCard,
+  beside: BesideCard,
   "popover-body": PopoverBodyCard,
   "compare-grid": CompareGridCard,
   "pop-head": PopHeadCard,

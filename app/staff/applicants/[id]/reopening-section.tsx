@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { ButtonLink, CardStack, EntryList, FieldHint, Note, StatusLine, SubHeading, WaitingRequest } from "@/components/kit"
+import { ButtonLink, CardPart, CardStack, EntryList, FieldHint, Note, StatusLine, SubHeading, TextLines, WaitingRequest } from "@/components/kit"
 import { getLeadClosure } from "@/lib/services/lead-closure"
 import type { Lead } from "@/lib/services/leads"
 import { needsRetakeChoice, type ReopeningRequest } from "@/lib/services/reopening-requests"
@@ -64,14 +64,14 @@ export async function ReopeningSection({ lead, staff }: LeadPanelProps) {
             />
           )}
           {reopenings.data.decided.length > 0 && (
-            <div className={reopenings.data.pending ? "kit-part" : "flex flex-col gap-3"}>
+            <CardPart bare={!reopenings.data.pending}>
               <SubHeading>Earlier requests</SubHeading>
               <EntryList>
                 {reopenings.data.decided.map((request) => (
                   <EarlierRequest key={request.id} request={request} />
                 ))}
               </EntryList>
-            </div>
+            </CardPart>
           )}
         </CardStack>
       )}
@@ -146,7 +146,7 @@ function EarlierRequest({ request }: { request: ReopeningRequest }) {
       : `${STATE_LABELS[request.state]}${request.decidedBy ? ` by ${request.decidedBy}` : ""}${decided}`
 
   return (
-    <li className="flex flex-col gap-0.5">
+    <TextLines as="li">
       <span className="kit-strong">{outcome}</span>
       {request.state === "approved" && <ApprovedEffect request={request} />}
       <FieldHint as="span">
@@ -158,7 +158,7 @@ function EarlierRequest({ request }: { request: ReopeningRequest }) {
           Reason for rejecting: {request.rejectionReason}
         </span>
       )}
-    </li>
+    </TextLines>
   )
 }
 

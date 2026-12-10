@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, InPlaceForm, Note, Switch, SwitchValue } from "@/components/kit"
+import { Beside, Button, ButtonRow, InPlaceForm, Note, Switch, SwitchValue } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import { PRIOR_SIBLING_NAME_MAX, type PriorSibling } from "@/lib/services/sibling-groups"
@@ -58,29 +58,32 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
 
   return (
     <div className="kit-card-stack">
-      <div className="flex items-start gap-2 text-sm">
-        <div className="min-w-0 flex-1">
-          <Switch
-            id={switchId}
-            checked={sibling !== null || editing}
-            disabled={!canEdit || pending}
-            onCheckedChange={toggle}
-            label={PRIOR_SIBLING_LABEL}
-            hint={sibling || editing ? undefined : PRIOR_SIBLING_HINT}
-          />
-          {/* The chosen sibling is a value, not a hint: its own line, under the label. */}
-          {sibling && !editing && (
-            <SwitchValue>
-              {sibling.name}, {sibling.className}
-            </SwitchValue>
-          )}
-        </div>
-        {canEdit && sibling && !editing && (
-          <Button variant="ghost" size="small" onClick={edit} aria-disabled={pending || undefined}>
-            Edit
-          </Button>
+      <Beside
+        action={
+          canEdit &&
+          sibling &&
+          !editing && (
+            <Button variant="ghost" size="small" onClick={edit} aria-disabled={pending || undefined}>
+              Edit
+            </Button>
+          )
+        }
+      >
+        <Switch
+          id={switchId}
+          checked={sibling !== null || editing}
+          disabled={!canEdit || pending}
+          onCheckedChange={toggle}
+          label={PRIOR_SIBLING_LABEL}
+          hint={sibling || editing ? undefined : PRIOR_SIBLING_HINT}
+        />
+        {/* The chosen sibling is a value, not a hint: its own line, under the label. */}
+        {sibling && !editing && (
+          <SwitchValue>
+            {sibling.name}, {sibling.className}
+          </SwitchValue>
         )}
-      </div>
+      </Beside>
       {refusal && !editing && (
         <Note tone="bad" role="alert">{refusal.message}</Note>
       )}

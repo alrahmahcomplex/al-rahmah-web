@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { answerPause, Button, ChoiceTiles, NamePair, Note, NoteLines, Sheet, toast } from "@/components/kit"
+import { answerPause, Button, ChoiceTiles, FieldLegend, NamePair, Note, NoteLines, Sheet, toast } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 import { SAVE_LOST } from "@/lib/save"
 
@@ -212,10 +212,9 @@ export function useFatherNameFlow({
             a={{ label: fatherLabel, name: flow.name }}
             b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
           />
-          <p className="sg-lead">Is it one name with a typing mistake, or two different names?</p>
           <ChoiceTiles
             name={`${leadId}-typo`}
-            legend={<span className="sr-only">One name, or two?</span>}
+            legend={<FieldLegend look="quiet">Is it one name with a typing mistake, or two different names?</FieldLegend>}
             options={[
               {
                 value: "typo-mine",

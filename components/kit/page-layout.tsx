@@ -1,4 +1,4 @@
-import type { HTMLAttributes } from "react"
+import type { HTMLAttributes, ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -52,6 +52,20 @@ export function SubPage({ className, ...props }: HTMLAttributes<HTMLDivElement>)
  */
 export function PageStack({ as: Tag = "div", className, ...props }: HTMLAttributes<HTMLElement> & { as?: "div" | "section" }) {
   return <Tag className={cn("kit-pagestack", className)} {...props} />
+}
+
+/**
+ * A part with a small button at its right, top-aligned, 8px apart (the Rows
+ * of buttons gap); the part takes the rest of the width. Used on one screen:
+ * the applicant record's prior sibling, its Switch with Edit beside it.
+ */
+export function Beside({ action, className, children, ...props }: HTMLAttributes<HTMLDivElement> & { action?: ReactNode }) {
+  return (
+    <div className={cn("kit-beside", className)} {...props}>
+      <div className="kit-beside-main">{children}</div>
+      {action}
+    </div>
+  )
 }
 
 export type ButtonRowProps = HTMLAttributes<HTMLDivElement> & {

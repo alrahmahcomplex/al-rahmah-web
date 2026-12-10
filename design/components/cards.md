@@ -92,5 +92,7 @@
 **Card part and its heading** (`CardPart`, `SubHeading`)
 - A later part of a card sits below a Lavender Mist line: 14px from the line to the part, its children 12px apart.
 - A lone action at a card's foot, such as Delete under the Family page's student card, sits at the right in a part set to the end (`CardPart end`).
+- Where nothing comes above it in the card, the same part has no line (`CardPart bare`): its heading and children 12px apart, as a record's Earlier requests with none waiting and Earlier interviews.
+- A part with a small button at its right, such as the prior sibling's Switch with Edit, puts the button top-aligned, 8px from the part (`Beside`).
 - Its heading is Exo 800 italic 15px in Rahmah Indigo, an h3 under the card's h2. The titles of "Before you save" and "If you grant it" use its look too.
 - Under a switch or tick at a card's top, the next part takes the line on its top; nothing draws a line under itself.

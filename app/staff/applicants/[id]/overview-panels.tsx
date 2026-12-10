@@ -1,4 +1,4 @@
-import { CardHead, CardStack, EmptyState, EntryList, KeyValueList, KeyValueRows, Note, TextLinkTo } from "@/components/kit"
+import { CardHead, CardStack, EmptyState, EntryList, EntryMeta, KeyValueList, KeyValueRows, Note, TextLines, TextLinkTo } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
@@ -250,14 +250,14 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
       ) : (
         <EntryList ordered aria-label="Recent activity">
           {entries.map((entry) => (
-            <li key={entry.id} className="flex gap-3">
-              <time dateTime={entry.at} className="kit-small w-24 shrink-0 pt-px">
-                {formatDate(tanzaniaToday(new Date(entry.at)))}
-              </time>
-              <p className="kit-text min-w-0 break-words">
+            <TextLines as="li" key={entry.id}>
+              <p className="kit-text break-words">
                 <span className="kit-strong">{entry.actor}</span> {entry.summary}
               </p>
-            </li>
+              <EntryMeta>
+                <time dateTime={entry.at}>{formatDate(tanzaniaToday(new Date(entry.at)))}</time>
+              </EntryMeta>
+            </TextLines>
           ))}
         </EntryList>
       )}

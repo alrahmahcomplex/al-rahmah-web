@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Note } from "@/components/kit"
+import { FieldGroup, Note } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 
 import { Checkbox } from "./form-controls"
@@ -39,7 +39,7 @@ export function PreFormOneTick({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <FieldGroup>
       <Checkbox
         id={checkboxId}
         checked={ticked}
@@ -51,6 +51,6 @@ export function PreFormOneTick({
       {refusal && (
         <Note tone="bad" role="alert">{refusal}</Note>
       )}
-    </div>
+    </FieldGroup>
   )
 }

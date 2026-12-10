@@ -72,7 +72,7 @@ export function AdjustPayment({
   const sentRef = useRef<SentAdjustment | null>(null)
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <>
       <Button
         variant="ghost"
         size="small"
@@ -103,7 +103,7 @@ export function AdjustPayment({
         }}
         onCancel={() => setOpen(false)}
       />
-    </div>
+    </>
   )
 }
 

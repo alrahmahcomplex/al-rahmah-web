@@ -91,11 +91,7 @@ function Hinted({ hint, hintId, children }: { hint?: string; hintId?: string; ch
   return (
     <FieldGroup>
       {children}
-      {hint && (
-        <p className="kp-spec" id={hintId}>
-          {hint}
-        </p>
-      )}
+      {hint && <FieldHint id={hintId}>{hint}</FieldHint>}
     </FieldGroup>
   )
 }

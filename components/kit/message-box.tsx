@@ -146,14 +146,16 @@ export function MessageText({
  * A labelled ready message (#508 step 2): the `label` in Small ("Read this
  * to each family:", "SMS to 0712 345 123"), then the words in the message
  * block, 6px down. Switch a code back on, Change an agent's discount, and
- * the messages in Home's Activity log sheets. `ref` is the message's, for a
- * Copy button's `shown`.
+ * the messages in Home's Activity log sheets, and the result SMS to send by
+ * hand on the applicant record. `ref` is the message's, for a Copy button's
+ * `shown`; `name` names the message for a screen reader ("SMS text"), as
+ * MessageText's `label`.
  */
-export function ReadOut({ label, lang, ref, children }: { label: ReactNode; lang?: string; ref?: Ref<HTMLParagraphElement>; children: ReactNode }) {
+export function ReadOut({ label, name, lang, ref, children }: { label: ReactNode; name?: string; lang?: string; ref?: Ref<HTMLParagraphElement>; children: ReactNode }) {
   return (
     <div className="kit-readout">
       <p className="kit-small">{label}</p>
-      <MessageText ref={ref} lang={lang}>
+      <MessageText ref={ref} lang={lang} label={name}>
         {children}
       </MessageText>
     </div>

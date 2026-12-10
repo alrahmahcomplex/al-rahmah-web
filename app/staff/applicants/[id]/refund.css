@@ -1,5 +1,0 @@
-/* Record a refund (#590, C4): the sheet's sections, as Record the call draws its own. Layout only; the parts are the kit's. Tokens only. */
-.lr-refund { display: flex; flex-direction: column; gap: 16px; }
-.lr-refund > p { margin: 0; }
-.lr-refund-sec { display: flex; flex-direction: column; }
-.lr-refund-short { max-width: 220px; }

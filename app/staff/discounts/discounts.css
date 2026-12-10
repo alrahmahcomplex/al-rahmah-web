@@ -1,5 +1,0 @@
-/* Discount requests: the review sheet (DESIGN.md, Lists, Sheets). Tokens only. */
-
-.dr-review { display: flex; flex-direction: column; gap: 12px; }
-.dr-review .kit-kv { margin-block: 2px; }
-.dr-note { white-space: pre-line; overflow-wrap: anywhere; }

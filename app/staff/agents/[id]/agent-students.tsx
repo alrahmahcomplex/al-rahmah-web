@@ -206,7 +206,7 @@ export function AgentStudents({
         DATE_SORT_WORDS,
       ),
       ariaSort: ariaSort("applied"),
-      cell: (row) => <span className="ag-nowrap">{formatDate(row.appliedOn)}</span>,
+      cell: (row) => <span className="kit-nowrap">{formatDate(row.appliedOn)}</span>,
     },
     {
       // The name, and the Admission Number under it; the whole row opens the sheet.
@@ -231,7 +231,7 @@ export function AgentStudents({
       ariaSort: ariaSort("fee"),
       cell: (row) =>
         row.feePaid ? (
-          <span className="ag-nowrap">
+          <span className="kit-nowrap">
             Paid{row.amountOff > 0 && <span className="kit-meta"> · {tzs(row.amountOff)} off</span>}
           </span>
         ) : (
@@ -412,7 +412,7 @@ function StudentSheet({ student, year, onOpenChange }: { student: StudentRow | n
         )}
       </Section>
       <Section title="Interview fee">
-        <p className="ag-p">{row.feePaid ? (row.amountOff > 0 ? `Paid. The code took ${tzs(row.amountOff)} off.` : "Paid.") : "Not paid yet."}</p>
+        <p className="kit-text">{row.feePaid ? (row.amountOff > 0 ? `Paid. The code took ${tzs(row.amountOff)} off.` : "Paid.") : "Not paid yet."}</p>
       </Section>
     </Sheet>
   )

@@ -123,7 +123,7 @@ export function PromoCodes({
             onOpen={(code) => openSheet(code.id)}
             rowLabel={(code) => `Open ${code.code}`}
             columns={[
-              { header: "Code", rowHeader: true, cell: (code) => <CodeText className="ag-nowrap">{code.code}</CodeText> },
+              { header: "Code", rowHeader: true, cell: (code) => <CodeText className="kit-nowrap">{code.code}</CodeText> },
               {
                 header: "Name",
                 cell: (code) => (
@@ -135,8 +135,8 @@ export function PromoCodes({
                 cell: (code) => {
                   const amount = promoAmountLine(code.amount)
                   return (
-                    <span className="ag-nowrap">
-                      <span className="ag-strong ag-num">{amount.off}</span> <span className="ag-quiet">{amount.fee}</span>
+                    <span className="kit-nowrap">
+                      <span className="kit-strong kit-num">{amount.off}</span> <span className="kit-meta">{amount.fee}</span>
                     </span>
                   )
                 },

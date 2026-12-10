@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode, type RefObject } from "react"
 
-import { ActionMenu, ActionMenuItem, Button, ButtonLink, CodeText, FieldHint, focusNextFrame, focusSheetTitle, KeyValueList, Note, Section, Sheet, Tag, TextLink, TextLinkTo, useLastShown } from "@/components/kit"
+import { ActionMenu, ActionMenuItem, Button, ButtonLink, ButtonRow, CodeText, EmptyValue, FieldHint, FieldStack, focusNextFrame, focusSheetTitle, KeyValueList, Note, Section, Sheet, Tag, TextLink, TextLinkTo, useLastShown } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 import { tanzaniaDay, tanzaniaTime } from "@/lib/school-calendar"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
@@ -220,27 +220,27 @@ export function AgentSheet({
   ) : bare ? null : !canApprove || row.retired ? (
     <>
       {openRecord("go")}
-      {row.retired && canDelete && <div className="ag-sheet-row">{more}</div>}
+      {row.retired && canDelete && <ButtonRow>{more}</ButtonRow>}
     </>
   ) : pending ? (
     <>
       <Button size="wide" icon="check" onClick={() => setDialog("approve")} disabled={emailUnknown}>
         Approve
       </Button>
-      <div className="ag-sheet-row">
+      <ButtonRow>
         {openRecord("ghost")}
         {more}
-      </div>
+      </ButtonRow>
     </>
   ) : (
     <>
       {openRecord("go")}
-      <div className="ag-sheet-row">
+      <ButtonRow>
         <Button ref={editRef} variant="ghost" icon="pen" onClick={(event) => startEdit(event.currentTarget)} disabled={emailUnknown}>
           Edit agent
         </Button>
         {more}
-      </div>
+      </ButtonRow>
     </>
   )
 
@@ -283,11 +283,11 @@ export function AgentSheet({
             {row.claims.length > 0 && (
               <Section title="Email claim">
                 {row.claims.length > 1 && <FieldHint>{row.claims.length} attempts: confirming one rejects the rest.</FieldHint>}
-                <div className="ag-stack">
+                <FieldStack>
                   {row.claims.map((claim) => (
                     <ClaimAttempt key={claim.id} agent={{ fullName: row.fullName, email: row.email, phone: row.phone }} claim={claim} canApprove={canApprove} />
                   ))}
-                </div>
+                </FieldStack>
               </Section>
             )}
             <Section title="Agent">
@@ -301,15 +301,15 @@ export function AgentSheet({
                         {spacedPhone(row.phone)}
                       </TextLinkTo>
                     ) : (
-                      <span className="ag-quiet">None</span>
+                      <EmptyValue>None</EmptyValue>
                     ),
                   },
-                  { key: "WhatsApp", value: row.whatsapp ? spacedPhone(row.whatsapp) : <span className="ag-quiet">Same as mobile</span> },
-                  { key: "Email", value: row.email ?? <span className="ag-quiet">None</span> },
+                  { key: "WhatsApp", value: row.whatsapp ? spacedPhone(row.whatsapp) : <EmptyValue>Same as mobile</EmptyValue> },
+                  { key: "Email", value: row.email ?? <EmptyValue>None</EmptyValue> },
                   { key: "Registered", value: when(row.registeredAt), reason: row.imported ? "By import" : undefined },
                   {
                     key: "Approved",
-                    value: row.approvedAt ? (row.approvedBy ?? "Unknown") : <span className="ag-quiet">Not yet</span>,
+                    value: row.approvedAt ? (row.approvedBy ?? "Unknown") : <EmptyValue>Not yet</EmptyValue>,
                     reason: row.approvedAt ? when(row.approvedAt) : undefined,
                   },
                 ]}
@@ -322,32 +322,36 @@ export function AgentSheet({
             </Section>
             {accountTag && row.account !== "claim" && (
               <Section title="Account">
-                <div className="ag-acct">
-                  <Tag tone={accountTag.tone}>{accountTag.label}</Tag>
-                  <small>{accountLine(row)}</small>
-                </div>
+                <KeyValueList items={[{ key: "Status", value: <Tag tone={accountTag.tone}>{accountTag.label}</Tag>, reason: accountLine(row) }]} />
                 {invitable(row, canApprove) && <SendInviteButton agent={who} email={row.email} everSent={row.everSent} />}
               </Section>
             )}
             <Section title="Interview discount">
-              <p className="ag-disc">
-                <b className="ag-num">{tzs(row.discount)}</b>
-                <span className="ag-quiet">{row.ownDiscount === null ? "Standard" : "Own amount"}</span>
-                {canManageDiscounts && !row.retired && standard !== null && (
-                  <TextLink onClick={() => setDialog("discount")} aria-label={`Change the interview discount for ${row.fullName}`}>
-                    Change
-                  </TextLink>
-                )}
-              </p>
+              <KeyValueList
+                items={[
+                  {
+                    key: "Amount",
+                    value: tzs(row.discount),
+                    numeric: true,
+                    reason: row.ownDiscount === null ? "Standard" : "Own amount",
+                    action:
+                      canManageDiscounts && !row.retired && standard !== null ? (
+                        <TextLink onClick={() => setDialog("discount")} aria-label={`Change the interview discount for ${row.fullName}`}>
+                          Change
+                        </TextLink>
+                      ) : undefined,
+                  },
+                ]}
+              />
             </Section>
             {!bare && (
               <Section title="Applicants">
                 {row.leadCount > 0 ? (
-                  <p className="ag-p">
+                  <p className="kit-text">
                     {row.leadCount} {row.leadCount === 1 ? "applicant carries" : "applicants carry"} <CodeText>{row.code}</CodeText>.
                   </p>
                 ) : (
-                  <p className="ag-p ag-quiet">
+                  <p className="kit-quiet">
                     None carry <CodeText>{row.code}</CodeText> yet.
                   </p>
                 )}

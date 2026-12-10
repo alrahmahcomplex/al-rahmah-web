@@ -204,7 +204,7 @@ function ClassCard({
           </TextLinkTo>
         }
         caption={
-          <span className="st-num">
+          <span className="kit-num">
             {held} of {seats} seats filled · {streams.length} {streams.length === 1 ? "stream" : "streams"}
           </span>
         }

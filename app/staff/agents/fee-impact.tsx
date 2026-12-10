@@ -1,4 +1,4 @@
-import { Change, CompactItem, CompactList, LoadingLine, Note, ReadOut, TextLinkTo } from "@/components/kit"
+import { Change, CompactItem, CompactList, FieldStack, LoadingLine, Note, ReadOut, TextLinkTo } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 
@@ -12,7 +12,7 @@ export type ImpactState = { status: "loading" } | { status: "ready"; families: F
 export function FeeImpact({ impact }: { impact: ImpactState }) {
   const families = impact.status === "ready" ? impact.families : []
   return (
-    <section aria-label="Fee impact" className="ag-stack" aria-busy={impact.status === "loading"}>
+    <FieldStack role="region" aria-label="Fee impact" aria-busy={impact.status === "loading"}>
       {impact.status === "loading" && <LoadingLine>Finding the families this changes…</LoadingLine>}
       {impact.status === "refused" && (
         <Note tone="bad" role="alert">
@@ -21,7 +21,7 @@ export function FeeImpact({ impact }: { impact: ImpactState }) {
       )}
       {impact.status === "ready" && (
         <>
-          <p className="ag-p ag-strong">{feeImpactLine(families.length)}</p>
+          <p className="kit-text kit-strong">{feeImpactLine(families.length)}</p>
           {families.length > 0 && (
             <>
               <CompactList label="Families not yet Paid">
@@ -30,8 +30,8 @@ export function FeeImpact({ impact }: { impact: ImpactState }) {
                     key={family.leadId}
                     title={
                       <>
-                        <span className="ag-strong">{family.studentName}</span>{" "}
-                        <span className="ag-quiet">
+                        <span className="kit-strong">{family.studentName}</span>{" "}
+                        <span className="kit-meta">
                           · {family.admissionNumber} · {family.className}
                         </span>
                       </>
@@ -55,6 +55,6 @@ export function FeeImpact({ impact }: { impact: ImpactState }) {
           )}
         </>
       )}
-    </section>
+    </FieldStack>
   )
 }

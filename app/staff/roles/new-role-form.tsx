@@ -59,7 +59,7 @@ export function NewRoleForm() {
         }}
       />
       {chosen && (
-        <p id={summaryId} className="ro-cap">
+        <p id={summaryId} className="kit-small">
           {chosen.summary}
         </p>
       )}

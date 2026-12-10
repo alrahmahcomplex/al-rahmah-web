@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState, useTransition } from "react"
-import { Button, Note, Sheet, toast } from "@/components/kit"
+import { Button, FieldStack, Note, Sheet, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import { readStandardDiscountImpact, saveStandardDiscount } from "./discount-actions"
@@ -120,7 +120,7 @@ function StandardSheet({
         </>
       }
     >
-      <form id={`${ids}-form`} onSubmit={submit} noValidate className="ag-stack">
+      <FieldStack as="form" id={`${ids}-form`} onSubmit={submit} noValidate>
         <MoneyField
           id={`${ids}-amount`}
           label="Amount off the TZS 50,000 interview fee"
@@ -133,7 +133,7 @@ function StandardSheet({
           error={errors.amount}
         />
         {changed && (
-          <div className="ag-stack">
+          <FieldStack>
             <ReasonField
               id={`${ids}-reason`}
               value={reason}
@@ -144,14 +144,14 @@ function StandardSheet({
               error={errors.reason}
             />
             <DiscountImpact impact={impact} />
-          </div>
+          </FieldStack>
         )}
         {refusal && (
           <Note tone="bad" role="alert">
             {refusal}
           </Note>
         )}
-      </form>
+      </FieldStack>
     </Sheet>
   )
 }

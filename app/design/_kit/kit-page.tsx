@@ -1615,7 +1615,7 @@ function SectionsCard() {
       </KeyValueRows>
       <p className="kp-spec">
         A key may take 12.5px lines under it (<code>keyReason</code>), such as the fee band under Annual fee, and a value its reason lines (<code>reason</code>);
-        each is its own line. A Text link such as Edit or Change may follow a value inside it, 6px after it. Rows that carry on a list, each with its own editor (Father&apos;s full name, Previous school), go in <code>KeyValueRows</code>: 8px apart, as the list&apos;s own rows; <code>join</code> pulls it 6px up in a 14px stack, so it sits 8px under the part above it, the list or a note under the list. A value not there yet is <code>EmptyValue</code>: a quiet 400 Slate Quiet
+        each is its own line. A Text link such as Edit or Change may follow a value inside it, 6px after it. Rows that carry on a list, each with its own editor (Father&apos;s full name, Previous school), go in <code>KeyValueRows</code>: 8px apart, as the list&apos;s own rows; <code>join</code> pulls it 6px up in a 14px stack, so it sits 8px under the part above it, the list or a note under the list. A list between notes in a sheet&apos;s field stack sits in it too, so the stack&apos;s 12px spaces it (a discount request&apos;s review). A value not there yet is <code>EmptyValue</code>: a quiet 400 Slate Quiet
         line, &ldquo;Not recorded yet&rdquo; unless it says why. A state such as Missing or Not known yet stays a Tag. <code>valuesEnd</code> puts every
         value at the right, for a list of money and dates (a Fee schedule).
       </p>

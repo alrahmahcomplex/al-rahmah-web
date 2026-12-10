@@ -1,49 +1,15 @@
 /* Marketing Agents, its import, Promo codes and WhatsApp groups (#330): the
    layout between the kit's parts. Colours are tokens only (scripts/design-lint.mjs). */
 
-.ag-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.ag-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-.ag-quiet { color: var(--kit-quiet, var(--gf-quiet)); }
-.ag-strong { font-weight: 600; color: var(--gf-ink); }
-.ag-num { font-variant-numeric: tabular-nums; }
-.ag-wrap { overflow-wrap: anywhere; }
-.ag-small { font-size: 12.5px; line-height: 1.4; }
-.ag-p { margin: 0; font-size: 14px; line-height: 1.5; }
-
 /* A promo code's note stays a short column. */
 .ag-note .kit-namecell-cap { max-width: 16rem; }
-.ag-nowrap { white-space: nowrap; }
-.ag-error { margin: 0; max-width: 16rem; font-size: 12.5px; line-height: 1.35; font-weight: 500; color: var(--gf-red); }
-
-/* The families a change moves. */
-.ag-fold { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.45; color: var(--gf-ink-soft); }
-
-/* A choice group's question. */
-.ag-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-
-/* The Promo code sheet's More options: one box per line, so the named date and the grey words keep their room in the side sheet. */
-.ag-two { display: grid; gap: 10px; }
 
 /* The import's finished card. */
-.ag-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
-
-/* A titled card's content, under its title and caption. */
-.ag-gap-top { margin-top: 6px; }
 .ag-left { text-align: left; }
 
 /* The list (#669, prototype v8). The Status box's skeleton is its own width. */
 .ag-skel-status { width: 150px; }
 @media (max-width: 640px) { .ag-skel-status { width: 96px; } }
-/* The Discount cell: the amount, and Own beside an own amount. */
-.ag-disc-cell { white-space: nowrap; }
-.ag-disc-cell small { margin-left: 4px; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12px; font-weight: 500; }
-
-/* The agent's sheet: the foot's line of plain buttons, the account and discount lines. */
-.ag-sheet-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.ag-acct { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.ag-acct small { color: var(--kit-quiet, var(--gf-quiet)); font-size: 13px; }
-.ag-disc { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; }
 
 /* The agent's record page (#670, prototype v8): the title 14px above the key facts, and the facts 26px above the students. */
 .ag-rec-head { margin-bottom: 14px; }

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Attempt, Button, ButtonRow, CompareGrid, Field, FieldGroup, FieldHint, Note, Sheet, StatusLine, toast } from "@/components/kit"
+import { Attempt, Button, ButtonRow, CompareGrid, Field, FieldGroup, FieldHint, FieldStack, Note, Sheet, StatusLine, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { tanzaniaTime } from "@/lib/school-calendar"
@@ -133,7 +133,7 @@ function SaveAndSend({ agent, claim, disabled }: { agent: ClaimAgent; claim: Que
           </>
         }
       >
-        <form id={`${fieldId}-form`} onSubmit={save} className="ag-stack">
+        <FieldStack as="form" id={`${fieldId}-form`} onSubmit={save}>
           <FieldGroup>
             <Field
               id={fieldId}
@@ -156,7 +156,7 @@ function SaveAndSend({ agent, claim, disabled }: { agent: ClaimAgent; claim: Que
               {refusal}
             </Note>
           )}
-        </form>
+        </FieldStack>
       </Sheet>
     </>
   )

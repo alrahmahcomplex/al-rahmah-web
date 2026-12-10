@@ -10,7 +10,6 @@ import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
 import { AuditFiltersForm } from "./audit-filters"
 import { AuditTable } from "./audit-table"
-import "./audit.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Audit"),

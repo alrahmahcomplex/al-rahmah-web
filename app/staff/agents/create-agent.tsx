@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, CodeText, focusNextFrame, focusSheetTitle, FoldingButton, KeyValueList, Note, Sheet, TextLinkTo, toast } from "@/components/kit"
+import { Button, CodeText, FieldStack, focusNextFrame, focusSheetTitle, FoldingButton, KeyValueList, Note, Sheet, TextLinkTo, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import type { AgentCheck, AgentConflict } from "@/lib/services/marketing-agents"
@@ -117,14 +117,14 @@ export function CreateAgent() {
             title: "Add agent",
             hint: "The agent starts Approved. You check the details before they are saved.",
             body: (
-              <form id={formId} className="ag-stack" onSubmit={check} noValidate>
+              <FieldStack as="form" id={formId} onSubmit={check} noValidate>
                 <AgentFields fields={["full_name", "phone", "whatsapp", "email", "code"]} value={draft} onChange={edit} refused={refusal} disabled={busy} />
                 {refusal && !refusal.field && (
                   <Note tone="bad" role="alert">
                     {refusal.message}
                   </Note>
                 )}
-              </form>
+              </FieldStack>
             ),
             foot: (
               <>

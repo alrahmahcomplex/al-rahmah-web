@@ -4,7 +4,7 @@ import { useId } from "react"
 
 import type { IconName } from "@/components/icons"
 import { formatAgentCode } from "@/components/guided-form/typing"
-import { Field, FieldGroup, FieldHint, keepShowing } from "@/components/kit"
+import { Field, FieldGroup, FieldHint, FieldStack, keepShowing } from "@/components/kit"
 import type { AgentDraftField } from "@/lib/services/marketing-agents"
 
 import type { AgentDraftInput } from "./actions"
@@ -54,7 +54,7 @@ export function AgentFields({
 }) {
   const id = useId()
   return (
-    <div className="ag-stack">
+    <FieldStack>
       {fields.map((field) => {
         const key = KEYS[field]
         const invalid = refused?.field === field
@@ -86,16 +86,10 @@ export function AgentFields({
               aria-describedby={invalid ? `${id}-${field}-error` : hint ? `${id}-${field}-hint` : undefined}
             />
             {invalid ? (
-              field === "code" ? (
-                // A code box's refusal stays in line with its hint, 20px in, as on Promo codes.
-                <FieldHint id={`${id}-${field}-error`} inset tone="bad">
-                  {refused?.message}
-                </FieldHint>
-              ) : (
-                <p id={`${id}-${field}-error`} className="ag-error">
-                  {refused?.message}
-                </p>
-              )
+              // A code box's refusal stays in line with its hint, 20px in, as on Promo codes.
+              <FieldHint id={`${id}-${field}-error`} inset={field === "code"} tone="bad">
+                {refused?.message}
+              </FieldHint>
             ) : (
               hint && (
                 <FieldHint id={`${id}-${field}-hint`} inset={field === "code"}>
@@ -106,6 +100,6 @@ export function AgentFields({
           </FieldGroup>
         )
       })}
-    </div>
+    </FieldStack>
   )
 }

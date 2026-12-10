@@ -82,7 +82,9 @@ export function KeyValueList({ items, valuesEnd, className }: { items: KeyValueI
  * (Father's full name, Previous school under Student): 8px apart, as the
  * list's own rows, their lists without a sheet's 14px around them. `join`
  * pulls it 6px up in a 14px stack, so it sits 8px under the part above it:
- * the list, or a note under the list.
+ * the list, or a note under the list. A list between notes in a sheet's
+ * field stack sits in it too, so the stack's 12px spaces it (a discount
+ * request's review).
  */
 export function KeyValueRows({ join, className, ...props }: HTMLAttributes<HTMLDivElement> & { join?: boolean }) {
   return <div {...props} data-join={join ? "" : undefined} className={cn("kit-kvrows", className)} />

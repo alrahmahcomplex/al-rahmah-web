@@ -43,7 +43,7 @@ export function SeatsByClassPanel({
       ) : (
         <>
           <StreamSeatsTable classes={seats.data.classes} />
-          <p className="rp-cap">
+          <p className="kit-small">
             A seat is filled by a current student, or by an applicant with a Seat priority. Over counts the children over a stream’s seats.
           </p>
           {canOpenSeats && (

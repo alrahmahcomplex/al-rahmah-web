@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note, StatusLine, toast } from "@/components/kit"
+import { Button, Note, StatusLine, TextLinkTo, toast } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
@@ -56,9 +56,9 @@ export function SendGroupInvitation({ leadId, year, url }: Omit<Props, "message"
           {blockedLink ? (
             <>
               Recorded as sent. The browser blocked the WhatsApp tab:{" "}
-              <a href={blockedLink} target="_blank" rel="noopener noreferrer" className="lr-link">
+              <TextLinkTo href={blockedLink} external inText>
                 open WhatsApp
-              </a>{" "}
+              </TextLinkTo>{" "}
               and press send there.
             </>
           ) : (

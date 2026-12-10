@@ -197,11 +197,36 @@ export function TextLink({ className, type = "button", tap, pending, ref, childr
 /**
  * The underlined indigo text link to a page, inside a line of text ("Already
  * set a password? Sign in", "Go to sign-in"). The same look as TextLink;
- * `tap` makes it a 44px tall tap target on its own line.
+ * `tap` makes it a 44px tall tap target on its own line. `inText` takes the
+ * size and line height of the line or cell it sits in, as the staff record's
+ * links do (Open Family, an Admission Number in a table). `external` opens
+ * another site in a new tab (a WhatsApp link).
  */
-export function TextLinkTo({ href, tap, className, children }: { href: string; tap?: boolean; className?: string; children: ReactNode }) {
+export function TextLinkTo({
+  href,
+  tap,
+  inText,
+  external,
+  className,
+  children,
+  ...props
+}: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "target" | "rel"> & {
+  href: string
+  tap?: boolean
+  inText?: boolean
+  external?: boolean
+  children: ReactNode
+}) {
+  const look = { className: cn("kit-link", className), "data-tap": tap ? "" : undefined, "data-intext": inText ? "" : undefined }
+  if (external) {
+    return (
+      <a {...props} {...look} href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    )
+  }
   return (
-    <Link href={href} className={cn("kit-link", className)} data-tap={tap ? "" : undefined}>
+    <Link {...props} {...look} href={href}>
       {children}
     </Link>
   )

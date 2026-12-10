@@ -3,22 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useState, useTransition } from "react"
 
-import {
-  Button,
-  Disclosure,
-  FilePicker,
-  FinishedState,
-  KeyValueList,
-  LoadingState,
-  Note,
-  NoteLines,
-  Sheet,
-  SheetSteps,
-  Table,
-  Tag,
-  TagRow,
-  TextLink,
-} from "@/components/kit"
+import { Button, CellNote, Disclosure, FilePicker, FinishedState, KeyValueList, LoadingState, Note, NoteLines, Sheet, SheetSteps, Table, Tag, TagRow, TextLink } from "@/components/kit"
 import { downloadCsv } from "@/lib/download"
 import { IMPORT_LIMITS, importFileMessage } from "@/lib/import"
 import { tanzaniaTime } from "@/lib/school-calendar"
@@ -329,11 +314,9 @@ function Result({ row }: { row: StudentImportRow }) {
         <Tag tone={CLASS_TONES[row.class]}>{CLASS_LABELS[row.class]}</Tag>
         {row.changed && <Tag tone="wait">Changed since you checked</Tag>}
       </TagRow>
-      {row.reason && <span className="ap-reason">{row.reason}</span>}
+      {row.reason && <CellNote>{row.reason}</CellNote>}
       {row.notes.map((note) => (
-        <span key={note} className="ap-reason">
-          {note}
-        </span>
+        <CellNote key={note}>{note}</CellNote>
       ))}
     </>
   )

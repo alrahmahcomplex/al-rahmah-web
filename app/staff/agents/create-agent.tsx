@@ -1,9 +1,8 @@
 "use client"
 
-import Link from "next/link"
 import { useCallback, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, CodeText, focusNextFrame, focusSheetTitle, FoldingButton, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, focusNextFrame, focusSheetTitle, FoldingButton, KeyValueList, Note, Sheet, TextLinkTo, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import type { AgentCheck, AgentConflict } from "@/lib/services/marketing-agents"
@@ -226,9 +225,9 @@ function conflictParts(
       tone={retired ? "info" : "bad"}
       role="alert"
       action={
-        <Link href={agentRecordHref(conflict.agent.code, retired)} onClick={onOpenRecord} className="ag-link">
+        <TextLinkTo href={agentRecordHref(conflict.agent.code, retired)} onClick={onOpenRecord} inText>
           Open {conflict.agent.fullName}&apos;s record
-        </Link>
+        </TextLinkTo>
       }
     >
       {line}

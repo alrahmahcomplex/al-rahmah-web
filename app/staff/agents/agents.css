@@ -26,11 +26,6 @@
 .ag-tel:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
 .ag-error { margin: 0; max-width: 16rem; font-size: 12.5px; line-height: 1.35; font-weight: 500; color: var(--gf-red); }
 
-
-/* A link in the page's text, and the current one in a sentence of links. */
-.ag-link { color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.ag-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
-
 /* The families a change moves. */
 .ag-fold { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.45; color: var(--gf-ink-soft); }
 

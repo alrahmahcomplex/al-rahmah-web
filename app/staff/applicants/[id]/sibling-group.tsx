@@ -1,10 +1,9 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldHint, KeyValueList, LoadingState, NamePair, Note, Section, Sheet, SiblingRows, StatusLine, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
+import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldHint, focusNextFrame, KeyValueList, LoadingState, NamePair, Note, Section, Sheet, type SiblingRow, SiblingRows, StatusLine, Tag, TextLinkTo, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -84,9 +83,9 @@ export function SiblingGroupCard({
   const ownId = useId()
   const titleId = headingId ?? ownId
   const familyLink = familyHref && (
-    <Link href={familyHref} className="lr-link">
+    <TextLinkTo href={familyHref} inText>
       Open Family
-    </Link>
+    </TextLinkTo>
   )
 
   const body = (

@@ -26,6 +26,7 @@ import {
   CardCount,
   CardPart,
   CardStack,
+  CellNote,
   CardStickyFoot,
   Change,
   ChangePreview,
@@ -121,6 +122,7 @@ import {
   CallOffice,
   QuietLink,
   TextLink,
+  TextLinkTo,
   TickLabel,
   TickList,
   TickText,
@@ -422,7 +424,12 @@ function ButtonsCard() {
         One orange button per screen: the next step. Everything else is outlined; only the orange action is ever filled. A red outline closes or removes; a dark
         orange outline is a step back that can be undone. Slim is the 52px pill for plain actions stacked in a card; <code>wrap</code> lets a long label
         take a second line, centred. <code>ButtonLink newTab</code> opens an outside address (a WhatsApp message) in a new tab, and{" "}
-        <code>TextLinkTo</code> is the text link to a page inside a line (&quot;Already set a password? Sign in&quot;).
+        <code>TextLinkTo</code> is the text link to a page inside a line (&quot;Already set a password? Sign in&quot;). With <code>inText</code> it takes the
+        size of the line or cell it sits in, as the staff screens&apos; links do (Open Family, an Admission Number in a table); <code>external</code> opens
+        another site in a new tab (a WhatsApp link).
+      </p>
+      <p className="kit-text">
+        Admission Number <TextLinkTo href="#buttons" inText className="kit-num kit-nowrap">AR/2027/0148</TextLinkTo>
       </p>
       <BackPill href={page}>Home</BackPill>
       <p className="kp-spec">
@@ -1129,6 +1136,14 @@ function TableCard() {
         Admission Number or a mobile. A link in the line stays a link, as the third row&apos;s Admission Number on Reopening requests. A closed row&apos;s
         name turns Slate Soft. Every table cell with a name over a quiet line uses it: Applicants, Interviews, Marketing Agents, an agent&apos;s students,
         Fee schedule, Audit, Promo codes, Reopening requests and Re-applications.
+      </p>
+      <p className="kit-text">
+        STD 3<CellNote>Typed as std three</CellNote>
+        <CellNote>Matches now</CellNote>
+      </p>
+      <p className="kp-spec">
+        A quiet line under a cell&apos;s value (<code>CellNote</code>): the same 12.5px Slate Quiet line, 2px below, one per line. Import applicants&apos;
+        rows (a refused row&apos;s reason, a created row&apos;s notes) and the Re-application comparison (Typed as, Matches now).
       </p>
       <p className="kp-spec">
         Rows can wait under a fold row at the end (<code>more</code>), which opens and closes them as a Disclosure does. A table of a few columns

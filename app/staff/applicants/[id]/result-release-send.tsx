@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type ReactNode, type RefObject } from "react"
 
-import { Button, ButtonRow, MessageText, Note, selectToCopy, Sheet, StatusLine, toast } from "@/components/kit"
+import { Button, ButtonRow, MessageText, Note, selectToCopy, Sheet, StatusLine, TextLinkTo, toast } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { spacedPhone } from "@/lib/format"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
@@ -159,9 +159,9 @@ export function SendResult({
       {outcome.blockedLink ? (
         <>
           Recorded as sent. The browser blocked the WhatsApp tab:{" "}
-          <a href={outcome.blockedLink} target="_blank" rel="noopener noreferrer" className="lr-link">
+          <TextLinkTo href={outcome.blockedLink} external inText>
             open WhatsApp
-          </a>{" "}
+          </TextLinkTo>{" "}
           and press send there.
         </>
       ) : (

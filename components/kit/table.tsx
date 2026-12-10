@@ -434,3 +434,13 @@ export function NameCell({
     </span>
   )
 }
+
+/**
+ * A quiet line under a cell's value, as NameCell's caption draws it: 12.5px
+ * Slate Quiet, 2px below (step 2 prototype, Two-line cells). Several stack,
+ * one per line. Import's rows (a refused row's reason, a created row's notes) and the
+ * Re-application comparison (Typed as, Matches now).
+ */
+export function CellNote({ className, children }: { className?: string; children: ReactNode }) {
+  return <small className={cn("kit-cellnote", className)}>{children}</small>
+}

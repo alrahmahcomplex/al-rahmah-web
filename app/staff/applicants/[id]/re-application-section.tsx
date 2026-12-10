@@ -1,6 +1,4 @@
-import Link from "next/link"
-
-import { EntryList, Note, Tag } from "@/components/kit"
+import { EntryList, Note, Tag, TextLinkTo } from "@/components/kit"
 import { getLeadReApplications } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
@@ -26,9 +24,9 @@ export async function ReApplicationSection({ lead }: LeadPanelProps) {
         <EntryList>
           {reApplications.data.map((entry) => (
             <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Link href={`/staff/re-applications/${entry.id}`} className="lr-link">
+              <TextLinkTo href={`/staff/re-applications/${entry.id}`} inText>
                 <time dateTime={entry.receivedAt}>{when(entry.receivedAt)}</time>
-              </Link>
+              </TextLinkTo>
               <span className="kit-quiet">{differingText(entry.differingFields.length)}</span>
               {entry.reviewedAt ? (
                 <span className="kit-quiet">Reviewed by {entry.reviewedBy ?? "Unknown"}</span>

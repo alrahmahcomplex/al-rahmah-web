@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Columns, ListRow, Note, OtherSchoolCard, PageHeader, PageStack, pageTitle, SubPage, TotalBand } from "@/components/kit"
+import { Card, Columns, ListRow, Note, NumberText, OtherSchoolCard, PageHeader, PageStack, pageTitle, SubPage, TotalBand } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
 
@@ -14,7 +14,6 @@ import { custodianFamilyHref, familyTitle, feesTitle, parseFamilyIds, parseFamil
 import { readCustodianFamily, readFamily, type Family, type FamilyStudent } from "./reads"
 import { StudentCard } from "./student-card"
 import "../applicants/[id]/lead.css"
-import "./family.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Family"),
@@ -116,7 +115,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         title={familyTitle(students.map((s) => ({ studentName: s.lead.studentName, fatherFullName: s.father, lastNameFrom: s.lastNameFrom })))}
         back={{ fallback: "/staff", within: "/staff" }}
       />
-      <Columns className="fam-cols">
+      <Columns>
         <PageStack>
           {students.map((s) => (
             <StudentCard
@@ -157,7 +156,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                           ? `No fee schedule for ${fee.year} yet`
                           : "The fee could not be loaded"
                     }
-                    trailing={fee.kind === "fee" ? <b className="kit-num">{formatCount(fee.pays)}</b> : undefined}
+                    trailing={fee.kind === "fee" ? <NumberText>{formatCount(fee.pays)}</NumberText> : undefined}
                   />
                 ))}
               </div>

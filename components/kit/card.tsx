@@ -34,10 +34,17 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   log?: boolean
   /** 8px at the sides at 860px and narrower, for a wide drawing that needs the width. Used on one screen: a stream page's classroom. */
   snug?: boolean
+  /**
+   * Its parts one under another, 14px apart, as a CardStack, with no wrapper
+   * of their own: a card that is only a stack (a student on the Family
+   * page). A `title` is then the stack's first part, 14px above the next,
+   * not the 12px under a title over a CardStack. Ignored with `fill`.
+   */
+  stack?: boolean
 }
 
 /** A resting white card: 24px corners, the thin Indigo Line, the Card shadow. */
-export function Card({ title, caption, actions, titleId, fill, foot, flat, list, log, snug, className, children, ...props }: CardProps) {
+export function Card({ title, caption, actions, titleId, fill, foot, flat, list, log, snug, stack, className, children, ...props }: CardProps) {
   const madeId = useId()
   const headingId = titleId ?? madeId
   const bodyRef = useRef<HTMLDivElement | null>(null)
@@ -69,7 +76,7 @@ export function Card({ title, caption, actions, titleId, fill, foot, flat, list,
     return (
       <section
         aria-labelledby={title ? headingId : undefined}
-        className={cn("kit-card", className)}
+        className={cn("kit-card", stack && "kit-card-stack", className)}
         data-flat={flat ? "" : undefined}
         data-list={list ? "" : undefined}
         data-log={log ? "" : undefined}

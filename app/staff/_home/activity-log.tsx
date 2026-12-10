@@ -4,7 +4,6 @@ import { createClient } from "@/utils/supabase/server"
 
 import { activityScreenPage } from "./activity-data"
 import { ActivityList } from "./activity-list"
-import "./activity.css"
 
 /**
  * Home's Activity log card (prototype HVYEGfBB17CBXUgsa3Byps v2): today's

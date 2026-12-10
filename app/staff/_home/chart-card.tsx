@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useId, useState } from "react"
 
-import { BarList, Card, Chart, ChartAxis, ChartEmpty, ColumnChart, LineChart, RingChart, SeatCapsuleKey, SeatCapsules, Select, spokenTip, TabSwitch, type ChartMark } from "@/components/kit"
+import { ActionLine, BarList, Card, Chart, ChartAxis, ChartEmpty, ColumnChart, LineChart, RingChart, SeatCapsuleKey, SeatCapsules, Select, spokenTip, TabSwitch, type ChartMark } from "@/components/kit"
 
 import type { ChartTab, SeatsTab } from "./charts"
 import "./chart.css"
@@ -49,10 +49,10 @@ export function ChartCard({
         />
       )}
       {empty && <ChartEmpty>No applicants for {year} yet.</ChartEmpty>}
-      <div className="hm-ch-foot">
+      <ActionLine className="hm-ch-foot">
         {active === "seats" ? <SeatKey /> : <span />}
         {years.length > 0 && <YearPick years={years} year={year} current={current} />}
-      </div>
+      </ActionLine>
     </Card>
   )
 }
@@ -77,7 +77,7 @@ function YearPick({ years, year, current }: { years: number[]; year: number; cur
   }
 
   return (
-    <div className="hm-ch-year">
+    <div>
       <span id={labelId} className="sr-only">
         Admission year
       </span>

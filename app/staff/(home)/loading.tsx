@@ -9,7 +9,7 @@ import "../_home/home.css"
 // tiles, then the Activity log's own loading card.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading Home…" className="hm">
+    <SkeletonPage label="Loading Home…" stack className="hm">
       <SkeletonBlock width={180} height={13} />
       <Columns fixedSide collapse="page" className="hm-top">
         <SkeletonBlock height={48} shape="pill" />

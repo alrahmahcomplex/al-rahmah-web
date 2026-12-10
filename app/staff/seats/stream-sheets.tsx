@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import type { IconName } from "@/components/icons"
-import { BringList, BringRow, Button, CardPart, ChoiceTiles, Disclosure, FieldError, FieldGroup, FieldHint, FieldLegend, FieldStack, InlineFields, MoveList, MoveRow, NamedField, Note, RoundButton, SectionTitle, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
+import { BringList, BringRow, Button, CardPart, ChoiceTiles, Disclosure, FieldError, FieldGroup, FieldHint, FieldLegend, FieldStack, InlineFields, MoveList, MoveRow, NamedField, Note, NumberText, RoundButton, SectionTitle, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -771,7 +771,7 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
       >
         <>
           <FieldHint>
-            Each stream moves up one class with the same label and who it takes, and <b>0 seats</b>. Type the seats for each one after saving. Students don’t
+            Each stream moves up one class with the same label and who it takes, and <NumberText>0 seats</NumberText>. Type the seats for each one after saving. Students don’t
             move.
           </FieldHint>
           <BringList>

@@ -249,7 +249,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
         </>
       }
     >
-      <PlainList bullets className="iv-send-list">
+      <PlainList bullets>
         <li>
           {counts("Passed")} Passed, {counts("Conditional")} Conditional, {counts("Failed")} Failed
         </li>

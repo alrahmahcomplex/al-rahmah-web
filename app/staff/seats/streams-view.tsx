@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { ActionLine, Bento, ButtonLink, Card, CardHead, Note, PageHeader, PageStack, RankedList, RankedRow, StreamRow, StreamRows, Tag, TextLinkTo } from "@/components/kit"
+import { ActionLine, Bento, ButtonLink, Card, CardHead, Note, NumberText, PageHeader, PageStack, RankedList, RankedRow, StreamRow, StreamRows, Tag, TextLinkTo } from "@/components/kit"
 import { formatDate, tanzaniaClock } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -319,7 +319,7 @@ export function StreamsView({
         {tabs}
         <ActionLine>
           <p className="kit-text">
-            Year <b>{year}</b>
+            Year <NumberText>{year}</NumberText>
             {!fresh && " · Day or boarding no longer splits seats; it only sets the fee."}
           </p>
           {who.manages && fresh && <BringUpButton year={year} rows={plan} />}

@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import type { IconName } from "@/components/icons"
-import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, FieldGroup, FieldHint, FieldLegend, FieldStack, InlineFields, MoveList, MoveRow, NamedField, Note, RoundButton, SectionTitle, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
+import { BringList, BringRow, Button, CardPart, ChoiceTiles, Disclosure, FieldError, FieldGroup, FieldHint, FieldLegend, FieldStack, InlineFields, MoveList, MoveRow, NamedField, Note, RoundButton, SectionTitle, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -446,7 +446,7 @@ export function ChangeStreamButton({
           </FieldGroup>
 
           {changed && (
-            <div className="st-out">
+            <CardPart>
               {stream.placed === 0 && n === 0 ? (
                 <Note>Nobody is placed in {plainName(className, stream.label)} yet, so nobody moves.</Note>
               ) : n === 0 ? (
@@ -587,7 +587,7 @@ export function ChangeStreamButton({
                   </MoveList>
                 </Disclosure>
               )}
-            </div>
+            </CardPart>
           )}
           {problem && (
             <Note tone="bad" role="alert">

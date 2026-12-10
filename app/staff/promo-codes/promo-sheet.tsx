@@ -359,7 +359,7 @@ function EditablePromo({
         )
       }
     >
-      <FieldStack>
+      <>
         <FieldStack as="form" key={round} id={`${ids}-form`} onSubmit={submit} noValidate>
           {stateNote && <Note tone="warn">{stateNote}</Note>}
           <TextField
@@ -472,7 +472,7 @@ function EditablePromo({
             onDelete={onDelete}
           />
         )}
-      </FieldStack>
+      </>
     </Sheet>
   )
 }

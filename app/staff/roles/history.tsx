@@ -1,4 +1,4 @@
-import { ChangeLines, Disclosure, EmptyState, EntryList, EntryMeta, StatusLine } from "@/components/kit"
+import { CardPart, ChangeLines, Disclosure, EmptyState, EntryList, EntryMeta, StatusLine } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import type { Result } from "@/lib/services/result"
 import type { HistoryEntry } from "@/lib/services/staff-admin"
@@ -7,7 +7,7 @@ import type { HistoryEntry } from "@/lib/services/staff-admin"
 // because it answers "who did this?" and is not part of every visit.
 export function History({ result }: { result: Result<HistoryEntry[], "forbidden" | "unavailable"> }) {
   return (
-    <div className="ro-history">
+    <CardPart className="ro-history">
       <Disclosure label="History" variant="plain">
         {!result.ok ? (
           <StatusLine role={false} className="ro-history-err">History could not be loaded. Try again in a moment.</StatusLine>
@@ -29,6 +29,6 @@ export function History({ result }: { result: Result<HistoryEntry[], "forbidden"
           </EntryList>
         )}
       </Disclosure>
-    </div>
+    </CardPart>
   )
 }

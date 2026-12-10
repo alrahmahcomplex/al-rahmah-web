@@ -328,7 +328,7 @@ export function AgentsBoard({
     },
     {
       name: "Discount",
-      width: 128,
+      width: 148,
       header: header(
         "Discount",
         "discount",
@@ -496,7 +496,7 @@ export function AgentsBoard({
             rowLabel={(row) => `${row.fullName}, ${row.code}: open the agent`}
             sticky
             compact
-            minWidth={860}
+            minWidth={880}
             empty={
               <EmptyState
                 illustration="search"

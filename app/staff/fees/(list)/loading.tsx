@@ -1,7 +1,5 @@
 import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-import "../fees.css"
-
 // Fee schedule while it opens, in the page's own boxes (#510): the title, the
 // card of enrollment years, then New schedule.
 export default function Loading() {

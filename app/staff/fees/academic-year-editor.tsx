@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, DateField, FieldHint, Note, ReadWithEdit } from "@/components/kit"
+import { Button, ButtonRow, DateField, FieldGroup, FieldHint, FieldStack, Note, ReadWithEdit } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
 import type { AcademicYearField } from "@/lib/services/fees"
 
@@ -98,17 +98,17 @@ function AcademicYearForm({
   }
 
   return (
-    <form
+    <FieldStack
+      as="form"
+      narrow
       aria-label={`Academic year ${year}`}
-      className="fs-form"
-      data-width="narrow"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
         save()
       }}
     >
-      <div className="fs-field">
+      <FieldGroup>
         <DateField
           id={startId}
           label="Starts"
@@ -123,7 +123,7 @@ function AcademicYearForm({
         <FieldHint id={`${startId}-hint`}>
           A date in January {year}.
         </FieldHint>
-      </div>
+      </FieldGroup>
 
       {refusal && (
         <Note tone="bad" role="alert">
@@ -138,6 +138,6 @@ function AcademicYearForm({
           Cancel
         </Button>
       </ButtonRow>
-    </form>
+    </FieldStack>
   )
 }

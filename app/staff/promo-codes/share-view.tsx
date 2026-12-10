@@ -52,7 +52,7 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
   const link = share.link!
   const linkMissing = !share.message.includes(link)
   return (
-    <FieldStack>
+    <>
       <CodeBlock label="Link for parents" copyValue={link} copyLabel="Copy link" copiedMessage="Link copied" copyFailedMessage={COPY_FAILED}>
         {link}
       </CodeBlock>
@@ -101,7 +101,7 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
         Parents who open the link get the Admission form with {promo.code} filled in and the fee at {tzs(STANDARD_INTERVIEW_FEE - promo.amount)}. The code is remembered for 30
         days.
       </Note>
-    </FieldStack>
+    </>
   )
 }
 

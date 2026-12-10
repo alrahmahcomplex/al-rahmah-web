@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { askBeforeLeaving, Button, Field, FieldError, Select } from "@/components/kit"
+import { askBeforeLeaving, Button, CardPart, Field, FieldError, Select } from "@/components/kit"
 import { ROLE_TEMPLATES } from "@/lib/role-templates"
 
 import { addRole } from "./actions"
@@ -27,7 +27,6 @@ export function NewRoleForm() {
   return (
     <form
       aria-label="New role"
-      className="ro-new"
       onSubmit={(event) => {
         event.preventDefault()
         startTransition(async () => {
@@ -45,44 +44,46 @@ export function NewRoleForm() {
         })
       }}
     >
-      <Select
-        id={templateId}
-        aria-label="Start from"
-        placeholder="Start from"
-        value={template}
-        aria-describedby={chosen ? summaryId : undefined}
-        options={[{ value: "", label: "Blank role" }, ...ROLE_TEMPLATES.map((t) => ({ value: t.name, label: t.name }))]}
-        onValueChange={(next) => {
-          // The name follows the template until the Super Admin types their own.
-          if (name === "" || ROLE_TEMPLATES.some((t) => t.name === name)) setName(next)
-          setTemplate(next)
-        }}
-      />
-      {chosen && (
-        <p id={summaryId} className="kit-small">
-          {chosen.summary}
-        </p>
-      )}
-      <div className="ro-new-row">
-        <Field
-          id={inputId}
-          name="name"
-          size="compact"
-          alignStart
-          required
-          autoComplete="off"
-          placeholder="Role name"
-          aria-label="Role name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          invalid={!!error}
-          aria-describedby={error ? errorId : undefined}
+      <CardPart>
+        <Select
+          id={templateId}
+          aria-label="Start from"
+          placeholder="Start from"
+          value={template}
+          aria-describedby={chosen ? summaryId : undefined}
+          options={[{ value: "", label: "Blank role" }, ...ROLE_TEMPLATES.map((t) => ({ value: t.name, label: t.name }))]}
+          onValueChange={(next) => {
+            // The name follows the template until the Super Admin types their own.
+            if (name === "" || ROLE_TEMPLATES.some((t) => t.name === name)) setName(next)
+            setTemplate(next)
+          }}
         />
-        <Button type="submit" variant="ghost" size="small" disabled={pending}>
-          {chosen ? "Create" : "Add"}
-        </Button>
-      </div>
-      <FieldError id={errorId} message={error ?? undefined} alignStart />
+        {chosen && (
+          <p id={summaryId} className="kit-small">
+            {chosen.summary}
+          </p>
+        )}
+        <div className="ro-new-row">
+          <Field
+            id={inputId}
+            name="name"
+            size="compact"
+            alignStart
+            required
+            autoComplete="off"
+            placeholder="Role name"
+            aria-label="Role name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            invalid={!!error}
+            aria-describedby={error ? errorId : undefined}
+          />
+          <Button type="submit" variant="ghost" size="small" disabled={pending}>
+            {chosen ? "Create" : "Add"}
+          </Button>
+        </div>
+        <FieldError id={errorId} message={error ?? undefined} alignStart />
+      </CardPart>
     </form>
   )
 }

@@ -119,7 +119,8 @@ export type FinishedResult = { label: ReactNode; value: ReactNode; action?: Reac
  * on a Lavender Whisper row), then `children`: notes and the next actions,
  * 16px apart. `mark` swaps the finish mark for a 64px Lavender Whisper disc
  * holding a featured icon, for a result that is not a success ("Your code is
- * paused"). `level` makes the title the page's h1 when the result is all the
+ * paused"); `picture` swaps it for a 150px line illustration, as
+ * EmptyState's (the expired staff invite). `level` makes the title the page's h1 when the result is all the
  * page holds. `markRef` gives the mark to `rainConfetti`; `titleRef` lets
  * the form move focus to the title. `mark="none"` leaves the mark out (the
  * agents' code waiting, after the first visit); with no `title` it holds only
@@ -138,6 +139,7 @@ export function FinishedState({
   resultsLook = "row",
   rise,
   mark,
+  picture,
   level = 2,
   role,
   titleId,
@@ -153,6 +155,8 @@ export function FinishedState({
   rise?: boolean
   /** An icon on a disc in place of the finish mark. */
   mark?: IconName | "none"
+  /** A 150px line illustration in place of the finish mark. */
+  picture?: "notfound" | "oops" | "locked"
   level?: 1 | 2
   role?: "alert" | "status"
   /** The title takes focus (tabIndex -1) so the result is read out when the form gives way to it. */
@@ -165,7 +169,9 @@ export function FinishedState({
   const Title = level === 1 ? "h1" : "h2"
   return (
     <div role={role} className={cn("kit-done", className)}>
-      {mark === "none" ? null : mark ? (
+      {picture ? (
+        <Illustration name={picture} size={150} className="kit-done-pic" />
+      ) : mark === "none" ? null : mark ? (
         <span ref={markRef} className="kit-done-disc" aria-hidden="true">
           <Icon name={mark} size={24} featured />
         </span>

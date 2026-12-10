@@ -6,8 +6,8 @@ import { ACCOUNT_COPY } from "@/app/discount-code/account-copy"
 import { AccountMessageView, SignOutNotice } from "@/app/discount-code/account-message"
 import { requestPasswordLink } from "@/app/discount-code/link-request-actions"
 import { LINK_REQUEST_COPY, type LinkRequestStatus } from "@/app/discount-code/link-request-copy"
-import { ConfirmationNumber, NoticeBox, type ConfirmationNumberHandle, type ConfirmationResult } from "@/components/guided-form"
-import { Button, PasswordField, SignInField, StatusLine, TaskTitle, TextLink, useCountdown } from "@/components/kit"
+import { ConfirmationNumber, Hint, NoticeBox, type ConfirmationNumberHandle, type ConfirmationResult } from "@/components/guided-form"
+import { Button, FieldGroup, PasswordField, SignInField, StatusLine, TaskTitle, TextLink, useCountdown } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { formatSeconds } from "@/lib/format"
 import type { Language } from "@/lib/language"
@@ -322,22 +322,24 @@ function PasswordStep({ language, proven }: { language: Language; proven: string
       <TaskTitle intro={reset.sms.passwordIntro} className="mb-5">{reset.resetHeading}</TaskTitle>
       <form action={formAction} className="flex flex-col gap-3">
         <input type="hidden" name="proven" value={proven} />
-        <PasswordField
-          id="password"
-          name="password"
-          aria-label={copy.newPassword}
-          placeholder={copy.newPassword}
-          autoComplete="new-password"
-          required
-          showLabel={copy.showPassword}
-          hideLabel={copy.hidePassword}
-          aria-describedby="password-rule"
-          minLength={MINIMUM_PASSWORD_LENGTH}
-          autoFocus
-        />
-        <p id="password-rule" className="-mt-1 pl-4 text-[12px] text-slate-500">
-          {copy.passwordRule}
-        </p>
+        <FieldGroup>
+          <PasswordField
+            id="password"
+            name="password"
+            aria-label={copy.newPassword}
+            placeholder={copy.newPassword}
+            autoComplete="new-password"
+            required
+            showLabel={copy.showPassword}
+            hideLabel={copy.hidePassword}
+            aria-describedby="password-rule"
+            minLength={MINIMUM_PASSWORD_LENGTH}
+            autoFocus
+          />
+          <Hint id="password-rule" className="pl-5">
+            {copy.passwordRule}
+          </Hint>
+        </FieldGroup>
         <PasswordField
           id="confirm"
           name="confirm"

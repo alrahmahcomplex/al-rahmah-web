@@ -17,8 +17,8 @@ export default function NotFound() {
           <TaskTitle size="big" className="mt-3">
             <span lang="sw">Ukurasa haupatikani</span>
           </TaskTitle>
-          <p className="mt-3 text-base text-slate-800">
-            <span lang="sw">Anwani hii haipo.</span> <span className="text-slate-600">This page does not exist.</span>
+          <p className="mt-3 text-base text-gf-ink">
+            <span lang="sw">Anwani hii haipo.</span> <span className="text-gf-ink-soft">This page does not exist.</span>
           </p>
           <GoBackOrHome
             homeHref="/"

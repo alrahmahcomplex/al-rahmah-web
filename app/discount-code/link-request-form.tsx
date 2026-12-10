@@ -132,10 +132,9 @@ export function ExpiredLink({ language, officePhone, guided = false }: { languag
   const copy = LINK_REQUEST_COPY[language]
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2 text-center">
-        <TaskTitle as={guided ? "h2" : "h1"}>{copy.expiredHeading}</TaskTitle>
-        <p className={guided ? "text-[15px] text-slate-600" : "font-exo text-[13px] text-slate-600"}>{copy.expiredIntro}</p>
-      </div>
+      <TaskTitle as={guided ? "h2" : "h1"} intro={copy.expiredIntro}>
+        {copy.expiredHeading}
+      </TaskTitle>
       <LinkRequestForm language={language} form="agent-new-link" guided={guided} />
       <OfficeCall language={language} officePhone={officePhone} />
       <SignInLink language={language} />

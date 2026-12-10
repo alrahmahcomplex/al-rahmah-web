@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react"
 
 import { NoticeBox } from "@/components/guided-form"
-import { Button, ButtonLink, Note, QuietLink, SignInField, SignInPasswordField, StatusLine, TaskTitle } from "@/components/kit"
+import { Button, ButtonLink, CardPart, Note, QuietLink, SignInField, SignInPasswordField, StatusLine, TaskTitle } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
 import { AGENTS_ORIGIN, PORTAL_ORIGIN } from "@/lib/site-hosts"
@@ -137,12 +137,12 @@ export function LoginForm({
       )}
 
       {showSignUp && (
-        <div className="mt-4 flex w-full flex-col gap-2.5 border-t border-blue-100 pt-4 text-center">
-          <p className="text-[13.5px] text-slate-600">{copy.noCode}</p>
+        <CardPart className="mt-4 w-full text-center">
+          <p className="kit-quiet">{copy.noCode}</p>
           <ButtonLink href="/discount-code" variant="ghost" size="slim" icon="plus">
             {copy.signUp}
           </ButtonLink>
-        </div>
+        </CardPart>
       )}
     </>
   )

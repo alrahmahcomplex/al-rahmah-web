@@ -34,7 +34,7 @@ export function ChangeLink({
         small
           ? "relative inline-flex flex-none cursor-pointer items-center gap-1 text-[13px] leading-[1.35] font-normal whitespace-nowrap text-blue-600 underline decoration-1 underline-offset-[3px] outline-none before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-[''] hover:decoration-2 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
           : "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[15px] font-semibold whitespace-nowrap text-blue-600 underline decoration-blue-600/35 underline-offset-4 transition-colors outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring) active:scale-[0.97] max-[380px]:whitespace-normal",
-        tone === "quiet" && "text-slate-600",
+        tone === "quiet" && "text-gf-ink-soft",
         className,
       )}
       {...props}
@@ -74,7 +74,7 @@ export function QuestionTitle({ id, htmlFor, children, ref, className }: { id?: 
 /** Small grey help line under a question (`.hint`). */
 export function Hint({ children, className, ...props }: HTMLAttributes<HTMLParagraphElement> & { children: ReactNode }) {
   return (
-    <p {...props} className={cn("m-0 text-sm text-slate-500", className)}>
+    <p {...props} className={cn("m-0 text-sm text-gf-quiet", className)}>
       {children}
     </p>
   )
@@ -96,7 +96,7 @@ export function FieldInput({ ref, invalid, icon, alignStart, className, ...props
       ref={ref}
       aria-invalid={invalid || undefined}
       className={cn(
-        "h-13 w-full rounded-full border-[1.5px] border-blue-600/22 bg-white px-5 text-[17px] text-slate-800 caret-orange-500 transition-[border-color,box-shadow] outline-none placeholder:text-[#8a94a6] focus:border-blue-600 focus:shadow-[0_0_0_4px_rgb(9_0_187/0.12)]",
+        "h-13 w-full rounded-full border-[1.5px] border-blue-600/22 bg-white px-5 text-[17px] text-gf-ink caret-orange-500 transition-[border-color,box-shadow] outline-none placeholder:text-[#8a94a6] focus:border-blue-600 focus:shadow-[0_0_0_4px_rgb(9_0_187/0.12)]",
         "aria-invalid:border-[#c81e1e] aria-invalid:shadow-[0_0_0_4px_rgb(200_30_30/0.1)]",
         alignStart ? "text-left" : "text-center",
         icon && "pr-12 pl-12",
@@ -108,7 +108,7 @@ export function FieldInput({ ref, invalid, icon, alignStart, className, ...props
   if (!icon) return input
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute top-1/2 left-[18px] -translate-y-1/2 text-slate-500">{icon}</span>
+      <span className="pointer-events-none absolute top-1/2 left-[18px] -translate-y-1/2 text-gf-quiet">{icon}</span>
       {input}
     </div>
   )
@@ -444,7 +444,7 @@ export function CallOffice({ label, phone, small, className }: { label: ReactNod
   if (small)
     return (
       <div className={cn("flex flex-col items-center gap-2 text-center", className)} data-call-office>
-        <p className="font-exo text-[13px] text-slate-500">{label}</p>
+        <p className="font-exo text-[13px] text-gf-quiet">{label}</p>
         <a
           href={`tel:${phone.replace(/\s/g, "")}`}
           className="inline-flex items-center gap-2 font-exo text-[14px] font-bold italic text-blue-600 underline underline-offset-2"
@@ -456,7 +456,7 @@ export function CallOffice({ label, phone, small, className }: { label: ReactNod
     )
   return (
     <div className={cn("flex flex-col items-center", className)} data-call-office>
-      <p className="text-sm text-slate-600">{label}</p>
+      <p className="text-sm text-gf-ink-soft">{label}</p>
       <a
         href={`tel:${phone.replaceAll(" ", "")}`}
         className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-exo text-lg font-bold text-blue-600 italic outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"

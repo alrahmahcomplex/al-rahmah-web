@@ -53,7 +53,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={cn("font-sans", geist.variable, exo.variable)}>
-      <body className="bg-slate-100 text-slate-800 min-h-screen antialiased">
+      <body className="bg-slate-100 text-gf-ink min-h-screen antialiased">
         <PageLanguageProvider>{children}</PageLanguageProvider>
         {/* On a phone, the focused text box is kept above the keyboard on every page. */}
         <KeepFocusInView />

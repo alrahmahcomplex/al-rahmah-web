@@ -41,7 +41,7 @@ export function SetPasswordForm({
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2 text-center">
         <TaskTitle as="h2">{copy.setPasswordHeading}</TaskTitle>
-        {showForm && <p className="text-[15px] text-slate-600">{copy.setPasswordIntro}</p>}
+        {showForm && <p className="text-[15px] text-gf-ink-soft">{copy.setPasswordIntro}</p>}
       </div>
 
       {showForm ? (

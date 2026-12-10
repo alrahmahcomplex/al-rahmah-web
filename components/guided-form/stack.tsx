@@ -208,7 +208,7 @@ export function GuidedHead({ children, aside, leaving, instant, as: Tag = "h3", 
 export function GuidedSubHead({ id, children, aside }: { id?: string; children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex items-center gap-2">
-      <h3 id={id} tabIndex={-1} className="m-0 min-w-0 text-[15px] font-semibold text-slate-800 [overflow-wrap:anywhere] outline-none">
+      <h3 id={id} tabIndex={-1} className="m-0 min-w-0 text-[15px] font-semibold text-gf-ink [overflow-wrap:anywhere] outline-none">
         {children}
       </h3>
       {aside && <span className="ml-auto flex flex-none">{aside}</span>}
@@ -309,14 +309,14 @@ export function SummaryRow({
   )
   const answer = (
     <span
-      className={cn("text-base leading-[1.35] [overflow-wrap:anywhere]", none ? "font-normal text-slate-600" : "font-semibold text-slate-800")}
+      className={cn("text-base leading-[1.35] [overflow-wrap:anywhere]", none ? "font-normal text-gf-ink-soft" : "font-semibold text-gf-ink")}
       data-summary-value
     >
       {value}
     </span>
   )
   const subLine = sub ? (
-    <span className="text-[13.5px] leading-[1.35] text-slate-600 [overflow-wrap:anywhere]" data-summary-sub>
+    <span className="text-[13.5px] leading-[1.35] text-gf-ink-soft [overflow-wrap:anywhere]" data-summary-sub>
       {sub}
     </span>
   ) : null
@@ -328,7 +328,7 @@ export function SummaryRow({
           {label ? (
             <>
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span className="min-w-0 flex-1 text-[13px] leading-[1.35] text-slate-500 [overflow-wrap:anywhere]" data-summary-label>
+                <span className="min-w-0 flex-1 text-[13px] leading-[1.35] text-gf-quiet [overflow-wrap:anywhere]" data-summary-label>
                   {label}
                 </span>
                 {action}
@@ -362,7 +362,7 @@ export function SummaryRow({
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] items-start gap-x-3 gap-y-1 @max-[19rem]:grid-cols-1">
         <div className="flex min-h-7 min-w-0 items-center gap-3">
           {dot}
-          <span className="text-sm leading-[1.35] text-slate-600 [overflow-wrap:anywhere]" data-summary-label>
+          <span className="text-sm leading-[1.35] text-gf-ink-soft [overflow-wrap:anywhere]" data-summary-label>
             {label}
           </span>
         </div>

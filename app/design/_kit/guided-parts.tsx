@@ -73,7 +73,7 @@ export function OfferPriceCard() {
         Limited-time offer
       </OfferPill>
       <PriceAnchor fullLabel="Without a code" fullAmount="TZS 50,000" codeLabel="With a code" saving="Save TZS 10,000" was={{ from: "50,000", to: "40,000" }} />
-      <p className="m-0 text-sm leading-[1.45] text-slate-800">
+      <p className="m-0 text-sm leading-[1.45] text-gf-ink">
         <InfoButton label="What the offer means" onClick={() => {}} />
         TZS 40,000 with the code.
       </p>

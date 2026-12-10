@@ -15,7 +15,7 @@ import {
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { GuidedPasswordField, PublicCard, TaskTitle, TextLink, useCountdown } from "@/components/kit"
+import { FieldGroup, GuidedPasswordField, PublicCard, TaskTitle, TextLink, useCountdown } from "@/components/kit"
 import { formatSeconds, localMobile } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
@@ -253,7 +253,7 @@ export function SelfConfirmFlow({
             {COPY[language].emailQuestion}
           </h1>
           <QuestionTitle htmlFor="self-confirm-email">{COPY[language].emailQuestion}</QuestionTitle>
-          <p id="self-confirm-email-hint" className="-mt-2 text-sm text-slate-600">
+          <p id="self-confirm-email-hint" className="-mt-2 text-sm text-gf-ink-soft">
             {COPY[language].emailHint}
           </p>
           <FieldInput
@@ -282,8 +282,8 @@ export function SelfConfirmFlow({
           <TaskTitle ref={heading}>
             {copy.emailTitle}
           </TaskTitle>
-          <p className="-mt-2 text-[15px] text-slate-600">
-            {copy.emailSentTo} <b className="wrap-anywhere text-slate-800">{step.email}</b>. {copy.spam}
+          <p className="-mt-2 text-[15px] text-gf-ink-soft">
+            {copy.emailSentTo} <b className="wrap-anywhere text-gf-ink">{step.email}</b>. {copy.spam}
           </p>
           {!started.emailOnRecord && (
             <TextLink onClick={onChangeEmail ?? (() => setStep({ at: "ask-email" }))}>{copy.changeEmail}</TextLink>
@@ -444,10 +444,10 @@ function Sms({
       <TaskTitle ref={headingRef}>
         {copy.smsTitle}
       </TaskTitle>
-      <p className="-mt-2 text-[15px] text-slate-600">
+      <p className="-mt-2 text-[15px] text-gf-ink-soft">
         {step.masked ? (
           <>
-            {copy.smsSentTo} <b className="font-semibold text-slate-800 tabular-nums">{step.masked}</b>.
+            {copy.smsSentTo} <b className="font-semibold text-gf-ink tabular-nums">{step.masked}</b>.
           </>
         ) : (
           copy.smsToRecord
@@ -494,10 +494,10 @@ function Sms({
         </TextLink>
         {noSms && (
           <div className="flex w-full flex-col gap-3 text-left">
-            <p className="text-sm text-slate-600">{copy.noSmsHint}</p>
+            <p className="text-sm text-gf-ink-soft">{copy.noSmsHint}</p>
             {onEmail && (
               <>
-                <p className="text-sm text-slate-600">{copy.orEmail}</p>
+                <p className="text-sm text-gf-ink-soft">{copy.orEmail}</p>
                 <ContinuePill type="button" pending={pending} disabled={pending} onClick={onEmail}>
                   {copy.useEmail}
                 </ContinuePill>
@@ -577,21 +577,26 @@ function Password({
       <TaskTitle ref={headingRef}>
         {copy.passwordTitle}
       </TaskTitle>
-      <p className="text-center text-[15px] text-slate-600">{copy.passwordIntro}</p>
-      <p className="text-center text-[15px] text-slate-600">
-        {copy.signsInWith} <b className="font-semibold text-slate-800 tabular-nums">{localMobile(phone)}</b>
+      <p className="text-center text-[15px] text-gf-ink-soft">{copy.passwordIntro}</p>
+      <p className="text-center text-[15px] text-gf-ink-soft">
+        {copy.signsInWith} <b className="font-semibold text-gf-ink tabular-nums">{localMobile(phone)}</b>
       </p>
       <input type="hidden" name="attempt" value={attempt} />
       <input type="hidden" name="phone" value={phone} />
-      <GuidedPasswordField
-        id="self-confirm-password"
-        name="password"
-        label={copy.newPassword}
-        autoComplete="new-password"
-        minLength={MINIMUM_PASSWORD_LENGTH}
-        required
-        aria-describedby="self-confirm-rule"
-      />
+      <FieldGroup>
+        <GuidedPasswordField
+          id="self-confirm-password"
+          name="password"
+          label={copy.newPassword}
+          autoComplete="new-password"
+          minLength={MINIMUM_PASSWORD_LENGTH}
+          required
+          aria-describedby="self-confirm-rule"
+        />
+        <Hint id="self-confirm-rule" className="pl-5">
+          {copy.passwordRule}
+        </Hint>
+      </FieldGroup>
       <GuidedPasswordField
         id="self-confirm-confirm"
         name="confirm"
@@ -601,10 +606,6 @@ function Password({
         required
         aria-describedby="self-confirm-rule"
       />
-      {/* The rule under both boxes, as the approved prototype draws it. */}
-      <p id="self-confirm-rule" className="text-center text-[13px] text-slate-500">
-        {copy.passwordRule}
-      </p>
       {message && (
         <NoticeBox role="alert" tone="info">
           {message}

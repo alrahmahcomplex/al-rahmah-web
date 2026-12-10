@@ -155,7 +155,7 @@ export function FinishedState({
   rise?: boolean
   /** An icon on a disc in place of the finish mark. */
   mark?: IconName | "none"
-  /** A 150px line illustration in place of the finish mark. */
+  /** A 150px line illustration in place of the finish mark; `markRef` then has nothing to hold. */
   picture?: "notfound" | "oops" | "locked"
   level?: 1 | 2
   role?: "alert" | "status"

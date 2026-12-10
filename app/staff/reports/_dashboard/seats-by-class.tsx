@@ -82,8 +82,8 @@ function figure(row: StreamRow, pick: (s: StreamSeatFigures) => number, holders?
   if (row.kind === "class") return null
   if (row.kind === "stream") return formatCount(pick(row.stream))
   const { entry } = row
-  if (entry.streams.length > 0) return <b>{formatCount(sum(entry.streams, pick))}</b>
-  return holders ? <b>{formatCount(holders(entry))}</b> : null
+  if (entry.streams.length > 0) return formatCount(sum(entry.streams, pick))
+  return holders ? formatCount(holders(entry)) : null
 }
 
 /** A stream's figure, or its class's total, in red when `when` holds; "–" for none with `dash`. */
@@ -91,8 +91,7 @@ function Flagged({ row, pick, when, dash = false }: { row: StreamRow; pick: (s: 
   if (row.kind === "class") return null
   const n = row.kind === "stream" ? pick(row.stream) : sum(row.entry.streams, pick)
   const shown = dash && n === 0 ? "–" : formatCount(n)
-  const figure = when(n) ? <TableFigure tone="bad">{shown}</TableFigure> : shown
-  return row.kind === "total" ? <b>{figure}</b> : figure
+  return when(n) ? <TableFigure tone="bad">{shown}</TableFigure> : shown
 }
 
 function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
@@ -101,17 +100,18 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
       label="Seats in each stream"
       rows={streamRows(classes)}
       rowKey={(row) => row.id}
+      strongRow={(row) => row.kind !== "stream"}
       columns={[
         {
           header: "Stream",
           cell: (row) =>
-            row.kind === "class" ? (
-              <b>{row.className}</b>
-            ) : row.kind === "stream" ? (
-              (row.stream.label ? `${row.className} ${row.stream.label}` : row.className)
-            ) : (
-              <b>{row.entry.className} total</b>
-            ),
+            row.kind === "class"
+              ? row.className
+              : row.kind === "stream"
+                ? row.stream.label
+                  ? `${row.className} ${row.stream.label}`
+                  : row.className
+                : `${row.entry.className} total`,
         },
         {
           header: "Takes",
@@ -123,7 +123,7 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
           align: "end",
           wrap: true,
           cell: (row) =>
-            row.kind === "total" && row.entry.streams.length === 0 ? <span className="rp-quiet">Seats not set</span> : figure(row, (s) => s.seats),
+            row.kind === "total" && row.entry.streams.length === 0 ? <span className="kit-meta">Seats not set</span> : figure(row, (s) => s.seats),
         },
         { header: "Full", align: "end", wrap: true, cell: (row) => figure(row, (s) => s.full, (e) => e.full) },
         { header: "First instalment", align: "end", wrap: true, cell: (row) => figure(row, (s) => s.firstInstalment, (e) => e.firstInstalment) },
@@ -138,7 +138,7 @@ function StreamSeatsTable({ classes }: { classes: ClassStreamFigures[] }) {
           cell: (row) =>
             row.kind === "total" && row.entry.streams.length === 0 ? (
               <>
-                <span className="rp-quiet" aria-hidden>
+                <span className="kit-meta" aria-hidden>
                   –
                 </span>
                 <span className="sr-only">Seats not set</span>

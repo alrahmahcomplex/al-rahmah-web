@@ -71,7 +71,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `StepCard`, `ClosedCard`, `PersonCardHead` | a hand-made Next step card, a closed-application card, a card head with an initial, a name and chips |
 | `ChangePreview`, `AffectedList` | a hand-made "Before you save" or "If you grant it" list, a bulleted list of the children a change reaches |
 | `ListRow` | hand-made rows |
-| `Table` | `ui/table` |
+| `Table` (`strongRow`, `stack="lines"`) | `ui/table`, hand-made bold group and subtotal rows, screen CSS that restyles a two-line table on a phone |
 | `CellNote` | a hand-made quiet line under a table cell's value |
 | `SwitchValue` | a hand-made value line under a Switch |
 | `SubPage`, `SkeletonBackPill` | a hand-made flex column around a sub-page, a skeleton pill with its own margin |

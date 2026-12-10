@@ -20,7 +20,7 @@ export function LeadsByClassTable({ counts }: { counts: LeadsByClass }) {
             align: "end",
             wrap: true,
             cell: (row) => (
-              <span className={row.count === 0 ? "rp-quiet" : undefined} data-testid={`classes-count-${row.className}`}>
+              <span className={row.count === 0 ? "kit-meta" : undefined} data-testid={`classes-count-${row.className}`}>
                 {formatCount(row.count)}
               </span>
             ),

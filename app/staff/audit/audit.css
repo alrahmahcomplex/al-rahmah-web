@@ -10,14 +10,5 @@
 .au-date { white-space: nowrap; color: var(--gf-ink-soft); }
 .au-actor { font-weight: 600; white-space: nowrap; }
 
-/* Phone: the kit Table's two lines (stack="lines"): Event and Date, then Record and Who, all quiet but the event. */
-@media (max-width: 640px) {
-  .au-table.kit-tw { margin: 0 -6px; }
-  .au-date, .au-actor { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }
-  .au-table .au-rec { display: block; }
-  .au-table .au-rec :is(.kit-namecell-top, .kit-namecell-name, .kit-namecell-cap) { display: inline; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
-  .au-table .au-rec .kit-namecell-cap::before { content: " · "; }
-}
-
 /* ---------- side sheet ---------- */
 .au-more { margin: 0; color: var(--kit-quiet, var(--gf-quiet)); font-size: 13px; }

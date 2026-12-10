@@ -623,6 +623,8 @@ a.kit-row { border-radius: 14px; }
 .kit-tbl [data-align="end"] { text-align: right; white-space: nowrap; }
 .kit-tbl :is(td, tbody th)[data-wrap] { white-space: normal; }
 .kit-tbl tfoot td { font-weight: 700; border-top: var(--gf-stroke) solid var(--gf-line); }
+/* strongRow: a group's heading or subtotal row in 600, as a cell's bold words. */
+.kit-tbl tbody tr[data-strong] > :is(td, th) { font-weight: 600; }
 /* Fixed widths (prototype XmeNSdGyrZk4HWkgc7nJnW v6): the headings never move; each column keeps some room. */
 .kit-tbl[data-fixed] { table-layout: fixed; }
 .kit-tbl[data-fixed] :is(thead th, td, tbody th) { padding-inline: 14px; overflow-wrap: anywhere; }
@@ -665,6 +667,14 @@ a.kit-row { border-radius: 14px; }
   .kit-tbl[data-lines] [data-line="side"] { grid-area: side; text-align: right; font-size: 12.5px; }
   .kit-tbl[data-lines] [data-line="sub"] { grid-area: sub; font-size: 12.5px; }
   .kit-tbl[data-lines] [data-line="sub-side"] { grid-area: subside; text-align: right; font-size: 12.5px; }
+  /* Its scroll area reaches 6px past each side (not when flush); every line but the main one is quiet 400 (a Tag keeps its own), and a NameCell
+     on the second line runs on one line: its name, then " · " and its caption. */
+  .kit-tw:not([data-flush]):has(> .kit-tbl[data-lines]) { margin: 0 -6px; }
+  .kit-tbl[data-lines] :is([data-line="side"], [data-line="sub"], [data-line="sub-side"]),
+  .kit-tbl[data-lines] :is([data-line="side"], [data-line="sub"], [data-line="sub-side"]) > :not(.kit-chip) { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }
+  .kit-tbl[data-lines] [data-line="sub"] .kit-namecell { display: block; }
+  .kit-tbl[data-lines] [data-line="sub"] :is(.kit-namecell-top, .kit-namecell-name, .kit-namecell-cap) { display: inline; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
+  .kit-tbl[data-lines] [data-line="sub"] .kit-namecell-cap::before { content: " · "; }
 }
 .kit-tr-empty-in { position: sticky; left: 0; width: var(--kit-tw-w, 100%); max-width: 100%; }
 /* Sticky headings (v9): shown in a bar that sticks under the list's tools; the table keeps a hidden copy for screen readers.

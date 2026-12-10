@@ -1,4 +1,4 @@
-import { EntryList, Note, Tag, TextLinkTo } from "@/components/kit"
+import { EntryList, Note, Tag, TagRow, TextLinkTo } from "@/components/kit"
 import { getLeadReApplications } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
@@ -23,16 +23,17 @@ export async function ReApplicationSection({ lead }: LeadPanelProps) {
       ) : (
         <EntryList>
           {reApplications.data.map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <TextLinkTo href={`/staff/re-applications/${entry.id}`} inText>
-                <time dateTime={entry.receivedAt}>{when(entry.receivedAt)}</time>
-              </TextLinkTo>
-              <span className="kit-quiet">{differingText(entry.differingFields.length)}</span>
-              {entry.reviewedAt ? (
-                <span className="kit-quiet">Reviewed by {entry.reviewedBy ?? "Unknown"}</span>
-              ) : (
-                <Tag tone="wait">Not reviewed</Tag>
-              )}
+            <li key={entry.id}>
+              <TagRow>
+                <TextLinkTo href={`/staff/re-applications/${entry.id}`} inText>
+                  <time dateTime={entry.receivedAt}>{when(entry.receivedAt)}</time>
+                </TextLinkTo>
+                <span className="kit-quiet">
+                  {differingText(entry.differingFields.length)}
+                  {entry.reviewedAt && ` · Reviewed by ${entry.reviewedBy ?? "Unknown"}`}
+                </span>
+                {!entry.reviewedAt && <Tag tone="wait">Not reviewed</Tag>}
+              </TagRow>
             </li>
           ))}
         </EntryList>

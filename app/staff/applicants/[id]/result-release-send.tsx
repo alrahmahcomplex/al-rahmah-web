@@ -1,9 +1,8 @@
 "use client"
 
-import { useRef, useState, useTransition, type ReactNode, type RefObject } from "react"
+import { useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonRow, MessageText, Note, selectToCopy, Sheet, StatusLine, TextLinkTo, toast } from "@/components/kit"
-import { copyText } from "@/lib/clipboard"
+import { Button, ButtonRow, CardStack, copyWithToast, MessageText, Note, ReadOut, Sheet, StatusLine, TextLinkTo } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
@@ -258,11 +257,8 @@ export function SendResult({
       body = (
         <>
           <MessageText label="SMS text">{beem.text}</MessageText>
-          <p className="kit-quiet flex flex-wrap gap-x-3">
-            <span>
-              To <b className="font-medium">{beem.to}</b>
-            </span>
-            <span>{beem.size}</span>
+          <p className="kit-quiet">
+            To {beem.to} · {beem.size}
           </p>
           <ButtonRow>
             <Button size="small" icon="smscode" onClick={() => ask("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
@@ -277,20 +273,20 @@ export function SendResult({
     }
 
     return (
-      <div className="kit-card-stack">
+      <CardStack>
         {body}
         {whatsappSent}
         {copied}
         {refused}
         {sheet}
-      </div>
+      </CardStack>
     )
   }
 
   const sentBySms = outcome?.status === "sms"
 
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       {whatsappPreview !== undefined &&
         (sentBySms ? <p className="kit-quiet">Sent by SMS instead of WhatsApp.</p> : whatsappPreview)}
       <ButtonRow>
@@ -308,57 +304,42 @@ export function SendResult({
       {copied}
       {refused}
       {sheet}
-    </div>
+    </CardStack>
   )
 }
 
 function SmsToSend({ text, phone, note }: { text: string; phone: string; note: string | null }) {
   const numberRef = useRef<HTMLSpanElement>(null)
   const textRef = useRef<HTMLParagraphElement>(null)
+  // As Home's Activity log sheets: a refused copy says so in a red toast and
+  // selects the text on screen, to copy by hand.
+  const copy = (value: string, what: string, shown: HTMLElement | null) =>
+    copyWithToast(value, `${what} copied.`, `The ${what.toLowerCase()} could not be copied. Select it and copy it by hand.`, shown)
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       <StatusLine tone="good">
         Recorded as sent. Send this text from the office phone.
       </StatusLine>
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="kit-text">
-          To{" "}
-          <span ref={numberRef} className="font-medium">
-            {spacedPhone(phone)}
-          </span>
-        </p>
-        <CopyButton label="Copy number" value={phone} shown={numberRef} />
-      </div>
-      <MessageText ref={textRef} label="SMS text">
+      <ReadOut
+        ref={textRef}
+        name="SMS text"
+        label={
+          <>
+            SMS to <span ref={numberRef}>{spacedPhone(phone)}</span>
+          </>
+        }
+      >
         {text}
-      </MessageText>
+      </ReadOut>
       {note && <StatusLine tone="wait">{note}</StatusLine>}
-      <div>
-        <CopyButton label="Copy text" value={text} shown={textRef} />
-      </div>
-    </div>
-  )
-}
-
-// A refused copy says so in a red toast and selects the text on screen, to copy by hand.
-function CopyButton({ label, value, shown }: { label: string; value: string; shown: RefObject<HTMLElement | null> }) {
-  const [copied, setCopied] = useState(false)
-
-  async function copy() {
-    if (await copyText(value)) return setCopied(true)
-    setCopied(false)
-    selectToCopy(shown.current)
-    toast("Could not copy. Select it and copy by hand.", { tone: "bad" })
-  }
-
-  return (
-    <span className="inline-flex items-center gap-2">
-      <Button variant="ghost" size="small" icon={copied ? "check" : undefined} onClick={copy}>
-        {label}
-      </Button>
-      <span aria-live="polite" className="kit-quiet">
-        {copied ? "Copied" : ""}
-      </span>
-    </span>
+      <ButtonRow>
+        <Button variant="ghost" size="small" icon="copy" onClick={() => copy(text, "SMS", textRef.current)}>
+          Copy the SMS
+        </Button>
+        <Button variant="ghost" size="small" icon="copy" onClick={() => copy(phone, "Number", numberRef.current)}>
+          Copy the number
+        </Button>
+      </ButtonRow>
+    </CardStack>
   )
 }

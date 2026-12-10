@@ -1,4 +1,4 @@
-import { CardPart, CardStack, EmptyState, EntryList, FieldHint, Note, SubHeading, WaitingRequest } from "@/components/kit"
+import { CardPart, CardStack, EmptyState, EntryList, FieldHint, Note, SubHeading, TextLines, WaitingRequest } from "@/components/kit"
 import { DISCOUNT_KINDS, getLeadDiscounts, type DiscountRequest } from "@/lib/services/discounts"
 import { getPriorSibling } from "@/lib/services/sibling-groups"
 import { createClient } from "@/utils/supabase/server"
@@ -55,14 +55,14 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
       ) : null}
       {!pending && mayRequest && requestable.length > 0 && <RequestDiscount leadId={lead.id} kinds={requestable} />}
       {decided.length > 0 && (
-        <div className={pending ? "kit-part" : "flex flex-col gap-3"}>
+        <CardPart bare={!pending}>
           <SubHeading>Decided requests</SubHeading>
           <EntryList>
             {decided.map((request) => (
               <DecidedRequest key={request.id} request={request} />
             ))}
           </EntryList>
-        </div>
+        </CardPart>
       )}
     </>
   )
@@ -116,7 +116,7 @@ function DecidedRequest({ request }: { request: DiscountRequest }) {
     request.decidedAt ? ` on ${dayOf(request.decidedAt)}` : ""
   }`
   return (
-    <li className="flex flex-col gap-0.5">
+    <TextLines as="li">
       <span className="kit-strong">{discountLabel(request.kind)}</span>
       <span>{decided}</span>
       {request.refusalReason && (
@@ -126,6 +126,6 @@ function DecidedRequest({ request }: { request: DiscountRequest }) {
         Requested by {request.requestedBy ?? "a staff member"} on {dayOf(request.requestedAt)}
       </FieldHint>
       <span className="kit-small kit-pre">{request.note}</span>
-    </li>
+    </TextLines>
   )
 }

@@ -109,7 +109,7 @@
 **Lists of rows** (`EntryList`, `EntryMeta`)
 - Every list of rows is one ruled list: 11px above and below each row, a 1px Lavender Mist line between them, no box and no side inset. The first row starts at the top of the list and the last ends at its foot (no 11px above the first or below the last), so the card's own spacing frames it. A row that tints on hover (a link row, a Follow-up row) keeps its 11px inside the tint; the list pulls it out by 11px instead, so its words land in the same place and the tint spills into the card's space. Straight under a card's title or caption the list starts 12px down, as under a card's head; under a Section title, its own 8px.
 - `EntryList` draws it, with 14px entries. The other row lists are built on it and keep only their own row layout: `ListRow`s in an `EntryList` (Discount requests, Fee schedule's years), `CallList`, `RankedList`, `MoveList`, `BringList` and `CompactList`. A list that scrolls keeps its scroll.
-- **Dated entries:** an entry's date or time sits on its own 12.5px Slate Quiet line in tabular figures, never at the end of the sentence. Contacts, Earlier dates, payments and Staff and roles' history use it.
+- **Dated entries:** an entry's date or time sits on its own 12.5px Slate Quiet line in tabular figures, never at the end of the sentence or in a column of its own. An entry's lines sit 2px apart (`TextLines as="li"`). Contacts, Earlier dates, the record's discount and reopening requests and Recent activity, payments and Staff and roles' history use it.
 
 **Link box** (`LinkBox`)
 - A saved link in full: a 13.5px 600 Slate Soft label, then the link 14px under it in 500 13.5px mono, Indigo Night on Lavender Whisper, 14px corners, wrapping anywhere.

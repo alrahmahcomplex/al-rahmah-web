@@ -1,4 +1,4 @@
-import { Card, Note, SkeletonBlock } from "@/components/kit"
+import { Card, Note, SkeletonRows } from "@/components/kit"
 import type { Permission } from "@/lib/permissions"
 import { createClient } from "@/utils/supabase/server"
 
@@ -26,11 +26,7 @@ export async function ActivityLog({ permissions, today }: { permissions: readonl
 export function ActivitySkeleton() {
   return (
     <Card title="Activity log" log aria-busy="true">
-      <div className="al-skel">
-        {Array.from({ length: 4 }, (_, i) => (
-          <SkeletonBlock key={i} height={44} />
-        ))}
-      </div>
+      <SkeletonRows rows={4} height={44} />
     </Card>
   )
 }

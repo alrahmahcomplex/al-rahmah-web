@@ -3,9 +3,6 @@
 
 /* ---------- forms ---------- */
 
-/* The Sibling group (#310): the question over the choice in a sheet. */
-.sg-lead { margin: 0; text-align: center; font-size: 15px; }
-
 /* The father's full name and the previous school under Student (#310). */
 .fs-nk { align-self: flex-start; }
 

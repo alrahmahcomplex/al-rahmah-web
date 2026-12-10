@@ -18,4 +18,4 @@
 
 **Changed fields** (`ChangeLines`)
 - The fields one log entry changed, under it: a quiet 12.5px line each, 2px apart, "Field: was → now". A field that had no value shows its new value in Ink, weight 400; an empty value reads "none".
-- Used on one screen: Staff and roles' History.
+- Staff and roles' History. A record's History sets them after a Mist line on the left, 4px apart and 8px under the entry, as a `Trail` (`trail`).

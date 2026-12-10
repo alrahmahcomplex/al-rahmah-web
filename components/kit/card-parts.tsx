@@ -22,15 +22,18 @@ export function SubHeading({
  * A later part of a card, below a Lavender Mist line (DESIGN.md, Cards): the
  * line, 14px down to the part, its children 12px apart. `end` sets its
  * children in a row at the right, as a lone Delete under the Family page's
- * student card.
+ * student card. `bare` is the same part with no line above it, where it
+ * opens the card or follows nothing (a record's Earlier requests with no
+ * waiting one above, Earlier interviews).
  */
 export function CardPart({
   as: Tag = "div",
   end,
+  bare,
   className,
   ...props
-}: HTMLAttributes<HTMLElement> & { as?: "div" | "section"; end?: boolean }) {
-  return <Tag {...props} className={cn("kit-part", className)} data-end={end ? "" : undefined} />
+}: HTMLAttributes<HTMLElement> & { as?: "div" | "section"; end?: boolean; bare?: boolean }) {
+  return <Tag {...props} className={cn("kit-part", className)} data-end={end ? "" : undefined} data-bare={bare ? "" : undefined} />
 }
 
 /**

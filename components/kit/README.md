@@ -41,7 +41,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `PlainList` (short lines 6px apart at 14px; `indent`, `bullets`) | a screen's own `ul` with its size, gap and discs |
 | `CompareGrid` with `Attempt` (what was typed beside what is on record; attempts under a dashed line) | a hand-made `dl` grid of typed and held values |
 | `PopHead` (words and a TextLink over a Mist line at a column filter's top) | a hand-made line above a filter's list |
-| `ChangeLines` (the fields a log entry changed, a quiet line each) | a hand-made list of "field: was → now" lines |
+| `ChangeLines` (the fields a log entry changed, a quiet line each; `trail` after a Mist line on the left, a record's History) | a hand-made list of "field: was → now" lines |
 | `PopoverBody` (tags, words and links under a popover's title) | a hand-made column of lines in a popover |
 | `WideOrRoundButton` (a ghost button with words, a round icon button on a phone) | two buttons, one hidden by screen CSS |
 | `SchoolFields` with `useSchoolFields` (`guided` for one at a time) | a previous school's name, Private or Public, region and country built by hand |
@@ -51,10 +51,10 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
 | `FieldPair` | a hand-made row of two fields that share the width |
-| `FieldStack` (`as="form"`, `narrow`), `FieldGroup`, `TextLines`, `CardStack narrow` | a hand-made flex column of a form's fields, a hand-made 6px column of a field with its hint and error, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
+| `FieldStack` (`as="form"`, `narrow`), `FieldGroup`, `TextLines` (`as="li"` for an entry in an `EntryList`), `CardStack narrow` | a hand-made flex column of a form's fields, a hand-made 6px column of a field with its hint and error, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
 | `YearBand` | a hand-made "Joining in 2027" band with its own icon and Change Year link |
-| `ReadOut` | a ready message under its own label in a hand-made tinted box or in quotes |
+| `ReadOut` (`name` names its message box, as "SMS text") | a ready message under its own label in a hand-made tinted box or in quotes |
 | `TextArea` | `ui/textarea` |
 | `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
 | `Columns` (`fixedSide`, `stretch`, `collapse="page"`) | a page's own two-column grid, a page's own container breakpoint for one |
@@ -73,7 +73,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `TagRow`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, an icon put inside a tag by hand, a screen's own row of chips, a status word coloured in a screen, a hand-made New pill |
 | `KeyFigure`, `Change` | a big number or date sized in a screen, its label beside or missing; an old value and an arrow styled in a screen, a struck price written by hand (`Change strike`) |
-| `Card`, `CardHead`, `CardStack`, `CardPart` (`end`: its children in a row at the right, a lone Delete), `SubHeading`, `TaskCard`, `LockCard` (a page shut behind a password), `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made ruled part under a Mist line and its heading, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
+| `Card`, `CardHead`, `CardStack`, `CardPart` (`end`: its children in a row at the right, a lone Delete; `bare`: no line or padding over it, where it opens the card or follows nothing), `Beside` (a part with a small button at its right), `SubHeading`, `TaskCard`, `LockCard` (a page shut behind a password), `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made ruled part under a Mist line and its heading, screen CSS that toggles a part's line, a hand-made row of a part and its Edit button, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `RecordHeader`, `RecordSince`, `RecordHeaderSkeleton` | a hand-made header on a student's record: initials, name, chips, the facts line and the actions |
 | `StepCard`, `ClosedCard`, `PersonCardHead` | a hand-made Next step card, a closed-application card, a card head with an initial, a name and chips |
@@ -98,7 +98,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `BackPill` | a ghost `ButtonLink` restyled as "‹ Home" above a sub-page |
 | `BackButton`, `PageHeader back={{ fallback }}` | a fixed Round Back link, a "Back to Home" button under a page, or a hand-made `history.length` check |
 | `GoBackOrHome`, `useCameFromApp`, `useGoBack` | a fixed "Back to …" link on a not-found page, or a hand-made `history.length` check |
-| `SkeletonBlock` | `staff/page-skeleton`'s `Bone`, `ui/skeleton` |
+| `SkeletonBlock`, `SkeletonRows` (rows of blocks under a card's title, 10px apart) | `staff/page-skeleton`'s `Bone`, `ui/skeleton`, screen CSS that spaces a card's loading rows |
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
 | `InPlaceForm` (`as="section"` for a step with no submit) | a hand-made form under a dashed line on a record's card, or screen CSS for its gap and width |

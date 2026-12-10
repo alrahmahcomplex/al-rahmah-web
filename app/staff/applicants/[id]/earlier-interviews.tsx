@@ -1,4 +1,4 @@
-import { InsetBox, KeyValueList, NumberText, SubHeading } from "@/components/kit"
+import { CardPart, InsetBox, KeyValueList, NumberText, SubHeading } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { LeadInterview } from "@/lib/services/interviews"
@@ -10,25 +10,21 @@ import type { LeadInterview } from "@/lib/services/interviews"
 export function EarlierInterviews({ interviews }: { interviews: readonly LeadInterview[] }) {
   if (interviews.length === 0) return null
   return (
-    <div role="group" aria-labelledby="earlier-interviews" className="flex flex-col gap-2">
+    <CardPart bare role="group" aria-labelledby="earlier-interviews">
       <SubHeading id="earlier-interviews">
         Earlier {interviews.length === 1 ? "interview" : "interviews"}
       </SubHeading>
-      <ul className="flex flex-col gap-2">
-        {interviews.map((interview) => (
-          <li key={interview.id}>
-            <EarlierInterview interview={interview} />
-          </li>
-        ))}
-      </ul>
-    </div>
+      {interviews.map((interview) => (
+        <EarlierInterview key={interview.id} interview={interview} />
+      ))}
+    </CardPart>
   )
 }
 
 function EarlierInterview({ interview }: { interview: LeadInterview }) {
   const paid = interview.feeStatus === "Paid"
   return (
-    <InsetBox as="article" aria-label={`S/N ${interview.serialNumber}, earlier interview`} className="gap-2 text-sm">
+    <InsetBox as="article" aria-label={`S/N ${interview.serialNumber}, earlier interview`}>
       <p className="kit-text">
         <span className="kit-quiet">S/N </span>
         <NumberText>{interview.serialNumber}</NumberText>

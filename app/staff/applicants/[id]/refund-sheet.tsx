@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, DateField, Field, FieldGroup, FieldHint, KeyValueList, Note, Sheet, TextArea, toast } from "@/components/kit"
+import { Button, CardStack, DateField, Field, FieldGroup, FieldHint, FieldStack, KeyValueList, Note, Sheet, TextArea, toast } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
@@ -18,7 +18,6 @@ import {
   type RefundPreviewOutcome,
   type RefundRefusal,
 } from "./refund-outcome"
-import "./refund.css"
 
 // Record a refund (#590, prototype Seat Map Build 2 v3, "Lost seat and
 // refund"): the step card's orange button and its side sheet. The form
@@ -166,7 +165,7 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
       }
     >
       {reviewed ? (
-        <section aria-label="Review the refund" className="lr-refund">
+        <CardStack as="section" aria-label="Review the refund">
           <p className="kit-strong">Check this refund before you confirm it. Once recorded, it can&apos;t be changed.</p>
           {alert}
           <KeyValueList
@@ -192,12 +191,12 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
               { key: "Application", value: "Declined", reason: "No seat available" },
             ]}
           />
-        </section>
+        </CardStack>
       ) : (
-        <form
+        <FieldStack
+          as="form"
           id={formId}
           aria-label="Record a refund"
-          className="lr-refund"
           onSubmit={(event) => {
             event.preventDefault()
             review()
@@ -214,7 +213,6 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
               autoComplete="off"
               placeholder="Amount"
               aria-label="Amount (TZS)"
-              className="lr-refund-short"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
               aria-describedby={`${amountId}-hint`}
@@ -239,19 +237,17 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
               The day the family got the money: today or earlier.
             </FieldHint>
           </FieldGroup>
-          <div className="lr-refund-sec">
-            <TextArea
-              id={noteId}
-              placeholder="Note (optional)"
-              aria-label="Note (optional)"
-              maxLength={NOTE_MAX}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              invalid={invalid("note")}
-            />
-          </div>
+          <TextArea
+            id={noteId}
+            placeholder="Note (optional)"
+            aria-label="Note (optional)"
+            maxLength={NOTE_MAX}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            invalid={invalid("note")}
+          />
           <Note>The application then closes: Declined, No seat available.</Note>
-        </form>
+        </FieldStack>
       )}
     </Sheet>
   )

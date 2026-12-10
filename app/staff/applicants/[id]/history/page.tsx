@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Change, EmptyState, Note, PageHeader, PageStack, pageTitle, Timeline, Trail } from "@/components/kit"
+import { Card, ChangeLines, EmptyState, Note, PageHeader, PageStack, pageTitle, Timeline } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
 import { getLeadFollowUps } from "@/lib/services/follow-ups"
@@ -108,14 +108,7 @@ function Entries({ entries }: { entries: DescribedEntry[] }) {
           <>
             {entry.note && <p className="kit-small lh-note">{entry.note}</p>}
             {entry.changes.length > 0 && (
-              <Trail>
-                {entry.changes.map((change) => (
-                  <li key={change.label} className="lh-change">
-                    {change.label}:{" "}
-                    {change.from !== null ? <Change was={change.from} now={change.to} /> : <span className="lh-to">{change.to}</span>}
-                  </li>
-                ))}
-              </Trail>
+              <ChangeLines trail changes={entry.changes.map((change) => ({ field: change.label, from: change.from, to: change.to }))} />
             )}
           </>
         ),

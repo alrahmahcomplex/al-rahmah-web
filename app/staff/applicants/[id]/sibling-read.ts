@@ -1,5 +1,6 @@
 import "server-only"
 
+import { daysBetween } from "@/components/kit/dates"
 import type { LastNameFrom } from "@/lib/names"
 import type { Permission } from "@/lib/permissions"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
@@ -68,9 +69,9 @@ export type SiblingFeeFacts = {
 
 const dateOf = (at: string) => formatDate(tanzaniaToday(new Date(at)))
 
-// Days between two Tanzanian dates, "YYYY-MM-DD".
-export function daysBetween(from: string, to: string): number {
-  return Math.max(0, Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000))
+// Days a request has waited, from one Tanzanian date to another; never below 0.
+export function daysWaited(from: string, to: string): number {
+  return Math.max(0, daysBetween(from, to))
 }
 
 // Builds the member rows of an explanation: reads the names, closure marks,
@@ -166,7 +167,7 @@ export async function readSiblingGroup(
       requestId: waiting.id,
       requestedBy: waiting.requestedBy ?? "a staff member",
       requestedOn: dayOf(waiting.requestedAt),
-      waitingDays: daysBetween(tanzaniaToday(new Date(waiting.requestedAt)), tanzaniaToday()),
+      waitingDays: daysWaited(tanzaniaToday(new Date(waiting.requestedAt)), tanzaniaToday()),
       note: waiting.note,
       // A request across groups names a sibling outside this group: the
       // request carries its name and father's name.

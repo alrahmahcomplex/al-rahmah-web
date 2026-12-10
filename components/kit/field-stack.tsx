@@ -32,8 +32,10 @@ export function FieldGroup({ className, ...props }: DivOrForm) {
 
 /**
  * Short lines that read as one block, 2px apart: a file's name over its
- * summary chips and a quiet line (Import applicants' review).
+ * summary chips and a quiet line (Import applicants' review), or a dated
+ * entry's lines in an EntryList (`as="li"`: the record's follow-ups,
+ * discount and reopening requests, and Recent activity).
  */
-export function TextLines({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div {...props} className={cn("kit-textlines", className)} />
+export function TextLines({ as: Tag = "div", className, ...props }: HTMLAttributes<HTMLElement> & { as?: "div" | "li" }) {
+  return <Tag {...props} className={cn("kit-textlines", className)} />
 }

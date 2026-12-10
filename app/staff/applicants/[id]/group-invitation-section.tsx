@@ -1,4 +1,4 @@
-import { ButtonLink, EmptyState, MessageText, Note, StatusLine, TextLinkTo } from "@/components/kit"
+import { ButtonLink, EmptyState, MessageText, Note, StatusLine, TextLines, TextLinkTo } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { getGroupInvitation, type GroupInvitationView } from "@/lib/services/group-invitations"
 import { createClient } from "@/utils/supabase/server"
@@ -26,10 +26,10 @@ export async function GroupInvitationSection({ lead, open }: LeadPanelProps) {
       ) : (
         <>
           {view.data.latest ? (
-            <div className="flex flex-col gap-1">
+            <TextLines>
               <p className="kit-text">{sentLine(view.data.latest)}</p>
               {view.data.latest.earlierLink && <StatusLine tone="wait">{EARLIER_LINK_TEXT}</StatusLine>}
-            </div>
+            </TextLines>
           ) : (
             <EmptyState size="line" title="No invitation sent yet." />
           )}

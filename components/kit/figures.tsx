@@ -77,12 +77,13 @@ export type FieldChange = { field: string; from: string | null; to: string | nul
 /**
  * The fields one entry of a log changed, one quiet 12.5px line each, 2px
  * apart: "Name: `Change`", or the field and its value in Ink when it had
- * none before. A null `to` reads "none". Used on one screen: Staff and
- * roles' History.
+ * none before. A null `to` reads "none". `trail` sets the lines after a
+ * Mist line on the left, 4px apart and 8px down, as the kit Trail (a
+ * record's History). Staff and roles' History and a record's History.
  */
-export function ChangeLines({ changes, className }: { changes: readonly FieldChange[]; className?: string }) {
+export function ChangeLines({ changes, trail, label, className }: { changes: readonly FieldChange[]; trail?: boolean; label?: string; className?: string }) {
   return (
-    <ul className={cn("kit-chglines", className)}>
+    <ul aria-label={label} className={cn("kit-chglines", trail && "kit-trail", className)}>
       {changes.map((change) => (
         <li key={`${change.field}-${change.to}`}>
           {change.field}:{" "}

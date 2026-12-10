@@ -44,7 +44,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ReadOut` | words to read to a family in a hand-made tinted box or in quotes |
 | `TextArea` | `ui/textarea` |
 | `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
-| `Columns` (`fixedSide`, `stretch`) | a page's own two-column grid |
+| `Columns` (`fixedSide`, `stretch`, `collapse="page"`) | a page's own two-column grid, a page's own container breakpoint for one |
 | `ButtonRow` (`links`, `centre`, `stack`) | a screen's own flex row or column of buttons or links with its own gap |
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
@@ -315,7 +315,7 @@ Cards side by side go in a `Bento` (prototype v40, Design system): every card in
 </Bento>
 ```
 
-A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or a sheet's fields keep their own 12px. A `ListFoot` straight in a `PageStack` sits 12px under its table. A loading page takes `SkeletonPage stack` for the same 18px. A main column beside a side column is `Columns`: 18px apart, the side 0.9 of the width, or a fixed 300px with `fixedSide`. `stretch` makes both columns as tall as the taller one. They fall to one column under a 1000px window, or when only one column has anything in it. The Family page, Home and the agents' Home and student page use it. Home falls to one column sooner, under 820px of its own width (home.css): its check-in bar, label and Find the family don't fit beside the 300px column below that.
+A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or a sheet's fields keep their own 12px. A `ListFoot` straight in a `PageStack` sits 12px under its table. A loading page takes `SkeletonPage stack` for the same 18px. A main column beside a side column is `Columns`: 18px apart, the side 0.9 of the width, or a fixed 300px with `fixedSide`. `stretch` makes both columns as tall as the taller one. They fall to one column under a 1000px window, or when only one column has anything in it. The Family page, Home and the agents' Home and student page use it. `collapse="page"` falls to one column under 820px of the page's own width (its nearest container), whatever the window: Home's top row, whose check-in bar, label and Find the family don't fit beside the 300px column below that. Home's chart row falls at that width too (home.css), as well as under a 1000px window.
 
 ```tsx
 <Columns>

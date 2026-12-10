@@ -12,7 +12,9 @@ export type ColumnsProps = HTMLAttributes<HTMLDivElement> & {
   /**
    * `page`: one column under 820px of the page's own width (its nearest
    * container, Home's), not under a 1000px window, so an open sidebar never
-   * squeezes the row (Home's check-in bar beside Register students).
+   * squeezes the row (Home's check-in bar beside Register students). It needs
+   * an inline-size container around it (Home's `.hm`); without one the row
+   * never falls to one column.
    */
   collapse?: "page"
 }

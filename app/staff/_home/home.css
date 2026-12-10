@@ -28,9 +28,6 @@
 .hm-main { display: flex; flex-direction: column; min-width: 0; }
 .hm-side { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 14px; min-width: 0; }
 
-
-/* ---------- the notices, until they have a prototyped place ---------- */
-
 /* Below 820px of Home the chart and the stat cards no longer fit side by side: everything stacks.
    The body keeps this collapse as well as Columns' 1000px window; the top row has it through collapse="page". */
 @container hm (max-width: 820px) {

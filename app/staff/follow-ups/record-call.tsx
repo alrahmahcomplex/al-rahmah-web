@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChipButtons, DateField, FieldGroup, FieldHint, FieldStack, Note, Section, Sheet, TextArea, toast } from "@/components/kit"
+import { Button, ChipButtons, DateField, FieldGroup, FieldHint, FieldStack, Note, SectionTitle, Sheet, TextArea, toast } from "@/components/kit"
 import { addDays } from "@/components/kit/dates"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { LostSeatRow, SeatCallKind } from "@/lib/services/seat-calls"
@@ -184,7 +184,8 @@ export function CallSheet({
             {refusal.message}
           </Note>
         )}
-        <Section as="section" title="What the parent said">
+        <section>
+          <SectionTitle>What the parent said</SectionTitle>
           <ChipButtons
             label="What the parent said"
             options={choices.map((choice) => ({ value: choice.value, label: choice.label }))}
@@ -194,7 +195,7 @@ export function CallSheet({
               setRefusal(null)
             }}
           />
-        </Section>
+        </section>
         {chosen?.dated && (
           <FieldGroup>
             <DateField

@@ -195,7 +195,7 @@ export function ClassQuestion({
           defaultLevel={1}
           onPick={(cls) => {
             setSheet(false)
-            window.setTimeout(() => pick(cls), answerPause())
+            window.setTimeout(() => pick(cls), 200)
           }}
         />
       </Sheet>

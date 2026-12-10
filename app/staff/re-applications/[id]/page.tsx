@@ -274,7 +274,7 @@ function ComparisonBody({
   })
 
   return (
-    <div className="ra-compare">
+    <CardStack>
       {contactApplies && siblings.length > 0 && (
         <p className="kit-quiet kit-measure">
           A parent or guardian change also reaches{" "}
@@ -303,7 +303,7 @@ function ComparisonBody({
           pronoun: lead.gender === "Girl" ? "She" : lead.gender === "Boy" ? "He" : null,
         }}
       />
-    </div>
+    </CardStack>
   )
 }
 

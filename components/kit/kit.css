@@ -702,8 +702,11 @@ a.kit-row { border-radius: 14px; }
 /* The fold row of a table's `more` rows: a Disclosure's button over the whole row. */
 .kit-tbl tbody .kit-tr-fold > td { padding: 6px 12px; }
 .kit-tbl tbody .kit-tr-fold .kit-dsc-btn { margin-left: -6px; }
+/* Table `stackIntro`: shown above a `stack` table only while it stacks, where its headings are hidden. */
+.kit-tbl-stackintro { display: none; }
 /* A `stack` table on a phone: one block per row, each cell under its column's words. */
 @media (max-width: 719px) {
+  .kit-tbl-stackintro { display: block; }
   .kit-tbl[data-stack], .kit-tbl[data-stack] tbody { display: block; table-layout: auto; }
   .kit-tbl[data-stack] colgroup { display: none; }
   .kit-tbl[data-stack] thead {

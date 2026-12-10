@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonRow, CardStack, copyWithToast, MessageText, Note, ReadOut, Sheet, StatusLine, TextLinkTo } from "@/components/kit"
+import { Button, ButtonRow, CardStack, ConfirmSheet, copyWithToast, MessageText, Note, ReadOut, StatusLine, TextLinkTo } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
@@ -103,8 +103,8 @@ export function SendResult({
   }
 
   function sendAgain() {
-    // A second click while the dialog fades out sends nothing more.
-    if (!asking) return
+    // A second click while the dialog fades out, or while another send runs, sends nothing more.
+    if (!asking || pending) return
     setAsking(false)
     send(confirming)
   }
@@ -175,25 +175,17 @@ export function SendResult({
     </Note>
   )
   const sheet = (
-    <Sheet
+    <ConfirmSheet
       open={asking}
       onOpenChange={setAsking}
       title="Send the result again?"
       hint={repeat}
-      closeLabel="Close"
-      foot={
-        <>
-          <Button size="wide" onClick={sendAgain} aria-disabled={pending || undefined}>
-            {confirming === "whatsapp" ? "Send again through WhatsApp" : "Send again by SMS"}
-          </Button>
-          <Button variant="ghost" size="wide" onClick={() => setAsking(false)}>
-            Don&apos;t send
-          </Button>
-        </>
-      }
-    >
-      {null}
-    </Sheet>
+      confirm={confirming === "whatsapp" ? "Send again through WhatsApp" : "Send again by SMS"}
+      confirming={confirming === "whatsapp" ? "Send again through WhatsApp" : "Send again by SMS"}
+      pending={false}
+      onConfirm={sendAgain}
+      cancel="Don't send"
+    />
   )
 
   if (beem) {

@@ -91,7 +91,7 @@ export function PaymentList({
                     <li key={adjustment.id}>
                       <span className="kit-strong">{adjustmentText(adjustment)}</span> Adjusted by{" "}
                       {by(adjustment.recordedBy, adjustment.recordedAt)}.
-                      {adjustment.note && <span className="block whitespace-pre-line">Note: {adjustment.note}</span>}
+                      {adjustment.note && <span className="kit-pre block">Note: {adjustment.note}</span>}
                     </li>
                   ))}
                 </>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { ChangeLink, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, ContinuePill, useKeepFocusInView, type ProgressGroup } from "@/components/guided-form"
-import { answerPause, Button, ButtonLink, ButtonRow, GuidedTask, Note, PageHeader, RegisteredChip, Sheet, TextLink, toast, useInBrowser } from "@/components/kit"
+import { answerPause, Button, ButtonLink, ButtonRow, ConfirmSheet, FINISH_WAIT, GuidedTask, Note, PageHeader, RegisteredChip, START_OVER_WAIT, TextLink, toast, useInBrowser } from "@/components/kit"
 import { wholeTzs } from "@/lib/format"
 import { OUTSIDE_TANZANIA, sameSchoolName } from "@/lib/places"
 import type { LeadClass, RegistrationQuestion } from "@/lib/services/leads"
@@ -92,10 +92,6 @@ import {
 const REGISTER_GROUPS = ["Students", "Custodians", "Finish"]
 const CHECK_IN_GROUPS = ["Students", "Custodians", "Visit"]
 const FROM_FORM = " · from the Admission form"
-const RESET_MS = 460
-// One sheet closes before the next opens.
-const SHEET_MS = 380
-const FINISH_MS = 950
 const KEPT = "Your answers are kept on this computer, so you don’t need to type them again."
 
 type Head = { key: string; title: string; remove?: number }
@@ -265,6 +261,17 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
     for (const leadId of failed) readFee(leadId)
   }
 
+  // What opens once the sheet now closing has gone (the kit Sheet's onClosed), so one sheet never opens over another.
+  const nextSheet = useRef<(() => void) | null>(null)
+  const afterSheet = (fn: () => void) => {
+    nextSheet.current = fn
+  }
+  const sheetClosed = () => {
+    const fn = nextSheet.current
+    nextSheet.current = null
+    fn?.()
+  }
+
   const later = (fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
       timers.delete(id)
@@ -290,6 +297,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
   function restart() {
     timers.forEach((t) => window.clearTimeout(t))
     timers.clear()
+    nextSheet.current = null
     clearDraft(staffId, mode?.family)
     setInstant(true)
     setRound((r) => r + 1)
@@ -425,11 +433,11 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
     }
     if (file.from === "pick") {
       const next = { ...file, links: { ...file.links, [sheet.key]: link } }
-      later(() => nextOnFile(next, sheet.clear), SHEET_MS)
+      afterSheet(() => nextOnFile(next, sheet.clear))
       return
     }
     answer(`f${root}`, (x) => withOnFile(x, root, { leadId, yes: true, links: { ...x.onFile[root]?.links, [sheet.key]: { ...link, fromSave: true } } }))
-    if (file.rest.length > 0) later(() => openSaveQuestions(file.rest), SHEET_MS)
+    if (file.rest.length > 0) afterSheet(() => openSaveQuestions(file.rest))
   }
 
   function openSaveQuestions([q, ...rest]: SaveQuestion[]) {
@@ -972,7 +980,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
           later(() => {
             setFinished(done)
             setSaved(false)
-          }, FINISH_MS)
+          }, FINISH_WAIT)
           return
         }
         if (outcome.status === "questions") {
@@ -1184,43 +1192,35 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
 
       <InterviewSheet reg={interviews} students={finished?.students ?? null} />
 
-      <Sheet
+      <ConfirmSheet
         open={startOver}
         onOpenChange={setStartOver}
         placement="centre"
         title="Start over?"
         hint="Everything typed on this form will be cleared."
-        closeLabel="Close"
-        foot={
-          <>
-            <Button
-              variant="bad"
-              size="wide"
-              onClick={() => {
-                setStartOver(false)
-                setResetting(true)
-                later(() => {
-                  restart()
-                  toast("The form has started over.")
-                }, RESET_MS)
-              }}
-            >
-              Yes, clear the form
-            </Button>
-            <Button variant="ghost" size="wide" onClick={() => setStartOver(false)}>
-              No, keep my answers
-            </Button>
-          </>
-        }
+        tone="bad"
+        confirm="Yes, clear the form"
+        confirming="Yes, clear the form"
+        pending={false}
+        cancel="No, keep my answers"
+        onConfirm={() => {
+          setStartOver(false)
+          setResetting(true)
+          later(() => {
+            restart()
+            toast("The form has started over.")
+          }, START_OVER_WAIT)
+        }}
       >
         <Note tone="bad" icon="alert">
           This can’t be undone. You start again from the first question.
         </Note>
-      </Sheet>
+      </ConfirmSheet>
 
       <TypoSheet
         key={`typo:${sheetRound}`}
         open={!!typo}
+        onClosed={sheetClosed}
         pair={typo?.pair ?? null}
         onClose={() => {
           typo?.clear()
@@ -1231,10 +1231,10 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
           if (!t) return
           setTypo(null)
           if (v === "different") {
-            later(() => {
+            afterSheet(() => {
               setSheetRound((r) => r + 1)
               setMismatch({ ...t, close: true })
-            }, SHEET_MS)
+            })
             return
           }
           const spelling = v === "mine" ? t.pair.mine.father : t.pair.theirs.father
@@ -1246,6 +1246,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
       <MismatchSheet
         key={`mismatch:${sheetRound}`}
         open={!!mismatch}
+        onClosed={sheetClosed}
         pair={mismatch?.pair ?? null}
         lowerFee={lowerFee}
         onClose={() => {

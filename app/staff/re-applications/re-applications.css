@@ -1,18 +1,6 @@
 /* Re-applications: the queue, one re-application and its comparison (DESIGN.md, Lists). Tokens only. */
 
-/* Mark reviewed on the title's row. */
-.ra-mark { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-@media (max-width: 719px) { .ra-mark { align-items: flex-start; } }
-
-/* A comparison column's heading: its words, when that side was written, and Older on the earlier. */
-.ra-col-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
-.ra-col-head > :first-child { flex-basis: 100%; }
-/* The two dates above the fields on a phone, where the table's headings are hidden (Table `stack`). */
-.ra-dates-phone { display: none; }
-@media (max-width: 719px) { .ra-dates-phone { display: block; } }
-
-/* The comparison table. */
-.ra-compare { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-.ra-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 120px; }
+/* The comparison table's column widths. */
+.ra-field { min-width: 120px; }
 .ra-value { display: block; min-width: 140px; max-width: 36ch; }
 .ra-apply { min-width: 96px; }

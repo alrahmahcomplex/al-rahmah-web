@@ -13,7 +13,6 @@ import StaffNotFound from "../../../not-found"
 import { requireStaff } from "../../../session"
 import "../lead.css"
 import { describeLeadHistory, type DescribedEntry } from "./describe"
-import "./history.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Application history"),
@@ -106,7 +105,7 @@ function Entries({ entries }: { entries: DescribedEntry[] }) {
         meta: <time dateTime={entry.at}>{tanzaniaTime(entry.at)}</time>,
         children: (
           <>
-            {entry.note && <p className="kit-small lh-note">{entry.note}</p>}
+            {entry.note && <p className="kit-small">{entry.note}</p>}
             {entry.changes.length > 0 && (
               <ChangeLines trail changes={entry.changes.map((change) => ({ field: change.label, from: change.from, to: change.to }))} />
             )}

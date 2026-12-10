@@ -353,7 +353,8 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
         toast("Same father’s name. The 10% sibling discount applies.")
       }, answerPause())
     } else {
-      // Each question opens a fresh sheet: no choice or note from the last one.
+      // Each question opens a fresh sheet: no choice or note from the last one, and nothing queued behind the last.
+      nextSheet.current = null
       setSheetRound((r) => r + 1)
       if (compared.tier === "close") setTypo({ key, of, counted: compared.with, pair, seen, clear })
       else setMismatch({ key, of, counted: compared.with, pair, close: false, seen, clear })
@@ -362,6 +363,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
 
   // A sheet about a group on file. Each question opens a fresh one.
   function openFileSheet(key: number, pair: FatherNamePair, tier: "close" | "different", file: FileSheet, clear: () => void) {
+    nextSheet.current = null
     setSheetRound((r) => r + 1)
     if (tier === "close") setTypo({ key, pair, clear, file })
     else setMismatch({ key, pair, close: false, clear, file })

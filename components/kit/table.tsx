@@ -117,7 +117,8 @@ export type TableProps<Row> = {
   /**
    * Shown above a `stack` table only while it stacks on a phone (under
    * 720px), where the headings are hidden: what they carried, such as a
-   * re-application's two dates.
+   * re-application's two dates. Only with `stack` (not `"lines"`), and not
+   * with `sticky`.
    */
   stackIntro?: ReactNode
   /** Ticking rows: a box column before the others. */
@@ -386,7 +387,7 @@ export function Table<Row>({
     </div>
   )
   if (!sticky)
-    return stackIntro ? (
+    return stackIntro && stack === true ? (
       <>
         <div className="kit-tbl-stackintro">{stackIntro}</div>
         {scrollArea}

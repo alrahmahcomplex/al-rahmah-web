@@ -12,14 +12,15 @@ export function answerPause(): number {
 
 /**
  * How long a form says it is clearing before it starts again: 0.46 s, after
- * Yes, clear the form. Used on one screen: Register students' Start over.
+ * Yes, clear the form. Register students' Start over, and its demo on the
+ * design site.
  */
 export const START_OVER_WAIT = 460
 
 /**
  * How long a saved guided task waits before its Finished screen: 0.95 s, so
- * the last group's cheer plays first (GuidedTask). Used on one screen:
- * Register students.
+ * the last group's cheer plays first (GuidedTask). Register students, and
+ * its demo on the design site.
  */
 export const FINISH_WAIT = 950
 

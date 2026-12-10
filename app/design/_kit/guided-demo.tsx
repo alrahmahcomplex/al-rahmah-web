@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 
 import { ChangeLink, ContinuePill, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, type ProgressGroup } from "@/components/guided-form"
-import { answerAgain, ButtonLink, ChoiceTiles, DefaultTile, Field, FieldError, GuidedReveal, GuidedTask, Note, TextLink, toast } from "@/components/kit"
+import { answerAgain, ButtonLink, ChoiceTiles, DefaultTile, Field, FieldError, FINISH_WAIT, GuidedReveal, GuidedTask, Note, START_OVER_WAIT, TextLink, toast } from "@/components/kit"
 
 // The guided form on a staff page (#321), played with the prototype's own
 // registration questions and words (version 13, "Register students"),
@@ -17,8 +17,6 @@ const YES = "Yes, the father"
 const NO = "No, someone else"
 // The prototype waits this long after a tap, so the chosen tile shows before the question folds.
 const PICK_MS = 240
-const RESET_MS = 460
-const FINISH_MS = 950
 
 // `key` stays with a student when another is removed, so a half-typed answer stays with its student.
 type Student = { key: number; parts?: string[]; name?: string; father?: string; cls?: string; board?: string }
@@ -94,7 +92,7 @@ export function GuidedDemo() {
     toast("Student removed. Check the custodians again.")
   }
 
-  const steps = buildSteps(answers, { answer, setStudent, setAnswers, setEdit, later, onSubmit: () => later(() => setFinished(true), FINISH_MS) })
+  const steps = buildSteps(answers, { answer, setStudent, setAnswers, setEdit, later, onSubmit: () => later(() => setFinished(true), FINISH_WAIT) })
   const firstOpen = steps.findIndex((s) => !s.done)
   const visible = steps.slice(0, firstOpen < 0 ? steps.length : firstOpen + 1).filter((s) => !s.silent)
   const editing = edit && visible.some((s) => s.id === edit && s.done) ? edit : null
@@ -178,7 +176,7 @@ export function GuidedDemo() {
         // From the second question on, Start over shows after the section chip (#511).
         canReset: true,
         endReset: true,
-        onReset: () => later(restart, RESET_MS),
+        onReset: () => later(restart, START_OVER_WAIT),
         labels: { back: "Back", reset: "Start over" },
         status: g ? `${g.label}: ${g.done} of ${g.steps}` : "",
       }}

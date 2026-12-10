@@ -117,7 +117,11 @@ import {
   SkeletonHeader,
   SkeletonGuided,
   SkeletonList,
+  SkeletonReadWithEdit,
   SkeletonRows,
+  SkeletonSeatTiles,
+  SkeletonSectionTitle,
+  SkeletonTool,
   StatCard,
   StatCardHoverButton,
   StatColumn,
@@ -138,6 +142,7 @@ import {
   TickLabel,
   TickList,
   TickText,
+  ToolsRow,
   TotalBand,
   Trail,
   WaitingRequest,
@@ -2684,9 +2689,48 @@ function SkeletonCard() {
       <FieldStack>
         <p className="kit-spec">
           <code>SkeletonList</code>: a list page&apos;s whole outline, the header, the tools at their own widths, the table&apos;s card and the count line.
-          Interviews and Applicants; Re-applications with its two pill tabs.
+          Interviews and Applicants; Re-applications with its two pill tabs. <code>status</code> puts the Status box in place of the Enrollment year,
+          Class and date boxes: Marketing Agents.
         </p>
         <SkeletonList label="Loading interviews…" title={170} count table={120} />
+        <SkeletonList label="Loading Marketing Agents…" title={200} count table={120} status />
+      </FieldStack>
+      <FieldStack>
+        <p className="kit-spec">
+          <code>SkeletonTool</code>: one box of a list&apos;s row of tools at its own width, in a <code>ToolsRow</code>: <code>search</code>,{" "}
+          <code>year</code>, <code>class</code>, <code>date</code>, <code>status</code> or the round <code>filter</code>. An agent&apos;s record.
+        </p>
+        <ToolsRow>
+          <SkeletonTool box="search" />
+          <SkeletonTool box="year" />
+          <SkeletonTool box="filter" />
+        </ToolsRow>
+      </FieldStack>
+      <FieldStack>
+        <p className="kit-spec">
+          <code>SkeletonSectionTitle</code>: a section title&apos;s 20px block with the title&apos;s 8px under it. Reports&apos; Dashboard heading.{" "}
+          <code>SkeletonBlock reading</code>: at most 48rem wide, as the <code>Card reading</code> it stands for. An applicant&apos;s History.
+        </p>
+        <div>
+          <SkeletonSectionTitle width={110} />
+          <SkeletonBlock height={80} shape="card" reading />
+        </div>
+      </FieldStack>
+      <FieldStack>
+        <p className="kit-spec">
+          <code>SkeletonReadWithEdit</code>: <code>ReadWithEdit</code> while its page loads, the Edit button&apos;s block over the read-only blocks, 18px
+          apart. Fee schedule&apos;s amounts.
+        </p>
+        <SkeletonReadWithEdit edit={121}>
+          <SkeletonBlock height={80} shape="card" />
+        </SkeletonReadWithEdit>
+      </FieldStack>
+      <FieldStack>
+        <p className="kit-spec">
+          <code>SkeletonSeatTiles</code>: the seat tiles while their page loads, five blocks in the tiles&apos; own grid, two across in a narrow space.
+          Seats.
+        </p>
+        <SkeletonSeatTiles />
       </FieldStack>
       <FieldStack>
         <p className="kit-spec">

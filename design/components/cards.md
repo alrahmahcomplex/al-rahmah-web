@@ -88,7 +88,7 @@
 
 **Count cards beside a tall table** (`CountFigure`, `TileGrid`, Reports)
 - A count: Geist 600 30px tabular figures in Ink over a 12.5px Slate Quiet line saying how it is counted.
-- The grid: one column; two from 640px, a lone last tile spanning both; three from 1024px, the tall table in the third column across three tile rows, so it ends level with the last tile. A card across under them takes the width.
+- The grid: one column; two from 640px, a lone last tile spanning both; three from 1024px, the tall table (`side`) in the third column across three tile rows, so it ends level with the last tile. A card across under them (`wide`) takes the width. Each card fills its place.
 
 **Card part and its heading** (`CardPart`, `SubHeading`)
 - A later part of a card sits below a Lavender Mist line: 14px from the line to the part, its children 12px apart.

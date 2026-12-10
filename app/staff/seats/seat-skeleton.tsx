@@ -1,4 +1,4 @@
-import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, SkeletonSeatTiles } from "@/components/kit"
 
 import "./seats.css"
 
@@ -15,13 +15,7 @@ export function SeatPageSkeleton({ title, action, room }: { title: number; actio
     <SkeletonPage label="Loading seats…">
       <SkeletonHeader chips={CHIPS} title={title} actions={action ? [action] : undefined} />
       <PageStack>
-        <div className="kit-tiles-wrap">
-          <div className="kit-tiles">
-            {Array.from({ length: 5 }, (_, index) => (
-              <SkeletonBlock key={index} height={119} shape="card" />
-            ))}
-          </div>
-        </div>
+        <SkeletonSeatTiles />
         {room ? <SkeletonBlock shape="card" className="sm-skel-room" /> : <SkeletonBlock height={168} shape="card" />}
       </PageStack>
     </SkeletonPage>

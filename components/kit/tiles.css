@@ -60,3 +60,5 @@
   /* The tall table stands in the right-hand column, beside the tiles. */
   .kit-cgrid-side { grid-column: 3; grid-row: 1 / span 3; }
 }
+/* Each place holds one card, which fills it, so the cards in a row are as tall as each other. */
+.kit-cgrid > * { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }

@@ -61,7 +61,27 @@ export async function Dashboard({
       <SectionTitle as="h2" id="dashboard-heading">
         Dashboard
       </SectionTitle>
-      <TileGrid>
+      <TileGrid
+        // On wide screens the table stands in the right-hand column, beside the tiles.
+        side={
+          <DashboardPanel
+            panelKey={CLASSES_KEY}
+            title="Applicants by enrollment class"
+            filters={classFilters}
+            defaultYear={defaultYear}
+            enrollmentYears={enrollmentYears}
+            searchParams={query}
+          >
+            {byClass.ok ? (
+              <LeadsByClassTable counts={byClass.data} />
+            ) : (
+              <StatusLine role={false}>These counts could not be loaded. Try again in a moment.</StatusLine>
+            )}
+          </DashboardPanel>
+        }
+        // Left out for staff who may not view payments.
+        wide={(seats.ok || seats.error !== "forbidden") && <SeatsByClassPanel seats={seats} canOpenSeats={canOpenSeats} />}
+      >
         {tiles.map((tile) => (
           <DashboardPanel
             key={tile.key}
@@ -71,7 +91,6 @@ export async function Dashboard({
             defaultYear={defaultYear}
             enrollmentYears={enrollmentYears}
             searchParams={query}
-            className="kit-cgrid-tile"
           >
             {tile.count.ok ? (
               <CountFigure value={formatCount(tile.count.data)} caption={tile.counts} data-testid={`${tile.key}-count`} />
@@ -80,30 +99,6 @@ export async function Dashboard({
             )}
           </DashboardPanel>
         ))}
-        {/* On wide screens the table stands in the right-hand column, beside the tiles. */}
-        <DashboardPanel
-          panelKey={CLASSES_KEY}
-          title="Applicants by enrollment class"
-          filters={classFilters}
-          defaultYear={defaultYear}
-          enrollmentYears={enrollmentYears}
-          searchParams={query}
-          className="kit-cgrid-side"
-        >
-          {byClass.ok ? (
-            <LeadsByClassTable counts={byClass.data} />
-          ) : (
-            <StatusLine role={false}>These counts could not be loaded. Try again in a moment.</StatusLine>
-          )}
-        </DashboardPanel>
-        {/* Left out for staff who may not view payments. */}
-        {(seats.ok || seats.error !== "forbidden") && (
-          <SeatsByClassPanel
-            seats={seats}
-            canOpenSeats={canOpenSeats}
-            className="kit-cgrid-wide"
-          />
-        )}
       </TileGrid>
     </section>
   )

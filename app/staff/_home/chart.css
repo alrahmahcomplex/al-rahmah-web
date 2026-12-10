@@ -3,10 +3,7 @@
    (components/kit/charts.tsx); this is the card around them. */
 
 /* The card ends level with the last stat card (v40's bento): it fills its
-   grid cell, and the chart takes the height left under the tabs. Its own
-   width, not the window's, decides when labels stand up (kit-ch-box). */
-.hm-chart { flex: 1; display: flex; flex-direction: column; }
-
-/* ---------- along the bottom: the Seats key, and the year list on the right (the kit ActionLine),
-   14px under the chart ---------- */
-.hm-ch-foot { margin-top: 14px; }
+   grid cell, and the chart takes the height left under the tabs. Its parts
+   are the kit's stacked card (Card stack), 14px apart. Its own width, not
+   the window's, decides when labels stand up (kit-ch-box). */
+.hm-chart { flex: 1; }

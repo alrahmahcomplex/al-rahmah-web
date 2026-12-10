@@ -1,2 +1,2 @@
-/* Reopening requests: the reason cell's width in its table (DESIGN.md, Lists). Its line breaks are the kit's kit-pre. */
-.rq-reason { display: block; min-width: 220px; max-width: 62ch; }
+/* Reopening requests: the reason cell's place in its table (DESIGN.md, Lists). Its line breaks are the kit's kit-pre, its reading width kit-measure. */
+.rq-reason { display: block; min-width: 220px; }

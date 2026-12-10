@@ -11,9 +11,9 @@
 .hm { container: hm / inline-size; max-width: 1120px; margin: 0 auto; }
 
 /* ---------- the top row: the check-in bar, and Register students as wide as the stat cards ---------- */
-/* The kit Columns with the fixed 300px side, one column under 820px of Home (collapse="page"); 4px up to the date,
-   and above the cards under it, so the check-in bar's list opens over them. */
-.hm-top { margin-top: -4px; position: relative; z-index: 5; }
+/* The kit Columns with the fixed 300px side, one column under 820px of Home (collapse="page"), the page stack's 18px under the date;
+   above the cards under it, so the check-in bar's list opens over them. */
+.hm-top { position: relative; z-index: 5; }
 /* The bar and its results, which open under it (SearchResults `under`). */
 .hm-find { position: relative; display: flex; flex-direction: column; min-width: 0; }
 

@@ -1,5 +1,5 @@
 import Link from "next/link"
-import type { HTMLAttributes, ReactNode } from "react"
+import { Children, isValidElement, type HTMLAttributes, type ReactNode } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -67,9 +67,19 @@ export function CountFigure({ value, caption, className, ...props }: Omit<HTMLAt
  * Count cards beside a tall table (Reports): one column, two from 640px
  * with a lone last tile spanning both, three from 1024px with the table in
  * the third column, three tile rows tall, so it ends level with the last
- * tile. Give each count card `kit-cgrid-tile`, the table `kit-cgrid-side`,
- * and a card that takes the width under them `kit-cgrid-wide`.
+ * tile. The count cards are the children, the table is `side`, and a card
+ * that takes the width under them is `wide`. Each card fills its place.
  */
-export function TileGrid({ children }: { children: ReactNode }) {
-  return <div className="kit-cgrid">{children}</div>
+export function TileGrid({ side, wide, children }: { side?: ReactNode; wide?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="kit-cgrid">
+      {Children.toArray(children).map((tile, index) => (
+        <div key={isValidElement(tile) && tile.key !== null ? tile.key : index} className="kit-cgrid-tile">
+          {tile}
+        </div>
+      ))}
+      {side && <div className="kit-cgrid-side">{side}</div>}
+      {wide && <div className="kit-cgrid-wide">{wide}</div>}
+    </div>
+  )
 }

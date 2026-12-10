@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 
 import { Button, RoundButton } from "./button"
 import { ButtonLine } from "./page-layout"
+import { SkeletonBlock } from "./states"
 import { StatusLine } from "./status-line"
 import { useScrolls } from "./use-scrolls"
 import "./kit.css"
@@ -320,6 +321,22 @@ export function ReadWithEdit({ editLabel, onEdit, saved, children }: { editLabel
           {editLabel}
         </Button>
         <StatusLine tone="good">{saved}</StatusLine>
+      </ButtonLine>
+      {children}
+    </div>
+  )
+}
+
+/**
+ * ReadWithEdit while its page loads: the Edit button's block (`edit`, its
+ * width) on top, then the read-only view's blocks, 18px apart as ReadWithEdit
+ * stands them. Fee schedule's amounts.
+ */
+export function SkeletonReadWithEdit({ edit, children }: { edit: CSSProperties["width"]; children?: ReactNode }) {
+  return (
+    <div className="kit-rwe">
+      <ButtonLine>
+        <SkeletonBlock width={edit} height={36} shape="pill" />
       </ButtonLine>
       {children}
     </div>

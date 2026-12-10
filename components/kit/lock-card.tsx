@@ -31,17 +31,17 @@ export function LockCard({
   children: ReactNode
 }) {
   return (
-    <TaskCard className="kit-lock">
+    <TaskCard className="kit-lockcard">
       {heading && <h1 className="sr-only">{heading}</h1>}
       <StepIcon name={icon} />
-      <div className="kit-lock-head">
+      <div className="kit-lockcard-head">
         <QuestionTitle>{title}</QuestionTitle>
         <Hint className="text-center">{hint}</Hint>
       </div>
-      <form className="kit-lock-form" onSubmit={onSubmit} noValidate>
+      <form className="kit-lockcard-form" onSubmit={onSubmit} noValidate>
         {children}
       </form>
-      <p className="kit-lock-foot">{foot}</p>
+      <p className="kit-lockcard-foot">{foot}</p>
     </TaskCard>
   )
 }

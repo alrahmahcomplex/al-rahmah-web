@@ -1705,7 +1705,7 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-assign-list > .kit-small { padding: 4px 12px 2px; }
 
 /* LockCard (the design site's lock screen, prototype v6): the task card, 400px at most, centred in the stage; the form 300px wide inside it. */
-.kit-lock { width: min(400px, 100%); display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
-.kit-lock-head { display: flex; flex-direction: column; gap: 8px; }
-.kit-lock-form { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 14px; }
-.kit-lock-foot { margin: 0; font-size: 12.5px; color: var(--gf-quiet); }
+.kit-lockcard { width: min(400px, 100%); display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.kit-lockcard-head { display: flex; flex-direction: column; gap: 8px; }
+.kit-lockcard-form { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 14px; }
+.kit-lockcard-foot { margin: 0; font-size: 12.5px; color: var(--gf-quiet); }

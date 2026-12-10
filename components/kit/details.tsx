@@ -138,7 +138,7 @@ export function Section({ title, titleId, note, noteId, legend, actions, as = "d
   const noteIdUsed = noteId ?? madeId
   if (hasNote) props["aria-describedby"] = props["aria-describedby"] ?? noteIdUsed
   const noteLine = hasNote && (
-    <p id={noteIdUsed} className="kit-small kit-sec-note">
+    <p id={noteIdUsed} className="kit-sec-note">
       {note}
     </p>
   )

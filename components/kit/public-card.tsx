@@ -8,15 +8,22 @@ import { cn } from "@/lib/utils"
 const PUBLIC_CARD =
   "rounded-[32px] bg-gf-paper px-5 py-6 shadow-(--gf-lift) max-[330px]:rounded-[26px] max-[330px]:px-3 sm:rounded-[40px] sm:px-7 sm:py-8"
 
-/** The public form's card. A `section` unless `as="div"`. */
+/**
+ * The public form's card. A `section` unless `as="div"`. `stack` spaces its
+ * parts as the sign-in card does (kit-signstack): 20px apart, a QuietLink 4px
+ * under the part above, a CardPart at the foot 16px under. For a card of
+ * steps outside a guided stack: the Discount code's self-confirm and Set
+ * password. A part placed straight in it must render nothing while hidden.
+ */
 export function PublicCard({
   as: Tag = "section",
+  stack,
   className,
   children,
   ...props
-}: { as?: "section" | "div"; className?: string; children: ReactNode } & Omit<HTMLAttributes<HTMLElement>, "children" | "className">) {
+}: { as?: "section" | "div"; stack?: boolean; className?: string; children: ReactNode } & Omit<HTMLAttributes<HTMLElement>, "children" | "className">) {
   return (
-    <Tag className={cn(PUBLIC_CARD, className)} {...props}>
+    <Tag className={cn(PUBLIC_CARD, stack && "flex flex-col kit-signstack", className)} {...props}>
       {children}
     </Tag>
   )

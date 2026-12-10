@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from "react"
 
 import { BrandTopBar } from "@/components/brand"
 import { Icon } from "@/components/icons"
@@ -23,7 +23,7 @@ import {
   SummaryRow,
   type PersonName,
 } from "@/components/guided-form"
-import { answerPause, Button, ButtonLink, ButtonRow, CallOffice, CodeDisplay, FinishedState, LinkBox, OptionalField, PublicCard, selectToCopy, StartOverSheet, TextLinkTo, toast } from "@/components/kit"
+import { answerPause, Button, ButtonLink, ButtonRow, CallOffice, CardPart, CodeDisplay, FieldGroup, FinishedState, LinkBox, OptionalField, PublicCard, selectToCopy, StartOverSheet, TextLinkTo, toast } from "@/components/kit"
 import { rainConfetti } from "@/components/kit/confetti"
 import { agentCodePrefix, agentFullName, agentRegistrationProblem, type AgentDraft, type AgentField } from "@/lib/agent-registration"
 import { copyText } from "@/lib/clipboard"
@@ -571,7 +571,6 @@ export function DiscountCodeForm({
         <form
           ref={form}
           noValidate
-          className="mt-2"
           onSubmit={(event) => {
             event.preventDefault()
             if (open === "send") onSend()
@@ -580,7 +579,7 @@ export function DiscountCodeForm({
         >
           <GuidedStack instant={instant}>
             <GuidedNote key="intro">
-              <NoticeBox tone="info" className="mb-4">
+              <NoticeBox tone="info">
                 {copy.intro(discount === null ? null : tzs(discount))}
               </NoticeBox>
             </GuidedNote>
@@ -592,11 +591,10 @@ export function DiscountCodeForm({
                 onOpened={focusFirstField}
                 summary={answered.has("name") && <SummaryRow stacked label={copy.fullName} value={fullName} action={change("name", copy.change.name)} />}
               >
-                <QuestionTitle id="name-title">{copy.nameQuestion}</QuestionTitle>
-                <div className="flex flex-col gap-2">
-                  <Hint id="name-hint" className="-mt-2 text-center">
-                    {copy.nameHint}
-                  </Hint>
+                <QuestionTitle id="name-title" hint={copy.nameHint} hintId="name-hint">
+                  {copy.nameQuestion}
+                </QuestionTitle>
+                <FieldGroup>
                   <PersonNameBoxes
                     id="name"
                     aria-labelledby="name-title"
@@ -607,7 +605,7 @@ export function DiscountCodeForm({
                     invalid={nameInvalid}
                   />
                   <FieldError id="name-error" message={message("full_name")} />
-                </div>
+                </FieldGroup>
                 <ContinuePill onClick={() => next("name")}>{copy.next}</ContinuePill>
               </GuidedStep>
             )}
@@ -631,7 +629,7 @@ export function DiscountCodeForm({
                 }
               >
                 <QuestionTitle htmlFor="phone">{copy.phoneQuestion}</QuestionTitle>
-                <div className="flex flex-col gap-2">
+                <FieldGroup>
                   <Hint id="phone-hint">{copy.phoneHint}</Hint>
                   <FieldInput
                     id="phone"
@@ -651,29 +649,29 @@ export function DiscountCodeForm({
                     aria-describedby={describedBy("phone-hint", !!message("phone") && "phone-error")}
                   />
                   <FieldError id="phone-error" message={message("phone")} />
-                </div>
+                </FieldGroup>
                 <OptionalField id="whatsapp-field" label={copy.whatsappDifferent} open={whatsappOn} onToggle={() => setWhatsappOn((on) => !on)}>
-                  <div className="flex w-full flex-col gap-1.5">
-                  <FieldInput
-                    id="whatsapp"
-                    name="whatsapp"
-                    data-field="whatsapp"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="off"
-                    // The full words clip on a phone: the box shows the shorter ones.
-                    placeholder={`WhatsApp (${copy.optional})`}
-                    aria-label={`${copy.whatsapp} (${copy.optional})`}
-                    icon={<Icon name="chat" />}
-                    value={draft.whatsapp}
-                    onChange={(event) => update({ whatsapp: event.target.value })}
-                    onKeyDown={onEnter("phone")}
-                    maxLength={200}
-                    invalid={!!message("whatsapp")}
-                    aria-describedby={describedBy(!!message("whatsapp") && "whatsapp-error")}
-                  />
-                  <FieldError id="whatsapp-error" message={message("whatsapp")} />
-                  </div>
+                  <FieldGroup className="w-full">
+                    <FieldInput
+                      id="whatsapp"
+                      name="whatsapp"
+                      data-field="whatsapp"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="off"
+                      // The full words clip on a phone: the box shows the shorter ones.
+                      placeholder={`WhatsApp (${copy.optional})`}
+                      aria-label={`${copy.whatsapp} (${copy.optional})`}
+                      icon={<Icon name="chat" />}
+                      value={draft.whatsapp}
+                      onChange={(event) => update({ whatsapp: event.target.value })}
+                      onKeyDown={onEnter("phone")}
+                      maxLength={200}
+                      invalid={!!message("whatsapp")}
+                      aria-describedby={describedBy(!!message("whatsapp") && "whatsapp-error")}
+                    />
+                    <FieldError id="whatsapp-error" message={message("whatsapp")} />
+                  </FieldGroup>
                 </OptionalField>
                 <ContinuePill onClick={() => next("phone")}>{copy.next}</ContinuePill>
               </GuidedStep>
@@ -685,10 +683,10 @@ export function DiscountCodeForm({
                 state={stateOf("email")}
                 onOpened={focusFirstField}
                 openOnMount
-                summary={answered.has("email") && <SummaryRow stacked label={copy.email} value={<span className="wrap-anywhere">{draft.email.trim()}</span>} action={change("email", copy.change.email)} />}
+                summary={answered.has("email") && <SummaryRow stacked label={copy.email} value={<span className="kit-break">{draft.email.trim()}</span>} action={change("email", copy.change.email)} />}
               >
                 <QuestionTitle htmlFor="email">{copy.emailQuestion}</QuestionTitle>
-                <div className="flex flex-col gap-2">
+                <FieldGroup>
                   <Hint id="email-hint">{copy.emailHint}</Hint>
                   <FieldInput
                     id="email"
@@ -708,7 +706,7 @@ export function DiscountCodeForm({
                     aria-describedby={describedBy("email-hint", !!message("email") && "email-error")}
                   />
                   <FieldError id="email-error" message={message("email")} />
-                </div>
+                </FieldGroup>
                 <ContinuePill onClick={() => next("email")}>{copy.next}</ContinuePill>
               </GuidedStep>
             )}
@@ -745,7 +743,11 @@ export function DiscountCodeForm({
                 >
                 <ChoiceTiles
                   name="has_code_answer"
-                  legend={<QuestionTitle>{copy.hasCode}</QuestionTitle>}
+                  legend={
+                    <QuestionTitle hint={copy.hasCodeHint} hintId="has-code-hint">
+                      {copy.hasCode}
+                    </QuestionTitle>
+                  }
                   layout="two"
                   options={[
                     { value: "yes", label: copy.yes },
@@ -754,11 +756,7 @@ export function DiscountCodeForm({
                   value={codeAnswer}
                   onChange={answerHasCode}
                   describedBy="has-code-hint"
-                >
-                  <Hint id="has-code-hint" className="text-center">
-                    {copy.hasCodeHint}
-                  </Hint>
-                </ChoiceTiles>
+                />
                 </div>
               </GuidedStep>
             )}
@@ -772,7 +770,7 @@ export function DiscountCodeForm({
                 summary={answered.has("code") && <SummaryRow stacked label={copy.codeRow} value={entries.code.trim()} action={change("has", copy.change.code)} />}
               >
                 <QuestionTitle htmlFor="code">{copy.code}</QuestionTitle>
-                <div className="flex flex-col gap-2">
+                <FieldGroup>
                   <Hint id="code-hint">{copy.codeHint}</Hint>
                   <AgentCodeBox
                     id="code"
@@ -786,15 +784,14 @@ export function DiscountCodeForm({
                     aria-describedby={describedBy("code-hint", !!message("code") && "code-error")}
                   />
                   <FieldError id="code-error" message={message("code")} />
-                </div>
+                </FieldGroup>
                 <ContinuePill onClick={() => next("code")}>{copy.next}</ContinuePill>
               </GuidedStep>
             )}
 
             {open === "send" && (
               <GuidedStep key="send" state="open" onOpened={focusFirstField} openOnMount>
-                <QuestionTitle>{copy.reviewQuestion}</QuestionTitle>
-                <Hint className="-mt-2">{copy.reviewHint}</Hint>
+                <QuestionTitle hint={copy.reviewHint}>{copy.reviewQuestion}</QuestionTitle>
                 {/* Only the person's own initials: the whole code shows after sending. */}
                 <NoticeBox tone="info">
                   {/* In self-confirm's order a code holder's names are matched, then they
@@ -833,23 +830,17 @@ export function DiscountCodeForm({
         </form>
 
         {/* Kept apart from "Do you already have a Discount code?": this one is
-            for someone who has already set a password. */}
-        <p className="mt-6 text-center text-sm text-gf-ink-soft">
-          {copy.signInPrompt}{" "}
-          <TextLinkTo href="/auth">{copy.signIn}</TextLinkTo>
-        </p>
+            for someone who has already set a password. The card's foot, as the
+            sign-in card's "No code yet? Sign up". */}
+        <CardPart foot>
+          <p className="kit-quiet">
+            {copy.signInPrompt} <TextLinkTo href="/auth">{copy.signIn}</TextLinkTo>
+          </p>
+        </CardPart>
       </PublicCard>
 
       {startOverSheet}
     </>
-  )
-}
-
-function Note({ tone, children }: { tone: "wait" | "info"; children: ReactNode }) {
-  return (
-    <NoticeBox tone={tone} size="large" className="w-full">
-      {children}
-    </NoticeBox>
   )
 }
 
@@ -905,13 +896,13 @@ function Confirmation({
 
         {done.status === "registered" ? (
           <>
-            <Note tone="wait">{copy.confirmNote}</Note>
-            <Note tone="info">
-              <span className="wrap-anywhere">{copy.emailNote(done.email)}</span>
-            </Note>
+            <NoticeBox tone="wait" size="large">{copy.confirmNote}</NoticeBox>
+            <NoticeBox tone="info" size="large">
+              <span className="kit-break">{copy.emailNote(done.email)}</span>
+            </NoticeBox>
           </>
         ) : (
-          <Note tone="info">{copy.claimDoneNote}</Note>
+          <NoticeBox tone="info" size="large">{copy.claimDoneNote}</NoticeBox>
         )}
 
         <ButtonLink href="/home" size="wide" chevron wrap>

@@ -21,7 +21,6 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
       mark="signout"
       title={copy.movedTitle}
       level={1}
-      className="w-full"
       hint={
         <>
           {copy.movedTextPrefix}
@@ -51,7 +50,7 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
         <TextLink type="submit">{copy.signOut}</TextLink>
       </form>
 
-      <CallOffice label={call} phone={OFFICE_PHONE} className="mt-1" />
+      <CallOffice label={call} phone={OFFICE_PHONE} />
     </FinishedState>
   )
 }

@@ -15,7 +15,7 @@ import {
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { FieldGroup, GuidedPasswordField, PublicCard, TaskTitle, TextLink, useCountdown } from "@/components/kit"
+import { FieldGroup, FieldStack, GuidedPasswordField, PublicCard, TaskTitle, TextLink, useCountdown } from "@/components/kit"
 import { formatSeconds, localMobile } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
@@ -209,10 +209,11 @@ export function SelfConfirmFlow({
     })
   }
 
-  const call = <CallOffice label={COPY[language].call} phone={officePhone} className="mt-1" />
+  const call = <CallOffice label={COPY[language].call} phone={officePhone} />
 
   return (
-    <PublicCard className="flex flex-col gap-5 text-center">
+    // The card spaces each step's parts as the sign-in card does: 20px apart.
+    <PublicCard stack className="text-center">
       {step.at === "choose" && (
         <>
           <StepIcon name="lock" />
@@ -239,42 +240,46 @@ export function SelfConfirmFlow({
         </>
       )}
       {step.at === "ask-email" && (
-        <form
-          className="flex flex-col gap-4"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            const field = new FormData(event.currentTarget).get("cf-turnstile-response")
-            sendEmail(email, typeof field === "string" ? field : null)
-          }}
-        >
+        <>
           <StepIcon name="mail" />
-          <h1 ref={heading} tabIndex={-1} className="sr-only">
-            {COPY[language].emailQuestion}
-          </h1>
-          <QuestionTitle htmlFor="self-confirm-email">{COPY[language].emailQuestion}</QuestionTitle>
-          <Hint id="self-confirm-email-hint" className="-mt-2">
-            {COPY[language].emailHint}
-          </Hint>
-          <FieldInput
-            id="self-confirm-email"
-            name="email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            maxLength={254}
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            aria-describedby="self-confirm-email-hint"
-          />
-          {/* Today's claim goes through the security check, out of sight unless it is slow or fails. */}
-          {started.emailClaim && <QuietCheck check={claimCheck} language={language} className="mt-1" />}
-          <ContinuePill type="submit" pending={pending || claimCheck.waiting} disabled={pending || claimCheck.waiting}>
-            {copy.continue}
-          </ContinuePill>
-        </form>
+          <form
+            className="flex flex-col"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault()
+              const field = new FormData(event.currentTarget).get("cf-turnstile-response")
+              sendEmail(email, typeof field === "string" ? field : null)
+            }}
+          >
+            <FieldStack>
+              <h1 ref={heading} tabIndex={-1} className="sr-only">
+                {COPY[language].emailQuestion}
+              </h1>
+              <QuestionTitle htmlFor="self-confirm-email" hint={COPY[language].emailHint} hintId="self-confirm-email-hint">
+                {COPY[language].emailQuestion}
+              </QuestionTitle>
+              <FieldInput
+                id="self-confirm-email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={254}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                aria-describedby="self-confirm-email-hint"
+              />
+            </FieldStack>
+            {/* Today's claim goes through the security check, out of sight unless it
+                is slow or fails. Out of the gap stack: its 12px shows only while it does (#273). */}
+            {started.emailClaim && <QuietCheck check={claimCheck} language={language} className="mt-3" />}
+            <ContinuePill type="submit" pending={pending || claimCheck.waiting} disabled={pending || claimCheck.waiting} className="mt-3">
+              {copy.continue}
+            </ContinuePill>
+          </form>
+        </>
       )}
       {step.at === "email" && (
         <>
@@ -283,7 +288,7 @@ export function SelfConfirmFlow({
             ref={heading}
             intro={
               <>
-                {copy.emailSentTo} <span className="kit-strong wrap-anywhere">{step.email}</span>. {copy.spam}
+                {copy.emailSentTo} <span className="kit-strong kit-break">{step.email}</span>. {copy.spam}
               </>
             }
           >
@@ -370,12 +375,7 @@ function Choose({
       {/* The title, the line under it, then the choices, as the approved prototype draws it (v5, v6). */}
       <ChoiceTiles
         name="sign_in_with"
-        legend={
-          <>
-            <QuestionTitle>{copy.chooseTitle}</QuestionTitle>
-            <Hint className="mt-2.5 mb-4 text-center">{copy.chooseIntro}</Hint>
-          </>
-        }
+        legend={<QuestionTitle hint={copy.chooseIntro}>{copy.chooseTitle}</QuestionTitle>}
         layout="rows"
         options={options}
         value={choice}
@@ -482,7 +482,7 @@ function Sms({
           )}
         </NoticeBox>
       )}
-      <div className="flex flex-col items-center gap-3">
+      <FieldStack>
         {/* Outlined across the card, with its countdown (the approved prototype v58). */}
         <ContinuePill variant="ghost" onClick={onResend} disabled={pending || left > 0} pending={pending} dimDisabled data-send-again>
           {left > 0 ? (
@@ -495,11 +495,11 @@ function Sms({
             copy.sendAgain
           )}
         </ContinuePill>
-        <TextLink onClick={() => setNoSms((open) => !open)} aria-expanded={noSms}>
+        <TextLink onClick={() => setNoSms((open) => !open)} aria-expanded={noSms} className="self-center">
           {copy.noSms}
         </TextLink>
         {noSms && (
-          <div className="flex w-full flex-col gap-3 text-left">
+          <FieldStack className="text-left">
             <Hint>{copy.noSmsHint}</Hint>
             {onEmail && (
               <>
@@ -509,9 +509,9 @@ function Sms({
                 </ContinuePill>
               </>
             )}
-          </div>
+          </FieldStack>
         )}
-      </div>
+      </FieldStack>
     </>
   )
 }
@@ -577,53 +577,56 @@ function Password({
         }
         onSubmit?.()
       }}
-      className="flex flex-col gap-3 text-left"
+      className="flex flex-col text-left"
       noValidate
     >
-      <TaskTitle
-        ref={headingRef}
-        intro={
-          <>
-            {copy.passwordIntro}
-            <br />
-            {copy.signsInWith} <span className="kit-strong kit-num">{localMobile(phone)}</span>
-          </>
-        }
-      >
-        {copy.passwordTitle}
-      </TaskTitle>
-      <input type="hidden" name="attempt" value={attempt} />
-      <input type="hidden" name="phone" value={phone} />
-      <FieldGroup>
+      <FieldStack>
+        <TaskTitle
+          ref={headingRef}
+          intro={
+            <>
+              {copy.passwordIntro}
+              <br />
+              {copy.signsInWith} <span className="kit-strong kit-num">{localMobile(phone)}</span>
+            </>
+          }
+        >
+          {copy.passwordTitle}
+        </TaskTitle>
+        <input type="hidden" name="attempt" value={attempt} />
+        <input type="hidden" name="phone" value={phone} />
+        <FieldGroup>
+          <GuidedPasswordField
+            id="self-confirm-password"
+            name="password"
+            label={copy.newPassword}
+            autoComplete="new-password"
+            minLength={MINIMUM_PASSWORD_LENGTH}
+            required
+            aria-describedby="self-confirm-rule"
+          />
+          <Hint id="self-confirm-rule" inset>
+            {copy.passwordRule}
+          </Hint>
+        </FieldGroup>
         <GuidedPasswordField
-          id="self-confirm-password"
-          name="password"
-          label={copy.newPassword}
+          id="self-confirm-confirm"
+          name="confirm"
+          label={copy.confirmPassword}
           autoComplete="new-password"
           minLength={MINIMUM_PASSWORD_LENGTH}
           required
           aria-describedby="self-confirm-rule"
         />
-        <Hint id="self-confirm-rule" inset>
-          {copy.passwordRule}
-        </Hint>
-      </FieldGroup>
-      <GuidedPasswordField
-        id="self-confirm-confirm"
-        name="confirm"
-        label={copy.confirmPassword}
-        autoComplete="new-password"
-        minLength={MINIMUM_PASSWORD_LENGTH}
-        required
-        aria-describedby="self-confirm-rule"
-      />
-      {message && (
-        <NoticeBox role="alert" tone="info">
-          {message}
-        </NoticeBox>
-      )}
-      <QuietCheck check={check} language={language} className="mt-1" />
-      <ContinuePill type="submit" pending={waiting} disabled={waiting}>
+        {message && (
+          <NoticeBox role="alert" tone="info">
+            {message}
+          </NoticeBox>
+        )}
+      </FieldStack>
+      {/* Out of the gap stack: the check's 12px shows only while it does (#273). */}
+      <QuietCheck check={check} language={language} className="mt-3" />
+      <ContinuePill type="submit" pending={waiting} disabled={waiting} className="mt-3">
         {waiting ? copy.saving : copy.setPassword}
       </ContinuePill>
     </form>

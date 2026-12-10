@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { ContinuePill, NoticeBox } from "@/components/guided-form"
+import { FieldStack } from "@/components/kit"
 import { TurnstileWidget, type CheckStatus, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
 
@@ -140,7 +141,9 @@ export function useQuietCheck() {
 /**
  * The check itself, invisible unless Cloudflare needs a click, then the slow
  * or failed message with its Run the check again button. Put it inside the
- * form, just above the send button.
+ * form, just above the send button. `className` is the space above each part
+ * while it shows (#273), for a form that is not a gap stack: a hidden check
+ * leaves no gap. In a guided step, whose 16px gap spaces it, leave it out.
  */
 export function QuietCheck({
   check,
@@ -175,14 +178,14 @@ function CheckParts({
     <>
       <TurnstileWidget ref={bind} action="agent" language={language} quiet onStatus={onStatus} className={className} />
       {problem && (
-        <div className="flex w-full flex-col gap-3" data-check-problem={problem}>
+        <FieldStack className={className} data-check-problem={problem}>
           <NoticeBox role="alert" tone={problem === "slow" ? "wait" : "bad"} icon={problem === "slow" ? "clock" : "alert"}>
             {words[problem]}
           </NoticeBox>
           <ContinuePill variant="ghost" icon="reset" onClick={onRetry}>
             {words.again}
           </ContinuePill>
-        </div>
+        </FieldStack>
       )}
     </>
   )

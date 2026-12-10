@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react"
 
 import { ContinuePill, Hint } from "@/components/guided-form"
-import { FieldGroup, GuidedPasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
+import { FieldGroup, FieldStack, FinishedState, GuidedPasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 
@@ -37,14 +37,15 @@ export function SetPasswordForm({
 
   if (error === "invalid-link") return <ExpiredLink language={language} officePhone={officePhone} guided />
 
+  // The account card (AccountShell) spaces the title and the form 20px apart.
   return (
-    <div className="flex flex-col gap-5">
+    <>
       <TaskTitle as="h2" intro={showForm ? copy.setPasswordIntro : undefined}>
         {copy.setPasswordHeading}
       </TaskTitle>
 
       {showForm ? (
-        <form action={formAction} className="flex flex-col gap-4">
+        <FieldStack as="form" action={formAction}>
           <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
           <FieldGroup>
             <GuidedPasswordField
@@ -68,17 +69,17 @@ export function SetPasswordForm({
           <ContinuePill type="submit" pending={pending} disabled={pending}>
             {pending ? copy.saving : copy.setPassword}
           </ContinuePill>
-        </form>
+        </FieldStack>
       ) : (
-        <div className="flex flex-col items-center gap-4">
+        <FinishedState mark="none">
           {message && <AccountMessageView language={language} message={message} />}
           {!message?.signIn && (
-            <TextLinkTo href="/auth" tap>
+            <TextLinkTo href="/auth" tap className="self-center">
               {copy.goToSignIn}
             </TextLinkTo>
           )}
-        </div>
+        </FinishedState>
       )}
-    </div>
+    </>
   )
 }

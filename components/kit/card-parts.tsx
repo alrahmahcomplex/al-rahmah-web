@@ -24,16 +24,19 @@ export function SubHeading({
  * children in a row at the right, as a lone Delete under the Family page's
  * student card. `bare` is the same part with no line above it, where it
  * opens the card or follows nothing (a record's Earlier requests with no
- * waiting one above, Earlier interviews).
+ * waiting one above, Earlier interviews). `foot` closes a public card under
+ * its form: 16px under it, its words centred (the Discount code sign-up's
+ * "Already set a password? Sign in", drawn as the sign-in card's Sign up foot).
  */
 export function CardPart({
   as: Tag = "div",
   end,
   bare,
+  foot,
   className,
   ...props
-}: HTMLAttributes<HTMLElement> & { as?: "div" | "section"; end?: boolean; bare?: boolean }) {
-  return <Tag {...props} className={cn("kit-part", className)} data-end={end ? "" : undefined} data-bare={bare ? "" : undefined} />
+}: HTMLAttributes<HTMLElement> & { as?: "div" | "section"; end?: boolean; bare?: boolean; foot?: boolean }) {
+  return <Tag {...props} className={cn("kit-part", className)} data-end={end ? "" : undefined} data-bare={bare ? "" : undefined} data-foot={foot ? "" : undefined} />
 }
 
 /**

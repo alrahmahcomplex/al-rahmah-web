@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation"
 
-import { Calendar, FilterPopover, Select, useLatestPick } from "@/components/kit"
+import { Calendar, FieldPair, FilterPopover, Select, useLatestPick } from "@/components/kit"
 import { mondayOf } from "@/components/kit/dates"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { DashboardFilters, Period, PeriodKind } from "@/lib/services/dashboard"
@@ -107,11 +107,10 @@ export function PanelFilter({
         )}
 
         {(period.kind === "month" || period.kind === "year") && (
-          <div className="rp-pair">
+          <FieldPair>
             {period.kind === "month" && (
               <Select
                 aria-label="Month"
-                className="rp-grow"
                 options={MONTHS.map((name, i) => ({ value: String(i + 1).padStart(2, "0"), label: name }))}
                 value={period.anchor.slice(5, 7)}
                 onValueChange={(month) => setPeriod({ kind: "month", anchor: `${period.anchor.slice(0, 4)}-${month}-01` })}
@@ -119,7 +118,6 @@ export function PanelFilter({
             )}
             <Select
               aria-label="Year"
-              className="rp-grow"
               options={yearOptions}
               value={period.anchor.slice(0, 4)}
               onValueChange={(year) =>
@@ -130,7 +128,7 @@ export function PanelFilter({
                 )
               }
             />
-          </div>
+          </FieldPair>
         )}
 
         <div>

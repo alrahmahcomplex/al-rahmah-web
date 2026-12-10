@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { Change, ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, FieldHint, KeyValueList, LoadingLine, Note as KitNote, ReadOut, Tag, type TagTone, useLatestAnswer } from "@/components/kit"
+import { Change, ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, FieldHint, KeyValueList, LoadingLine, Note as KitNote, ReadOut, Tag, type TagTone, TextLinkTo, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import type { ImpactAnswer } from "./discount-actions"
@@ -124,9 +124,9 @@ export function DiscountImpact({ impact }: { impact: ImpactState | null }) {
               caption={
                 <>
                   {family.contactName} ·{" "}
-                  <a href={`tel:${family.contactPhone}`} className="ag-tel">
+                  <TextLinkTo inText href={`tel:${family.contactPhone}`}>
                     {family.contactPhone}
-                  </a>{" "}
+                  </TextLinkTo>{" "}
                   · <Change was={tzs(family.feeNow)} now={tzs(family.feeAfter)} />
                 </>
               }

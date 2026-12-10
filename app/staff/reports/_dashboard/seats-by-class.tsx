@@ -1,8 +1,6 @@
 "use client"
 
-import Link from "next/link"
-
-import { Card, EmptyState, StatusLine, Table, TableFigure, Tag } from "@/components/kit"
+import { Card, EmptyState, StatusLine, Table, TableFigure, Tag, TextLinkTo } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import type { ClassStreamFigures, SeatFiguresByClass, StreamSeatFigures } from "@/lib/services/dashboard"
 import type { Result } from "@/lib/services/result"
@@ -49,9 +47,9 @@ export function SeatsByClassPanel({
             A seat is filled by a current student, or by an applicant with a Seat priority. Over counts the children over a stream’s seats.
           </p>
           {canOpenSeats && (
-            <Link href={`/staff/seats?year=${year}`} className="rp-link">
+            <TextLinkTo href={`/staff/seats?year=${year}`}>
               Open the Seats screen
-            </Link>
+            </TextLinkTo>
           )}
         </>
       )}

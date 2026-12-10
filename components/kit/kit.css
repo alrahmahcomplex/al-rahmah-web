@@ -1623,6 +1623,9 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-fieldbtn-box { flex: 1; min-width: 0; }
 .kit-fieldbtn > .kit-btn { flex: none; width: auto; padding: 0 18px; }
 @media (max-width: 380px) { .kit-fieldbtn { flex-wrap: wrap; } }
+/* FieldPair: two fields sharing a row, as a Reports filter's Month and Year. */
+.kit-fpair { display: flex; gap: 8px; }
+.kit-fpair > * { flex: 1; min-width: 0; }
 /* StartOverSheet */
 .kit-startover { display: flex; flex-direction: column; gap: 12px; }
 /* FeeSummary: the fee for each student, the total on Orange Tint, the saving in green. */

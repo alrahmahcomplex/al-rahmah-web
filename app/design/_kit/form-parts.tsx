@@ -11,6 +11,7 @@ import {
   DateField,
   DateTimeField,
   Disclosure,
+  FieldPair,
   FilePicker,
   FieldHint,
   FilterPopover,
@@ -60,6 +61,9 @@ const PERIODS = [
   { value: "month", label: "Month" },
   { value: "year", label: "Year" },
 ]
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const DEMO_MONTHS = MONTH_NAMES.map((label, i) => ({ value: String(i + 1).padStart(2, "0"), label }))
+const DEMO_YEARS = ["2025", "2026", "2027"].map((value) => ({ value, label: value }))
 
 // The Audit filter's "Who" (app/staff/audit/page.tsx): "" is a real choice, "Anyone".
 const WHO = [
@@ -336,6 +340,8 @@ export function YearChipCard() {
  */
 export function ListInPopoverCard() {
   const [period, setPeriod] = useState("all")
+  const [month, setMonth] = useState("09")
+  const [year, setYear] = useState("2026")
   const id = useId()
   const whoId = useId()
   const fromId = useId()
@@ -346,6 +352,13 @@ export function ListInPopoverCard() {
           <div>
             <Select id={id} prefix="Period" aria-label="Period" options={PERIODS} value={period} onValueChange={setPeriod} />
           </div>
+          {/* Month or Year picked: the two choice lists share a row (FieldPair), as on Reports. */}
+          {(period === "month" || period === "year") && (
+            <FieldPair>
+              {period === "month" && <Select aria-label="Month" options={DEMO_MONTHS} value={month} onValueChange={setMonth} />}
+              <Select aria-label="Year" options={DEMO_YEARS} value={year} onValueChange={setYear} />
+            </FieldPair>
+          )}
         </FilterPopover>
       </div>
       {/* As the Audit filter: a plain GET form, sent by the browser with no handler of ours. */}

@@ -29,6 +29,7 @@ import {
   Table,
   type TableColumn,
   TextLink,
+  TextLinkTo,
   ToolsRow,
   useLastShown,
   useRememberedRows,
@@ -399,9 +400,9 @@ function StudentSheet({ student, year, onOpenChange }: { student: StudentRow | n
               {
                 key: "Mobile",
                 value: (
-                  <a href={`tel:${row.custodian.phone}`} className="ag-tel">
+                  <TextLinkTo inText href={`tel:${row.custodian.phone}`}>
                     {spacedPhone(row.custodian.phone)}
-                  </a>
+                  </TextLinkTo>
                 ),
               },
             ]}

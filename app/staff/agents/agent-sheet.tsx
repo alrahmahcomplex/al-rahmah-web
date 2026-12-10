@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ReactNode, type RefObject } from "react"
 
-import { ActionMenu, ActionMenuItem, Button, ButtonLink, CodeText, FieldHint, focusNextFrame, focusSheetTitle, KeyValueList, Note, Section, Sheet, Tag, TextLink, useLastShown } from "@/components/kit"
+import { ActionMenu, ActionMenuItem, Button, ButtonLink, CodeText, FieldHint, focusNextFrame, focusSheetTitle, KeyValueList, Note, Section, Sheet, Tag, TextLink, TextLinkTo, useLastShown } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 import { tanzaniaDay, tanzaniaTime } from "@/lib/school-calendar"
 import type { AgentStatusAction } from "@/lib/services/marketing-agents"
@@ -297,9 +297,9 @@ export function AgentSheet({
                   {
                     key: "Mobile",
                     value: row.phone ? (
-                      <a href={`tel:${row.phone}`} className="ag-tel">
+                      <TextLinkTo inText href={`tel:${row.phone}`}>
                         {spacedPhone(row.phone)}
-                      </a>
+                      </TextLinkTo>
                     ) : (
                       <span className="ag-quiet">None</span>
                     ),

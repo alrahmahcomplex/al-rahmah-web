@@ -41,10 +41,15 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
    * not the 12px under a title over a CardStack. Ignored with `fill`.
    */
   stack?: boolean
+  /**
+   * At most 48rem wide, a reading width for a long timeline: an applicant's
+   * History. A SkeletonBlock standing for it takes `className="kit-card-reading"`.
+   */
+  reading?: boolean
 }
 
 /** A resting white card: 24px corners, the thin Indigo Line, the Card shadow. */
-export function Card({ title, caption, actions, titleId, fill, foot, flat, list, log, snug, stack, className, children, ...props }: CardProps) {
+export function Card({ title, caption, actions, titleId, fill, foot, flat, list, log, snug, stack, reading, className, children, ...props }: CardProps) {
   const madeId = useId()
   const headingId = titleId ?? madeId
   const bodyRef = useRef<HTMLDivElement | null>(null)
@@ -76,7 +81,7 @@ export function Card({ title, caption, actions, titleId, fill, foot, flat, list,
     return (
       <section
         aria-labelledby={title ? headingId : undefined}
-        className={cn("kit-card", stack && "kit-card-stack", className)}
+        className={cn("kit-card", stack && "kit-card-stack", reading && "kit-card-reading", className)}
         data-flat={flat ? "" : undefined}
         data-list={list ? "" : undefined}
         data-log={log ? "" : undefined}

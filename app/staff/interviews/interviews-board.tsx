@@ -64,7 +64,6 @@ import {
 } from "./board"
 import { InterviewSheet } from "./interview-sheet"
 import { recordFromInterviews } from "./record-link"
-import "./interviews.css"
 import { useSendMany } from "./send-many"
 
 const RESULT_CHOICES: { value: InterviewResultFilter; label: string }[] = [

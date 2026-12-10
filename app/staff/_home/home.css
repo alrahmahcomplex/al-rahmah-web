@@ -24,15 +24,4 @@
    the last stat card, and the stat cards share the right column's height ---------- */
 /* The body is the kit Columns with the fixed 300px side, both columns as tall, one column under 820px of Home (collapse="page"). No stat card to show: the chart card takes the whole row. */
 .hm-main { display: flex; flex-direction: column; min-width: 0; }
-.hm-side { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 14px; min-width: 0; }
-
-/* Below 820px of Home the chart and the stat cards no longer fit side by side: everything stacks,
-   through Columns' collapse="page", as the top row does. */
-@container hm (max-width: 820px) {
-  /* Under the chart, the two stat cards sit side by side. */
-  .hm-side { grid-auto-rows: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 560px) {
-  /* A phone: the chart, then the stat cards one under another; the tiles stack by the Bento's own rule. */
-  .hm-side { grid-template-columns: minmax(0, 1fr); }
-}
+/* The stat cards are the kit StatColumn: in the side, under the chart below 820px of Home, one under another on a phone. */

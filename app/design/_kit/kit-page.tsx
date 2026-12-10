@@ -112,7 +112,9 @@ import {
   SkeletonRows,
   SkeletonBlock,
   SkeletonHeader,
+  SkeletonList,
   StatCard,
+  StatColumn,
   StatCardHoverButton,
   StatusChip,
   StatusLine,
@@ -306,14 +308,15 @@ function TypeCard() {
       </p>
       <p className="kit-text kit-pre">{"A note kept as typed:\nits line breaks stay."}</p>
       <p className="kit-text kit-break">A long word breaks rather than running out of its box: APPLICANTS_IMPORT_2027_STD3_STREAM_B_FINAL_COPY.xlsx</p>
-      <p className="kit-quiet">Quiet text: the student had no parent on file, so the form was matched by full name, class and year.</p>
+      <p className="kit-quiet kit-measure">Quiet text: the student had no parent on file, so the form was matched by full name, class and year.</p>
       <p className="kit-small">Small text: Recorded by ZAINAB ALI on 8 Dec 2026</p>
       <p className="kit-text">
         <span className="kit-strong">AMINA HAMISI JUMA</span> <span className="kit-meta">· STD 3</span>
       </p>
       <p className="kp-spec">
         Three text styles: <code>kit-text</code> Body 14px Ink, <code>kit-quiet</code> Quiet 14px Slate Quiet, <code>kit-small</code> Small 12.5px Slate
-        Quiet. Screens also use <code>kit-strong</code>, <code>kit-pre</code>, <code>kit-nowrap</code> and <code>kit-num</code>, and{" "}
+        Quiet. Screens also use <code>kit-strong</code>, <code>kit-pre</code>, <code>kit-nowrap</code>, <code>kit-measure</code> (the quiet line above, at most 62 characters wide, as on a re-application) and{" "}
+        <code>kit-num</code>, and{" "}
         <code>kit-meta</code> for quiet words inside a line at its own size, as the class after a name above or a table cell&apos;s &ldquo;None&rdquo;.{" "}
         <code>kit-break</code> breaks a long word anywhere: a record on the delete sheet, a file name on the Applicants import sheet, a follow-up&apos;s
         reason, an entry in the applicant&apos;s Recent activity and a re-application&apos;s answers.
@@ -1363,6 +1366,14 @@ function StatCardCard() {
           actions={<RoundButton icon="filter" label="Show another week" size={40} />}
         />
       </div>
+      <StatColumn>
+        <StatCard title="Interviews today" icon="interviews" value={14} />
+        <StatCard title="Applied this week" icon="applicants" value={37} />
+      </StatColumn>
+      <p className="kp-spec">
+        <code>StatColumn</code>: stat cards beside a chart, one under another in the 300px side and sharing the chart&apos;s height, side by side once the column
+        runs the page&apos;s width (as here), one under another on a phone. Used on one screen: Home.
+      </p>
       <p className="kp-spec">
         An 18px indigo icon before the title, nothing behind it at rest. Hover a card or tab to its button: the icon’s detail turns orange and a round Lavender Whisper
         highlight grows in (it fades in place under reduced motion). The number sits under the icon, Exo 800 italic 48.5px, with its trend (up, no change, down); Home
@@ -1414,6 +1425,8 @@ function CardsChipsCard() {
         <code>CardStack</code>: the card&apos;s body, its parts 14px apart, 12px under the title or head; <code>as=&quot;form&quot;</code> when the body is a form.{" "}
         <code>Card stack</code>: a card that is only that stack, its parts 14px apart with no wrapper of their own (a student on the Family page).
         A title on it is the stack&apos;s first part, 14px above the next.
+      {" "}
+        <code>Card reading</code>: at most 48rem wide, for a long timeline (an applicant&apos;s History).
       </p>
       <Note tone="good">Fathers’ names match. The 10% sibling discount applies by itself.</Note>
       <Note tone="wait">Fathers’ names don’t match. Ask for proof.</Note>
@@ -2596,6 +2609,13 @@ function SkeletonCard() {
           Applicants and Interviews.
         </p>
         <SheetSkeleton label="Opening the record…" />
+      </div>
+      <div className="kp-skel">
+        <p className="kp-spec">
+          <code>SkeletonList</code>: a list page&apos;s whole outline, the header, the tools at their own widths, the table&apos;s card and the count line.
+          Interviews and Applicants; Re-applications with its two pill tabs.
+        </p>
+        <SkeletonList label="Loading interviews…" title={170} count table={120} />
       </div>
       <div className="kp-skel">
         <p className="kp-spec">

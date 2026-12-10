@@ -73,7 +73,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `TagRow`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, an icon put inside a tag by hand, a screen's own row of chips, a status word coloured in a screen, a hand-made New pill |
 | `KeyFigure`, `Change` | a big number or date sized in a screen, its label beside or missing; an old value and an arrow styled in a screen, a struck price written by hand (`Change strike`) |
-| `Card` (`stack`: its parts 14px apart with no wrapper), `CardHead`, `CardStack`, `CardPart` (`end`: its children in a row at the right, a lone Delete; `bare`: no line or padding over it, where it opens the card or follows nothing), `Beside` (a part with a small button at its right), `SubHeading`, `TaskCard`, `LockCard` (a page shut behind a password), `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made ruled part under a Mist line and its heading, screen CSS that toggles a part's line, a hand-made row of a part and its Edit button, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
+| `Card` (`stack`: its parts 14px apart with no wrapper; `reading`: at most 48rem), `CardHead`, `CardStack`, `CardPart` (`end`: its children in a row at the right, a lone Delete; `bare`: no line or padding over it, where it opens the card or follows nothing), `Beside` (a part with a small button at its right), `SubHeading`, `TaskCard`, `LockCard` (a page shut behind a password), `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made ruled part under a Mist line and its heading, screen CSS that toggles a part's line, a hand-made row of a part and its Edit button, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `RecordHeader`, `RecordSince`, `RecordHeaderSkeleton` | a hand-made header on a student's record: initials, name, chips, the facts line and the actions |
 | `StepCard`, `ClosedCard`, `PersonCardHead` | a hand-made Next step card, a closed-application card, a card head with an initial, a name and chips |
@@ -98,7 +98,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `BackPill` | a ghost `ButtonLink` restyled as "‹ Home" above a sub-page |
 | `BackButton`, `PageHeader back={{ fallback }}` | a fixed Round Back link, a "Back to Home" button under a page, or a hand-made `history.length` check |
 | `GoBackOrHome`, `useCameFromApp`, `useGoBack` | a fixed "Back to …" link on a not-found page, or a hand-made `history.length` check |
-| `SkeletonBlock`, `SkeletonRows` (rows of blocks under a card's title, 10px apart) | `staff/page-skeleton`'s `Bone`, `ui/skeleton`, screen CSS that spaces a card's loading rows |
+| `SkeletonBlock`, `SkeletonRows` (rows of blocks under a card's title, 10px apart), `SkeletonList` (a list page's whole outline) | `staff/page-skeleton`'s `Bone`, `ui/skeleton`, screen CSS that spaces a card's loading rows, a list page's own outline with its tools' widths in screen CSS |
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
 | `InPlaceForm` (`as="section"` for a step with no submit) | a hand-made form under a dashed line on a record's card, or screen CSS for its gap and width |
@@ -106,7 +106,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
 | `LabelledSearchBar` | a hand-made round search bar with a name and an action |
 | `SearchResults` (`keys="wide"`, `trailingOnPhone`, `under`); `searchBoxKey` for its box's arrows and Esc | a hand-made list of search results under a search box, screen CSS that hides its key foot or tags on a phone or places it under its box, or a hand-written arrow and Esc handler |
-| `StatCard`, `StatCardHoverButton` | a hand-made number card, or screen CSS that hides a card's button until hover |
+| `StatCard`, `StatCardHoverButton`, `StatColumn` (stat cards beside a chart) | a hand-made number card, screen CSS that hides a card's button until hover, a screen's own grid of stat cards |
 | `StepTrack`, `StepTrackStopped` | a hand-made stepper, or a Declined line drawn in its place |
 | `BrandLockup` | the round logo and school name drawn in a shell |
 | `RoundLogo` (`size` 44, 34 or 36) | a hand-made `next/image` of the round logo |
@@ -122,7 +122,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `StreamRow`, `StreamRows`, `StreamMeter` | hand-made stream rows or fill bars on Seats |
 | `SeatCapsules`, `SeatCapsuleKey` | hand-made seat capsules or their key |
 | `TableFigure` | a red figure styled in a screen's table |
-| `kit-text`, `kit-quiet`, `kit-small`, `kit-strong`, `kit-meta`, `kit-pre`, `kit-nowrap`, `kit-break`, `kit-num` (classes in `kit.css`) | a screen's own class for body text, quiet text, small text, a strong word, quiet words inside a line, a note kept as typed, a value kept on one line, a long word broken (Tailwind `wrap-anywhere` or `break-words`, an `overflow-wrap` rule) or numbers that line up |
+| `kit-text`, `kit-quiet`, `kit-small`, `kit-strong`, `kit-meta`, `kit-pre`, `kit-nowrap`, `kit-break`, `kit-measure`, `kit-num` (classes in `kit.css`) | a screen's own class for body text, quiet text, small text, a strong word, quiet words inside a line, a note kept as typed, a value kept on one line, a long word broken (Tailwind `wrap-anywhere` or `break-words`, an `overflow-wrap` rule), a hand-set reading width (`max-w-[62ch]`) or numbers that line up |
 | `Table pick`, `SelectionBar` | hand-made tick boxes in a table, or a bar or progress bar over ticked rows |
 | `ClassPicture`, and `classPictureImage` to turn it into a PNG | a picture of a class drawn by a screen, or a screenshot of one |
 | `rainConfetti` | the Admission form's `Confetti` (that burst stays on the Admission form until it moves to v38) |
@@ -339,7 +339,7 @@ A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or 
 
 Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces a row with text links in it 14px across, and `centre` centres the row under a centred part; `halves` gives two buttons half the row each, 10px apart (Register students' finish, the class-move question); a form in place (`InPlaceForm`) keeps it on the left. A card head's buttons stay in `CardHead`'s `actions`.
 
-`StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself. A `StatCardHoverButton` in `actions` shows only while the card is hovered or holds focus, and always on a touch screen (Home's Reset).
+`StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself. A `StatCardHoverButton` in `actions` shows only while the card is hovered or holds focus, and always on a touch screen (Home's Reset). Home's two sit in a `StatColumn` beside the chart (Columns `fixedSide stretch`): one under another sharing its height, side by side once the column runs the page's width, one under another on a phone.
 
 ```tsx
 <StatCard title="Interviews today" icon="interviews" value={14} trend={{ change: 3, label: "3 more than the same day last week" }} actions={<RoundButton icon="calendar" label="Open the calendar" size={40} />}>
@@ -362,6 +362,7 @@ Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` sp
 - `FinishedState` inside a `TaskCard`: the finish mark, title, hint, `results` (Admission Numbers), then notes and the next actions as children, 16px apart. `resultsLook="stacked"` puts each label over its 24px number with an `action` (`CopyResult`); a result's `tag` sits 5px under its label (Check in's Registered for interview); `rise` brings the rows in one after another. `mark` swaps the finish mark for a 64px Lavender Whisper disc with a featured icon, for a result that is not a success, and `picture` for a 150px line illustration (the expired staff invite); `mark="none"` shows no mark, and without a `title` the state holds only its children (a failure with nothing to name). `role="alert"` or `"status"` when the page should announce it. `level={1}` when the result is the whole page; `titleRef` and `markRef` when the page focuses the title or bursts confetti from the mark.
 - `FinishMark` is that mark on its own: the live Admission form's 84px green circle, drawn, then its tick left to right. Pass it (its `ref`) to `rainConfetti`.
 - The pictures are `Illustration` from `@/components/illustrations`: line drawings in style C, "Soft circle", never isometric. They move until removed and stand still under reduced motion.
+- `SkeletonList` is a list page's whole `loading.tsx` (Interviews, Applicants, Re-applications): the header, the tools at their own widths (or `tabs`, one pill width each), the table's card and the count line.
 - `SkeletonBlock` builds a page's `loading.tsx`: Skeleton Lavender blocks with a moving sheen (still under reduced motion) at the real sizes (`shape="pill"` or `"card"`), inside an element with `role="status"` that names what is loading.
 
 ## Guided form

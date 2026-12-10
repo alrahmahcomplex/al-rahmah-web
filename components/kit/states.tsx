@@ -5,6 +5,7 @@ import { Illustration } from "@/components/illustrations"
 import { cn } from "@/lib/utils"
 
 import "./kit.css"
+import "./list-tools.css"
 
 /**
  * Nothing to show (DESIGN.md, States): a line illustration at 150px, a title
@@ -320,6 +321,64 @@ export function SkeletonPage({
       <span className="sr-only">{label}</span>
       {children}
     </div>
+  )
+}
+
+/**
+ * A list page while it opens (Interviews, Applicants, Re-applications): the
+ * header, the row of tools, the table's card and the count under it, in the
+ * page's own boxes. The tools are the search, Enrollment year, Class, the
+ * date and Filter at their own widths, or `tabs`, one pill width each (the
+ * Unreviewed and Reviewed pills). `foot` sizes the count line.
+ */
+export function SkeletonList({
+  label,
+  title,
+  count,
+  subtitle,
+  actions,
+  tabs,
+  table = 640,
+  foot = { width: 240, height: 20 },
+}: {
+  label: string
+  title: CSSProperties["width"]
+  count?: boolean
+  subtitle?: CSSProperties["width"]
+  /** The header's small buttons, one width each. */
+  actions?: readonly CSSProperties["width"][]
+  tabs?: readonly CSSProperties["width"][]
+  /** The table card's height. */
+  table?: number
+  foot?: { width: CSSProperties["width"]; height: number }
+}) {
+  return (
+    <SkeletonPage label={label}>
+      <SkeletonHeader title={title} count={count} subtitle={subtitle} actions={actions} actionHeight={36} />
+      <div className="kit-pagestack">
+        <div className="kit-tools-row">
+          {tabs ? (
+            <div className="kit-tools">
+              {tabs.map((width, index) => (
+                <SkeletonBlock key={index} width={width} height={36} shape="pill" />
+              ))}
+            </div>
+          ) : (
+            <>
+              <SkeletonBlock height={44} shape="pill" />
+              <SkeletonBlock height={44} shape="pill" className="kit-skel-year" />
+              <SkeletonBlock height={44} shape="pill" className="kit-skel-class" />
+              <SkeletonBlock height={44} shape="pill" className="kit-skel-date" />
+              <SkeletonBlock width={44} height={44} shape="pill" />
+            </>
+          )}
+        </div>
+        <SkeletonBlock height={table} shape="card" />
+        <div className="kit-lfoot">
+          <SkeletonBlock width={foot.width} height={foot.height} />
+        </div>
+      </div>
+    </SkeletonPage>
   )
 }
 

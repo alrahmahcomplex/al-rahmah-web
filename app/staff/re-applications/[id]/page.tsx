@@ -128,7 +128,7 @@ async function MatchedByName({ entry, staff }: { entry: ReApplication; staff: St
   return (
     <Card title="Matched by name">
       <CardStack>
-        <p className="kit-quiet max-w-[62ch]">The student had no parent on file, so the form was matched by full name, class and year.</p>
+        <p className="kit-quiet kit-measure">The student had no parent on file, so the form was matched by full name, class and year.</p>
         {entry.notThisChild ? (
           <p className="kit-text">
             New application:{" "}
@@ -276,7 +276,7 @@ function ComparisonBody({
   return (
     <div className="ra-compare">
       {contactApplies && siblings.length > 0 && (
-        <p className="kit-quiet max-w-[62ch]">
+        <p className="kit-quiet kit-measure">
           A parent or guardian change also reaches{" "}
           {siblings.map((child, index) => (
             <span key={child.id}>

@@ -1,11 +1,2 @@
-/* Interviews: the skeleton's tool sizes (DESIGN.md, Lists). The tools' row, the filter line, the name cell and the side sheet's parts are the kit's. Tokens only. */
-
-/* The list's skeleton (board-skeleton.tsx): its blocks take the tools' sizes, here beside the tools' own rules. */
-.iv-skel-year { width: 196px; }
-.iv-skel-class { width: 158px; }
-.iv-skel-date { width: 142px; }
-@media (max-width: 860px) {
-  .iv-skel-year { width: 96px; }
-  .iv-skel-class { flex: 1 1 0; min-width: 0; }
-  .iv-skel-date { width: 44px; }
-}
+/* Empty: Interviews' list, side sheet and loading outline are all the kit's. Only the Marketing Agents
+   pages still import this file; it goes once they stop. */

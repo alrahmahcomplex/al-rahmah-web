@@ -304,6 +304,7 @@ function TypeCard() {
         line, <span className="kit-nowrap">9 Dec 2026</span>.
       </p>
       <p className="kit-text kit-pre">{"A note kept as typed:\nits line breaks stay."}</p>
+      <p className="kit-text kit-break">A long word breaks rather than running out of its box: APPLICANTS_IMPORT_2027_STD3_STREAM_B_FINAL_COPY.xlsx</p>
       <p className="kit-quiet">Quiet text: the student had no parent on file, so the form was matched by full name, class and year.</p>
       <p className="kit-small">Small text: Recorded by ZAINAB ALI on 8 Dec 2026</p>
       <p className="kit-text">
@@ -312,7 +313,9 @@ function TypeCard() {
       <p className="kp-spec">
         Three text styles: <code>kit-text</code> Body 14px Ink, <code>kit-quiet</code> Quiet 14px Slate Quiet, <code>kit-small</code> Small 12.5px Slate
         Quiet. Screens also use <code>kit-strong</code>, <code>kit-pre</code>, <code>kit-nowrap</code> and <code>kit-num</code>, and{" "}
-        <code>kit-meta</code> for quiet words inside a line at its own size, as the class after a name above or a table cell&apos;s &ldquo;None&rdquo;.
+        <code>kit-meta</code> for quiet words inside a line at its own size, as the class after a name above or a table cell&apos;s &ldquo;None&rdquo;.{" "}
+        <code>kit-break</code> breaks a long word anywhere: a record on the delete sheet, a file name on the Applicants import sheet, a follow-up&apos;s
+        reason, an entry in the applicant&apos;s Recent activity and a re-application&apos;s answers.
       </p>
     </Card>
   )

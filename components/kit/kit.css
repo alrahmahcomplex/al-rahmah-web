@@ -16,6 +16,7 @@
 .kit-meta { font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-pre { white-space: pre-line; overflow-wrap: anywhere; }
 .kit-nowrap { white-space: nowrap; }
+.kit-break { overflow-wrap: anywhere; }
 
 /* One focus ring for buttons, choices, links and rows; fields draw their own. */
 :is(.kit-btn, .kit-round, .kit-link, .kit-chipb, .kit-fpill, .kit-row, .kit-tr-open, .kit-tw):focus-visible {

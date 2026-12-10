@@ -239,7 +239,7 @@ export function useDeleteView({
             {message}
           </Note>
         )}
-        <p className="kit-quiet kit-num wrap-anywhere">{words.identity}</p>
+        <p className="kit-quiet kit-num kit-break">{words.identity}</p>
         {words.gentler && <Note role="note">{words.gentler}</Note>}
         <div>
           <SectionTitle>What is deleted</SectionTitle>

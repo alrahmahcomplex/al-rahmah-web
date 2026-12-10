@@ -177,7 +177,7 @@ function EarlierDates({ earlier, all }: { earlier: FollowUp[]; all: (FollowUp | 
                 <s>{formatDate(followUp.dueOn)}</s>
                 {next && <> moved to {formatDate(next.dueOn)}</>}
               </span>
-              {next?.changeReason && <span className="kit-small break-words">Reason: {next.changeReason}</span>}
+              {next?.changeReason && <span className="kit-small kit-break">Reason: {next.changeReason}</span>}
             </TextLines>
           )
         })}

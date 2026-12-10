@@ -124,14 +124,14 @@ export function ComparisonTable({
             name: "On the application",
             stackLabel: "Application",
             cell: (row) =>
-              row.storedMissing ? <EmptyValue /> : <span className="ra-value">{row.stored}</span>,
+              row.storedMissing ? <EmptyValue /> : <span className="ra-value kit-break">{row.stored}</span>,
           },
           {
             header: <DatedHeading words="Sent by the family" date={`Arrived ${dates.arrived}`} older={dates.older === "form"} />,
             name: "Sent by the family",
             stackLabel: "Sent",
             cell: (row) => (
-              <span className={row.differed ? "ra-value kit-strong" : "ra-value"}>
+              <span className={row.differed ? "ra-value kit-break kit-strong" : "ra-value kit-break"}>
                 {row.sent}
                 {row.typedAs && <CellNote>Typed as {row.typedAs}</CellNote>}
                 {row.codeNote && <CellNote>{row.codeNote}</CellNote>}

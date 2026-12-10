@@ -25,14 +25,14 @@ export function LogoLoader({ size = 40, className }: { size?: number; className?
           <path
             key={shape.d}
             d={shape.d}
-            fill={EMBLEM_INDIGO}
+            style={{ fill: EMBLEM_INDIGO }}
             className={shape.side === "cover" ? undefined : styles.page}
             data-side={shape.side}
             data-layer={shape.layer}
           />
         ))}
         {GLOBE_SEGMENTS.map((segment) => (
-          <path key={segment.d} d={segment.d} fill={EMBLEM_ORANGE} className={styles.segment} data-beat={segment.beat} />
+          <path key={segment.d} d={segment.d} style={{ fill: EMBLEM_ORANGE }} className={styles.segment} data-beat={segment.beat} />
         ))}
       </g>
     </svg>

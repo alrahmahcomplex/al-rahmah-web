@@ -17,6 +17,7 @@ export default function Loading() {
         </ToolsRow>
         <PageStack>
           <SkeletonBlock height={260} shape="card" />
+          {/* The count line sits 12px under the table, like the page's own .kit-lfoot. */}
           <SkeletonBlock width={180} height={18} className="kit-lfoot" />
         </PageStack>
       </PageStack>

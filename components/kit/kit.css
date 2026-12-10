@@ -796,6 +796,12 @@ a.kit-row { border-radius: 14px; }
 .kit-cmp-none { color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-attempt { display: flex; flex-direction: column; gap: 10px; }
 .kit-attempt + .kit-attempt { padding-top: 12px; border-top: 1px dashed var(--gf-line); }
+/* A menu's Lavender Mist line and the quiet name over a control in it (AccountMenuRule,
+   AccountMenuLabel): the staff account menu and the public brand menu. */
+.kit-acct-hr { width: 100%; height: 1px; border: 0; background: var(--gf-mist); margin: 4px 0; }
+.kit-acct-label { margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--gf-ink-soft); }
+.kit-acct-label[data-icon] { display: flex; align-items: center; gap: 6px; }
+
 /* A plain list of short lines (PlainList; #508 gap 2): 14px, 6px apart; `indent` 20px in, `bullets` with discs. */
 .kit-plainlist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .kit-plainlist[data-indent] { padding-left: 20px; }

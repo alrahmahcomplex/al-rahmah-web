@@ -5,7 +5,7 @@ import { useEffect, type RefObject } from "react"
 import { prefersReducedMotion } from "./motion"
 import "./guided-form.css"
 
-const COLOURS = ["#ee7300", "#0900bb", "#ffb36b", "#6f66ff", "#ee7300", "#0900bb"]
+const COLOURS = ["--gf-orange", "--gf-indigo", "--gf-confetti-peach", "--gf-confetti-violet", "--gf-orange", "--gf-indigo"]
 const LIFE = 2600
 
 /**
@@ -32,13 +32,15 @@ export function Confetti({ originRef, delay = 820 }: { originRef?: RefObject<HTM
       canvas.height = h * dpr
       document.body.appendChild(canvas)
       g.scale(dpr, dpr)
+      const root = getComputedStyle(document.documentElement)
+      const colours = COLOURS.map((token) => root.getPropertyValue(token).trim())
       const r = originRef?.current?.getBoundingClientRect()
       const cx = r ? r.left + r.width / 2 : w / 2
       const cy = r ? r.top + r.height / 2 : h / 3
       const bits = Array.from({ length: 70 }, (_, i) => {
         const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4
         const v = 4 + Math.random() * 6
-        return { x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 4 + Math.random() * 4, h: 7 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: COLOURS[i % COLOURS.length], sway: Math.random() * 6 }
+        return { x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 4 + Math.random() * 4, h: 7 + Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: colours[i % colours.length], sway: Math.random() * 6 }
       })
       const t0 = performance.now()
       const step = (now: number) => {

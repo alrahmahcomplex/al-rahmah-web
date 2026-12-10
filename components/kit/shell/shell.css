@@ -194,8 +194,6 @@ html:has(.ns) body { background: var(--gf-paper); }
 
 /* The account menu (AccountMenu): 270px, its rows 6px apart, a Mist line between its parts, Sign out in Red. */
 .kit-pop.kit-acct-pop { width: min(270px, calc(100vw - 32px)); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-.kit-acct-hr { width: 100%; height: 1px; border: 0; background: var(--gf-mist); margin: 4px 0; }
-.kit-acct-label { margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--gf-ink-soft); }
 .ns-signout { display: flex; flex-direction: column; }
 
 /* ---------- the bare shell: the brand in the top bar, no sidebar (BareShell) ---------- */

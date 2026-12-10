@@ -247,8 +247,8 @@ export function BrandCardCard() {
         </BrandCard>
       </div>
       <p className="kp-spec">
-        <code>BrandCard</code> (components/brand): 400px on white with the indigo lift, 40px corners (50px from 640px), the logo at 130px
-        and the AL-RAHMAH COMPLEX band, with the contents kept at 288px (the sign-in pages). <code>wide</code> lets them fill the card (the landing page, 404 and 500), and{" "}
+        <code>BrandCard</code> (components/brand): 400px on white with the indigo lift (<code>--gf-lift</code>), 40px corners (50px from 640px), the logo at 130px
+        and the AL-RAHMAH COMPLEX band (the top bar&apos;s badge across the column, <code>gf-badge-band</code>), with the contents kept at 288px (the sign-in pages). <code>wide</code> lets them fill the card (the landing page, 404 and 500), and{" "}
         <code>plain</code> leaves out the logo and band (404 and 500).{" "}
         <code>PublicPage</code> is the full-height page on <code>--gf-public-wash</code>: the lavender wash at 135°, fixed while the page
         scrolls. The sign-in pages, the Discount code, the Admission form, the landing page, 404 and 500.

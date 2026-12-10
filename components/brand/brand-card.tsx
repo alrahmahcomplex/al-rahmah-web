@@ -1,5 +1,6 @@
 import Image from "next/image"
 import type { ReactNode } from "react"
+import "@/components/guided-form/guided-form.css"
 
 import { cn } from "@/lib/utils"
 
@@ -14,14 +15,14 @@ import { cn } from "@/lib/utils"
  */
 export function PublicPage({ lang, className, children }: { lang?: string; className?: string; children: ReactNode }) {
   return (
-    <main lang={lang} className={cn("min-h-dvh bg-white bg-(image:--gf-public-wash) bg-fixed", className)}>
+    <main lang={lang} className={cn("min-h-dvh bg-gf-paper bg-(image:--gf-public-wash) bg-fixed", className)}>
       {children}
     </main>
   )
 }
 
 /** The public wash on a page that renders its own `<main>` (one that switches language in place). */
-export const PUBLIC_WASH = "bg-white bg-(image:--gf-public-wash) bg-fixed"
+export const PUBLIC_WASH = "bg-gf-paper bg-(image:--gf-public-wash) bg-fixed"
 
 /**
  * The sign-in card: 400px on white with the indigo lift, 40px corners (50px
@@ -34,7 +35,7 @@ export function BrandCard({ plain, wide, className, children }: { plain?: boolea
   return (
     <div
       className={cn(
-        "flex w-[400px] max-w-full shrink-0 flex-col items-center rounded-[40px] bg-white px-8 py-[40px] shadow-[0_30px_80px_-15px] shadow-blue-600/25 sm:rounded-[50px]",
+        "flex w-[400px] max-w-full shrink-0 flex-col items-center rounded-[40px] bg-gf-paper px-8 py-[40px] shadow-(--gf-lift) sm:rounded-[50px]",
         className,
       )}
     >
@@ -45,9 +46,7 @@ export function BrandCard({ plain, wide, className, children }: { plain?: boolea
       )}
       <div className={cn("flex w-full flex-col items-center", !wide && "max-w-[288px]")} data-auth-card-contents>
         {!plain && (
-          <div className="mb-4 flex h-11 w-full items-center justify-center rounded-full bg-blue-600 shadow-sm">
-            <span className="font-exo text-[16px] font-extrabold uppercase italic tracking-[1px] text-white">AL-RAHMAH COMPLEX</span>
-          </div>
+          <span className="gf-badge gf-badge-band mb-4">AL-RAHMAH COMPLEX</span>
         )}
         <div className="flex w-full flex-col">{children}</div>
       </div>

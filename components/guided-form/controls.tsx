@@ -99,8 +99,8 @@ export function FieldInput({ ref, invalid, icon, alignStart, className, ...props
       ref={ref}
       aria-invalid={invalid || undefined}
       className={cn(
-        "h-13 w-full rounded-full border-[1.5px] border-blue-600/22 bg-white px-5 text-[17px] text-gf-ink caret-orange-500 transition-[border-color,box-shadow] outline-none placeholder:text-[#8a94a6] focus:border-blue-600 focus:shadow-[0_0_0_4px_rgb(9_0_187/0.12)]",
-        "aria-invalid:border-gf-red aria-invalid:shadow-[0_0_0_4px_rgb(200_30_30/0.1)]",
+        "h-13 w-full rounded-full border-[1.5px] border-blue-600/22 bg-gf-paper px-5 text-[17px] text-gf-ink caret-orange-500 transition-[border-color,box-shadow] outline-none placeholder:text-(--gf-placeholder) focus:border-blue-600 focus:shadow-(--gf-focus-glow)",
+        "aria-invalid:border-gf-red aria-invalid:shadow-(--gf-bad-glow)",
         alignStart ? "text-left" : "text-center",
         icon && "pr-12 pl-12",
         className,
@@ -263,9 +263,9 @@ export function ContinuePill({ variant = "go", icon, pending, size, dimDisabled,
 }
 
 const NOTICE_TONES = {
-  good: "bg-[#eefbf3] text-[#0b5a2d]",
-  wait: "bg-[#fff6ee] text-[#8a3300]",
-  bad: "bg-red-50 text-[#a11717]",
+  good: "bg-(--gf-green-tint) text-(--gf-note-good-ink)",
+  wait: "bg-gf-orange-tint text-(--gf-note-wait-ink)",
+  bad: "bg-(--gf-red-tint) text-(--gf-note-bad-ink)",
   info: "bg-blue-50 text-blue-900",
 } as const
 
@@ -313,7 +313,7 @@ export function OfferNote({ title, children, pulse, centred, className }: { titl
     <div
       role="note"
       className={cn(
-        "gf-offer m-0 flex w-full gap-3 rounded-[20px] border-[1.5px] border-orange-500/35 bg-[#fff4e8] px-4 py-3.5 text-[#6b3300]",
+        "gf-offer m-0 flex w-full gap-3 rounded-[20px] border-[1.5px] border-orange-500/35 bg-gf-orange-tint px-4 py-3.5 text-(--gf-note-wait-ink)",
         centred ? "flex-col items-center text-center" : "items-start text-left",
         pulse && "gf-pulse",
         className,
@@ -321,7 +321,7 @@ export function OfferNote({ title, children, pulse, centred, className }: { titl
     >
       <Icon name="clock" className={cn("gf-clk flex-none text-orange-500", !centred && "mt-0.5")} />
       <div>
-        <b className="mb-0.5 block text-[15px] text-[#8a3f00]">{title}</b>
+        <b className="mb-0.5 block text-[15px] text-(--gf-offer-ink)">{title}</b>
         <span className="text-sm leading-[1.45]">{children}</span>
       </div>
     </div>
@@ -336,7 +336,7 @@ export function OfferPill({ children, onClick, className }: { children: ReactNod
       aria-haspopup="dialog"
       onClick={onClick}
       className={cn(
-        "gf-offerpill inline-flex min-h-[30px] flex-none items-center gap-1.5 rounded-full border-[1.5px] border-orange-700 bg-[#fff4e8] px-3 py-1 text-[11px] font-bold tracking-[0.06em] text-orange-700 uppercase outline-none hover:bg-[#ffe8d1] focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)",
+        "gf-offerpill inline-flex min-h-[30px] flex-none items-center gap-1.5 rounded-full border-[1.5px] border-orange-700 bg-gf-orange-tint px-3 py-1 text-[11px] font-bold tracking-[0.06em] text-orange-700 uppercase outline-none hover:bg-(--gf-orange-tint-hover) focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)",
         className,
       )}
     >
@@ -414,7 +414,7 @@ export function LiveCountPill({ children, bumpKey }: { children: ReactNode; bump
     <b
       key={bumpKey}
       className={cn(
-        "gf-live mx-auto my-2.5 table rounded-full border-[1.5px] border-orange-500/35 bg-white px-[18px] py-1 font-exo text-[22px] leading-[1.3] font-bold whitespace-nowrap text-orange-700 italic tabular-nums shadow-[0_6px_16px_-8px_rgb(238_115_0/0.5)]",
+        "gf-live mx-auto my-2.5 table rounded-full border-[1.5px] border-orange-500/35 bg-gf-paper px-[18px] py-1 font-exo text-[22px] leading-[1.3] font-bold whitespace-nowrap text-orange-700 italic tabular-nums shadow-(--gf-count-glow)",
         bumpKey !== undefined && "gf-bump",
       )}
     >

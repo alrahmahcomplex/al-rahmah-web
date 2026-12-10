@@ -129,15 +129,7 @@ export function AccountMenu({
   )
 }
 
-/** A Lavender Mist line between the account menu's parts. */
-export function AccountMenuRule() {
-  return <hr className="kit-acct-hr" />
-}
-
-/** A quiet name over a control in the account menu ("Language"). */
-export function AccountMenuLabel({ children }: { children: ReactNode }) {
-  return <p className="kit-acct-label">{children}</p>
-}
+export { AccountMenuLabel, AccountMenuRule } from "../menu-danger-row"
 
 /** The account menu's Sign out row: the `signout` icon and the words in Red, Red Tint on hover. */
 export function AccountMenuSignOut({ children, onClick }: { children: ReactNode; onClick: () => void }) {

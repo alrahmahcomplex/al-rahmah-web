@@ -25,13 +25,13 @@ function fellOut(): boolean {
  * takes the keyboard back, but only if it fell there, never from a part the
  * person has moved to since, nor into a sheet that is closing.
  */
-function focusSettled(element: () => HTMLElement | null | undefined): void {
+function focusSettled(element: () => HTMLElement | null | undefined, options?: FocusOptions): void {
   requestAnimationFrame(() => {
     const first = element()
-    if (first && !closing(first)) first.focus()
+    if (first && !closing(first)) first.focus(options)
     requestAnimationFrame(() => {
       const shown = element()
-      if (shown && document.activeElement !== shown && fellOut() && !closing(shown)) shown.focus()
+      if (shown && document.activeElement !== shown && fellOut() && !closing(shown)) shown.focus(options)
     })
   })
 }
@@ -39,6 +39,15 @@ function focusSettled(element: () => HTMLElement | null | undefined): void {
 /** Focuses the first of `targets` on the page, once this render has drawn it. */
 export function focusNextFrame(...targets: FocusTarget[]): void {
   focusSettled(() => targets.map(found).find((element) => element?.isConnected))
+}
+
+/**
+ * focusNextFrame without scrolling the page to the element: for a form that
+ * brings the part into view itself (the Admission form's problem, after it
+ * opens its question).
+ */
+export function focusNextFrameInPlace(...targets: FocusTarget[]): void {
+  focusSettled(() => targets.map(found).find((element) => element?.isConnected), { preventScroll: true })
 }
 
 /**

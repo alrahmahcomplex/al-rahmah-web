@@ -52,7 +52,7 @@ export function Confirmation({
       title={copy.doneTitle}
       titleRef={headingRef}
       markRef={mark}
-      hint={<span className="text-[15px] text-gf-ink-soft">{outcomes.length > 1 ? copy.keepNumbers : copy.keepNumber}</span>}
+      hint={outcomes.length > 1 ? copy.keepNumbers : copy.keepNumber}
       resultsLook="stacked"
       rise
       results={outcomes.map((child) => ({

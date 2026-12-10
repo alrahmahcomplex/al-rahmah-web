@@ -14,12 +14,17 @@ export default function NotFound() {
       <div className="flex w-full flex-1 flex-col items-center justify-center py-6">
         <BrandCard plain wide className="text-center">
           <Illustration name="notfound" size={150} className="self-center" />
-          <TaskTitle size="big" className="mt-3">
+          <TaskTitle
+            size="big"
+            className="mt-3"
+            intro={
+              <>
+                <span lang="sw">Anwani hii haipo.</span> This page does not exist.
+              </>
+            }
+          >
             <span lang="sw">Ukurasa haupatikani</span>
           </TaskTitle>
-          <p className="mt-3 text-base text-gf-ink">
-            <span lang="sw">Anwani hii haipo.</span> <span className="text-gf-ink-soft">This page does not exist.</span>
-          </p>
           <GoBackOrHome
             homeHref="/"
             size="wide"

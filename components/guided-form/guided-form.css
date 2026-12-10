@@ -356,6 +356,15 @@ html.rm .gf-offer.gf-pulse, html.rm .gf-offer .gf-clk, html.rm .gf-offerpill, ht
   animation: gf-menu-in 180ms var(--gf-ease-out);
 }
 @keyframes gf-menu-in { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }
+/* The badge between the mark and the menu ("ADMISSIONS 2027"): a 44px Indigo pill, 15px Exo capitals, smaller on narrow phones. */
+.gf-badge {
+  display: inline-flex; align-items: center; justify-self: center; height: 44px; max-width: 100%; padding: 0 20px;
+  border-radius: 9999px; background: var(--gf-indigo); color: var(--gf-paper); box-shadow: var(--gf-badge-shadow);
+  font-family: var(--font-exo); font-size: 15px; font-weight: 800; font-style: italic; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+}
+@media (width < 380px) { .gf-badge { padding: 0 14px; font-size: 13px; letter-spacing: 0.5px; } }
+@media (width < 330px) { .gf-badge { padding: 0 10px; font-size: 11px; letter-spacing: 0.3px; } }
+@media (width < 300px) { .gf-badge { padding: 0 8px; font-size: 10px; letter-spacing: normal; } }
 @media (max-width: 380px) { .gf-top { gap: 8px; } }
 @media (max-width: 300px) {
   .gf-top { grid-template-columns: 40px minmax(0, 1fr) 40px; }

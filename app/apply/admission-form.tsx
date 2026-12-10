@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "rea
 
 import { BrandTopBar } from "@/components/brand"
 import { buzz, GuidedStack, ProgressBar, prefersReducedMotion, revealStep, useKeepFocusInView } from "@/components/guided-form"
-import { afterFold, answerPause, LiveAnnouncer, PublicCard, StartOverSheet, toast, useAnnouncer } from "@/components/kit"
+import { afterFold, answerPause, focusNextFrameInPlace, LiveAnnouncer, PublicCard, StartOverSheet, toast, useAnnouncer } from "@/components/kit"
 import type { TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { usePageLanguage } from "@/components/page-language"
 import { admissionYears, childNameKey, MAX_CHILDREN, type FieldProblem, type FormField, type NamePart } from "@/lib/admission-form"
@@ -182,8 +182,13 @@ function problemSelector({ field, child, part }: FieldProblem, children: readonl
   }
 }
 
+// The field a problem names: its picked choice, else its first match.
+function findIn(root: ParentNode, selector: string): HTMLElement | null {
+  return root.querySelector<HTMLElement>(`${selector}:checked`) ?? root.querySelector<HTMLElement>(selector)
+}
+
 function focusIn(root: ParentNode, selector: string): boolean {
-  const target = root.querySelector<HTMLElement>(`${selector}:checked`) ?? root.querySelector<HTMLElement>(selector)
+  const target = findIn(root, selector)
   target?.focus({ preventScroll: true })
   return Boolean(target)
 }
@@ -439,7 +444,7 @@ export function AdmissionFormSteps({
   }, [confirmed, years])
 
   function focusSoon(selector: string) {
-    window.setTimeout(() => focusIn(document, selector), 30)
+    focusNextFrameInPlace(() => findIn(document, selector))
   }
 
   // Shows the fields a problem names: the year tiles, the WhatsApp field.

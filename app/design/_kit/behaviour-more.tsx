@@ -449,7 +449,7 @@ export function KeyboardLandsCard() {
     <Card id="keyboard-lands" title="Where the keyboard lands">
       <p className="kp-spec">
         A new step or a result puts the keyboard on the sheet&apos;s title (<code>focusSheetTitle(from)</code>); Back puts it on the button that opened the
-        step (<code>focusNextFrame(ref)</code>). Pressing the chosen answer again moves on (<code>answerAgain(saved, onPick)</code>), and a part that folds
+        step (<code>focusNextFrame(ref)</code>; <code>focusNextFrameInPlace</code> leaves the page where it is, as the Admission form&apos;s problems do). Pressing the chosen answer again moves on (<code>answerAgain(saved, onPick)</code>), and a part that folds
         open takes the keyboard after <code>afterFold()</code>. A field half under a sheet body&apos;s edge, or pushed down by a list arriving above it,
         scrolls just into sight with <code>keepShowing(field)</code> (Marketing Agents&apos; sheets). All from the kit.
       </p>

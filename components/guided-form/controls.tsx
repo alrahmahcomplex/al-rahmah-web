@@ -97,7 +97,7 @@ export function FieldInput({ ref, invalid, icon, alignStart, className, ...props
       aria-invalid={invalid || undefined}
       className={cn(
         "h-13 w-full rounded-full border-[1.5px] border-blue-600/22 bg-white px-5 text-[17px] text-gf-ink caret-orange-500 transition-[border-color,box-shadow] outline-none placeholder:text-[#8a94a6] focus:border-blue-600 focus:shadow-[0_0_0_4px_rgb(9_0_187/0.12)]",
-        "aria-invalid:border-[#c81e1e] aria-invalid:shadow-[0_0_0_4px_rgb(200_30_30/0.1)]",
+        "aria-invalid:border-gf-red aria-invalid:shadow-[0_0_0_4px_rgb(200_30_30/0.1)]",
         alignStart ? "text-left" : "text-center",
         icon && "pr-12 pl-12",
         className,
@@ -120,7 +120,7 @@ export function FieldError({ id, message }: { id: string; message?: ReactNode })
     <div id={id} className={cn("gf-err", message && "gf-on")}>
       <div>
         {message && (
-          <p className="m-0 flex items-start justify-center gap-1.5 pt-1.5 text-sm font-medium text-[#c81e1e]">
+          <p className="m-0 flex items-start justify-center gap-1.5 pt-1.5 text-sm font-medium text-gf-red">
             <Icon name="alert" small className="mt-px" />
             <span>{message}</span>
           </p>

@@ -38,7 +38,16 @@ export function PageError({
           {backLabel}
         </ButtonLink>
       </div>
-      {digest && <p className="kit-pgerr-ref">Reference: {digest}</p>}
+      {digest && <ErrorReference digest={digest} />}
     </>
   )
+}
+
+/**
+ * The server's reference for a page that failed, in monospace 12.5px quiet,
+ * 14px below what comes before it, for the person to quote when they report
+ * it. PageError's own, and the public error page's under its Try again.
+ */
+export function ErrorReference({ digest }: { digest: string }) {
+  return <p className="kit-pgerr-ref">Reference: {digest}</p>
 }

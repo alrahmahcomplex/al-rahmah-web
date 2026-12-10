@@ -296,7 +296,7 @@ export function SignInFieldsCard() {
       <p className="kp-spec">
         <code>SignInField</code> and <code>SignInPasswordField</code>: the sign-in card&apos;s 44px pill boxes, a 1px Indigo line at 30% that turns
         Indigo on focus, a 16px icon at the start and the label as the placeholder (a hidden label keeps the name). The password box&apos;s eye
-        (with <code>onToggle</code>) shows every password box on the form at once. Sign-in, Forgot password and the expired-link request.
+        (with <code>onToggle</code> and <code>toggleLabels</code>) shows every password box on the form at once. Sign-in, Forgot password and the expired-link request.
       </p>
     </Card>
   )

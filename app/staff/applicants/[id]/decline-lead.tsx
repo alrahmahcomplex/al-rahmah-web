@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, FieldHint, FieldStack, focusNextFrame, focusSheetTitle, KeyValueList, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, FieldGroup, FieldHint, FieldStack, focusNextFrame, focusSheetTitle, KeyValueList, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DECLINE_EXPLANATION_MAX, type DeclinedReason } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -55,8 +55,6 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
   const continueRef = useRef<HTMLButtonElement>(null)
 
   function changeOpen(next: boolean) {
-    // A decline on its way finishes whatever the dialog does.
-    if (pending) return
     setOpen(next)
     if (!next) {
       setStep("choose")
@@ -101,6 +99,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
     <Sheet
       open={open}
       onOpenChange={changeOpen}
+      busy={pending}
       title={step === "choose" ? `Decline ${lead.studentName}` : `Decline ${lead.studentName}?`}
       hint={
         step === "choose" ? (
@@ -144,7 +143,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
     >
       {step === "choose" ? (
         <FieldStack as="form" narrow id={formId} onSubmit={review} noValidate>
-          <div className="lr-field">
+          <FieldGroup>
             <label htmlFor={reasonId} className="sr-only">
               Reason
             </label>
@@ -160,8 +159,8 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
               placeholder="Reason"
               options={reasons.map((choice) => ({ value: choice, label: choice }))}
             />
-          </div>
-          <div className="lr-field">
+          </FieldGroup>
+          <FieldGroup>
             <label htmlFor={explanationId} className="sr-only">
               Explanation
             </label>
@@ -180,7 +179,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
             <FieldHint id={hintId}>
               {reason === "Other" ? "Required for Other." : "Optional. Anything the reason alone doesn't say."}
             </FieldHint>
-          </div>
+          </FieldGroup>
           {error && (
             <StatusLine id={errorId}>
               {error}

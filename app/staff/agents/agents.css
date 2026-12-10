@@ -5,8 +5,6 @@
 .ag-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ag-row-start { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 
-/* A field: its label, the field, then the hint or the error. */
-.ag-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ag-quiet { color: var(--kit-quiet, var(--gf-quiet)); }
 .ag-strong { font-weight: 600; color: var(--gf-ink); }
 .ag-mono { font-family: var(--font-mono), ui-monospace, monospace; }
@@ -46,7 +44,6 @@
 /* The saved years as tabs, and a saved link: its box, who set it, then Open to test and Delete. */
 .ag-years { max-width: 420px; }
 .ag-saved { display: grid; gap: 14px; min-width: 0; }
-.ag-link-form { max-width: 36rem; gap: 10px; }
 
 /* The list (#669, prototype v8). The Status box's skeleton is its own width. */
 .ag-skel-status { width: 150px; }

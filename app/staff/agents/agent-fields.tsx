@@ -4,7 +4,7 @@ import { useId } from "react"
 
 import type { IconName } from "@/components/icons"
 import { formatAgentCode } from "@/components/guided-form/typing"
-import { Field, FieldHint, keepShowing } from "@/components/kit"
+import { Field, FieldGroup, FieldHint, keepShowing } from "@/components/kit"
 import type { AgentDraftField } from "@/lib/services/marketing-agents"
 
 import type { AgentDraftInput } from "./actions"
@@ -60,7 +60,7 @@ export function AgentFields({
         const invalid = refused?.field === field
         const hint = HINTS[field]
         return (
-          <div key={field} className="ag-field">
+          <FieldGroup key={field}>
             <Field
               size="compact"
               alignStart
@@ -103,7 +103,7 @@ export function AgentFields({
                 </FieldHint>
               )
             )}
-          </div>
+          </FieldGroup>
         )
       })}
     </div>

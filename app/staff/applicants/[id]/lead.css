@@ -10,7 +10,6 @@
 .lr-answer { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 
 /* ---------- forms ---------- */
-.lr-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
 /* The Sibling group (#310): the question over the choice in a sheet. */
 .sg-lead { margin: 0; text-align: center; font-size: 15px; }

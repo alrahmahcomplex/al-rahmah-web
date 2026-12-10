@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, DateField, Disclosure, Field, FieldError, FieldHint, InlineEditor, InPlaceForm, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
+import { Button, DateField, Disclosure, Field, FieldError, FieldGroup, FieldHint, InlineEditor, InPlaceForm, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
@@ -374,7 +374,7 @@ function EditablePromo({
               clear("name")
             }}
           />
-          <div className="ag-field">
+          <FieldGroup>
             <Field
               id={`${ids}-code`}
               size="compact"
@@ -399,7 +399,7 @@ function EditablePromo({
               {codeError !== undefined ? CODE_HELP : codeLine.text}
             </FieldHint>
             <FieldError id={`${ids}-code-err`} alignStart message={codeError} />
-          </div>
+          </FieldGroup>
           <div className="ag-stack">
             <MoneyField
               id={`${ids}-amount`}
@@ -499,7 +499,7 @@ function TextField({
 }) {
   const described = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined
   return (
-    <div className="ag-field">
+    <FieldGroup>
       <Field
         id={id}
         size="compact"
@@ -519,7 +519,7 @@ function TextField({
         </FieldHint>
       )}
       <FieldError id={`${id}-error`} message={error} alignStart />
-    </div>
+    </FieldGroup>
   )
 }
 
@@ -537,13 +537,13 @@ function EndsOnField({
 }) {
   const described = [`${id}-help`, error ? `${id}-error` : null].filter(Boolean).join(" ")
   return (
-    <div className="ag-field">
+    <FieldGroup>
       <DateField id={id} label="Ends on" value={value} onChange={onChange} invalid={Boolean(error)} aria-describedby={described} />
       <FieldHint id={`${id}-help`}>
         Leave empty for no end date.
       </FieldHint>
       <FieldError id={`${id}-error`} message={error} alignStart />
-    </div>
+    </FieldGroup>
   )
 }
 

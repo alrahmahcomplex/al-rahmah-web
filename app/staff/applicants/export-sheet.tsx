@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Checkbox, ChoiceTiles, FieldLegend, FieldStack, Note, Select, Sheet, SheetFootCount, toast } from "@/components/kit"
+import { Button, Checkbox, ChoiceTiles, FieldGroup, FieldLegend, FieldStack, Note, Select, Sheet, SheetFootCount, toast } from "@/components/kit"
 import { saveFile } from "@/lib/download"
 import { counted } from "@/lib/format"
 import type { ExportTier } from "@/lib/services/student-export"
@@ -154,7 +154,7 @@ export function ExportSheet({
             <input key={`${name}-${index}`} type="hidden" name={name} value={value} />
           ))}
 
-          <div className="ap-field">
+          <FieldGroup>
             <label htmlFor={scopeId} className="sr-only">
               Which applicants
             </label>
@@ -174,7 +174,7 @@ export function ExportSheet({
                 { value: "all", label: "Every applicant" },
               ]}
             />
-          </div>
+          </FieldGroup>
 
           <ChoiceTiles
             name="export-preset"

@@ -196,9 +196,10 @@ export function useFatherNameFlow({
       {flow?.kind === "question" && (
         <Sheet
           open={flowOpen}
+          busy={pending}
           onOpenChange={(next) => {
             // Once an answer is picked it is saved: the sheet waits for it.
-            if (pending || picked.current !== null) return
+            if (picked.current !== null) return
             setFlowOpen(next)
             if (!next && picked.current === null) toast("Nothing saved. The father’s name is as it was.")
           }}
@@ -246,8 +247,9 @@ export function useFatherNameFlow({
       {flow?.kind === "ask" && (
         <Sheet
           open={flowOpen}
+          busy={pending}
           onOpenChange={(next) => {
-            if (pending || saving.current) return
+            if (saving.current) return
             setFlowOpen(next)
             if (!next) toast("Nothing saved. The father’s name is as it was.")
           }}

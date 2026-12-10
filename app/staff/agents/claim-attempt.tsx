@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Field, FieldHint, Note, Sheet, StatusLine, toast } from "@/components/kit"
+import { Button, Field, FieldGroup, FieldHint, Note, Sheet, StatusLine, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { tanzaniaTime } from "@/lib/school-calendar"
@@ -142,7 +142,7 @@ function SaveAndSend({ agent, claim, disabled }: { agent: ClaimAgent; claim: Que
         }
       >
         <form id={`${fieldId}-form`} onSubmit={save} className="ag-stack">
-          <div className="ag-field">
+          <FieldGroup>
             <Field
               id={fieldId}
               size="compact"
@@ -158,7 +158,7 @@ function SaveAndSend({ agent, claim, disabled }: { agent: ClaimAgent; claim: Que
               required
               aria-describedby={hintId}
             />
-          </div>
+          </FieldGroup>
           {refusal && (
             <Note tone="bad" role="alert">
               {refusal}

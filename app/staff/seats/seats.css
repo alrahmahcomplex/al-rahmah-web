@@ -6,11 +6,8 @@
 .st-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .st-bar > .kit-text { margin-right: auto; }
 
-
-
 /* The sheets. */
 .st-form { display: flex; flex-direction: column; gap: 14px; }
-.st-field { display: flex; flex-direction: column; gap: 6px; }
 
 /* Changing who a stream takes (owner 2026-11-26, prototype v4). */
 .st-out { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--gf-mist); }

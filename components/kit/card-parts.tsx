@@ -20,14 +20,17 @@ export function SubHeading({
 
 /**
  * A later part of a card, below a Lavender Mist line (DESIGN.md, Cards): the
- * line, 14px down to the part, its children 12px apart.
+ * line, 14px down to the part, its children 12px apart. `end` sets its
+ * children in a row at the right, as a lone Delete under the Family page's
+ * student card.
  */
 export function CardPart({
   as: Tag = "div",
+  end,
   className,
   ...props
-}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" }) {
-  return <Tag {...props} className={cn("kit-part", className)} />
+}: HTMLAttributes<HTMLElement> & { as?: "div" | "section"; end?: boolean }) {
+  return <Tag {...props} className={cn("kit-part", className)} data-end={end ? "" : undefined} />
 }
 
 /**

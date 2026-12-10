@@ -31,7 +31,7 @@ function DatedHeading({ words, date, older }: { words: string; date: string | nu
   return (
     <span className="ra-col-head">
       {words}
-      {date && <span className="ra-when">{date}</span>}
+      {date && <span className="kit-small kit-nowrap">{date}</span>}
       {older && <Tag tone="line">Older</Tag>}
     </span>
   )

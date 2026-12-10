@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
-import { Button, Card, EmptyValue, KeyValueList, PersonCardHead, RegisteredChip, StatusChip, Tag, TextLink, toast, type KeyValueItem } from "@/components/kit"
+import { Button, Card, CardPart, EmptyValue, KeyValueList, PersonCardHead, RegisteredChip, StatusChip, Tag, TextLink, toast, type KeyValueItem } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 import { OUTSIDE_TANZANIA } from "@/lib/places"
 import type { LeadPreviousSchool } from "@/lib/services/lead-details"
@@ -163,9 +163,9 @@ export function StudentCard({
         </div>
       )}
       {deleteAfter !== null && (
-        <div className="fam-del">
+        <CardPart end>
           <DeleteRecordButton target={{ kind: "student", id: lead.id, name: lead.studentName }} after={deleteAfter} />
-        </div>
+        </CardPart>
       )}
       {canEdit && (
         <>

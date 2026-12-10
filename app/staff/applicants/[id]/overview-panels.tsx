@@ -1,4 +1,4 @@
-import { CardHead, EmptyState, EntryList, KeyValueList, KeyValueRows, Note, TextLinkTo } from "@/components/kit"
+import { CardHead, CardStack, EmptyState, EntryList, KeyValueList, KeyValueRows, Note, TextLinkTo } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
@@ -122,7 +122,7 @@ export async function ParentPanel({ lead, staff, open }: LeadPanelProps) {
   const broughtBy: [string, string][] = details.ok && details.data.broughtBy ? [["Brought by", details.data.broughtBy]] : []
   return (
     <ContactEditor lead={lead} siblings={siblings} canEdit={canEditDetails && children?.ok === true}>
-      <div className="flex flex-col gap-4">
+      <CardStack>
         <Details rows={[...parentRows(lead), ...broughtBy]} />
         {/* The Family card's settling steps, about this parent's contact (#514, prototype v2). */}
         {family &&
@@ -138,7 +138,7 @@ export async function ParentPanel({ lead, staff, open }: LeadPanelProps) {
           ) : (
             <Note tone="bad" role="alert">The Family could not be loaded. Try again in a moment.</Note>
           ))}
-      </div>
+      </CardStack>
     </ContactEditor>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, DateField, Field, KeyValueList, Note, Sheet, TextArea, toast } from "@/components/kit"
+import { Button, DateField, Field, FieldGroup, FieldHint, KeyValueList, Note, Sheet, TextArea, toast } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
@@ -204,7 +204,7 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
           }}
         >
           {alert}
-          <div className="lr-refund-sec">
+          <FieldGroup>
             <Field
               id={amountId}
               alignStart
@@ -220,11 +220,11 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
               aria-describedby={`${amountId}-hint`}
               invalid={invalid("amount")}
             />
-            <p id={`${amountId}-hint`} className="lr-refund-hint">
+            <FieldHint id={`${amountId}-hint`}>
               {refundAmountHint(child.totalPaid)}
-            </p>
-          </div>
-          <div className="lr-refund-sec">
+            </FieldHint>
+          </FieldGroup>
+          <FieldGroup>
             <DateField
               id={dateId}
               label="Refunded"
@@ -235,10 +235,10 @@ function RefundSheet({ open, onClose, child, today }: { open: boolean; onClose: 
               aria-describedby={`${dateId}-hint`}
               invalid={invalid("refunded_on")}
             />
-            <p id={`${dateId}-hint`} className="lr-refund-hint">
+            <FieldHint id={`${dateId}-hint`}>
               The day the family got the money: today or earlier.
-            </p>
-          </div>
+            </FieldHint>
+          </FieldGroup>
           <div className="lr-refund-sec">
             <TextArea
               id={noteId}

@@ -1,17 +1,12 @@
 /* Re-applications: the queue, one re-application and its comparison (DESIGN.md, Lists). Tokens only. */
 
-/* The header: the facts on one line under the student's name, and the review on the title's row. */
-.ra-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 14px; }
-.ra-differs { color: var(--gf-orange-deep); font-weight: 600; }
-.ra-reviewed { display: inline-flex; align-items: center; gap: 8px; color: var(--gf-ink-soft); font-size: 13.5px; }
-.ra-reviewed .gf-ic { flex: none; color: var(--gf-green); }
+/* Mark reviewed on the title's row. */
 .ra-mark { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 @media (max-width: 719px) { .ra-mark { align-items: flex-start; } }
 
 /* A comparison column's heading: its words, when that side was written, and Older on the earlier. */
 .ra-col-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .ra-col-head > :first-child { flex-basis: 100%; }
-.ra-when { color: var(--gf-ink); font-weight: 500; font-size: 12.5px; white-space: nowrap; }
 /* The two dates above the fields on a phone, where the table's headings are hidden (Table `stack`). */
 .ra-dates-phone { display: none; }
 @media (max-width: 719px) { .ra-dates-phone { display: block; } }

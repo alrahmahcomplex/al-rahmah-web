@@ -11,12 +11,14 @@ import {
   copyWithToast,
   DateChoice,
   EmptyState,
+  FieldStack,
   focusSheetTitle,
   KeyValueList,
   LogList,
   LogRow,
   Note,
   Pagination,
+  ReadOut,
   Sheet,
   StatusLine,
   TextLinkTo,
@@ -366,13 +368,17 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     // Once the SMS is shown, its body names the whole direct number; the masked one would differ when WhatsApp is another number.
     sheetHint = draft ? `To ${draft.to}${!sms && draft.maskedPhone ? ` · ${draft.maskedPhone}` : ""}` : whoLine(open)
     sheetBody = sms ? (
-      <div className="al-msg">
-        <p className="al-msg-k">
-          SMS to <span ref={numberRef}>{sms.phone}</span>
-        </p>
-        <p ref={messageRef} className="al-msg-t">
+      <FieldStack>
+        <ReadOut
+          ref={messageRef}
+          label={
+            <>
+              SMS to <span ref={numberRef}>{sms.phone}</span>
+            </>
+          }
+        >
           {sms.text}
-        </p>
+        </ReadOut>
         <ButtonRow>
           <Button variant="ghost" size="small" icon="copy" onClick={() => copy(sms.text, "SMS", messageRef.current)}>
             Copy the SMS
@@ -381,21 +387,20 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
             Copy the number
           </Button>
         </ButtonRow>
-      </div>
+      </FieldStack>
     ) : sheetView.error ? (
       <Note tone="bad" role="alert">
         {sheetView.error}
       </Note>
     ) : !draft ? (
-      <p className="al-msg-k" role="status">
+      <p className="kit-small" role="status">
         Getting the message ready…
       </p>
     ) : (
-      <div className="al-msg">
-        <p className="al-msg-k">{draft.whatsapp ? "WhatsApp message" : "SMS"}</p>
-        <p className="al-msg-t">{draft.whatsapp ? draft.whatsapp.text : draft.sms.text}</p>
-        {!draft.whatsapp && <p className="al-msg-k">This family has no WhatsApp number on file, so it goes by SMS.</p>}
-      </div>
+      <FieldStack>
+        <ReadOut label={draft.whatsapp ? "WhatsApp message" : "SMS"}>{draft.whatsapp ? draft.whatsapp.text : draft.sms.text}</ReadOut>
+        {!draft.whatsapp && <p className="kit-small">This family has no WhatsApp number on file, so it goes by SMS.</p>}
+      </FieldStack>
     )
     sheetFoot = sms ? (
       <Button variant="ghost" size="wide" onClick={closeSheet}>
@@ -421,15 +426,14 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     sheetTitle = "Announce in group"
     sheetHint = whoLine(open)
     sheetBody = (
-      <div className="al-msg">
-        <p className="al-msg-k">Message for the parents’ WhatsApp group</p>
-        <p ref={messageRef} className="al-msg-t">
+      <>
+        <ReadOut ref={messageRef} label="Message for the parents’ WhatsApp group">
           {step.message}
-        </p>
-        <Note tone="info" icon="info" className="al-sheet-note">
+        </ReadOut>
+        <Note tone="info" icon="info">
           Name and class only. Never the amount.
         </Note>
-      </div>
+      </>
     )
     sheetFoot = (
       <>

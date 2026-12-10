@@ -165,10 +165,10 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 /* The year box (YearPicker): 8rem, the year centred in even figures, its small ghost button beside it. */
 .kit-field[data-width="year"] { width: 8rem; font-variant-numeric: tabular-nums; }
 .kit-yearrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-/* CodeText: a code inside a sentence or as a value, the size of its line. */
 /* A value kept as typed (TypedText): the mono face in the line's own size, weight and colour; `spaces` keeps every space. */
 .kit-typed { font-family: var(--font-mono), ui-monospace, monospace; }
 .kit-typed[data-spaces] { white-space: pre-wrap; }
+/* CodeText: a code inside a sentence or as a value, the size of its line. */
 .kit-code { font: 600 1em ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: 0.04em; color: var(--gf-indigo); }
 .kit-numtext { font-weight: 600; font-variant-numeric: tabular-nums; }
 /* LinkBox: a saved link in full, mono on Lavender Whisper, under its label. */

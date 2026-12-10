@@ -154,7 +154,7 @@ export function WideOrRoundButton({
   icon,
   children,
   ...props
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className" | "aria-label"> & { icon: IconName; children: string }) {
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className" | "aria-label" | "id"> & { icon: IconName; children: string }) {
   return (
     <>
       <Button {...props} variant="ghost" icon={icon} className="kit-wor-wide">

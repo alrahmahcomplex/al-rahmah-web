@@ -40,6 +40,7 @@ import {
   TextArea,
   SchoolFields,
   TextLink,
+  useLastShown,
   useLatestAnswer,
   useSchoolFields,
   YearBand,
@@ -420,11 +421,26 @@ export function SiblingQuestion({
 
 export type FatherNamePair = { mine: { first: string; father: string }; theirs: { first: string; father: string } }
 
-export function TypoSheet({ open, pair, onAnswer, onClose }: { open: boolean; pair: FatherNamePair | null; onAnswer: (v: "mine" | "theirs" | "different") => void; onClose: () => void }) {
+export function TypoSheet({
+  open,
+  pair: given,
+  onAnswer,
+  onClose,
+  onClosed,
+}: {
+  open: boolean
+  pair: FatherNamePair | null
+  onAnswer: (v: "mine" | "theirs" | "different") => void
+  onClose: () => void
+  /** Runs once the sheet has gone, after its close motion. */
+  onClosed?: () => void
+}) {
   const [value, setValue] = useState<string | null>(null)
+  // The names stay on show while the sheet closes.
+  const pair = useLastShown(given)
   if (!pair) return null
   return (
-    <Sheet open={open} onOpenChange={(o) => !o && onClose()} placement="centre" title="One name, or two?" closeLabel="Close">
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()} onClosed={onClosed} placement="centre" title="One name, or two?" closeLabel="Close">
       <CardStack>
         <NamePair a={{ label: `${pair.mine.first}’s father`, name: pair.mine.father }} b={{ label: `${pair.theirs.first}’s father`, name: pair.theirs.father }} />
         <ChoiceTiles
@@ -448,11 +464,12 @@ export function TypoSheet({ open, pair, onAnswer, onClose }: { open: boolean; pa
 
 export function MismatchSheet({
   open,
-  pair,
+  pair: given,
   lowerFee,
   onRequest,
   onNotSiblings,
   onClose,
+  onClosed,
 }: {
   open: boolean
   pair: FatherNamePair | null
@@ -460,15 +477,20 @@ export function MismatchSheet({
   onRequest: (note: string) => void
   onNotSiblings: () => void
   onClose: () => void
+  /** Runs once the sheet has gone, after its close motion. */
+  onClosed?: () => void
 }) {
   const [note, setNote] = useState("")
   const [error, setError] = useState("")
   const errorId = useId()
+  // The names stay on show while the sheet closes.
+  const pair = useLastShown(given)
   if (!pair) return null
   return (
     <Sheet
       open={open}
       onOpenChange={(o) => !o && onClose()}
+      onClosed={onClosed}
       placement="centre"
       title="The fathers’ names don’t match"
       closeLabel="Close"

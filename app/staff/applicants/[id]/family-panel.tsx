@@ -196,7 +196,7 @@ function FamilyTable({ rows }: { rows: LeadFamilyChild[] }) {
       rows={rows}
       rowKey={(child) => child.id}
       columns={[
-        { header: "Admission Number", cell: (child) => <span className="whitespace-nowrap">{child.admissionNumber}</span> },
+        { header: "Admission Number", cell: (child) => <span className="kit-nowrap">{child.admissionNumber}</span> },
         {
           header: "Student",
           cell: (child) => (
@@ -205,7 +205,7 @@ function FamilyTable({ rows }: { rows: LeadFamilyChild[] }) {
             </TextLinkTo>
           ),
         },
-        { header: "Class", cell: (child) => <span className="whitespace-nowrap">{child.className}</span> },
+        { header: "Class", cell: (child) => <span className="kit-nowrap">{child.className}</span> },
         { header: "Year", cell: (child) => child.enrollmentYear },
         {
           header: "Status",

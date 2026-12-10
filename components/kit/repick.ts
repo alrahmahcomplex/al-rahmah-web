@@ -11,6 +11,20 @@ export function answerPause(): number {
 }
 
 /**
+ * How long a form says it is clearing before it starts again: 0.46 s, after
+ * Yes, clear the form. Register students' Start over, and its demo on the
+ * design site.
+ */
+export const START_OVER_WAIT = 460
+
+/**
+ * How long a saved guided task waits before its Finished screen: 0.95 s, so
+ * the last group's cheer plays first (GuidedTask). Register students, and
+ * its demo on the design site.
+ */
+export const FINISH_WAIT = 950
+
+/**
  * A radio group's handler that answers when the chosen option is pressed
  * again after Change: a click, tap, Space or Enter on the option already
  * checked fires no change event. Put it on the group's wrapper as both

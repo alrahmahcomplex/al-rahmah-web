@@ -1,4 +1,4 @@
-import { SkeletonBackPill, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { SkeletonBackPill, SkeletonGuided, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "./register.css"
 
@@ -9,9 +9,7 @@ export default function Loading() {
     <SkeletonPage label="Loading the registration form…" sub>
       <SkeletonBackPill />
       <SkeletonHeader title={260} subtitle="min(36rem, 100%)" />
-      <div className="kit-guided">
-        <SkeletonBlock height={578} shape="card" />
-      </div>
+      <SkeletonGuided height={578} />
     </SkeletonPage>
   )
 }

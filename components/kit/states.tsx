@@ -272,6 +272,19 @@ export function SkeletonRows({ rows = 4, height = 44 }: { rows?: number; height?
 }
 
 /**
+ * A guided task's card while it loads: one card block in the task's 640px
+ * centred column, where GuidedTask puts its card. Used on one screen:
+ * Register students.
+ */
+export function SkeletonGuided({ height }: { height: number }) {
+  return (
+    <div className="kit-guided">
+      <SkeletonBlock height={height} shape="card" />
+    </div>
+  )
+}
+
+/**
  * A side sheet's record while it loads (#508 step 1): blocks where the
  * name, its line, the details and the button will be. The same on every
  * sheet that opens a record, in place of a picture.

@@ -114,9 +114,8 @@ export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; 
   return (
     <Sheet
       open={reg.open && !!students}
-      onOpenChange={(next) => {
-        if (!reg.busy) reg.setOpen(next)
-      }}
+      onOpenChange={reg.setOpen}
+      busy={reg.busy}
       placement="centre"
       title="Register for interview"
       hint={

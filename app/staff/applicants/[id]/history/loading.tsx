@@ -1,7 +1,6 @@
 import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "../lead.css"
-import "./history.css"
 
 // A lead's history while it opens, in the page's own boxes (#510): the round
 // Back and the History heading, the student's name and number under it, then

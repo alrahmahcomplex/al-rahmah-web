@@ -27,7 +27,7 @@ import "./lead.css"
 export function FeeEditNeededTag({ fee }: { fee: SiblingFeeFacts }) {
   if (!fee.feeEditNeeded) return null
   return (
-    <p className="fe-need">
+    <p>
       <Tag tone="wait">Granted: fee edit needed</Tag>
     </p>
   )

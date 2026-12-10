@@ -194,7 +194,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
                 key: "Applicant",
                 value: (
                   <>
-                    {lead.studentName}, <span className="kit-num whitespace-nowrap">{lead.admissionNumber}</span>
+                    {lead.studentName}, <span className="kit-num kit-nowrap">{lead.admissionNumber}</span>
                   </>
                 ),
               },

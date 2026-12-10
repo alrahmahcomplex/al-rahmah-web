@@ -1,6 +1,6 @@
 "use client"
 
-import { CellNote, EmptyValue, KeyValueList, Table, Tag } from "@/components/kit"
+import { CellNote, EmptyValue, KeyValueList, Table, Tag, TagRow, TextLines } from "@/components/kit"
 
 import "../re-applications.css"
 import { ApplyFatherName } from "./apply-father"
@@ -29,11 +29,15 @@ export type ComparisonDates = { lastChanged: string | null; arrived: string; old
 // A column's heading with when that side was written, the earlier one tagged Older.
 function DatedHeading({ words, date, older }: { words: string; date: string | null; older: boolean }) {
   return (
-    <span className="ra-col-head">
+    <TextLines>
       {words}
-      {date && <span className="kit-small kit-nowrap">{date}</span>}
-      {older && <Tag tone="line">Older</Tag>}
-    </span>
+      {(date || older) && (
+        <TagRow>
+          {date && <span className="kit-small kit-nowrap">{date}</span>}
+          {older && <Tag tone="line">Older</Tag>}
+        </TagRow>
+      )}
+    </TextLines>
   )
 }
 
@@ -62,9 +66,13 @@ export function ComparisonTable({
   const matched = rows.filter(foldsAway)
   const older = <Tag tone="line">Older</Tag>
   return (
-    <>
-      {/* On a phone the headings that carry the dates are hidden, so the dates sit above the fields. */}
-      <div className="ra-dates-phone">
+    <Table
+      label="Compared with the application"
+      rows={shown}
+      rowKey={(row) => row.field}
+      stack
+      // On a phone the headings that carry the dates are hidden, so the dates sit above the fields.
+      stackIntro={
         <KeyValueList
           items={[
             {
@@ -85,12 +93,7 @@ export function ComparisonTable({
             },
           ]}
         />
-      </div>
-      <Table
-        label="Compared with the application"
-        rows={shown}
-        rowKey={(row) => row.field}
-        stack
+      }
         more={{
           rows: matched,
           label: (open) =>
@@ -107,10 +110,10 @@ export function ComparisonTable({
             header: "Field",
             rowHeader: true,
             cell: (row) => (
-              <span className="ra-field">
+              <TagRow className="ra-field">
                 {row.label}
                 {row.differed && <Tag tone="wait">Differs</Tag>}
-              </span>
+              </TagRow>
             ),
           },
           {
@@ -171,7 +174,6 @@ export function ComparisonTable({
               ]
             : []),
         ]}
-      />
-    </>
+    />
   )
 }

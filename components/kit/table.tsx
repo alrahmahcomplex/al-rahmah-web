@@ -114,6 +114,13 @@ export type TableProps<Row> = {
    * value on the second (the Audit's entries).
    */
   stack?: boolean | "lines"
+  /**
+   * Shown above a `stack` table only while it stacks on a phone (under
+   * 720px), where the headings are hidden: what they carried, such as a
+   * re-application's two dates. Only with `stack` (not `"lines"`), and not
+   * with `sticky`.
+   */
+  stackIntro?: ReactNode
   /** Ticking rows: a box column before the others. */
   pick?: TablePick<Row>
   /**
@@ -197,6 +204,7 @@ export function Table<Row>({
   compact = false,
   more,
   stack = false,
+  stackIntro,
   pick,
   flush = false,
   className,
@@ -378,7 +386,15 @@ export function Table<Row>({
       {table}
     </div>
   )
-  if (!sticky) return scrollArea
+  if (!sticky)
+    return stackIntro && stack === true ? (
+      <>
+        <div className="kit-tbl-stackintro">{stackIntro}</div>
+        {scrollArea}
+      </>
+    ) : (
+      scrollArea
+    )
   return (
     <div className="kit-tbl-stick">
       <div ref={head} className="kit-tbl-head" data-stuck={stuck ? "" : undefined}>

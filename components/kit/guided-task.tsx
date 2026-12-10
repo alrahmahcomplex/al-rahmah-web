@@ -34,8 +34,8 @@ export type GuidedTaskProps = {
  * card in a 640px centred column, the progress bar sticky at the top of the
  * stage's scroll area, then the questions. When `finished` is set, the card
  * gives way to the Finished screen; its title takes focus, the finish mark
- * draws, and the confetti bursts from it once. Set it 950ms after the save, so
- * the last group's cheer plays first.
+ * draws, and the confetti bursts from it once. Set it `FINISH_WAIT` (950ms)
+ * after the save, so the last group's cheer plays first.
  *
  * The bar sticks to the top of the nearest scroll area. A staff stage whose
  * scroll area is padded sets `--kit-stage-pt` to that top padding, so the bar

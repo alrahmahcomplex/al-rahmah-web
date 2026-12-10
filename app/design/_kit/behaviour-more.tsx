@@ -451,7 +451,9 @@ export function KeyboardLandsCard() {
         A new step or a result puts the keyboard on the sheet&apos;s title (<code>focusSheetTitle(from)</code>); Back puts it on the button that opened the
         step (<code>focusNextFrame(ref)</code>; <code>focusNextFrameInPlace</code> leaves the page where it is, as the Admission form&apos;s problems do). Pressing the chosen answer again moves on (<code>answerAgain(saved, onPick)</code>), and a part that folds
         open takes the keyboard after <code>afterFold()</code>. A field half under a sheet body&apos;s edge, or pushed down by a list arriving above it,
-        scrolls just into sight with <code>keepShowing(field)</code> (Marketing Agents&apos; sheets). All from the kit.
+        scrolls just into sight with <code>keepShowing(field)</code> (Marketing Agents&apos; sheets). Two named waits: <code>START_OVER_WAIT</code> (0.46 s)
+        before a cleared form starts again, and <code>FINISH_WAIT</code> (0.95 s) before a guided task&apos;s Finished screen (Register students). All from
+        the kit.
       </p>
     </Card>
   )

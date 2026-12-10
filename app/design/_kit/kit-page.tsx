@@ -112,6 +112,7 @@ import {
   SkeletonRows,
   SkeletonBlock,
   SkeletonHeader,
+  SkeletonGuided,
   SkeletonList,
   StatCard,
   StatColumn,
@@ -1212,6 +1213,28 @@ function TableCard() {
         ]}
       />
       <Table
+        label="Re-application"
+        rows={[
+          { field: "Class", was: "STD 3", now: "STD 4" },
+          { field: "Mobile", was: "0712 345 678", now: "0754 321 987" },
+        ]}
+        rowKey={(r) => r.field}
+        stack
+        stackIntro={
+          <KeyValueList
+            items={[
+              { key: "On the application", value: "Last changed 2 Dec 2026" },
+              { key: "Sent", value: "9 Dec 2026" },
+            ]}
+          />
+        }
+        columns={[
+          { header: "Field", rowHeader: true, cell: (r) => r.field },
+          { header: "On the application", stackLabel: "Application", cell: (r) => r.was },
+          { header: "Sent", stackLabel: "Sent", cell: (r) => r.now },
+        ]}
+      />
+      <Table
         label="Seats in each stream"
         rows={SEAT_GROUPS}
         rowKey={(r) => r.name}
@@ -1245,6 +1268,10 @@ function TableCard() {
         compared side by side can stack on a phone (<code>stack</code>): one block a row, its name on top, each other cell under its column&apos;s
         words (<code>stackLabel</code>). An <code>end</code> column never wraps, as money must not; a column of counts that may hold words, such as
         Reports&apos; &ldquo;Seats not set&rdquo;, takes <code>wrap</code> so the table fits a phone.
+      </p>
+      <p className="kp-spec">
+        A stacked table hides its headings on a phone, so <code>stackIntro</code> shows above it only then, under 720px: what the headings carried, such as
+        the dates each side was written. Used on one screen: a re-application&apos;s comparison.
       </p>
       <p className="kp-spec">
         <code>stack=&quot;lines&quot;</code> folds each row into two short lines on a phone (640px and under), each cell placed by its column&apos;s{" "}
@@ -2617,6 +2644,12 @@ function SkeletonCard() {
           Interviews and Applicants; Re-applications with its two pill tabs.
         </p>
         <SkeletonList label="Loading interviews…" title={170} count table={120} />
+      </div>
+      <div className="kp-skel">
+        <p className="kp-spec">
+          <code>SkeletonGuided</code>: a guided task&apos;s card while it loads, in the task&apos;s 640px centred column. Register students.
+        </p>
+        <SkeletonGuided height={160} />
       </div>
       <div className="kp-skel">
         <p className="kp-spec">

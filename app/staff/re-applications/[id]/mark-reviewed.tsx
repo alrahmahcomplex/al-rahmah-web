@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldError, toast } from "@/components/kit"
+import { Button, ButtonRow, FieldError, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import "../re-applications.css"
@@ -31,11 +31,11 @@ export function MarkReviewed({ reApplicationId }: { reApplicationId: string }) {
   }
 
   return (
-    <div className="ra-mark">
+    <ButtonRow stack>
       <Button size="small" onClick={mark} pending={pending} aria-describedby={refusal ? errorId : undefined}>
         {pending ? "Marking reviewed…" : "Mark reviewed"}
       </Button>
       {refusal && <FieldError id={errorId} message={refusal} alignStart />}
-    </div>
+    </ButtonRow>
   )
 }

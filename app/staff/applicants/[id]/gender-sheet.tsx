@@ -59,7 +59,7 @@ export function GenderSheet({
   const id = useId()
 
   function changeOpen(next: boolean) {
-    if (pending || (next && disabled)) return
+    if (next && disabled) return
     setOpen(next)
     if (next) {
       setPicked(gender)
@@ -130,11 +130,12 @@ export function GenderSheet({
       <Sheet
         open={open}
         onOpenChange={changeOpen}
+        busy={pending}
         title={`Is ${firstName({ studentName })} a boy or a girl?`}
         hint={`${studentName} · ${className}`}
         closeLabel="Close"
         foot={
-          <Button type="submit" form={`${id}-form`} size="wide" disabled={pending || readingFor !== null}>
+          <Button type="submit" form={`${id}-form`} size="wide" pending={pending} disabled={readingFor !== null}>
             {pending ? "Saving…" : "Save"}
           </Button>
         }

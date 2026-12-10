@@ -8,9 +8,5 @@
 
 /* ---------- The list (prototype D7FoCbSoow7QWMMDAf1MVf v5): the standard list page's layout is
    Interviews' (interviews.css); these are Applicants' own cells. ---------- */
-.ap-due small { font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
-.ap-code { font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 .ap-next { display: block; }
-.ap-due { display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
-.ap-due[data-late] small { color: var(--gf-red); font-weight: 600; }
 .ap-assignee { display: block; }

@@ -54,7 +54,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `FieldStack` (`as="form"`, `narrow`), `FieldGroup`, `TextLines`, `CardStack narrow` | a hand-made flex column of a form's fields, a hand-made 6px column of a field with its hint and error, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
 | `YearBand` | a hand-made "Joining in 2027" band with its own icon and Change Year link |
-| `ReadOut` | words to read to a family in a hand-made tinted box or in quotes |
+| `ReadOut` | a ready message under its own label in a hand-made tinted box or in quotes |
 | `TextArea` | `ui/textarea` |
 | `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
 | `Columns` (`fixedSide`, `stretch`, `collapse="page"`) | a page's own two-column grid, a page's own container breakpoint for one |
@@ -73,7 +73,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `TagRow`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, an icon put inside a tag by hand, a screen's own row of chips, a status word coloured in a screen, a hand-made New pill |
 | `KeyFigure`, `Change` | a big number or date sized in a screen, its label beside or missing; an old value and an arrow styled in a screen, a struck price written by hand (`Change strike`) |
-| `Card`, `CardHead`, `CardStack`, `TaskCard`, `LockCard` (a page shut behind a password), `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
+| `Card`, `CardHead`, `CardStack`, `CardPart` (`end`: its children in a row at the right, a lone Delete), `SubHeading`, `TaskCard`, `LockCard` (a page shut behind a password), `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made ruled part under a Mist line and its heading, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `RecordHeader`, `RecordSince`, `RecordHeaderSkeleton` | a hand-made header on a student's record: initials, name, chips, the facts line and the actions |
 | `StepCard`, `ClosedCard`, `PersonCardHead` | a hand-made Next step card, a closed-application card, a card head with an initial, a name and chips |
@@ -208,7 +208,7 @@ The named look is for a box that opens already filled, where grey words could no
 <MessageBox id="share-message" aria-label="Message to send" value={message} onChange={setMessage} copyLabel="Copy message" copiedMessage="Message copied" copyFailedMessage="Couldn’t copy. The message is selected: press Ctrl+C." />
 ```
 
-`MessageBox` is a ready message the person can change before sending, with the same copy button. It grows with its text. `ReadOut label="Read this to each family:"` shows words staff read out: the label in Small over a `MessageText`.
+`MessageBox` is a ready message the person can change before sending, with the same copy button. It grows with its text. `ReadOut label="Read this to each family:"` shows words staff read out, or a ready message to send (Home's Activity log sheets): the label in Small over a `MessageText`, 6px down. Its `ref` is the message's, for a Copy button's `shown`.
 
 ## Form parts
 
@@ -337,7 +337,7 @@ A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or 
 </Columns>
 ```
 
-Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces a row with text links in it 14px across, and `centre` centres the row under a centred part; `halves` gives two buttons half the row each, 10px apart (Register students' finish); a form in place (`InPlaceForm`) keeps it on the left. A card head's buttons stay in `CardHead`'s `actions`.
+Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces a row with text links in it 14px across, and `centre` centres the row under a centred part; `halves` gives two buttons half the row each, 10px apart (Register students' finish, the class-move question); a form in place (`InPlaceForm`) keeps it on the left. A card head's buttons stay in `CardHead`'s `actions`.
 
 `StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself. A `StatCardHoverButton` in `actions` shows only while the card is hovered or holds focus, and always on a touch screen (Home's Reset).
 

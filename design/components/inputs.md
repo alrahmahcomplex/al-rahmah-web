@@ -74,7 +74,7 @@
 - The person can change the message before sending it.
 - Copying confirms with a toast. When the browser refuses the clipboard, the message is selected so it can be copied by hand.
 - A message the person can't change is `MessageText`: a Lavender Whisper block, 18px corners, 14px × 16px padding, 14.5px/1.5 ink, its line breaks kept, scrolling inside past 24rem. A message taller than that takes keyboard focus with the focus ring, so the keyboard can scroll it; with a `label` it is a region of that name. The Discount code app's share and reminder messages (with their Share and Copy buttons under it), and the record's WhatsApp invitation, result message and SMS.
-- **Words to read out** (`ReadOut`): "Read this to each family:" in Small, then the words in the `MessageText` block, 6px down. Switch a code back on, and Change an agent's discount.
+- **Words to read out, or a ready message under its label** (`ReadOut`): "Read this to each family:" or "SMS to 0712 345 123" in Small, then the words in the `MessageText` block, 6px down. Switch a code back on, Change an agent's discount, and the messages in Home's Activity log sheets.
 
 **Choice list** (`Select`)
 - The pill field as a button with a turning chevron. It opens its own list.

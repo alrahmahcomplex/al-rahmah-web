@@ -1,4 +1,4 @@
-import { CardPart, EmptyState, EntryList, FieldHint, Note, SubHeading, WaitingRequest } from "@/components/kit"
+import { CardPart, CardStack, EmptyState, EntryList, FieldHint, Note, SubHeading, WaitingRequest } from "@/components/kit"
 import { DISCOUNT_KINDS, getLeadDiscounts, type DiscountRequest } from "@/lib/services/discounts"
 import { getPriorSibling } from "@/lib/services/sibling-groups"
 import { createClient } from "@/utils/supabase/server"
@@ -75,7 +75,7 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
       {!discounts.ok ? (
         <Note tone="bad" role="alert">The discounts could not be loaded. Try again in a moment.</Note>
       ) : (
-        <div className="flex flex-col gap-4">
+        <CardStack>
           {!priorSibling.ok ? (
             // Unread, the tick could show unticked over a saved sibling, so
             // nothing about it shows until it loads.
@@ -84,8 +84,8 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
             (sibling || mayRequest) && <PriorSiblingTick leadId={lead.id} sibling={sibling} canEdit={mayRequest} />
           )}
           {/* Under the tick, the requests are a part of their own, the line on top (#508 step 1). */}
-          {priorSibling.ok && (sibling || mayRequest) ? <CardPart><div className="flex flex-col gap-4">{requests(discounts.data)}</div></CardPart> : requests(discounts.data)}
-        </div>
+          {priorSibling.ok && (sibling || mayRequest) ? <CardPart><CardStack>{requests(discounts.data)}</CardStack></CardPart> : requests(discounts.data)}
+        </CardStack>
       )}
     </section>
   )

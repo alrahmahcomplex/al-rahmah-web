@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { ButtonLink, EntryList, FieldHint, Note, StatusLine, SubHeading, WaitingRequest } from "@/components/kit"
+import { ButtonLink, CardStack, EntryList, FieldHint, Note, StatusLine, SubHeading, WaitingRequest } from "@/components/kit"
 import { getLeadClosure } from "@/lib/services/lead-closure"
 import type { Lead } from "@/lib/services/leads"
 import { needsRetakeChoice, type ReopeningRequest } from "@/lib/services/reopening-requests"
@@ -53,7 +53,7 @@ export async function ReopeningSection({ lead, staff }: LeadPanelProps) {
       {!reopenings.ok ? (
         <Note tone="bad" role="alert">The reopening requests could not be loaded. Try again in a moment.</Note>
       ) : (
-        <div className="flex flex-col gap-4">
+        <CardStack>
           {reopenings.data.pending && (
             <PendingRequest
               request={reopenings.data.pending}
@@ -73,7 +73,7 @@ export async function ReopeningSection({ lead, staff }: LeadPanelProps) {
               </EntryList>
             </div>
           )}
-        </div>
+        </CardStack>
       )}
     </section>
   )

@@ -1,5 +1,3 @@
 /* The class-move question (prototype v6, "Move step in the class sheet"):
-   the kit Note, then two small Buttons sharing the row. */
+   the kit Note, then two small Buttons sharing the row (ButtonRow halves). */
 .ns-move { display: flex; flex-direction: column; gap: 12px; text-align: left; padding-top: 4px; }
-.ns-move-act { display: flex; flex-wrap: wrap; gap: 8px; }
-.ns-move-act > * { flex: 1 1 140px; }

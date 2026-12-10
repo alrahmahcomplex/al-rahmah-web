@@ -881,7 +881,7 @@ function ButtonRowCard() {
         <code>centre</code>: only under a centred part; a form in place keeps its row on the left (<code>InPlaceForm</code>). A card head&rsquo;s buttons
         are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart. <code>stack</code>: one under another, left-aligned, 8px apart, for a button
         with its error line under it (a re-application&apos;s Not this child). <code>halves</code>: two buttons half the row each, 10px apart, as tall as
-        the taller; one alone takes the whole row (Register students&apos; finish).
+        the taller; one alone takes the whole row (Register students&apos; finish, the class-move question).
       </p>
     </Card>
   )
@@ -1510,8 +1510,14 @@ function CardPartsCard() {
         <SubHeading>Earlier dates</SubHeading>
         <p className="kit-text">5 Dec moved to 9 Dec.</p>
       </CardPart>
+      <CardPart end>
+        <Button variant="bad" size="small" icon="trash">
+          Delete
+        </Button>
+      </CardPart>
       <p className="kp-spec">
         <code>CardPart</code>: a later part of a card, a Lavender Mist line over it, 14px down to its first child, its children 12px apart.{" "}
+        <code>end</code> sets its children in a row at the right: a lone Delete under the Family page&apos;s student card.{" "}
         <code>SubHeading</code>: Exo 800 italic 15px in indigo, an h3 by default.
       </p>
     </Card>
@@ -1759,7 +1765,7 @@ function WaitingRequestCard() {
 function MoneyRowCard() {
   return (
     <Card id="money-row" title="Payment rows">
-      <ul aria-label="Payments" className="kp-money">
+      <EntryList aria-label="Payments">
         <MoneyRow
           title="School fee"
           tags={<Tag tone="line">Adjusted</Tag>}
@@ -1779,7 +1785,7 @@ function MoneyRowCard() {
           }
         />
         <MoneyRow title="Interview fee" tags={<Tag tone="bad">Void</Tag>} caption="No longer counts toward Total paid." amount="TZS 30,000" voided />
-      </ul>
+      </EntryList>
       <Trail label="Changes">
         <li>Class: STD 2 → STD 3</li>
       </Trail>
@@ -2118,8 +2124,9 @@ function MessageBoxCard() {
         Code ya punguzo mliyotumia inatoa punguzo tena. Ada ya usaili sasa ni TZS 27,000 kwa kila mtoto.
       </ReadOut>
       <p className="kp-spec">
-        <code>ReadOut</code>: words staff read out to a family, &ldquo;Read this to each family:&rdquo; in Small over the message, 6px down.
-        Switch a code back on, and Change an agent&apos;s discount.
+        <code>ReadOut</code>: words staff read out to a family, or a ready message to send under its own label, &ldquo;Read this to each
+        family:&rdquo; or &ldquo;SMS to 0712 345 123&rdquo; in Small over the message, 6px down. Switch a code back on, Change an agent&apos;s
+        discount, and the messages in Home&apos;s Activity log sheets. <code>ref</code> is the message&apos;s, for a Copy button.
       </p>
     </Card>
   )

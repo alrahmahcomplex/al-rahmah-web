@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { AffectedList, Button, ButtonRow, EmptyState, FieldStack, InsetBox, StatusChip, Table, Tag, TagRow, TextLinkTo } from "@/components/kit"
+import { AffectedList, Button, ButtonRow, CardStack, EmptyState, FieldStack, InsetBox, StatusChip, Table, Tag, TagRow, TextLinkTo } from "@/components/kit"
 import { isClosed, type LeadFamily, type LeadFamilyChild } from "@/lib/services/leads"
 
 import { childHref, relationshipLabel } from "../../check-in/family"
@@ -57,7 +57,7 @@ export function FamilyPanel({
   if (!listChildren && !match && !canSeparate && step === null && saved === null) return null
 
   return (
-    <div className="flex flex-col gap-4">
+    <CardStack>
       {match && (
         <InsetBox tone="wait">
           <p className="kit-text kit-strong">Unconfirmed Family match</p>
@@ -132,7 +132,7 @@ export function FamilyPanel({
         </div>
       )}
       <Saved message={saved} />
-    </div>
+    </CardStack>
   )
 }
 

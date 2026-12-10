@@ -1,10 +1,9 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { AffectedList, Button, ButtonRow, CardHead, ChoiceTiles, Field as KitField, FieldGroup, FieldHint, FieldLegend, type FieldProps, FieldStack, Note, StatusLine, TextLink, toast } from "@/components/kit"
+import { AffectedList, Button, ButtonRow, CardHead, ChoiceTiles, Field as KitField, FieldGroup, FieldHint, FieldLegend, type FieldProps, FieldStack, Note, NumberText, StatusLine, TextLink, TextLinkTo, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
@@ -70,9 +69,9 @@ export function Refusal({ refusal }: { refusal: Unsaved | null }) {
     return (
       <Note tone="bad" role="alert">
         This change would make the student a duplicate of{" "}
-        <Link href={refusal.href} className="kit-num font-semibold underline">
-          {refusal.admissionNumber}
-        </Link>
+        <TextLinkTo href={refusal.href} inText ink>
+          <NumberText>{refusal.admissionNumber}</NumberText>
+        </TextLinkTo>
         , which is already on file. Nothing was changed.
       </Note>
     )

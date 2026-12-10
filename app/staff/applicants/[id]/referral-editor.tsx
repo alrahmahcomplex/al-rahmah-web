@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ButtonRow, ConfirmSheet, FieldHint, InPlaceForm, Note, useLatestAnswer } from "@/components/kit"
+import { Button, ButtonRow, CodeText, ConfirmSheet, FieldHint, InPlaceForm, Note, useLatestAnswer } from "@/components/kit"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
 import { orLost, SAVE_LOST } from "@/lib/save"
 
@@ -96,7 +96,7 @@ export function ReferralEditor({
           title="Clear the referral code?"
           hint={
             <>
-              <span className="kit-num font-semibold">{current.code}</span>
+              <CodeText>{current.code}</CodeText>
               {current.holderName ? ` (${current.holderName})` : ""} will no longer be on this application
               {discountApplied ? ", and the interview fee loses its discount." : "."} The application&apos;s history keeps
               the change.

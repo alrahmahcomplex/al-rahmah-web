@@ -9,6 +9,7 @@ import {
   ChipPanel,
   ChipPicker,
   ChoicesPanel,
+  CodeText,
   ColumnHeader,
   DateChoice,
   DatePanel,
@@ -354,7 +355,7 @@ export function ApplicantsBoard({
       width: 104,
       header: header("Referral", "referral", valuePanel("referral", "Show every referral"), NAME_SORT_WORDS),
       ariaSort: ariaSort("referral"),
-      cell: (row) => (row.referralCode ? <b className="ap-code">{row.referralCode}</b> : <span className="kit-meta">None</span>),
+      cell: (row) => (row.referralCode ? <CodeText>{row.referralCode}</CodeText> : <span className="kit-meta">None</span>),
     },
     {
       name: "Next step",
@@ -388,9 +389,15 @@ export function ApplicantsBoard({
       ariaSort: ariaSort("followup"),
       cell: (row) =>
         row.followUpOn && (
-          <span className="ap-due" data-late={row.followUpOn < today ? "" : undefined}>
+          <span className="kit-nowrap">
             {formatDate(row.followUpOn)}
-            {row.followUpOn < today ? <small>Overdue</small> : row.followUpOn === today ? <small>Today</small> : null}
+            {row.followUpOn < today ? (
+              <CellNote>
+                <Tag tone="bad">Overdue</Tag>
+              </CellNote>
+            ) : row.followUpOn === today ? (
+              <CellNote>Today</CellNote>
+            ) : null}
           </span>
         ),
     },

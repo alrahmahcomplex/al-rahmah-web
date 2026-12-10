@@ -61,7 +61,7 @@ export type ButtonRowProps = HTMLAttributes<HTMLDivElement> & {
   links?: boolean
   /** One under another, left-aligned, 8px apart: a button with its error line under it (a re-application's Not this child). */
   stack?: boolean
-  /** Two buttons sharing the row half and half, 10px apart, as tall as the taller; one alone takes the whole row (Register students' finish). */
+  /** Two buttons sharing the row half and half, 10px apart, as tall as the taller; one alone takes the whole row (Register students' finish, the class-move question). */
   halves?: boolean
 }
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { Button, Note } from "@/components/kit"
+import { Button, ButtonRow, Note } from "@/components/kit"
 import type { LeadClass } from "@/lib/services/leads"
 import type { School } from "@/lib/services/no-access"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -54,14 +54,14 @@ export function ClassMoveQuestion({
       <Note tone="wait" role="alert" title={`${to} is in the ${schoolOfClass(to)} school.`}>
         You won’t see {studentName} after this.
       </Note>
-      <div className="ns-move-act">
-        <Button size="small" pending={pending} onClick={onMove}>
+      <ButtonRow halves>
+        <Button size="small" wrap pending={pending} onClick={onMove}>
           Move to {to}
         </Button>
-        <Button variant="ghost" size="small" disabled={pending} onClick={onKeep}>
+        <Button variant="ghost" size="small" wrap disabled={pending} onClick={onKeep}>
           Keep {from}
         </Button>
-      </div>
+      </ButtonRow>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { CardPart, EmptyState, FieldHint, KeyFigure, Note, Tag } from "@/components/kit"
+import { CardPart, CardStack, EmptyState, FieldHint, KeyFigure, Note, Tag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { getLeadInterviews, type LeadInterview } from "@/lib/services/interviews"
 import { getLeadReferral, type LeadReferral, type ReferralState } from "@/lib/services/referral"
@@ -33,7 +33,7 @@ export async function ReferralSection({ leadId, canEdit }: { leadId: string; can
       {!referral.ok ? (
         <Note tone="bad" role="alert">The referral code could not be loaded. Try again in a moment.</Note>
       ) : (
-        <div className="flex flex-col gap-4">
+        <CardStack>
           <Code referral={referral.data} />
           <Fee referral={referral.data} current={current} />
           {canEdit && (
@@ -48,7 +48,7 @@ export async function ReferralSection({ leadId, canEdit }: { leadId: string; can
               discountApplied={referral.data.discountApplied}
             />
           )}
-        </div>
+        </CardStack>
       )}
     </section>
   )

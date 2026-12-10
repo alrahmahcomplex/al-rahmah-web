@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChipButtons, DateField, Note, SectionTitle, Sheet, TextArea, toast } from "@/components/kit"
+import { Button, ChipButtons, DateField, FieldGroup, FieldHint, Note, SectionTitle, Sheet, TextArea, toast } from "@/components/kit"
 import { addDays } from "@/components/kit/dates"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { LostSeatRow, SeatCallKind } from "@/lib/services/seat-calls"
@@ -198,7 +198,7 @@ export function CallSheet({
           />
         </section>
         {chosen?.dated && (
-          <section className="fu-call-sec">
+          <FieldGroup>
             <DateField
               id={dateId}
               label="Pays by"
@@ -210,10 +210,8 @@ export function CallSheet({
               aria-describedby={`${dateId}-hint`}
               invalid={refusal?.field === "promised_on" || undefined}
             />
-            <p id={`${dateId}-hint`} className="fu-call-hint">
-              Today or later.
-            </p>
-          </section>
+            <FieldHint id={`${dateId}-hint`}>Today or later.</FieldHint>
+          </FieldGroup>
         )}
         {chosen && <Note>{chosen.note}</Note>}
         <section className="fu-call-sec">

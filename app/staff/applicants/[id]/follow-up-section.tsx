@@ -1,4 +1,4 @@
-import { CardPart, EmptyState, EntryList, FieldHint, KeyFigure, Note, SubHeading, Tag } from "@/components/kit"
+import { CardPart, CardStack, EmptyState, EntryList, FieldHint, KeyFigure, Note, SubHeading, Tag } from "@/components/kit"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadFollowUps, listContactStaff, type FollowUp, type FollowUpRecord } from "@/lib/services/follow-ups"
 import { isLeadClosed, type DeclinedReason } from "@/lib/services/lead-closure"
@@ -51,7 +51,7 @@ export async function FollowUpSection({
       {!followUps.ok ? (
         <Note tone="bad" role="alert">The follow-ups could not be loaded. Try again in a moment.</Note>
       ) : (
-        <div className="flex flex-col gap-4">
+        <CardStack>
           {followUps.data.needsDate && (
             // A standing notice, not an announcement: the panel's status
             // messages stay the only live region.
@@ -78,7 +78,7 @@ export async function FollowUpSection({
             <Records records={followUps.data.records} followUps={[followUps.data.open, ...followUps.data.earlier]} />
           )}
           <EarlierDates earlier={followUps.data.earlier} all={[followUps.data.open, ...followUps.data.earlier]} />
-        </div>
+        </CardStack>
       )}
     </section>
   )

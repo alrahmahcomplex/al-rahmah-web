@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 
-import { Icon } from "@/components/icons"
-import { ButtonLink, ButtonRow, Card, CardStack, Note, NumberText, PageHeader, PageStack, pageTitle, TextLinkTo, type TrailStep } from "@/components/kit"
+import { ButtonLink, ButtonRow, Card, CardStack, KeyFacts, Note, NumberText, PageHeader, PageStack, pageTitle, StatusLine, Tag, TextLinkTo, type TrailStep } from "@/components/kit"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
 import { getReApplicationAccess } from "@/lib/services/lead-access"
@@ -81,27 +80,11 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
         title={entry.studentName}
         trail={TRAIL}
         tags={<LeadBadges status={entry.status} closure={entry.closure} />}
-        subtitle={
-          <span className="ra-facts">
-            <TextLinkTo href={`/staff/applicants/${entry.leadId}`} aria-label={`Admission Number ${entry.admissionNumber}`} className="kit-num kit-nowrap" inText>
-              {entry.admissionNumber}
-            </TextLinkTo>
-            <span aria-hidden="true">·</span>
-            <span>
-              Arrived <time dateTime={entry.receivedAt}>{when(entry.receivedAt)}</time>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className={differing > 0 ? "ra-differs" : undefined}>{differingText(differing)}</span>
-          </span>
-        }
         actions={
           entry.reviewedAt ? (
-            <span className="ra-reviewed">
-              <Icon name="check" size={16} />
-              <span>
-                Reviewed by {entry.reviewedBy ?? "Unknown"} · <time dateTime={entry.reviewedAt}>{when(entry.reviewedAt)}</time>
-              </span>
-            </span>
+            <StatusLine tone="good" role={false}>
+              Reviewed by {entry.reviewedBy ?? "Unknown"} · <time dateTime={entry.reviewedAt}>{when(entry.reviewedAt)}</time>
+            </StatusLine>
           ) : (
             canReview && <MarkReviewed reApplicationId={entry.id} />
           )
@@ -109,6 +92,20 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
       />
 
       <PageStack>
+        <KeyFacts
+          facts={[
+            {
+              name: "Admission Number",
+              value: (
+                <TextLinkTo href={`/staff/applicants/${entry.leadId}`} className="kit-num kit-nowrap" inText>
+                  {entry.admissionNumber}
+                </TextLinkTo>
+              ),
+            },
+            { name: "Arrived", value: <time dateTime={entry.receivedAt}>{when(entry.receivedAt)}</time> },
+            { name: "Differences", value: differing > 0 ? <Tag tone="wait">{differingText(differing)}</Tag> : differingText(differing) },
+          ]}
+        />
         {entry.matchedBy === "name" && <MatchedByName entry={entry} staff={staff} />}
         {closed && <ClosedLead entry={entry} staff={staff} quiet={canReview} />}
         <Comparison entry={entry} staff={staff} />

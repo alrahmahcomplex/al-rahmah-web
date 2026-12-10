@@ -197,7 +197,7 @@ import "./kit-page.css"
 import { FinishCard, PopoverCard, SheetCard, SheetDeleteSectionCard, SheetFootCountCard, SideSheetCard, ToastCard } from "./overlays"
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { TablePickCard } from "./pick-parts"
-import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
+import { ChipUpBarCard, LastNameCard, PlaceListsCard, SchoolFieldsCard, TwoChoicesCard } from "./place-parts"
 import { FieldHintCard, LiveNameCard, NamePairCard } from "./hint-parts"
 import { KeyFactsCard, LockedFieldCard, ValueListCard } from "./record-parts"
 import { AccessRequestCardCard, NoAccessCard, OtherSchoolCardCard, PageErrorCard, SiblingRowsCard } from "./school-parts"
@@ -2593,6 +2593,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "confirmation-number": ConfirmationNumberCard,
   "last-name": LastNameCard,
   "type-ahead": PlaceListsCard,
+  "school-fields": SchoolFieldsCard,
   "two-choices": TwoChoicesCard,
   "year-chip": YearChipCard,
   "popover-list": ListInPopoverCard,

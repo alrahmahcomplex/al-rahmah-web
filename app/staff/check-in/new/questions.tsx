@@ -1,9 +1,8 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 
 import {
-  CapitalsBox,
   CodePicker,
   ContinuePill,
   FullNameBox,
@@ -12,7 +11,6 @@ import {
   PersonNameBoxes,
   QuestionTitle,
   StudentNameBoxes,
-  TypeAheadField,
   cleanName,
   formatCode,
   hasTwoNames,
@@ -20,7 +18,6 @@ import {
   type CodeOption,
   type StudentName,
 } from "@/components/guided-form"
-import { Icon } from "@/components/icons"
 import {
   afterFold,
   answerAgain as again,
@@ -39,13 +36,15 @@ import {
   Table,
   Tag,
   TextArea,
+  SchoolFields,
   TextLink,
   useLatestAnswer,
+  useSchoolFields,
   YearBand,
 } from "@/components/kit"
 import { wholeTzs } from "@/lib/format"
 import type { LastNameFrom } from "@/lib/names"
-import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionsOutsideFirst, sameSchoolName, schoolKey } from "@/lib/places"
+import { OUTSIDE_TANZANIA, sameSchoolName } from "@/lib/places"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
 import { orLost } from "@/lib/save"
 import { STUDENT_GENDERS, type DayOrBoarding, type LeadClass, type StudentGender } from "@/lib/services/leads"
@@ -88,19 +87,6 @@ const EMPTY_STUDENT: StudentName = { firstName: "", fatherFirst: "", fatherMiddl
 const EMPTY_PERSON: PersonName = { firstName: "", middleName: "", lastName: "" }
 const STUDENT_KEYS = ["firstName", "fatherFirst", "fatherMiddle", "fatherLast"] as const
 
-const OUTSIDE_LABEL = "Outside Tanzania (Other Country)"
-const REGION_OPTIONS = regionsOutsideFirst(REGIONS).map((r) => ({ value: r, label: r === OUTSIDE_TANZANIA ? OUTSIDE_LABEL : r }))
-// The school's region and country boxes: the question is the box's name.
-const listLabels = (one: string, many: string) => ({
-  field: `Which ${one} is the school in?`,
-  placeholder: `Type or choose a ${one}`,
-  showAll: `Show all ${many}`,
-  search: `Search ${many}`,
-  list: many[0].toUpperCase() + many.slice(1),
-  none: (q: string) => `No ${one} matches “${q}”.`,
-})
-const REGION_LABELS = listLabels("region", "regions")
-const COUNTRY_LABELS = listLabels("country", "countries")
 
 export function NameQuestion({ id, next, saved, onDone }: { id: string; next: boolean; saved?: StudentNameAnswer; onDone: (name: StudentNameAnswer) => void }) {
   const [name, setName] = useState<StudentName>(saved ?? EMPTY_STUDENT)
@@ -275,21 +261,13 @@ export function SchoolQuestion({
   onNotKnown: () => void
 }) {
   const known = saved && !("notKnown" in saved) ? saved : undefined
-  const [name, setName] = useState(known?.name ? known.name.toUpperCase() : "")
-  const [type, setType] = useState<"private" | "public" | null>(known?.type ?? null)
-  const [region, setRegion] = useState(known?.region ?? "")
-  const [country, setCountry] = useState(known?.region === OUTSIDE_TANZANIA ? (known.country ?? "") : "")
-  // The school staff last picked a country for (it counts for that school only), and whether they typed in the box.
-  const [countryPickedFor, setCountryPickedFor] = useState<string | null>(null)
-  const [countryTouched, setCountryTouched] = useState(false)
-  const countryOptions = useMemo(() => countriesSavedFirst(known?.country).map((c) => ({ value: c, label: c })), [known?.country])
+  const school = useSchoolFields(known)
   const [error, setError] = useState("")
   const formRef = useRef<HTMLFormElement>(null)
   const focusTimer = useRef(0)
   const errId = `${id}-error`
   const regionId = `${id}-region`
   const countryId = `${id}-country`
-  const out = region === OUTSIDE_TANZANIA
 
   useEffect(() => () => window.clearTimeout(focusTimer.current), [])
 
@@ -307,17 +285,11 @@ export function SchoolQuestion({
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const n = cleanName(name)
-    // As the database and the Family page: two letters at least.
-    if (n.length < 2) return setError("Type the school’s name.")
-    if (!type) return setError("Choose private or public.")
-    if (!region) return setError("Choose the region from the list.")
     // The lead's rule (#511): another school or a new region abroad needs its country picked, the saved one again
     // included; private or public alone, or an old school abroad with no country left as it is, needs none.
-    const need = countryNeed({ saved: known, name: n, region, country, pickedFor: countryPickedFor, touched: countryTouched })
-    if (need === "missing") return setError("Choose the country from the list.")
-    if (need === "again") return setError("Choose the country again for the new school.")
-    onDone({ name: n, type, region, ...(out && country ? { country } : {}) })
+    const checked = school.check()
+    if (!checked.ok) return setError(checked.problem)
+    onDone({ name: checked.name, type: checked.type, region: checked.region, ...(checked.country ? { country: checked.country } : {}) })
   }
 
   return (
@@ -328,10 +300,6 @@ export function SchoolQuestion({
         ref={formRef}
         noValidate
         onSubmit={submit}
-        // Typing in the country box counts as changing it, even when the text matches no country yet.
-        onInput={(e) => {
-          if (e.target instanceof HTMLElement && e.target.id === countryId) setCountryTouched(true)
-        }}
         // Staff who move to another box themselves keep their place: the school's name, or a list's search box
         // (its events reach the form through the portal). The planned box, and the region box the list hands
         // focus back to as it closes, don't cancel it.
@@ -342,78 +310,32 @@ export function SchoolQuestion({
         }}
         className="rs-col"
       >
-        <CapitalsBox
-          id={`${id}-name`}
-          placeholder="School name"
-          aria-label="School name"
-          value={name}
-          invalid={!!error && cleanName(name).length < 2}
-          aria-describedby={errId}
-          onValueChange={(v) => {
-            setName(v)
-            setError("")
+        <SchoolFields
+          school={school}
+          id={id}
+          regions={REGIONS}
+          guided
+          errorId={errId}
+          invalid={!!error}
+          countryNote={
+            needsCountry &&
+            !school.country && (
+              <Note>This school is Outside Tanzania, with no country saved yet. Choose the country, or Not known yet keeps the school as it is.</Note>
+            )
+          }
+          onChange={() => setError("")}
+          onType={() => {
+            if (!school.region) focusLater(regionId)
+          }}
+          onRegion={(region, how) => {
+            if (region === OUTSIDE_TANZANIA && how !== "type") focusLater(countryId, regionId)
           }}
         />
-        <GuidedReveal open={cleanName(name).length > 1}>
-          <ChoiceTiles
-            name={`${id}-type`}
-            layout="two"
-            legend={<Hint>Is it a private or a public school?</Hint>}
-            options={[
-              { value: "private", label: "Private" },
-              { value: "public", label: "Public" },
-            ]}
-            value={type}
-            onChange={(v) => {
-              setType(v as "private" | "public")
-              setError("")
-              if (!region) focusLater(regionId)
-            }}
-          />
-        </GuidedReveal>
-        <GuidedReveal open={!!type}>
-          <TypeAheadField
-            id={regionId}
-            options={REGION_OPTIONS}
-            pinned={OUTSIDE_TANZANIA}
-            value={region}
-            invalid={!!error && !region}
-            aria-describedby={errId}
-            lead={() => <Icon name="pin" size={16} />}
-            labels={REGION_LABELS}
-            onValueChange={(v, how) => {
-              setRegion(v)
-              // Only a region in Tanzania clears the country: retyping Outside Tanzania keeps it.
-              if (v !== "" && v !== OUTSIDE_TANZANIA) setCountry("")
-              setError("")
-              if (v === OUTSIDE_TANZANIA && how !== "type") focusLater(countryId, regionId)
-            }}
-          />
-          <GuidedReveal open={out}>
-            {needsCountry && !country && (
-              <Note>This school is Outside Tanzania, with no country saved yet. Choose the country, or Not known yet keeps the school as it is.</Note>
-            )}
-            <TypeAheadField
-              id={countryId}
-              options={countryOptions}
-              pinned={known?.country}
-              value={country}
-              invalid={!!error && out}
-              aria-describedby={errId}
-              flags
-              labels={COUNTRY_LABELS}
-              onValueChange={(v) => {
-                setCountry(v)
-                setCountryTouched(true)
-                if (v) setCountryPickedFor(schoolKey(name, region))
-                setError("")
-              }}
-            />
-          </GuidedReveal>
-        </GuidedReveal>
         <FieldError id={errId} message={error} />
         {/* An old school abroad with no country: Continue shows once private or public changes, the name kept. */}
-        <GuidedReveal open={!!region && (!out || !!country || (!!needsCountry && type !== known?.type && sameSchoolName(name, known?.name)))}>
+        <GuidedReveal
+          open={!!school.region && (!school.out || !!school.country || (!!needsCountry && school.type !== known?.type && sameSchoolName(school.name, known?.name)))}
+        >
           <ContinuePill type="submit">Continue</ContinuePill>
         </GuidedReveal>
         <TextLink tap className="rs-nk" onClick={onNotKnown}>

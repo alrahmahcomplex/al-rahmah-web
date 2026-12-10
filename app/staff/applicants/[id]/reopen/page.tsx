@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { ButtonLink, Card, CardStack, Note, PageStack, pageTitle } from "@/components/kit"
+import { ButtonLink, Card, Note, PageStack, pageTitle } from "@/components/kit"
 import { getLead, isClosed, type Lead } from "@/lib/services/leads"
 import { getLeadReopenings, type ReopeningSource } from "@/lib/services/reopening-requests"
 import type { StaffMember } from "@/lib/services/staff-auth"

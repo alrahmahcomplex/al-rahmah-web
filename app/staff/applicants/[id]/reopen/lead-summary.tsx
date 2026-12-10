@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-import { Bento, Card, CardHead, CardStack } from "@/components/kit"
+import { Bento, Card, CardHead } from "@/components/kit"
 import type { Lead } from "@/lib/services/leads"
 
 import { LeadHeader } from "../lead-header"

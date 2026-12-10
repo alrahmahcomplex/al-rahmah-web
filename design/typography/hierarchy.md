@@ -3,8 +3,9 @@
 |---|---|---|---|
 | Page title | Exo italic | 800, 28px/1.15, −0.01em, Rahmah Indigo, `text-wrap: balance` | The one `<h1>` on a staff page. 34px on a narrow centred page such as Today; 24px under 860px (26px on narrow pages). |
 | Question | Exo italic | 800, 26px/1.18 | An open question in a guided form, a lifted task card's title, a sheet's title, a finished screen's title. |
-| Card title | Exo italic | 800, 17px/1.3, Rahmah Indigo | A card's heading, the bell popover's heading. |
+| Card title | Exo italic | 800, 17px/1.3, Rahmah Indigo | A card's heading, the bell popover's heading, a guided form's group title (`GuidedHead`). |
 | Section title | Exo italic | 800, 15px/1.3, Rahmah Indigo | A section inside a card or sheet ("Student", "Custodian"). |
+| Sub-heading | Geist | 600, 15px, Slate Ink | A name over its own questions inside a guided group (`GuidedSubHead`, `.kit-subhead`): one student on the Admission form. |
 | Action | Exo italic | 600, 16px (14px small, 18px wide) | Button labels (Go, Ghost, Small, Wide). Filter pills rest in Geist 600 and turn Exo italic only when pressed; chip buttons stay Geist 600 when pressed. |
 | Current sidebar item | Exo italic | 700, 13.5px | The one current entry in the sidebar, and a pressed filter pill. |
 | Eyebrow | Exo italic | 700, 13px/1, uppercase, 0.06em, Sunrise Deep | A line above a page's first part (`Eyebrow`): Home's date. |

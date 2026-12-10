@@ -29,6 +29,7 @@ export function TaskTitle({
   size,
   intro,
   introId,
+  introSize,
   ref,
   className,
   children,
@@ -36,9 +37,12 @@ export function TaskTitle({
   id?: string
   as?: "h1" | "h2"
   size?: "big"
-  intro?: ReactNode
-  /** The intro's id, for a dialog that names it with aria-describedby (the first-visit language card). */
+  /** The line under the title; a list gives one paragraph each. */
+  intro?: ReactNode | ReactNode[]
+  /** The intro's id, for a dialog that names it with aria-describedby (the first-visit language card); on a list, the first paragraph's. */
   introId?: string
+  /** `big`: 16px Ink, 12px apart and under the title (the landing page's welcome). */
+  introSize?: "big"
   ref?: Ref<HTMLHeadingElement>
   className?: string
   children: ReactNode
@@ -50,11 +54,19 @@ export function TaskTitle({
   )
   if (!intro) return title
   return (
-    <div className={cn("kit-title-w", className)}>
+    <div className={cn("kit-title-w", className)} data-intro={introSize}>
       {title}
-      <p id={introId} className="kit-title-intro">
-        {intro}
-      </p>
+      {Array.isArray(intro) ? (
+        intro.map((line, i) => (
+          <p key={i} id={i === 0 ? introId : undefined} className="kit-title-intro">
+            {line}
+          </p>
+        ))
+      ) : (
+        <p id={introId} className="kit-title-intro">
+          {intro}
+        </p>
+      )}
     </div>
   )
 }

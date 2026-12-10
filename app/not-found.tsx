@@ -1,4 +1,4 @@
-import { BrandCard, PublicPage } from "@/components/brand/brand-card"
+import { BrandCard, PublicCentre, PublicPage } from "@/components/brand/brand-card"
 import { Illustration } from "@/components/illustrations"
 import { QuietLink, TaskTitle } from "@/components/kit"
 import { GoBackOrHome } from "@/components/kit/go-back-or-home"
@@ -10,13 +10,12 @@ import { GoBackOrHome } from "@/components/kit/go-back-or-home"
 // opened directly (#509).
 export default function NotFound() {
   return (
-    <PublicPage className="flex flex-col items-center px-4 py-4 sm:px-8 sm:py-6">
-      <div className="flex w-full flex-1 flex-col items-center justify-center py-6">
-        <BrandCard plain wide className="text-center">
-          <Illustration name="notfound" size={150} className="self-center" />
+    <PublicPage layout="centre">
+      <PublicCentre>
+        <BrandCard plain wide big className="text-center">
+          <Illustration name="notfound" size={150} />
           <TaskTitle
             size="big"
-            className="mt-3"
             intro={
               <>
                 <span lang="sw">Anwani hii haipo.</span> This page does not exist.
@@ -43,10 +42,9 @@ export default function NotFound() {
                 <span>Home</span>
               </>
             }
-            className="mt-8"
           />
         </BrandCard>
-      </div>
+      </PublicCentre>
       {/* A plain link: on production /auth is on the portal (#497). */}
       <QuietLink href="/auth" plain>
         Staff sign-in

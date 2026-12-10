@@ -47,10 +47,28 @@ export function ChangeLink({
 /**
  * The open question (`h2.q`): centred Exo extra-bold italic, 26px. It takes
  * focus (tabIndex -1) so a new question can be announced. Pass `htmlFor` to
- * make the title the field's label.
+ * make the title the field's label. `hint` puts the grey help line 8px under
+ * it, the one way a hint sits under a question, over boxes or in a choice
+ * question's legend alike; `hintId` names it for aria-describedby.
  */
-export function QuestionTitle({ id, htmlFor, children, ref, className }: { id?: string; htmlFor?: string; children: ReactNode; ref?: Ref<HTMLHeadingElement>; className?: string }) {
-  return (
+export function QuestionTitle({
+  id,
+  htmlFor,
+  children,
+  ref,
+  className,
+  hint,
+  hintId,
+}: {
+  id?: string
+  htmlFor?: string
+  children: ReactNode
+  ref?: Ref<HTMLHeadingElement>
+  className?: string
+  hint?: ReactNode
+  hintId?: string
+}) {
+  const title = (
     <h2
       ref={ref}
       id={id}
@@ -68,6 +86,13 @@ export function QuestionTitle({ id, htmlFor, children, ref, className }: { id?: 
         children
       )}
     </h2>
+  )
+  if (hint === undefined) return title
+  return (
+    <div className="gf-qhead">
+      {title}
+      <Hint id={hintId}>{hint}</Hint>
+    </div>
   )
 }
 
@@ -117,21 +142,8 @@ export function FieldInput({ ref, invalid, icon, alignStart, className, ...props
   )
 }
 
-/** The red line under a field (`.err`). It folds open when `message` is set; link it with aria-describedby. */
-export function FieldError({ id, message }: { id: string; message?: ReactNode }) {
-  return (
-    <div id={id} className={cn("gf-err", message && "gf-on")}>
-      <div>
-        {message && (
-          <p className="m-0 flex items-start justify-center gap-1.5 pt-1.5 text-sm font-medium text-gf-red">
-            <Icon name="alert" small className="mt-px" />
-            <span>{message}</span>
-          </p>
-        )}
-      </div>
-    </div>
-  )
-}
+/** The red line under a field is the kit's: it folds open when `message` is set and is read out at once; link it with aria-describedby. */
+export { FieldError } from "@/components/kit/field"
 
 export type ChoiceOption = { value: string; label: ReactNode; description?: ReactNode; lang?: string }
 

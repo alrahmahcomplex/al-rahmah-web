@@ -731,6 +731,11 @@ function GuidedFormCard() {
     <Card id="guided-form" title="Guided form" data-bento="full">
       <GuidedDemo />
       <p className="kp-spec">
+        A question&apos;s grey hint is the title&apos;s own: <code>QuestionTitle hint</code> sets it 8px under the title (<code>hintId</code> names it
+        for <code>aria-describedby</code>), over boxes or in a choice question&apos;s legend alike. A box and its lines sit in a{" "}
+        <code>FieldGroup</code>, and the red line under it is the kit <code>FieldError</code>.
+      </p>
+      <p className="kp-spec">
         The guided form draws its own <code>Icon</code>: the kit&apos;s set, both lines in the text colour; <code>small</code> is 16px.
       </p>
       <GuidedIcons />

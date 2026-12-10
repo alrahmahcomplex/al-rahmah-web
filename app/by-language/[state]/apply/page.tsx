@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { AdmissionFormSteps } from "@/app/apply/admission-form"
 import { COPY } from "@/app/apply/copy"
 import { defaultYear } from "@/app/apply/flow"
-import { PUBLIC_WASH } from "@/components/brand/brand-card"
+import { PUBLIC_EDGES, PUBLIC_WASH, PublicColumn } from "@/components/brand/brand-card"
 import { Toaster } from "@/components/kit"
 import { PageMain } from "@/components/page-language"
 import { admissionYears } from "@/lib/admission-form"
@@ -55,8 +55,8 @@ export default async function ApplyPage({ params }: Props) {
   const years = admissionYears()
 
   return (
-    <PageMain language={language} className={cn("min-h-dvh px-4 py-4 sm:px-8 sm:py-6", PUBLIC_WASH)}>
-      <div className="mx-auto flex w-full max-w-[480px] min-w-0 flex-col gap-4">
+    <PageMain language={language} className={cn("min-h-dvh", PUBLIC_EDGES, PUBLIC_WASH)}>
+      <PublicColumn>
         <AdmissionFormSteps
           language={language}
           years={years}
@@ -64,7 +64,7 @@ export default async function ApplyPage({ params }: Props) {
           officePhone={OFFICE_PHONE}
           showLanguagePrompt={promptNeededInState(state)}
         />
-      </div>
+      </PublicColumn>
       {/* The kit's toasts: Start over, a new form, a refused copy. */}
       <Toaster />
     </PageMain>

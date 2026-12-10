@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { BrandCard, PublicPage } from "@/components/brand/brand-card"
+import { BrandCard, PublicCentre, PublicPage } from "@/components/brand/brand-card"
 import { LanguageSwitch } from "@/components/brand/language-switch"
 import { ButtonLink, CallOffice, QuietLink, TaskTitle } from "@/components/kit"
 import type { Language } from "@/lib/language"
@@ -63,31 +63,23 @@ export default async function HomePage({ params }: Props) {
   const copy = COPY[language]
 
   return (
-    <PublicPage lang={language} className="flex flex-col items-center px-4 py-4 sm:px-8 sm:py-6">
+    <PublicPage lang={language} layout="centre">
       <LanguageSwitch language={language} returnTo="/" className="self-end" />
 
-      <div className="flex w-full flex-1 flex-col items-center justify-center py-6">
-        <BrandCard wide className="text-center">
-          <div className="flex flex-col items-center">
-            {/* The band above is the card's; the page's heading is the welcome. */}
-            <TaskTitle size="big" className="mt-2">
-              {copy.welcome} <span className="whitespace-nowrap">Al-Rahmah Schools</span>
-            </TaskTitle>
+      <PublicCentre>
+        <BrandCard wide big className="text-center">
+          {/* The band above is the card's; the page's heading is the welcome. */}
+          <TaskTitle size="big" intro={copy.pitch} introSize="big">
+            {copy.welcome} <span className="whitespace-nowrap">Al-Rahmah Schools</span>
+          </TaskTitle>
 
-            {copy.pitch.map((sentence) => (
-              <p key={sentence} className="mt-3 text-base leading-relaxed text-gf-ink">
-                {sentence}
-              </p>
-            ))}
+          <ButtonLink href="/apply" size="wide" chevron>
+            {copy.apply}
+          </ButtonLink>
 
-            <ButtonLink href="/apply" size="wide" chevron className="mt-8">
-              {copy.apply}
-            </ButtonLink>
-
-            <CallOffice label={copy.question} phone={OFFICE_PHONE} className="mt-8" />
-          </div>
+          <CallOffice label={copy.question} phone={OFFICE_PHONE} />
         </BrandCard>
-      </div>
+      </PublicCentre>
 
       {/* A plain link: on production /auth is on the portal (#497), and a
           Next.js prefetch of another host's page fails on the redirect. */}

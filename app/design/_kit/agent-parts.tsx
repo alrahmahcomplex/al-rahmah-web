@@ -3,19 +3,24 @@
 import { useState } from "react"
 
 import {
+  Attempt,
   Button,
   Card,
   CodeChip,
+  CompareGrid,
   FilterMenu,
   KeyValueList,
   ListRow,
   MenuProfileRow,
+  PopHead,
   ProfileHeader,
   Sheet,
   StepTrack,
   StepTrackStopped,
+  TextLink,
   TopBarHomeOrBack,
   toast,
+  WideOrRoundButton,
 } from "@/components/kit"
 import { PUBLIC_ORIGIN } from "@/lib/site-hosts"
 
@@ -162,6 +167,66 @@ export function LinkRowsCard() {
       <ListRow inset icon="followups" title="Faraji Juma Mwita · STD 3" caption="Remind the family about the interview." href={page} />
       <ListRow inset title="Asha Hamisi Ally" caption="FORM 1 · Interviewed" href={page} />
       <p className="kp-spec">Whole rows act as links with a right chevron and inset hover pill, with no per-row buttons.</p>
+    </Card>
+  )
+}
+
+export function CompareGridCard() {
+  return (
+    <Card id="compare-grid" title="Typed beside on record">
+      <div className="kp-col">
+        <Attempt>
+          <CompareGrid
+            heads={["Typed", "On record"]}
+            rows={[
+              { label: "Name", left: "ASHA MUSA", right: "ASHA MUSA" },
+              { label: "Email", left: "asha.m@example.com", right: null, differs: true },
+              { label: "Mobile", left: "0712 345 678", right: "0712 345 687", differs: true },
+            ]}
+          />
+          <p className="kp-spec">Claimed 3 Dec 2026, 10:42</p>
+        </Attempt>
+        <Attempt>
+          <CompareGrid heads={["Typed", "On record"]} rows={[{ label: "Name", left: "ASHA MUSSA", right: "ASHA MUSA", differs: true }]} />
+        </Attempt>
+      </div>
+      <p className="kp-spec">
+        <code>CompareGrid</code>: what someone typed beside what is on record, 13.5px; the row names in Slate Quiet, the values in 600 under quiet heads, a typed
+        value that differs in Sunrise Deep, a value not on record a quiet None. <code>Attempt</code> holds one attempt, its parts 10px apart; the next starts
+        under a dashed line. Used on one screen: an email claim in a Marketing Agent&apos;s sheet.
+      </p>
+    </Card>
+  )
+}
+
+export function PopHeadCard() {
+  return (
+    <Card id="pop-head" title="Line at a filter's top">
+      <div className="kp-col">
+        <PopHead action={<TextLink onClick={() => toast("Change opens the standard discount sheet")}>Change</TextLink>}>
+          Standard <b className="kit-num">TZS 10,000</b>
+        </PopHead>
+      </div>
+      <p className="kp-spec">
+        <code>PopHead</code>: words in 14px Ink Soft with a figure in 600 Ink, a TextLink at the right and a Mist line under it, above a column filter&apos;s list.
+        Used on one screen: the standard discount with Change on Marketing Agents&apos; Discount column.
+      </p>
+    </Card>
+  )
+}
+
+export function WideOrRoundButtonCard() {
+  return (
+    <Card id="wide-or-round-button" title="Words or a round icon">
+      <div className="kp-rowx">
+        <WideOrRoundButton icon="info" onClick={() => toast("Details open in a side sheet")}>
+          Details
+        </WideOrRoundButton>
+      </div>
+      <p className="kp-spec">
+        <code>WideOrRoundButton</code>: a ghost button with its icon and words on a computer; under 720px only its 40px round icon button, named by the same
+        words. Narrow the window to see it swap. Used on one screen: Details on a Marketing Agent&apos;s record page.
+      </p>
     </Card>
   )
 }

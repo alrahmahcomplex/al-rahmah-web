@@ -201,7 +201,7 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
           </>
         )}
         <AccountMenuLabel>{copy.language}</AccountMenuLabel>
-        <LanguageSwitch language={language} className="ag-lsw" />
+        <LanguageSwitch language={language} />
         <AccountMenuRule />
         <AccountMenuSignOut
           onClick={() => {

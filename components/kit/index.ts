@@ -1,7 +1,7 @@
 // The kit (DESIGN.md, Components). Converted staff screens import from here.
 // See README.md for what to use instead of the old parts.
 export { FoldingButton, type FoldingButtonProps } from "./folding-button"
-export { BackPill, Button, ButtonLink, RoundButton, RoundButtonLink, QuietLink, TextLink, TextLinkTo, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonLinkProps, type RoundButtonProps, type TextLinkProps } from "./button"
+export { BackPill, Button, ButtonLink, RoundButton, RoundButtonLink, QuietLink, TextLink, TextLinkTo, WideOrRoundButton, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonLinkProps, type RoundButtonProps, type TextLinkProps } from "./button"
 export { Bento, type BentoProps } from "./bento"
 export { ButtonRow, Columns, PageStack, SubPage, type ButtonRowProps, type ColumnsProps } from "./page-layout"
 export { Card, CardHead, CardStack, CardStickyFoot, InsetBox, TaskCard, type CardProps } from "./card"
@@ -48,7 +48,9 @@ export { NoAccess, type AccessRequestState, type NoAccessProps } from "./no-acce
 export { PageError } from "./page-error"
 export { StatusLine, type StatusTone } from "./status-line"
 export { CardPart, EntryList, EntryMeta, SubHeading } from "./card-parts"
-export { CodeText, NumberText } from "./code-text"
+export { CodeText, NumberText, TypedText } from "./code-text"
+export { Attempt, CompareGrid, type CompareRow } from "./compare-grid"
+export { PlainList } from "./plain-list"
 export { CallOffice } from "./call-office"
 export { LinkBox } from "./link-box"
 export { ListFoot } from "./list-foot"
@@ -103,6 +105,7 @@ export {
   FilterLine,
   Highlight,
   PopFoot,
+  PopHead,
   RowsChip,
   SearchField,
   StickyTools,

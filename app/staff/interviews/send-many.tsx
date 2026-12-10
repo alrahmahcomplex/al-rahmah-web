@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useRef, useState, type ReactNode } from "react"
 
-import { Button, FilterLine, focusNextFrame, Note, SelectionBar, Sheet, Tag, type TablePick } from "@/components/kit"
+import { Button, FilterLine, focusNextFrame, Note, PlainList, SelectionBar, Sheet, type TablePick, Tag } from "@/components/kit"
 import type { ResultSmsBudget } from "@/lib/services/result-sms"
 
 import type { BoardRow } from "./board"
@@ -249,7 +249,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
         </>
       }
     >
-      <ul className="iv-send-list">
+      <PlainList bullets className="iv-send-list">
         <li>
           {counts("Passed")} Passed, {counts("Conditional")} Conditional, {counts("Failed")} Failed
         </li>
@@ -258,7 +258,7 @@ export function useSendMany(rows: readonly BoardRow[]) {
           About {n * SMS_EACH} SMS.
           {budget && ` ${budget.leftToday} of today's ${budget.dailyBudget} are left.`}
         </li>
-      </ul>
+      </PlainList>
       {budget && fits === 0 && (
         <Note tone="wait">
           Today&apos;s {budget.dailyBudget} SMS are used up, so the app can&apos;t send these. It sends again from midnight.

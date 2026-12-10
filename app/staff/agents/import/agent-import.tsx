@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, CardStack, CardStickyFoot, Change, FilePicker, FilterPills, FinishedState, Note, NoteLines, PageStack, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, useFocusFinishedTitle } from "@/components/kit"
+import { Button, ButtonLink, Card, CardStack, CardStickyFoot, Change, FilePicker, FilterPills, FinishedState, Note, NoteLines, PageStack, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, TypedText, useFocusFinishedTitle } from "@/components/kit"
 import {
   AGENT_IMPORT_CLASSES,
   AGENT_IMPORT_COLUMNS,
@@ -276,12 +276,12 @@ function RowCard({ row }: { row: AgentImportRow }) {
             {saved !== null && saved !== original ? (
               <Change
                 // Spaces kept, so extra ones show.
-                was={<span className="ag-mono ag-pre">{original}</span>}
-                now={<span className="ag-mono">{saved}</span>}
+                was={<TypedText spaces>{original}</TypedText>}
+                now={<TypedText>{saved}</TypedText>}
                 said="saved as"
               />
             ) : (
-              <span className="ag-mono ag-pre">{original}</span>
+              <TypedText spaces>{original}</TypedText>
             )}
           </>
         ),

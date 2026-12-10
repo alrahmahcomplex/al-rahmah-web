@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, Field, FieldGroup, FieldHint, Note, Sheet, StatusLine, toast } from "@/components/kit"
+import { Attempt, Button, ButtonRow, CompareGrid, Field, FieldGroup, FieldHint, Note, Sheet, StatusLine, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { tanzaniaTime } from "@/lib/school-calendar"
@@ -34,28 +34,20 @@ export function ClaimAttempt({ agent, claim, canApprove }: { agent: ClaimAgent; 
     })
   }
 
-  const differs = (typed: string, held: string | null) => (held === null || typed.trim().toUpperCase() !== held.trim().toUpperCase() ? "" : undefined)
+  const differs = (typed: string, held: string | null) => held === null || typed.trim().toUpperCase() !== held.trim().toUpperCase()
   return (
-    <div className="ag-claim">
-      <dl className="ag-cmp">
-        <dt />
-        <dd className="ag-cmp-h">Typed</dd>
-        <dd className="ag-cmp-h">On record</dd>
-        <dt>Name</dt>
-        <dd data-diff={differs(claim.fullName, agent.fullName)}>{claim.fullName}</dd>
-        <dd>{agent.fullName}</dd>
-        <dt>Email</dt>
-        <dd data-diff={differs(claim.email, agent.email)}>{claim.email}</dd>
-        <dd>{agent.email ?? <span className="ag-quiet">None</span>}</dd>
-        {/* What a claim on an agent imported with no mobile typed (#463): not checked. */}
-        {claim.phone && (
-          <>
-            <dt>Mobile</dt>
-            <dd data-diff={differs(claim.phone, agent.phone)}>{spacedPhone(claim.phone)}</dd>
-            <dd>{agent.phone ? spacedPhone(agent.phone) : <span className="ag-quiet">None</span>}</dd>
-          </>
-        )}
-      </dl>
+    <Attempt>
+      <CompareGrid
+        heads={["Typed", "On record"]}
+        rows={[
+          { label: "Name", left: claim.fullName, right: agent.fullName, differs: differs(claim.fullName, agent.fullName) },
+          { label: "Email", left: claim.email, right: agent.email, differs: differs(claim.email, agent.email) },
+          // What a claim on an agent imported with no mobile typed (#463): not checked.
+          ...(claim.phone
+            ? [{ label: "Mobile", left: spacedPhone(claim.phone), right: agent.phone ? spacedPhone(agent.phone) : null, differs: differs(claim.phone, agent.phone) }]
+            : []),
+        ]}
+      />
       <FieldHint>
         Claimed <time dateTime={claim.claimedAt}>{tanzaniaTime(claim.claimedAt)}</time>
       </FieldHint>
@@ -88,7 +80,7 @@ export function ClaimAttempt({ agent, claim, canApprove }: { agent: ClaimAgent; 
           )}
         </FieldGroup>
       )}
-    </div>
+    </Attempt>
   )
 }
 

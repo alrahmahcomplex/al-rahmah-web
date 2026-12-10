@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 
-import { ButtonLink, type KeyValueItem, KeyFigure, KeyValueList, Note, ResultTag, Section, Sheet, SheetSkeleton, Tag, TagRow, useLastShown } from "@/components/kit"
+import { ButtonLink, KeyFigure, type KeyValueItem, KeyValueList, Note, PlainList, ResultTag, Section, Sheet, SheetSkeleton, Tag, TagRow, useLastShown } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -172,14 +172,14 @@ function Details({
       )}
       {details.others.length > 0 && (
         <Section title={details.others.length === 1 ? "Other interview" : "Other interviews"}>
-          <ul className="iv-others">
+          <PlainList className="iv-others">
             {details.others.map((other) => (
               <li key={other.id}>
                 S/N {other.serialNumber} for {other.enrollmentYear} · {other.result ? <ResultTag result={other.result} /> : <span className="kit-meta">No result yet</span>}
                 {other.score !== null && ` · ${other.score}%`}
               </li>
             ))}
-          </ul>
+          </PlainList>
         </Section>
       )}
     </>

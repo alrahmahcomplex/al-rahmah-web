@@ -235,9 +235,9 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
 
       <p className="ag-help">
         {studentsCopy.helpLine}{" "}
-        <a href={`tel:${OFFICE_PHONE.replaceAll(" ", "")}`} className="ag-tel">
+        <TextLinkTo href={`tel:${OFFICE_PHONE.replaceAll(" ", "")}`} inText className="kit-nowrap">
           {OFFICE_PHONE}
-        </a>
+        </TextLinkTo>
       </p>
     </>
   )

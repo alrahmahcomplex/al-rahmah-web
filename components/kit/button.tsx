@@ -144,6 +144,27 @@ export function RoundButton({ icon, label, size = 44, on, quiet, className, type
   )
 }
 
+/**
+ * A ghost button with its icon and words on a computer, the same action as a
+ * 40px round icon button on a phone (under 720px), named by its words. Both
+ * are drawn and CSS shows one. Used on one screen: Details on a Marketing
+ * Agent's record page.
+ */
+export function WideOrRoundButton({
+  icon,
+  children,
+  ...props
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className" | "aria-label"> & { icon: IconName; children: string }) {
+  return (
+    <>
+      <Button {...props} variant="ghost" icon={icon} className="kit-wor-wide">
+        {children}
+      </Button>
+      <RoundButton {...props} icon={icon} label={children} size={40} className="kit-wor-round" />
+    </>
+  )
+}
+
 export type RoundButtonLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "href" | "aria-label"> & {
   href: string
   icon: IconName

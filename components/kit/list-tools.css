@@ -44,6 +44,12 @@
   .kit-field.kit-datec::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
 }
 
+/* A line at the top of a column's filter (PopHead): words and a figure, a TextLink at the right, a Mist line under it. */
+.kit-pop-head {
+  flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; padding: 4px 4px 10px;
+  border-bottom: 1px solid var(--gf-mist); font-size: 14px; color: var(--gf-ink-soft);
+}
+.kit-pop-head b { color: var(--gf-ink); font-weight: 600; }
 /* A popover's foot (PopFoot): the round reset on the left, a small ghost button on the right. */
 .kit-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 10px 4px 4px; border-top: 1px solid var(--gf-mist); }
 .kit-pop-foot .kit-link { font-size: 14px; }

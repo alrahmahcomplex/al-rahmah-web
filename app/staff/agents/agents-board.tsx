@@ -22,6 +22,7 @@ import {
   Note,
   PageHeader,
   PageStack,
+  PopHead,
   RowsChip,
   type RowsPerPage,
   scrollStageToTop,
@@ -336,22 +337,23 @@ export function AgentsBoard({
           draw: (close) => (
             <>
               {standard && (
-                <p className="ag-std">
-                  <span>
-                    Standard <b className="ag-num">{tzs(standard.amount)}</b>
-                  </span>
-                  {canManageDiscounts && (
-                    <TextLink
-                      onClick={() => {
-                        close()
-                        setChangingStandard(true)
-                      }}
-                      aria-label="Change the standard discount"
-                    >
-                      Change
-                    </TextLink>
-                  )}
-                </p>
+                <PopHead
+                  action={
+                    canManageDiscounts && (
+                      <TextLink
+                        onClick={() => {
+                          close()
+                          setChangingStandard(true)
+                        }}
+                        aria-label="Change the standard discount"
+                      >
+                        Change
+                      </TextLink>
+                    )
+                  }
+                >
+                  Standard <b className="kit-num">{tzs(standard.amount)}</b>
+                </PopHead>
               )}
               {valuePanel("discount", "Show every amount", close)}
             </>

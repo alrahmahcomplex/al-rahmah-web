@@ -17,9 +17,7 @@ export default function Loading() {
         </ToolsRow>
         <PageStack>
           <SkeletonBlock height={260} shape="card" />
-          <div className="kit-lfoot">
-            <SkeletonBlock width={180} height={18} />
-          </div>
+          <SkeletonBlock width={180} height={18} className="kit-lfoot" />
         </PageStack>
       </PageStack>
     </SkeletonPage>

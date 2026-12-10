@@ -4,4 +4,4 @@ bump: patch
 
 ### IMPROVED
 
-- A very long word, such as a file name or a typed reason, now breaks through the kit's own rule on these staff screens: the delete sheet, the Applicants import sheet, a follow-up's reason, an applicant's Recent activity and a re-application's answers. Nothing changes for ordinary text.
+- The design site's Type card shows how a very long word, such as a file name, breaks onto the next line, and names the staff screens that do this: the delete sheet, the Applicants import sheet, a follow-up's reason, an applicant's Recent activity and a re-application's answers. Those screens look the same as before.

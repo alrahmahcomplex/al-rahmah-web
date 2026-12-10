@@ -66,16 +66,7 @@ export function BrandTopBar({
       <a className="gf-mark-link" href={HOME_URL} aria-label={words.home}>
         <RoundLogo size={44} />
       </a>
-      <span
-        className={cn(
-          "inline-flex h-11 max-w-full items-center justify-self-center rounded-full bg-blue-600 px-5 font-exo text-[15px] font-extrabold tracking-[1px] whitespace-nowrap text-white uppercase italic shadow-sm",
-          "max-[380px]:px-3.5 max-[380px]:text-[13px] max-[380px]:tracking-[0.5px]",
-          "max-[330px]:px-2.5 max-[330px]:text-[11px] max-[330px]:tracking-[0.3px]",
-          "max-[300px]:px-2 max-[300px]:text-[10px] max-[300px]:tracking-normal",
-        )}
-      >
-        {BADGE_TEXT[variant]}
-      </span>
+      <span className="gf-badge">{BADGE_TEXT[variant]}</span>
       <BrandMenu language={language} labels={words} onClearForm={onClearForm} buttonRef={buttonRef} returnTo={returnTo} onLanguage={onLanguage} />
       {/* Always mounted: it reads `show` once, so the cookie that setLanguage sets
           mid-confirmation doesn't cut the confirmation or the shrink short. */}

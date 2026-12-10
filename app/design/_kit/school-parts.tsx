@@ -47,8 +47,8 @@ export function PageErrorCard() {
       />
       <p className="kp-spec">
         A page that failed to render: its title and what to do, then Try again and a ghost way back, 10px apart, and the server&apos;s reference in 12.5px
-        monospace Slate Quiet, 14px below. The error&apos;s own message is never shown. Used on one screen: the staff side&apos;s error page (
-        <code>app/staff/error.tsx</code>).
+        monospace Slate Quiet, 14px below. The error&apos;s own message is never shown. The staff side&apos;s error page (
+        <code>app/staff/error.tsx</code>). <code>ErrorReference</code> is the reference line alone, under the public error page&apos;s Try again.
       </p>
     </Card>
   )

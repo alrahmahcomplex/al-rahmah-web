@@ -23,15 +23,18 @@ function fellOut(): boolean {
  * a pressed button that goes sends the keyboard to the page, and the sheet
  * then focuses itself in a frame of its own: so a frame later the element
  * takes the keyboard back, but only if it fell there, never from a part the
- * person has moved to since, nor into a sheet that is closing.
+ * person has moved to since, nor into a sheet that is closing. An element
+ * not yet drawn on the first frame takes the keyboard on the second.
  */
-function focusSettled(element: () => HTMLElement | null | undefined): void {
+function focusSettled(element: () => HTMLElement | null | undefined, options?: FocusOptions): void {
   requestAnimationFrame(() => {
     const first = element()
-    if (first && !closing(first)) first.focus()
+    const tried = Boolean(first && !closing(first))
+    if (tried) first?.focus(options)
     requestAnimationFrame(() => {
+      // Not drawn on the first frame (a render that came late): take it now.
       const shown = element()
-      if (shown && document.activeElement !== shown && fellOut() && !closing(shown)) shown.focus()
+      if (shown && document.activeElement !== shown && (!tried || fellOut()) && !closing(shown)) shown.focus(options)
     })
   })
 }
@@ -39,6 +42,15 @@ function focusSettled(element: () => HTMLElement | null | undefined): void {
 /** Focuses the first of `targets` on the page, once this render has drawn it. */
 export function focusNextFrame(...targets: FocusTarget[]): void {
   focusSettled(() => targets.map(found).find((element) => element?.isConnected))
+}
+
+/**
+ * focusNextFrame without scrolling the page to the element: for a form that
+ * brings the part into view itself (the Admission form's problem, after it
+ * opens its question).
+ */
+export function focusNextFrameInPlace(...targets: FocusTarget[]): void {
+  focusSettled(() => targets.map(found).find((element) => element?.isConnected), { preventScroll: true })
 }
 
 /**

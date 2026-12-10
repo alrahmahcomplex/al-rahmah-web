@@ -418,12 +418,15 @@ export function NameCell({
   caption,
   tags,
   closed,
+  shortCaption,
   id,
   className,
 }: {
   name: ReactNode
   /** The quiet line under the name; a link in it stays a link (Reopening requests' Admission Number). */
   caption?: ReactNode
+  /** The caption wraps at 16rem, for a free note that would otherwise run across the table (Promo codes). */
+  shortCaption?: boolean
   tags?: ReactNode
   closed?: boolean
   /** An anchor on the cell, such as a fee band's. */
@@ -438,7 +441,7 @@ export function NameCell({
         </span>
         {tags}
       </span>
-      {caption != null && caption !== false && <span className="kit-namecell-cap">{caption}</span>}
+      {caption != null && caption !== false && <span className="kit-namecell-cap" data-short={shortCaption ? "" : undefined}>{caption}</span>}
     </span>
   )
 }

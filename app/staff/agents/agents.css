@@ -1,9 +1,6 @@
 /* Marketing Agents, its import, Promo codes and WhatsApp groups (#330): the
    layout between the kit's parts. Colours are tokens only (scripts/design-lint.mjs). */
 
-/* A promo code's note stays a short column. */
-.ag-note .kit-namecell-cap { max-width: 16rem; }
-
 /* The list (#669, prototype v8). The Status box's skeleton is its own width. */
 .ag-skel-status { width: 150px; }
 @media (max-width: 640px) { .ag-skel-status { width: 96px; } }

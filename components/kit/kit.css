@@ -637,6 +637,7 @@ a.kit-row { border-radius: 14px; }
 /* CellNote: a quiet line under a cell's value. */
 .kit-cellnote { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
 .kit-namecell-cap { font-size: 12.5px; line-height: 1.35; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
+.kit-namecell-cap[data-short] { max-width: 16rem; }
 /* A link in the line stays a link (step 3 prototype, Lists). */
 .kit-namecell-cap a { color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .kit-namecell-cap a:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }

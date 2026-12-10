@@ -1157,6 +1157,16 @@ function TableCard() {
         ]}
       />
       <Table
+        label="Promo codes"
+        rows={[{ code: "OPEN-DAY", name: "Open day 2027", note: "For families who came to the open day on 14 November and asked about Form One places." }]}
+        rowKey={(r) => r.code}
+        columns={[
+          { header: "Code", rowHeader: true, cell: (r) => r.code },
+          { header: "Name", cell: (r) => <NameCell name={r.name} caption={r.note} shortCaption /> },
+          { header: "Students", align: "end", cell: () => 3 },
+        ]}
+      />
+      <Table
         label="School fees"
         flush
         rows={FLUSH_FEES}
@@ -1206,7 +1216,8 @@ function TableCard() {
         The standard list page&apos;s name cell (<code>NameCell</code>): the name in 600 Ink with any tags after it, and a quiet 12.5px line under it, such as the
         Admission Number or a mobile. A link in the line stays a link, as the third row&apos;s Admission Number on Reopening requests. A closed row&apos;s
         name turns Slate Soft. Every table cell with a name over a quiet line uses it: Applicants, Interviews, Marketing Agents, an agent&apos;s students,
-        Fee schedule, Audit, Promo codes, Reopening requests and Re-applications.
+        Fee schedule, Audit, Promo codes, Reopening requests and Re-applications. <code>shortCaption</code> wraps the line at 16rem, for a free note
+        that would otherwise run across the table: used on one screen, Promo codes.
       </p>
       <p className="kit-text">
         STD 3<CellNote>Typed as std three</CellNote>

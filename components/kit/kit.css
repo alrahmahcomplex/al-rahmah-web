@@ -271,6 +271,8 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 .kit-status[data-tone="wait"] { color: var(--gf-orange-deep); }
 .kit-status[data-align="center"] { display: block; text-align: center; }
 .kit-status[data-align="center"] > .gf-ic { display: inline-block; vertical-align: -3px; margin: 0 6px 0 0; }
+/* StatusWithLinks: a centred status line with the quiet links that answer it, 4px under it. */
+.kit-statusw { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 
 /* ---------- chip buttons and filter pills ---------- */
 .kit-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -1730,6 +1732,10 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-bigstack > * + * { margin-top: 32px; }
 .kit-bigstack > .ill + * { margin-top: 12px; }
 .kit-bigstack > .kit-pgerr-ref { margin-top: 14px; }
+/* BrandCard without big: a sign-in page's parts, 20px apart (the title 20px over the form); a QuietLink 4px under the part above, centred; a CardPart at the foot 16px under, its words centred. */
+.kit-signstack > * + * { margin-top: 20px; }
+.kit-signstack > .kit-link[data-quiet] { margin-top: 4px; align-self: center; }
+.kit-signstack > .kit-part { margin-top: 16px; text-align: center; }
 /* CodeDisplay: a person's own code, large in a dashed outline; small for an address. */
 .kit-codeshow {
   margin: 0 auto; max-width: 100%; padding: 6px 22px; border-radius: 18px; border: 1.5px dashed var(--gf-line-strong);

@@ -25,13 +25,9 @@ export function ForgotPasswordCard({ language: copyLanguage, officePhone }: { la
 
   return (
     <AuthCard language={language} returnTo="/auth/forgot-password">
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col">
-          <ForgotPasswordFlow language={language} />
-        </div>
-        <OfficeCall language={language} officePhone={officePhone} />
-        <SignInLink language={language} />
-      </div>
+      <ForgotPasswordFlow language={language} />
+      <OfficeCall language={language} officePhone={officePhone} />
+      <SignInLink language={language} />
     </AuthCard>
   )
 }

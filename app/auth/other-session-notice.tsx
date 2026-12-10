@@ -1,5 +1,5 @@
 import { signOutAndReturn } from "@/app/actions/session"
-import { Button, StatusLine } from "@/components/kit"
+import { Button, FieldStack, StatusLine } from "@/components/kit"
 
 export const AGENT_SESSION = "This browser is signed in to the Discount code pages. Sign out first, then sign in here."
 
@@ -15,13 +15,13 @@ export function OtherSessionNotice({
   signOutLabel?: string
 }) {
   return (
-    <form action={signOutAndReturn} className="w-full flex flex-col items-center gap-3">
+    <FieldStack as="form" action={signOutAndReturn}>
       <input type="hidden" name="back" value={back} />
       <StatusLine centred>{message}</StatusLine>
       {/* The notice's one next step, so the kit's Go: no button is filled indigo. */}
       <Button type="submit" size="wide">
         {signOutLabel}
       </Button>
-    </form>
+    </FieldStack>
   )
 }

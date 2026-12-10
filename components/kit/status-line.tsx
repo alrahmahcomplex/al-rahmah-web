@@ -61,3 +61,19 @@ export function StatusLine({
     </p>
   )
 }
+
+/**
+ * A centred status line with the quiet links that answer it, 4px under it,
+ * for a centred card: the sign-in card's wrong password with "Forgot your
+ * password?". `links` are QuietLinks; with none it is the line alone.
+ */
+export function StatusWithLinks({ tone, links, children }: { tone?: StatusTone; links?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="kit-statusw">
+      <StatusLine tone={tone} centred>
+        {children}
+      </StatusLine>
+      {links}
+    </div>
+  )
+}

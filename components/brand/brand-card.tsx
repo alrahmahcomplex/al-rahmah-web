@@ -24,12 +24,23 @@ export const PUBLIC_EDGES = "px-4 py-4 sm:px-8 sm:py-6"
  *   `wide`, the same at 640px (the Discount code account).
  * Without one, the page's own layout goes in `className`.
  */
-export function PublicPage({ lang, layout, className, children }: { lang?: string; layout?: "centre" | "column" | "wide"; className?: string; children: ReactNode }) {
+export function PublicPage({ lang, layout, className, children }: { lang?: string; layout?: PublicLayout; className?: string; children: ReactNode }) {
   return (
-    <main lang={lang} className={cn("min-h-dvh bg-gf-paper bg-(image:--gf-public-wash) bg-fixed", layout && PUBLIC_EDGES, layout === "centre" && "flex flex-col items-center", className)}>
+    <main lang={lang} className={publicPageLook(layout, className)}>
       {layout === "column" || layout === "wide" ? <PublicColumn wide={layout === "wide"}>{children}</PublicColumn> : children}
     </main>
   )
+}
+
+type PublicLayout = "centre" | "column" | "wide"
+
+/**
+ * The classes PublicPage gives its `<main>`, for a page that renders its own
+ * (`PageMain`, which switches language in place: the forgot-password card).
+ * A `column` or `wide` page puts its parts in `PublicColumn` itself.
+ */
+export function publicPageLook(layout?: PublicLayout, className?: string) {
+  return cn("min-h-dvh", PUBLIC_WASH, layout && PUBLIC_EDGES, layout === "centre" && "flex flex-col items-center", className)
 }
 
 /** The middle of a `centre` public page: the card, centred in the height left, 24px above and below. */
@@ -52,7 +63,11 @@ export const PUBLIC_WASH = "bg-gf-paper bg-(image:--gf-public-wash) bg-fixed"
  * a phone the card fills the screen and the contents fill the card. The 404
  * and 500 leave out the logo and band (`plain`). `big` spaces a big card's
  * parts (the landing page, 404 and 500): 32px apart, centred, a picture 12px
- * above the title, an error's reference 14px under its button.
+ * above the title, an error's reference 14px under its button. Without
+ * `big` the card spaces a sign-in page's parts (kit-signstack): 20px apart,
+ * so the title sits 20px over the form; a QuietLink (Forgot your password?)
+ * 4px under the part above, centred; a CardPart at the foot (Sign up) 16px
+ * under, its words centred.
  */
 export function BrandCard({ plain, wide, big, className, children }: { plain?: boolean; wide?: boolean; big?: boolean; className?: string; children: ReactNode }) {
   return (
@@ -71,7 +86,7 @@ export function BrandCard({ plain, wide, big, className, children }: { plain?: b
         {!plain && (
           <span className="gf-badge gf-badge-band mb-4">AL-RAHMAH COMPLEX</span>
         )}
-        <div className={cn("flex w-full flex-col", big && "kit-bigstack")}>{children}</div>
+        <div className={cn("flex w-full flex-col", big ? "kit-bigstack" : "kit-signstack")}>{children}</div>
       </div>
     </div>
   )

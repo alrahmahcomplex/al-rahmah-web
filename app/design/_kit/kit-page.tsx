@@ -426,7 +426,7 @@ function ButtonsCard() {
         orange outline is a step back that can be undone. Slim is the 52px pill for plain actions stacked in a card; <code>wrap</code> lets a long label
         take a second line, centred. <code>ButtonLink newTab</code> opens an outside address (a WhatsApp message) in a new tab, and{" "}
         <code>TextLinkTo</code> is the text link to a page inside a line (&quot;Already set a password? Sign in&quot;). With <code>inText</code> it takes the
-        size of the line or cell it sits in, as the staff screens&apos; links do (Open Family, an Admission Number in a table); <code>external</code> opens
+        size of the line or cell it sits in, as the staff screens&apos; links do (Open Family, an Admission Number in a table, a mobile number as a <code>tel:</code> link); <code>external</code> opens
         another site in a new tab (a WhatsApp link).
       </p>
       <p className="kit-text">

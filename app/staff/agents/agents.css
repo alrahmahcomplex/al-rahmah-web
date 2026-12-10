@@ -21,9 +21,6 @@
 /* A promo code's note stays a short column. */
 .ag-note .kit-namecell-cap { max-width: 16rem; }
 .ag-nowrap { white-space: nowrap; }
-.ag-tel { color: inherit; text-decoration: none; text-underline-offset: 3px; }
-.ag-tel:hover { text-decoration: underline; }
-.ag-tel:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
 .ag-error { margin: 0; max-width: 16rem; font-size: 12.5px; line-height: 1.35; font-weight: 500; color: var(--gf-red); }
 
 /* The families a change moves. */

@@ -1,7 +1,6 @@
-import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { Card, CardHead } from "@/components/kit"
+import { Card, CardHead, TextLinkTo } from "@/components/kit"
 import type { DashboardFilters } from "@/lib/services/dashboard"
 import { cn } from "@/lib/utils"
 
@@ -71,9 +70,9 @@ export function DashboardPanel({
       />
       {children}
       {isFiltered(filters, defaultYear) && (
-        <Link href={panelHref(searchParams, panelKey, defaultPanelFilters(defaultYear), defaultYear)} scroll={false} className="rp-link">
+        <TextLinkTo href={panelHref(searchParams, panelKey, defaultPanelFilters(defaultYear), defaultYear)} scroll={false}>
           Show all time for {defaultYear}
-        </Link>
+        </TextLinkTo>
       )}
     </Card>
   )

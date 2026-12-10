@@ -1,4 +1,4 @@
-import { Change, CompactItem, CompactList, LoadingLine, Note, ReadOut } from "@/components/kit"
+import { Change, CompactItem, CompactList, LoadingLine, Note, ReadOut, TextLinkTo } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import type { FeeImpactFamily } from "@/lib/services/marketing-agents"
 
@@ -39,9 +39,9 @@ export function FeeImpact({ impact }: { impact: ImpactState }) {
                     caption={
                       <>
                         {family.contactName} ·{" "}
-                        <a href={`tel:${family.contactPhone}`} className="ag-tel">
+                        <TextLinkTo inText href={`tel:${family.contactPhone}`}>
                           {family.contactPhone}
-                        </a>{" "}
+                        </TextLinkTo>{" "}
                         · <Change was={tzs(family.feeNow)} now={tzs(family.feeAfter)} />
                       </>
                     }

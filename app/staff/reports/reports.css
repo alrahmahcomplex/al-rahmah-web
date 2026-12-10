@@ -6,12 +6,8 @@
 .rp-panel > .kit-card-head { margin-bottom: 4px; }
 .rp-cap { margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
 .rp-quiet { color: var(--gf-quiet); }
-.rp-link { align-self: flex-start; color: var(--gf-indigo); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px; }
-.rp-link:focus-visible { outline: 3px solid rgb(9 0 187 / 0.45); outline-offset: 2px; }
-
-/* The filter popover's parts. */
-.rp-pair { display: flex; gap: 8px; }
-.rp-grow { flex: 1; min-width: 0; }
+/* A panel's text link (Show all time, Open the Seats screen) is as wide as its words, not the card. */
+.rp-panel > .kit-link { align-self: flex-start; }
 
 /* Sibling discount follow-up (#311): one row per count, the number at the end. */
 .rp-sib { margin-top: 24px; }

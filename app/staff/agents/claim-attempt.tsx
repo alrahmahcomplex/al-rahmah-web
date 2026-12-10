@@ -60,7 +60,7 @@ export function ClaimAttempt({ agent, claim, canApprove }: { agent: ClaimAgent; 
         Claimed <time dateTime={claim.claimedAt}>{tanzaniaTime(claim.claimedAt)}</time>
       </FieldHint>
       {canApprove && (
-        <div className="ag-cell">
+        <FieldGroup>
           <ButtonRow>
             <Button
               size="small"
@@ -86,7 +86,7 @@ export function ClaimAttempt({ agent, claim, canApprove }: { agent: ClaimAgent; 
               {refusal}
             </StatusLine>
           )}
-        </div>
+        </FieldGroup>
       )}
     </div>
   )

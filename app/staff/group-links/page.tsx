@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { ButtonLink, ButtonRow, Card, CardStack, EmptyState, LinkBox, Note, PageHeader, PageStack, pageTitle, StatusLine, Tabs, YearPicker } from "@/components/kit"
+import { ButtonLink, ButtonRow, Card, CardStack, EmptyState, FieldStack, LinkBox, Note, PageHeader, PageStack, pageTitle, StatusLine, Tabs, YearPicker } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaTime } from "@/lib/school-calendar"
 import { countInvitedFamilies } from "@/lib/services/group-invitations"
 import { listGroupLinks } from "@/lib/services/group-links"
@@ -51,10 +51,10 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
               {linkId && <DeleteRecordButton target={{ kind: "group_link", id: linkId, name: String(year) }} after={null} />}
             </ButtonRow>
           </CardStack> : <EmptyState title={`No group link saved for ${year} yet.`} />}
-          {families && (families.ok ? <div className="ag-stack">
-            <p className="ag-p">{familiesInvitedText(families.data)}</p>
+          {families && (families.ok ? <FieldStack>
+            <p className="kit-text">{familiesInvitedText(families.data)}</p>
             {warning && <Note tone="wait" role="alert">{warning}</Note>}
-          </div> : <StatusLine>The families invited could not be counted. Reload the page to try again.</StatusLine>)}
+          </FieldStack> : <StatusLine>The families invited could not be counted. Reload the page to try again.</StatusLine>)}
           {staff.permissions.includes("group_links.manage") && <LinkForm key={year} year={year} saved={saved?.url ?? null} />}
         </CardStack>
       </Card>}

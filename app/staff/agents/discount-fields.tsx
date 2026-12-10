@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { Change, ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, FieldGroup, FieldHint, KeyValueList, LoadingLine, Note as KitNote, ReadOut, Tag, type TagTone, TextLinkTo, useLatestAnswer } from "@/components/kit"
+import { Change, ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, FieldGroup, FieldHint, FieldStack, KeyValueList, LoadingLine, Note as KitNote, ReadOut, Tag, type TagTone, TextLinkTo, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import type { ImpactAnswer } from "./discount-actions"
@@ -111,13 +111,13 @@ export function DiscountImpact({ impact }: { impact: ImpactState | null }) {
   if (families.length === 0) return <Note>{NO_IMPACT}</Note>
   return (
     <Disclosure variant="boxed" label={impactSummary(families.length)}>
-      <div className="ag-fold">
+      <FieldStack>
         <CompactList label="Families not yet Paid">
           {families.map((family) => (
             <CompactItem
               key={family.leadId}
               title={
-                <span className="ag-strong">
+                <span className="kit-strong">
                   {family.studentName}, {family.className}
                 </span>
               }
@@ -133,11 +133,11 @@ export function DiscountImpact({ impact }: { impact: ImpactState | null }) {
             />
           ))}
         </CompactList>
-        <p className="ag-p">{PAID_KEEP}</p>
+        <p className="kit-text">{PAID_KEEP}</p>
         <ReadOut label="Read this to each family:" lang="sw">
           {familyNotice(families)}
         </ReadOut>
-      </div>
+      </FieldStack>
     </Disclosure>
   )
 }

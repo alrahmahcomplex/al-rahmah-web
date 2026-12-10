@@ -72,11 +72,11 @@ export function ApproveAgentSheet({
           Their code <CodeText>{agent.code}</CodeText> will give families the interview discount. Approval can&apos;t be undone.{" "}
           {email ? (
             <>
-              An invite to set a password goes to <span className="ag-strong">{email}</span>. Check it is theirs.
+              An invite to set a password goes to <span className="kit-strong">{email}</span>. Check it is theirs.
             </>
           ) : mobile ? (
             <>
-              They signed up with their mobile, so an SMS goes to <span className="ag-strong">{mobile}</span> telling them they can sign in.
+              They signed up with their mobile, so an SMS goes to <span className="kit-strong">{mobile}</span> telling them they can sign in.
             </>
           ) : (
             "They have no email, so no invite goes out. Tell them yourself, by WhatsApp or a call."

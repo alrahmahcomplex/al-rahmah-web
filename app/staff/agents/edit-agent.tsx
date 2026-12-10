@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, FieldError, FieldGroup, FieldHint, NamedField, Note, toast } from "@/components/kit"
+import { Button, FieldError, FieldGroup, FieldHint, FieldStack, NamedField, Note, toast } from "@/components/kit"
 import { formatAgentCode } from "@/components/guided-form/typing"
 import { SAVE_LOST } from "@/lib/save"
 import type { AgentEditField } from "@/lib/services/agent-edit"
@@ -124,7 +124,7 @@ export function useEditAgent(
   }
 
   const body = (
-    <form id={formId} onSubmit={submit} noValidate className="ag-stack">
+    <FieldStack as="form" id={formId} onSubmit={submit} noValidate>
       {field("fullName", { name: "Full name", icon: "user" }, (value) => typeName(draft, agent, value))}
       {field(
         "phone",
@@ -146,7 +146,7 @@ export function useEditAgent(
           {refusal.message}
         </Note>
       )}
-    </form>
+    </FieldStack>
   )
 
   const save = (

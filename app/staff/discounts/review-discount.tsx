@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react"
 
-import { Button, FieldStack, focusNextFrame, KeyValueList, Note, Sheet, TextLinkTo, toast } from "@/components/kit"
+import { Button, FieldStack, focusNextFrame, KeyValueList, KeyValueRows, Note, Sheet, TextLinkTo, toast } from "@/components/kit"
 
 import { GRANT_EFFECT, REFUSE_EFFECT, RefuseReason, useDiscountDecision, useRefuseReason } from "../applicants/[id]/decide-discount"
 
@@ -144,31 +144,33 @@ export function ReviewDiscount(props: ReviewDiscountProps) {
             {failed}
           </FieldStack>
         ) : (
-          <div className="dr-review">
+          <>
             <Note tone="wait">
-              <span className="dr-note">{note}</span>
+              <span className="kit-pre">{note}</span>
             </Note>
-            <KeyValueList
-              items={[
-                {
-                  key: "Admission Number",
-                  value: (
-                    <TextLinkTo href={leadHref} className="kit-num" inText>
-                      {admissionNumber}
-                    </TextLinkTo>
-                  ),
-                },
-                { key: "Class", value: place },
-                { key: "Requested by", value: requestedByOn },
-              ]}
-            />
+            <KeyValueRows>
+              <KeyValueList
+                items={[
+                  {
+                    key: "Admission Number",
+                    value: (
+                      <TextLinkTo href={leadHref} className="kit-num" inText>
+                        {admissionNumber}
+                      </TextLinkTo>
+                    ),
+                  },
+                  { key: "Class", value: place },
+                  { key: "Requested by", value: requestedByOn },
+                ]}
+              />
+            </KeyValueRows>
             {canGrant ? (
               <Note>{GRANT_EFFECT}</Note>
             ) : (
               <Note>This application is closed. It can be granted only after it is reopened.</Note>
             )}
             {failed}
-          </div>
+          </>
         )}
       </Sheet>
     </>

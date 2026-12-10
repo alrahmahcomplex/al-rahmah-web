@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonRow, DateField, Disclosure, Field, FieldError, FieldGroup, FieldHint, InlineEditor, InPlaceForm, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
+import { Button, ButtonRow, DateField, Disclosure, Field, FieldError, FieldGroup, FieldHint, FieldStack, InlineEditor, InPlaceForm, Note as KitNote, Sheet, TagRow, toast, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
@@ -194,11 +194,11 @@ function sharingSheet(promo: PromoCode, share: ShareState) {
 function PromoMeta({ promo }: { promo: PromoCode }) {
   const chip = promoStateChip(promo.effectiveState)
   return (
-    <span className="ag-row ag-quiet">
+    <TagRow className="kit-meta">
       <DiscountChip tone={chip.tone}>{chip.label}</DiscountChip>
       <span>{plural(promo.studentCount, "student")}</span>
       {promo.endsOn && <span>· ends {formatDay(promo.endsOn)}</span>}
-    </span>
+    </TagRow>
   )
 }
 
@@ -359,8 +359,8 @@ function EditablePromo({
         )
       }
     >
-      <div className="ag-stack">
-        <form key={round} id={`${ids}-form`} onSubmit={submit} noValidate className="ag-stack">
+      <FieldStack>
+        <FieldStack as="form" key={round} id={`${ids}-form`} onSubmit={submit} noValidate>
           {stateNote && <Note tone="warn">{stateNote}</Note>}
           <TextField
             id={`${ids}-name`}
@@ -400,7 +400,7 @@ function EditablePromo({
             </FieldHint>
             <FieldError id={`${ids}-code-err`} alignStart message={codeError} />
           </FieldGroup>
-          <div className="ag-stack">
+          <FieldStack>
             <MoneyField
               id={`${ids}-amount`}
               label="Amount off the TZS 50,000 fee"
@@ -413,9 +413,9 @@ function EditablePromo({
               error={errors.amount}
             />
             {compare && <Note tone={compare.tone}>{compare.text}</Note>}
-          </div>
+          </FieldStack>
           <Disclosure variant="boxed" label="More options" open={errors.endsOn || errors.note ? true : undefined}>
-            <div className="ag-two">
+            <FieldStack>
               <EndsOnField
                 id={`${ids}-ends`}
                 value={endsOn}
@@ -438,10 +438,10 @@ function EditablePromo({
                   clear("note")
                 }}
               />
-            </div>
+            </FieldStack>
           </Disclosure>
           {(amountMoved || endsMoved) && (
-            <div className="ag-stack">
+            <FieldStack>
               <ReasonField
                 id={`${ids}-reason`}
                 value={reason}
@@ -452,14 +452,14 @@ function EditablePromo({
                 }}
               />
               <DiscountImpact impact={impact} />
-            </div>
+            </FieldStack>
           )}
           {refusal && (
             <KitNote tone="bad" role="alert">
               {refusal}
             </KitNote>
           )}
-        </form>
+        </FieldStack>
         {!isNew && (
           <StateChange
             // The sheet's Cancel remounts it with the form, closing an open confirm.
@@ -472,7 +472,7 @@ function EditablePromo({
             onDelete={onDelete}
           />
         )}
-      </div>
+      </FieldStack>
     </Sheet>
   )
 }
@@ -618,11 +618,11 @@ function StateChange({
           onSave={confirm}
           onCancel={() => setTo(null)}
         >
-          <p className="ag-p">
-            <b className="ag-strong">
+          <p className="kit-text">
+            <b className="kit-strong">
               {stateVerb(to)} {promo.code}?
             </b>{" "}
-            <span className="ag-quiet">{stateEffect(to)}</span>
+            <span className="kit-meta">{stateEffect(to)}</span>
           </p>
           <div ref={reasonRef}>
             <ReasonField

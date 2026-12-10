@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
+import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, FieldGroup, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
@@ -736,12 +736,12 @@ function NameSheet({
         </>
       }
     >
-      <form
+      <FieldGroup
+        as="form"
         id={formId}
-        className="ro-sheet-form"
         onSubmit={(event) => {
           event.preventDefault()
-          const name = String(new FormData(event.currentTarget).get("name") ?? "")
+          const name = String(new FormData(event.currentTarget as HTMLFormElement).get("name") ?? "")
           void save(name).then((outcome) => {
             if (!outcome.ok) {
               setError(outcome.message)
@@ -766,7 +766,7 @@ function NameSheet({
           aria-describedby={error ? errorId : undefined}
         />
         <FieldError id={errorId} message={error ?? undefined} alignStart />
-      </form>
+      </FieldGroup>
     </Sheet>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, Card, CardStack, CardStickyFoot, Change, FilePicker, FilterPills, FinishedState, Note, NoteLines, PageStack, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, TypedText, useFocusFinishedTitle } from "@/components/kit"
+import { Button, ButtonLink, Card, CardStack, CardStickyFoot, Change, FieldStack, FilePicker, FilterPills, FinishedState, Note, NoteLines, PageStack, PlainList, ReviewRow, ReviewRows, Tag, type TagTone, TaskCard, TypedText, useFocusFinishedTitle } from "@/components/kit"
 import {
   AGENT_IMPORT_CLASSES,
   AGENT_IMPORT_COLUMNS,
@@ -146,7 +146,7 @@ function Upload({ onUpload, pending }: { onUpload: (form: FormData) => void; pen
               Download the template
             </Button>
           </div>
-          <p className="ag-p">
+          <p className="kit-text">
             Its columns are {AGENT_IMPORT_COLUMNS.map((column) => column.header).join(", ")}. One agent per row. Keep each agent&rsquo;s
             code exactly as they use it. Each agent needs their three names and a code like ABC-123. Mobile, WhatsApp and Email may be left empty.
           </p>
@@ -215,7 +215,7 @@ function CheckScreen({
 
   return (
     <Card
-      title={<span className="ag-wrap">Check {check.fileName}</span>}
+      title={<span className="wrap-anywhere">Check {check.fileName}</span>}
       caption="Nothing is saved yet. Each row shows its row number in the sheet, and what was uploaded beside what will be saved."
     >
       <CardStack>
@@ -322,19 +322,19 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
   useFocusFinishedTitle(card)
   return (
     <TaskCard ref={card} aria-labelledby={titleId}>
-      <FinishedState titleId={titleId} title={<span className="ag-wrap">{result.fileName} is imported</span>}>
-        <ul className="ag-list ag-left">
+      <FinishedState titleId={titleId} title={<span className="wrap-anywhere">{result.fileName} is imported</span>}>
+        <PlainList indent className="ag-left">
           <li>{counted(result.created, "agent", "agents")} created, Approved.</li>
           {result.emailsAdded > 0 && <li>{counted(result.emailsAdded, "email", "emails")} added to agents who had none.</li>}
           <li>{counted(result.skipped, "row", "rows")} skipped.</li>
-        </ul>
-        <p className="ag-p ag-quiet">No email was sent. Imported emails count as confirmed by you.</p>
+        </PlainList>
+        <p className="kit-quiet">No email was sent. Imported emails count as confirmed by you.</p>
         {refusedCount > 0 && (
-          <p className="ag-p ag-quiet">
+          <p className="kit-quiet">
             {counted(refusedCount, "row was", "rows were")} refused. Download them, fix each one using its reason, and upload that file.
           </p>
         )}
-        <div className="ag-stack">
+        <FieldStack>
           <ButtonLink href={`/staff/agents?import=${result.batchId}`} size="wide" chevron>
             See the agents this import created
           </ButtonLink>
@@ -346,7 +346,7 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
           <Button variant="ghost" size="wide" onClick={onStartOver}>
             Import another file
           </Button>
-        </div>
+        </FieldStack>
       </FinishedState>
     </TaskCard>
   )

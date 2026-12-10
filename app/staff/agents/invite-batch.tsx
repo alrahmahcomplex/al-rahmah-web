@@ -80,8 +80,8 @@ export function SendInvites({
           )
         }
       >
-        <p className="ag-p">{why ?? "Approved agents with an email and no invite yet."}</p>
-        {!why && budget && <p className="ag-p ag-quiet">{budget}</p>}
+        <p className="kit-text">{why ?? "Approved agents with an email and no invite yet."}</p>
+        {!why && budget && <p className="kit-quiet">{budget}</p>}
         {refusal && (
           <Note tone="bad" role="alert">
             {refusal}

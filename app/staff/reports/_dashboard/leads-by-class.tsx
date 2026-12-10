@@ -28,7 +28,7 @@ export function LeadsByClassTable({ counts }: { counts: LeadsByClass }) {
         ]}
         total={["Total", <span key="total" data-testid="classes-total">{formatCount(counts.total)}</span>]}
       />
-      <p className="rp-cap">Counted by the date the application was created</p>
+      <p className="kit-small">Counted by the date the application was created</p>
     </>
   )
 }

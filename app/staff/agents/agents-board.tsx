@@ -263,7 +263,7 @@ export function AgentsBoard({
         DATE_SORT_WORDS,
       ),
       ariaSort: ariaSort("registered"),
-      cell: (row) => <span className="ag-nowrap">{formatDate(row.registeredOn)}</span>,
+      cell: (row) => <span className="kit-nowrap">{formatDate(row.registeredOn)}</span>,
     },
     {
       // The name, and the mobile under it; the whole row opens the sheet.
@@ -285,7 +285,7 @@ export function AgentsBoard({
       header: header("Code", "code", { on: state.code !== null, draw: (close) => valuePanel("code", "Show every code", close) }, NAME_SORT_WORDS),
       ariaSort: ariaSort("code"),
       cell: (row) => (
-        <CodeText className="ag-nowrap">
+        <CodeText className="kit-nowrap">
           <Highlight text={row.code} marks={codeMarks(row, terms)} />
         </CodeText>
       ),
@@ -363,9 +363,14 @@ export function AgentsBoard({
       ),
       ariaSort: ariaSort("discount"),
       cell: (row) => (
-        <span className="ag-disc-cell">
-          <span className="ag-num">{tzs(row.discount)}</span>
-          {row.ownDiscount !== null && <small>Own</small>}
+        <span>
+          <span className="kit-num kit-nowrap">{tzs(row.discount)}</span>
+          {row.ownDiscount !== null && (
+            <>
+              {" "}
+              <span className="kit-meta kit-nowrap">· Own</span>
+            </>
+          )}
         </span>
       ),
     },
@@ -375,7 +380,7 @@ export function AgentsBoard({
       align: "end",
       header: header("Applicants", "applicants", { on: state.applicants !== null, draw: (close) => valuePanel("applicants", "Show every number", close) }, NUMBER_SORT_WORDS),
       ariaSort: ariaSort("applicants"),
-      cell: (row) => <span className="ag-num">{row.leadCount}</span>,
+      cell: (row) => <span className="kit-num">{row.leadCount}</span>,
     },
   ]
 

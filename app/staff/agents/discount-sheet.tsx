@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState, useTransition } from "react"
-import { Button, CodeText, FieldLegend, Note as KitNote, Section, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, FieldLegend, FieldStack, Note as KitNote, Section, Sheet, TagRow, toast } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import { readAgentDiscountImpact, saveAgentDiscount } from "./discount-actions"
@@ -126,11 +126,11 @@ function AgentDiscountSheet({
   const impact = useImpact(askable ? `${kind}:${next}` : null, () => readAgentDiscountImpact(agent.id, next))
 
   const meta = (
-    <span className="ag-row ag-quiet">
+    <TagRow className="kit-meta">
       <CodeText>{agent.code}</CodeText>
       <DiscountChip tone={agent.status.tone}>{agent.status.label}</DiscountChip>
       <span>{plural(agent.studentCount, "student")}</span>
-    </span>
+    </TagRow>
   )
 
   if (!editable) {
@@ -194,7 +194,7 @@ function AgentDiscountSheet({
         </>
       }
     >
-      <form id={`${ids}-form`} onSubmit={submit} noValidate className="ag-stack">
+      <FieldStack as="form" id={`${ids}-form`} onSubmit={submit} noValidate>
         <DiscountKindChoice
           name={`${ids}-kind`}
           legend={<FieldLegend>Interview discount</FieldLegend>}
@@ -228,7 +228,7 @@ function AgentDiscountSheet({
           )}
         </DiscountKindChoice>
         {changed && (
-          <div className="ag-stack">
+          <FieldStack>
             <ReasonField
               id={`${ids}-reason`}
               value={reason}
@@ -240,14 +240,14 @@ function AgentDiscountSheet({
               error={errors.reason}
             />
             <DiscountImpact impact={impact} />
-          </div>
+          </FieldStack>
         )}
         {refusal && (
           <KitNote tone="bad" role="alert">
             {refusal}
           </KitNote>
         )}
-      </form>
+      </FieldStack>
     </Sheet>
   )
 }

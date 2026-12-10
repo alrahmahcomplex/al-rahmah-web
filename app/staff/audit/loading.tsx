@@ -1,7 +1,5 @@
 import { FilterBar, FilterBarActions, FilterField, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-import "./audit.css"
-
 // The filters: From, To, Who, Area, Record.
 const FIELDS = ["date", "date", "narrow", "medium", "wide"] as const
 

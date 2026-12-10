@@ -15,7 +15,6 @@ import StaffForbidden from "../forbidden"
 import { requireStaff } from "../session"
 import { ReviewDiscount } from "./review-discount"
 import { ReviewSibling } from "./review-sibling"
-import "./discounts.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Discount requests"),

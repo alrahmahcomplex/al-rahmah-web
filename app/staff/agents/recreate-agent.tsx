@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Checkbox, FieldGroup, FieldHint, keepShowing, LoadingLine, Note, TextArea, toast, useFreshOpen, useFreshState } from "@/components/kit"
+import { Button, Checkbox, FieldGroup, FieldHint, FieldStack, keepShowing, LoadingLine, Note, TextArea, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import type { RecreatePreview } from "@/lib/services/marketing-agents"
 
 import { readRecreatePreview, recreateMarketingAgent, type AgentDraftInput } from "./actions"
@@ -107,7 +107,7 @@ export function useRecreateForm({
       ? `Creates a corrected record holding ${code}, Approved and switched on. The retired record stays for history.`
       : `Retires this record and creates a corrected one holding ${code}, Approved and switched on, in one step. The retired record stays for history.`,
     body: (
-      <form id={formId} className="ag-stack" onSubmit={confirm} noValidate>
+      <FieldStack as="form" id={formId} onSubmit={confirm} noValidate>
         {preview.status === "loading" && <LoadingLine>Reading the record…</LoadingLine>}
         {preview.status === "refused" && (
           <Note tone="bad" role="alert">
@@ -142,7 +142,7 @@ export function useRecreateForm({
             {refusal.message}
           </Note>
         )}
-      </form>
+      </FieldStack>
     ),
     foot: (
       <>

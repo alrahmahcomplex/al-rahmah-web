@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 
-import { Button, ButtonLink, ButtonRow, ChipButtons, CodeBlock, FieldHint, FieldLegend, focusSheetTitle, MessageBox, Note, toast } from "@/components/kit"
+import { Button, ButtonLink, ButtonRow, ChipButtons, CodeBlock, FieldHint, FieldLegend, FieldStack, focusSheetTitle, MessageBox, Note, toast } from "@/components/kit"
 import { referralLink } from "@/lib/agent-registration"
 import { tzs } from "@/lib/format"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
@@ -52,16 +52,16 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
   const link = share.link!
   const linkMissing = !share.message.includes(link)
   return (
-    <div className="ag-stack">
+    <FieldStack>
       <CodeBlock label="Link for parents" copyValue={link} copyLabel="Copy link" copiedMessage="Link copied" copyFailedMessage={COPY_FAILED}>
         {link}
       </CodeBlock>
-      <div className="ag-stack">
+      <FieldStack>
         <FieldLegend as="p">Message</FieldLegend>
         <ChipButtons align="start" label="Message" options={SHARE_KINDS} value={share.kind} onChange={(value) => share.setKind(value as ShareKind)} />
         <ChipButtons align="start" label="Language" options={SHARE_LANGUAGES} value={share.language} onChange={(value) => share.setLanguage(value as ShareLanguage)} />
-      </div>
-      <div className="ag-stack">
+      </FieldStack>
+      <FieldStack>
         <MessageBox
           id={`${ids}-message`}
           aria-label="Message to send"
@@ -73,7 +73,7 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
           copiedMessage="Message copied"
           copyFailedMessage={COPY_FAILED}
         />
-        <div id={`${ids}-message-help`} className="ag-stack">
+        <FieldStack id={`${ids}-message-help`}>
           {linkMissing && (
             <Note tone="wait" role="status">
               The link is missing. Without it, parents don’t get the discount.
@@ -95,13 +95,13 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
           ) : (
             <FieldHint>You can change the message before you send it.</FieldHint>
           )}
-        </div>
-      </div>
+        </FieldStack>
+      </FieldStack>
       <Note>
         Parents who open the link get the Admission form with {promo.code} filled in and the fee at {tzs(STANDARD_INTERVIEW_FEE - promo.amount)}. The code is remembered for 30
         days.
       </Note>
-    </div>
+    </FieldStack>
   )
 }
 

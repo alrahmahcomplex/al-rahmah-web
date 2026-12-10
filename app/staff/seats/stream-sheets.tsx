@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import type { IconName } from "@/components/icons"
-import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, FieldGroup, FieldHint, FieldLegend, InlineFields, MoveList, MoveRow, NamedField, Note, RoundButton, SectionTitle, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
+import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, FieldGroup, FieldHint, FieldLegend, FieldStack, InlineFields, MoveList, MoveRow, NamedField, Note, RoundButton, SectionTitle, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -134,7 +134,7 @@ export function OpenStreamButton({
           </Button>
         }
       >
-        <form id={`${id}-form`} className="st-form" onSubmit={submit} noValidate>
+        <FieldStack as="form" id={`${id}-form`} onSubmit={submit} noValidate>
           <ChoiceTiles
             name={`${id}-takes`}
             legend={<FieldLegend look="question">Who does it take?</FieldLegend>}
@@ -189,7 +189,7 @@ export function OpenStreamButton({
               {problem}
             </Note>
           )}
-        </form>
+        </FieldStack>
       </Sheet>
     </>
   )
@@ -375,7 +375,7 @@ export function ChangeStreamButton({
         }
       >
         {deleting ? (
-          <div className="st-form">
+          <>
             <Note tone="bad">
               {full} goes for good: its label, who it takes and its {stream.seats} {stream.seats === 1 ? "seat" : "seats"}. This can’t be undone. Nobody is
               placed in it.
@@ -385,9 +385,9 @@ export function ChangeStreamButton({
                 The {later === 1 ? "stream" : `${later} streams`} after it {later === 1 ? "moves" : "move"} up one place.
               </FieldHint>
             )}
-          </div>
+          </>
         ) : (
-        <form id={`${id}-form`} className="st-form" onSubmit={submit} noValidate>
+        <FieldStack as="form" id={`${id}-form`} onSubmit={submit} noValidate>
           <ChoiceTiles
             name={`${id}-takes`}
             legend={<FieldLegend look="question">Who does it take?</FieldLegend>}
@@ -616,7 +616,7 @@ export function ChangeStreamButton({
               </Button>
             )}
           </SheetDeleteSection>
-        </form>
+        </FieldStack>
         )}
       </Sheet>
     </>
@@ -769,7 +769,7 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
           </Button>
         }
       >
-        <div className="st-form">
+        <>
           <FieldHint>
             Each stream moves up one class with the same label and who it takes, and <b>0 seats</b>. Type the seats for each one after saving. Students don’t
             move.
@@ -798,7 +798,7 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
               {problem}
             </Note>
           )}
-        </div>
+        </>
       </Sheet>
     </>
   )

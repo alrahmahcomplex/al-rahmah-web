@@ -17,7 +17,7 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
       header: "Date",
       line: "side",
       cell: (entry) => (
-        <time dateTime={entry.at} className="au-date">
+        <time dateTime={entry.at} className="kit-meta kit-nowrap">
           {entry.when}
         </time>
       ),
@@ -25,13 +25,13 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
     {
       header: "Actor",
       line: "sub-side",
-      cell: (entry) => <span className="au-actor">{entry.actor}</span>,
+      cell: (entry) => <span className="kit-nowrap">{entry.actor}</span>,
     },
     {
       header: "Event",
       rowHeader: true,
       line: "main",
-      cell: (entry) => <span className="au-event">{entry.event}</span>,
+      cell: (entry) => entry.event,
     },
     {
       header: "Record",
@@ -46,7 +46,6 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
     <>
       <Table
         label="Audit entries"
-        className="au-table"
         stack="lines"
         columns={columns}
         rows={[...entries]}
@@ -101,7 +100,7 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
                   />
                 )}
                 {selected.unknownCount > 0 && (
-                  <p className="au-more">
+                  <p className="kit-small">
                     {selected.unknownCount === 1
                       ? "1 more change, listed under Details."
                       : `${selected.unknownCount} more changes, listed under Details.`}

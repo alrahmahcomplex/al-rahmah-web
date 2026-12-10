@@ -16,8 +16,8 @@ export function BrandTopBarCard() {
   const [language, setLanguage] = useState<Language>("en")
   const [variant, setVariant] = useState<BadgeVariant>("schools")
   return (
-    <Card id="brand-top-bar" title="Brand top bar" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="brand-top-bar" title="Brand top bar" data-bento="full">
+      <p className="kit-spec">
         Above the card on the public form pages: the round logo linking to alrahmahcomplex.or.tz, the indigo badge, and the Menu. The Menu holds Kiswahili | English
         and, on a page with a form, the red clear-the-form item, which opens the page&apos;s Start over sheet. The badge says AL-RAHMAH SCHOOLS for parents and AL-RAHMAH
         COMPLEX for code holders.
@@ -52,8 +52,8 @@ export function CodePickerCard() {
   const id = useId()
   const [code, setCode] = useState("")
   return (
-    <Card id="code-picker" title="Code picker">
-      <p className="kp-spec">
+    <Card stack id="code-picker" title="Code picker">
+      <p className="kit-spec">
         The code box as it is, with an arrow that opens every listed code under a search box: Promo codes first, then agents’ codes, each A to Z. A faint completion
         follows the first code the typed letters begin; Tab, or → at the end, takes it. A code typed by hand still works.
       </p>
@@ -66,14 +66,14 @@ export function CodePickerCard() {
 export function OfferPriceCard() {
   const [count, setCount] = useState(128)
   return (
-    <Card id="offer-price" title="Offer and price">
-      <p className="kp-spec">On the Admission form only. Each line is true: the offer’s end date and the count come from the school, never made up.</p>
+    <Card stack id="offer-price" title="Offer and price">
+      <p className="kit-spec">On the Admission form only. Each line is true: the offer’s end date and the count come from the school, never made up.</p>
       <OfferNote title="Offer ends 31 January">The first term’s fee is lower with a Discount code.</OfferNote>
       <OfferPill className="self-start" onClick={() => {}}>
         Limited-time offer
       </OfferPill>
       <PriceAnchor fullLabel="Without a code" fullAmount="TZS 50,000" codeLabel="With a code" saving="Save TZS 10,000" was={{ from: "50,000", to: "40,000" }} />
-      <p className="m-0 text-sm leading-[1.45] text-gf-ink">
+      <p className="kit-text">
         <InfoButton label="What the offer means" onClick={() => {}} />
         TZS 40,000 with the code.
       </p>
@@ -90,14 +90,14 @@ export function SwitchRowCard() {
   const id = useId()
   const [on, setOn] = useState(false)
   return (
-    <Card id="switch-row" title="Switch row and Reveal">
-      <p className="kp-spec">
+    <Card stack id="switch-row" title="Switch row and Reveal">
+      <p className="kit-spec">
         A whole-row switch for the public forms, the track and knob on the left, tinted Lavender Whisper while on. Reveal folds a part open and shut; shut, Tab skips
         it.
       </p>
       <SwitchRow id={id} label="The father is the custodian" detail="JUMA SALIM MRISHO" checked={on} onCheckedChange={setOn} />
       <Reveal open={!on}>
-        <p className="kp-spec">The custodian’s questions open here while the switch is off.</p>
+        <p className="kit-spec">The custodian’s questions open here while the switch is off.</p>
       </Reveal>
     </Card>
   )

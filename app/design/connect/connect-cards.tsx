@@ -83,8 +83,8 @@ export function ConnectCards() {
   const real = key ? setups(mcp, key) : null
 
   return (
-    <Bento columns={2} className="kp-ds">
-      <Card id="link" title="Any AI that can open a link" caption="ChatGPT, Claude, Gemini: paste this link into the chat.">
+    <Bento columns={2}>
+      <Card stack id="link" title="Any AI that can open a link" caption="ChatGPT, Claude, Gemini: paste this link into the chat.">
         <div className="kp-rowx">
           <CodeChip
             code={`${llms.replace(/^https?:\/\//, "")}?key=${DOTS}`}
@@ -97,7 +97,7 @@ export function ConnectCards() {
         <Note icon="info">The link holds the password. Anyone you send it to can read the design system.</Note>
       </Card>
 
-      <Card id="mcp" title="Agents that use MCP" caption="Claude Code, Codex, Antigravity, Cursor and other coding agents.">
+      <Card stack id="mcp" title="Agents that use MCP" caption="Claude Code, Codex, Antigravity, Cursor and other coding agents.">
         <div className="kp-rowx">
           <CodeChip code={mcp} prefix="The MCP address" copyValue={mcp} copyLabel="Copy address" {...COPY_CHIP} />
         </div>
@@ -123,7 +123,7 @@ export function ConnectCards() {
         </CodeBlock>
       </Card>
 
-      <Card id="tools" title="What an AI can ask for" caption="Read only. Nothing an AI does here changes the app or touches family records." data-bento="full">
+      <Card stack id="tools" title="What an AI can ask for" caption="Read only. Nothing an AI does here changes the app or touches family records." data-bento="full">
         {TOOLS.map((tool) => (
           <ListRow key={tool.name} icon={tool.icon} title={`${tool.name} · ${tool.what}`} caption={tool.detail} />
         ))}

@@ -119,8 +119,8 @@ const LOOKS: (SeatInfo & { name: string })[] = [
 export function SeatCard() {
   const lockId = useSvgId()
   return (
-    <Card id="seat" title="Seat" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="seat" title="Seat" data-bento="full">
+      <p className="kit-spec">
         Two round-cornered rectangles: a large desk and a small chair. The Admission Number, digits only, sits on the desk; an empty seat has none. Four kinds; a
         padlock marks a Taken seat whose whole fee is paid, so Taken and Taken and locked never look the same.
       </p>
@@ -128,11 +128,11 @@ export function SeatCard() {
         {LOOKS.map((look) => (
           <div key={look.name} className="kp-seat-item">
             <Seat kind={look.kind} number={look.number} locked={look.locked} label={seatLabel(look)} />
-            {look.name}
+            <span className="kit-small">{look.name}</span>
           </div>
         ))}
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The padlock is a small coloured drawing, the first in the kit that is not a line icon: yellow body, metal shackle, keyhole. It sits on the desk’s top right
         corner and reaches a little past the edge, clear of the number. Colours are tokens: Empty is Paper with an indigo line, Occupied is Orange Tint with an orange
         line, Booked is the green tint with a green line, Taken is Success Green with white.
@@ -157,8 +157,8 @@ export function ClassroomMapCard() {
   const stream = over ? { title: STREAMS[40].title, seats: [...STREAMS[40].seats, ...OVER] } : STREAMS[size]
   const inRoom = over ? 40 : stream.seats.length
   return (
-    <Card id="classroom-map" title="Classroom map" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="classroom-map" title="Classroom map" data-bento="full">
+      <p className="kit-spec">
         A room with thin walls, a door at the top left, two windows on each side and a whiteboard at the front. Five rows. Columns stand in groups with a walkway
         between them: 2, 3 and 2 columns for 35 seats; four groups of 2 for 40; 3, 3 and 3 for 45. Desks in a group stand close together. The same on a phone,
         smaller. Each seat is a button that opens a kit Popover. Children over the seats stand in an extra row at the back, under the red caption
@@ -199,8 +199,8 @@ export function ClassroomMapCard() {
 
 export function SeatTilesCard() {
   return (
-    <Card id="seat-tiles" title="Seat tiles" data-bento="full">
-      <p className="kp-spec">The kinds of seat with their counts, for one stream or a whole class.</p>
+    <Card stack id="seat-tiles" title="Seat tiles" data-bento="full">
+      <p className="kit-spec">The kinds of seat with their counts, for one stream or a whole class.</p>
       <SeatTiles label="Kinds of seat" tiles={tilesOf(countsOf(STREAMS[40].seats))} />
     </Card>
   )
@@ -214,8 +214,8 @@ const FORM_ONE: { name: string; takes: string; seats: SeatInfo[] }[] = [
 
 export function StreamTableCard() {
   return (
-    <Card id="stream-table" title="Stream table" data-bento="full">
-      <p className="kp-spec">The class page’s rows: a stream, its bar in the seat colours, its seats and how many of each kind. The whole row opens the stream.</p>
+    <Card stack id="stream-table" title="Stream table" data-bento="full">
+      <p className="kit-spec">The class page’s rows: a stream, its bar in the seat colours, its seats and how many of each kind. The whole row opens the stream.</p>
       <StreamTable
         label="FORM 1 streams"
         words={{
@@ -254,8 +254,8 @@ export function ClassPictureCard() {
   const counts = countsOf(stream.seats)
   const words = classPictureWords({ title: stream.title, seats: counts.seats, empty: counts.empty, year: 2027, day: "2026-11-30" }, language)
   return (
-    <Card id="class-picture" title="Class picture" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="class-picture" title="Class picture" data-bento="full">
+      <p className="kit-spec">
         The image parents get, 1080 wide. The plain logo, the Al-Rahmah Schools pill, the ISO mark, the class, the key, the classroom and the closing sentence, which
         names the year. Admission Numbers only, never a name.
       </p>
@@ -277,8 +277,8 @@ const ROWS = [
 
 export function StreamRowCard() {
   return (
-    <Card id="stream-row" title="Stream row" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="stream-row" title="Stream row" data-bento="full">
+      <p className="kit-spec">
         A class’s streams on Seats: the place, the name as a link over the whole row, its tags and the boys and girls in it, the stream meter, the count and the
         pencil. Four states: empty seats, Full, Over by N, and at 50. Full and over rows turn Red Tint, with a red tag and a red bar.
       </p>
@@ -301,7 +301,7 @@ export function StreamRowCard() {
           )
         })}
       </StreamRows>
-      <p className="kp-spec">The stream meter alone. Over its seats the bar runs red to the end, and a small white mark shows where its seats end: 43 of 40.</p>
+      <p className="kit-spec">The stream meter alone. Over its seats the bar runs red to the end, and a small white mark shows where its seats end: 43 of 40.</p>
       <div style={{ maxWidth: 320, display: "grid" }}>
         <StreamMeter seats={40} placed={43} />
       </div>
@@ -311,8 +311,8 @@ export function StreamRowCard() {
 
 export function SeatCapsulesCard() {
   return (
-    <Card id="seat-capsules" title="Seats capsules" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="seat-capsules" title="Seats capsules" data-bento="full">
+      <p className="kit-spec">
         One capsule per class, the seats filled stacked from the foot: paid in full, partial payment, current students. Children over the seats stack on top in
         Red and the capsule’s empty part turns Red Tint; the label adds “N over” in red. “Full” is red. In a narrow space the words stand up.
       </p>
@@ -325,7 +325,7 @@ export function SeatCapsulesCard() {
           ]}
         />
       </div>
-      <p className="kp-spec">In a narrow space, as on a phone:</p>
+      <p className="kit-spec">In a narrow space, as on a phone:</p>
       <div style={{ maxWidth: 300, display: "flex", flexDirection: "column", height: 360 }}>
         <SeatCapsules
           capsules={[
@@ -358,8 +358,8 @@ const FIGURES: FigureRow[] = [
 
 export function TableFigureCard() {
   return (
-    <Card id="table-figure" title="Table figure" data-bento="full">
-      <p className="kp-spec">A figure in a table cell that needs attention, in Red and bold: no empty seat, or children over the seats. “–” for none.</p>
+    <Card stack id="table-figure" title="Table figure" data-bento="full">
+      <p className="kit-spec">A figure in a table cell that needs attention, in Red and bold: no empty seat, or children over the seats. “–” for none.</p>
       <Table<FigureRow>
         label="Figures"
         rows={FIGURES}

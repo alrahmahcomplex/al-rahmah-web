@@ -32,7 +32,7 @@ export function BellCard() {
   const [emptyOpen, setEmptyOpen] = useState(false)
   const count = seen ? 0 : 3
   return (
-    <Card id="bell" title="Bell">
+    <Card stack id="bell" title="Bell">
       <div className="kp-rowx">
         <BellFrame
           open={open}
@@ -58,7 +58,7 @@ export function BellCard() {
           Bring the count back
         </Button>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The bell (<code>BellFrame</code>): a 40px Round button with the <code>bell</code> icon, opening the wide popover. While something waits, the orange count
         (<code>CountPip</code>) sits on its top-right corner: a 17px pill, the number in white Geist 700 10.5px, a 2px white ring. Opening it clears the count. Each site
         loads its own list: staff see the requests they may decide, the agents app its students&apos; news. A one-line state in the popover is <code>BellLine</code>,
@@ -70,7 +70,7 @@ export function BellCard() {
 
 export function PersonPillCard() {
   return (
-    <Card id="person-pill" title="Person pill">
+    <Card stack id="person-pill" title="Person pill">
       <div className="kp-rowx">
         <Popover
           size="narrow"
@@ -83,7 +83,7 @@ export function PersonPillCard() {
         </Popover>
         <PersonPill icon="lock" name="Open" detail="For 30 days" />
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The signed-in person at the top bar&apos;s end (<code>PersonPill</code>): a 40px outlined pill, a 30px indigo disc with the initials in Exo 800 italic 12px white,
         then the name (Geist 600 12.5px) over the role (11px Slate Quiet). Lavender Whisper on hover and while its menu is open. On a phone only the disc shows. An
         icon can take the initials&apos; place, as the design site&apos;s lock does. It opens the narrow popover with Sign out.
@@ -95,7 +95,7 @@ export function PersonPillCard() {
 export function AccountMenuCard() {
   const [open, setOpen] = useState(false)
   return (
-    <Card id="account-menu" title="Account menu">
+    <Card stack id="account-menu" title="Account menu">
       <div className="kp-rowx">
         <AccountMenu label="Menu" closeLabel="Close" open={open} onOpenChange={setOpen}>
           <MenuProfileRow initials="AK" name="AMINA KASSIM" subtitle="ABC-123" onClick={() => setOpen(false)} />
@@ -108,7 +108,7 @@ export function AccountMenuCard() {
           <AccountMenuSignOut onClick={() => setOpen(false)}>Sign out</AccountMenuSignOut>
         </AccountMenu>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The Menu behind a 40px Round button (<code>AccountMenu</code>): a menu 270px wide, 12px inside, its rows 6px apart. The profile row first, a Lavender Mist
         line (<code>AccountMenuRule</code>), a quiet 12.5px name over the language switch (<code>AccountMenuLabel</code>), another line, and Sign out
         (<code>AccountMenuSignOut</code>): a 44px row, the <code>signout</code> icon and the words in Geist 600 15px Red, Red Tint on hover. The menu itself is used on
@@ -152,7 +152,7 @@ async function searchExample(query: string): Promise<TopBarSearchAnswer> {
 
 export function TopBarSearchCard() {
   return (
-    <Card id="top-bar-search" title="Top bar search">
+    <Card stack id="top-bar-search" title="Top bar search">
       <div className="kp-rowx">
         <TopBarSearch
           areaLabel="Top bar search example"
@@ -166,7 +166,7 @@ export function TopBarSearchCard() {
           failedHint="Try again in a moment."
         />
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The one top bar search (<code>TopBarSearch</code>) of the staff app, the agents app and the design site: the 40px search field, 520px wide, the search icon,
         the Shift + S key hint 12px inside its end while the box is empty and out of focus, and the round Clear × while there are words. The words leave room only
         for what sits at the end: 112px beside the key hint, 44px beside the Clear ×, 20px otherwise. The first letter typed opens the results under the box (<code>SearchResults</code>),

@@ -170,3 +170,12 @@ export function FoldingButton({ href, onClick, label, icon = "plus", size = "def
     </>
   )
 }
+
+/** The folded round button standing still in its line, hidden from screen readers: the design site's picture of it. */
+export function FoldedButton({ icon = "plus" }: { icon?: IconName }) {
+  return (
+    <span className="kit-fab" data-folded="" data-still="" aria-hidden="true">
+      <Icon name={icon} />
+    </span>
+  )
+}

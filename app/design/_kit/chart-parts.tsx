@@ -50,7 +50,7 @@ const WEEK = [3, 5, 2, 6, 4, 8, 7].map((value, i) => ({ key: `day-${i}`, value, 
 
 export function ChartPlotCard() {
   return (
-    <Card id="chart-plot" title="Column and line charts" data-bento="full">
+    <Card stack id="chart-plot" title="Column and line charts" data-bento="full">
       <Bento columns={2}>
         <Card flat className="kit-ch-box" aria-label="Classes">
           <Chart>{(mark) => <ColumnChart points={CLASSES} mark={mark} />}</Chart>
@@ -60,7 +60,7 @@ export function ChartPlotCard() {
           <ChartEmpty>No applicants for 2028 yet.</ChartEmpty>
         </Card>
       </Bento>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A light Lavender Mist line for each step of the scale, its number in 11px Slate Quiet on the left, and each mark&apos;s label under it in 11.5px Slate Soft (
         <code>Chart</code>, <code>ChartGrid</code>, <code>ChartAxis</code>). Columns (<code>ColumnChart</code>): a thin indigo column a point, at most 28px wide, 4px
         top corners. The line (<code>LineChart</code>): a smooth 2.5px indigo line with a violet glow under it and a dot a point; the point still running is a lighter
@@ -74,7 +74,7 @@ export function ChartPlotCard() {
 
 export function BarListCard() {
   return (
-    <Card id="bar-list" title="Bar list" className="kit-ch-box">
+    <Card stack id="bar-list" title="Bar list" className="kit-ch-box">
       <BarList
         rows={[
           { label: "Applied", value: 50 },
@@ -84,7 +84,7 @@ export function BarListCard() {
           { label: "Declined", value: 4, quiet: true },
         ]}
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A 26px bar a row that fades in from the left, its number in 600 Ink past its end; a quiet row is lighter. Names in a 96px column in 13px Slate Soft; on a card under 520px wide, 80px and 12px. Used on one
         screen: Home&apos;s chart card (Status).
       </p>
@@ -94,9 +94,9 @@ export function BarListCard() {
 
 export function RingChartCard() {
   return (
-    <Card id="ring-chart" title="Ring chart with its list" className="kit-ch-box">
+    <Card stack id="ring-chart" title="Ring chart with its list" className="kit-ch-box">
       <Chart>{(mark) => <RingChart points={SOURCES} total={50} totalWords="applications" mark={mark} />}</Chart>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A 200px ring of slices with small round corners and a soft indigo shadow, the total in Exo 800 italic 34px in the middle, and its list beside it: the shade, the
         name, the number in 600 and the share in quiet figures. A row lights Lavender Whisper on hover or focus and shows the tooltip. Up to four shades, Rahmah Indigo
         first. Used on one screen: Home&apos;s chart card (Sources).
@@ -107,13 +107,13 @@ export function RingChartCard() {
 
 export function SparkCard() {
   return (
-    <Card id="spark" title="7-day line">
+    <Card stack id="spark" title="7-day line">
       <div className="kp-stats">
         <StatCard title="Applied this week" icon="applicants" value={35} actions={<RoundButton icon="filter" label="Show another week" size={40} />}>
           <Spark points={WEEK} label="Last 7 days. Mon: 3, Tue: 5, Wed: 2, Thu: 6, Fri: 4, Sat: 8, Sun: 7" />
         </StatCard>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A smooth violet curve through a point a day that never overshoots, a soft glow under it, a white dot a day and a stronger indigo last dot (<code>Spark</code>).
         Hovering a dot shows the chart&apos;s tooltip: the number in bold over the day, such as Wed 9 Dec. Spoken as one picture. Used on one screen: Home&apos;s stat
         cards.
@@ -124,13 +124,13 @@ export function SparkCard() {
 
 export function LinkTileCard() {
   return (
-    <Card id="link-tile" title="Link tile" data-bento="full">
+    <Card stack id="link-tile" title="Link tile" data-bento="full">
       <Bento columns={3}>
         <LinkTile href="#link-tile" icon="applicants" title="Register students" caption="Add a family at the desk" />
         <LinkTile href="#link-tile" icon="interviews" title="Interviews" caption="Today’s list" />
         <LinkTile href="#link-tile" icon="followups" title="Follow-ups" />
       </Bento>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A link (<code>LinkTile</code>): Paper, 22px corners, a Line Soft outline, the featured icon in a 40px Lavender Whisper disc, the title in 600 14px over a 12px
         quiet caption, and a chevron. Hover: Line Strong, a 2px lift and the Card shadow (no lift under reduced motion). Laid out in a Bento. Used on one screen:
         Home&apos;s Quick actions.
@@ -141,14 +141,14 @@ export function LinkTileCard() {
 
 export function StatTilesCard() {
   return (
-    <Card id="stat-tiles" title="Linked number tiles" data-bento="full">
+    <Card stack id="stat-tiles" title="Linked number tiles" data-bento="full">
       <StatTiles>
         <StatTile href="#stat-tiles" label="All applied" value={24} />
         <StatTile href="#stat-tiles" label="Interviewed" value={11} />
         <StatTile href="#stat-tiles" label="Enrolled" value={7} tone="good" />
         <StatTile href="#stat-tiles" label="Declined" value={2} tone="bad" />
       </StatTiles>
-      <p className="kp-spec">
+      <p className="kit-spec">
         Small linked tiles, four across and two up to 860px (<code>StatTiles</code>, <code>StatTile</code>): a 13px Slate Soft label over an Exo 800 italic 32px
         number, on Lavender Chrome with 20px corners. Hover is Lavender Whisper with a stronger line and a 1px lift. <code>tone</code> turns the number green or red.
         Used on one screen: the agents&apos; Home.
@@ -159,7 +159,7 @@ export function StatTilesCard() {
 
 export function TileGridCard() {
   return (
-    <Card id="tile-grid" title="Count cards beside a tall table" data-bento="full">
+    <Card stack id="tile-grid" title="Count cards beside a tall table" data-bento="full">
       <TileGrid>
         {["Visited applicants", "Interviewed applicants", "Passed interviews"].map((title, i) => (
           <Card key={title} className="kit-cgrid-tile" title={title}>
@@ -167,10 +167,10 @@ export function TileGridCard() {
           </Card>
         ))}
         <Card className="kit-cgrid-side" title="Applicants by enrollment class">
-          <p className="kp-spec">The tall table stands here, three tile rows tall.</p>
+          <p className="kit-spec">The tall table stands here, three tile rows tall.</p>
         </Card>
       </TileGrid>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A count in a card (<code>CountFigure</code>): Geist 600 30px tabular figures over a 12.5px Slate Quiet line saying how it is counted. The cards sit in a{" "}
         <code>TileGrid</code>: one column, two from 640px (a lone last tile spans both), three from 1024px with the tall table in the third column ending level with
         the last tile. Give the count cards <code>kit-cgrid-tile</code>, the table <code>kit-cgrid-side</code>, and a card across under them{" "}

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Card, Checkbox, SaveBar, Tag, toast } from "@/components/kit"
+import { Card, CardStack, Checkbox, EntryList, SaveBar, Tag, toast } from "@/components/kit"
 
 // The save bar (Roles save once, prototype VthmqWypofP6y4c9ZpY2uL v3), built
 // in components/kit/ and shown here before a screen uses it (DESIGN.md, The
@@ -33,8 +33,8 @@ const ROLES = [
 
 export function ScrollBarCard() {
   return (
-    <Card id="scroll-bar" title="Scrollbar">
-      <p className="kp-spec">
+    <Card stack id="scroll-bar" title="Scrollbar">
+      <p className="kit-spec">
         Whatever scrolls hides the browser&apos;s own bar and gets the app&apos;s: 4.5px wide, light lavender, round ends, no arrows,
         outside what it scrolls. The page&apos;s sits in the white gutter right of the stage; a filling card&apos;s sits just outside the
         card&apos;s right edge. It shows only while there is more to scroll, darkens on hover, and can be dragged or pressed. Not drawn on
@@ -42,11 +42,15 @@ export function ScrollBarCard() {
       </p>
       <div className="kp-scroll-demo">
         <Card fill title="Roles">
-          <ul className="kp-scroll-list">
-            {ROLES.map((role) => (
-              <li key={role}>{role}</li>
-            ))}
-          </ul>
+          <CardStack>
+            <EntryList aria-label="Roles">
+              {ROLES.map((role) => (
+                <li key={role} className="kit-strong">
+                  {role}
+                </li>
+              ))}
+            </EntryList>
+          </CardStack>
         </Card>
       </div>
     </Card>
@@ -60,8 +64,8 @@ export function SaveBarCard() {
   const count = BOXES.filter((b) => shown[b.id] !== saved[b.id]).length
 
   return (
-    <Card id="save-bar" title="Save bar" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="save-bar" title="Save bar" data-bento="full">
+      <p className="kit-spec">
         A filling card (<code>Card fill</code>) takes the height it is given and scrolls its content inside. While something differs
         from what&apos;s saved, the <code>SaveBar</code> is its <code>foot</code>: the bottom edge of the card, never over a field.
         Select a box below.
@@ -110,7 +114,7 @@ export function SaveBarCard() {
           </ul>
         </Card>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The count says how many boxes differ from what&apos;s saved, so selecting and clearing the same box adds nothing. A changed box
         gets an <b>Added</b> or <b>Removed</b> Tag. On a phone the two buttons share the full width.
       </p>

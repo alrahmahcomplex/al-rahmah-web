@@ -13,6 +13,8 @@
 .kit-fab[data-size="wide"] { padding: 0 24px; font-size: 18px; }
 .kit-fab[hidden] { display: none; }
 .kit-fab[data-folded] { width: 48px; height: 48px; padding: 0; right: 14px; top: 18px; }
+/* FoldedButton: the folded look standing still in its line, for the design site. */
+.kit-fab[data-still] { position: static; }
 .kit-fab:is([data-folded], [data-narrow]) { padding: 0; }
 .kit-fab:is([data-folded], [data-narrow]) span { display: none; }
 .kit-fab:hover { background: var(--gf-ember); }

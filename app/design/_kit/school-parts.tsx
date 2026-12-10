@@ -13,18 +13,18 @@ export function NoAccessCard() {
   const [request, setRequest] = useState<AccessRequestState>({ state: "ask", to: "IDRISA MOHAMED" })
   const base = useDesignBase()
   return (
-    <Card id="no-access" title="No access">
+    <Card stack id="no-access" title="No access">
       <NoAccess thing="applicants" request={request} onRequest={() => setRequest({ state: "sent", to: "IDRISA MOHAMED" })} />
       <NoAccess thing="applicants" request={{ state: "ask", to: "IDRISA MOHAMED" }} sending />
       <NoAccess thing="applicants" request={{ state: "sent", to: "IDRISA MOHAMED" }} />
       <NoAccess thing="this family" request={{ state: "declined", by: "IDRISA MOHAMED", on: "2 Dec" }} />
-      <p className="kp-spec">
+      <p className="kit-spec">
         For a page or data a role can’t see. The Empty state with the <code>locked</code> picture; the line says who gets the request. One orange Request access,
         reading Sending… while it is sent; once sent, a ghost Request sent that can’t be pressed; after a decline, Request again. The page keeps its title and loses its count, actions, search and
         filters.
       </p>
       <NoAccess thing="the audit log" ask="Your role doesn’t include it. Ask an Admissions Manager if you need it." home={base} />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A page a role can’t open at all has no request to send: the line says who to ask, and a ghost Back to Home takes the button’s place. Used on every staff page
         a role can’t open, from one file (<code>app/staff/forbidden.tsx</code>).
       </p>
@@ -35,7 +35,7 @@ export function NoAccessCard() {
 export function PageErrorCard() {
   const base = useDesignBase()
   return (
-    <Card id="page-error" title="Page error">
+    <Card stack id="page-error" title="Page error">
       <PageError
         level={2}
         title="This page could not be shown"
@@ -45,7 +45,7 @@ export function PageErrorCard() {
         backHref={base}
         backLabel="Back to the staff area"
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A page that failed to render: its title and what to do, then Try again and a ghost way back, 10px apart, and the server&apos;s reference in 12.5px
         monospace Slate Quiet, 14px below. The error&apos;s own message is never shown. The staff side&apos;s error page (
         <code>app/staff/error.tsx</code>). <code>ErrorReference</code> is the reference line alone, under the public error page&apos;s Try again.
@@ -56,9 +56,9 @@ export function PageErrorCard() {
 
 export function OtherSchoolCardCard() {
   return (
-    <Card id="other-school-card" title="Student in the other school">
+    <Card stack id="other-school-card" title="Student in the other school">
       <OtherSchoolCard name="IDRISA YUSUF SAIDI" studentClass="STD 3" school="primary" headingId="kp-oth-idrisa" level={3} />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A Family page card for a child in a school you can’t see, below your own students. Name · class on one line, no “Class” label. Lavender Chrome, a dashed
         edge, no shadow.
       </p>
@@ -68,7 +68,7 @@ export function OtherSchoolCardCard() {
 
 export function SiblingRowsCard() {
   return (
-    <Card id="sibling-rows" title="Sibling group rows">
+    <Card stack id="sibling-rows" title="Sibling group rows">
       <SiblingRows
         rows={[
           { key: "rahim", name: "RAHIM YUSUF SAIDI", studentClass: "FORM 2", status: "Enrolled", fee: { text: "Full fee", tone: "line" }, href: "#sibling-rows" },
@@ -89,7 +89,7 @@ export function SiblingRowsCard() {
           { key: "idrisa", name: "IDRISA YUSUF SAIDI", studentClass: "STD 3", otherSchool: "primary" },
         ]}
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         One line a child: name · class · status Tag, the fee Tag on the right; the child whose record this is on Lavender Chrome. A child in the other school
         shows name and class only. A prompt to act on a child, such as Granted: fee edit needed, sits under its line in dark orange. The fee rule once, at the foot.
       </p>
@@ -100,7 +100,7 @@ export function SiblingRowsCard() {
 export function AccessRequestCardCard() {
   const [added, setAdded] = useState(false)
   return (
-    <Card id="access-request" title="Access request">
+    <Card stack id="access-request" title="Access request">
       <AccessRequestCard
         name="ZAINABU MSHAMU"
         from="Applicants"
@@ -110,7 +110,7 @@ export function AccessRequestCardCard() {
         onDecline={() => setAdded(false)}
       />
       <AccessRequestCard name="HALIMA SEFU" from="Home" when="2 Dec 16:40" permissions={[{ id: "reports.view", label: "View reports" }]} declining />
-      <p className="kp-spec">
+      <p className="kit-spec">
         At the top of the asker’s role on Staff and roles, for the people who manage that role. One Add for each missing permission you can give; Add selects it
         below, and nothing changes until Save changes. While a decline is sent, Decline reads Declining… and the buttons wait.
       </p>

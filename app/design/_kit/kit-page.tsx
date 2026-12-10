@@ -1143,7 +1143,7 @@ function TableCard() {
       </p>
       <p className="kp-spec">
         A quiet line under a cell&apos;s value (<code>CellNote</code>): the same 12.5px Slate Quiet line, 2px below, one per line. Import applicants&apos;
-        refused rows (the reason and each note) and the Re-application comparison (Typed as, Matches now).
+        rows (a refused row&apos;s reason, a created row&apos;s notes) and the Re-application comparison (Typed as, Matches now).
       </p>
       <p className="kp-spec">
         Rows can wait under a fold row at the end (<code>more</code>), which opens and closes them as a Disclosure does. A table of a few columns

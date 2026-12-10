@@ -1,4 +1,3 @@
-
 import { EntryList, Note, Tag, TextLinkTo } from "@/components/kit"
 import { getLeadReApplications } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"

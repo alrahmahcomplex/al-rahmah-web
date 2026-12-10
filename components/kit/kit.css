@@ -107,7 +107,9 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
   font: 600 14px/1.5 var(--font-sans), system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px;
 }
 /* TextLinkTo inText: the size and line height of the line or cell around it. */
-.kit-link[data-intext] { font-size: inherit; line-height: inherit; }
+.kit-link[data-intext] { font-size: inherit; line-height: inherit; font-variant-numeric: inherit; }
+/* A number as a link (an Admission Number): its figures the same width, as kit-num gives text; the font shorthand above would reset them. */
+.kit-link.kit-num { font-variant-numeric: tabular-nums; }
 /* A text link standing on its own line, such as Not known yet under a question: the whole 44px row is its tap target. */
 .kit-link[data-tap] { display: inline-block; min-height: 44px; padding: 0 14px; }
 /* The joining-year band over a class question (YearBand): Change Year's 44px target, its words centred in it. */

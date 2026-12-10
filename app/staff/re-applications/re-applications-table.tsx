@@ -1,6 +1,5 @@
 "use client"
 
-
 import { NameCell, Table, TextLinkTo } from "@/components/kit"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 

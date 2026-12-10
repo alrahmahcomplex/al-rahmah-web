@@ -1,4 +1,3 @@
-
 import { ButtonLink, EmptyState, MessageText, Note, StatusLine, TextLinkTo } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { getGroupInvitation, type GroupInvitationView } from "@/lib/services/group-invitations"

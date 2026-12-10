@@ -75,11 +75,11 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `CellNote` | a hand-made quiet line under a table cell's value |
 | `SwitchValue` | a hand-made value line under a Switch |
 | `SubPage`, `SkeletonBackPill` | a hand-made flex column around a sub-page, a skeleton pill with its own margin |
-| `KeyValueList`, `Section` (`actions`, `legend`, `as="section"`), `SectionTitle` | hand-made `dl` grids, a hand-made `kit-sec-title` heading or legend, a title-and-link row |
+| `KeyValueList`, `KeyValueRows` (`join`), `Section` (`actions`, `legend`, `note`, `as="section"`), `SectionTitle` | hand-made `dl` grids, a hand-made column of rows carrying on a list, a hand-made `kit-sec-title` heading or legend, a title-and-link row, a hand-made quiet line under a section's title |
 | `KeyFacts` | a hand-made row of facts under a record page's title |
 | `ValuePanel` in a `ColumnHeader`'s `filter` | a hand-made list of tick boxes in a column's popup |
 | `Timeline` | a hand-made list of dated entries |
-| `Note` (`pending` while a check runs), `NoteLines` | `ui/alert`, screen CSS that stacks a note's lines or puts its button beside or under the words, a button spinner in a note |
+| `Note` (`pending` while a check runs), `NoteLines` (`list`, `steps`) | `ui/alert`, screen CSS that stacks a note's lines or numbers its steps or puts its button beside or under the words, a button spinner in a note |
 | `EmptyState`, `LoadingState`, `FinishedState`, `FinishMark`, `useFocusFinishedTitle` | `staff/empty-state`, `staff/success-mark` on a finished task, a hand-written effect that focuses its title |
 | `PageError` | a hand-made Try again row and reference line on an error page |
 | `NoAccess` | "Not available to your role", "not found" or an empty list shown for missing access; with `ask` and `home`, a page a role can't open |

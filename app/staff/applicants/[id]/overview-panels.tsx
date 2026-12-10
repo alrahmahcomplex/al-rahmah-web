@@ -1,4 +1,4 @@
-import { CardHead, EmptyState, EntryList, KeyValueList, Note, TextLinkTo } from "@/components/kit"
+import { CardHead, EmptyState, EntryList, KeyValueList, KeyValueRows, Note, TextLinkTo } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
@@ -64,12 +64,12 @@ export async function StudentPanel({ lead, staff, open }: LeadPanelProps) {
     {
       key: "Boy or girl",
       value: (
-        <span className="lr-answer">
+        <>
           {lead.gender ?? <span className="kit-quiet">Not given</span>}
           {canEditDetails && (
             <GenderSheet leadId={lead.id} studentName={lead.studentName} className={lead.className} gender={lead.gender} />
           )}
-        </span>
+        </>
       ),
     },
     ...(streams.seat ? [{ key: "Seat", value: streams.seat as React.ReactNode }] : []),
@@ -86,7 +86,7 @@ export async function StudentPanel({ lead, staff, open }: LeadPanelProps) {
       <KeyValueList items={rows} />
       {lead.gender === null && <Note>{noAnswerNote(lead, streams.classStreams)}</Note>}
       {details.ok ? (
-        <div className="fs-rows">
+        <KeyValueRows join>
           <FatherNameRow
             leadId={lead.id}
             studentName={lead.studentName}
@@ -96,7 +96,7 @@ export async function StudentPanel({ lead, staff, open }: LeadPanelProps) {
             canEdit={canEditDetails}
           />
           <PreviousSchoolRow leadId={lead.id} className={lead.className} school={details.data.previousSchool} canEdit={canEditDetails} />
-        </div>
+        </KeyValueRows>
       ) : (
         <Note tone="bad" role="alert">The father’s name and previous school could not be loaded. Try again in a moment.</Note>
       )}

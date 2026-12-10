@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode, Ref } from "react"
+import { useId, type HTMLAttributes, type ReactNode, type Ref } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -74,6 +74,17 @@ export function KeyValueList({ items, className }: { items: KeyValueItem[]; clas
 }
 
 /**
+ * Rows that carry on a key-value list, each its own part with an editor
+ * (Father's full name, Previous school under Student): 8px apart, as the
+ * list's own rows, their lists without a sheet's 14px around them. `join`
+ * pulls it 6px up in a 14px stack, so it sits 8px under the part above it:
+ * the list, or a note under the list.
+ */
+export function KeyValueRows({ join, className, ...props }: HTMLAttributes<HTMLDivElement> & { join?: boolean }) {
+  return <div {...props} data-join={join ? "" : undefined} className={cn("kit-kvrows", className)} />
+}
+
+/**
  * A Section title on its own: Exo 800 italic 15px Indigo, 8px above what
  * follows. An h3 by default; `as="h2"` for a page's own heading over its
  * cards (Reports), `as="legend"` for a group of fields in a fieldset (Fee
@@ -93,6 +104,13 @@ type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   title: ReactNode
   /** The title's id, for a part named by it. */
   titleId?: string
+  /**
+   * A quiet 12.5px line under the title, 8px above what follows, that says
+   * what the section does ("Their access requests come to this role.").
+   * The section's `aria-describedby` names it; `noteId` sets its id.
+   */
+  note?: ReactNode
+  noteId?: string
   children: ReactNode
 } & (
     | {
@@ -114,13 +132,23 @@ type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   )
 
 /** A part of a card or sheet under a Section title ("Student", "Custodian"); a Lavender Mist line between sections. */
-export function Section({ title, titleId, legend, actions, as = "div", className, children, ...props }: SectionProps) {
+export function Section({ title, titleId, note, noteId, legend, actions, as = "div", className, children, ...props }: SectionProps) {
+  const madeId = useId()
+  const hasNote = !none(note)
+  const noteIdUsed = noteId ?? madeId
+  if (hasNote) props["aria-describedby"] = props["aria-describedby"] ?? noteIdUsed
+  const noteLine = hasNote && (
+    <p id={noteIdUsed} className="kit-sec-note">
+      {note}
+    </p>
+  )
   if (legend) {
     return (
       <fieldset {...props} className={cn("kit-sec", className)}>
         <legend id={titleId} className="kit-sec-title">
           {title}
         </legend>
+        {noteLine}
         {children}
       </fieldset>
     )
@@ -141,6 +169,7 @@ export function Section({ title, titleId, legend, actions, as = "div", className
       ) : (
         heading
       )}
+      {noteLine}
       {children}
     </Tag>
   )
@@ -214,13 +243,16 @@ const none = (n: ReactNode) => n === undefined || n === null || n === false || n
 /**
  * A note's lines (#508 step 2): the bold title, then each child on its own
  * line, 4px apart. `list` makes the lines a list for a screen reader; give
- * each child `role="listitem"`.
+ * each child `role="listitem"`. `steps` numbers them as steps to follow, an
+ * `ol` of `li`s 20px in (Import agents' In Google Sheets).
  */
-export function NoteLines({ title, titleId, list, children }: { title?: ReactNode; titleId?: string; list?: boolean; children?: ReactNode }) {
+export function NoteLines({ title, titleId, list, steps, children }: { title?: ReactNode; titleId?: string; list?: boolean; steps?: boolean; children?: ReactNode }) {
   return (
     <span className="kit-note-lines">
       {!none(title) && <b id={titleId}>{title}</b>}
-      {list ? (
+      {steps ? (
+        <ol className="kit-note-steps">{children}</ol>
+      ) : list ? (
         <span role="list" className="kit-note-lines">
           {children}
         </span>

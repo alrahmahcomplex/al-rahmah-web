@@ -357,7 +357,7 @@ export function RolePane({
       ) : (
         <Section title="What this role can do">
           {!permissions.some((permission) => role.permissions.includes(permission.name)) ? (
-            <p className="ro-plain ro-quiet">Nothing yet.</p>
+            <p className="kit-quiet">Nothing yet.</p>
           ) : (
             <TickList label={`What ${role.name} can do`}>
               {permissions
@@ -371,12 +371,9 @@ export function RolePane({
       )}
 
       {role.canEditRoles ? (
-        <Section legend title="Manages the staff in" aria-describedby={`${managedIdPrefix}-note`}>
-          <p id={`${managedIdPrefix}-note`} className="ro-note">
-            Their access requests come to this role.
-          </p>
+        <Section legend title="Manages the staff in" note="Their access requests come to this role.">
           {role.managedOptions.length === 0 ? (
-            <p className="ro-plain ro-quiet">There is no other role yet.</p>
+            <p className="kit-quiet">There is no other role yet.</p>
           ) : (
             <TickList>
               {role.managedOptions.map((option) => {
@@ -405,7 +402,7 @@ export function RolePane({
       ) : (
         role.managesNames.length > 0 && (
           <Section title="Manages the staff in">
-            <p className="ro-plain">{role.managesNames.join(", ")}</p>
+            <p className="kit-text">{role.managesNames.join(", ")}</p>
           </Section>
         )
       )}
@@ -413,7 +410,7 @@ export function RolePane({
       {role.managed && (
         <Section title="People in this role">
           {role.people.length === 0 ? (
-            <p className="ro-plain ro-quiet">Nobody holds this role.</p>
+            <p className="kit-quiet">Nobody holds this role.</p>
           ) : (
             <PersonList label={`People in ${role.name}`}>
               {role.people.map((person) => (

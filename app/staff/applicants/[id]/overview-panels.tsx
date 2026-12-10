@@ -251,7 +251,7 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
         <EntryList ordered aria-label="Recent activity">
           {entries.map((entry) => (
             <TextLines as="li" key={entry.id}>
-              <p className="kit-text break-words">
+              <p className="kit-text kit-break">
                 <span className="kit-strong">{entry.actor}</span> {entry.summary}
               </p>
               <EntryMeta>

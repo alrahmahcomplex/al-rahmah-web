@@ -212,7 +212,7 @@ function Upload({ checking, onFile }: { checking: string | null; onFile: (file: 
   return (
     <>
       {checking ? (
-        <LoadingState label={<span className="kit-text wrap-anywhere">Checking {checking}…</span>} />
+        <LoadingState label={<span className="kit-text kit-break">Checking {checking}…</span>} />
       ) : (
         <FilePicker
           key={attempt}
@@ -260,7 +260,7 @@ function Review({
   return (
     <>
       <TextLines>
-        <p className="kit-text wrap-anywhere">
+        <p className="kit-text kit-break">
           <span className="kit-strong">{review.fileName}</span> <span className="kit-small">· {rowsChecked(summary.total)}</span>
         </p>
         <TagRow aria-label="Summary">

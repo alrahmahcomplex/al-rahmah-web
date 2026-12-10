@@ -316,7 +316,7 @@ export const metadata = { title: pageTitle("Applicants") }
 </Card>
 ```
 
-A card with buttons beside its title takes `actions`: `<Card title="Sibling group" actions={<ButtonLink …>Open family</ButtonLink>}>` opens with a `CardHead`. Use `CardHead` on its own for a head the card can't draw, such as an h3 (`level={3}`) or a line under the buttons. Put the body in a `CardStack`, which spaces its parts 14px apart.
+A card with buttons beside its title takes `actions`: `<Card title="Sibling group" actions={<ButtonLink …>Open family</ButtonLink>}>` opens with a `CardHead`. Use `CardHead` on its own for a head the card can't draw, such as an h3 (`level={3}`), a quiet title (`quiet`) or a line under the buttons (`note`). Put the body in a `CardStack`, which spaces its parts 14px apart.
 
 Cards side by side go in a `Bento` (prototype v40, Design system): every card in a row is as tall as the tallest, its content at the top, and a short last row fills the width, so no hole is left. It takes one column, two from 580px of its own width and three from 880px; `columns={2}` stops at two. A card with `data-bento="full"` spans the row. Put full cards first or last, or start a new `Bento` after one (back-to-back grids sit 14px apart, like one grid). The last row counts only the cards that show: a full, hidden or empty card is left out, and an empty card takes no place.
 

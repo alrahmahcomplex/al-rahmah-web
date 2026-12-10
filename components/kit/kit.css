@@ -1030,10 +1030,10 @@ html.rm .kit-bone { animation: none; }
 .kit-pop .kit-card-title + .kit-row { margin-top: 0; }
 .kit-pop .kit-row { border-radius: 14px; }
 .kit-pop .kit-row-chev { display: none; }
-/* A popover's list (PopoverRows) scrolls inside it once taller than the window. */
 /* PopoverBody: the words and links under a popover's title. */
 .kit-pop-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px; font-size: 13.5px; color: var(--gf-ink); }
 .kit-pop-body > p { margin: 0; }
+/* A popover's list (PopoverRows) scrolls inside it once taller than the window. */
 .kit-pop-rows { display: flex; flex-direction: column; max-height: calc(100dvh - 160px); overflow-y: auto; overscroll-behavior: contain; }
 /* The prototype removes a popover at once; only its opening moves. */
 .kit-pop[data-ending-style] { transition: none; }

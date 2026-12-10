@@ -114,7 +114,6 @@ export function CardHead({
   note,
   noteId,
   className,
-  children,
 }: {
   title: ReactNode
   caption?: ReactNode
@@ -131,8 +130,6 @@ export function CardHead({
   /** The note's id, for the button it explains. */
   noteId?: string
   className?: string
-  /** A line across the head's full width, under the title and actions, such as why an action is off. Give it `flex-basis: 100%`. */
-  children?: ReactNode
 }) {
   const Heading = level === 3 ? "h3" : "h2"
   return (
@@ -153,7 +150,6 @@ export function CardHead({
           {note}
         </p>
       ) : null}
-      {children}
     </div>
   )
 }

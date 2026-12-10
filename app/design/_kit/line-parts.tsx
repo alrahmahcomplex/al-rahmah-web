@@ -46,16 +46,18 @@ export function TypedTextCard() {
 export function ChangeLinesCard() {
   return (
     <Card id="change-lines" title="Changed fields">
-      <p className="kit-text">
-        <b>ZAWADI HASSANI</b> changed Admissions Officer
-      </p>
-      <ChangeLines
-        changes={[
-          { field: "Name", from: "Admissions officer", to: "Admissions Officer" },
-          { field: "Manages", from: null, to: "Receptionist" },
-          { field: "Retired", from: "yes", to: null },
-        ]}
-      />
+      <div className="kp-col">
+        <p className="kit-text">
+          <b>ZAWADI HASSANI</b> changed Admissions Officer
+        </p>
+        <ChangeLines
+          changes={[
+            { field: "Name", from: "Admissions officer", to: "Admissions Officer" },
+            { field: "Manages", from: null, to: "Receptionist" },
+            { field: "Retired", from: "yes", to: null },
+          ]}
+        />
+      </div>
       <p className="kp-spec">
         <code>ChangeLines</code>: the fields one log entry changed, a quiet 12.5px line each, 2px apart. A field that had a value shows <code>Change</code>; one
         that had none shows its value in Ink; an empty value reads &ldquo;none&rdquo;. Used on one screen: Staff and roles&apos; History.

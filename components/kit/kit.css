@@ -623,8 +623,8 @@ a.kit-row { border-radius: 14px; }
 .kit-tbl [data-align="end"] { text-align: right; white-space: nowrap; }
 .kit-tbl :is(td, tbody th)[data-wrap] { white-space: normal; }
 .kit-tbl tfoot td { font-weight: 700; border-top: var(--gf-stroke) solid var(--gf-line); }
-/* strongRow: a group's heading or subtotal row, bold as the total row. */
-.kit-tbl tbody tr[data-strong] > :is(td, th) { font-weight: 700; }
+/* strongRow: a group's heading or subtotal row in 600, as a cell's bold words. */
+.kit-tbl tbody tr[data-strong] > :is(td, th) { font-weight: 600; }
 /* Fixed widths (prototype XmeNSdGyrZk4HWkgc7nJnW v6): the headings never move; each column keeps some room. */
 .kit-tbl[data-fixed] { table-layout: fixed; }
 .kit-tbl[data-fixed] :is(thead th, td, tbody th) { padding-inline: 14px; overflow-wrap: anywhere; }

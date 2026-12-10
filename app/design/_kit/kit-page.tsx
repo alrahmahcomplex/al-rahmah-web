@@ -1180,7 +1180,7 @@ function TableCard() {
         caption after &ldquo; · &rdquo;. Used on one screen: Audit.
       </p>
       <p className="kp-spec">
-        <code>strongRow</code> makes a group&apos;s heading row and its subtotal row bold, as the total row: Reports&apos; Seats in each stream, a class, its
+        <code>strongRow</code> sets a group&apos;s heading row and its subtotal row in 600, as a cell&apos;s bold words: Reports&apos; Seats in each stream, a class, its
         streams, then the class total.
       </p>
     </Card>

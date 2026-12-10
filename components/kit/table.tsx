@@ -77,7 +77,7 @@ export type TableProps<Row> = {
   /** A bold total row over a thin Indigo Line, one cell per column. */
   total?: ReactNode[]
   /**
-   * Rows in bold among the others, as the total row's words: a group's
+   * Rows in 600 among the others, as a cell's bold words: a group's
    * heading row and its subtotal row (Reports' Seats in each stream: a
    * class, its streams, then the class total).
    */

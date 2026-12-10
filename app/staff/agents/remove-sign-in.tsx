@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 
-import { Button, Checkbox, FieldStack, KeyValueList, LoadingLine, Note, Sheet, toast } from "@/components/kit"
+import { Button, Checkbox, KeyValueList, KeyValueRows, LoadingLine, Note, Sheet, toast } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 
 import { readAgentSignIn, removeSignIn, type SignInAnswer } from "./sign-in-actions"
@@ -89,7 +89,7 @@ export function RemoveSignInSheet({ agent, open, onOpenChange }: { agent: Agent;
         </>
       }
     >
-      <FieldStack>
+      <>
         {signIn.status === "loading" && <LoadingLine>Reading the sign-in…</LoadingLine>}
         {signIn.status === "refused" && (
           <Note tone="bad" role="alert">
@@ -97,16 +97,18 @@ export function RemoveSignInSheet({ agent, open, onOpenChange }: { agent: Agent;
           </Note>
         )}
         {signIn.status === "ready" && (
-          <KeyValueList
-            items={[
-              { key: "Signs in with", value: signIn.signedInWith },
-              {
-                key: "Joined",
-                value: signIn.joinedAt ? tanzaniaTime(signIn.joinedAt) : "Unknown",
-                numeric: true,
-              },
-            ]}
-          />
+          <KeyValueRows>
+            <KeyValueList
+              items={[
+                { key: "Signs in with", value: signIn.signedInWith },
+                {
+                  key: "Joined",
+                  value: signIn.joinedAt ? tanzaniaTime(signIn.joinedAt) : "Unknown",
+                  numeric: true,
+                },
+              ]}
+            />
+          </KeyValueRows>
         )}
         <Note tone="wait">This person is signed out everywhere, and the code goes back to &quot;Not joined&quot;. The code, names and students stay.</Note>
         <Checkbox
@@ -120,7 +122,7 @@ export function RemoveSignInSheet({ agent, open, onOpenChange }: { agent: Agent;
             {refusal}
           </Note>
         )}
-      </FieldStack>
+      </>
     </Sheet>
   )
 }

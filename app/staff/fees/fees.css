@@ -1,6 +1,0 @@
-/* Fee schedule: its cards, forms and lists in the kit's look (DESIGN.md). Tokens only. */
-
-/* Edit-in-place: the form is the kit's FieldStack (ReadWithEdit draws the Edit bar); each
-   fieldset is a frameless group, its legend and boxes 12px apart. */
-.fs-edit fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-

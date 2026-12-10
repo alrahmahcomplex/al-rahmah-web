@@ -24,8 +24,6 @@ import {
   parseScheduleYear,
 } from "../years"
 
-import "../fees.css"
-
 export const metadata: Metadata = {
   title: pageTitle("Fee schedule"),
 }

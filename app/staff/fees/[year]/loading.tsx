@@ -1,7 +1,5 @@
 import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
-import "../fees.css"
-
 // One year's fee schedule while it opens, in the page's own boxes (#510): the
 // header with its trail and Delete, the amounts' Edit bar (the kit's ReadWithEdit), the amounts'
 // cards, then the academic year.

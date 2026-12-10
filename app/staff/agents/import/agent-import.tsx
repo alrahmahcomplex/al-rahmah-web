@@ -335,7 +335,7 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
           </p>
         )}
         <FieldStack>
-          <ButtonLink href={`/staff/agents?import=${result.batchId}`} size="wide" chevron>
+          <ButtonLink href={`/staff/agents?import=${result.batchId}`} size="wide" wrap chevron>
             See the agents this import created
           </ButtonLink>
           {refusedCount > 0 && (

@@ -41,12 +41,9 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
     >
       <CodeDisplay size="small">{AGENTS_HOST}</CodeDisplay>
 
-      {/* Its own width, centred, as the column's other actions. */}
-      <div>
-        <ButtonLink href={`${AGENTS_ORIGIN}/auth?from=moved`} size="slim" chevron>
-          {copy.movedGo}
-        </ButtonLink>
-      </div>
+      <ButtonLink href={`${AGENTS_ORIGIN}/auth?from=moved`} size="slim" chevron>
+        {copy.movedGo}
+      </ButtonLink>
 
       <Note>{copy.movedTip}</Note>
 

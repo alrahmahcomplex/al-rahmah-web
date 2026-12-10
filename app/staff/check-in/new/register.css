@@ -1,7 +1,5 @@
 /* Register students (#308), measured from prototype v38. Tokens only. */
 
-.rs-page { display: flex; flex-direction: column; gap: 0; min-width: 0; }
-
 .rs-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .rs-centre { margin: 0; text-align: center; }
 .rs-nk { align-self: center; }
@@ -15,5 +13,3 @@
 .rs-done-two > :only-child { grid-column: 1 / -1; }
 .rs-iv-foot { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 
-/* The skeleton of Home (#510), spaced as the button. */
-.rs-skel-home { margin-bottom: 14px; }

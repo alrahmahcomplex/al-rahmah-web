@@ -1,5 +1,4 @@
 /* The Family page (#512, prototype v54). */
-.fam-page { display: flex; flex-direction: column; min-width: 0; }
 /* The kit Columns: the students on the left, custodians and fees on the right, each a PageStack. */
 .fam-cols { margin-top: 18px; }
 

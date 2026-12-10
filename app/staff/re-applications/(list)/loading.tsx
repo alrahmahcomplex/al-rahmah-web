@@ -15,10 +15,11 @@ export default function Loading() {
             <SkeletonBlock width={95} height={36} shape="pill" />
           </div>
         </ToolsRow>
-        <div className="ra-stack">
+        <PageStack>
           <SkeletonBlock height={260} shape="card" />
-          <SkeletonBlock width={180} height={18} />
-        </div>
+          {/* The count line sits 12px under the table, like the page's own .kit-lfoot. */}
+          <SkeletonBlock width={180} height={18} className="kit-lfoot" />
+        </PageStack>
       </PageStack>
     </SkeletonPage>
   )

@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { SkeletonBackPill, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "./register.css"
 
@@ -6,8 +6,8 @@ import "./register.css"
 // header, then the task card in its centred column.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading the registration form…" className="rs-page">
-      <SkeletonBlock width={86} height={40} shape="pill" className="rs-skel-home" />
+    <SkeletonPage label="Loading the registration form…" sub>
+      <SkeletonBackPill />
       <SkeletonHeader title={260} subtitle="min(36rem, 100%)" />
       <div className="kit-guided">
         <SkeletonBlock height={578} shape="card" />

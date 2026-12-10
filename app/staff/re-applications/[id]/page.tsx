@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import { Icon } from "@/components/icons"
-import { ButtonLink, Card, CardStack, Note, NumberText, PageHeader, PageStack, pageTitle, TextLinkTo, type TrailStep } from "@/components/kit"
+import { ButtonLink, ButtonRow, Card, CardStack, Note, NumberText, PageHeader, PageStack, pageTitle, TextLinkTo, type TrailStep } from "@/components/kit"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
 import { getReApplicationAccess } from "@/lib/services/lead-access"
@@ -161,11 +161,11 @@ function ClosedLead({ entry, staff, quiet }: { entry: ReApplication; staff: Staf
           reopened, and a Manager approves that.
         </p>
         {canRaiseReopening(staff.permissions) && (
-          <div className="ra-act">
+          <ButtonRow>
             <ButtonLink href={reopeningHref(entry.leadId, entry.id)} size="small" variant={quiet ? "ghost" : undefined}>
               Request reopening
             </ButtonLink>
-          </div>
+          </ButtonRow>
         )}
       </CardStack>
     </Card>

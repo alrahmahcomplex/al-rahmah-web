@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { BackPill, PageHeader, pageTitle } from "@/components/kit"
+import { BackPill, PageHeader, pageTitle, SubPage } from "@/components/kit"
 import { admissionYears } from "@/lib/admission-form"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { getFeeSchedule } from "@/lib/services/fees"
@@ -33,7 +33,7 @@ export default async function RegisterStudentsPage() {
   }
 
   return (
-    <div className="rs-page">
+    <SubPage>
       <BackPill href="/staff">Home</BackPill>
       <PageHeader title="Register students" subtitle="For a family with no Admission Number. Start with the students, then their custodians." />
       <RegisterStudents
@@ -47,6 +47,6 @@ export default async function RegisterStudentsPage() {
         canCheck={staff.permissions.includes("leads.view")}
         canInterview={staff.permissions.includes("interviews.record")}
       />
-    </div>
+    </SubPage>
   )
 }

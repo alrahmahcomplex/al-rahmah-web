@@ -196,6 +196,11 @@ export function FinishedState({
   )
 }
 
+/** The Back pill while a sub-page opens: its 86 by 40 pill, 14px above the header, as BackPill. */
+export function SkeletonBackPill() {
+  return <SkeletonBlock width={86} height={40} shape="pill" className="kit-skel-backpill" />
+}
+
 /**
  * One skeleton block for a page's loading.tsx, at the real size and corner
  * of what it stands for. Skeleton Lavender with a sheen running across it
@@ -250,6 +255,7 @@ export function SkeletonPage({
   className,
   fill,
   stack,
+  sub,
   children,
 }: {
   label: string
@@ -258,10 +264,12 @@ export function SkeletonPage({
   fill?: boolean
   /** The blocks stand 18px apart, as the page's own PageStack. */
   stack?: boolean
+  /** A sub-page's skeleton, laid out as SubPage. */
+  sub?: boolean
   children: ReactNode
 }) {
   return (
-    <div role="status" aria-busy="true" className={cn(stack && "kit-pagestack", className)} data-stage-fill={fill ? "" : undefined}>
+    <div role="status" aria-busy="true" className={cn(stack && "kit-pagestack", sub && "kit-subpage", className)} data-stage-fill={fill ? "" : undefined}>
       <span className="sr-only">{label}</span>
       {children}
     </div>

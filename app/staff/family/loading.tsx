@@ -7,7 +7,7 @@ import "./family.css"
 // the fees.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading the family…" className="fam-page">
+    <SkeletonPage label="Loading the family…" sub>
       <SkeletonHeader back title={320} />
       <Columns className="fam-cols">
         <PageStack>

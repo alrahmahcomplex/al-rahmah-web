@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, EmptyState, FilterPills, ListFoot, Note, PageHeader, PageStack, ToolsRow, pageTitle } from "@/components/kit"
+import { Card, EmptyState, FilterPills, ListFoot, Note, PageHeader, PageStack, pageTitle, ToolsRow } from "@/components/kit"
 import { listReApplications, type ReApplicationList } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
@@ -88,7 +88,7 @@ function Results({ results, search }: { results: ReApplicationList; search: ReAp
   }))
 
   return (
-    <section aria-label="Results" className="ra-stack">
+    <PageStack as="section" aria-label="Results">
       {total === 0 ? (
         <Card role="status">
           <EmptyState
@@ -118,6 +118,6 @@ function Results({ results, search }: { results: ReApplicationList; search: ReAp
           }}
         />
       )}
-    </section>
+    </PageStack>
   )
 }

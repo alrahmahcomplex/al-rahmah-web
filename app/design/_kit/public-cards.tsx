@@ -11,6 +11,7 @@ import {
   Card,
   CodeDisplay,
   CopyResult,
+  RegisteredChip,
   FeeSummary,
   Field,
   FieldWithButton,
@@ -185,11 +186,18 @@ export function FinishedResultsCard() {
           action: <CopyResult value={n} label="Copy" copied="Copied" ariaLabel={`Copy ${n}`} failed="Could not copy. The number is selected: copy it by hand." />,
         }))}
       />
+      <FinishedState
+        title="Registered"
+        results={[
+          { label: "AMINA HAMISI JUMA", value: "AR-27-0142", tag: <RegisteredChip /> },
+          { label: "SALIM HAMISI JUMA", value: "AR-27-0143" },
+        ]}
+      />
       <FinishedState mark="clock" title="Your code is paused" hint="The Marketing Office paused it. Call them to start it again." />
       <FinishedState picture="notfound" title="This invite link has expired" hint="It may be old or already used. Ask an Admissions Manager to send a new one." />
       <p className="kp-spec">
         <code>resultsLook=&quot;stacked&quot;</code> puts each label over its number at 24px with an <code>action</code> at the right (
-        <code>CopyResult</code>: Copy, then Copied for 1.6s; a refused copy selects the number and shows a red toast). <code>rise</code>{" "}
+        <code>CopyResult</code>: Copy, then Copied for 1.6s; a refused copy selects the number and shows a red toast). A result&apos;s <code>tag</code> sits 5px under its label (Check in&apos;s Registered for interview). <code>rise</code>{" "}
         brings the rows in once the mark has drawn (520ms, then 90ms each), at once under reduced motion. <code>mark</code> swaps the
         finish mark for a 64px Lavender Whisper disc with a featured icon, for a result that is not a success; <code>picture</code> for
         a 150px line illustration, as the empty state&apos;s (the expired staff invite). <code>level</code>,{" "}

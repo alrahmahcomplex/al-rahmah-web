@@ -157,6 +157,8 @@ export function ClassQuestion({
   const [picked, setPicked] = useState<LeadClass | undefined>(saved)
   const [yearOpen, setYearOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
+  // The class picked in the sheet, taken once the sheet has closed.
+  const fromSheet = useRef<LeadClass | null>(null)
   const pick = (cls: LeadClass) => {
     setPicked(cls)
     onPick(cls)
@@ -187,15 +189,26 @@ export function ClassQuestion({
       <ContinuePill variant="ghost" aria-haspopup="dialog" onClick={() => setSheet(true)}>
         Choose another class
       </ContinuePill>
-      <Sheet open={sheet} onOpenChange={setSheet} placement="centre" title="Choose a class" closeLabel="Close">
+      <Sheet
+        open={sheet}
+        onOpenChange={setSheet}
+        onClosed={() => {
+          const cls = fromSheet.current
+          fromSheet.current = null
+          if (cls) pick(cls)
+        }}
+        placement="centre"
+        title="Choose a class"
+        closeLabel="Close"
+      >
         <ClassPicker
           label="School level"
           levels={CLASS_LEVELS}
           picked={picked}
           defaultLevel={1}
           onPick={(cls) => {
+            fromSheet.current = cls
             setSheet(false)
-            window.setTimeout(() => pick(cls), 200)
           }}
         />
       </Sheet>

@@ -1121,12 +1121,8 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
                       ? `${firstOf(finished.students[0]?.name ?? "")} is now Visited.`
                       : `${firstOf(finished.students[0]?.name ?? "")} is now Visited, and the record is complete.`,
                 results: finished.students.map((s) => ({
-                  label: (
-                    <span className="rs-done-name">
-                      <span>{s.name}</span>
-                      {interviews.interviewed[s.leadId] && <RegisteredChip />}
-                    </span>
-                  ),
+                  label: s.name,
+                  tag: interviews.interviewed[s.leadId] ? <RegisteredChip /> : undefined,
                   value: s.admissionNumber,
                 })),
                 children: (

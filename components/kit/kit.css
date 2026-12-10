@@ -906,6 +906,8 @@ fieldset.kit-sec > legend + * { clear: both; }
 .kit-nums[data-look="stacked"] { gap: 10px; }
 .kit-nums[data-look="stacked"] li { padding: 14px 14px 14px 18px; }
 .kit-nums-text { display: flex; flex-direction: column; min-width: 0; }
+/* A result's tag 5px under its label (Check in's Registered for interview). */
+.kit-nums-tagged { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
 .kit-nums[data-look="stacked"] .kit-nums-text > span, .kit-nums[data-look="stacked"] .kit-nums-text > span span { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--gf-ink-soft); overflow-wrap: anywhere; }
 .kit-nums[data-look="stacked"] b { margin-left: 0; font-size: 24px; line-height: 32px; letter-spacing: 0.02em; white-space: normal; word-break: break-all; }
 .kit-nums[data-look="stacked"] li > :last-child:not(.kit-nums-text) { margin-left: auto; flex: none; }

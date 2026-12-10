@@ -52,6 +52,12 @@ export type SheetProps = {
    * by then: the part that took the opener's place. The opener by default.
    */
   finalFocus?: RefObject<HTMLElement | null>
+  /**
+   * Runs once the sheet has closed and its close motion has ended, for a
+   * step that moves on after a pick inside it (Check in's Choose a class),
+   * so focus moves only after the sheet has gone.
+   */
+  onClosed?: () => void
   /** The details: the only part that scrolls. A question with only a title, a hint and a foot has none. */
   children?: ReactNode
   className?: string
@@ -87,7 +93,7 @@ function sheetOnScreen(): boolean {
   return typeof document !== "undefined" && document.querySelector(".kit-sheet:not([data-ending-style])") !== null
 }
 
-export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, busy = false, finalFocus, children, className }: SheetProps) {
+export function Sheet({ open, onOpenChange, placement = "centre", title, hint, hintId, chips, closeLabel, onBack, backLabel = "Back", foot, busy = false, finalFocus, onClosed, children, className }: SheetProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [body, setBody] = useState<HTMLDivElement | null>(null)
   const scrolls = useScrolls(body)
@@ -125,6 +131,9 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
         }
         if (busy) return
         onOpenChange(next)
+      }}
+      onOpenChangeComplete={(isOpen) => {
+        if (!isOpen) onClosed?.()
       }}
     >
       <Dialog.Portal>

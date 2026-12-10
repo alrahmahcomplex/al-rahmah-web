@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Columns, ListRow, Note, OtherSchoolCard, PageHeader, PageStack, pageTitle, TotalBand } from "@/components/kit"
+import { Card, Columns, ListRow, Note, OtherSchoolCard, PageHeader, PageStack, pageTitle, SubPage, TotalBand } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
 
@@ -111,7 +111,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   }
 
   return (
-    <div className="fam-page">
+    <SubPage>
       <PageHeader
         title={familyTitle(students.map((s) => ({ studentName: s.lead.studentName, fatherFullName: s.father, lastNameFrom: s.lastNameFrom })))}
         back={{ fallback: "/staff", within: "/staff" }}
@@ -168,7 +168,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
           )}
         </PageStack>
       </Columns>
-    </div>
+    </SubPage>
   )
 }
 

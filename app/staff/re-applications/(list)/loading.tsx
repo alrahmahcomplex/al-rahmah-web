@@ -15,10 +15,12 @@ export default function Loading() {
             <SkeletonBlock width={95} height={36} shape="pill" />
           </div>
         </ToolsRow>
-        <div className="ra-stack">
+        <PageStack>
           <SkeletonBlock height={260} shape="card" />
-          <SkeletonBlock width={180} height={18} />
-        </div>
+          <div className="kit-lfoot">
+            <SkeletonBlock width={180} height={18} />
+          </div>
+        </PageStack>
       </PageStack>
     </SkeletonPage>
   )

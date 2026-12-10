@@ -434,6 +434,9 @@ function ButtonsCard() {
       <BackPill href={page}>Home</BackPill>
       <p className="kp-spec">
         <code>BackPill</code>: the outlined pill on white above a sub-page that goes back to a fixed page. Used on two screens: Register students and Check-in.
+        The sub-page itself is <code>SubPage</code>: the Back pill or Round Back, the header and the body one under another, spaced by the parts themselves
+        (Register students, Check in the family, Family). While it opens, <code>SkeletonPage sub</code> lays out the same way, and{" "}
+        <code>SkeletonBackPill</code> stands for the Back pill.
       </p>
     </Card>
   )
@@ -844,7 +847,8 @@ function ButtonRowCard() {
       <p className="kp-spec">
         <code>ButtonRow</code>: buttons 8px apart, wrapping, left-aligned. <code>links</code>: a row with text links in it, 14px across.{" "}
         <code>centre</code>: only under a centred part; a form in place keeps its row on the left (<code>InPlaceForm</code>). A card head&rsquo;s buttons
-        are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart.
+        are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart. <code>stack</code>: one under another, left-aligned, 8px apart, for a button
+        with its error line under it (a re-application&apos;s Not this child).
       </p>
     </Card>
   )
@@ -868,7 +872,7 @@ function PageLayoutCard() {
         <code>Columns</code>: the main column, then the side, 18px apart; the side is 0.9 of the width, or a fixed 300px with{" "}
         <code>fixedSide</code> (Home). One column under a 1000px window, or when only one column has anything in it. Used on the
         Family page, Home, and the agents&rsquo; Home and student page; every list and record page stacks its cards in a{" "}
-        <code>PageStack</code>.
+        <code>PageStack</code>. <code>as=&quot;section&quot;</code> makes it a named region, as Re-applications&apos; Results, its count 12px under the table.
       </p>
     </Card>
   )

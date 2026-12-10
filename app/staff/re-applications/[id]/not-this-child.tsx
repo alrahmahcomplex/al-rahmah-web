@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldError } from "@/components/kit"
+import { Button, ButtonRow, FieldError } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import "../re-applications.css"
@@ -30,11 +30,11 @@ export function NotThisChild({ reApplicationId }: { reApplicationId: string }) {
   }
 
   return (
-    <div className="ra-act">
+    <ButtonRow stack>
       <Button variant="ghost" size="small" onClick={separate} pending={pending} aria-describedby={refusal ? errorId : undefined}>
         Not this child
       </Button>
       {refusal && <FieldError id={errorId} message={refusal} alignStart />}
-    </div>
+    </ButtonRow>
   )
 }

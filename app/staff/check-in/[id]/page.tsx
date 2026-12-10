@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { BackPill, Note, PageHeader, pageTitle } from "@/components/kit"
+import { BackPill, Note, PageHeader, pageTitle, SubPage } from "@/components/kit"
 import { admissionYears } from "@/lib/admission-form"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import { getAdmissionFormFamily, waitingChildren } from "@/lib/services/admission-form-family"
@@ -59,7 +59,7 @@ export default async function CheckInFamilyPage({ params }: { params: Promise<{ 
   const title = surname ? `Check in the ${surname} family` : "Check in the family"
 
   return (
-    <div className="rs-page">
+    <SubPage>
       <BackPill href="/staff">Home</BackPill>
       {family.data.contact?.familyMatch ? (
         <>
@@ -88,6 +88,6 @@ export default async function CheckInFamilyPage({ params }: { params: Promise<{ 
           }}
         />
       )}
-    </div>
+    </SubPage>
   )
 }

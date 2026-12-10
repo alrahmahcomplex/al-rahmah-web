@@ -44,7 +44,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `TextArea` | `ui/textarea` |
 | `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
 | `Columns` (`fixedSide`, `stretch`) | a page's own two-column grid |
-| `ButtonRow` (`links`, `centre`) | a screen's own flex row of buttons or links with its own gap |
+| `ButtonRow` (`links`, `centre`, `stack`) | a screen's own flex row or column of buttons or links with its own gap |
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
 | `Pagination` | hand-made page links, Load more |
@@ -68,6 +68,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Table` | `ui/table` |
 | `CellNote` | a hand-made quiet line under a table cell's value |
 | `SwitchValue` | a hand-made value line under a Switch |
+| `SubPage`, `SkeletonBackPill` | a hand-made flex column around a sub-page, a skeleton pill with its own margin |
 | `KeyValueList`, `Section` (`actions`, `legend`, `as="section"`), `SectionTitle` | hand-made `dl` grids, a hand-made `kit-sec-title` heading or legend, a title-and-link row |
 | `KeyFacts` | a hand-made row of facts under a record page's title |
 | `ValuePanel` in a `ColumnHeader`'s `filter` | a hand-made list of tick boxes in a column's popup |

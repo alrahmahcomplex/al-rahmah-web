@@ -28,12 +28,21 @@ export function Columns({ fixedSide, stretch, className, ...props }: ColumnsProp
 }
 
 /**
+ * A sub-page reached from another page: its Back pill or Round Back, its
+ * header, then its body, one under another with the spacing each part brings
+ * and no gap of its own (Register students, Check in the family, Family).
+ */
+export function SubPage({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("kit-subpage", className)} {...props} />
+}
+
+/**
  * A page's cards, one under another, 18px apart (step 3 prototype, Page
  * layout). Fields inside a form or a sheet keep their own 12px; this is for
  * the cards of a page.
  */
-export function PageStack({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("kit-pagestack", className)} {...props} />
+export function PageStack({ as: Tag = "div", className, ...props }: HTMLAttributes<HTMLElement> & { as?: "div" | "section" }) {
+  return <Tag className={cn("kit-pagestack", className)} {...props} />
 }
 
 export type ButtonRowProps = HTMLAttributes<HTMLDivElement> & {
@@ -41,6 +50,8 @@ export type ButtonRowProps = HTMLAttributes<HTMLDivElement> & {
   centre?: boolean
   /** A row with text links in it: 14px across, 6px between wrapped lines. */
   links?: boolean
+  /** One under another, left-aligned, 8px apart: a button with its error line under it (a re-application's Not this child). */
+  stack?: boolean
 }
 
 /**
@@ -48,11 +59,12 @@ export type ButtonRowProps = HTMLAttributes<HTMLDivElement> & {
  * buttons). Left-aligned unless `centre`. A card head's own buttons are
  * CardHead's `actions`, 6px apart.
  */
-export function ButtonRow({ centre, links, className, ...props }: ButtonRowProps) {
+export function ButtonRow({ centre, links, stack, className, ...props }: ButtonRowProps) {
   return (
     <div
       data-centre={centre ? "" : undefined}
       data-links={links ? "" : undefined}
+      data-stack={stack ? "" : undefined}
       className={cn("kit-btnrow", className)}
       {...props}
     />

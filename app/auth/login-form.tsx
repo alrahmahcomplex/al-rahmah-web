@@ -2,9 +2,8 @@
 
 import { useActionState, useEffect, useRef, useState } from "react"
 
-import { IconField, PasswordField } from "@/components/auth-fields"
 import { NoticeBox } from "@/components/guided-form"
-import { Button, ButtonLink, Note, QuietLink, StatusLine, TaskTitle } from "@/components/kit"
+import { Button, ButtonLink, Note, QuietLink, SignInField, SignInPasswordField, StatusLine, TaskTitle } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
 import { AGENTS_ORIGIN, PORTAL_ORIGIN } from "@/lib/site-hosts"
@@ -80,7 +79,7 @@ export function LoginForm({
           {noteKind === "students" && <NoticeBox tone="info">{copy.studentsNote}</NoticeBox>}
           {/* An email or a mobile number (#503), so a plain text box: the
               browser fills in whichever the person signs in with. */}
-          <IconField
+          <SignInField
             id="login"
             label={copy.login}
             icon="user"
@@ -90,7 +89,7 @@ export function LoginForm({
             spellCheck={false}
             required
           />
-          <PasswordField
+          <SignInPasswordField
             id="password"
             label={copy.password}
             autoComplete="current-password"

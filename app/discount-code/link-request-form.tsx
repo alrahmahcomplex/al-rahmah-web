@@ -2,10 +2,9 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react"
 
-import { IconField } from "@/components/auth-fields"
 import { ContinuePill, FieldInput } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
-import { Button, StatusLine, TextLinkTo } from "@/components/kit"
+import { Button, CallOffice, SignInField, StatusLine, TaskTitle, TextLinkTo } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
 
@@ -87,7 +86,7 @@ export function LinkRequestForm({
             />
           </div>
         ) : (
-          <IconField id={`${form}-email`} name="email" label={copy.email} icon="mail" type="email" autoComplete="email" required />
+          <SignInField id={`${form}-email`} name="email" label={copy.email} icon="mail" type="email" autoComplete="email" required />
         )}
 
         {status && <AccountMessageView language={language} message={copy.messages[status]} />}
@@ -119,21 +118,10 @@ export function SignInLink({ language }: { language: Language }) {
   )
 }
 
-// "Piga simu ofisini", the fallback under every link request.
-export function CallOffice({ language, officePhone }: { language: Language; officePhone: string }) {
+// "Piga simu ofisini", the fallback under every link request: the kit CallOffice, small.
+export function OfficeCall({ language, officePhone }: { language: Language; officePhone: string }) {
   const copy = LINK_REQUEST_COPY[language]
-  return (
-    <div className="flex flex-col items-center gap-2 text-center">
-      <p className="font-exo text-[13px] text-slate-500">{copy.fallback}</p>
-      <a
-        href={`tel:${officePhone.replace(/\s/g, "")}`}
-        className="inline-flex items-center gap-2 font-exo text-[14px] font-bold italic text-blue-600 underline underline-offset-2"
-      >
-        <Icon name="phone" size={16} />
-        {copy.callOffice}: {officePhone}
-      </a>
-    </div>
-  )
+  return <CallOffice label={copy.fallback} phone={officePhone} small={{ call: copy.callOffice }} />
 }
 
 // What an expired or used invite or reset link shows: "Tuma kiungo kipya"
@@ -142,23 +130,14 @@ export function CallOffice({ language, officePhone }: { language: Language; offi
 // page title, so the heading is an h2.
 export function ExpiredLink({ language, officePhone, guided = false }: { language: Language; officePhone: string; guided?: boolean }) {
   const copy = LINK_REQUEST_COPY[language]
-  const Heading = guided ? "h2" : "h1"
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2 text-center">
-        <Heading
-          className={
-            guided
-              ? "font-exo text-[26px] leading-[1.18] font-extrabold tracking-[-0.01em] text-balance text-blue-600 italic"
-              : "font-exo text-2xl font-extrabold italic text-blue-600"
-          }
-        >
-          {copy.expiredHeading}
-        </Heading>
+        <TaskTitle as={guided ? "h2" : "h1"}>{copy.expiredHeading}</TaskTitle>
         <p className={guided ? "text-[15px] text-slate-600" : "font-exo text-[13px] text-slate-600"}>{copy.expiredIntro}</p>
       </div>
       <LinkRequestForm language={language} form="agent-new-link" guided={guided} />
-      <CallOffice language={language} officePhone={officePhone} />
+      <OfficeCall language={language} officePhone={officePhone} />
       <SignInLink language={language} />
     </div>
   )

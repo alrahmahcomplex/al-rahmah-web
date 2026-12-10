@@ -170,10 +170,12 @@ import {
   FeeSummaryCard,
   FieldWithButtonCard,
   FinishedResultsCard,
+  GuidedPasswordCard,
   GuidedSubHeadCard,
   LanguageSwitchCard,
   LogoLoaderCard,
   OptionalFieldCard,
+  SignInFieldsCard,
   StartOverSheetCard,
   TaskTitleCard,
 } from "./public-cards"
@@ -2264,8 +2266,10 @@ function CallOfficeCard() {
   return (
     <Card id="call-office" title="Call the office">
       <CallOffice label="Stuck? Call the office." phone="+255 700 000 000" />
+      <CallOffice label="Still need help?" phone="+255 700 000 000" small={{ call: "Call the office" }} />
       <p className="kp-spec">
-        <code>CallOffice</code>: a quiet 14px line, then the office&apos;s number as an 18px Exo call link with the phone icon, centred. The Admission form, the agents&apos; Home and the public pages.
+        <code>CallOffice</code>: a quiet 14px line, then the office&apos;s number as an 18px Exo call link with the phone icon, centred. The Admission form, the agents&apos; Home and the public pages.{" "}
+        <code>small</code> is the one under a link request (Forgot password, an expired link): a 13px Exo Slate 500 line, then &quot;Call the office: 0…&quot; as a 14px underlined Exo link with the 16px phone.
       </p>
     </Card>
   )
@@ -2647,6 +2651,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "field-with-button": FieldWithButtonCard,
   "code-display": CodeDisplayCard,
   "logo-loader": LogoLoaderCard,
+  "sign-in-fields": SignInFieldsCard,
+  "guided-password": GuidedPasswordCard,
   "finished-results": FinishedResultsCard,
   "start-over-sheet": StartOverSheetCard,
   "brand-card": BrandCardCard,

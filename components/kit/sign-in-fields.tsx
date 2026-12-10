@@ -5,10 +5,12 @@ import type { InputHTMLAttributes, Ref } from "react"
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
-// The input boxes of the sign-in card (#264): an icon, then the label as the
-// placeholder. A visually hidden <label> names the box for screen readers,
-// and it keeps its name after the placeholder disappears. The card's submit
-// is the kit Go button, wide with the chevron.
+// The boxes of the sign-in card (#264; #508 moved them into the kit as they
+// look): a 44px pill with a 1px Indigo line at 30%, a 16px indigo icon, then
+// the label as the placeholder. A visually hidden <label> names the box for
+// screen readers and keeps its name after the placeholder disappears. The
+// card's submit is the kit Go button, wide with the chevron. Sign-in, Forgot
+// password and the expired-link request use them.
 
 const INPUT =
   "h-11 w-full rounded-full border border-blue-600/30 bg-white pl-10 pr-4 text-base text-slate-800 outline-none transition-colors placeholder:text-slate-500 focus:border-blue-600"
@@ -18,7 +20,8 @@ type FieldProps = { id: string; label: string; ref?: Ref<HTMLInputElement> } & O
   "id" | "placeholder" | "className"
 >
 
-export function IconField({ id, label, icon, name, ...input }: FieldProps & { icon: IconName }) {
+/** A sign-in box with an icon at its start ("Email or mobile number"). */
+export function SignInField({ id, label, icon, name, ...input }: FieldProps & { icon: IconName }) {
   return (
     <div className="relative">
       <label htmlFor={id} className="sr-only">
@@ -32,9 +35,12 @@ export function IconField({ id, label, icon, name, ...input }: FieldProps & { ic
   )
 }
 
-// A password box. With `onToggle`, it carries the show/hide eye. `shown`
-// belongs to the form, so every password box on it shows or hides together.
-export function PasswordField({
+/**
+ * The sign-in card's password box, with the lock. With `onToggle` it carries
+ * the show/hide eye; `shown` belongs to the form, so every password box on it
+ * shows or hides together.
+ */
+export function SignInPasswordField({
   id,
   label,
   shown,

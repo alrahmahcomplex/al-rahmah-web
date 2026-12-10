@@ -15,8 +15,7 @@ import {
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { Icon } from "@/components/icons"
-import { TextLink, useCountdown } from "@/components/kit"
+import { GuidedPasswordField, TaskTitle, TextLink, useCountdown } from "@/components/kit"
 import { formatSeconds, localMobile } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
@@ -58,7 +57,6 @@ type Registered = Extract<DiscountCodeState, { status: "registered" }>
 export type ClaimProblem = "email" | "email-unusable" | "check-failed" | "rate-limited" | "unavailable"
 
 const RESEND_SECONDS = 60
-const TITLE = "font-exo text-[26px] leading-[1.18] font-extrabold tracking-[-0.01em] text-balance text-blue-600 italic outline-none"
 
 // "+255712345123" as the person types it: 0712345123.
 
@@ -283,9 +281,9 @@ export function SelfConfirmFlow({
       {step.at === "email" && (
         <>
           <StepIcon name="mail" />
-          <h1 ref={heading} tabIndex={-1} className={TITLE}>
+          <TaskTitle ref={heading}>
             {copy.emailTitle}
-          </h1>
+          </TaskTitle>
           <p className="-mt-2 text-[15px] text-slate-600">
             {copy.emailSentTo} <b className="wrap-anywhere text-slate-800">{step.email}</b>. {copy.spam}
           </p>
@@ -296,9 +294,9 @@ export function SelfConfirmFlow({
       )}
       {step.at === "mobile-used" && (
         <>
-          <h1 ref={heading} tabIndex={-1} className={TITLE}>
+          <TaskTitle ref={heading}>
             {copy.mobileUsedTitle}
-          </h1>
+          </TaskTitle>
           <NoticeBox role="alert" tone="info">
             {copy.mobileUsed}
           </NoticeBox>
@@ -445,9 +443,9 @@ function Sms({
 
   return (
     <>
-      <h1 ref={headingRef} tabIndex={-1} className={TITLE}>
+      <TaskTitle ref={headingRef}>
         {copy.smsTitle}
-      </h1>
+      </TaskTitle>
       <p className="-mt-2 text-[15px] text-slate-600">
         {step.masked ? (
           <>
@@ -578,43 +576,31 @@ function Password({
       className="flex flex-col gap-3 text-left"
       noValidate
     >
-      <h1 ref={headingRef} tabIndex={-1} className={cn(TITLE, "text-center")}>
+      <TaskTitle ref={headingRef}>
         {copy.passwordTitle}
-      </h1>
+      </TaskTitle>
       <p className="text-center text-[15px] text-slate-600">{copy.passwordIntro}</p>
       <p className="text-center text-[15px] text-slate-600">
         {copy.signsInWith} <b className="font-semibold text-slate-800 tabular-nums">{localMobile(phone)}</b>
       </p>
       <input type="hidden" name="attempt" value={attempt} />
       <input type="hidden" name="phone" value={phone} />
-      <label htmlFor="self-confirm-password" className="sr-only">
-        {copy.newPassword}
-      </label>
-      <FieldInput
+      <GuidedPasswordField
         id="self-confirm-password"
         name="password"
-        type="password"
+        label={copy.newPassword}
         autoComplete="new-password"
-        placeholder={copy.newPassword}
         minLength={MINIMUM_PASSWORD_LENGTH}
         required
-        alignStart
-        icon={<Icon name="lock" />}
         aria-describedby="self-confirm-rule"
       />
-      <label htmlFor="self-confirm-confirm" className="sr-only">
-        {copy.confirmPassword}
-      </label>
-      <FieldInput
+      <GuidedPasswordField
         id="self-confirm-confirm"
         name="confirm"
-        type="password"
+        label={copy.confirmPassword}
         autoComplete="new-password"
-        placeholder={copy.confirmPassword}
         minLength={MINIMUM_PASSWORD_LENGTH}
         required
-        alignStart
-        icon={<Icon name="lock" />}
         aria-describedby="self-confirm-rule"
       />
       {/* The rule under both boxes, as the approved prototype draws it. */}

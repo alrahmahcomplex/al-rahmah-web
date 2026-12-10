@@ -96,7 +96,7 @@ Prototype CSS: `.stack`, `.item`, `.step`, `.sum-w`, `.fold`, `.settled`, `.head
 | `ContinuePill` | Orange "Endelea ›" (`variant="go"`, chevron always added) or outlined (`variant="ghost"`, `icon="plus"` for "Ndiyo, ongeza mwanafunzi"); `pending` shows a spinner; `size="inline"` is the ghost pill at its own width, 52px high, beside a field (Check code), full width under 381px; `dimDisabled` fades it to 60% while disabled (Send again) | `.btn-go`, `.btn-ghost` |
 | `NoticeBox` | `tone` good, wait, bad or info; optional `role`; `size="large"` for 15px words, when the note is the screen's main message; `pending` swaps the icon for a spinner while a check runs | `.notice` |
 | `StepIcon` | A 64px Lavender Whisper disc holding one icon, above a step's title on the agent sign-up's Choose, Check your SMS, email and Set password steps (prototype v5) | `.disc` |
-| `CallOffice` | The office's number as a tel link with the phone icon, at a sign-up step's foot; `label` is the line above it | `.call` |
+| `CallOffice` | The office's number as a tel link with the phone icon, at a sign-up step's foot; `label` is the line above it; `small` gives the public sign-in pages' smaller line and link | `.call` |
 | `OfferNote` | Clock, title, body on orange tint; `pulse` for the entrance, `centred` on the success screen | `.offer` |
 | `OfferPill` | "OFA YA MUDA MAALUM" pill (CSS uppercases it) that opens the sheet | `.offerpill` |
 | `InfoButton` | ⓘ beside a discounted fee; `label` is its aria-label | `.ibtn` |

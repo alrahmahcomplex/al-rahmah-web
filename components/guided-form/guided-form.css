@@ -398,7 +398,7 @@ html.rm .gf-offer.gf-pulse, html.rm .gf-offer .gf-clk, html.rm .gf-offerpill, ht
 .gf-lp-globe { width: 56px; height: 56px; border-radius: 50%; background: var(--gf-whisper); color: var(--gf-indigo); display: grid; place-items: center; animation: gf-bob 3s ease-in-out infinite; }
 .gf-lp-globe svg { width: 28px; height: 28px; }
 @keyframes gf-bob { 50% { transform: translateY(-4px); } }
-.gf-lp-act { width: 100%; min-height: 114px; display: grid; align-items: center; margin-top: 4px; }
+.gf-lp-act { width: 100%; min-height: 126px; display: grid; align-items: center; margin-top: 4px; }
 .gf-lp-hint {
   position: relative; overflow: hidden; width: 100%; display: grid; grid-template-columns: 1fr 124px; gap: 10px; align-items: end;
   padding: 10px 10px 0 14px; border-radius: 18px; background: var(--gf-whisper); text-align: left;

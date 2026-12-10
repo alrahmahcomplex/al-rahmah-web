@@ -9,10 +9,10 @@ export function AccountMenuRule() {
   return <hr className="kit-acct-hr" />
 }
 
-/** A quiet name over a control in a menu ("Language"); `icon` sets a 16px icon before it, as the public brand menu's globe. */
+/** A quiet name over a control in a menu ("Language"); `icon` sets a 16px icon before it in the label's Ink Soft, as the public brand menu's globe. */
 export function AccountMenuLabel({ icon, children }: { icon?: IconName; children: ReactNode }) {
   return (
-    <p className="kit-acct-label" data-icon={icon ? "" : undefined}>
+    <p className="kit-acct-label" data-icon={icon ? "" : undefined} data-icon-tone={icon ? "inherit" : undefined}>
       {icon && <Icon name={icon} size={16} />}
       {children}
     </p>

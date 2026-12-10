@@ -89,7 +89,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Timeline` | a hand-made list of dated entries |
 | `Note` (`pending` while a check runs), `NoteLines` (`list`, `steps`) | `ui/alert`, screen CSS that stacks a note's lines or numbers its steps or puts its button beside or under the words, a button spinner in a note |
 | `EmptyState`, `LoadingState`, `FinishedState`, `FinishMark`, `useFocusFinishedTitle` | `staff/empty-state`, `staff/success-mark` on a finished task, a hand-written effect that focuses its title |
-| `PageError` | a hand-made Try again row and reference line on an error page |
+| `PageError`, `ErrorReference` (the reference line alone) | a hand-made Try again row and reference line on an error page |
 | `NoAccess` | "Not available to your role", "not found" or an empty list shown for missing access; with `ask` and `home`, a page a role can't open |
 | `OtherSchoolCard`, `OtherSchoolLine` | a hand-made card or line for a student in a school the viewer can't see |
 | `SiblingRows` | hand-made Sibling group rows |

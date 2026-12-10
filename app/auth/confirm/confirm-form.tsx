@@ -40,7 +40,7 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
     <PublicPage layout="centre">
       <PublicCentre>
         {/* The sign-in card (components/brand/brand-card.tsx), at most 90% of a phone's width. */}
-        <BrandCard className="max-w-[90vw]">
+        <BrandCard>
           <TaskTitle intro={showForm ? "You'll use it with your email address to sign in to the staff side." : undefined}>Set your password</TaskTitle>
 
           {agentSession && tokenHash ? (
@@ -93,7 +93,7 @@ function ExpiredInvite() {
   return (
     <PublicPage layout="centre">
       <PublicCentre>
-        <BrandCard plain className="max-w-[90vw]">
+        <BrandCard plain>
           <FinishedState
             picture="notfound"
             level={1}

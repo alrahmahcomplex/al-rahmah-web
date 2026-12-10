@@ -6,7 +6,6 @@
 
 .ag-quiet { color: var(--kit-quiet, var(--gf-quiet)); }
 .ag-strong { font-weight: 600; color: var(--gf-ink); }
-.ag-mono { font-family: var(--font-mono), ui-monospace, monospace; }
 .ag-num { font-variant-numeric: tabular-nums; }
 .ag-wrap { overflow-wrap: anywhere; }
 .ag-small { font-size: 12.5px; line-height: 1.4; }
@@ -26,8 +25,7 @@
 /* The Promo code sheet's More options: one box per line, so the named date and the grey words keep their room in the side sheet. */
 .ag-two { display: grid; gap: 10px; }
 
-/* The import's rows. */
-.ag-pre { white-space: pre-wrap; }
+/* The import's finished card. */
 .ag-list { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; }
 
 /* A titled card's content, under its title and caption. */
@@ -45,34 +43,15 @@
 /* The Discount cell: the amount, and Own beside an own amount. */
 .ag-disc-cell { white-space: nowrap; }
 .ag-disc-cell small { margin-left: 4px; color: var(--kit-quiet, var(--gf-quiet)); font-size: 12px; font-weight: 500; }
-/* The standard discount at the top of the Discount column's list, with Change. */
-.ag-std {
-  flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 6px; padding: 4px 4px 10px;
-  border-bottom: 1px solid var(--gf-mist); font-size: 14px; color: var(--gf-ink-soft);
-}
-.ag-std b { color: var(--gf-ink); font-weight: 600; }
 
-/* The agent's sheet: the foot's line of plain buttons, the account and discount lines, and an email claim's attempts. */
+/* The agent's sheet: the foot's line of plain buttons, the account and discount lines. */
 .ag-sheet-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ag-acct { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .ag-acct small { color: var(--kit-quiet, var(--gf-quiet)); font-size: 13px; }
 .ag-disc { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; }
-.ag-claim { display: flex; flex-direction: column; gap: 10px; }
-.ag-claim + .ag-claim { padding-top: 12px; border-top: 1px dashed var(--gf-line); }
-.ag-cmp { margin: 0; display: grid; grid-template-columns: 74px minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; font-size: 13.5px; }
-.ag-cmp dt { color: var(--kit-quiet, var(--gf-quiet)); }
-.ag-cmp dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.ag-cmp .ag-cmp-h { color: var(--kit-quiet, var(--gf-quiet)); font-size: 12px; font-weight: 600; }
-.ag-cmp dd[data-diff] { color: var(--gf-orange-deep); }
 
 /* The agent's record page (#670, prototype v8): the title 14px above the key facts, and the facts 26px above the students. */
 .ag-rec-head { margin-bottom: 14px; }
 .ag-rec-facts { margin-bottom: 26px; }
-/* Details: the ghost button with its words, a round icon button on a phone. */
-.ag-rec-narrow { display: none; }
-@media (max-width: 719px) {
-  .ag-rec-wide { display: none; }
-  .ag-rec-narrow { display: grid; }
-}
 /* The students in a school the caller can't see: a quiet line, centred under the table. */
 .ag-rec-hidden { text-align: center; }

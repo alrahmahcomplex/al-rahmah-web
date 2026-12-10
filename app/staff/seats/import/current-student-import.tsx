@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, ButtonRow, Card, FilePicker, Note, NoteLines, Table, Tag, TagRow } from "@/components/kit"
+import { Button, ButtonLink, ButtonRow, Card, FilePicker, Note, NoteLines, PlainList, Table, Tag, TagRow } from "@/components/kit"
 import {
   countVerdicts,
   CURRENT_STUDENT_COLUMNS,
@@ -346,14 +346,14 @@ function CheckCard({
           total={["All classes", sum((row) => row.students), "", sum((row) => row.seated), sum((row) => row.waiting)]}
         />
       )}
-      <ul className="st-import-list">
+      <PlainList indent>
         <li>Each student moves up one class and keeps the stream letter.</li>
         <li>An empty “Day or boarding” means Day.</li>
         <li>Each student gets a new Admission Number.</li>
         <li>Each student takes an orange seat (Occupied) until the {year} fee is paid.</li>
         <li>You can remove a student who leaves or repeats, from the seat of that student.</li>
         {counts.present > 0 && <li>{counts.present === 1 ? "1 student is" : `${formatCount(counts.present)} students are`} already on file and stay as they are.</li>}
-      </ul>
+      </PlainList>
       <ButtonRow>
         {counts.create > 0 && (
           <Button pending={pending} onClick={onImport}>

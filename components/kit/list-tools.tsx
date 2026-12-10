@@ -226,6 +226,22 @@ export function DateChoice({
 }
 
 /**
+ * A line at the top of a column's filter, above its list (#508 gap 2): the
+ * words on the left in 14px Ink Soft, a figure in them in 600 Ink, a
+ * TextLink on the right, and a Lavender Mist line under it. Used on one
+ * screen: the standard discount with Change above Marketing Agents'
+ * Discount column filter.
+ */
+export function PopHead({ action, children }: { action?: ReactNode; children: ReactNode }) {
+  return (
+    <p className="kit-pop-head">
+      <span>{children}</span>
+      {action}
+    </p>
+  )
+}
+
+/**
  * A popover's foot (prototype XmeNSdGyrZk4HWkgc7nJnW v3): the forms' round
  * reset button on the left, faded until there is something to clear, then
  * the right-hand button, Done or Today. The reset names itself for a screen

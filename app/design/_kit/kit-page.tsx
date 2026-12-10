@@ -186,7 +186,8 @@ import { SaveBarCard, ScrollBarCard } from "./save-parts"
 import { KeyHintCard, SearchBoxKeysCard, SearchResultsCard } from "./search-parts"
 import { CheckInBarCard, ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
 import { AccountMenuCard, BellCard, PersonPillCard, QuietRoundButton, TopBarSearchCard } from "./shell-parts"
-import { CodeChipCard, DeclinedStepCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
+import { CodeChipCard, CompareGridCard, DeclinedStepCard, FilterMenuCard, LinkRowsCard, PopHeadCard, ProfileRowCard, StepTrackCard, TopBarSwapCard, WideOrRoundButtonCard } from "./agent-parts"
+import { PlainListCard, TypedTextCard } from "./line-parts"
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FieldStackCard, FormPartsCard, InPlaceFormCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
@@ -2635,6 +2636,11 @@ const CARDS: Record<string, () => ReactNode> = {
   "call-office": CallOfficeCard,
   "number-text": NumberTextCard,
   "code-text": CodeTextCard,
+  "typed-text": TypedTextCard,
+  "plain-list": PlainListCard,
+  "compare-grid": CompareGridCard,
+  "pop-head": PopHeadCard,
+  "wide-or-round-button": WideOrRoundButtonCard,
   "sticky-card-foot": StickyCardFootCard,
   "status-word": StatusWordCard,
   "check-in-bar": CheckInBarCard,

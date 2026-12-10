@@ -36,13 +36,8 @@
 
 /* ---------- office phone & help line ---------- */
 .ag-help { margin: 18px 0 0; font-size: 14px; color: var(--gf-ink-soft); }
-.ag-tel {
-  white-space: nowrap; font-weight: 600; color: var(--gf-indigo);
-  text-decoration: underline; text-underline-offset: 3px;
-}
 
 /* ---------- top-bar menu popover & sheets ---------- */
-.kit-acct-pop .ag-lsw { width: 100%; }
 /* The kit LinkBox under the profile's key values, 4px further down than the sheet's gap. */
 .ag-profile-link { margin-top: 4px; }
 .ag-signout-form { display: flex; flex-direction: column; }

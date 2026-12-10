@@ -37,6 +37,11 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `SignInField`, `SignInPasswordField` (the sign-in card's 44px boxes, the icon at the start, the label as the placeholder; the password box's eye shows every password box at once) | a sign-in page's own icon box or password box |
 | `GuidedPasswordField` (a guided form's password box with the lock; `toggle` adds the eye) | a guided form's own password box or eye button |
 | `CodeText` (a code in mono, as typed) | a code in a screen's own mono span |
+| `TypedText` (a value kept as typed in the mono face, the line's own size and colour; `spaces` keeps every space) | a screen's own monospace span for a file's raw values |
+| `PlainList` (short lines 6px apart at 14px; `indent`, `bullets`) | a screen's own `ul` with its size, gap and discs |
+| `CompareGrid` with `Attempt` (what was typed beside what is on record; attempts under a dashed line) | a hand-made `dl` grid of typed and held values |
+| `PopHead` (words and a TextLink over a Mist line at a column filter's top) | a hand-made line above a filter's list |
+| `WideOrRoundButton` (a ghost button with words, a round icon button on a phone) | two buttons, one hidden by screen CSS |
 | `SchoolFields` with `useSchoolFields` (`guided` for one at a time) | a previous school's name, Private or Public, region and country built by hand |
 | `Field` (its words inside, as the placeholder), `NamedField` (name inside the box, for a box that opens filled; `words` for a name, mobile or email; `locked` with its reason), `FieldError` | `ui/input`, a label above the box |
 | `FieldTable` | a label on every box of a grid of boxes |

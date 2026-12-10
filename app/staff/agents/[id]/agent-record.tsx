@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button, CopyButton, KeyFacts, Note, PageHeader, RoundButton, Tag, type KeyFact, type RowsPerPage } from "@/components/kit"
+import { Button, CopyButton, KeyFacts, Note, PageHeader, Tag, WideOrRoundButton, type KeyFact, type RowsPerPage } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 
 import { SendInviteButton } from "../agent-invite"
@@ -114,10 +114,9 @@ export function AgentRecord({
         className="ag-rec-head"
         actions={
           <>
-            <Button variant="ghost" icon="info" aria-haspopup="dialog" onClick={openDetails} className="ag-rec-wide">
+            <WideOrRoundButton icon="info" aria-haspopup="dialog" onClick={openDetails}>
               Details
-            </Button>
-            <RoundButton icon="info" label="Details" size={40} aria-haspopup="dialog" onClick={openDetails} className="ag-rec-narrow" />
+            </WideOrRoundButton>
             {acts && pending && (
               <Button size="small" icon="check" onClick={() => setDialog("approve")} disabled={emailUnknown}>
                 Approve

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Card, Checkbox, EntryList, SaveBar, Tag, toast } from "@/components/kit"
+import { Card, CardStack, Checkbox, EntryList, SaveBar, Tag, toast } from "@/components/kit"
 
 // The save bar (Roles save once, prototype VthmqWypofP6y4c9ZpY2uL v3), built
 // in components/kit/ and shown here before a screen uses it (DESIGN.md, The
@@ -42,13 +42,15 @@ export function ScrollBarCard() {
       </p>
       <div className="kp-scroll-demo">
         <Card fill title="Roles">
-          <EntryList aria-label="Roles">
-            {ROLES.map((role) => (
-              <li key={role} className="kit-strong">
-                {role}
-              </li>
-            ))}
-          </EntryList>
+          <CardStack>
+            <EntryList aria-label="Roles">
+              {ROLES.map((role) => (
+                <li key={role} className="kit-strong">
+                  {role}
+                </li>
+              ))}
+            </EntryList>
+          </CardStack>
         </Card>
       </div>
     </Card>

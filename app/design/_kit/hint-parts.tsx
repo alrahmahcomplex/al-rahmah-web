@@ -15,10 +15,10 @@ export function FieldHintCard() {
   return (
     <Card stack id="field-hint" title="Hint line and choice name">
       <FieldStack narrow>
-      <FieldGroup>
-        <Field value={note} onChange={(event) => setNote(event.target.value)} placeholder="Reason for the change" aria-label="Reason for the change" aria-describedby={`${id}-hint`} />
-        <FieldHint id={`${id}-hint`}>The family sees this reason in the message.</FieldHint>
-      </FieldGroup>
+        <FieldGroup>
+          <Field value={note} onChange={(event) => setNote(event.target.value)} placeholder="Reason for the change" aria-label="Reason for the change" aria-describedby={`${id}-hint`} />
+          <FieldHint id={`${id}-hint`}>The family sees this reason in the message.</FieldHint>
+        </FieldGroup>
         <ChoiceTiles
           name={`${id}-kind`}
           layout="pair"
@@ -55,10 +55,10 @@ export function LiveNameCard() {
   return (
     <Card stack id="live-name" title="Live name line">
       <FieldStack narrow>
-      <FieldGroup>
-        <Field value={first} onChange={(event) => setFirst(event.target.value)} placeholder="Student’s name" aria-label="Student’s name" />
-        <LiveName label="Student’s full name:" name={name} />
-      </FieldGroup>
+        <FieldGroup>
+          <Field value={first} onChange={(event) => setFirst(event.target.value)} placeholder="Student’s name" aria-label="Student’s name" />
+          <LiveName label="Student’s full name:" name={name} />
+        </FieldGroup>
       </FieldStack>
       <p className="kit-spec">
         <code>LiveName</code>: the whole name as it is typed, under the name boxes. 13.5px Ink Soft, the name 600 Ink with its letters 0.02em apart. Empty, it keeps

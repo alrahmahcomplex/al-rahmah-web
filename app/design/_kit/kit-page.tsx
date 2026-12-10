@@ -1359,6 +1359,7 @@ const COMPARED = [
 function ListRowCard() {
   return (
     <Card stack id="list-row" title="List row" data-bento="full">
+      <div>
       {DISCOUNT_REQUESTS.map((d) => (
         <ListRow
           key={d.name}
@@ -1375,6 +1376,7 @@ function ListRowCard() {
           }
         />
       ))}
+      </div>
       {CAMPUS.map((c) => (
         <ListRow
           key={c.name}
@@ -2008,7 +2010,6 @@ function SeatRowCard() {
 function RankedListCard() {
   return (
     <Card stack id="ranked-list" title="Ranked and moving lists" data-bento="full">
-      
       <RankedList>
         <RankedRow
           rank={1}
@@ -2033,7 +2034,6 @@ function RankedListCard() {
           note="STD 2 already has a stream with no label in 2027, so it comes up as STD 2 B · Girls."
         />
       </BringList>
-      
       <p className="kit-spec">
         Children in order (<code>RankedList</code>): the place in quiet figures in a 1.5rem column, the name as a 600 link over a quiet 12.5px line, and an action at the
         end in Red, underlined, on its own line on a phone. Children a change moves (<code>MoveList</code>), with no box: place, name, then where they go

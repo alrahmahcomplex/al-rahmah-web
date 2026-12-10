@@ -5,6 +5,7 @@ import { Illustration } from "@/components/illustrations"
 import { cn } from "@/lib/utils"
 
 import "./kit.css"
+import "./list-tools.css"
 
 /**
  * Nothing to show (DESIGN.md, States): a line illustration at 150px, a title

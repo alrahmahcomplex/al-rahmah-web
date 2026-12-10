@@ -15,7 +15,7 @@ export default function Loading() {
         <SkeletonBlock height={48} shape="pill" />
         <SkeletonBlock height={56} shape="pill" />
       </Columns>
-      <Columns fixedSide stretch className="hm-body">
+      <Columns fixedSide stretch collapse="page" className="hm-body">
         <div className="hm-main">
           <SkeletonBlock height={423} shape="card" />
         </div>

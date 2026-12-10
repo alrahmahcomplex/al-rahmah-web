@@ -139,7 +139,7 @@ export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; 
       }
     >
       {students && (
-        <div className="rs-col">
+        <div className="kit-card-stack">
           {reg.error && (
             <Note tone="bad" icon="alert" role="alert">
               {reg.error}

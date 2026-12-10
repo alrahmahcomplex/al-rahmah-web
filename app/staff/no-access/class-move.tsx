@@ -1,11 +1,9 @@
 "use client"
 
-import { Button, ButtonRow, Note } from "@/components/kit"
+import { Button, ButtonRow, FieldStack, Note } from "@/components/kit"
 import type { LeadClass } from "@/lib/services/leads"
 import type { School } from "@/lib/services/no-access"
 import { schoolOfClass } from "@/lib/school-of-class"
-
-import "./class-move.css"
 
 // A class change into a school the viewer can't see (#614 decision 4,
 // prototype v6): the screen asks first, then says who is no longer assigned.
@@ -50,7 +48,7 @@ export function ClassMoveQuestion({
   onKeep: () => void
 }) {
   return (
-    <div className="ns-move">
+    <FieldStack>
       <Note tone="wait" role="alert" title={`${to} is in the ${schoolOfClass(to)} school.`}>
         You won’t see {studentName} after this.
       </Note>
@@ -62,6 +60,6 @@ export function ClassMoveQuestion({
           Keep {from}
         </Button>
       </ButtonRow>
-    </div>
+    </FieldStack>
   )
 }

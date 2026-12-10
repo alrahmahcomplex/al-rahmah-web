@@ -28,6 +28,7 @@ import {
   DefaultTile,
   Field,
   FieldError,
+  FieldLegend,
   GuidedReveal,
   LiveName,
   NamePair,
@@ -114,7 +115,7 @@ export function NameQuestion({ id, next, saved, onDone }: { id: string; next: bo
     <>
       <QuestionTitle id={titleId}>{next ? "What is the next student’s name?" : "What is the student’s name?"}</QuestionTitle>
       <Hint>As it is on the birth certificate.</Hint>
-      <form noValidate onSubmit={submit} className="rs-col">
+      <form noValidate onSubmit={submit} className="kit-card-stack">
         <StudentNameBoxes
           id={id}
           aria-labelledby={titleId}
@@ -161,7 +162,7 @@ export function ClassQuestion({
     onPick(cls)
   }
   return (
-    <div role="group" aria-labelledby={`${id}-title`} className="rs-col">
+    <div role="group" aria-labelledby={`${id}-title`} className="kit-card-stack">
       <QuestionTitle id={`${id}-title`}>{`Which class is ${first} joining?`}</QuestionTitle>
       <YearBand id={`${id}-yl`} changeLabel="Change Year" open={yearOpen} controls={`${id}-years`} onChange={() => setYearOpen((o) => !o)}>
         Joining in <b>{year}</b>
@@ -194,7 +195,7 @@ export function ClassQuestion({
           defaultLevel={1}
           onPick={(cls) => {
             setSheet(false)
-            window.setTimeout(() => pick(cls), 200)
+            window.setTimeout(() => pick(cls), answerPause())
           }}
         />
       </Sheet>
@@ -308,7 +309,7 @@ export function SchoolQuestion({
           if (!(t instanceof HTMLInputElement) || t.type === "radio" || t.type === "checkbox") return
           if (t.id !== focusPlan.current.to && t.id !== focusPlan.current.from) window.clearTimeout(focusTimer.current)
         }}
-        className="rs-col"
+        className="kit-card-stack"
       >
         <SchoolFields
           school={school}
@@ -411,12 +412,11 @@ export function TypoSheet({ open, pair, onAnswer, onClose }: { open: boolean; pa
   if (!pair) return null
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()} placement="centre" title="One name, or two?" closeLabel="Close">
-      <div className="rs-col">
+      <div className="kit-card-stack">
         <NamePair a={{ label: `${pair.mine.first}’s father`, name: pair.mine.father }} b={{ label: `${pair.theirs.first}’s father`, name: pair.theirs.father }} />
-        <p className="rs-centre">These two names are almost the same. Is it one name with a typing mistake, or are they two different names?</p>
         <ChoiceTiles
           name="rs-typo"
-          legend={<span className="sr-only">One name, or two?</span>}
+          legend={<FieldLegend look="quiet">These two names are almost the same. Is it one name with a typing mistake, or are they two different names?</FieldLegend>}
           options={[
             { value: "mine", label: "A typing mistake", description: `The right name is ${pair.mine.father}` },
             { value: "theirs", label: "A typing mistake", description: `The right name is ${pair.theirs.father}` },
@@ -470,9 +470,9 @@ export function MismatchSheet({
         </>
       }
     >
-      <div className="rs-col">
+      <div className="kit-card-stack">
         <NamePair a={{ label: `${pair.mine.first}’s father`, name: pair.mine.father }} b={{ label: `${pair.theirs.first}’s father`, name: pair.theirs.father }} />
-        <p className="rs-centre">
+        <p className="kit-text">
           The 10% sibling discount needs proof that they are siblings.
           {lowerFee && (
             <>
@@ -660,7 +660,7 @@ export function CustodianQuestion({
         onFocusCapture={(e) => {
           if (e.target instanceof HTMLInputElement && e.target.type !== "radio" && e.target.type !== "checkbox") window.clearTimeout(focusTimer.current)
         }}
-        className="rs-col"
+        className="kit-card-stack"
       >
         <ChoiceTiles
           name={`${id}-who-kind`}
@@ -861,7 +861,7 @@ export function BroughtQuestion({ id, who, people, saved, onDone }: { id: string
   }
 
   return (
-    <form noValidate onSubmit={submit} onInput={() => setError("")} className="rs-col" onClick={again(savedValue, pick)} onKeyDown={again(savedValue, pick)}>
+    <form noValidate onSubmit={submit} onInput={() => setError("")} className="kit-card-stack" onClick={again(savedValue, pick)} onKeyDown={again(savedValue, pick)}>
       <ChoiceTiles
         name={`${id}-who`}
         legend={
@@ -951,7 +951,7 @@ export function CodeQuestion({ id, saved, onDone }: { id: string; saved?: string
     <>
       <QuestionTitle>Does the family have a Discount code?</QuestionTitle>
       <Hint>It takes an amount off the interview fee. It never changes school fees.</Hint>
-      <form noValidate onSubmit={submit} className="rs-col">
+      <form noValidate onSubmit={submit} className="kit-card-stack">
         <DefaultTile
           label="NO CODE"
           tagline="Nothing to enter"

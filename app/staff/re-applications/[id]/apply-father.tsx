@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 
-import { Button, CellNote, FieldError, toast } from "@/components/kit"
+import { Button, ButtonRow, CellNote, FieldError, toast } from "@/components/kit"
 import { sameFatherName } from "@/lib/names"
 
 import { useFatherNameFlow } from "../../applicants/[id]/father-flow"
@@ -59,7 +59,7 @@ export function ApplyFatherName({
   })
 
   return (
-    <div className="ra-apply">
+    <ButtonRow stack className="ra-apply">
       {kept && offered && <CellNote>Kept the name on file</CellNote>}
       {offered && (
         <Button
@@ -79,6 +79,6 @@ export function ApplyFatherName({
       {requested && <CellNote>Sibling request sent</CellNote>}
       {error && <FieldError id={errorId} message={error} alignStart small />}
       {sheets}
-    </div>
+    </ButtonRow>
   )
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { ChangeLink, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, ContinuePill, useKeepFocusInView, type ProgressGroup } from "@/components/guided-form"
-import { answerPause, Button, ButtonLink, ButtonRow, GuidedTask, Note, PageHeader, RegisteredChip, Sheet, TextLink, toast, useInBrowser } from "@/components/kit"
+import { answerPause, Button, ButtonLink, ButtonRow, GuidedTask, Note, PageHeader, RegisteredChip, Sheet, TagRow, TextLink, toast, useInBrowser } from "@/components/kit"
 import { wholeTzs } from "@/lib/format"
 import { OUTSIDE_TANZANIA, sameSchoolName } from "@/lib/places"
 import type { LeadClass, RegistrationQuestion } from "@/lib/services/leads"
@@ -1122,10 +1122,10 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
                       : `${firstOf(finished.students[0]?.name ?? "")} is now Visited, and the record is complete.`,
                 results: finished.students.map((s) => ({
                   label: (
-                    <span className="rs-done-name">
+                    <TagRow>
                       <span>{s.name}</span>
                       {interviews.interviewed[s.leadId] && <RegisteredChip />}
-                    </span>
+                    </TagRow>
                   ),
                   value: s.admissionNumber,
                 })),

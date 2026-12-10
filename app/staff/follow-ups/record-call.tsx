@@ -2,14 +2,13 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChipButtons, DateField, FieldGroup, FieldHint, Note, SectionTitle, Sheet, TextArea, toast } from "@/components/kit"
+import { Button, ChipButtons, DateField, FieldGroup, FieldHint, FieldStack, Note, Section, Sheet, TextArea, toast } from "@/components/kit"
 import { addDays } from "@/components/kit/dates"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { LostSeatRow, SeatCallKind } from "@/lib/services/seat-calls"
 
 import { saveSeatCall } from "./seat-call-actions"
 import { callChoices, callRefusal } from "./seat-call-words"
-import "./record-call.css"
 
 // Record the call (#590, prototype Seat Map Build 2 v3): a side sheet with
 // what the parent said, a date for the date choices, one quiet note on what
@@ -171,10 +170,10 @@ export function CallSheet({
         </>
       }
     >
-      <form
+      <FieldStack
+        as="form"
         id={formId}
         aria-label="Record the call"
-        className="fu-call"
         onSubmit={(event) => {
           event.preventDefault()
           save()
@@ -185,8 +184,7 @@ export function CallSheet({
             {refusal.message}
           </Note>
         )}
-        <section className="fu-call-sec">
-          <SectionTitle>What the parent said</SectionTitle>
+        <Section as="section" title="What the parent said">
           <ChipButtons
             label="What the parent said"
             options={choices.map((choice) => ({ value: choice.value, label: choice.label }))}
@@ -196,7 +194,7 @@ export function CallSheet({
               setRefusal(null)
             }}
           />
-        </section>
+        </Section>
         {chosen?.dated && (
           <FieldGroup>
             <DateField
@@ -214,18 +212,16 @@ export function CallSheet({
           </FieldGroup>
         )}
         {chosen && <Note>{chosen.note}</Note>}
-        <section className="fu-call-sec">
-          <TextArea
-            id={noteId}
-            placeholder="Note (optional)"
-            aria-label="Note (optional)"
-            maxLength={NOTE_MAX}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            aria-invalid={refusal?.field === "note" ? true : undefined}
-          />
-        </section>
-      </form>
+        <TextArea
+          id={noteId}
+          placeholder="Note (optional)"
+          aria-label="Note (optional)"
+          maxLength={NOTE_MAX}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          aria-invalid={refusal?.field === "note" ? true : undefined}
+        />
+      </FieldStack>
     </Sheet>
   )
 }

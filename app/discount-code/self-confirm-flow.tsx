@@ -253,9 +253,9 @@ export function SelfConfirmFlow({
             {COPY[language].emailQuestion}
           </h1>
           <QuestionTitle htmlFor="self-confirm-email">{COPY[language].emailQuestion}</QuestionTitle>
-          <p id="self-confirm-email-hint" className="-mt-2 text-sm text-gf-ink-soft">
+          <Hint id="self-confirm-email-hint" className="-mt-2">
             {COPY[language].emailHint}
-          </p>
+          </Hint>
           <FieldInput
             id="self-confirm-email"
             name="email"
@@ -487,7 +487,7 @@ function Sms({
         <ContinuePill variant="ghost" onClick={onResend} disabled={pending || left > 0} pending={pending} dimDisabled data-send-again>
           {left > 0 ? (
             <>
-              {copy.sendAgainIn} <span className="tabular-nums">{formatSeconds(left)}</span>
+              {copy.sendAgainIn} <span className="kit-num">{formatSeconds(left)}</span>
             </>
           ) : note?.status === "expired-number" ? (
             copy.sendNew
@@ -500,10 +500,10 @@ function Sms({
         </TextLink>
         {noSms && (
           <div className="flex w-full flex-col gap-3 text-left">
-            <p className="text-sm text-gf-ink-soft">{copy.noSmsHint}</p>
+            <Hint>{copy.noSmsHint}</Hint>
             {onEmail && (
               <>
-                <p className="text-sm text-gf-ink-soft">{copy.orEmail}</p>
+                <Hint>{copy.orEmail}</Hint>
                 <ContinuePill type="button" pending={pending} disabled={pending} onClick={onEmail}>
                   {copy.useEmail}
                 </ContinuePill>

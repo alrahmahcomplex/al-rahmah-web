@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react"
 
 import { ContinuePill, Hint } from "@/components/guided-form"
-import { GuidedPasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
+import { FieldGroup, GuidedPasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 
@@ -46,7 +46,7 @@ export function SetPasswordForm({
       {showForm ? (
         <form action={formAction} className="flex flex-col gap-4">
           <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
-          <div className="flex flex-col gap-1.5">
+          <FieldGroup>
             <GuidedPasswordField
               id="password"
               label={copy.newPassword}
@@ -60,7 +60,7 @@ export function SetPasswordForm({
             <Hint id="password-rule" inset>
               {copy.passwordRule}
             </Hint>
-          </div>
+          </FieldGroup>
           <GuidedPasswordField id="confirm" label={copy.confirmPassword} shown={shown} autoComplete="new-password" required minLength={MINIMUM_PASSWORD_LENGTH} />
 
           {message && <AccountMessageView language={language} message={message} />}

@@ -147,3 +147,4 @@ export { CodeDisplay, CopyResult, FeeSummary, FieldWithButton, GuidedPasswordFie
 export { MenuDangerRow } from "./menu-danger-row"
 export { PublicCard } from "./public-card"
 export { SignInField, SignInPasswordField } from "./sign-in-fields"
+export { SCHOOL_PROBLEMS, SchoolFields, useSchoolFields, type SchoolCheck, type SchoolFieldsProps, type SchoolFieldsState, type SchoolOnFile, type SchoolProblems, type SchoolType } from "./school-fields"

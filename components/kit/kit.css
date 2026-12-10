@@ -1076,6 +1076,11 @@ html.rm .kit-cf { display: none; }
 /* An open list inside (CodePicker sets data-popup-open) shows past the fold's edge. */
 .kit-rv[data-open] > div:has([data-popup-open]) { overflow: visible; }
 
+/* The previous school's country box (SchoolFields): 4px into its fold, which opens under the region; in Check in's
+   one-question-at-a-time fold it adds nothing. */
+.kit-school-country { display: flex; flex-direction: column; padding-top: 4px; }
+.kit-school-country[data-guided] { display: contents; }
+
 /* ---------- form parts (prototype version 18, "round 17"; #358) ---------- */
 /* Tabs: the sliding track, in picked.css (#402). */
 

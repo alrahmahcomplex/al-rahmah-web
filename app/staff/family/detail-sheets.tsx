@@ -1,13 +1,10 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
-import { CapitalsBox, Reveal, TypeAheadField } from "@/components/guided-form"
-import { Icon } from "@/components/icons"
-import { answerPause, Button, ChoiceTiles, ClassPicker, FieldError, FieldLegend, LockedFields, Note, Sheet, toast } from "@/components/kit"
-import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
+import { answerPause, Button, ChoiceTiles, ClassPicker, FieldError, LockedFields, Note, SchoolFields, Sheet, toast, useSchoolFields } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
-import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
+import type { LeadPreviousSchool } from "@/lib/services/lead-details"
 import { DAY_OR_BOARDING, type DayOrBoarding, type LeadClass } from "@/lib/services/leads"
 
 import type { School } from "@/lib/services/no-access"
@@ -16,8 +13,6 @@ import { CLASS_LEVELS, REGIONS } from "../check-in/new/model"
 import { ClassMoveQuestion, leavesSight, movedMessage, noLongerAssigned } from "../no-access/class-move"
 import { savePreviousSchool } from "../applicants/[id]/sibling-actions"
 import { saveStudent, useSheetSave, type StudentDetails } from "./saving"
-
-const REGION_OPTIONS = regionOptions(REGIONS)
 
 // The Family page's sheets for one answer each (#512, prototype v54): the
 // class, Day or boarding and the previous school. Each saves through the
@@ -185,44 +180,27 @@ export function SchoolSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const known = school?.kind === "school" ? school : null
-  const [name, setName] = useState(known?.name ?? "")
-  const [type, setType] = useState<PreviousSchoolType | null>(known?.type ?? null)
-  const [region, setRegion] = useState(known?.region ?? "")
-  const [country, setCountry] = useState(known?.region === OUTSIDE_TANZANIA ? (known.country ?? "") : "")
-  // The school staff last picked a country for (it counts for that school only), and whether they typed in the box (#511).
-  const [countryPickedFor, setCountryPickedFor] = useState<string | null>(null)
-  const [countryTouched, setCountryTouched] = useState(false)
-  const countryOptions = useMemo(() => countriesSavedFirst(known?.country).map((c) => ({ value: c, label: c })), [known?.country])
+  const fields = useSchoolFields(school?.kind === "school" ? school : null)
   const { problem, setProblem, pending, run } = useSheetSave()
   const id = useId()
-  const out = region === OUTSIDE_TANZANIA
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
-    const n = name.trim().replace(/\s+/g, " ").toUpperCase()
-    // The record's rule: two letters or more.
-    if (n.length < 2) return setProblem("Type the school’s name.")
-    if (!type) return setProblem("Choose private or public.")
-    if (!region) return setProblem("Choose the region from the list.")
     // The lead's rule (#511): another school or a new region abroad needs its country picked, the saved one again
     // included; private or public alone keeps the saved one, or none on a school saved before the country list.
-    const need = countryNeed({ saved: known, name: n, region, country, pickedFor: countryPickedFor, touched: countryTouched })
-    if (need === "missing") return setProblem("Choose the country from the list.")
-    if (need === "again") return setProblem("Choose the country again for the new school.")
-    // The same name in other capitals is the same school: the record keeps it as it is.
-    const savedName = known && sameSchoolName(n, known.name) ? known.name : n
+    const checked = fields.check()
+    if (!checked.ok) return setProblem(checked.problem)
     run(
       async () => {
         try {
           const outcome = await savePreviousSchool(leadId, {
             kind: "school",
-            name: savedName,
-            type,
-            region,
+            name: checked.savedName,
+            type: checked.type,
+            region: checked.region,
             // Private or public alone sends no country: the record keeps the one stored, a colleague's correction included.
-            ...(out && country && (schoolChanged(known, n, region) || countryTouched) ? { country } : {}),
+            ...(checked.sendCountry && checked.country ? { country: checked.country } : {}),
           })
           return outcome.status === "saved" ? outcome : { status: "refused", field: null, message: outcome.message }
         } catch {
@@ -253,72 +231,7 @@ export function SchoolSheet({
     >
       <form id={`${id}-form`} noValidate onSubmit={submit} className="fam-form">
         <LockedFields locked={pending} className="fam-form">
-          <CapitalsBox
-            placeholder="School name"
-            aria-label="School name"
-            maxLength={120}
-            value={name}
-            onValueChange={(value) => {
-              setName(value)
-              setProblem(null)
-            }}
-          />
-          <ChoiceTiles
-            name={`${id}-type`}
-            layout="two"
-            legend={<FieldLegend look="quiet">Is it a private or a public school?</FieldLegend>}
-            options={[
-              { value: "private", label: "Private" },
-              { value: "public", label: "Public" },
-            ]}
-            value={type}
-            onChange={(value) => {
-              setType(value as PreviousSchoolType)
-              setProblem(null)
-            }}
-          />
-          <TypeAheadField
-            id={`${id}-region-field`}
-            compact
-            options={REGION_OPTIONS}
-            pinned={OUTSIDE_TANZANIA}
-            value={region}
-            onValueChange={(next) => {
-              setRegion(next)
-              if (next !== "" && next !== OUTSIDE_TANZANIA) setCountry("")
-              setProblem(null)
-            }}
-            lead={() => <Icon name="pin" size={16} />}
-            labels={schoolPlaceLabels("region", "regions")}
-            aria-describedby={problem ? `${id}-error` : undefined}
-          />
-          <Reveal open={out}>
-            {/* Typing in the country box counts as changing it, even when the text matches no country yet. */}
-            <div
-              className="fam-form pt-1"
-              // The list's search box sends its typing here too, through the portal: only the country box counts.
-              onInput={(e) => {
-                if (e.target instanceof HTMLElement && e.target.id === `${id}-country-field`) setCountryTouched(true)
-              }}
-            >
-              <TypeAheadField
-                id={`${id}-country-field`}
-                compact
-                options={countryOptions}
-                pinned={known?.country}
-                value={country}
-                onValueChange={(next) => {
-                  setCountry(next)
-                  setCountryTouched(true)
-                  if (next) setCountryPickedFor(schoolKey(name, region))
-                  setProblem(null)
-                }}
-                flags
-                labels={schoolPlaceLabels("country", "countries")}
-                aria-describedby={problem ? `${id}-error` : undefined}
-              />
-            </div>
-          </Reveal>
+          <SchoolFields school={fields} id={id} regions={REGIONS} errorId={problem ? `${id}-error` : undefined} onChange={() => setProblem(null)} />
         </LockedFields>
         <FieldError id={`${id}-error`} message={problem ?? undefined} />
       </form>

@@ -4,7 +4,7 @@ import { useId, useState } from "react"
 
 import { CapitalsBox, ChangeLink, ChoiceTiles, cleanName, LastNameChoice, ProgressBar, StudentNameBoxes, TypeAheadField, type StudentName } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
-import { Card, LiveName } from "@/components/kit"
+import { Button, Card, FieldError, LiveName, SchoolFields, useSchoolFields } from "@/components/kit"
 import { studentFullName, type LastNameFrom } from "@/lib/names"
 import { COUNTRY_NAMES, OUTSIDE_TANZANIA, regionsOutsideFirst } from "@/lib/places"
 
@@ -140,3 +140,46 @@ export function ChipUpBarCard() {
     </Card>
   )
 }
+
+export function SchoolFieldsCard() {
+  const id = useId()
+  const sheet = useSchoolFields({ name: "TUMAINI PRIMARY", type: "private", region: "Dar es Salaam" })
+  const guided = useSchoolFields(null)
+  const [problem, setProblem] = useState("")
+  const [saved, setSaved] = useState("")
+  return (
+    <Card id="school-fields" title="Previous school fields">
+      <div className="kp-school">
+        <form
+          noValidate
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const checked = sheet.check()
+            setProblem(checked.ok ? "" : checked.problem)
+            setSaved(checked.ok ? [checked.savedName, checked.type, checked.region, checked.country].filter(Boolean).join(" · ") : "")
+          }}
+        >
+          <SchoolFields school={sheet} id={`${id}-sheet`} regions={REGIONS} errorId={problem ? `${id}-error` : undefined} onChange={() => setProblem("")} />
+          <FieldError id={`${id}-error`} message={problem || undefined} />
+          <Button type="submit" variant="ghost" size="small" className="self-center">
+            Check
+          </Button>
+          <p className="kp-spec" aria-live="polite">
+            {saved ? `Would save: ${saved}` : "Change the school, then Check."}
+          </p>
+        </form>
+        <div className="flex flex-col gap-3.5">
+          <SchoolFields school={guided} id={`${id}-guided`} regions={REGIONS} guided />
+        </div>
+      </div>
+      <p className="kp-spec">
+        <code>SchoolFields</code> with <code>useSchoolFields(saved)</code>: the name in capitals, Private or Public, the region type-ahead, and the country
+        type-ahead once the region is Outside Tanzania. Together, 44px, in the Family sheet and on the applicant record (left); one at a time, 52px, in Check in
+        (<code>guided</code>, right). <code>check()</code> gives the first thing missing, or the answer to save; another school abroad needs its country picked
+        again. The form around the fields keeps its own error line, buttons and Not known yet.
+      </p>
+    </Card>
+  )
+}
+

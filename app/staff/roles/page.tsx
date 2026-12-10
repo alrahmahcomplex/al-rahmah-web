@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Note, PageHeader, pageTitle, ScrollToAnchor } from "@/components/kit"
+import { Columns, Note, PageHeader, pageTitle, ScrollToAnchor } from "@/components/kit"
 import { EVERY_ROLE_PERMISSIONS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { getWaitingAccessRequests } from "@/lib/services/access-requests"
 import { getStaffAdminHistory, getStaffAndRoles } from "@/lib/services/staff-admin"
@@ -76,7 +76,7 @@ export default async function StaffAndRolesPage({ searchParams }: { searchParams
       <Suspense>
         <ScrollToAnchor block="center" />
       </Suspense>
-      <div className="ro-grid" data-stage-fill="">
+      <Columns rail data-stage-fill="">
         <RoleRail roles={listed} selectedId={selectedId} yourRoleId={yourRoleId ?? null} viewer={viewer} />
         {role && (
           <RolePane
@@ -88,7 +88,7 @@ export default async function StaffAndRolesPage({ searchParams }: { searchParams
             {history && <History result={history} />}
           </RolePane>
         )}
-      </div>
+      </Columns>
     </>
   )
 }

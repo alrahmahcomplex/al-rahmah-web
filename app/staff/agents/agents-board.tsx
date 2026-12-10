@@ -67,7 +67,6 @@ import {
 import { CreateAgent } from "./create-agent"
 import { SendInvites } from "./invite-batch"
 import { StandardDiscountChange } from "./standard-discount-sheet"
-import "../interviews/interviews.css"
 import "./agents.css"
 
 const MANY_HINT = "You can select multiple."

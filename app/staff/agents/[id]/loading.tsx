@@ -1,6 +1,5 @@
 import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, ToolsRow } from "@/components/kit"
 
-import "../../interviews/interviews.css"
 import "../agents.css"
 
 // An agent's record while it opens (#670), in its own boxes: the round Back,

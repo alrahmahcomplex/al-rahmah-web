@@ -20,7 +20,6 @@ import { readAgentRows } from "../agent-rows"
 import { AgentRecord } from "./agent-record"
 import type { StudentRow } from "./students-board"
 import { parseStudentsYear } from "./students-board"
-import "../../interviews/interviews.css"
 import "../agents.css"
 
 export const metadata: Metadata = {

@@ -215,7 +215,7 @@ function CheckScreen({
 
   return (
     <Card
-      title={<span className="wrap-anywhere">Check {check.fileName}</span>}
+      title={<span className="kit-break">Check {check.fileName}</span>}
       caption="Nothing is saved yet. Each row shows its row number in the sheet, and what was uploaded beside what will be saved."
     >
       <CardStack>
@@ -322,7 +322,7 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
   useFocusFinishedTitle(card)
   return (
     <TaskCard ref={card} aria-labelledby={titleId}>
-      <FinishedState titleId={titleId} title={<span className="wrap-anywhere">{result.fileName} is imported</span>}>
+      <FinishedState titleId={titleId} title={<span className="kit-break">{result.fileName} is imported</span>}>
         <PlainList indent>
           <li>{counted(result.created, "agent", "agents")} created, Approved.</li>
           {result.emailsAdded > 0 && <li>{counted(result.emailsAdded, "email", "emails")} added to agents who had none.</li>}

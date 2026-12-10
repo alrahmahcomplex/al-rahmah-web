@@ -20,7 +20,6 @@ import { AgentsBoard } from "../agents-board"
 import { readAgentRows } from "../agent-rows"
 import { parseBoard } from "../board"
 import { budgetLeftLine, budgetLine } from "../invite-batch-outcome"
-import "../../interviews/interviews.css"
 import "../agents.css"
 
 // Send invites runs as a Server Action of this page, one invite at a time,

@@ -5,6 +5,7 @@ import { afterFold, focusSheetTitle } from "@/components/kit/focus"
 import { answerAgain, answerPause } from "@/components/kit/repick"
 import { selectToCopy } from "@/components/kit/copy-with-toast"
 import { writeListAddress } from "@/components/kit/list-address"
+import { searchBoxKey } from "@/components/kit/search-results"
 import { scrollCardToTop } from "@/components/kit/stage-scroll"
 import { isSearchShortcut } from "@/components/kit/use-search-shortcut"
 
@@ -164,5 +165,29 @@ describe("one-screen parts moved into the kit", () => {
     scrollCardToTop(document.getElementById("inside"))
     expect(body.scrollTop).toBe(0)
     expect(() => scrollCardToTop(null)).not.toThrow()
+  })
+
+  it("a search box's arrows move round its results, and Esc empties it, then leaves it", () => {
+    const input = document.createElement("input")
+    document.body.append(input)
+    input.focus()
+    const press = (key: string, box: Partial<Parameters<typeof searchBoxKey>[1]> = {}) => {
+      const onMove = vi.fn()
+      const onClear = vi.fn()
+      const event = { key, preventDefault: vi.fn(), currentTarget: input }
+      searchBoxKey(event as never, { options: 3, active: 0, onMove, typed: true, onClear, ...box })
+      return { onMove, onClear, prevented: event.preventDefault.mock.calls.length > 0 }
+    }
+    expect(press("ArrowDown").onMove).toHaveBeenCalledWith(1)
+    expect(press("ArrowDown", { active: 2 }).onMove).toHaveBeenCalledWith(0)
+    expect(press("ArrowUp").onMove).toHaveBeenCalledWith(2)
+    const closed = press("ArrowDown", { options: 0 })
+    expect(closed.onMove).not.toHaveBeenCalled()
+    expect(closed.prevented).toBe(true)
+    expect(press("Escape").onClear).toHaveBeenCalled()
+    expect(document.activeElement).toBe(input)
+    expect(press("Escape", { typed: false }).onClear).not.toHaveBeenCalled()
+    expect(document.activeElement).not.toBe(input)
+    expect(press("Enter").prevented).toBe(false)
   })
 })

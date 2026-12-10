@@ -1650,7 +1650,6 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 /* A read-only view with Edit on top and the saved line (Fee schedule), as it looks today. */
 .kit-rwe { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 
-
 /* An outlined box inside a card holding one item, such as the current interview: the summary box's 20px corners and the Indigo Line, as it looks today. */
 .kit-inset { display: flex; flex-direction: column; gap: 12px; border: 1.5px solid var(--gf-line); border-radius: 20px; padding: 14px 16px; min-width: 0; }
 /* A box that waits on staff, such as an unconfirmed Family match: the wait note's tint. */

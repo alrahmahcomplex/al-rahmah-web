@@ -6,6 +6,7 @@ import {
   Attempt,
   Button,
   Card,
+  CardStack,
   CodeChip,
   CompareGrid,
   FilterMenu,
@@ -151,11 +152,13 @@ export function StepTrackCard() {
 export function DeclinedStepCard() {
   return (
     <Card id="declined-step" title="Stopped step track">
-      <StepTrackStopped title="Declined" reason="Did not pass the interview" />
-      <p className="kp-spec">
-        <code>StepTrackStopped</code>: in place of the track when the steps stopped, the word large in red and why under it. Used on one screen: a student on the
-        agents&apos; app.
-      </p>
+      <CardStack>
+        <StepTrackStopped title="Declined" reason="Did not pass the interview" />
+        <p className="kp-spec">
+          <code>StepTrackStopped</code>: in place of the track when the steps stopped, the word large in red and why under it, as one block in the card&apos;s
+          stack. Used on one screen: a student on the agents&apos; app.
+        </p>
+      </CardStack>
     </Card>
   )
 }

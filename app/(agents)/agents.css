@@ -5,15 +5,12 @@
 /* ---------- stat tiles on /home ---------- */
 /* The kit StatTiles, 12px under the year chip. */
 
-/* ---------- /home and /students are the kit PageStack; a card's parts its CardStack ---------- */
-.ag-allrow { display: flex; justify-content: flex-end; margin-top: 8px; }
+/* ---------- /home and /students are the kit PageStack; a card's parts its CardStack; See all and Show more the kit ListFoot or a card head's action ---------- */
 
 /* ---------- /students list ---------- */
-.ag-more { margin: 14px auto 8px; display: flex; }
 .kit-empty-line.ag-nomatch { margin: 12px 0; }
 
-/* ---------- narrow cards (pending, welcome, switched-off/retired/access-off): the kit FinishedState in a TaskCard ---------- */
-.ag-narrow { max-width: 560px; margin: 8px auto 0; }
+/* ---------- narrow cards (pending, welcome, switched-off/retired/access-off): the kit FinishedState in a TaskCard, in CardStack narrow="centre" ---------- */
 
 /* ---------- top-bar menu popover & sheets ---------- */
 /* The kit LinkBox under the profile's key values, 4px further down than the sheet's gap. */

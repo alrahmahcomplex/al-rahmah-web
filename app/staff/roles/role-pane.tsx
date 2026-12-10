@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, ButtonLine, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, FieldGroup, FieldPair, FieldStack, LockedFields, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
+import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, ButtonLine, Card, CardHead, CardStack, Checkbox, ConfirmSheet, Field, FieldError, FieldGroup, FieldPair, FieldStack, LockedFields, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
@@ -211,7 +211,6 @@ export function RolePane({
   return (
     <Card
       aria-labelledby="role-heading"
-      className="ro-pane"
       fill
       foot={
         count > 0 && (
@@ -231,205 +230,209 @@ export function RolePane({
         )
       }
     >
-      <div ref={bodyTop} className="ro-top" />
-      {outcome && (
-        <div data-testid="role-outcome">
-          <Note tone={outcome.ok ? "good" : "bad"} role={outcome.ok ? "status" : "alert"}>
-            {outcome.lines && outcome.lines.length > 0 ? (
-              <NoteLines title={outcome.message}>
-                {outcome.lines.map((line) => (
-                  <span key={line}>{line}</span>
-                ))}
-              </NoteLines>
-            ) : (
-              outcome.message
-            )}
-          </Note>
-        </div>
-      )}
-
-      {requests.map((request) => {
-        const { adds, selected } = requestAdds(
-          request.needs,
-          shown,
-          role.permissionsEditable ? permissionNames : [],
-        )
-        return (
-          <AccessRequestCard
-            key={request.id}
-            name={request.name}
-            from={ACCESS_REQUEST_PAGE_NAMES[request.page]}
-            when={askedWhen(request.askedAt)}
-            permissions={adds.map((permission) => ({ id: permission, label: labelOf(permission) }))}
-            selected={selected}
-            disabled={busy}
-            declining={pending && declining === request.id}
-            onAdd={(permission) => {
-              setOutcome(null)
-              setDraft((d) => selectPermission(role.permissions, d, permission as (typeof shown)[number], true))
-            }}
-            onDecline={() => decline(request.id)}
-          />
-        )
-      })}
-
-      <CardHead
-        titleId="role-heading"
-        title={role.name}
-        quiet={role.retired}
-        caption={role.subtitle}
-        captionId={subtitleId}
-        actions={
-          role.canEditRoles && (
-            <>
-              <Button
-                variant="ghost"
-                size="small"
-                disabled={busy || !role.editable}
-                aria-describedby={role.editable ? undefined : subtitleId}
-                onClick={() => setRenaming(true)}
-              >
-                Rename
-              </Button>
-              {role.retired ? (
-                <Button variant="ghost" size="small" disabled={busy} onClick={() => run(() => reactivateRoleNow(role.id))}>
-                  Reactivate role
-                </Button>
+      <CardStack>
+        {outcome && (
+          <div data-testid="role-outcome">
+            <Note tone={outcome.ok ? "good" : "bad"} role={outcome.ok ? "status" : "alert"}>
+              {outcome.lines && outcome.lines.length > 0 ? (
+                <NoteLines title={outcome.message}>
+                  {outcome.lines.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </NoteLines>
               ) : (
-                <Button
-                  variant="ghost"
-                  size="small"
-                  disabled={busy || role.retireBlocked !== null}
-                  aria-describedby={role.retireBlocked ? retireReasonId : undefined}
-                  onClick={() =>
-                    setConfirmation({
-                      title: `Retire ${role.name}?`,
-                      description: `Nobody can be given ${role.name} while it is retired. It stays in history, with the people who held it, and you can reactivate it later.`,
-                      action: "Retire role",
-                      change: () => retireRoleNow(role.id),
-                    })
-                  }
-                >
-                  Retire role
-                </Button>
+                outcome.message
               )}
-            </>
-          )
-        }
-        note={role.retireBlocked}
-        noteId={retireReasonId}
-      />
+            </Note>
+          </div>
+        )}
 
-      {role.canEditPermissions ? (
-        <>
-          {schoolBoxes.length > 0 && (
-            <Section legend title="Which school’s data">
-              {!SCHOOL_PERMISSIONS.some((school) => shown.includes(school.name)) && (
-                <Note tone="wait" title="This role can’t see any school’s data.">
-                  Select one, or both.
-                </Note>
+        {requests.map((request) => {
+          const { adds, selected } = requestAdds(
+            request.needs,
+            shown,
+            role.permissionsEditable ? permissionNames : [],
+          )
+          return (
+            <AccessRequestCard
+              key={request.id}
+              name={request.name}
+              from={ACCESS_REQUEST_PAGE_NAMES[request.page]}
+              when={askedWhen(request.askedAt)}
+              permissions={adds.map((permission) => ({ id: permission, label: labelOf(permission) }))}
+              selected={selected}
+              disabled={busy}
+              declining={pending && declining === request.id}
+              onAdd={(permission) => {
+                setOutcome(null)
+                setDraft((d) => selectPermission(role.permissions, d, permission as (typeof shown)[number], true))
+              }}
+              onDecline={() => decline(request.id)}
+            />
+          )
+        })}
+
+        {/* Block siblings: the head keeps its own 12px, and each Section the kit's 14px either side of its line. */}
+        <div ref={bodyTop}>
+          <CardHead
+            titleId="role-heading"
+            title={role.name}
+            quiet={role.retired}
+            caption={role.subtitle}
+            captionId={subtitleId}
+            actions={
+              role.canEditRoles && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="small"
+                    disabled={busy || !role.editable}
+                    aria-describedby={role.editable ? undefined : subtitleId}
+                    onClick={() => setRenaming(true)}
+                  >
+                    Rename
+                  </Button>
+                  {role.retired ? (
+                    <Button variant="ghost" size="small" disabled={busy} onClick={() => run(() => reactivateRoleNow(role.id))}>
+                      Reactivate role
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="small"
+                      disabled={busy || role.retireBlocked !== null}
+                      aria-describedby={role.retireBlocked ? retireReasonId : undefined}
+                      onClick={() =>
+                        setConfirmation({
+                          title: `Retire ${role.name}?`,
+                          description: `Nobody can be given ${role.name} while it is retired. It stays in history, with the people who held it, and you can reactivate it later.`,
+                          action: "Retire role",
+                          change: () => retireRoleNow(role.id),
+                        })
+                      }
+                    >
+                      Retire role
+                    </Button>
+                  )}
+                </>
+              )
+            }
+            note={role.retireBlocked}
+            noteId={retireReasonId}
+          />
+
+          {role.canEditPermissions ? (
+            <>
+              {schoolBoxes.length > 0 && (
+                <Section legend title="Which school’s data">
+                  {!SCHOOL_PERMISSIONS.some((school) => shown.includes(school.name)) && (
+                    <Note tone="wait" title="This role can’t see any school’s data.">
+                      Select one, or both.
+                    </Note>
+                  )}
+                  <TickList>
+                    {schoolBoxes.map((permission) =>
+                      tick(permission, SCHOOL_PERMISSIONS.find((school) => school.name === permission.name)?.classes),
+                    )}
+                  </TickList>
+                </Section>
               )}
-              <TickList>
-                {schoolBoxes.map((permission) =>
-                  tick(permission, SCHOOL_PERMISSIONS.find((school) => school.name === permission.name)?.classes),
-                )}
-              </TickList>
+              <Section legend title="What this role can do" aria-describedby={role.permissionsEditable || !role.subtitle ? undefined : subtitleId}>
+                <TickList>
+                  {otherBoxes.map((permission) => {
+                    const needed = PERMISSION_NEEDS[permission.name]
+                    return tick(
+                      permission,
+                      // Every role holds View applicants, so it has no box to name.
+                      needed && permissions.some((p) => p.name === needed)
+                        ? `Needs “${labelOf(needed)}”. Selecting this selects it too; clearing that clears this.`
+                        : undefined,
+                    )
+                  })}
+                </TickList>
+              </Section>
+            </>
+          ) : (
+            <Section title="What this role can do">
+              {!permissions.some((permission) => role.permissions.includes(permission.name)) ? (
+                <p className="kit-quiet">Nothing yet.</p>
+              ) : (
+                <TickList label={`What ${role.name} can do`}>
+                  {permissions
+                    .filter((permission) => role.permissions.includes(permission.name))
+                    .map((permission) => (
+                      <li key={permission.name}>{permission.label}</li>
+                    ))}
+                </TickList>
+              )}
             </Section>
           )}
-          <Section legend title="What this role can do" aria-describedby={role.permissionsEditable || !role.subtitle ? undefined : subtitleId}>
-            <TickList>
-              {otherBoxes.map((permission) => {
-                const needed = PERMISSION_NEEDS[permission.name]
-                return tick(
-                  permission,
-                  // Every role holds View applicants, so it has no box to name.
-                  needed && permissions.some((p) => p.name === needed)
-                    ? `Needs “${labelOf(needed)}”. Selecting this selects it too; clearing that clears this.`
-                    : undefined,
-                )
-              })}
-            </TickList>
-          </Section>
-        </>
-      ) : (
-        <Section title="What this role can do">
-          {!permissions.some((permission) => role.permissions.includes(permission.name)) ? (
-            <p className="kit-quiet">Nothing yet.</p>
-          ) : (
-            <TickList label={`What ${role.name} can do`}>
-              {permissions
-                .filter((permission) => role.permissions.includes(permission.name))
-                .map((permission) => (
-                  <li key={permission.name}>{permission.label}</li>
-                ))}
-            </TickList>
-          )}
-        </Section>
-      )}
 
-      {role.canEditRoles ? (
-        <Section legend title="Manages the staff in" note="Their access requests come to this role.">
-          {role.managedOptions.length === 0 ? (
-            <p className="kit-quiet">There is no other role yet.</p>
+          {role.canEditRoles ? (
+            <Section legend title="Manages the staff in" note="Their access requests come to this role.">
+              {role.managedOptions.length === 0 ? (
+                <p className="kit-quiet">There is no other role yet.</p>
+              ) : (
+                <TickList>
+                  {role.managedOptions.map((option) => {
+                    const checkboxId = `${managedIdPrefix}-${option.id}`
+                    const on = shownManagedIds.includes(option.id)
+                    const changed = on !== option.checked
+                    return (
+                      <li key={option.id}>
+                        <Checkbox
+                          id={checkboxId}
+                          checked={on}
+                          // A retired role can only be taken out of the set.
+                          disabled={busy || role.retired || (option.retired && !option.checked)}
+                          onCheckedChange={(manages) => setDraft((d) => selectManaged(savedManaged, d, option.id, manages))}
+                        />
+                        <TickLabel htmlFor={checkboxId} off={!on} tag={changed && <Tag tone={on ? "ok" : "bad"}>{on ? "Added" : "Removed"}</Tag>}>
+                          {option.name}
+                          {option.retired && " (retired)"}
+                        </TickLabel>
+                      </li>
+                    )
+                  })}
+                </TickList>
+              )}
+            </Section>
           ) : (
-            <TickList>
-              {role.managedOptions.map((option) => {
-                const checkboxId = `${managedIdPrefix}-${option.id}`
-                const on = shownManagedIds.includes(option.id)
-                const changed = on !== option.checked
-                return (
-                  <li key={option.id}>
-                    <Checkbox
-                      id={checkboxId}
-                      checked={on}
-                      // A retired role can only be taken out of the set.
-                      disabled={busy || role.retired || (option.retired && !option.checked)}
-                      onCheckedChange={(manages) => setDraft((d) => selectManaged(savedManaged, d, option.id, manages))}
+            role.managesNames.length > 0 && (
+              <Section title="Manages the staff in">
+                <p className="kit-text">{role.managesNames.join(", ")}</p>
+              </Section>
+            )
+          )}
+
+          {role.managed && (
+            <Section title="People in this role">
+              {role.people.length === 0 ? (
+                <p className="kit-quiet">Nobody holds this role.</p>
+              ) : (
+                <PersonList label={`People in ${role.name}`}>
+                  {role.people.map((person) => (
+                    <PersonRow
+                      key={person.id}
+                      person={person}
+                      roleName={role.name}
+                      pending={busy}
+                      run={run}
+                      track={track}
+                      report={setOutcome}
+                      confirm={setConfirmation}
                     />
-                    <TickLabel htmlFor={checkboxId} off={!on} tag={changed && <Tag tone={on ? "ok" : "bad"}>{on ? "Added" : "Removed"}</Tag>}>
-                      {option.name}
-                      {option.retired && " (retired)"}
-                    </TickLabel>
-                  </li>
-                )
-              })}
-            </TickList>
+                  ))}
+                </PersonList>
+              )}
+            </Section>
           )}
-        </Section>
-      ) : (
-        role.managesNames.length > 0 && (
-          <Section title="Manages the staff in">
-            <p className="kit-text">{role.managesNames.join(", ")}</p>
-          </Section>
-        )
-      )}
 
-      {role.managed && (
-        <Section title="People in this role">
-          {role.people.length === 0 ? (
-            <p className="kit-quiet">Nobody holds this role.</p>
-          ) : (
-            <PersonList label={`People in ${role.name}`}>
-              {role.people.map((person) => (
-                <PersonRow
-                  key={person.id}
-                  person={person}
-                  roleName={role.name}
-                  pending={busy}
-                  run={run}
-                  track={track}
-                  report={setOutcome}
-                  confirm={setConfirmation}
-                />
-              ))}
-            </PersonList>
-          )}
-        </Section>
-      )}
+          {role.managed && <InviteForm role={role} pending={busy} run={run} />}
 
-      {role.managed && <InviteForm role={role} pending={busy} run={run} />}
-
-      {children}
+          {children}
+        </div>
+      </CardStack>
 
       <NameSheet
         open={renaming}

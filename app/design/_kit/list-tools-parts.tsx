@@ -317,10 +317,18 @@ export function ListFootCard() {
         }
         pagination={{ label: "Example pages", page, pageCount: Math.ceil(142 / rows), onPage: setPage, previousLabel: "Previous page", nextLabel: "Next page", pageLabel: (each) => `Page ${each}` }}
       />
+      <ListFoot
+        action={
+          <Button variant="ghost" onClick={() => {}}>
+            Show more
+          </Button>
+        }
+      />
       <p className="kp-spec">
         The count on the left, the page numbers on the right. The rows on show sit in the Rows chip, a small outlined chip that opens Rows per page: 25, 50 or
         100. A new size keeps the first row on screen in view, and the computer remembers it for the next visit. With a search or a filter on, the count is of
-        the matches. On a phone the count and the page numbers under it are centred.
+        the matches. On a phone the count and the page numbers under it are centred. <code>action</code> sets one link or ghost button at the end in place of
+        the page numbers, centred on a phone: the agents&apos; Students list, whose &quot;See all&quot; and Show more sit 12px under its card.
       </p>
     </Card>
   )

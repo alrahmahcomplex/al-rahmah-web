@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { AffectedList, Button, ButtonRow, ChoiceTiles, Field as KitField, FieldHint, FieldLegend, Note, StatusLine, TextLink, toast, type FieldProps, CardHead } from "@/components/kit"
+import { AffectedList, Button, ButtonRow, CardHead, ChoiceTiles, Field as KitField, FieldHint, FieldLegend, type FieldProps, FieldStack, Note, StatusLine, TextLink, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
@@ -247,9 +247,10 @@ function StudentDetailsForm({
   const yearChoices = Array.from(new Set([lead.enrollmentYear, ...years])).sort((a, b) => a - b)
 
   return (
-    <form
+    <FieldStack
+      as="form"
+      narrow
       aria-label="Edit student"
-      className="lr-form"
       onSubmit={(event) => {
         event.preventDefault()
         if (leaving) setAsking(true)
@@ -321,7 +322,7 @@ function StudentDetailsForm({
       ) : (
         <FormButtons pending={pending} onCancel={() => onDone(null)} />
       )}
-    </form>
+    </FieldStack>
   )
 }
 
@@ -330,9 +331,10 @@ function VisitDateForm({ lead, today, onDone }: { lead: Lead; today: string; onD
   const { refusal, pending, save } = useCorrection(() => onDone("Visit date saved."))
 
   return (
-    <form
+    <FieldStack
+      as="form"
+      narrow
       aria-label="Correct Visit date"
-      className="lr-form"
       onSubmit={(event) => {
         event.preventDefault()
         save(() => correctVisit(lead.id, visitDate))
@@ -354,7 +356,7 @@ function VisitDateForm({ lead, today, onDone }: { lead: Lead; today: string; onD
         )}
       </Field>
       <FormButtons pending={pending} onCancel={() => onDone(null)} />
-    </form>
+    </FieldStack>
   )
 }
 
@@ -440,9 +442,10 @@ export function ContactForm({
   const invalid = (field: InvalidField) => refusal?.status === "refused" && refusal.field === field
 
   return (
-    <form
+    <FieldStack
+      as="form"
+      narrow
       aria-label="Edit parent or guardian"
-      className="lr-form"
       onSubmit={(event) => {
         event.preventDefault()
         save(() =>
@@ -552,6 +555,6 @@ export function ContactForm({
         </Note>
       )}
       <FormButtons pending={pending} onCancel={() => onDone(null)} />
-    </form>
+    </FieldStack>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, ChoiceTiles, FieldLegend, Note, Sheet, useFreshOpen } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, FieldLegend, FieldStack, Note, Sheet, useFreshOpen } from "@/components/kit"
 import { addDays } from "@/components/kit/dates"
 import { orLost } from "@/lib/save"
 import { laterDay, tanzaniaToday } from "@/lib/school-calendar"
@@ -178,10 +178,11 @@ function ScheduleForm({
         </Button>
       }
     >
-    <form
+    <FieldStack
+      as="form"
+      narrow
       id={formId}
       aria-label="Schedule follow-up"
-      className="lr-form"
       onSubmit={(event) => {
         event.preventDefault()
         save(() => scheduleLeadFollowUp(leadId, dueOn, note))
@@ -218,7 +219,7 @@ function ScheduleForm({
           />
         )}
       </Field>
-    </form>
+    </FieldStack>
     </Sheet>
   )
 }
@@ -258,10 +259,11 @@ function ChangeDateForm({
         </Button>
       }
     >
-    <form
+    <FieldStack
+      as="form"
+      narrow
       id={formId}
       aria-label="Change date"
-      className="lr-form"
       onSubmit={(event) => {
         event.preventDefault()
         if (dueOn === current.dueOn) {
@@ -316,7 +318,7 @@ function ChangeDateForm({
           />
         )}
       </Field>
-    </form>
+    </FieldStack>
     </Sheet>
   )
 }
@@ -387,10 +389,11 @@ function RecordForm({
         </Button>
       }
     >
-    <form
+    <FieldStack
+      as="form"
+      narrow
       id={formId}
       aria-label="Record follow-up"
-      className="lr-form"
       onSubmit={(event) => {
         event.preventDefault()
         if (declining) {
@@ -578,7 +581,7 @@ function RecordForm({
           </Field>
         </>
       )}
-    </form>
+    </FieldStack>
     </Sheet>
   )
 }

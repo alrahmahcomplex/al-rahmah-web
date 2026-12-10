@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, ChoiceTiles, FieldHint, FieldLegend, LockedFields, Note, Sheet, TextLink, toast } from "@/components/kit"
+import { Button, ChoiceTiles, FieldHint, FieldLegend, FieldStack, LockedFields, Note, Sheet, TextLink, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { STUDENT_GENDERS, type LeadClass, type StudentGender } from "@/lib/services/leads"
 import type { GenderOutlook } from "@/lib/services/streams"
@@ -139,7 +139,7 @@ export function GenderSheet({
           </Button>
         }
       >
-        <form id={`${id}-form`} className="lr-form" onSubmit={submit} noValidate>
+        <FieldStack as="form" narrow id={`${id}-form`} onSubmit={submit} noValidate>
           <LockedFields locked={pending}>
             <ChoiceTiles
               name={`${id}-gender`}
@@ -161,7 +161,7 @@ export function GenderSheet({
               {problem}
             </Note>
           )}
-        </form>
+        </FieldStack>
       </Sheet>
     </>
   )

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useState, useTransition } from "react"
 
-import { Button, CellNote, Disclosure, FilePicker, FinishedState, KeyValueList, LoadingState, Note, NoteLines, Sheet, SheetSteps, Table, Tag, TagRow, TextLink } from "@/components/kit"
+import { Button, CellNote, Disclosure, FilePicker, FinishedState, KeyValueList, LoadingState, Note, NoteLines, Sheet, SheetSteps, Table, Tag, TagRow, TextLines, TextLink } from "@/components/kit"
 import { downloadCsv } from "@/lib/download"
 import { IMPORT_LIMITS, importFileMessage } from "@/lib/import"
 import { tanzaniaTime } from "@/lib/school-calendar"
@@ -189,19 +189,17 @@ export function ImportSheet({ staffName }: { staffName: string }) {
           )
         }
       >
-        <div className="ap-form">
-          {message && (
-            <Note tone="bad" role="alert">
-              <NoteLines title={step.name === "upload" && message !== CHECK_LOST && "This file can't be imported"}>
-                <span>{message.en}</span>
-                {message.sw && <span lang="sw">{message.sw}</span>}
-              </NoteLines>
-            </Note>
-          )}
-          {step.name === "upload" && <Upload checking={checking} onFile={check} />}
-          {step.name === "review" && summary && <Review key={step.round} review={step} summary={summary} />}
-          {step.name === "done" && <Done done={step} />}
-        </div>
+        {message && (
+          <Note tone="bad" role="alert">
+            <NoteLines title={step.name === "upload" && message !== CHECK_LOST && "This file can't be imported"}>
+              <span>{message.en}</span>
+              {message.sw && <span lang="sw">{message.sw}</span>}
+            </NoteLines>
+          </Note>
+        )}
+        {step.name === "upload" && <Upload checking={checking} onFile={check} />}
+        {step.name === "review" && summary && <Review key={step.round} review={step} summary={summary} />}
+        {step.name === "done" && <Done done={step} />}
       </Sheet>
     </>
   )
@@ -261,7 +259,7 @@ function Review({
 }) {
   return (
     <>
-      <div className="ap-lines">
+      <TextLines>
         <p className="kit-text wrap-anywhere">
           <span className="kit-strong">{review.fileName}</span> <span className="kit-small">· {rowsChecked(summary.total)}</span>
         </p>
@@ -276,7 +274,7 @@ function Review({
           Only &ldquo;to create&rdquo; and &ldquo;joins a family&rdquo; rows are saved. Rows already present are skipped, since they are
           on file. Flagged and refused rows are skipped and written to a file you can fix and upload again.
         </p>
-      </div>
+      </TextLines>
 
       {review.changedCount > 0 && (
         <Note tone="wait" role="alert">

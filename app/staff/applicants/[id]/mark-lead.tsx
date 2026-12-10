@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldHint, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, FieldHint, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { CLOSURE_NOTE_MAX, CLOSURE_REASONS, type ClosureReason, type MarkMove } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -84,7 +84,7 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
         </>
       }
     >
-      <form id={formId} className="lr-form" onSubmit={send} noValidate>
+      <FieldStack as="form" narrow id={formId} onSubmit={send} noValidate>
         <div className="lr-field">
           <label htmlFor={reasonId} className="sr-only">
             Reason
@@ -128,7 +128,7 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
             {refusal}
           </Note>
         )}
-      </form>
+      </FieldStack>
     </Sheet>
   )
 }

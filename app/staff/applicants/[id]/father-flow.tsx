@@ -207,41 +207,39 @@ export function useFatherNameFlow({
           hint={`${studentName} · father’s name`}
           closeLabel="Close"
         >
-          <div className="sg-col">
-            <NamePair
-              a={{ label: fatherLabel, name: flow.name }}
-              b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
-            />
-            <p className="sg-lead">Is it one name with a typing mistake, or two different names?</p>
-            <ChoiceTiles
-              name={`${leadId}-typo`}
-              legend={<span className="sr-only">One name, or two?</span>}
-              options={[
-                {
-                  value: "typo-mine",
-                  label: "A typing mistake",
-                  description: `The right name is ${flow.name}. It is saved on ${[first, ...flow.holders].length > 1 ? `${[first, ...flow.holders].slice(0, -1).join(", ")} and ${[first, ...flow.holders].slice(-1)[0]}` : first}’s records.`,
-                },
-                {
-                  value: "typo-theirs",
-                  label: "A typing mistake",
-                  description: `The right name is ${flow.sibling.father}. ${first}’s name stays as it was.`,
-                },
-                { value: "different", label: "Two different names", description: "Send a Sibling request to the Admissions Manager" },
-              ]}
-              value={choice}
-              onChange={(value) => {
-                if (pending || picked.current !== null) return
-                picked.current = value
-                setChoice(value)
-                timer.current = window.setTimeout(() => {
-                  timer.current = null
-                  setFlowOpen(false)
-                  save(flow.name, value as Answer, flow.sibling.father)
-                }, answerPause())
-              }}
-            />
-          </div>
+          <NamePair
+            a={{ label: fatherLabel, name: flow.name }}
+            b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
+          />
+          <p className="sg-lead">Is it one name with a typing mistake, or two different names?</p>
+          <ChoiceTiles
+            name={`${leadId}-typo`}
+            legend={<span className="sr-only">One name, or two?</span>}
+            options={[
+              {
+                value: "typo-mine",
+                label: "A typing mistake",
+                description: `The right name is ${flow.name}. It is saved on ${[first, ...flow.holders].length > 1 ? `${[first, ...flow.holders].slice(0, -1).join(", ")} and ${[first, ...flow.holders].slice(-1)[0]}` : first}’s records.`,
+              },
+              {
+                value: "typo-theirs",
+                label: "A typing mistake",
+                description: `The right name is ${flow.sibling.father}. ${first}’s name stays as it was.`,
+              },
+              { value: "different", label: "Two different names", description: "Send a Sibling request to the Admissions Manager" },
+            ]}
+            value={choice}
+            onChange={(value) => {
+              if (pending || picked.current !== null) return
+              picked.current = value
+              setChoice(value)
+              timer.current = window.setTimeout(() => {
+                timer.current = null
+                setFlowOpen(false)
+                save(flow.name, value as Answer, flow.sibling.father)
+              }, answerPause())
+            }}
+          />
         </Sheet>
       )}
 
@@ -277,28 +275,26 @@ export function useFatherNameFlow({
             </>
           }
         >
-          <div className="sg-col">
-            {flow.sibling && (
-              <NamePair
-                a={{ label: fatherLabel, name: flow.father }}
-                b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
-              />
-            )}
-            <Note tone="wait">
-              {flow.discounted
-                ? `Applying this name takes ${first} off the Sibling 10%. ${pronoun ?? first} pays the full fee until the Admissions Manager grants a Sibling request. Changing it back later also needs the Manager.`
-                : `Applying this name takes ${first} out of the sibling group until the Admissions Manager grants a Sibling request. Changing it back later also needs the Manager.`}
+          {flow.sibling && (
+            <NamePair
+              a={{ label: fatherLabel, name: flow.father }}
+              b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
+            />
+          )}
+          <Note tone="wait">
+            {flow.discounted
+              ? `Applying this name takes ${first} off the Sibling 10%. ${pronoun ?? first} pays the full fee until the Admissions Manager grants a Sibling request. Changing it back later also needs the Manager.`
+              : `Applying this name takes ${first} out of the sibling group until the Admissions Manager grants a Sibling request. Changing it back later also needs the Manager.`}
+          </Note>
+          {flow.moves.length > 0 && (
+            <Note>
+              <NoteLines title="Fees that change">
+                {flow.moves.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </NoteLines>
             </Note>
-            {flow.moves.length > 0 && (
-              <Note>
-                <NoteLines title="Fees that change">
-                  {flow.moves.map((line) => (
-                    <span key={line}>{line}</span>
-                  ))}
-                </NoteLines>
-              </Note>
-            )}
-          </div>
+          )}
         </Sheet>
       )}
 
@@ -321,24 +317,22 @@ export function useFatherNameFlow({
             </>
           }
         >
-          <div className="sg-col">
-            {flow.sibling && (
-              <NamePair
-                a={{ label: `${first}’s father`, name: flow.father }}
-                b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
-              />
-            )}
-            {flow.sentence && <Note tone="wait">{flow.sentence}</Note>}
-            {flow.moves.length > 0 && (
-              <Note>
-                <NoteLines title="Fees that changed">
-                  {flow.moves.map((line) => (
-                    <span key={line}>{line}</span>
-                  ))}
-                </NoteLines>
-              </Note>
-            )}
-          </div>
+          {flow.sibling && (
+            <NamePair
+              a={{ label: `${first}’s father`, name: flow.father }}
+              b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
+            />
+          )}
+          {flow.sentence && <Note tone="wait">{flow.sentence}</Note>}
+          {flow.moves.length > 0 && (
+            <Note>
+              <NoteLines title="Fees that changed">
+                {flow.moves.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </NoteLines>
+            </Note>
+          )}
         </Sheet>
       )}
 
@@ -367,17 +361,15 @@ export function useFatherNameFlow({
             )
           }
         >
-          <div className="sg-col">
-            <NamePair
-              a={{ label: `${first}’s father`, name: flow.father }}
-              b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
-            />
-            <Note>
-              {flow.pending
-                ? "The Sibling request stays open. The Admissions Manager decides."
-                : "A name changed from a different one still needs the Admissions Manager’s decision."}
-            </Note>
-          </div>
+          <NamePair
+            a={{ label: `${first}’s father`, name: flow.father }}
+            b={{ label: `${flow.sibling.firstName}’s father`, name: flow.sibling.father ?? "" }}
+          />
+          <Note>
+            {flow.pending
+              ? "The Sibling request stays open. The Admissions Manager decides."
+              : "A name changed from a different one still needs the Admissions Manager’s decision."}
+          </Note>
         </Sheet>
       )}
 

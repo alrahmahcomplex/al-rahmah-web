@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react"
 
-import { Button, focusNextFrame, KeyValueList, Note, Sheet, TextLinkTo, toast } from "@/components/kit"
+import { Button, FieldStack, focusNextFrame, KeyValueList, Note, Sheet, TextLinkTo, toast } from "@/components/kit"
 
 import { GRANT_EFFECT, REFUSE_EFFECT, RefuseReason, useDiscountDecision, useRefuseReason } from "../applicants/[id]/decide-discount"
 
@@ -139,10 +139,10 @@ export function ReviewDiscount(props: ReviewDiscountProps) {
         }
       >
         {refusing ? (
-          <form id={formId} className="lr-form" onSubmit={submitRefusal} noValidate>
+          <FieldStack as="form" narrow id={formId} onSubmit={submitRefusal} noValidate>
             <RefuseReason reason={why.reason} missing={why.missing} onChange={why.change} autoFocus />
             {failed}
-          </form>
+          </FieldStack>
         ) : (
           <div className="dr-review">
             <Note tone="wait">

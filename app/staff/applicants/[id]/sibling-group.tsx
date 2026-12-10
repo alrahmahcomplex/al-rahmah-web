@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldHint, focusNextFrame, KeyValueList, LoadingState, NamePair, Note, Section, Sheet, type SiblingRow, SiblingRows, StatusLine, Tag, TextLinkTo, toast } from "@/components/kit"
+import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldHint, FieldStack, focusNextFrame, KeyValueList, LoadingState, NamePair, Note, Section, Sheet, type SiblingRow, SiblingRows, StatusLine, Tag, TextLinkTo, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -242,55 +242,53 @@ export function SiblingRequestSheet({
         </>
       }
     >
-      <div className="sg-col">
-        {sibling && (
-          <NamePair
-            a={{ label: `${firstOf(studentName)}’s father`, name: father ?? "Not recorded" }}
-            b={{ label: `${sibling.firstName}’s father`, name: sibling.father ?? "Not recorded" }}
-          />
-        )}
-        <KeyValueList
-          items={[
-            { key: "Reason", value: "Fathers’ names don’t match" },
-            { key: "Goes to", value: "The Admissions Manager" },
-          ]}
+      {sibling && (
+        <NamePair
+          a={{ label: `${firstOf(studentName)}’s father`, name: father ?? "Not recorded" }}
+          b={{ label: `${sibling.firstName}’s father`, name: sibling.father ?? "Not recorded" }}
         />
-        {enrolled && (
-          <Note tone="wait">
-            {firstOf(studentName)} is Enrolled, so the fee stays as it is. If the request is granted, staff who record payments can apply the
-            10%.
-          </Note>
-        )}
-        <Note>
-          Ask the family to bring proof. If the children share only their mother and she has full custody, ask for both birth certificates. The
-          mother’s name must match on both.
+      )}
+      <KeyValueList
+        items={[
+          { key: "Reason", value: "Fathers’ names don’t match" },
+          { key: "Goes to", value: "The Admissions Manager" },
+        ]}
+      />
+      {enrolled && (
+        <Note tone="wait">
+          {firstOf(studentName)} is Enrolled, so the fee stays as it is. If the request is granted, staff who record payments can apply the
+          10%.
         </Note>
-        <form id={formId} noValidate onSubmit={submit} className="lr-field">
-          <label htmlFor={noteId} className="sr-only">
-            What proof will the family bring?
-          </label>
-          <TextArea
-            id={noteId}
-            value={note}
-            maxLength={1000}
-            placeholder="What proof will the family bring?"
-            onChange={(event) => {
-              setNote(event.target.value)
-              setError(null)
-            }}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${noteId}-hint ${errorId}` : `${noteId}-hint`}
-          />
-          <FieldHint id={`${noteId}-hint`}>
-            For example: both birth certificates on Thursday.
-          </FieldHint>
-          {error && (
-            <StatusLine id={errorId}>
-              {error}
-            </StatusLine>
-          )}
-        </form>
-      </div>
+      )}
+      <Note>
+        Ask the family to bring proof. If the children share only their mother and she has full custody, ask for both birth certificates. The
+        mother’s name must match on both.
+      </Note>
+      <form id={formId} noValidate onSubmit={submit} className="lr-field">
+        <label htmlFor={noteId} className="sr-only">
+          What proof will the family bring?
+        </label>
+        <TextArea
+          id={noteId}
+          value={note}
+          maxLength={1000}
+          placeholder="What proof will the family bring?"
+          onChange={(event) => {
+            setNote(event.target.value)
+            setError(null)
+          }}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${noteId}-hint ${errorId}` : `${noteId}-hint`}
+        />
+        <FieldHint id={`${noteId}-hint`}>
+          For example: both birth certificates on Thursday.
+        </FieldHint>
+        {error && (
+          <StatusLine id={errorId}>
+            {error}
+          </StatusLine>
+        )}
+      </form>
     </Sheet>
   )
 }
@@ -439,10 +437,10 @@ export function SiblingReviewSheet({
       }
     >
       {refusing ? (
-        <form
+        <FieldStack
+          as="form"
           id={formId}
           noValidate
-          className="sg-col"
           onSubmit={(event) => {
             event.preventDefault()
             if (why.check()) decide("refuse")
@@ -451,9 +449,9 @@ export function SiblingReviewSheet({
           <RefuseReason reason={why.reason} missing={why.missing} onChange={why.change} autoFocus />
           <FieldHint>{REFUSE_EFFECT}</FieldHint>
           {failure}
-        </form>
+        </FieldStack>
       ) : (
-        <div className="sg-col">
+        <>
           <Note tone="wait" title="Fathers’ names don’t match.">
             Sibling of {sibling ? sibling.studentName : "a student in the group"}.
           </Note>
@@ -501,7 +499,7 @@ export function SiblingReviewSheet({
             </ChangePreview>
           )}
           {failure}
-        </div>
+        </>
       )}
     </Sheet>
   )

@@ -1628,6 +1628,12 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 /* FieldPair: two fields sharing a row, as a Reports filter's Month and Year. */
 .kit-fpair { display: flex; gap: 8px; }
 .kit-fpair > * { flex: 1; min-width: 0; }
+/* FieldStack: a form's or a sheet's fields, 12px apart; narrow, at most 36rem on a card and a sheet's width in a sheet. */
+.kit-fieldstack { display: flex; flex-direction: column; gap: 12px; }
+.kit-fieldstack[data-narrow] { max-width: 36rem; }
+.kit-sheet-body .kit-fieldstack[data-narrow] { max-width: none; }
+/* TextLines: short lines read as one block, 2px apart. */
+.kit-textlines { display: flex; flex-direction: column; gap: 2px; }
 /* StartOverSheet */
 .kit-startover { display: flex; flex-direction: column; gap: 12px; }
 /* FeeSummary: the fee for each student, the total on Orange Tint, the saving in green. */

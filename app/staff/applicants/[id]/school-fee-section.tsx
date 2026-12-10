@@ -1,4 +1,4 @@
-import { CardPart, EmptyState, KeyValueList, Note, SubHeading } from "@/components/kit"
+import { CardPart, CardStack, EmptyState, KeyValueList, Note, SubHeading } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { formatDate } from "@/lib/school-calendar"
 import { FEE_DISCOUNT_NAMES } from "@/lib/services/discounts"
@@ -94,12 +94,12 @@ export async function SchoolFeeSection({
       {!fee.ok ? (
         <Note tone="bad" role="alert">The School fee could not be loaded. Try again in a moment.</Note>
       ) : fee.data.kind === "no-schedule" ? (
-        <div className="lr-form">
+        <CardStack>
           <EmptyState size="line" title={<>No fee schedule for {fee.data.year} yet.</>} />
           <PreFormOneProgramme leadId={leadId} programme={fee.data.preFormOne} dayOrBoarding={null} canEdit={canEditPreFormOne} />
-        </div>
+        </CardStack>
       ) : (
-        <div className="lr-form">
+        <CardStack>
           <KeyValueList
             items={[
               {
@@ -160,7 +160,7 @@ export async function SchoolFeeSection({
           ) : (
             siblingFee?.canKeep && <SiblingFeeControls leadId={leadId} fee={{ ...siblingFee, canEdit: false }} />
           )}
-        </div>
+        </CardStack>
       )}
 
       <CardPart as="section" aria-labelledby="lead-payments">

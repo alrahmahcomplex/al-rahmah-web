@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition, type RefObject } from "react"
 
-import { Button, Note, Sheet, useFreshOpen } from "@/components/kit"
+import { Button, FieldStack, Note, Sheet, useFreshOpen } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import {
   ADJUSTMENT_REASONS,
@@ -205,10 +205,11 @@ function AdjustForm({
         </>
       }
     >
-      <form
+      <FieldStack
+        as="form"
+        narrow
         id={formId}
         aria-label="Adjust payment"
-        className="lr-form"
         onSubmit={(event) => {
           event.preventDefault()
           save()
@@ -299,7 +300,7 @@ function AdjustForm({
             />
           )}
         </Field>
-      </form>
+      </FieldStack>
     </Sheet>
   )
 }

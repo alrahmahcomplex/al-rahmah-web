@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Checkbox, ChoiceTiles, FieldLegend, Note, Select, Sheet, SheetFootCount, toast } from "@/components/kit"
+import { Button, Checkbox, ChoiceTiles, FieldLegend, FieldStack, Note, Select, Sheet, SheetFootCount, toast } from "@/components/kit"
 import { saveFile } from "@/lib/download"
 import { counted } from "@/lib/format"
 import type { ExportTier } from "@/lib/services/student-export"
@@ -149,7 +149,7 @@ export function ExportSheet({
           </>
         }
       >
-        <form id={formId} action={EXPORT_PATH} method="post" onSubmit={download} className="ap-form">
+        <FieldStack as="form" id={formId} action={EXPORT_PATH} method="post" onSubmit={download}>
           {fields.map(([name, value], index) => (
             <input key={`${name}-${index}`} type="hidden" name={name} value={value} />
           ))}
@@ -216,7 +216,7 @@ export function ExportSheet({
               {refusal}
             </Note>
           )}
-        </form>
+        </FieldStack>
       </Sheet>
     </>
   )

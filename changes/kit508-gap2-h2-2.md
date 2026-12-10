@@ -11,4 +11,4 @@ bump: patch
   - The line under an expired link's title is the kit title's 14px intro.
   - An expired staff invite is the kit's finished panel: its picture, title, hint and button 16px apart, the hint 14px, and the title 23px on a phone.
   - Grey words on the public pages take the design's own greys (Ink, Ink Soft and Slate Quiet) in place of Tailwind's slightly bluer slates, and the error page's reference is the kit's small 12.5px type.
-  - The eye that shows a password on the Admission form's and Discount code's password boxes takes the kit password box's hover: a lavender circle, its icon's detail orange.
+  - The eye that shows the password on Discount code's Set password takes the kit password box's hover: a lavender circle, its icon's detail orange; the robot check's "needs a click" line is Ink Soft.

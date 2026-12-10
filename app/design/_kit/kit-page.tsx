@@ -304,7 +304,7 @@ function TypeCard() {
         line, <span className="kit-nowrap">9 Dec 2026</span>.
       </p>
       <p className="kit-text kit-pre">{"A note kept as typed:\nits line breaks stay."}</p>
-      <p className="kit-text kit-break">A long word breaks rather than running out of its box: AR-IMPORT-2027-STD3-STREAM-B-FINAL-COPY.xlsx</p>
+      <p className="kit-text kit-break">A long word breaks rather than running out of its box: APPLICANTS_IMPORT_2027_STD3_STREAM_B_FINAL_COPY.xlsx</p>
       <p className="kit-quiet">Quiet text: the student had no parent on file, so the form was matched by full name, class and year.</p>
       <p className="kit-small">Small text: Recorded by ZAINAB ALI on 8 Dec 2026</p>
       <p className="kit-text">

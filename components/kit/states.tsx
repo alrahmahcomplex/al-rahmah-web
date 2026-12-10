@@ -243,7 +243,7 @@ export function SkeletonBlock({
  */
 export function SkeletonRows({ rows = 4, height = 44 }: { rows?: number; height?: number }) {
   return (
-    <div className="kit-skelrows">
+    <div className="kit-skel-rows">
       {Array.from({ length: rows }, (_, i) => (
         <SkeletonBlock key={i} height={height} />
       ))}

@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonRow, copyWithToast, MessageText, Note, NumberText, ReadOut, Sheet, StatusLine, TextLinkTo } from "@/components/kit"
+import { Button, ButtonRow, CardStack, copyWithToast, MessageText, Note, ReadOut, Sheet, StatusLine, TextLinkTo } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
@@ -258,7 +258,7 @@ export function SendResult({
         <>
           <MessageText label="SMS text">{beem.text}</MessageText>
           <p className="kit-quiet">
-            To <NumberText>{beem.to}</NumberText> · {beem.size}
+            To {beem.to} · {beem.size}
           </p>
           <ButtonRow>
             <Button size="small" icon="smscode" onClick={() => ask("beem")} pending={busy("beem")} aria-disabled={held("beem")}>
@@ -273,20 +273,20 @@ export function SendResult({
     }
 
     return (
-      <div className="kit-card-stack">
+      <CardStack>
         {body}
         {whatsappSent}
         {copied}
         {refused}
         {sheet}
-      </div>
+      </CardStack>
     )
   }
 
   const sentBySms = outcome?.status === "sms"
 
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       {whatsappPreview !== undefined &&
         (sentBySms ? <p className="kit-quiet">Sent by SMS instead of WhatsApp.</p> : whatsappPreview)}
       <ButtonRow>
@@ -304,7 +304,7 @@ export function SendResult({
       {copied}
       {refused}
       {sheet}
-    </div>
+    </CardStack>
   )
 }
 
@@ -316,7 +316,7 @@ function SmsToSend({ text, phone, note }: { text: string; phone: string; note: s
   const copy = (value: string, what: string, shown: HTMLElement | null) =>
     copyWithToast(value, `${what} copied.`, `The ${what.toLowerCase()} could not be copied. Select it and copy it by hand.`, shown)
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       <StatusLine tone="good">
         Recorded as sent. Send this text from the office phone.
       </StatusLine>
@@ -340,6 +340,6 @@ function SmsToSend({ text, phone, note }: { text: string; phone: string; note: s
           Copy the number
         </Button>
       </ButtonRow>
-    </div>
+    </CardStack>
   )
 }

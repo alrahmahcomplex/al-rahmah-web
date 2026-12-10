@@ -575,10 +575,10 @@ html.rm .kit-stat-ic::before { transform: none; }
 .kit-pagestack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 /* SubPage: a sub-page's back, header and body, spaced by the parts themselves. */
 .kit-subpage { display: flex; flex-direction: column; min-width: 0; }
-/* Buttons side by side, 8px apart; text links 14px across. Centred only under a centred form. */
 /* Beside: a part with a small button at its right, top-aligned, 8px apart. */
 .kit-beside { display: flex; align-items: flex-start; gap: 8px; }
 .kit-beside-main { flex: 1 1 0%; min-width: 0; }
+/* Buttons side by side, 8px apart; text links 14px across. Centred only under a centred form. */
 .kit-btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .kit-btnrow[data-links] { gap: 6px 14px; }
 .kit-btnrow[data-centre] { justify-content: center; }
@@ -868,8 +868,8 @@ fieldset.kit-sec > legend + * { clear: both; }
 .kit-loading { display: grid; justify-items: center; gap: 12px; padding: 90px 0; color: var(--gf-ink-soft); font-weight: 600; text-align: center; }
 /* SheetSkeleton: a sheet's record while it loads. */
 /* SkeletonRows: a card's rows while they load, 10px apart, 12px under the card's title. */
-.kit-skelrows { display: grid; gap: 10px; }
-:is(.kit-card-title, .kit-card-cap) + .kit-skelrows { margin-top: 12px; }
+.kit-skel-rows { display: grid; gap: 10px; }
+:is(.kit-card-title, .kit-card-cap) + .kit-skel-rows { margin-top: 12px; }
 .kit-sheetwait { display: flex; flex-direction: column; gap: 12px; }
 .kit-sheetwait-kv { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 10px 14px; margin-top: 6px; }
 .kit-loadline { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }

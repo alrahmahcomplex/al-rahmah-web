@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 
 import type { OffReason } from "@/app/discount-code/account-copy"
 import { WELCOME_COOKIE } from "@/app/discount-code/students/welcome"
-import { ButtonLink, Card, CardHead, CodeChip, Columns, FinishedState, ListRow, Note, PageHeader, StatTile, StatTiles, TaskCard, TextLinkTo, pageTitle } from "@/components/kit"
+import { ButtonLink, Card, CardHead, CodeChip, Columns, FinishedState, ListRow, Note, PageHeader, PageStack, StatTile, StatTiles, TaskCard, TextLinkTo, pageTitle } from "@/components/kit"
 import { referralLink, requestOrigin } from "@/lib/agent-registration"
 import { getLanguage, type Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
@@ -162,83 +162,85 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
         }
       />
 
-      {messages && (
-        <ButtonLink href={whatsAppShareHref(messages.parent)} target="_blank" rel="noopener noreferrer" size="wide" icon="chat" className="ag-wa">
-          {copy.shareWa}
-        </ButtonLink>
-      )}
+      <PageStack>
+        {messages && (
+          <ButtonLink href={whatsAppShareHref(messages.parent)} target="_blank" rel="noopener noreferrer" size="wide" icon="chat">
+            {copy.shareWa}
+          </ButtonLink>
+        )}
 
-      {allTotal === 0 ? (
-        <Columns className="ag-cols">
-          <Note>{studentsCopy.emptyNote}</Note>
-          {shareCard}
-        </Columns>
-      ) : (
-        <>
-          <Card aria-labelledby="ag-where">
-            <CardHead
-              titleId="ag-where"
-              title={studentsCopy.whereFamilies}
-              actions={
-              <HomeYearChip
-                label={copy.yearLabel}
-                year={year}
-                options={years.map((each) => ({
-                  value: String(each.year),
-                  label: String(each.year),
-                  hint: copy.yearHint(each.total, each.year === current),
-                }))}
-                hrefs={Object.fromEntries(years.map((each) => [String(each.year), withYear("/home", each.year, current)]))}
-              />
-              }
-            />
-            {total === 0 ? (
-              <Note>{copy.emptyYearHome(year)}</Note>
-            ) : (
-              <StatTiles>
-                <StatTile href={studentsHref()} label={copy.allApplied} value={total} />
-                <StatTile href={studentsHref("Interviewed")} label={studentsCopy.statuses.Interviewed} value={steps.Interviewed} />
-                <StatTile href={studentsHref("Enrolled")} label={studentsCopy.statuses.Enrolled} value={steps.Enrolled} tone="good" />
-                <StatTile href={studentsHref("Declined")} label={studentsCopy.statuses.Declined} value={steps.Declined} tone="bad" />
-              </StatTiles>
-            )}
-          </Card>
-
-          <Columns className="ag-cols">
-            {reminders.length > 0 && (
-              <Card title={studentsCopy.remindHeading(reminders.length)}>
-                {shownReminders.map((item) => (
-                  <ListRow
-                    key={item.id}
-                    inset
-                    icon="followups"
-                    title={
-                      <>
-                        {item.name} <span className="kit-meta">· {item.className}</span>
-                      </>
-                    }
-                    caption={copy.remindLine[item.step]}
-                    href={`/students/${item.id}`}
-                  />
-                ))}
-                {reminders.length > 3 && (
-                  <div className="ag-allrow">
-                    <TextLinkTo href="/reminders">{studentsCopy.seeAllReminders(reminders.length)}</TextLinkTo>
-                  </div>
-                )}
-              </Card>
-            )}
+        {allTotal === 0 ? (
+          <Columns>
+            <Note>{studentsCopy.emptyNote}</Note>
             {shareCard}
           </Columns>
-        </>
-      )}
+        ) : (
+          <>
+            <Card aria-labelledby="ag-where">
+              <CardHead
+                titleId="ag-where"
+                title={studentsCopy.whereFamilies}
+                actions={
+                <HomeYearChip
+                  label={copy.yearLabel}
+                  year={year}
+                  options={years.map((each) => ({
+                    value: String(each.year),
+                    label: String(each.year),
+                    hint: copy.yearHint(each.total, each.year === current),
+                  }))}
+                  hrefs={Object.fromEntries(years.map((each) => [String(each.year), withYear("/home", each.year, current)]))}
+                />
+                }
+              />
+              {total === 0 ? (
+                <Note>{copy.emptyYearHome(year)}</Note>
+              ) : (
+                <StatTiles>
+                  <StatTile href={studentsHref()} label={copy.allApplied} value={total} />
+                  <StatTile href={studentsHref("Interviewed")} label={studentsCopy.statuses.Interviewed} value={steps.Interviewed} />
+                  <StatTile href={studentsHref("Enrolled")} label={studentsCopy.statuses.Enrolled} value={steps.Enrolled} tone="good" />
+                  <StatTile href={studentsHref("Declined")} label={studentsCopy.statuses.Declined} value={steps.Declined} tone="bad" />
+                </StatTiles>
+              )}
+            </Card>
 
-      <p className="ag-help">
-        {studentsCopy.helpLine}{" "}
-        <TextLinkTo href={`tel:${OFFICE_PHONE.replaceAll(" ", "")}`} inText className="kit-nowrap">
-          {OFFICE_PHONE}
-        </TextLinkTo>
-      </p>
+            <Columns>
+              {reminders.length > 0 && (
+                <Card title={studentsCopy.remindHeading(reminders.length)}>
+                  {shownReminders.map((item) => (
+                    <ListRow
+                      key={item.id}
+                      inset
+                      icon="followups"
+                      title={
+                        <>
+                          {item.name} <span className="kit-meta">· {item.className}</span>
+                        </>
+                      }
+                      caption={copy.remindLine[item.step]}
+                      href={`/students/${item.id}`}
+                    />
+                  ))}
+                  {reminders.length > 3 && (
+                    <div className="ag-allrow">
+                      <TextLinkTo href="/reminders">{studentsCopy.seeAllReminders(reminders.length)}</TextLinkTo>
+                    </div>
+                  )}
+                </Card>
+              )}
+              {shareCard}
+            </Columns>
+          </>
+        )}
+
+        <p className="kit-quiet">
+          {studentsCopy.helpLine}{" "}
+          <TextLinkTo href={`tel:${OFFICE_PHONE.replaceAll(" ", "")}`} inText className="kit-nowrap">
+            {OFFICE_PHONE}
+          </TextLinkTo>
+        </p>
+      </PageStack>
     </>
   )
 }

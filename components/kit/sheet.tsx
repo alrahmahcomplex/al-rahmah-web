@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type H
 import { cn } from "@/lib/utils"
 
 import { Button, RoundButton } from "./button"
+import { ButtonLine } from "./page-layout"
 import { StatusLine } from "./status-line"
 import { useScrolls } from "./use-scrolls"
 import "./kit.css"
@@ -178,11 +179,19 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
 
 /**
  * A sheet's fields, all locked while its save runs: a fieldset with no frame,
- * margin or padding of its own, so nothing can change mid-save.
+ * margin or padding of its own, so nothing can change mid-save. `dim` fades
+ * the locked fields once to 0.7, as a form switched off as a whole (Staff and
+ * roles' Invite someone); `aria-describedby` names the line saying why.
  */
-export function LockedFields({ locked, className, children }: { locked: boolean; className?: string; children: ReactNode }) {
+export function LockedFields({
+  locked,
+  dim,
+  className,
+  children,
+  ...props
+}: { locked: boolean; dim?: boolean; className?: string; children: ReactNode; "aria-describedby"?: string }) {
   return (
-    <fieldset disabled={locked} className={cn("kit-lock", className)}>
+    <fieldset {...props} disabled={locked} className={cn("kit-lock", dim && "kit-dim", className)}>
       {children}
     </fieldset>
   )
@@ -306,12 +315,12 @@ export function SheetDeleteSection({ note, children }: { note?: ReactNode; child
 export function ReadWithEdit({ editLabel, onEdit, saved, children }: { editLabel: string; onEdit: () => void; saved: string | null; children?: ReactNode }) {
   return (
     <div className="kit-rwe">
-      <div className="kit-rwe-bar">
+      <ButtonLine>
         <Button type="button" variant="ghost" size="small" onClick={onEdit}>
           {editLabel}
         </Button>
         <StatusLine tone="good">{saved}</StatusLine>
-      </div>
+      </ButtonLine>
       {children}
     </div>
   )

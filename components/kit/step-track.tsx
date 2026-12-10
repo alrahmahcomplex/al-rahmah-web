@@ -1,6 +1,8 @@
 import { Icon } from "@/components/icons"
 import { cn } from "@/lib/utils"
 
+import { TextLines } from "./field-stack"
+
 import "./agents-parts.css"
 import "./kit.css"
 
@@ -36,12 +38,16 @@ export function StepTrack({ steps, label, className }: { steps: readonly StepTra
   )
 }
 
-/** In place of the step track when the steps stopped (Declined): the word large in red italics, and why under it. */
+/**
+ * In place of the step track when the steps stopped (Declined): the word large
+ * in red italics, and why under it, 2px apart as one block (`TextLines`), so a
+ * card's stack spaces it as it spaces the track.
+ */
 export function StepTrackStopped({ title, reason }: { title: string; reason?: string | null }) {
   return (
-    <>
+    <TextLines>
       <p className="kit-steps-stop">{title}</p>
       {reason && <p className="kit-steps-stop-why">{reason}</p>}
-    </>
+    </TextLines>
   )
 }

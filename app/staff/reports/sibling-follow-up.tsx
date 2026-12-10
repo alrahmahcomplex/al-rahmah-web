@@ -111,23 +111,15 @@ export async function SiblingFollowUp({ supabase, permissions }: { supabase: Sup
   }
 
   return (
-    <Card title="Sibling discount follow-up" caption="Stuck or unusual cases, so nothing is forgotten." className="rp-sib">
+    <Card title="Sibling discount follow-up" caption="Stuck or unusual cases, so nothing is forgotten.">
       {failed && (
         <Note tone="bad" role="alert">
           Some of these counts could not be loaded. Try again in a moment.
         </Note>
       )}
-      <div className="rp-sib-rows">
-        {rows.map((row) => (
-          <ListRow
-            key={row.title}
-            title={row.title}
-            caption={row.caption}
-            href={row.href}
-            count={formatCount(row.count)}
-          />
-        ))}
-      </div>
+      {rows.map((row) => (
+        <ListRow key={row.title} title={row.title} caption={row.caption} href={row.href} count={formatCount(row.count)} />
+      ))}
     </Card>
   )
 }

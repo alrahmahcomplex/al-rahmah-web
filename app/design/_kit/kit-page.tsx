@@ -8,6 +8,7 @@ import { ProgressBar, type ProgressGroup } from "@/components/guided-form/progre
 import { Icon, ICONS, type IconName } from "@/components/icons"
 import { Illustration, type IllustrationName } from "@/components/illustrations"
 import {
+  ActionLine,
   AffectedList,
   BackButton,
   BackPill,
@@ -16,6 +17,7 @@ import {
   BringList,
   BringRow,
   Button,
+  ButtonLine,
   ButtonLink,
   ButtonRow,
   CallGroup,
@@ -878,12 +880,30 @@ function ButtonRowCard() {
           View full record
         </Button>
       </ButtonRow>
+      <ActionLine>
+        <p className="kit-text">
+          Year <b>2027</b>
+        </p>
+        <Button variant="ghost" size="small">
+          Bring up streams
+        </Button>
+      </ActionLine>
+      <ButtonLine>
+        <Button size="small">Send invite</Button>
+        <p className="kit-small">They get an email with a link to set their password.</p>
+      </ButtonLine>
       <p className="kp-spec">
         <code>ButtonRow</code>: buttons 8px apart, wrapping, left-aligned. <code>links</code>: a row with text links in it, 14px across.{" "}
         <code>centre</code>: only under a centred part; a form in place keeps its row on the left (<code>InPlaceForm</code>). A card head&rsquo;s buttons
         are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart. <code>stack</code>: one under another, left-aligned, 8px apart, for a button
         with its error line under it (a re-application&apos;s Not this child). <code>halves</code>: two buttons half the row each, 10px apart, as tall as
-        the taller; one alone takes the whole row (Register students&apos; finish, the class-move question).
+        the taller; one alone takes the whole row (Register students&apos; finish, the class-move question). Slim and Wide buttons in a{" "}
+        <code>stack</code> keep their full width (the agents&apos; Share and Copy).
+      </p>
+      <p className="kp-spec">
+        <code>ActionLine</code>: a line with its action at the end, 16px from it; with no room the action wraps under the line, 10px down. Used on one
+        screen: Seats&apos; year line with Bring up streams. <code>ButtonLine</code>: a button with a short line beside it, 12px apart, the line
+        wrapping under it: Fee schedule&apos;s Edit with its saved line (<code>ReadWithEdit</code>), Staff and roles&apos; Send invite.
       </p>
     </Card>
   )

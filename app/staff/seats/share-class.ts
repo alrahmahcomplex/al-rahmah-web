@@ -1,5 +1,6 @@
 "use client"
 
+import { copyPicture } from "@/lib/clipboard"
 import { saveFile } from "@/lib/download"
 import { buildWhatsAppLink } from "@/lib/whatsapp"
 
@@ -40,9 +41,7 @@ export async function shareClassPicture({ picture, fileName, message }: { pictur
   // page out of focus may not write to the clipboard. The picture is
   // already made, so the copy is quick and the click still allows the tab.
   let outcome: ShareOutcome = "copied"
-  try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": picture })])
-  } catch {
+  if (!(await copyPicture(picture))) {
     saveFile(picture, fileName)
     outcome = "saved"
   }

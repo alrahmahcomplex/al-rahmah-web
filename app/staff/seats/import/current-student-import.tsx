@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonLink, ButtonRow, Card, FilePicker, Note, NoteLines, PlainList, Table, Tag, TagRow } from "@/components/kit"
+import { Button, ButtonLink, ButtonRow, Card, FieldStack, FilePicker, Note, NoteLines, PageStack, PlainList, Table, Tag, TagRow } from "@/components/kit"
 import {
   countVerdicts,
   CURRENT_STUDENT_COLUMNS,
@@ -193,7 +193,7 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
   }
 
   return (
-    <div ref={top} className="st-import">
+    <PageStack ref={top}>
       {message && <Message message={message} />}
 
       {step.name === "upload" && (
@@ -213,8 +213,8 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
             </ButtonRow>
           </Card>
           <Card title="2. Upload the file">
-            <form
-              className="st-import-form"
+            <FieldStack
+              as="form"
               onSubmit={(event) => {
                 event.preventDefault()
                 if (file && !pending) check(file, false)
@@ -239,7 +239,7 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
                   Check the file
                 </Button>
               </ButtonRow>
-            </form>
+            </FieldStack>
           </Card>
         </>
       )}
@@ -301,7 +301,7 @@ export function CurrentStudentImport({ year, reopened }: { year: number; reopene
           </ButtonRow>
         </Card>
       )}
-    </div>
+    </PageStack>
   )
 }
 

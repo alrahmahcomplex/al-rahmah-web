@@ -1,18 +1,5 @@
 /* Seats: the streams of a year, their sheets and the waiting list (DESIGN.md, Lists). Tokens only. */
 
-/* Streams (#449, prototype v42). */
-.st-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-.st-bar > .kit-text { margin-right: auto; }
-
-/* The class page and the stream page (#581, prototype "Class Seat Map" v23): layout only, the parts are the kit's. */
-.sm-share-body { display: flex; flex-direction: column; gap: 4px; }
-.sm-share-msg { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
-.sm-share-msg > .sm-reset { align-self: flex-start; }
-
-/* Import current students (#581, slice B2, prototype v24). */
-.st-import { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 820px; }
-.st-import-form { display: flex; flex-direction: column; gap: 12px; }
-
 /* The classroom's skeleton (#510), at the room card's height. */
 .sm-skel-room { height: 662px; }
 @media (max-width: 640px) { .sm-skel-room { height: 474px; } }

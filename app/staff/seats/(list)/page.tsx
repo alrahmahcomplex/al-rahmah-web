@@ -13,8 +13,6 @@ import { requireStaff } from "../../session"
 import { defaultSeatsYear } from "../format"
 import { StreamsView } from "../streams-view"
 
-import "../seats.css"
-
 export const metadata: Metadata = {
   title: pageTitle("Seats"),
 }

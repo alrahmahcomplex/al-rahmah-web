@@ -104,7 +104,7 @@
 - A search's results go in the page title's line in the same words (`FilterLine as="span"`): "Results for **“asha”** · 3 · all years" and Show all, the searched words in 600 Ink (the agents' Students).
 
 **Stopped step track** (`StepTrackStopped`)
-- When a student's steps stopped (Declined), the step track gives way to the word in red, Exo 800 italic 22px, with why under it. It keeps that look straight under a card's title.
+- When a student's steps stopped (Declined), the step track gives way to the word in red, Exo 800 italic 22px, with why under it. Its lines are one block in the card's stack.
 
 **Lists of rows** (`EntryList`, `EntryMeta`)
 - Every list of rows is one ruled list: 11px above and below each row, a 1px Lavender Mist line between them, no box and no side inset. The first row starts at the top of the list and the last ends at its foot (no 11px above the first or below the last), so the card's own spacing frames it. A row that tints on hover (a link row, a Follow-up row) keeps its 11px inside the tint; the list pulls it out by 11px instead, so its words land in the same place and the tint spills into the card's space. Straight under a card's title or caption the list starts 12px down, as under a card's head; under a Section title, its own 8px.
@@ -112,7 +112,7 @@
 - **Dated entries:** an entry's date or time sits on its own 12.5px Slate Quiet line in tabular figures, never at the end of the sentence or in a column of its own. An entry's lines sit 2px apart (`TextLines as="li"`). Contacts, Earlier dates, the record's discount and reopening requests and Recent activity, payments and Staff and roles' history use it.
 
 **Link box** (`LinkBox`)
-- A saved link in full: a 13.5px 600 Slate Soft label, then the link 14px under it in 500 13.5px mono, Indigo Night on Lavender Whisper, 14px corners, wrapping anywhere.
+- A saved link in full, read left to right wherever it sits (in a centred finished state too): a 13.5px 600 Slate Soft label, then the link 14px under it in 500 13.5px mono, Indigo Night on Lavender Whisper, 14px corners, wrapping anywhere.
 - It only shows the link. A small ghost button with the link icon, beside the page's other actions, opens it. WhatsApp groups, the Discount code result and the agents' waiting code and profile use it.
 
 **Two-line rows on a phone** (`Table stack="lines"`)

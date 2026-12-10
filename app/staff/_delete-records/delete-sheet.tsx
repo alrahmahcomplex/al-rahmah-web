@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Field, FieldError, FieldGroup, FieldHint, FieldLegend, FieldStack, type KeyValueItem, KeyValueList, Note, SectionTitle, Sheet, SheetSkeleton, TextArea, toast } from "@/components/kit"
+import { Button, Field, FieldError, FieldGroup, FieldHint, FieldLegend, FieldStack, keepShowing, type KeyValueItem, KeyValueList, Note, SectionTitle, Sheet, SheetSkeleton, TextArea, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DELETE_REASON_MAX, type DeleteError, type DeleteItem, type DeleteKind, type DeletePreview } from "@/lib/services/record-delete"
 
@@ -165,7 +165,7 @@ export function useDeleteView({
         return nameRef.current?.focus()
       }
       setFailure(outcome.error)
-      bodyTopRef.current?.scrollIntoView({ block: "nearest" })
+      keepShowing(bodyTopRef.current)
     })
   }
 

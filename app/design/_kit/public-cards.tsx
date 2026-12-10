@@ -189,8 +189,8 @@ export function FinishedResultsCard() {
         <code>titleRef</code> and <code>markRef</code> (for <code>rainConfetti</code>) let a page own its title and mark.{" "}
         <code>mark=&quot;none&quot;</code> leaves the mark out (the agents&apos; waiting code after the first visit); with no{" "}
         <code>title</code> it holds only its children (the agents&apos; Home when the service is down); <code>role=&quot;alert&quot;</code>{" "}
-        reads a result that is not a success out at once. The Admission form&apos;s result, the Discount code result, the agents&apos; Home
-        and the moved notice.
+        reads a result that is not a success out at once. The Admission form&apos;s result, the Discount code result and the agents&apos;
+        Home.
       </p>
     </Card>
   )

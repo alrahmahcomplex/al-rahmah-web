@@ -279,12 +279,16 @@ export function SelfConfirmFlow({
       {step.at === "email" && (
         <>
           <StepIcon name="mail" />
-          <TaskTitle ref={heading}>
+          <TaskTitle
+            ref={heading}
+            intro={
+              <>
+                {copy.emailSentTo} <span className="kit-strong wrap-anywhere">{step.email}</span>. {copy.spam}
+              </>
+            }
+          >
             {copy.emailTitle}
           </TaskTitle>
-          <p className="-mt-2 text-[15px] text-gf-ink-soft">
-            {copy.emailSentTo} <b className="wrap-anywhere text-gf-ink">{step.email}</b>. {copy.spam}
-          </p>
           {!started.emailOnRecord && (
             <TextLink onClick={onChangeEmail ?? (() => setStep({ at: "ask-email" }))}>{copy.changeEmail}</TextLink>
           )}
@@ -441,18 +445,20 @@ function Sms({
 
   return (
     <>
-      <TaskTitle ref={headingRef}>
+      <TaskTitle
+        ref={headingRef}
+        intro={
+          step.masked ? (
+            <>
+              {copy.smsSentTo} <span className="kit-strong kit-num">{step.masked}</span>.
+            </>
+          ) : (
+            copy.smsToRecord
+          )
+        }
+      >
         {copy.smsTitle}
       </TaskTitle>
-      <p className="-mt-2 text-[15px] text-gf-ink-soft">
-        {step.masked ? (
-          <>
-            {copy.smsSentTo} <b className="font-semibold text-gf-ink tabular-nums">{step.masked}</b>.
-          </>
-        ) : (
-          copy.smsToRecord
-        )}
-      </p>
       {step.onRecord && !step.masked && (
         <NoticeBox role="note" tone="info">
           {copy.smsNotTyped}
@@ -574,13 +580,18 @@ function Password({
       className="flex flex-col gap-3 text-left"
       noValidate
     >
-      <TaskTitle ref={headingRef}>
+      <TaskTitle
+        ref={headingRef}
+        intro={
+          <>
+            {copy.passwordIntro}
+            <br />
+            {copy.signsInWith} <span className="kit-strong kit-num">{localMobile(phone)}</span>
+          </>
+        }
+      >
         {copy.passwordTitle}
       </TaskTitle>
-      <p className="text-center text-[15px] text-gf-ink-soft">{copy.passwordIntro}</p>
-      <p className="text-center text-[15px] text-gf-ink-soft">
-        {copy.signsInWith} <b className="font-semibold text-gf-ink tabular-nums">{localMobile(phone)}</b>
-      </p>
       <input type="hidden" name="attempt" value={attempt} />
       <input type="hidden" name="phone" value={phone} />
       <FieldGroup>
@@ -593,7 +604,7 @@ function Password({
           required
           aria-describedby="self-confirm-rule"
         />
-        <Hint id="self-confirm-rule" className="pl-5">
+        <Hint id="self-confirm-rule" inset>
           {copy.passwordRule}
         </Hint>
       </FieldGroup>

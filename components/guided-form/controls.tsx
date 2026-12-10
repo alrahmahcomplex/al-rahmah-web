@@ -71,10 +71,13 @@ export function QuestionTitle({ id, htmlFor, children, ref, className }: { id?: 
   )
 }
 
-/** Small grey help line under a question (`.hint`). */
-export function Hint({ children, className, ...props }: HTMLAttributes<HTMLParagraphElement> & { children: ReactNode }) {
+/**
+ * Small grey help line under a question (`.hint`). `inset` sets it 20px in,
+ * under a password box's words (the password rule), as FieldHint's does.
+ */
+export function Hint({ children, className, inset, ...props }: HTMLAttributes<HTMLParagraphElement> & { children: ReactNode; inset?: boolean }) {
   return (
-    <p {...props} className={cn("m-0 text-sm text-gf-quiet", className)}>
+    <p {...props} className={cn("m-0 text-sm text-gf-quiet", inset && "pl-5", className)}>
       {children}
     </p>
   )

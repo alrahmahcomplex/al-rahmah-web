@@ -88,7 +88,7 @@ Prototype CSS: `.stack`, `.item`, `.step`, `.sum-w`, `.fold`, `.settled`, `.head
 | `SummaryRow` | Folded answer. Default: tick dot and label on the left, right-aligned answer and action on the right, stacking when narrow. `stacked`: 13px grey label with right-aligned action (`ChangeLink small`) on the top line, full-width 16px bold answer underneath (`none` renders plain regular grey), and optional 13.5px `sub` line below | `.sum` / `.rowx` |
 | `ChangeLink` | Change button on a folded row; give it an `aria-label` naming the student when there are several. `small` draws the 13px regular-weight link (with inline icon alignment) for `SummaryRow stacked` and `GuidedHead` `aside`; `tone="quiet"` turns it slate, for Remove beside a student's name | `.btn-text` / `.chg` |
 | `QuestionTitle` | Centred Exo italic question; `htmlFor` makes it the field label | `h2.q` |
-| `Hint` | Grey help line | `.hint` |
+| `Hint` (`inset`: 20px in, the password rule) | Grey help line | `.hint` |
 | `FieldInput` | Pill input, 52px, centred text; `invalid`, `icon`, `alignStart` | `.input` |
 | `FieldError` | Red line that folds open under a field | `.err` |
 | `ChoiceTiles` | Radios; `layout="rows"` (Boy/Girl, Day/Boarding and the custodian's The father / Someone else: tick on the right, an optional line under each label), `"two"` (year), `"four"` (relationship), `"pair"` (two big tiles with a line under each label, #511; no screen uses it since the custodian moved to rows) | `.choice`, `.seg`, `.cpk` |

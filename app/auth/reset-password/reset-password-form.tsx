@@ -99,7 +99,7 @@ export function ResetPasswordForm({
               aria-describedby="password-rule"
               minLength={MINIMUM_PASSWORD_LENGTH}
             />
-            <Hint id="password-rule" className="pl-5">
+            <Hint id="password-rule" inset>
               {copy.passwordRule}
             </Hint>
           </FieldGroup>

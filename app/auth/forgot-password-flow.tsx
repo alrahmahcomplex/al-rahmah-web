@@ -336,7 +336,7 @@ function PasswordStep({ language, proven }: { language: Language; proven: string
             minLength={MINIMUM_PASSWORD_LENGTH}
             autoFocus
           />
-          <Hint id="password-rule" className="pl-5">
+          <Hint id="password-rule" inset>
             {copy.passwordRule}
           </Hint>
         </FieldGroup>

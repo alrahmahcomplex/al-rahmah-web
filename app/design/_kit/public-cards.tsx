@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { BrandCard } from "@/components/brand/brand-card"
 import { LanguageButtons } from "@/components/brand/language-switch"
-import { FieldInput, GuidedSubHead, ChangeLink, InfoButton } from "@/components/guided-form"
+import { FieldInput, GuidedSubHead, ChangeLink, Hint, InfoButton } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
 import {
   Button,
@@ -14,6 +14,7 @@ import {
   RegisteredChip,
   FeeSummary,
   Field,
+  FieldGroup,
   FieldWithButton,
   FinishedState,
   GuidedPasswordField,
@@ -318,12 +319,25 @@ export function GuidedPasswordCard() {
   const [shown, setShown] = useState(false)
   return (
     <Card id="guided-password" title="Guided password box">
-      <GuidedPasswordField id="kp-guided-password" label="New password" autoComplete="off" shown={shown} toggle={{ onToggle: () => setShown((now) => !now), show: "Show passwords", hide: "Hide passwords" }} />
+      <FieldGroup>
+        <GuidedPasswordField
+          id="kp-guided-password"
+          label="New password"
+          autoComplete="off"
+          shown={shown}
+          toggle={{ onToggle: () => setShown((now) => !now), show: "Show passwords", hide: "Hide passwords" }}
+          aria-describedby="kp-guided-rule"
+        />
+        <Hint id="kp-guided-rule" inset>
+          At least 8 characters.
+        </Hint>
+      </FieldGroup>
       <GuidedPasswordField id="kp-guided-confirm" label="Confirm new password" autoComplete="off" shown={shown} />
       <p className="kp-spec">
         <code>GuidedPasswordField</code>: the guided form&apos;s pill box with the lock and the label as the placeholder. With <code>toggle</code>{" "}
         it carries a 44px round eye at its right end; <code>shown</code> belongs to the form, so both boxes show or hide together. The
-        Discount code&apos;s Set password and its self-confirm.
+        password rule under it is the guided <code>Hint</code> with <code>inset</code>, 20px in. The Discount code&apos;s Set password and its
+        self-confirm, and staff and agents&apos; password reset.
       </p>
     </Card>
   )

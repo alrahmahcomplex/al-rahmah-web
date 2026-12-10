@@ -39,10 +39,9 @@ export function SetPasswordForm({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2 text-center">
-        <TaskTitle as="h2">{copy.setPasswordHeading}</TaskTitle>
-        {showForm && <p className="text-[15px] text-gf-ink-soft">{copy.setPasswordIntro}</p>}
-      </div>
+      <TaskTitle as="h2" intro={showForm ? copy.setPasswordIntro : undefined}>
+        {copy.setPasswordHeading}
+      </TaskTitle>
 
       {showForm ? (
         <form action={formAction} className="flex flex-col gap-4">
@@ -58,7 +57,7 @@ export function SetPasswordForm({
               minLength={MINIMUM_PASSWORD_LENGTH}
               aria-describedby="password-rule"
             />
-            <Hint id="password-rule" className="pl-5">
+            <Hint id="password-rule" inset>
               {copy.passwordRule}
             </Hint>
           </div>

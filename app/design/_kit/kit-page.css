@@ -152,6 +152,9 @@
 }
 
 /* The search results card: the popover and its states side by side, as the top bar shows them. */
+/* Room under the box for its results, which open over what follows. */
+.kp-sbk-room { min-height: 300px; }
+.kp-sbk { position: relative; }
 .kp-sr { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; align-items: start; }
 
 /* The seat map's cards (#581): the five looks of a Seat in a row, the padlock large, the Class picture at a readable size. */

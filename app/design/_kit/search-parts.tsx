@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState, type KeyboardEvent } from "react"
 
-import { Button, Card, Highlight, KeyCap, KeyHint, SearchResults, StatusChip, Tag, type SearchResultGroup } from "@/components/kit"
+import { Button, Card, Field, Highlight, KeyCap, KeyHint, SearchResults, searchBoxKey, StatusChip, Tag, type SearchResultGroup } from "@/components/kit"
 
 // The top bar search's parts (prototype KiK2z8WYtqW3ujuhKijF5u v5), built in
 // components/kit/key-hint.tsx and components/kit/search-results.tsx and shown
@@ -114,3 +114,92 @@ export function SearchResultsCard() {
     </Card>
   )
 }
+
+export function SearchBoxKeysCard() {
+  const listId = useId()
+  const [typed, setTyped] = useState("")
+  const [focused, setFocused] = useState(false)
+  const [active, setActive] = useState(0)
+  const [picked, setPicked] = useState("")
+  const query = typed.trim().toLowerCase()
+  const rows = STUDENTS.filter((student) => student.name.toLowerCase().includes(query))
+  const open = focused && query !== ""
+  const at = open && rows.length > 0 ? Math.min(active, rows.length - 1) : -1
+  const rowId = (id: string) => `${listId}-${id}`
+
+  function clear() {
+    setTyped("")
+    setActive(0)
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      event.preventDefault()
+      if (at >= 0) {
+        setPicked(rows[at].name)
+        clear()
+      }
+    } else searchBoxKey(event, { options: at < 0 ? 0 : rows.length, active: at, onMove: setActive, typed: typed !== "", onClear: clear })
+  }
+
+  return (
+    <Card id="search-box-keys" title="Search box keys">
+      <div className="kp-sbk-room">
+        <div className="kp-sbk">
+          <Field
+            size="compact"
+            icon="search"
+            value={typed}
+            onChange={(event) => {
+              setTyped(event.target.value)
+              setActive(0)
+            }}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onKeyDown={onKeyDown}
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={open ? listId : undefined}
+            aria-autocomplete="list"
+            aria-activedescendant={at >= 0 ? rowId(rows[at].id) : undefined}
+            aria-label="Student name"
+            placeholder="Type “amina”"
+            autoComplete="off"
+          />
+          {open && (
+            <SearchResults
+              id={listId}
+              state={rows.length > 0 ? "results" : "empty"}
+              groups={[
+                {
+                  key: "applicants",
+                  title: "Applicants",
+                  count: rows.length,
+                  rows: rows.map((student) => ({ id: rowId(student.id), icon: "applicants", title: student.name, caption: `${student.number} · ${student.line}` })),
+                },
+              ]}
+              activeId={at >= 0 ? rowId(rows[at].id) : null}
+              onPick={(row) => {
+                setPicked(rows.find((student) => rowId(student.id) === row.id)?.name ?? "")
+                clear()
+              }}
+              onPoint={(id) => setActive(rows.findIndex((student) => rowId(student.id) === id))}
+              emptyTitle={`Nothing matches “${typed.trim()}”.`}
+              keys="wide"
+              under
+            />
+          )}
+        </div>
+        <p className="kp-spec" role="status">
+          {picked === "" ? "Nothing opened yet." : `Opened ${picked}.`}
+        </p>
+      </div>
+      <p className="kp-spec">
+        <code>searchBoxKey(event, box)</code> from the kit: ↑ and ↓ move the active row, round from the last to the first; Esc empties the box, then leaves it.
+        Enter stays with the box. <code>under</code> opens the results straight under their box, as wide as it, 8px down. Used by the top bar search and
+        Home’s Find a family, which also opens its results <code>under</code>.
+      </p>
+    </Card>
+  )
+}
+

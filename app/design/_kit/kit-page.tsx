@@ -183,7 +183,7 @@ import {
   TaskTitleCard,
 } from "./public-cards"
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
-import { KeyHintCard, SearchResultsCard } from "./search-parts"
+import { KeyHintCard, SearchBoxKeysCard, SearchResultsCard } from "./search-parts"
 import { CheckInBarCard, ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
 import { AccountMenuCard, BellCard, PersonPillCard, QuietRoundButton, TopBarSearchCard } from "./shell-parts"
 import { CodeChipCard, DeclinedStepCard, FilterMenuCard, LinkRowsCard, ProfileRowCard, StepTrackCard, TopBarSwapCard } from "./agent-parts"
@@ -2762,6 +2762,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "last-shown": LastShownCard,
   "keyboard-lands": KeyboardLandsCard,
   "search-shortcut": SearchShortcutCard,
+  "search-box-keys": SearchBoxKeysCard,
   "announcer": AnnouncerCard,
   "motion-provider": MotionProviderCard,
 }

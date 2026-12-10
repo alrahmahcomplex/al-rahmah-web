@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useRef, type CSSProperties, type ReactNode, type Ref } from "react"
+import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -83,6 +83,8 @@ export type SearchResultsProps = {
   keys?: boolean | "wide"
   /** A row's trailing tag. False hides it at 860px and under, where there is no room for it. */
   trailingOnPhone?: boolean
+  /** Straight under its own search box, as wide as it, 8px down. The box and the results share a wrapper with `position: relative`. */
+  under?: boolean
   words?: Partial<SearchResultsWords>
   className?: string
   style?: CSSProperties
@@ -108,6 +110,7 @@ export function SearchResults({
   emptyAction,
   keys = true,
   trailingOnPhone = true,
+  under = false,
   words: given,
   className,
   style,
@@ -135,6 +138,7 @@ export function SearchResults({
       style={style}
       data-keys={keys === "wide" ? "wide" : undefined}
       data-phone-end={trailingOnPhone ? undefined : "hide"}
+      data-under={under ? "" : undefined}
       onMouseDown={(event) => event.preventDefault()}
     >
       {/* A listbox only while it holds rows; the waiting and empty lines are status messages. */}
@@ -232,4 +236,27 @@ export function SearchResults({
       )}
     </div>
   )
+}
+
+/**
+ * The search box's keys over its results: ↑ and ↓ move the active option,
+ * round from the last to the first; Esc empties the box, and on an empty box
+ * leaves it. `options` is how many the arrows move through, 0 while the
+ * results are closed. Enter stays with the box: it opens the active option,
+ * or its form sends.
+ */
+export function searchBoxKey(
+  event: KeyboardEvent<HTMLInputElement>,
+  box: { options: number; active: number; onMove: (index: number) => void; typed: boolean; onClear: () => void },
+) {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault()
+    if (box.options === 0) return
+    const step = event.key === "ArrowDown" ? 1 : -1
+    box.onMove((box.active + step + box.options) % box.options)
+  } else if (event.key === "Escape") {
+    event.preventDefault()
+    if (box.typed) box.onClear()
+    else event.currentTarget.blur()
+  }
 }

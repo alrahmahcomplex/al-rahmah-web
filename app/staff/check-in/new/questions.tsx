@@ -40,6 +40,7 @@ import {
   Tag,
   TextArea,
   TextLink,
+  useLatestAnswer,
   YearBand,
 } from "@/components/kit"
 import { wholeTzs } from "@/lib/format"
@@ -584,30 +585,23 @@ export function MismatchSheet({
 
 const childLine = (c: KnownContact["children"][number]) => `${c.studentName}, ${c.className}, ${c.status}`
 
-type Lookup = { phone: string; state: "checking" | "none" | "unavailable" } | { phone: string; state: "found"; contacts: KnownContact[] }
+type Lookup = { state: "checking" | "none" | "unavailable" } | { state: "found"; contacts: KnownContact[] }
 
-/** Looks the custodian's number up once it is complete, after a short pause. */
+/** Looks the custodian's number up once its digits are complete and stay the same for 300 ms (the kit useLatestAnswer). */
 function useFamilyLookup(phone: string, whatsapp: string, enabled: boolean): Lookup | null {
-  const [found, setFound] = useState<Lookup | null>(null)
-  const latest = useRef("")
-  const key = `${digits(phone)}|${digits(whatsapp)}`
-  useEffect(() => {
-    latest.current = key
-    if (!enabled || !phoneOk(phone)) return
-    const timer = window.setTimeout(async () => {
-      let next: Lookup
-      try {
-        const r = await findCustodianFamily(phone, whatsapp.trim() || null)
-        next = r.status === "found" ? { phone: key, state: "found", contacts: r.contacts } : { phone: key, state: r.status === "unavailable" ? "unavailable" : "none" }
-      } catch {
-        next = { phone: key, state: "unavailable" }
-      }
-      if (latest.current === key) setFound(next)
-    }, 300)
-    return () => window.clearTimeout(timer)
-  }, [key, enabled, phone, whatsapp])
-  if (!enabled || !phoneOk(phone)) return null
-  return found && found.phone === key ? found : { phone: key, state: "checking" }
+  const ask = enabled && phoneOk(phone)
+  const answer = useLatestAnswer<Lookup>(
+    `${digits(phone)}|${digits(whatsapp)}`,
+    ask,
+    async () => {
+      const r = await findCustodianFamily(phone, whatsapp.trim() || null)
+      return r.status === "found" ? { state: "found", contacts: r.contacts } : { state: r.status === "unavailable" ? "unavailable" : "none" }
+    },
+    { state: "unavailable" },
+    300,
+  )
+  if (!ask) return null
+  return answer ?? { state: "checking" }
 }
 
 export function CustodianQuestion({

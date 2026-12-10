@@ -95,7 +95,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
 | `InPlaceForm` (`as="section"` for a step with no submit) | a hand-made form under a dashed line on a record's card, or screen CSS for its gap and width |
-| `Sheet`, `InlineEditor`, `InlineFields`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection`, `ReadWithEdit` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, the guided form's old bottom sheet |
+| `Sheet`, `ConfirmSheet` (a decision: its button and Cancel), `InlineEditor`, `InlineFields`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection`, `ReadWithEdit` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, the guided form's old bottom sheet |
 | `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
 | `LabelledSearchBar` | a hand-made round search bar with a name and an action |
 | `SearchResults` (`keys="wide"`, `trailingOnPhone`, `under`); `searchBoxKey` for its box's arrows and Esc | a hand-made list of search results under a search box, screen CSS that hides its key foot or tags on a phone or places it under its box, or a hand-written arrow and Esc handler |

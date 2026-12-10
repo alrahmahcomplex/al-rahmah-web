@@ -307,3 +307,49 @@ export function ReadWithEdit({ editLabel, onEdit, saved, children }: { editLabel
     </div>
   )
 }
+
+export type ConfirmSheetProps = Omit<SheetProps, "foot" | "busy" | "closeLabel"> & {
+  /** The decision on the Go button, such as "Grant discount". */
+  confirm: ReactNode
+  /** Its words while the decision saves, such as "Granting…". */
+  confirming: ReactNode
+  /** `go` (the default), `bad` to refuse, take away or clear, `warn` to withdraw. */
+  tone?: "go" | "bad" | "warn"
+  /** The decision is saving: the sheet stays open and Cancel is dimmed until it ends. */
+  pending: boolean
+  /** The form inside the sheet the Go button sends; without one, `onConfirm` runs on the press. */
+  form?: string
+  onConfirm?: () => void
+  /** The Ghost button's words: "Cancel" by default, or "Keep it". */
+  cancel?: ReactNode
+  /** The Close button's name: "Close" by default. */
+  closeLabel?: string
+}
+
+/**
+ * A decision as a sheet (#508): the question as its title, what follows as its
+ * hint, any reason or choice in its body, then the decision's button and
+ * Cancel. While the decision saves, the button says so and the sheet stays
+ * open, Cancel dimmed (`busy`). Cancel closes it as Close does.
+ */
+export function ConfirmSheet({ confirm, confirming, tone = "go", pending, form, onConfirm, cancel = "Cancel", closeLabel = "Close", onOpenChange, ...sheet }: ConfirmSheetProps) {
+  return (
+    <Sheet
+      {...sheet}
+      onOpenChange={onOpenChange}
+      busy={pending}
+      closeLabel={closeLabel}
+      foot={
+        <>
+          <Button type={form ? "submit" : "button"} form={form} variant={tone} size="wide" pending={pending} onClick={form ? undefined : onConfirm}>
+            {pending ? confirming : confirm}
+          </Button>
+          <Button variant="ghost" size="wide" aria-disabled={pending || undefined} onClick={() => onOpenChange(false)}>
+            {cancel}
+          </Button>
+        </>
+      }
+    />
+  )
+}
+

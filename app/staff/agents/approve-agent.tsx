@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, CodeText, Note, Sheet, toast } from "@/components/kit"
+import { CodeText, ConfirmSheet, Note, toast } from "@/components/kit"
 
 import { approveMarketingAgent } from "./actions"
 import "./agents.css"
@@ -29,8 +29,8 @@ export function ApproveAgentSheet({
   const [refusal, setRefusal] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
+  // The sheet stays open while the approval saves (ConfirmSheet).
   function changeOpen(next: boolean) {
-    if (pending) return
     setRefusal(null)
     onOpenChange(next)
   }
@@ -61,7 +61,7 @@ export function ApproveAgentSheet({
   }
 
   return (
-    <Sheet
+    <ConfirmSheet
       open={open}
       onOpenChange={changeOpen}
       title={`Approve ${agent.fullName}?`}
@@ -83,23 +83,16 @@ export function ApproveAgentSheet({
           )}
         </>
       }
-      closeLabel="Close"
-      foot={
-        <>
-          <Button size="wide" onClick={approve} pending={pending}>
-            {pending ? "Approving…" : `Approve ${agent.code}`}
-          </Button>
-          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending}>
-            Cancel
-          </Button>
-        </>
-      }
+      confirm={`Approve ${agent.code}`}
+      confirming="Approving…"
+      pending={pending}
+      onConfirm={approve}
     >
       {refusal && (
         <Note tone="bad" role="alert">
           {refusal}
         </Note>
       )}
-    </Sheet>
+    </ConfirmSheet>
   )
 }

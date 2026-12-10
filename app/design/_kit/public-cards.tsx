@@ -103,7 +103,7 @@ export function FieldWithButtonCard() {
         Checking the code…
       </Note>
       <p className="kp-spec">
-        <code>FieldWithButton</code>: a box that takes the room with a ghost button beside it, 8px apart and centred on the box; under 380px the button drops below.{" "}
+        <code>FieldWithButton</code>: a box that takes the room with a ghost button beside it, 8px apart and centred on the box; under 380px the box takes the whole row and the button drops below it.{" "}
         <code>Note pending</code> (and the form&apos;s <code>NoticeBox pending</code>) swaps the icon for a 16px indigo spinner while the
         check runs. The Admission form&apos;s Discount code question, and Staff and roles&apos; New role name with its Small Add.
       </p>

@@ -58,7 +58,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `TextArea` | `ui/textarea` |
 | `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
 | `Columns` (`fixedSide`, `stretch`, `collapse="page"`) | a page's own two-column grid, a page's own container breakpoint for one |
-| `ButtonRow` (`links`, `centre`, `stack`, `halves`), `ActionLine` | a screen's own flex row or column of buttons or links with its own gap; a line with its action pushed to the end |
+| `ButtonRow` (`links`, `centre`, `stack`, `halves`), `ActionLine`, `ButtonLine` | a screen's own flex row or column of buttons or links with its own gap; a line with its action pushed to the end; a button with a line beside it |
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
 | `Pagination` | hand-made page links, Load more |

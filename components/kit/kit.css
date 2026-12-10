@@ -589,6 +589,8 @@ html.rm .kit-stat-ic::before { transform: none; }
 /* ActionLine: a line with its action at the end, 10px 16px apart; the action wraps under the line when there is no room. */
 .kit-actline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-width: 0; }
 .kit-actline > :first-child { margin-right: auto; }
+/* ButtonLine: a button with a short line beside it, 12px apart, wrapping (ReadWithEdit's bar, Invite someone's foot). */
+.kit-btnline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 /* ---------- list rows ---------- */
 .kit-row {
@@ -1647,7 +1649,7 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 
 /* A read-only view with Edit on top and the saved line (Fee schedule), as it looks today. */
 .kit-rwe { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.kit-rwe-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
 
 /* An outlined box inside a card holding one item, such as the current interview: the summary box's 20px corners and the Indigo Line, as it looks today. */
 .kit-inset { display: flex; flex-direction: column; gap: 12px; border: 1.5px solid var(--gf-line); border-radius: 20px; padding: 14px 16px; min-width: 0; }
@@ -1728,7 +1730,7 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-fieldbtn { display: flex; align-items: center; gap: 8px; }
 .kit-fieldbtn-box { flex: 1; min-width: 0; }
 .kit-fieldbtn > .kit-btn { flex: none; width: auto; padding: 0 18px; }
-@media (max-width: 380px) { .kit-fieldbtn { flex-wrap: wrap; } }
+@media (max-width: 380px) { .kit-fieldbtn { flex-wrap: wrap; } .kit-fieldbtn-box { flex-basis: 100%; } }
 /* FieldPair: two fields sharing a row, as a Reports filter's Month and Year. */
 .kit-fpair { display: flex; gap: 8px; }
 .kit-fpair > * { flex: 1; min-width: 0; }

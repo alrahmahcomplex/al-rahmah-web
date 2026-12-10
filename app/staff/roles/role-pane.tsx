@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, ButtonRow, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, FieldGroup, FieldPair, FieldStack, LockedFields, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
+import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, ButtonLine, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, FieldGroup, FieldPair, FieldStack, LockedFields, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
@@ -667,14 +667,14 @@ function InviteForm({ role, pending, run }: { role: RoleView; pending: boolean; 
             <Field id={nameId} name="fullName" size="compact" alignStart required autoComplete="off" placeholder="Full name" aria-label="Full name" />
             <Field id={emailId} name="email" type="email" size="compact" alignStart icon="mail" required autoComplete="off" placeholder="Email" aria-label="Email" />
           </FieldPair>
-          <ButtonRow>
+          <ButtonLine>
             <Button type="submit" size="small">
               Send invite
             </Button>
             <p id={blockedId} className="kit-small">
               {role.inviteBlocked ?? "They get an email with a link to set their password."}
             </p>
-          </ButtonRow>
+          </ButtonLine>
         </FieldStack>
       </LockedFields>
     </Section>

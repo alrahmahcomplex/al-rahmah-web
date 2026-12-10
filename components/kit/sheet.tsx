@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type H
 import { cn } from "@/lib/utils"
 
 import { Button, RoundButton } from "./button"
+import { ButtonLine } from "./page-layout"
 import { StatusLine } from "./status-line"
 import { useScrolls } from "./use-scrolls"
 import "./kit.css"
@@ -314,12 +315,12 @@ export function SheetDeleteSection({ note, children }: { note?: ReactNode; child
 export function ReadWithEdit({ editLabel, onEdit, saved, children }: { editLabel: string; onEdit: () => void; saved: string | null; children?: ReactNode }) {
   return (
     <div className="kit-rwe">
-      <div className="kit-rwe-bar">
+      <ButtonLine>
         <Button type="button" variant="ghost" size="small" onClick={onEdit}>
           {editLabel}
         </Button>
         <StatusLine tone="good">{saved}</StatusLine>
-      </div>
+      </ButtonLine>
       {children}
     </div>
   )

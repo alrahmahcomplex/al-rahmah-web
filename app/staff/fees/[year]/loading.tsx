@@ -1,4 +1,4 @@
-import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { ButtonLine, PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 // One year's fee schedule while it opens, in the page's own boxes (#510): the
 // header with its trail and Delete, the amounts' Edit bar (the kit's ReadWithEdit), the amounts'
@@ -9,9 +9,9 @@ export default function Loading() {
       <SkeletonHeader trail={64} title={280} actions={[98]} actionHeight={36} />
       <PageStack>
         <div className="kit-rwe">
-          <div className="kit-rwe-bar">
+          <ButtonLine>
             <SkeletonBlock width={121} height={36} shape="pill" />
-          </div>
+          </ButtonLine>
           <PageStack>
             <SkeletonBlock height={373} shape="card" />
             <SkeletonBlock height={252} shape="card" />

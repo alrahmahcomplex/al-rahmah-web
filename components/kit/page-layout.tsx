@@ -105,3 +105,12 @@ export function ButtonRow({ centre, links, stack, halves, className, ...props }:
 export function ActionLine({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("kit-actline", className)} {...props} />
 }
+
+/**
+ * A button with a short line beside it, 12px apart, the line wrapping under
+ * the button when there is no room: Fee schedule's Edit with its saved line
+ * (`ReadWithEdit`), Staff and roles' Send invite with what happens next.
+ */
+export function ButtonLine({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("kit-btnline", className)} {...props} />
+}

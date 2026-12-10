@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Field, FieldError, FieldGroup, FieldHint, FieldLegend, type KeyValueItem, KeyValueList, Note, SectionTitle, Sheet, SkeletonBlock, TextArea, toast } from "@/components/kit"
+import { Button, Field, FieldError, FieldGroup, FieldHint, FieldLegend, FieldStack, type KeyValueItem, KeyValueList, Note, SectionTitle, Sheet, SheetSkeleton, TextArea, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DELETE_REASON_MAX, type DeleteError, type DeleteItem, type DeleteKind, type DeletePreview } from "@/lib/services/record-delete"
 
@@ -29,7 +29,6 @@ import {
   usedByRows,
   type DeleteRow,
 } from "./words"
-import "./delete-records.css"
 
 // The delete sheet (#648, prototype FEW1HMECDosyQwSExZUNBr v6), the same for
 // every kind: it reads the database's dry run, then asks for a reason and the
@@ -205,11 +204,7 @@ export function useDeleteView({
       foot: closeOnly,
       children:
         phase.at === "loading" ? (
-          <div className="drs-wait" aria-busy="true">
-            <SkeletonBlock width="80%" height={14} />
-            <SkeletonBlock height={120} shape="card" />
-            <SkeletonBlock height={44} shape="pill" />
-          </div>
+          <SheetSkeleton label="Reading what will be deleted" rows={4} />
         ) : (
           <Note tone="bad" role="alert">
             {refusalMessage(target.kind, name, phase.error)}
@@ -237,14 +232,14 @@ export function useDeleteView({
       </>
     ),
     children: (
-      <form id={formId} className="drs-form" onSubmit={submit} noValidate>
+      <FieldStack as="form" id={formId} onSubmit={submit} noValidate>
         <div ref={bodyTopRef} />
         {message && (
           <Note tone="bad" role="alert">
             {message}
           </Note>
         )}
-        <p className="drs-id kit-num">{words.identity}</p>
+        <p className="kit-quiet kit-num wrap-anywhere">{words.identity}</p>
         {words.gentler && <Note role="note">{words.gentler}</Note>}
         <div>
           <SectionTitle>What is deleted</SectionTitle>
@@ -283,7 +278,7 @@ export function useDeleteView({
             id={`${ids}-name`}
             size="compact"
             alignStart
-            className="drs-caps"
+            caps
             value={typed}
             placeholder={confirmText}
             autoComplete="off"
@@ -300,7 +295,7 @@ export function useDeleteView({
           />
           <FieldError id={`${ids}-name-err`} alignStart message={nameWrong ? nameMismatch(confirmText) : undefined} />
         </FieldGroup>
-      </form>
+      </FieldStack>
     ),
   }
 }
@@ -309,11 +304,11 @@ function RowList({ rows }: { rows: DeleteRow[] }) {
   const items: KeyValueItem[] = rows.map((row) => ({
     key: row.label,
     value: row.value,
-    reason: row.note ? <span className={row.note.bad ? "drs-bad" : undefined}>{row.note.text}</span> : undefined,
+    reason: row.note ? (row.note.bad ? <FieldHint as="span" tone="bad">{row.note.text}</FieldHint> : row.note.text) : undefined,
     // Every row keeps the ruled list's third column.
     action: null,
   }))
-  return <KeyValueList items={items} className="drs-list" />
+  return <KeyValueList items={items} />
 }
 
 // The delete sheet on its own, opened by the page (a More menu item).

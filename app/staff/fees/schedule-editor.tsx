@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, DateField, Field, FieldHint, FieldTable, NamedField, Note, PageStack, ReadWithEdit, SectionTitle } from "@/components/kit"
+import { Button, ButtonRow, DateField, Field, FieldHint, FieldStack, FieldTable, NamedField, Note, PageStack, ReadWithEdit, SectionTitle } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { BAND_NAMES, FEE_BANDS, type FeeAmounts, type FeeBand, type FeeField } from "@/lib/services/fees"
 
@@ -158,9 +158,11 @@ function ScheduleForm({
   }
 
   return (
-    <form
+    <FieldStack
+      as="form"
+      narrow
       aria-label={`Fee schedule ${year}`}
-      className="fs-form"
+      className="fs-edit"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
@@ -268,7 +270,7 @@ function ScheduleForm({
           </Button>
         )}
       </ButtonRow>
-    </form>
+    </FieldStack>
   )
 }
 

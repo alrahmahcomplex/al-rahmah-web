@@ -9,6 +9,14 @@ export type ColumnsProps = HTMLAttributes<HTMLDivElement> & {
   fixedSide?: boolean
   /** Both columns as tall as the taller one, as Home's chart beside its stat cards; otherwise each column is as tall as its own cards. */
   stretch?: boolean
+  /**
+   * `page`: one column under 820px of the page's own width (its nearest
+   * container, Home's), not under a 1000px window, so an open sidebar never
+   * squeezes the row (Home's check-in bar beside Register students). It needs
+   * an inline-size container around it (Home's `.hm`); without one the row
+   * never falls to one column.
+   */
+  collapse?: "page"
 }
 
 /**
@@ -16,11 +24,12 @@ export type ColumnsProps = HTMLAttributes<HTMLDivElement> & {
  * layout). The main column comes first. One column under 1000px of the
  * window, or when only one column has anything in it.
  */
-export function Columns({ fixedSide, stretch, className, ...props }: ColumnsProps) {
+export function Columns({ fixedSide, stretch, collapse, className, ...props }: ColumnsProps) {
   return (
     <div
       data-side={fixedSide ? "fixed" : undefined}
       data-stretch={stretch ? "" : undefined}
+      data-collapse={collapse}
       className={cn("kit-cols", className)}
       {...props}
     />

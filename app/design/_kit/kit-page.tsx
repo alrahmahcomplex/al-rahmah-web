@@ -871,7 +871,8 @@ function PageLayoutCard() {
       <p className="kp-spec">
         <code>PageStack</code>: a page&rsquo;s cards, 18px apart. A form&rsquo;s or a sheet&rsquo;s fields keep their own 12px.{" "}
         <code>Columns</code>: the main column, then the side, 18px apart; the side is 0.9 of the width, or a fixed 300px with{" "}
-        <code>fixedSide</code> (Home). One column under a 1000px window, or when only one column has anything in it. Used on the
+        <code>fixedSide</code> (Home). One column under a 1000px window, or when only one column has anything in it; with{" "}
+        <code>collapse=&quot;page&quot;</code>, under 820px of the page&rsquo;s own width instead, as Home&rsquo;s check-in row. Used on the
         Family page, Home, and the agents&rsquo; Home and student page; every list and record page stacks its cards in a{" "}
         <code>PageStack</code>. <code>as=&quot;section&quot;</code> makes it a named region, as Re-applications&apos; Results, its count 12px under the table.
       </p>

@@ -11,10 +11,10 @@ export default function Loading() {
   return (
     <SkeletonPage label="Loading Home…" className="hm">
       <SkeletonBlock width={180} height={13} />
-      <div className="hm-top">
+      <Columns fixedSide collapse="page" className="hm-top">
         <SkeletonBlock height={48} shape="pill" />
         <SkeletonBlock height={56} shape="pill" />
-      </div>
+      </Columns>
       <Columns fixedSide stretch className="hm-body">
         <div className="hm-main">
           <SkeletonBlock height={423} shape="card" />

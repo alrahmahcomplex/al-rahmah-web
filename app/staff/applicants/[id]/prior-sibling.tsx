@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, InPlaceForm, Note, Switch } from "@/components/kit"
+import { Button, ButtonRow, InPlaceForm, Note, Switch, SwitchValue } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import { PRIOR_SIBLING_NAME_MAX, type PriorSibling } from "@/lib/services/sibling-groups"
@@ -70,9 +70,9 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
           />
           {/* The chosen sibling is a value, not a hint: its own line, under the label. */}
           {sibling && !editing && (
-            <p className="lr-tick-value">
+            <SwitchValue>
               {sibling.name}, {sibling.className}
-            </p>
+            </SwitchValue>
           )}
         </div>
         {canEdit && sibling && !editing && (

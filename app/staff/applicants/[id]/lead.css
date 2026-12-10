@@ -8,19 +8,11 @@
 /* ---------- text ---------- */
 /* Boy or girl with Give the answer or Change beside it (#449). */
 .lr-answer { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-a.lr-link {
-  color: var(--gf-indigo); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px;
-}
-a.lr-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
 
 /* ---------- forms ---------- */
 .lr-form { display: flex; flex-direction: column; gap: 16px; max-width: 36rem; }
 .kit-sheet-body .lr-form { max-width: none; }
 .lr-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-/* A value under a tick box, such as the chosen sibling: Ink at normal weight,
-   lined up with the label (the 22px box and its 12px gap). */
-/* Under the switch's words: the 52px switch and its 14px gap. */
-.lr-tick-value { margin: 0; padding-left: 66px; font-size: 14.5px; line-height: 1.45; color: var(--gf-ink); }
 
 /* The Sibling group (#310): the kit SiblingRows list, one line per child. */
 .sg-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

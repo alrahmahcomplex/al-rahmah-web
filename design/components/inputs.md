@@ -4,7 +4,7 @@
 - **Compact field:** 44px, 15px.
 - **Code box** (`code`, or `width="code"` at most 12rem): every code box is monospace capitals with a little letter-spacing; the grey words stay in ordinary letters. 44px, or 52px where the form's boxes are 52px (Edit agent's named box). Its line under it is a `FieldHint inset`: 12.5px, 20px in, Ink when it names what the code found, red when it refuses. Promo codes keeps the hint as it is and puts a refusal under it in the red error line (`FieldError`), read out at once. Promo codes, Add Marketing Agent, Edit agent and the applicant record's Referral code.
 - **A name in capitals** (`caps`): a previous school's name. Shown in capitals with a little letter-spacing, saved in capitals; the grey words stay in ordinary letters.
-- **A tick that saves at once is a Switch.** A tick box waits for a Save button.
+- **A tick that saves at once is a Switch.** A tick box waits for a Save button. A value chosen with a Switch, such as the prior sibling, goes under its words in 14.5px Ink, lined up with them (`SwitchValue`).
 - **A form switched off as a whole** (a `fieldset` with `kit-dim`) dims once to 0.7; its buttons fade with it, not again.
 - **Top-bar search:** 40px. It rests on Lavender Chrome and turns Paper on focus. A 17px search icon 14px in, 40px left padding. It searches the whole staff app (Top bar parts).
 - **Labelled search bar:** Home's check-in bar is the labelled search bar (`LabelledSearchBar`): 56px and round, its name left of a thin line, one small button at the right end. It lights up while it holds focus; on a phone only the icon stays.

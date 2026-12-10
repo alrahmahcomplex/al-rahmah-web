@@ -1,8 +1,7 @@
 import type { Metadata } from "next"
-import Link from "next/link"
 
 import { Icon } from "@/components/icons"
-import { ButtonLink, Card, CardStack, Note, NumberText, PageHeader, PageStack, pageTitle, type TrailStep } from "@/components/kit"
+import { ButtonLink, Card, CardStack, Note, NumberText, PageHeader, PageStack, pageTitle, TextLinkTo, type TrailStep } from "@/components/kit"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getLead, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
 import { getReApplicationAccess } from "@/lib/services/lead-access"
@@ -84,9 +83,9 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
         tags={<LeadBadges status={entry.status} closure={entry.closure} />}
         subtitle={
           <span className="ra-facts">
-            <Link href={`/staff/applicants/${entry.leadId}`} className="ra-number" aria-label={`Admission Number ${entry.admissionNumber}`}>
+            <TextLinkTo href={`/staff/applicants/${entry.leadId}`} aria-label={`Admission Number ${entry.admissionNumber}`} className="kit-num kit-nowrap" inText>
               {entry.admissionNumber}
-            </Link>
+            </TextLinkTo>
             <span aria-hidden="true">·</span>
             <span>
               Arrived <time dateTime={entry.receivedAt}>{when(entry.receivedAt)}</time>
@@ -136,9 +135,9 @@ async function MatchedByName({ entry, staff }: { entry: ReApplication; staff: St
         {entry.notThisChild ? (
           <p className="kit-text">
             New application:{" "}
-            <Link href={`/staff/applicants/${entry.notThisChild.leadId}`} className="ra-number">
+            <TextLinkTo href={`/staff/applicants/${entry.notThisChild.leadId}`} className="kit-num kit-nowrap" inText>
               {entry.notThisChild.admissionNumber}
-            </Link>
+            </TextLinkTo>
           </p>
         ) : (
           offer && <NotThisChild reApplicationId={entry.id} />

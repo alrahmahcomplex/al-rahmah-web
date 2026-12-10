@@ -93,6 +93,16 @@ export function Checkbox({ id, label, hint, checked, indeterminate, onCheckedCha
  * A switch takes effect at once, with no Save button; inside a form that is
  * saved later, use a Checkbox.
  */
+/**
+ * A value chosen under a Switch, such as the sibling picked: Ink at normal
+ * weight, 14.5px, lined up with the Switch's words (its 52px and the 14px
+ * gap). A value, not a hint, so it is not quiet. Used on one screen: the
+ * applicant record's prior sibling.
+ */
+export function SwitchValue({ className, children }: { className?: string; children: ReactNode }) {
+  return <p className={cn("kit-sw-value", className)}>{children}</p>
+}
+
 export function Switch({ id, label, hint, checked, onCheckedChange, name, defaultChecked, value, disabled, required, className, ref, ...aria }: TickProps) {
   const hintId = useId()
   return (

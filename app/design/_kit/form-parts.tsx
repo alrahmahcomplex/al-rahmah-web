@@ -20,6 +20,7 @@ import {
   Select,
   Sheet,
   Switch,
+  SwitchValue,
   Tabs,
   TextArea,
   toast,
@@ -244,8 +245,12 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
           <div>
             <Switch label="Example switch, off" />
             <Switch label="Example switch, on" defaultChecked />
+            <SwitchValue>AMINA HAMISI JUMA, STD 3</SwitchValue>
           </div>
-          <p className="kp-spec">A switch takes effect at once, with no Save button. No screen uses one yet.</p>
+          <p className="kp-spec">
+            A switch takes effect at once, with no Save button. A value chosen with it goes under its words (<code>SwitchValue</code>): 14.5px Ink, lined up with
+            the words. Used on one screen: the applicant record&apos;s prior sibling.
+          </p>
         </div>
         <div className="kp-fpc">
           <h3>Week</h3>

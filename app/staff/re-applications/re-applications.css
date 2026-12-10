@@ -3,10 +3,7 @@
 .ra-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 .ra-name { color: var(--gf-ink); font-weight: 600; overflow-wrap: anywhere; }
-.ra-number {
-  color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; white-space: nowrap;
-}
-.ra-number:focus-visible, .ra-error-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
+.ra-error-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
 .ra-error-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* The header: the facts on one line under the student's name, and the review on the title's row. */
@@ -33,5 +30,4 @@
 .ra-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 120px; }
 .ra-value { display: block; min-width: 140px; max-width: 36ch; overflow-wrap: anywhere; font-weight: 400; }
 .ra-value[data-differed] { font-weight: 600; }
-.ra-sub { display: block; margin-top: 2px; font-weight: 400; }
 .ra-apply { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 96px; }

@@ -1,6 +1,6 @@
 "use client"
 
-import { EmptyValue, KeyValueList, Table, Tag } from "@/components/kit"
+import { CellNote, EmptyValue, KeyValueList, Table, Tag } from "@/components/kit"
 
 import "../re-applications.css"
 import { ApplyFatherName } from "./apply-father"
@@ -133,9 +133,9 @@ export function ComparisonTable({
             cell: (row) => (
               <span className="ra-value" data-differed={row.differed ? "" : undefined}>
                 {row.sent}
-                {row.typedAs && <small className="ra-sub">Typed as {row.typedAs}</small>}
-                {row.codeNote && <small className="ra-sub">{row.codeNote}</small>}
-                {row.sentNote && <small className="ra-sub">{row.sentNote}</small>}
+                {row.typedAs && <CellNote>Typed as {row.typedAs}</CellNote>}
+                {row.codeNote && <CellNote>{row.codeNote}</CellNote>}
+                {row.sentNote && <CellNote>{row.sentNote}</CellNote>}
               </span>
             ),
           },
@@ -145,7 +145,7 @@ export function ComparisonTable({
                   header: <span className="sr-only">Apply</span>,
                   cell: (row: ComparisonRow) => (
                     <>
-                      {row.differed && row.matchesNow && <small className="ra-sub">Matches now</small>}
+                      {row.differed && row.matchesNow && <CellNote>Matches now</CellNote>}
                       {row.field === "father_full_name" ? (
                         // Kept once applied, so a sheet that follows the save stays open.
                         row.differed &&

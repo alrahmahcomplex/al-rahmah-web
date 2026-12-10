@@ -1,9 +1,8 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
 
-import { AffectedList, Button, ButtonRow, EmptyState, InsetBox, StatusChip, Table, Tag } from "@/components/kit"
+import { AffectedList, Button, ButtonRow, EmptyState, InsetBox, StatusChip, Table, Tag, TagRow, TextLinkTo } from "@/components/kit"
 import { isClosed, type LeadFamily, type LeadFamilyChild } from "@/lib/services/leads"
 
 import { childHref, relationshipLabel } from "../../check-in/family"
@@ -200,9 +199,9 @@ function FamilyTable({ rows }: { rows: LeadFamilyChild[] }) {
         {
           header: "Student",
           cell: (child) => (
-            <Link href={childHref(child)} className="lr-link">
+            <TextLinkTo href={childHref(child)} inText>
               {child.studentName}
-            </Link>
+            </TextLinkTo>
           ),
         },
         { header: "Class", cell: (child) => <span className="whitespace-nowrap">{child.className}</span> },
@@ -210,11 +209,11 @@ function FamilyTable({ rows }: { rows: LeadFamilyChild[] }) {
         {
           header: "Status",
           cell: (child) => (
-            <div className="flex flex-wrap gap-1">
+            <TagRow>
               <StatusChip status={child.status} />
               {child.closure && <StatusChip status={child.closure} />}
               {child.unconfirmed && <Tag tone="line">Unconfirmed</Tag>}
-            </div>
+            </TagRow>
           ),
         },
       ]}

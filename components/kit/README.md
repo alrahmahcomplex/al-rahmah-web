@@ -22,7 +22,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 |---|---|
 | `Button` (`variant`, `size`, `pending`), `ButtonLink` (`newTab` for an outside address such as a WhatsApp message) | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive`; a raw `kit-btn` class on an `<a>` |
 | `RoundButton` | `ui/button` with `size="icon"` |
-| `TextLink`, `TextLinkTo` (a link to a page inside a line; `tap` for a 44px target on its own line) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
+| `TextLink`, `TextLinkTo` (a link to a page inside a line; `tap` for a 44px target on its own line; `inText` for the size of the line or cell around it; `external` for another site in a new tab) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
 | `TaskTitle` (26px, `size="big"`, `intro`) | a public page's own Exo title and intro line |
 | `CodeDisplay` (big, `size="small"`) | a hand-made dashed code box |
 | `OptionalField` | a hand-made "My WhatsApp number is different" link and box that pops in |
@@ -66,6 +66,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ChangePreview`, `AffectedList` | a hand-made "Before you save" or "If you grant it" list, a bulleted list of the children a change reaches |
 | `ListRow` | hand-made rows |
 | `Table` | `ui/table` |
+| `CellNote` | a hand-made quiet line under a table cell's value |
+| `SwitchValue` | a hand-made value line under a Switch |
 | `KeyValueList`, `Section` (`actions`, `legend`, `as="section"`), `SectionTitle` | hand-made `dl` grids, a hand-made `kit-sec-title` heading or legend, a title-and-link row |
 | `KeyFacts` | a hand-made row of facts under a record page's title |
 | `ValuePanel` in a `ColumnHeader`'s `filter` | a hand-made list of tick boxes in a column's popup |

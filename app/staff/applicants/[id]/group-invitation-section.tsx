@@ -1,6 +1,5 @@
-import Link from "next/link"
 
-import { ButtonLink, EmptyState, MessageText, Note, StatusLine } from "@/components/kit"
+import { ButtonLink, EmptyState, MessageText, Note, StatusLine, TextLinkTo } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { getGroupInvitation, type GroupInvitationView } from "@/lib/services/group-invitations"
 import { createClient } from "@/utils/supabase/server"
@@ -61,9 +60,9 @@ function Offer({ leadId, view }: { leadId: string; view: GroupInvitationView }) 
     return (
       <p className="kit-quiet">
         The {view.year} group link makes the message too long for WhatsApp. Check it under{" "}
-        <Link href={`/staff/group-links?year=${view.year}`} className="lr-link">
+        <TextLinkTo href={`/staff/group-links?year=${view.year}`} inText>
           WhatsApp groups
-        </Link>
+        </TextLinkTo>
         .
       </p>
     )

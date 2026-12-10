@@ -1,6 +1,5 @@
-import Link from "next/link"
 
-import { CardHead, EmptyState, EntryList, KeyValueList, Note } from "@/components/kit"
+import { CardHead, EmptyState, EntryList, KeyValueList, Note, TextLinkTo } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { enrollmentYears, formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadHistory } from "@/lib/services/audit"
@@ -159,9 +158,9 @@ export async function SiblingGroupPanel({ lead, staff, open }: LeadPanelProps) {
           title="Sibling group"
           actions={
             familyHref && (
-              <Link href={familyHref} className="lr-link">
+              <TextLinkTo href={familyHref} inText>
                 Open Family
-              </Link>
+              </TextLinkTo>
             )
           }
         />
@@ -186,9 +185,9 @@ export async function FeeSummaryPanel({ lead, staff, link = true }: LeadPanelPro
         title="School fee summary"
         actions={
           link && (
-            <Link href={leadTabHref(lead.id, "school-fee")} className="lr-link">
+            <TextLinkTo href={leadTabHref(lead.id, "school-fee")} inText>
               Open School fee
-            </Link>
+            </TextLinkTo>
           )
         }
       />
@@ -240,9 +239,9 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
         titleId="lead-recent-activity"
         title="Recent activity"
         actions={
-          <Link href={`/staff/applicants/${lead.id}/history`} className="lr-link">
+          <TextLinkTo href={`/staff/applicants/${lead.id}/history`} inText>
             Full history
-          </Link>
+          </TextLinkTo>
         }
       />
       {!history.ok ? (

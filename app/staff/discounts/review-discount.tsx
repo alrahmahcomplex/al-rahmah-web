@@ -1,9 +1,8 @@
 "use client"
 
-import Link from "next/link"
 import { useId, useRef, useState } from "react"
 
-import { Button, focusNextFrame, KeyValueList, Note, Sheet, toast } from "@/components/kit"
+import { Button, focusNextFrame, KeyValueList, Note, Sheet, TextLinkTo, toast } from "@/components/kit"
 
 import { GRANT_EFFECT, REFUSE_EFFECT, RefuseReason, useDiscountDecision, useRefuseReason } from "../applicants/[id]/decide-discount"
 
@@ -154,9 +153,9 @@ export function ReviewDiscount(props: ReviewDiscountProps) {
                 {
                   key: "Admission Number",
                   value: (
-                    <Link href={leadHref} className="dr-number">
+                    <TextLinkTo href={leadHref} className="kit-num" inText>
                       {admissionNumber}
-                    </Link>
+                    </TextLinkTo>
                   ),
                 },
                 { key: "Class", value: place },

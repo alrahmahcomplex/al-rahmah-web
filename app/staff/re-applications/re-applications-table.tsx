@@ -1,8 +1,7 @@
 "use client"
 
-import Link from "next/link"
 
-import { NameCell, Table } from "@/components/kit"
+import { NameCell, Table, TextLinkTo } from "@/components/kit"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
 import { LeadBadges } from "./lead-badges"
@@ -36,9 +35,9 @@ export function ReApplicationsTable({ rows, reviewed }: { rows: ReApplicationRow
           header: "Admission Number",
           rowHeader: true,
           cell: (row) => (
-            <Link href={`/staff/re-applications/${row.id}`} className="ra-number">
+            <TextLinkTo href={`/staff/re-applications/${row.id}`} className="kit-num kit-nowrap" inText>
               {row.admissionNumber}
-            </Link>
+            </TextLinkTo>
           ),
         },
         { header: "Student", cell: (row) => <span className="ra-name">{row.studentName}</span> },

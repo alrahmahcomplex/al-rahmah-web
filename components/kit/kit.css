@@ -106,6 +106,8 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
   display: inline; padding: 0; border: 0; background: none; cursor: pointer; color: var(--gf-indigo);
   font: 600 14px/1.5 var(--font-sans), system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; border-radius: 4px;
 }
+/* TextLinkTo inText: the size and line height of the line or cell around it. */
+.kit-link[data-intext] { font-size: inherit; line-height: inherit; }
 /* A text link standing on its own line, such as Not known yet under a question: the whole 44px row is its tap target. */
 .kit-link[data-tap] { display: inline-block; min-height: 44px; padding: 0 14px; }
 /* The joining-year band over a class question (YearBand): Change Year's 44px target, its words centred in it. */
@@ -569,6 +571,8 @@ a.kit-row { border-radius: 14px; }
 .kit-namecell-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .kit-namecell-name { color: var(--gf-ink); font-weight: 600; overflow-wrap: anywhere; }
 .kit-namecell-name[data-closed] { color: var(--gf-ink-soft); }
+/* CellNote: a quiet line under a cell's value. */
+.kit-cellnote { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
 .kit-namecell-cap { font-size: 12.5px; line-height: 1.35; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
 /* A link in the line stays a link (step 3 prototype, Lists). */
 .kit-namecell-cap a { color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
@@ -692,7 +696,8 @@ a.kit-row { border-radius: 14px; }
 .kit-kv dd small { display: block; font-weight: 400; font-size: 12.5px; line-height: 1.35; color: var(--kit-quiet, var(--gf-quiet)); }
 /* A key's own reason line, such as the band under Annual fee. */
 .kit-kv dt small { display: block; font-size: 12.5px; line-height: 1.35; }
-.kit-kv dd .kit-link { margin-left: 6px; font-size: 13px; }
+/* An action link after a value (Edit); a link that is the value itself (TextLinkTo inText) keeps the value's size. */
+.kit-kv dd .kit-link:not([data-intext]) { margin-left: 6px; font-size: 13px; }
 /* With an action per row (Change): ruled rows, the action in a third column; under 521px it sits right of the key and value. */
 .kit-kv-ruled { margin: 0; display: grid; grid-template-columns: minmax(110px, 0.8fr) minmax(0, 1.6fr) auto; column-gap: 14px; font-size: 14px; }
 /* Each row takes the list’s columns, so values line up whatever the action’s width. */
@@ -1205,6 +1210,8 @@ html.rm .kit-cf { display: none; }
 /* Tick box and switch: the whole row is the target. */
 .kit-tick { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 5px 0; cursor: pointer; text-align: left; }
 .kit-sw-row { gap: 14px; align-items: center; }
+/* SwitchValue: a chosen value under the Switch's words (the 52px switch and its 14px gap). */
+.kit-sw-value { margin: 0; padding-left: 66px; font-size: 14.5px; line-height: 1.45; color: var(--gf-ink); }
 .kit-tick[data-disabled] { cursor: not-allowed; opacity: 0.6; }
 .kit-tick-t { display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; line-height: 1.45; color: var(--gf-ink); }
 .kit-tick-t small { font-size: 13px; color: var(--gf-ink-soft); }

@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 
 import { LINK_REQUEST_COPY } from "@/app/discount-code/link-request-copy"
-import { CallOffice, SignInLink } from "@/app/discount-code/link-request-form"
+import { OfficeCall, SignInLink } from "@/app/discount-code/link-request-form"
 import { AuthCard } from "@/components/auth-card"
 import { usePageLanguage } from "@/components/page-language"
 import type { Language } from "@/lib/language"
@@ -29,7 +29,7 @@ export function ForgotPasswordCard({ language: copyLanguage, officePhone }: { la
         <div className="flex flex-col">
           <ForgotPasswordFlow language={language} />
         </div>
-        <CallOffice language={language} officePhone={officePhone} />
+        <OfficeCall language={language} officePhone={officePhone} />
         <SignInLink language={language} />
       </div>
     </AuthCard>

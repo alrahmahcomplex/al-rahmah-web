@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState, type HTMLAttributes, type ReactNode, type Ref } from "react"
+import { useEffect, useState, type HTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from "react"
 
-import { ChangeLink, Hint, NoticeBox } from "@/components/guided-form"
+import { ChangeLink, FieldInput, Hint, NoticeBox } from "@/components/guided-form"
 import { Icon, type IconName } from "@/components/icons"
 import { copyText } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
@@ -212,5 +212,47 @@ export function CopyResult({ value, label, copied: copiedWord, ariaLabel, failed
       <Icon name="copy" size={16} />
       <span aria-live="polite">{copied ? copiedWord : label}</span>
     </ChangeLink>
+  )
+}
+
+/**
+ * A password box on a guided form (the Discount code's Set password and its
+ * self-confirm): the form's pill box with the lock, the label as the
+ * placeholder and a visually hidden <label> that keeps its name. With
+ * `toggle` it carries a 44px round eye at its right end; `shown` belongs to
+ * the form, so both boxes show or hide together.
+ */
+export function GuidedPasswordField({
+  id,
+  label,
+  shown = false,
+  toggle,
+  ...input
+}: {
+  id: string
+  label: string
+  shown?: boolean
+  toggle?: { onToggle: () => void; show: string; hide: string }
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "type" | "placeholder">) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <div className="relative">
+        <FieldInput id={id} name={id} placeholder={label} type={shown ? "text" : "password"} alignStart icon={<Icon name="lock" />} {...input} />
+        {toggle && (
+          <button
+            type="button"
+            onClick={toggle.onToggle}
+            aria-label={shown ? toggle.hide : toggle.show}
+            aria-pressed={shown}
+            className="absolute inset-y-0 right-1 my-auto grid size-11 place-items-center rounded-full text-slate-500 outline-none hover:text-slate-700 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
+          >
+            <Icon name={shown ? "eye-off" : "eye"} />
+          </button>
+        )}
+      </div>
+    </div>
   )
 }

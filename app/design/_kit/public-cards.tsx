@@ -15,12 +15,15 @@ import {
   Field,
   FieldWithButton,
   FinishedState,
+  GuidedPasswordField,
   IconList,
   LogoLoader,
   LogoMark,
   Note,
   OptionalField,
   Saving,
+  SignInField,
+  SignInPasswordField,
   StartOverSheet,
   TaskTitle,
 } from "@/components/kit"
@@ -270,6 +273,45 @@ export function LogoLoaderCard() {
         spine once, then the globe lights from the spine up, pair by pair, on a 1.4s loop; under reduced motion only its opacity pulses.{" "}
         <code>LogoMark</code> is the same emblem standing still. Both are hidden from screen readers. Used on no screen today: a loading page
         shows its skeleton blocks.
+      </p>
+    </Card>
+  )
+}
+
+export function SignInFieldsCard() {
+  const [shown, setShown] = useState(false)
+  return (
+    <Card id="sign-in-fields" title="Sign-in boxes">
+      <div className="flex max-w-[288px] flex-col gap-3">
+        <SignInField id="kp-signin-login" label="Email or mobile number" icon="user" autoComplete="off" />
+        <SignInPasswordField
+          id="kp-signin-password"
+          label="Password"
+          autoComplete="off"
+          shown={shown}
+          onToggle={() => setShown((now) => !now)}
+          toggleLabels={{ show: "Show password", hide: "Hide password" }}
+        />
+      </div>
+      <p className="kp-spec">
+        <code>SignInField</code> and <code>SignInPasswordField</code>: the sign-in card&apos;s 44px pill boxes, a 1px Indigo line at 30% that turns
+        Indigo on focus, a 16px icon at the start and the label as the placeholder (a hidden label keeps the name). The password box&apos;s eye
+        (with <code>onToggle</code>) shows every password box on the form at once. Sign-in, Forgot password and the expired-link request.
+      </p>
+    </Card>
+  )
+}
+
+export function GuidedPasswordCard() {
+  const [shown, setShown] = useState(false)
+  return (
+    <Card id="guided-password" title="Guided password box">
+      <GuidedPasswordField id="kp-guided-password" label="New password" autoComplete="off" shown={shown} toggle={{ onToggle: () => setShown((now) => !now), show: "Show passwords", hide: "Hide passwords" }} />
+      <GuidedPasswordField id="kp-guided-confirm" label="Confirm new password" autoComplete="off" shown={shown} />
+      <p className="kp-spec">
+        <code>GuidedPasswordField</code>: the guided form&apos;s pill box with the lock and the label as the placeholder. With <code>toggle</code>{" "}
+        it carries a 44px round eye at its right end; <code>shown</code> belongs to the form, so both boxes show or hide together. The
+        Discount code&apos;s Set password and its self-confirm.
       </p>
     </Card>
   )

@@ -2,6 +2,7 @@
 
 import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode, Ref } from "react"
 
+import { Icon as KitIcon } from "@/components/icons"
 import { Change } from "@/components/kit/figures"
 import { cn } from "@/lib/utils"
 
@@ -435,8 +436,24 @@ export function StepIcon({ name, className }: { name: IconName; className?: stri
 /**
  * The office's number at the foot of a step (agent sign-up prototype v5): a
  * quiet line, then the number as a call link in Exo, for someone who gets stuck.
+ * `small` is the sign-in pages' and the expired link's: a 13px Exo Slate 500
+ * line, then "Call the office: 0…" as a 14px underlined Exo link with the
+ * 16px phone, 8px under it.
  */
-export function CallOffice({ label, phone, className }: { label: ReactNode; phone: string; className?: string }) {
+export function CallOffice({ label, phone, small, className }: { label: ReactNode; phone: string; small?: { call: ReactNode }; className?: string }) {
+  if (small)
+    return (
+      <div className={cn("flex flex-col items-center gap-2 text-center", className)} data-call-office>
+        <p className="font-exo text-[13px] text-slate-500">{label}</p>
+        <a
+          href={`tel:${phone.replace(/\s/g, "")}`}
+          className="inline-flex items-center gap-2 font-exo text-[14px] font-bold italic text-blue-600 underline underline-offset-2"
+        >
+          <KitIcon name="phone" size={16} />
+          {small.call}: {phone}
+        </a>
+      </div>
+    )
   return (
     <div className={cn("flex flex-col items-center", className)} data-call-office>
       <p className="text-sm text-slate-600">{label}</p>

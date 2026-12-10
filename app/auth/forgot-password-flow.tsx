@@ -6,9 +6,8 @@ import { ACCOUNT_COPY } from "@/app/discount-code/account-copy"
 import { AccountMessageView, SignOutNotice } from "@/app/discount-code/account-message"
 import { requestPasswordLink } from "@/app/discount-code/link-request-actions"
 import { LINK_REQUEST_COPY, type LinkRequestStatus } from "@/app/discount-code/link-request-copy"
-import { IconField } from "@/components/auth-fields"
 import { ConfirmationNumber, NoticeBox, type ConfirmationNumberHandle, type ConfirmationResult } from "@/components/guided-form"
-import { Button, PasswordField, StatusLine, TaskTitle, useCountdown } from "@/components/kit"
+import { Button, PasswordField, SignInField, StatusLine, TaskTitle, useCountdown } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { formatSeconds } from "@/lib/format"
 import type { Language } from "@/lib/language"
@@ -102,7 +101,7 @@ function StartStep({ language, onSms }: { language: Language; onSms: (phone: str
       <TaskTitle intro={copy.forgotIntro} className="mb-5">{copy.forgotHeading}</TaskTitle>
       <form onSubmit={onSubmit} className="flex flex-col" noValidate>
         <div className="flex flex-col gap-3">
-          <IconField id="forgot-login" name="login" label={copy.login} icon="user" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+          <SignInField id="forgot-login" name="login" label={copy.login} icon="user" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
           {status && <AccountMessageView language={language} message={copy.messages[status]} />}
         </div>
         <TurnstileWidget ref={turnstile} action="agent-link" language={language} className="mt-3" />

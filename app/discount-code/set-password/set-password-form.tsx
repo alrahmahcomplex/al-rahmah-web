@@ -1,10 +1,9 @@
 "use client"
 
-import { useActionState, useState, type InputHTMLAttributes } from "react"
+import { useActionState, useState } from "react"
 
-import { ContinuePill, FieldInput, Hint } from "@/components/guided-form"
-import { Icon } from "@/components/icons"
-import { TaskTitle, TextLinkTo } from "@/components/kit"
+import { ContinuePill, Hint } from "@/components/guided-form"
+import { GuidedPasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 
@@ -49,18 +48,21 @@ export function SetPasswordForm({
         <form action={formAction} className="flex flex-col gap-4">
           <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
           <div className="flex flex-col gap-1.5">
-            <PasswordInput
+            <GuidedPasswordField
               id="password"
               label={copy.newPassword}
               shown={shown}
               toggle={{ onToggle: () => setShown((value) => !value), show: copy.showPassword, hide: copy.hidePassword }}
+              autoComplete="new-password"
+              required
+              minLength={MINIMUM_PASSWORD_LENGTH}
               aria-describedby="password-rule"
             />
             <Hint id="password-rule" className="pl-5">
               {copy.passwordRule}
             </Hint>
           </div>
-          <PasswordInput id="confirm" label={copy.confirmPassword} shown={shown} />
+          <GuidedPasswordField id="confirm" label={copy.confirmPassword} shown={shown} autoComplete="new-password" required minLength={MINIMUM_PASSWORD_LENGTH} />
 
           {message && <AccountMessageView language={language} message={message} />}
 
@@ -78,56 +80,6 @@ export function SetPasswordForm({
           )}
         </div>
       )}
-    </div>
-  )
-}
-
-// A password pill, the kit icon field (#503, v57): the label is the
-// placeholder inside the box, with an sr-only label that keeps its name.
-// With `toggle`, it carries the show/hide eye; `shown` belongs to the form,
-// so both boxes show or hide together.
-function PasswordInput({
-  id,
-  label,
-  shown,
-  toggle,
-  ...input
-}: {
-  id: string
-  label: string
-  shown: boolean
-  toggle?: { onToggle: () => void; show: string; hide: string }
-} & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "type">) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <div className="relative">
-        <FieldInput
-          id={id}
-          name={id}
-          placeholder={label}
-          type={shown ? "text" : "password"}
-          autoComplete="new-password"
-          required
-          minLength={MINIMUM_PASSWORD_LENGTH}
-          alignStart
-          icon={<Icon name="lock" />}
-          {...input}
-        />
-        {toggle && (
-          <button
-            type="button"
-            onClick={toggle.onToggle}
-            aria-label={shown ? toggle.hide : toggle.show}
-            aria-pressed={shown}
-            className="absolute inset-y-0 right-1 my-auto grid size-11 place-items-center rounded-full text-slate-500 outline-none hover:text-slate-700 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
-          >
-            <Icon name={shown ? "eye-off" : "eye"} />
-          </button>
-        )}
-      </div>
     </div>
   )
 }

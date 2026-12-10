@@ -93,9 +93,8 @@ export function KeyValueRows({ join, className, ...props }: HTMLAttributes<HTMLD
 /**
  * A Section title on its own: Exo 800 italic 15px Indigo, 8px above what
  * follows. An h3 by default; `as="h2"` for a page's own heading over its
- * cards (Reports), `as="legend"` for a group of fields in a fieldset (Fee
- * schedule). `flush` drops the 8px, for a title in a column that spaces its
- * parts itself.
+ * cards (Reports), `as="legend"` for a fieldset's own legend. `flush` drops
+ * the 8px, for a title in a column that spaces its parts itself.
  */
 export function SectionTitle({
   as: Tag = "h3",

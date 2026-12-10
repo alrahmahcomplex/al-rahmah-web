@@ -46,6 +46,15 @@ export function Tag({ tone, icon, className, children }: { tone?: TagTone; icon?
   )
 }
 
+/** The green tag with a tick for a student registered for interview: Check in's sheet and finished list, and the Family page's student card. */
+export function RegisteredChip() {
+  return (
+    <Tag tone="ok" icon="check">
+      Registered for interview
+    </Tag>
+  )
+}
+
 /** Status chips and tags side by side, 6px apart, wrapping: a side sheet's head, a record's title, a status cell, a page header's facts. */
 export function TagRow({ className, children, ...props }: HTMLAttributes<HTMLSpanElement>) {
   return (

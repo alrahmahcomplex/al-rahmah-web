@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, ButtonRow, ChoiceTiles, FieldLegend, Note, Sheet, useFreshOpen } from "@/components/kit"
+import { addDays } from "@/components/kit/dates"
 import { orLost } from "@/lib/save"
 import { laterDay, tanzaniaToday } from "@/lib/school-calendar"
 import { CONTACT_METHODS, type ContactStaff } from "@/lib/services/follow-ups"
@@ -10,7 +11,7 @@ import { DECLINE_EXPLANATION_MAX, type DeclinedReason } from "@/lib/services/lea
 
 import { DECLINE_CONSEQUENCE } from "./decline-lead"
 import { changeLeadFollowUpDate, recordLeadFollowUp, scheduleLeadFollowUp } from "./follow-up-actions"
-import { addDays, type FollowUpOutcome } from "./follow-up-outcome"
+import type { FollowUpOutcome } from "./follow-up-outcome"
 import { tanzaniaNowLocal } from "./follow-up-record-format"
 import { DateField, DateTimeField, Select, TextArea } from "./form-controls"
 import { Field, Saved } from "./lead-editors"

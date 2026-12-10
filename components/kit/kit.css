@@ -384,9 +384,11 @@ p.kit-eyebrow {
   .kit-card { padding: 18px; }
   .kit-task { border-radius: 32px; padding: 24px 18px; }
 }
-/* Card flat (Home's chart) and Card list (a card of rows only); both win over the phone padding above. */
+/* Card flat (Home's chart), Card list (a card of rows only) and Card log; all win over the phone padding above. */
 .kit-card[data-flat] { padding: 18px 20px; box-shadow: none; }
 .kit-card[data-list] { padding-block: 8px; }
+/* Card log: a log of rows and its page numbers (Home's Activity log). */
+.kit-card[data-log] { padding: 20px 22px 16px; }
 /* A filling card: its content scrolls inside, above its foot, with the
    app's scrollbar just outside its right edge instead of the browser's. */
 .kit-card-wrap { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; }

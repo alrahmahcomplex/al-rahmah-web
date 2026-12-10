@@ -3,7 +3,9 @@
 import { useState } from "react"
 
 /**
- * A Reports filter's picks as its lists show them. A pick shows at once,
+ * A filter's picks as its list shows them, while the page for each pick
+ * loads (design/behaviours/lists-and-pages.md). Used on one screen: Reports'
+ * panel filters and its Seats year. A pick shows at once,
  * before the page for it arrives, so a second pick made meanwhile builds on
  * the first instead of undoing it. Every pick still on its way is kept,
  * oldest first: a page for an earlier one is passed over, and the page's

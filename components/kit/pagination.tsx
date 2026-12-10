@@ -32,6 +32,12 @@ export type PaginationProps = {
   nextLabel: string
   /** A page number's name for a screen reader, such as "Page 3"; the number alone otherwise. */
   pageLabel?: (page: number) => string
+  /**
+   * Under a card's rows: `space` puts 14px above the numbers (Follow-ups);
+   * `rule` centres them under a Lavender Mist line, 6px above the line and
+   * 14px below it (Home's Activity log).
+   */
+  foot?: "space" | "rule"
   className?: string
 }
 
@@ -41,7 +47,7 @@ export type PaginationProps = {
  * marked aria-current="page". Previous and Next are disabled at the ends.
  * Nothing shows for a single page.
  */
-export function Pagination({ label, page, pageCount, href, onPage, previousLabel, nextLabel, pageLabel, className }: PaginationProps) {
+export function Pagination({ label, page, pageCount, href, onPage, previousLabel, nextLabel, pageLabel, foot, className }: PaginationProps) {
   if (pageCount <= 1) return null
   const go = (to: number, content: ReactNode, name?: string, key?: string) => {
     const off = to < 1 || to > pageCount
@@ -69,7 +75,7 @@ export function Pagination({ label, page, pageCount, href, onPage, previousLabel
   }
   let gaps = 0
   return (
-    <nav aria-label={label} className={cn("kit-pga", className)}>
+    <nav aria-label={label} className={cn("kit-pga", className)} data-foot={foot}>
       {go(page - 1, <Icon name="back" size={16} />, previousLabel, "previous")}
       {pageWindow(page, pageCount).map((slot) =>
         slot === "gap" ? (

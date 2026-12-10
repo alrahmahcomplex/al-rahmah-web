@@ -463,7 +463,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
   }
 
   return (
-    <Card className="hm-al" aria-labelledby={headingId}>
+    <Card log aria-labelledby={headingId}>
       <CardHead
         titleId={headingId}
         title="Activity log"
@@ -513,7 +513,7 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
             onPage={goTo}
             previousLabel="Previous page"
             nextLabel="Next page"
-            className="al-pg"
+            foot="rule"
           />
         </>
       )}

@@ -3,6 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import { Button, ChipButtons, DateField, Note, Sheet, TextArea, toast } from "@/components/kit"
+import { addDays } from "@/components/kit/dates"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { LostSeatRow, SeatCallKind } from "@/lib/services/seat-calls"
 
@@ -30,11 +31,6 @@ export type CallTarget = {
 }
 
 const NOTE_MAX = 500
-
-function addDays(day: string, days: number): string {
-  const [y, m, d] = day.split("-").map(Number)
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
-}
 
 /** Today in Tanzania, never earlier than the day the server rendered: a page left open past midnight offers the days the database accepts. */
 export function callToday(rendered: string): string {

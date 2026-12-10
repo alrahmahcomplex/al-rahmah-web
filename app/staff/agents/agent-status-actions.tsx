@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, FieldHint, Note, Sheet, StatusLine, TextArea, toast } from "@/components/kit"
+import { Button, FieldHint, keepShowing, Note, Sheet, StatusLine, TextArea, toast } from "@/components/kit"
 import type { AgentStatusAction, FeeImpact as FeeImpactList } from "@/lib/services/marketing-agents"
 
 import { changeMarketingAgentStatus, readAgentFeeImpact } from "./actions"
@@ -44,9 +44,7 @@ export function AgentStatusSheet({
   // below the scrolling body's edge, so bring it back into view.
   useEffect(() => {
     const field = reasonRef.current
-    if (impact.status !== "loading" && field && field === document.activeElement) {
-      field.scrollIntoView({ block: "nearest", inline: "nearest" })
-    }
+    if (impact.status !== "loading" && field && field === document.activeElement) keepShowing(field)
   }, [impact.status])
 
   // Each opening starts afresh, and reads the families again, so the list is the one the change will meet.
@@ -117,7 +115,8 @@ export function AgentStatusSheet({
             form={`${reasonId}-form`}
             variant={action === "switch-on" ? "go" : "bad"}
             size="wide"
-            disabled={pending || impact.status !== "ready" || reason.trim() === ""}
+            pending={pending}
+            disabled={impact.status !== "ready" || reason.trim() === ""}
           >
             {pending ? "Saving…" : `${verb} ${agent.code}`}
           </Button>
@@ -139,12 +138,7 @@ export function AgentStatusSheet({
             value={reason}
             maxLength={STATUS_REASON_MAX}
             // Tab can land on the field while it sits below the scrolling body's edge.
-            onFocus={(event) =>
-              event.currentTarget.scrollIntoView({
-                block: "nearest",
-                inline: "nearest",
-              })
-            }
+            onFocus={(event) => keepShowing(event.currentTarget)}
             onChange={(event) => {
               setReason(event.target.value)
               setMissing(false)

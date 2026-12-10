@@ -66,3 +66,14 @@ export function focusSheetTitle(from: Element): void {
 export function afterFold(): number {
   return prefersReducedMotion() ? 0 : 330
 }
+
+/**
+ * Scrolls the field's own scrolling part (a sheet's body) just enough to show
+ * all of it: when it takes focus while half under the body's edge, or when
+ * the focused field is pushed down by a list arriving above it. The page's
+ * own `KeepFocusInView` keeps a field above a phone's keyboard; this is for
+ * the edge of a part that scrolls inside the page.
+ */
+export function keepShowing(field: Element | null | undefined): void {
+  field?.scrollIntoView({ block: "nearest", inline: "nearest" })
+}

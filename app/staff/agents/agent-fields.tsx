@@ -4,7 +4,7 @@ import { useId } from "react"
 
 import type { IconName } from "@/components/icons"
 import { formatAgentCode } from "@/components/guided-form/typing"
-import { Field, FieldHint } from "@/components/kit"
+import { Field, FieldHint, keepShowing } from "@/components/kit"
 import type { AgentDraftField } from "@/lib/services/marketing-agents"
 
 import type { AgentDraftInput } from "./actions"
@@ -76,8 +76,8 @@ export function AgentFields({
               required={field === "full_name" || field === "phone"}
               disabled={disabled}
               code={field === "code"}
-              // On a short phone the keyboard can cover the field; keep it in view.
-              onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
+              // In a short sheet the field can sit half under the body's edge; keep it in view.
+              onFocus={(event) => keepShowing(event.currentTarget)}
               // A code is ABC-123, with the hyphen added by itself.
               onChange={(event) =>
                 onChange({ ...value, [key]: field === "code" ? formatAgentCode(event.target.value, value.code) : event.target.value })

@@ -40,6 +40,8 @@
 
 /* ---------- pagination: numbered pills, the current page in indigo ---------- */
 .kit-pga { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.kit-pga[data-foot="space"] { margin-top: 14px; }
+.kit-pga[data-foot="rule"] { justify-content: center; padding-top: 14px; margin-top: 6px; border-top: var(--gf-stroke) solid var(--gf-mist); }
 .kit-pg {
   min-width: 36px; height: 36px; padding: 0 8px; border-radius: 999px; border: 0.75px solid var(--gf-line); background: var(--gf-paper);
   color: var(--gf-indigo); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; text-decoration: none; cursor: pointer;

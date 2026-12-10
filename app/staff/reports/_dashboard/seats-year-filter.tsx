@@ -1,10 +1,10 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { FilterPopover, Select } from "@/components/kit"
+
+import { FilterPopover, Select, useLatestPick } from "@/components/kit"
 
 import { SEATS_YEAR_KEY, seatsHref } from "./filters"
-import { useLatestPick } from "./latest-pick"
 
 // The filter button on Seats by class and its one list, the Enrollment
 // year, offering the years with a Fee schedule. A change goes into the

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { ButtonLink, CallGroup, CallList, CallRow, Card, EmptyState, Note, PageHeader, pageTitle, Pagination, StatusChip, Tag } from "@/components/kit"
+import { ButtonLink, CallGroup, CallList, CallRow, Card, EmptyState, Note, PageHeader, PageStack, pageTitle, Pagination, StatusChip, Tag } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import { getFollowUpQueue, type FollowUpQueueItem, type FollowUpQueuePage, type FollowUpQueueSection } from "@/lib/services/follow-ups"
@@ -15,7 +15,6 @@ import { followUpCount, lastContactText, rowDue, splitToday } from "./queue-form
 import { followUpsHref, parseFollowUpSearch, type FollowUpSearch } from "./search-params"
 import { SeatCalls } from "./seat-calls"
 import { waitingText } from "./seat-call-words"
-import "./follow-ups.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Follow-ups"),
@@ -62,7 +61,7 @@ export default async function FollowUpsPage({
   return (
     <>
       <PageHeader title="Follow-ups" subtitle={waiting > 0 ? waitingText(waiting) : undefined} />
-      <div className="fu-stack">
+      <PageStack>
         {seatCalls.ok ? (
           <SeatCalls queue={seatCalls.data} today={today} canRecord={staff.permissions.includes("follow_ups.record")} />
         ) : (
@@ -104,7 +103,7 @@ export default async function FollowUpsPage({
             )
           }}
         </Section>
-      </div>
+      </PageStack>
     </>
   )
 }
@@ -149,7 +148,7 @@ function Section({
         <>
           {children(result.data)}
           <Pagination
-            className="fu-pages"
+            foot="space"
             label={`${title} pages`}
             page={result.data.page}
             pageCount={result.data.pageCount}

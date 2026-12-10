@@ -30,10 +30,12 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   flat?: boolean
   /** 8px above and below, the sides as ever: a card that holds only a list of rows. */
   list?: boolean
+  /** 20px 22px 16px inside at every width: a card around a log of rows and its page numbers. Used on one screen: Home's Activity log. */
+  log?: boolean
 }
 
 /** A resting white card: 24px corners, the thin Indigo Line, the Card shadow. */
-export function Card({ title, caption, actions, titleId, fill, foot, flat, list, className, children, ...props }: CardProps) {
+export function Card({ title, caption, actions, titleId, fill, foot, flat, list, log, className, children, ...props }: CardProps) {
   const madeId = useId()
   const headingId = titleId ?? madeId
   const bodyRef = useRef<HTMLDivElement | null>(null)
@@ -68,6 +70,7 @@ export function Card({ title, caption, actions, titleId, fill, foot, flat, list,
         className={cn("kit-card", className)}
         data-flat={flat ? "" : undefined}
         data-list={list ? "" : undefined}
+        data-log={log ? "" : undefined}
         {...props}
       >
         {content}

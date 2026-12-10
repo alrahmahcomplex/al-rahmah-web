@@ -259,7 +259,7 @@ function ScheduleForm({
         </Note>
       )}
       <ButtonRow>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" pending={pending}>
           {pending ? "Saving…" : amounts === null ? "Create schedule" : "Save"}
         </Button>
         {onCancel && (

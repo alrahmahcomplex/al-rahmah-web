@@ -667,10 +667,11 @@ a.kit-row { border-radius: 14px; }
   .kit-tbl[data-lines] [data-line="side"] { grid-area: side; text-align: right; font-size: 12.5px; }
   .kit-tbl[data-lines] [data-line="sub"] { grid-area: sub; font-size: 12.5px; }
   .kit-tbl[data-lines] [data-line="sub-side"] { grid-area: subside; text-align: right; font-size: 12.5px; }
-  /* Its scroll area reaches 6px past each side; every line but the main one is quiet 400, and a NameCell
+  /* Its scroll area reaches 6px past each side (not when flush); every line but the main one is quiet 400 (a Tag keeps its own), and a NameCell
      on the second line runs on one line: its name, then " · " and its caption. */
-  .kit-tw:has(> .kit-tbl[data-lines]) { margin: 0 -6px; }
-  .kit-tbl[data-lines] :is([data-line="side"], [data-line="sub-side"]) > * { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }
+  .kit-tw:not([data-flush]):has(> .kit-tbl[data-lines]) { margin: 0 -6px; }
+  .kit-tbl[data-lines] :is([data-line="side"], [data-line="sub"], [data-line="sub-side"]),
+  .kit-tbl[data-lines] :is([data-line="side"], [data-line="sub"], [data-line="sub-side"]) > :not(.kit-chip) { color: var(--kit-quiet, var(--gf-quiet)); font-weight: 400; }
   .kit-tbl[data-lines] [data-line="sub"] .kit-namecell { display: block; }
   .kit-tbl[data-lines] [data-line="sub"] :is(.kit-namecell-top, .kit-namecell-name, .kit-namecell-cap) { display: inline; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); }
   .kit-tbl[data-lines] [data-line="sub"] .kit-namecell-cap::before { content: " · "; }

@@ -113,4 +113,4 @@
 - It only shows the link. A small ghost button with the link icon, beside the page's other actions, opens it. WhatsApp groups, the Discount code result and the agents' waiting code and profile use it.
 
 **Two-line rows on a phone** (`Table stack="lines"`)
-- At 640px and under, each row folds into two short lines: the `main` cell in 600 and a `side` value at the right on the first, the `sub` words and a `sub-side` value at the right on the second, both 12.5px. Every line but the main one is quiet 400, and a NameCell on the second line runs on as one line, its caption after " · ". The table reaches 6px past each side. The headings stay for a screen reader. Audit uses it.
+- At 640px and under, each row folds into two short lines: the `main` cell in 600 and a `side` value at the right on the first, the `sub` words and a `sub-side` value at the right on the second, both 12.5px. Every line but the main one is quiet 400 (a Tag keeps its own look), and a NameCell on the second line runs on as one line, its caption after " · ". The table reaches 6px past each side, unless it is `flush`. The headings stay for a screen reader. Audit uses it.

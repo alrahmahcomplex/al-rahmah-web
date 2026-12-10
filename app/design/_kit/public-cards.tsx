@@ -266,7 +266,7 @@ export function LogoLoaderCard() {
         <code>LogoLoader</code>: the globe-and-book emblem from the official logo. It appears after 300ms, the book&apos;s pages open from the
         spine once, then the globe lights from the spine up, pair by pair, on a 1.4s loop; under reduced motion only its opacity pulses.{" "}
         <code>LogoMark</code> is the same emblem standing still. Both are hidden from screen readers. Used on no screen today: a loading page
-        stays still in its skeleton blocks.
+        shows its skeleton blocks.
       </p>
     </Card>
   )

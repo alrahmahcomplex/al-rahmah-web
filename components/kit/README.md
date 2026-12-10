@@ -94,6 +94,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `StatCard`, `StatCardHoverButton` | a hand-made number card, or screen CSS that hides a card's button until hover |
 | `StepTrack`, `StepTrackStopped` | a hand-made stepper, or a Declined line drawn in its place |
 | `BrandLockup` | the round logo and school name drawn in a shell |
+| `RoundLogo` (`size` 44, 34 or 36) | a hand-made `next/image` of the round logo |
+| `LogoLoader`, `LogoMark` | a hand-drawn logo emblem; no screen uses them yet (a loading page shows its skeleton blocks) |
 | `Shell`, `BareShell` (`components/kit/shell/`) | a site's own frame, sidebar or stage |
 | `BellFrame`, `BellLine`, `CountPip`, `PersonPill`, `AccountMenu`, `TopBarSearch` (the box alone: `TopBarSearchField`) | a hand-made bell, count pip, person pill, account menu, top-bar search box or its results |
 | `RoundButton quiet` | screen CSS that takes a Round button's outline away |

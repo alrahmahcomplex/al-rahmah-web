@@ -4,4 +4,4 @@ bump: patch
 
 ### IMPROVED
 
-- On the admission form, "Start over?" and "Limited time discount" open in the same sheet as the rest of the app: a title bar with a plain close ×, no grab bar.
+- The "Start over?" sheet (on the admission form and the Discount code pages) and the admission form's "Limited time discount" sheet look like the app's other sheets: a title bar with a plain close ×, no grab bar.

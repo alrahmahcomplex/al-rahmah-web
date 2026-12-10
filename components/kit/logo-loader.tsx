@@ -4,7 +4,7 @@ import { BOOK_SHAPES, EMBLEM_ASPECT, EMBLEM_INDIGO, EMBLEM_ORANGE, EMBLEM_VIEW_B
 import styles from "./logo-loader.module.css"
 
 // The emblem while something loads (#508: kept in the kit by the owner,
-// used on no screen today; the loading pages show still skeletons). The
+// used on no screen today; the loading pages show skeleton blocks). The
 // book's pages open from the spine once, then the globe lights pair by pair
 // on a 1.4s loop; under reduced motion only its opacity pulses. Hidden from
 // screen readers, so whatever holds it says what is loading. `size` is its

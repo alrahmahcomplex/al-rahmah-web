@@ -19,6 +19,9 @@
   --gf-ember: #cc6200;
   --gf-orange-deep: #b35500;
   --gf-orange-tint: #fff4e8;
+  /* the official logo's own orange and indigo, only in its emblem (LogoLoader, LogoMark) */
+  --gf-logo-orange: #ef8e35;
+  --gf-logo-indigo: #2408b2;
   /* the one peach highlight in a line illustration (DESIGN.md, Illustrations) */
   --gf-peach-glow: #ffcfa6;
   --gf-paper: #ffffff;

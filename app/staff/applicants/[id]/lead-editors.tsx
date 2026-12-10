@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { AffectedList, Button, ButtonRow, CardHead, ChoiceTiles, Field as KitField, FieldGroup, FieldHint, FieldLegend, type FieldProps, FieldStack, Note, NumberText, StatusLine, TextLink, TextLinkTo, toast } from "@/components/kit"
+import { AffectedList, Button, ButtonRow, CardHead, CardStack, ChoiceTiles, Field as KitField, FieldGroup, FieldHint, FieldLegend, type FieldProps, FieldStack, Note, NumberText, StatusLine, TextLink, TextLinkTo, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
@@ -168,7 +168,7 @@ export function StudentEditor({
   }
 
   return (
-    <section aria-labelledby="lead-student" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-student">
       <CardHead
         titleId="lead-student"
         title="Student"
@@ -191,7 +191,7 @@ export function StudentEditor({
           <Saved message={saved} />
         </>
       )}
-    </section>
+    </CardStack>
   )
 }
 
@@ -379,7 +379,7 @@ export function ContactEditor({
   const [saved, setSaved] = useState<string | null>(null)
 
   return (
-    <section aria-labelledby="lead-parent" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-parent">
       <CardHead
         titleId="lead-parent"
         title="Parent or guardian"
@@ -412,7 +412,7 @@ export function ContactEditor({
           <Saved message={saved} />
         </>
       )}
-    </section>
+    </CardStack>
   )
 }
 

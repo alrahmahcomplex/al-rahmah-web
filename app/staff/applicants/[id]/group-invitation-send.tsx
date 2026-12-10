@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note, StatusLine, TextLinkTo, toast } from "@/components/kit"
+import { Button, CardStack, Note, StatusLine, TextLinkTo, toast } from "@/components/kit"
 import { copyText } from "@/lib/clipboard"
 import { openBlankTab, sendTab } from "@/lib/new-tab"
 import { orLost } from "@/lib/save"
@@ -45,7 +45,7 @@ export function SendGroupInvitation({ leadId, year, url }: Omit<Props, "message"
   }
 
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       <div>
         <Button variant="ghost" size="small" onClick={send} pending={pending}>
           {pending ? "Opening WhatsApp…" : "Send WhatsApp group invitation"}
@@ -67,7 +67,7 @@ export function SendGroupInvitation({ leadId, year, url }: Omit<Props, "message"
         </StatusLine>
       )}
       <Refusal outcome={outcome} />
-    </div>
+    </CardStack>
   )
 }
 
@@ -90,7 +90,7 @@ export function CopyGroupInvitation({ leadId, year, url, message }: Props) {
   }
 
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       <div>
         <Button variant="ghost" size="small" onClick={copy} pending={pending}>
           {pending ? "Copying…" : "Copy invitation"}
@@ -102,7 +102,7 @@ export function CopyGroupInvitation({ leadId, year, url, message }: Props) {
         </StatusLine>
       )}
       <Refusal outcome={outcome} />
-    </div>
+    </CardStack>
   )
 }
 

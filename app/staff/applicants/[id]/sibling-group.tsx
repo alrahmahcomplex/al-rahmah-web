@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldGroup, FieldHint, FieldStack, focusNextFrame, KeyValueList, LoadingState, NamePair, Note, Section, Sheet, type SiblingRow, SiblingRows, StatusLine, Tag, TextLinkTo, toast } from "@/components/kit"
+import { Button, ButtonRow, CardHead, CardStack, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldGroup, FieldHint, FieldStack, focusNextFrame, KeyValueList, LoadingState, NamePair, Note, Section, Sheet, type SiblingRow, SiblingRows, StatusLine, Tag, TextLinkTo, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -157,10 +157,10 @@ export function SiblingGroupCard({
     )
   }
   return (
-    <section aria-labelledby={titleId} className="kit-card-stack">
+    <CardStack as="section" aria-labelledby={titleId}>
       <CardHead titleId={titleId} title="Sibling group" actions={familyLink} />
       {body}
-    </section>
+    </CardStack>
   )
 }
 

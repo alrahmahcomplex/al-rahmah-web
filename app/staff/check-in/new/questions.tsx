@@ -23,6 +23,7 @@ import {
   answerAgain as again,
   answerPause,
   Button,
+  CardStack,
   ChoiceTiles,
   ClassPicker,
   DefaultTile,
@@ -115,7 +116,7 @@ export function NameQuestion({ id, next, saved, onDone }: { id: string; next: bo
     <>
       <QuestionTitle id={titleId}>{next ? "What is the next student’s name?" : "What is the student’s name?"}</QuestionTitle>
       <Hint>As it is on the birth certificate.</Hint>
-      <form noValidate onSubmit={submit} className="kit-card-stack">
+      <CardStack as="form" noValidate onSubmit={submit}>
         <StudentNameBoxes
           id={id}
           aria-labelledby={titleId}
@@ -132,7 +133,7 @@ export function NameQuestion({ id, next, saved, onDone }: { id: string; next: bo
         <LiveName label="Student’s full name:" name={full} />
         <FieldError id={errId} message={bad ? "Type the student’s name and all three of the father’s names." : undefined} />
         <ContinuePill type="submit">Continue</ContinuePill>
-      </form>
+      </CardStack>
     </>
   )
 }
@@ -164,7 +165,7 @@ export function ClassQuestion({
     onPick(cls)
   }
   return (
-    <div role="group" aria-labelledby={`${id}-title`} className="kit-card-stack">
+    <CardStack role="group" aria-labelledby={`${id}-title`}>
       <QuestionTitle id={`${id}-title`}>{`Which class is ${first} joining?`}</QuestionTitle>
       <YearBand id={`${id}-yl`} changeLabel="Change Year" open={yearOpen} controls={`${id}-years`} onChange={() => setYearOpen((o) => !o)}>
         Joining in <b>{year}</b>
@@ -212,7 +213,7 @@ export function ClassQuestion({
           }}
         />
       </Sheet>
-    </div>
+    </CardStack>
   )
 }
 
@@ -310,7 +311,7 @@ export function SchoolQuestion({
     <>
       <QuestionTitle htmlFor={`${id}-name`}>{`Which school is ${first} coming from?`}</QuestionTitle>
       <Hint>The school they attended last.</Hint>
-      <form
+      <CardStack as="form"
         ref={formRef}
         noValidate
         onSubmit={submit}
@@ -322,7 +323,6 @@ export function SchoolQuestion({
           if (!(t instanceof HTMLInputElement) || t.type === "radio" || t.type === "checkbox") return
           if (t.id !== focusPlan.current.to && t.id !== focusPlan.current.from) window.clearTimeout(focusTimer.current)
         }}
-        className="kit-card-stack"
       >
         <SchoolFields
           school={school}
@@ -355,7 +355,7 @@ export function SchoolQuestion({
         <TextLink tap className="rs-nk" onClick={onNotKnown}>
           Not known yet
         </TextLink>
-      </form>
+      </CardStack>
     </>
   )
 }
@@ -425,7 +425,7 @@ export function TypoSheet({ open, pair, onAnswer, onClose }: { open: boolean; pa
   if (!pair) return null
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()} placement="centre" title="One name, or two?" closeLabel="Close">
-      <div className="kit-card-stack">
+      <CardStack>
         <NamePair a={{ label: `${pair.mine.first}’s father`, name: pair.mine.father }} b={{ label: `${pair.theirs.first}’s father`, name: pair.theirs.father }} />
         <ChoiceTiles
           name="rs-typo"
@@ -441,7 +441,7 @@ export function TypoSheet({ open, pair, onAnswer, onClose }: { open: boolean; pa
             window.setTimeout(() => onAnswer(v as "mine" | "theirs" | "different"), answerPause())
           }}
         />
-      </div>
+      </CardStack>
     </Sheet>
   )
 }
@@ -483,7 +483,7 @@ export function MismatchSheet({
         </>
       }
     >
-      <div className="kit-card-stack">
+      <CardStack>
         <NamePair a={{ label: `${pair.mine.first}’s father`, name: pair.mine.father }} b={{ label: `${pair.theirs.first}’s father`, name: pair.theirs.father }} />
         <p className="kit-text">
           The 10% sibling discount needs proof that they are siblings.
@@ -513,7 +513,7 @@ export function MismatchSheet({
           }}
         />
         <FieldError id={errorId} message={error} />
-      </div>
+      </CardStack>
     </Sheet>
   )
 }
@@ -664,7 +664,7 @@ export function CustodianQuestion({
     <>
       <QuestionTitle id={`${id}-title`}>{`Who is the custodian of ${names}?`}</QuestionTitle>
       <Hint>The custodian is responsible for school matters, and for paying the school fees.</Hint>
-      <form
+      <CardStack as="form"
         ref={formRef}
         noValidate
         onSubmit={submit}
@@ -673,7 +673,6 @@ export function CustodianQuestion({
         onFocusCapture={(e) => {
           if (e.target instanceof HTMLInputElement && e.target.type !== "radio" && e.target.type !== "checkbox") window.clearTimeout(focusTimer.current)
         }}
-        className="kit-card-stack"
       >
         <ChoiceTiles
           name={`${id}-who-kind`}
@@ -800,7 +799,7 @@ export function CustodianQuestion({
         <GuidedReveal open={ready}>
           <ContinuePill type="submit">Continue</ContinuePill>
         </GuidedReveal>
-      </form>
+      </CardStack>
     </>
   )
 }
@@ -874,7 +873,7 @@ export function BroughtQuestion({ id, who, people, saved, onDone }: { id: string
   }
 
   return (
-    <form noValidate onSubmit={submit} onInput={() => setError("")} className="kit-card-stack" onClick={again(savedValue, pick)} onKeyDown={again(savedValue, pick)}>
+    <CardStack as="form" noValidate onSubmit={submit} onInput={() => setError("")} onClick={again(savedValue, pick)} onKeyDown={again(savedValue, pick)}>
       <ChoiceTiles
         name={`${id}-who`}
         legend={
@@ -900,7 +899,7 @@ export function BroughtQuestion({ id, who, people, saved, onDone }: { id: string
         <FieldError id={errId} message={error} />
         <ContinuePill type="submit">Continue</ContinuePill>
       </GuidedReveal>
-    </form>
+    </CardStack>
   )
 }
 
@@ -964,7 +963,7 @@ export function CodeQuestion({ id, saved, onDone }: { id: string; saved?: string
     <>
       <QuestionTitle>Does the family have a Discount code?</QuestionTitle>
       <Hint>It takes an amount off the interview fee. It never changes school fees.</Hint>
-      <form noValidate onSubmit={submit} className="kit-card-stack">
+      <CardStack as="form" noValidate onSubmit={submit}>
         <DefaultTile
           label="NO CODE"
           tagline="Nothing to enter"
@@ -1005,7 +1004,7 @@ export function CodeQuestion({ id, saved, onDone }: { id: string; saved?: string
             Continue
           </ContinuePill>
         </GuidedReveal>
-      </form>
+      </CardStack>
     </>
   )
 }

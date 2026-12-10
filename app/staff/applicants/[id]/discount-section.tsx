@@ -68,7 +68,7 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
   )
 
   return (
-    <section aria-labelledby="lead-discounts" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-discounts">
       <h2 id="lead-discounts" className="kit-card-title">
         Discounts
       </h2>
@@ -87,7 +87,7 @@ export async function DiscountSection({ lead, staff, open }: LeadPanelProps) {
           {priorSibling.ok && (sibling || mayRequest) ? <CardPart><CardStack>{requests(discounts.data)}</CardStack></CardPart> : requests(discounts.data)}
         </CardStack>
       )}
-    </section>
+    </CardStack>
   )
 }
 

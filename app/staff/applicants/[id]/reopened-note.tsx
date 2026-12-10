@@ -1,3 +1,4 @@
+import { CardStack } from "@/components/kit"
 import { getLeadClosure } from "@/lib/services/lead-closure"
 import { createClient } from "@/utils/supabase/server"
 
@@ -17,11 +18,11 @@ export async function ReopenedNote({ lead }: LeadPanelProps) {
   const { reopenedAt, approvedBy, enrolWithoutRetake } = closure.data.reopenedAfterDecline
   const retake = retakeChoiceText(enrolWithoutRetake)
   return (
-    <section aria-label="Reopened after decline" className="kit-card-stack">
+    <CardStack as="section" aria-label="Reopened after decline">
       <h2 className="kit-card-title">Reopened after decline</h2>
       <p className="kit-text">
         Approved by {approvedBy} on {dayOf(reopenedAt)}.{retake && ` ${retake}.`}
       </p>
-    </section>
+    </CardStack>
   )
 }

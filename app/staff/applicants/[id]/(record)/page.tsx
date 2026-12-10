@@ -123,7 +123,7 @@ export default async function LeadPage({
       <Bento columns={2}>
         {LEAD_PANELS.filter((panel) => panel.tab === tab && (open || panel.readOnlyWhenClosed)).map(
           ({ key, wide, Panel }) => (
-            <Card key={key} className="kit-card-stack" data-bento={wide ? "full" : undefined}>
+            <Card key={key} stack data-bento={wide ? "full" : undefined}>
               <Panel lead={lead.data} staff={staff} open={open} />
             </Card>
           ),

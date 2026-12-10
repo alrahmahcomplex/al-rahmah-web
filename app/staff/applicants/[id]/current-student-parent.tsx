@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button, ButtonRow, CardHead, EmptyState, FieldStack, KeyValueList } from "@/components/kit"
+import { Button, ButtonRow, CardHead, CardStack, EmptyState, FieldStack, KeyValueList } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import type { ContactChild, Lead } from "@/lib/services/leads"
 
@@ -70,10 +70,10 @@ export function CurrentStudentParent({
     )
 
   return (
-    <section aria-labelledby="lead-parent" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-parent">
       <CardHead titleId="lead-parent" title="Parent or guardian" />
       {body}
-    </section>
+    </CardStack>
   )
 }
 

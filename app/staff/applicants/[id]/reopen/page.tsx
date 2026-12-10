@@ -102,7 +102,7 @@ async function ReopenStep({ lead, staff, source }: { lead: Lead; staff: StaffMem
     <Card
       title="Request reopening"
       caption="A Manager approves reopening. Until then the application stays read-only."
-      className="kit-card-stack"
+      stack
     >
       <RequestReopeningForm leadId={lead.id} source={source} />
     </Card>

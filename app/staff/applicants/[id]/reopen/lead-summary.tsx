@@ -18,11 +18,11 @@ export function LeadSummary({ lead, back, nextStep }: { lead: Lead; back: string
       {nextStep}
 
       <Bento columns={2}>
-        <Card aria-labelledby="lead-student" className="kit-card-stack">
+        <Card stack aria-labelledby="lead-student">
           <CardHead titleId="lead-student" title="Student" />
           <Details rows={studentRows(lead)} />
         </Card>
-        <Card aria-labelledby="lead-parent" className="kit-card-stack">
+        <Card stack aria-labelledby="lead-parent">
           <CardHead titleId="lead-parent" title="Parent or guardian" />
           <Details rows={parentRows(lead)} />
         </Card>

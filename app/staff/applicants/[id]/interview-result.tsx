@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ButtonRow, ChoiceTiles, FieldLegend, InPlaceForm, NamedField, Note, useOpenWithToday } from "@/components/kit"
+import { Button, ButtonRow, CardStack, ChoiceTiles, FieldLegend, InPlaceForm, NamedField, Note, useOpenWithToday } from "@/components/kit"
 import type { InterviewResult } from "@/lib/services/interviews"
 
 import { visitDateToday } from "./actions"
@@ -58,7 +58,7 @@ export function InterviewResultEditor({ leadId, interview }: { leadId: string; i
   }
 
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       <div>
         <Button variant="ghost" size="small" onClick={open} pending={opening}>
           {opening ? "Opening…" : recorded ? "Correct result" : "Record result"}
@@ -68,7 +68,7 @@ export function InterviewResultEditor({ leadId, interview }: { leadId: string; i
         <Note tone="bad" role="alert">The result form could not open. Check your connection and try again.</Note>
       )}
       {saved && <Saved message={saved} />}
-    </div>
+    </CardStack>
   )
 }
 

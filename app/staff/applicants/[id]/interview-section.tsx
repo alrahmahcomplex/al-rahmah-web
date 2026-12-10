@@ -1,4 +1,4 @@
-import { EmptyState, InsetBox, KeyFigure, KeyValueList, Note, ResultTag } from "@/components/kit"
+import { CardStack, EmptyState, InsetBox, KeyFigure, KeyValueList, Note, ResultTag } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import {
@@ -50,7 +50,7 @@ export async function InterviewSection({
   const canRegister = canRecord && interviews.ok && kind !== null
 
   return (
-    <section aria-labelledby="lead-interview" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-interview">
       <h2 id="lead-interview" className="kit-card-title">
         Interview
       </h2>
@@ -72,7 +72,7 @@ export async function InterviewSection({
       {interviews.ok && <ResultReleaseSection leadId={lead.id} />}
       {interviews.ok && <EarlierInterviews interviews={interviews.data.slice(1)} />}
       {canRecord && <RegisterInterview key={lead.id} leadId={lead.id} canRegister={canRegister} retake={kind === "retake"} />}
-    </section>
+    </CardStack>
   )
 }
 

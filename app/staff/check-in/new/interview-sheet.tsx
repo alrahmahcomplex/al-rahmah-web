@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react"
 
-import { Button, ListRow, Note, RegisteredChip, Sheet, toast } from "@/components/kit"
+import { Button, CardStack, ListRow, Note, RegisteredChip, Sheet, toast } from "@/components/kit"
 import type { LeadClass } from "@/lib/services/leads"
 
 import { registerInterviewFromFinish } from "./interview-actions"
@@ -139,7 +139,7 @@ export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; 
       }
     >
       {students && (
-        <div className="kit-card-stack">
+        <CardStack>
           {reg.error && (
             <Note tone="bad" icon="alert" role="alert">
               {reg.error}
@@ -175,7 +175,7 @@ export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; 
               )
             })}
           </div>
-        </div>
+        </CardStack>
       )}
     </Sheet>
   )

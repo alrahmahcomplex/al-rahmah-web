@@ -1,4 +1,4 @@
-import { InsetBox, Note, StatusLine } from "@/components/kit"
+import { CardStack, InsetBox, Note, StatusLine } from "@/components/kit"
 import { getPreFormOneTick } from "@/lib/services/pre-form-one"
 import { createClient } from "@/utils/supabase/server"
 
@@ -15,7 +15,7 @@ export async function PreFormOneTickSection({ leadId, formOne, canEdit }: { lead
   if (ticked.ok && !ticked.data && !(canEdit && formOne)) return null
 
   return (
-    <section aria-labelledby="lead-pre-form-one" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-pre-form-one">
       <h2 id="lead-pre-form-one" className="kit-card-title">
         Pre-Form One programme
       </h2>
@@ -33,6 +33,6 @@ export async function PreFormOneTickSection({ leadId, formOne, canEdit }: { lead
           )}
         </InsetBox>
       )}
-    </section>
+    </CardStack>
   )
 }

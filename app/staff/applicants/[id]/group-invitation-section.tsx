@@ -1,4 +1,4 @@
-import { ButtonLink, EmptyState, MessageText, Note, StatusLine, TextLines, TextLinkTo } from "@/components/kit"
+import { ButtonLink, CardStack, EmptyState, MessageText, Note, StatusLine, TextLines, TextLinkTo } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { getGroupInvitation, type GroupInvitationView } from "@/lib/services/group-invitations"
 import { createClient } from "@/utils/supabase/server"
@@ -17,7 +17,7 @@ export async function GroupInvitationSection({ lead, open }: LeadPanelProps) {
   const view = await getGroupInvitation(await createClient(), lead.id)
 
   return (
-    <section aria-labelledby="group-invitation" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="group-invitation">
       <h2 id="group-invitation" className="kit-card-title">
         WhatsApp group invitation
       </h2>
@@ -36,7 +36,7 @@ export async function GroupInvitationSection({ lead, open }: LeadPanelProps) {
           {open && view.data.canSend && <Offer leadId={lead.id} view={view.data} />}
         </>
       )}
-    </section>
+    </CardStack>
   )
 }
 

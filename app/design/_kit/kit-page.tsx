@@ -1360,45 +1360,45 @@ function ListRowCard() {
   return (
     <Card stack id="list-row" title="List row" data-bento="full">
       <div>
-      {DISCOUNT_REQUESTS.map((d) => (
+        {DISCOUNT_REQUESTS.map((d) => (
+          <ListRow
+            key={d.name}
+            icon="discounts"
+            title={`${d.name} · ${d.kind}`}
+            caption={<CaptionCut text={d.why} after={`· ${d.by}`} />}
+            trailing={
+              <RowEnd>
+                <Tag tone="wait">Waiting</Tag>
+                <Button variant="ghost" size="small">
+                  Review
+                </Button>
+              </RowEnd>
+            }
+          />
+        ))}
+        {CAMPUS.map((c) => (
+          <ListRow
+            key={c.name}
+            leading={<Tag tone="line">{c.when}</Tag>}
+            title={c.name}
+            caption={c.about}
+            trailing={<StatusChip status={c.status} />}
+            onClick={c.checkIn ? () => {} : undefined}
+          />
+        ))}
+        <ListRow title="Brothers and sisters not yet linked" caption="Applicants this year with a sibling on file" href="#list-row" count="12" />
         <ListRow
-          key={d.name}
-          icon="discounts"
-          title={`${d.name} · ${d.kind}`}
-          caption={<CaptionCut text={d.why} after={`· ${d.by}`} />}
+          wrap
+          icon="user"
+          title="MWANAISHA SALIMU OMARI"
+          caption="STD 4 · ADMSN-2027-0042"
           trailing={
-            <RowEnd>
-              <Tag tone="wait">Waiting</Tag>
-              <Button variant="ghost" size="small">
-                Review
-              </Button>
-            </RowEnd>
+            <Button variant="go" size="small">
+              Register for interview
+            </Button>
           }
         />
-      ))}
       </div>
-      {CAMPUS.map((c) => (
-        <ListRow
-          key={c.name}
-          leading={<Tag tone="line">{c.when}</Tag>}
-          title={c.name}
-          caption={c.about}
-          trailing={<StatusChip status={c.status} />}
-          onClick={c.checkIn ? () => {} : undefined}
-        />
-      ))}
-      <ListRow title="Brothers and sisters not yet linked" caption="Applicants this year with a sibling on file" href="#list-row" count="12" />
-      <ListRow
-        wrap
-        icon="user"
-        title="MWANAISHA SALIMU OMARI"
-        caption="STD 4 · ADMSN-2027-0042"
-        trailing={
-          <Button variant="go" size="small">
-            Register for interview
-          </Button>
-        }
-      />
       <p className="kit-spec">
         A note too long for the row is cut short with an ellipsis and who asked follows it, or wraps below (<code>CaptionCut</code>). Several things at the end sit
         8px apart (<code>RowEnd</code>). A row can end in a count, Exo 800 italic 20px Indigo (<code>count</code>), as Reports&apos; sibling rows do. A row whose

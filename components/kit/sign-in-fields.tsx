@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 // the label as the placeholder. A visually hidden <label> names the box for
 // screen readers and keeps its name after the placeholder disappears. The
 // card's submit is the kit Go button, wide with the chevron. Sign-in, Forgot
-// password and the expired-link request use them.
+// password, the expired-link request and the staff invite's Set password use them.
 
 const INPUT =
   "h-11 w-full rounded-full border border-blue-600/30 bg-white pl-10 pr-4 text-base text-slate-800 outline-none transition-colors placeholder:text-slate-500 focus:border-blue-600"

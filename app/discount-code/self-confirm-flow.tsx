@@ -15,17 +15,15 @@ import {
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { GuidedPasswordField, TaskTitle, TextLink, useCountdown } from "@/components/kit"
+import { GuidedPasswordField, PublicCard, TaskTitle, TextLink, useCountdown } from "@/components/kit"
 import { formatSeconds, localMobile } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { orLost } from "@/lib/save"
-import { cn } from "@/lib/utils"
 
 import { ACCOUNT_COPY } from "./account-copy"
 import { COPY } from "./copy"
 import { clearFlow, writeFlow, type SavedStep } from "./flow-state"
-import { CARD } from "./frame"
 import type { DiscountCodeState } from "./outcome"
 import { QuietCheck, useQuietCheck } from "./quiet-check"
 import { SELF_CONFIRM_COPY } from "./self-confirm-copy"
@@ -214,7 +212,7 @@ export function SelfConfirmFlow({
   const call = <CallOffice label={COPY[language].call} phone={officePhone} className="mt-1" />
 
   return (
-    <section className={cn(CARD, "flex flex-col gap-5 text-center")}>
+    <PublicCard className="flex flex-col gap-5 text-center">
       {step.at === "choose" && (
         <>
           <StepIcon name="lock" />
@@ -331,7 +329,7 @@ export function SelfConfirmFlow({
         </NoticeBox>
       )}
       {call}
-    </section>
+    </PublicCard>
   )
 }
 

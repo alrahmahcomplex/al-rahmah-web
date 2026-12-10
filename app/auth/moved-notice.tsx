@@ -1,6 +1,6 @@
 import { signOutLocalAndReturn } from "@/app/actions/session"
 import { COPY as DISCOUNT_COPY } from "@/app/discount-code/copy"
-import { Icon } from "@/components/icons"
+import { CallOffice } from "@/components/guided-form"
 import { ButtonLink, CodeDisplay, FinishedState, Note, TextLink } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
@@ -52,16 +52,7 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
         <TextLink type="submit">{copy.signOut}</TextLink>
       </form>
 
-      <div className="mt-1 flex flex-col items-center">
-        <p className="text-[13px] text-slate-500">{call}</p>
-        <a
-          href={`tel:${OFFICE_PHONE.replaceAll(" ", "")}`}
-          className="mt-0.5 inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 font-exo text-[16px] font-bold italic text-[var(--gf-indigo)] hover:bg-[var(--gf-whisper)]"
-        >
-          <Icon name="phone" size={18} />
-          <span>{OFFICE_PHONE}</span>
-        </a>
-      </div>
+      <CallOffice label={call} phone={OFFICE_PHONE} />
     </FinishedState>
   )
 }

@@ -37,8 +37,9 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   /**
    * Its parts one under another, 14px apart, as a CardStack, with no wrapper
    * of their own: a card that is only a stack (the applicant record's
-   * cards, a student on the Family page). A `title` is then the stack's first part, 14px above the next,
-   * not the 12px under a title over a CardStack. Ignored with `fill`.
+   * cards, a student on the Family page). A `title` is then the stack's
+   * first part, 14px above the next, not the 12px under a title over a
+   * CardStack. Ignored with `fill`.
    */
   stack?: boolean
   /**
@@ -184,7 +185,7 @@ export function CardStack({ narrow, className, ...props }: CardStackProps) {
 
 type CardStackProps = { narrow?: boolean | "centre" } & (
   | ({ as: "form"; ref?: Ref<HTMLFormElement> } & FormHTMLAttributes<HTMLFormElement>)
-  | ({ as?: "div" | "section"; ref?: Ref<HTMLDivElement> } & HTMLAttributes<HTMLElement>)
+  | ({ as?: "div" | "section"; ref?: Ref<HTMLElement> } & HTMLAttributes<HTMLElement>)
 )
 
 /** The one card on a page that holds the task: 40px corners, no outline, the Indigo lift (The One Lift Rule). */

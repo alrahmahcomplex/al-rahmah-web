@@ -1567,6 +1567,8 @@ function CardPartsCard() {
         <code>CardPart</code>: a later part of a card, a Lavender Mist line over it, 14px down to its first child, its children 12px apart.{" "}
         <code>end</code> sets its children in a row at the right: a lone Delete under the Family page&apos;s student card. <code>bare</code> is the
         same part with no line, where nothing comes above it in the card: a record&apos;s Earlier requests with none waiting, Earlier interviews.{" "}
+        <code>foot</code> closes a public card under its form: 16px under it, its words centred (the Discount code sign-up&apos;s Already set a
+        password? Sign in).{" "}
         <code>SubHeading</code>: Exo 800 italic 15px in indigo, an h3 by default.
       </p>
     </Card>

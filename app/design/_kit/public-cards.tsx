@@ -9,6 +9,7 @@ import { Icon } from "@/components/icons"
 import {
   Button,
   Card,
+  CardPart,
   CodeDisplay,
   CopyResult,
   RegisteredChip,
@@ -31,6 +32,7 @@ import {
   SignInPasswordField,
   StartOverSheet,
   TaskTitle,
+  TextLinkTo,
 } from "@/components/kit"
 
 // The parts the public pages share (#508 step 8, prototype MJbntFTYTbX9PCQKrn14Bu):
@@ -259,10 +261,10 @@ export function BrandCardCard() {
         and 500: the title 12px under the picture, every other part 32px apart, the 500&apos;s reference 14px under its button. Without{" "}
         <code>big</code> the card spaces a sign-in page&apos;s parts: 20px apart, so the title sits 20px over the form; a{" "}
         <code>QuietLink</code> (Forgot your password?) 4px under the part above, centred; a <code>CardPart</code> at the foot (Sign up) 16px
-        under, its words centred.{" "}
+        under, its words centred. A part placed straight in the card must render nothing while it is hidden, or it takes 20px.{" "}
         <code>PublicPage</code> is the full-height page on <code>--gf-public-wash</code>: the lavender wash at 135°, fixed while the page
         scrolls. Its <code>layout</code> gives the public edges (16px; from 640px, 32px at the sides and 24px above and below) and the column:{" "}
-        <code>centre</code> holds one card in the middle of the height left (<code>PublicCentre</code>: the landing page, 404 and 500),{" "}
+        <code>centre</code> holds one card in the middle of the height left (<code>PublicCentre</code>: the landing page, the sign-in pages, 404 and 500),{" "}
         <code>column</code> is the form&apos;s 480px column with its parts 16px apart (the Discount code; <code>PublicColumn</code> on the
         Admission form, which renders its own page) and <code>wide</code> the same at 640px (the Discount code account).{" "}
         <code>publicPageLook</code> gives a page that renders its own <code>main</code> the same frame (the forgot-password card). The sign-in pages,
@@ -364,11 +366,25 @@ export function PublicCardCard() {
       <div className="kp-wash">
         <PublicCard as="div">
           <TaskTitle as="h2" intro="The card every public form step sits in.">Your Discount code</TaskTitle>
+          <CardPart foot>
+            <p className="kit-quiet">
+              Already set a password? <TextLinkTo href="#public-card">Sign in</TextLinkTo>
+            </p>
+          </CardPart>
+        </PublicCard>
+        <PublicCard as="div" stack>
+          <TaskTitle as="h2" intro="Its parts 20px apart, as the sign-in card's.">Set your password</TaskTitle>
+          <Button size="wide" chevron>
+            Set password
+          </Button>
         </PublicCard>
       </div>
       <p className="kp-spec">
         <code>PublicCard</code>: white, 32px corners on a phone, 26px under 330px wide, 40px from 640px, 20px at the sides and 24px top and bottom inside
-        (12px at the sides under 330px, 28px and 32px from 640px) and the indigo lift. The Admission form and every Discount code page.
+        (12px at the sides under 330px, 28px and 32px from 640px) and the indigo lift. The Admission form and every Discount code page.{" "}
+        <code>stack</code> spaces its parts as the sign-in card does, 20px apart, for a card of steps outside a guided stack: the Discount
+        code&apos;s self-confirm and Set password. A part placed straight in it must render nothing while hidden. Under the sign-up form,
+        &quot;Already set a password? Sign in&quot; is the card&apos;s foot, <code>CardPart foot</code>: 16px under the form, kit quiet text, centred.
       </p>
     </Card>
   )

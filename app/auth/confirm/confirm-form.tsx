@@ -39,7 +39,7 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
   return (
     <PublicPage layout="centre">
       <PublicCentre>
-        {/* The sign-in card (components/brand/brand-card.tsx), at most 90% of a phone's width. */}
+        {/* The sign-in card (components/brand/brand-card.tsx), the full width on a phone. */}
         <BrandCard>
           <TaskTitle intro={showForm ? "You'll use it with your email address to sign in to the staff side." : undefined}>Set your password</TaskTitle>
 

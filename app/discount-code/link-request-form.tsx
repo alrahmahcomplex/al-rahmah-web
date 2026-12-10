@@ -4,7 +4,7 @@ import { useRef, useState, useTransition, type FormEvent } from "react"
 
 import { ContinuePill, FieldInput } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
-import { Button, CallOffice, SignInField, StatusLine, TaskTitle, TextLinkTo } from "@/components/kit"
+import { Button, CallOffice, FieldGroup, FieldStack, SignInField, StatusLine, TaskTitle, TextLinkTo } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
 
@@ -65,9 +65,9 @@ export function LinkRequestForm({
   return (
     <form onSubmit={onSubmit} className="flex flex-col" noValidate>
       <input type="hidden" name="form" value={form} />
-      <div className="flex flex-col gap-3">
+      <FieldStack>
         {guided ? (
-          <div className="flex flex-col gap-1.5">
+          <FieldGroup>
             {/* The kit icon field (#503, v57): the label is the placeholder inside the box. */}
             <label htmlFor={`${form}-email`} className="sr-only">
               {copy.email}
@@ -84,13 +84,13 @@ export function LinkRequestForm({
               required
               icon={<Icon name="mail" />}
             />
-          </div>
+          </FieldGroup>
         ) : (
           <SignInField id={`${form}-email`} name="email" label={copy.email} icon="mail" type="email" autoComplete="email" required />
         )}
 
         {status && <AccountMessageView language={language} message={copy.messages[status]} />}
-      </div>
+      </FieldStack>
 
       {/* Invisible unless Cloudflare needs a click, and then right above Send.
           Its spacing applies only while it shows, so the hidden check leaves
@@ -127,17 +127,18 @@ export function OfficeCall({ language, officePhone }: { language: Language; offi
 // What an expired or used invite or reset link shows: "Tuma kiungo kipya"
 // first, which also works for someone invited who hasn't joined, then the
 // office. `guided`: inside the Discount code frame, whose sr-only h1 is the
-// page title, so the heading is an h2.
+// page title, so the heading is an h2. Its parts go straight into the card,
+// which spaces them (the sign-in card, or the account's PublicCard stack).
 export function ExpiredLink({ language, officePhone, guided = false }: { language: Language; officePhone: string; guided?: boolean }) {
   const copy = LINK_REQUEST_COPY[language]
   return (
-    <div className="flex flex-col gap-5">
+    <>
       <TaskTitle as={guided ? "h2" : "h1"} intro={copy.expiredIntro}>
         {copy.expiredHeading}
       </TaskTitle>
       <LinkRequestForm language={language} form="agent-new-link" guided={guided} />
       <OfficeCall language={language} officePhone={officePhone} />
       <SignInLink language={language} />
-    </div>
+    </>
   )
 }

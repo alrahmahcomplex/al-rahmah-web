@@ -75,7 +75,7 @@ export default async function HomePage({ params }: Props) {
             </TaskTitle>
 
             {copy.pitch.map((sentence) => (
-              <p key={sentence} className="mt-3 text-base leading-relaxed text-slate-800">
+              <p key={sentence} className="mt-3 text-base leading-relaxed text-gf-ink">
                 {sentence}
               </p>
             ))}

@@ -186,11 +186,13 @@ export function FinishedResultsCard() {
         }))}
       />
       <FinishedState mark="clock" title="Your code is paused" hint="The Marketing Office paused it. Call them to start it again." />
+      <FinishedState picture="notfound" title="This invite link has expired" hint="It may be old or already used. Ask an Admissions Manager to send a new one." />
       <p className="kp-spec">
         <code>resultsLook=&quot;stacked&quot;</code> puts each label over its number at 24px with an <code>action</code> at the right (
         <code>CopyResult</code>: Copy, then Copied for 1.6s; a refused copy selects the number and shows a red toast). <code>rise</code>{" "}
         brings the rows in once the mark has drawn (520ms, then 90ms each), at once under reduced motion. <code>mark</code> swaps the
-        finish mark for a 64px Lavender Whisper disc with a featured icon, for a result that is not a success. <code>level</code>,{" "}
+        finish mark for a 64px Lavender Whisper disc with a featured icon, for a result that is not a success; <code>picture</code> for
+        a 150px line illustration, as the empty state&apos;s (the expired staff invite). <code>level</code>,{" "}
         <code>titleRef</code> and <code>markRef</code> (for <code>rainConfetti</code>) let a page own its title and mark.{" "}
         <code>mark=&quot;none&quot;</code> leaves the mark out (the agents&apos; waiting code after the first visit); with no{" "}
         <code>title</code> it holds only its children (the agents&apos; Home when the service is down); <code>role=&quot;alert&quot;</code>{" "}

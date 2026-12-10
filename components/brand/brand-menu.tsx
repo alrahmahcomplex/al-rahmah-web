@@ -116,7 +116,7 @@ export function BrandMenu({ language, labels, onClearForm, buttonRef, returnTo, 
         <KitIcon name="menu" />
       </button>
       <div ref={panel} id={menuId} className="gf-menu" role="dialog" aria-modal="false" aria-label={labels.menu} hidden={!open}>
-        <p className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-slate-600">
+        <p className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-gf-ink-soft">
           <Icon name="globe" small />
           <span>{labels.language}</span>
         </p>

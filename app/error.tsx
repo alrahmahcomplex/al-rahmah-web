@@ -21,16 +21,20 @@ export default function ErrorPage({ error, retry }: { error: Error & { digest?: 
           <TaskTitle size="big">
             <span lang="sw">Kuna hitilafu</span>
           </TaskTitle>
-          <p className="mt-3 text-base text-slate-800">
+          <p className="mt-3 text-base text-gf-ink">
             <span lang="sw">Ukurasa huu haukufunguka.</span>{" "}
-            <span className="text-slate-600">This page could not be shown.</span>
+            <span className="text-gf-ink-soft">This page could not be shown.</span>
           </p>
           <Button size="wide" icon="reset" wrap onClick={() => retry()} className="mt-8">
             <span lang="sw">Jaribu tena</span>
             {" "}<span aria-hidden="true">·</span>&nbsp;
             <span>Try again</span>
           </Button>
-          {error.digest && <p className="mt-4 font-mono text-xs text-slate-500">Reference: {error.digest}</p>}
+          {error.digest && (
+            <div className="mt-4">
+              <p className="kit-small font-mono">Reference: {error.digest}</p>
+            </div>
+          )}
         </BrandCard>
       </div>
       <QuietLink href="/">

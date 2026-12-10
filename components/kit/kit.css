@@ -908,6 +908,7 @@ html.rm .kit-nums li[data-rise] { animation: none; }
 /* FinishedState's disc, in place of the finish mark for a result that is not a success. */
 .kit-done-disc { display: grid; place-items: center; flex: none; width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; background: var(--gf-whisper); }
 .kit-done-disc .gf-ic { width: 28px; height: 28px; }
+.kit-done-pic { align-self: center; }
 @media (max-width: 400px) { .kit-done-title { font-size: 23px; } }
 
 /* The still Lavender Whisper blocks of a loading.tsx: no pulse, no shimmer. */

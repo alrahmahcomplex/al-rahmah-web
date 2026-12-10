@@ -37,9 +37,7 @@ const SCRIPT = /\.(tsx?|mjs|jsx?)$/
 // most this many. A new upright Exo anywhere, or one more in these files,
 // fails; so does one fewer, until the count here is lowered to match.
 export const UPRIGHT_EXO_ALLOWED = {
-  "app/discount-code/link-request-form.tsx": { count: 1, reason: "Discount code link request: the expired intro" },
   "components/guided-form/controls.tsx": { count: 1, reason: "CallOffice small: the fallback line, moved from the link request" },
-  "app/auth/reset-password/reset-password-form.tsx": { count: 1, reason: "Reset password page: the password rule" },
 }
 
 const EXO_MESSAGE = "Exo without italic (DESIGN.md, The Lean Forward Rule)"

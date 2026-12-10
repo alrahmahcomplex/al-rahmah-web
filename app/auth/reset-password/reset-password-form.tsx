@@ -6,7 +6,8 @@ import { ACCOUNT_COPY, type AccountMessage } from "@/app/discount-code/account-c
 import { AccountMessageView } from "@/app/discount-code/account-message"
 import { LINK_REQUEST_COPY } from "@/app/discount-code/link-request-copy"
 import { ExpiredLink } from "@/app/discount-code/link-request-form"
-import { Button, ButtonLink, FinishMark, Note, PasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
+import { Hint } from "@/components/guided-form"
+import { Button, ButtonLink, FieldGroup, FinishedState, Note, PasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { AGENTS_ORIGIN, PORTAL_ORIGIN } from "@/lib/site-hosts"
@@ -54,9 +55,7 @@ export function ResetPasswordForm({
     const href = target === "agents" ? `${AGENTS_ORIGIN}/auth?from=moved` : `${PORTAL_ORIGIN}/auth`
     const cta = target === "agents" ? login.openAgents : login.openPortal
     return (
-      <div className="flex flex-col items-center gap-4 text-center">
-        <FinishMark />
-        <TaskTitle className="mb-5">{reset.resetHeading}</TaskTitle>
+      <FinishedState title={reset.resetHeading} level={1}>
         <Note tone="good">
           <span>
             {words.before}
@@ -67,7 +66,7 @@ export function ResetPasswordForm({
         <ButtonLink href={href} size="slim" chevron>
           {cta}
         </ButtonLink>
-      </div>
+      </FinishedState>
     )
   }
 
@@ -87,21 +86,23 @@ export function ResetPasswordForm({
       {showForm ? (
         <form action={formAction} className="flex flex-col gap-3">
           <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
-          <PasswordField
-            id="password"
-            name="password"
-            aria-label={copy.newPassword}
-            placeholder={copy.newPassword}
-            autoComplete="new-password"
-            required
-            showLabel={copy.showPassword}
-            hideLabel={copy.hidePassword}
-            aria-describedby="password-rule"
-            minLength={MINIMUM_PASSWORD_LENGTH}
-          />
-          <p id="password-rule" className="-mt-1 pl-4 font-exo text-[12px] text-slate-500">
-            {copy.passwordRule}
-          </p>
+          <FieldGroup>
+            <PasswordField
+              id="password"
+              name="password"
+              aria-label={copy.newPassword}
+              placeholder={copy.newPassword}
+              autoComplete="new-password"
+              required
+              showLabel={copy.showPassword}
+              hideLabel={copy.hidePassword}
+              aria-describedby="password-rule"
+              minLength={MINIMUM_PASSWORD_LENGTH}
+            />
+            <Hint id="password-rule" className="pl-5">
+              {copy.passwordRule}
+            </Hint>
+          </FieldGroup>
           <PasswordField
             id="confirm"
             name="confirm"

@@ -645,7 +645,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
       return (
         <>
           <QuestionTitle id={titleId}>{copy.reviewQ}</QuestionTitle>
-          <p className="m-0 -mt-2 text-[15px] text-slate-600">{copy.reviewSub}</p>
+          <p className="m-0 -mt-2 text-[15px] text-gf-ink-soft">{copy.reviewSub}</p>
           {/* The form records FORM_NOTICE_VERSION with any code it sends, so the
               notice is on screen here too: a restored draft or a Referral link
               can carry a code past a Discount code question the parent never

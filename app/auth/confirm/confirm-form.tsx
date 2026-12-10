@@ -4,9 +4,7 @@ import { useActionState, useState } from "react"
 
 import { AGENT_SESSION, OtherSessionNotice } from "@/app/auth/other-session-notice"
 import { BrandCard, PublicPage } from "@/components/brand/brand-card"
-import { Hint } from "@/components/guided-form"
-import { Illustration } from "@/components/illustrations"
-import { Button, ButtonLink, SignInPasswordField, StatusLine, TaskTitle, TextLinkTo } from "@/components/kit"
+import { Button, ButtonLink, FinishedState, SignInPasswordField, StatusLine, TaskTitle, TextLinkTo } from "@/components/kit"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 
 import { setInvitePassword, type AcceptInviteState } from "./actions"
@@ -93,16 +91,17 @@ function ExpiredInvite() {
   return (
     <PublicPage className="relative flex w-full items-center justify-center p-4 sm:p-8">
       <BrandCard plain className="max-w-[90vw]">
-        <div className="flex flex-col items-center text-center">
-          <Illustration name="notfound" size={150} className="mb-2" />
-          <TaskTitle className="mb-2">This invite link has expired</TaskTitle>
-          <Hint role="alert" className="text-[15px]">
-            It may be old or already used. Ask an Admissions Manager to send a new one.
-          </Hint>
-          <ButtonLink href="/auth" size="wide" chevron className="mt-6">
+        <FinishedState
+          picture="notfound"
+          level={1}
+          role="alert"
+          title="This invite link has expired"
+          hint="It may be old or already used. Ask an Admissions Manager to send a new one."
+        >
+          <ButtonLink href="/auth" size="wide" chevron>
             Go to sign-in
           </ButtonLink>
-        </div>
+        </FinishedState>
       </BrandCard>
     </PublicPage>
   )

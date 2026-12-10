@@ -834,7 +834,7 @@ export function DiscountCodeForm({
 
         {/* Kept apart from "Do you already have a Discount code?": this one is
             for someone who has already set a password. */}
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-6 text-center text-sm text-gf-ink-soft">
           {copy.signInPrompt}{" "}
           <TextLinkTo href="/auth">{copy.signIn}</TextLinkTo>
         </p>

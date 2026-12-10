@@ -186,7 +186,7 @@ export function LanguagePrompt({ show, menuButtonRef, inPlace = false, demo = fa
           <h2 id="gf-lp-h" className="m-0 font-exo text-2xl leading-[1.15] font-extrabold text-blue-600 italic">
             {words.heading}
           </h2>
-          <p id="gf-lp-d" className="m-0 text-sm leading-[1.45] text-slate-600">
+          <p id="gf-lp-d" className="m-0 text-sm leading-[1.45] text-gf-ink-soft">
             {words.body}
           </p>
           <div className="gf-lp-act">

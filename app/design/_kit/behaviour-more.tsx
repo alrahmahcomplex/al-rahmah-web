@@ -167,9 +167,11 @@ const PERIODS = [
 ]
 
 export function LatestPickCard() {
-  // The page's value, as a loaded page would bring it; each pick's page arrives after 0.3 to 1.5 s, at random.
+  // The page's value, as a loaded page would bring it. Each pick's page takes 0.3 to 1.5 s, at random, and the pages
+  // arrive in the order picked, as the router brings them.
   const [arrived, setArrived] = useState("week")
   const [shown, pick] = useLatestPick(arrived, (value) => value)
+  const lastArrival = useRef(0)
   return (
     <Card id="latest-pick" title="A filter that keeps the latest pick">
       <ChipButtons
@@ -178,15 +180,18 @@ export function LatestPickCard() {
         options={PERIODS}
         value={shown}
         onChange={(next) => {
-          if (pick(next)) window.setTimeout(() => setArrived(next), 300 + Math.random() * 1200)
+          if (!pick(next)) return
+          const at = Math.max(Date.now() + 300 + Math.random() * 1200, lastArrival.current + 100)
+          lastArrival.current = at
+          window.setTimeout(() => setArrived(next), at - Date.now())
         }}
       />
       <p className="kp-spec" role="status">
         Page shown: {PERIODS.find((p) => p.value === arrived)?.label}
       </p>
       <p className="kp-spec">
-        <code>useLatestPick(arrivedValue, keyOf)</code> from the kit: a pick shows at once, before its page arrives, so a second pick builds on the first. A
-        page for an earlier pick that arrives late is passed over. Used on one screen: Reports&apos; panel filters and its Seats year.
+        <code>useLatestPick(arrivedValue, keyOf)</code> from the kit: a pick shows at once, before its page arrives, so a second pick builds on the first. The
+        page for an earlier pick, arriving while a later pick still loads, is passed over. Used on one screen: Reports&apos; panel filters and its Seats year.
       </p>
     </Card>
   )

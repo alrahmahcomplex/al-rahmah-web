@@ -1268,7 +1268,7 @@ function CardsChipsCard() {
       </div>
       <p className="kp-spec">
         White card, <code>0.75px</code> indigo line at 22%, a soft indigo shadow. Only the card that holds the task is lifted. <code>flat</code> drops the
-        shadow and keeps 18px 20px inside at every width (Home&apos;s chart); <code>list</code> is 8px above and below, for a card of rows only;
+        shadow and keeps 18px 20px inside at every width (Home&apos;s chart); <code>list</code> is 8px above and below, for a card of rows only;{" "}
         <code>log</code> is 20px 22px 16px inside at every width, for a log of rows and its page numbers (used on one screen: Home&apos;s Activity log).
       </p>
       <Card

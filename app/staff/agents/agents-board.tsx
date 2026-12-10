@@ -365,7 +365,12 @@ export function AgentsBoard({
       cell: (row) => (
         <span>
           <span className="kit-num kit-nowrap">{tzs(row.discount)}</span>
-          {row.ownDiscount !== null && <span className="kit-meta"> · Own</span>}
+          {row.ownDiscount !== null && (
+            <>
+              {" "}
+              <span className="kit-meta kit-nowrap">· Own</span>
+            </>
+          )}
         </span>
       ),
     },

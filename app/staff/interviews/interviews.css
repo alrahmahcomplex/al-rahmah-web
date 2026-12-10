@@ -10,8 +10,6 @@
   .iv-skel-date { width: 44px; }
 }
 
-.iv-sn { font-weight: 700; }
-
 /* The side sheet. */
 /* The kit PlainList (#508 gap 2): its space under the sheet's words and under the section's title. */
 .kit-plainlist.iv-send-list { margin-bottom: 12px; }

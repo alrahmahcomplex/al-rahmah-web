@@ -177,7 +177,7 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 .kit-code { font: 600 1em ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: 0.04em; color: var(--gf-indigo); }
 .kit-numtext { font-weight: 600; font-variant-numeric: tabular-nums; }
 /* LinkBox: a saved link in full, mono on Lavender Whisper, under its label. */
-.kit-linkbox { display: grid; gap: 14px; min-width: 0; }
+.kit-linkbox { display: grid; gap: 14px; min-width: 0; text-align: left; }
 .kit-linkbox-label { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--gf-ink-soft); }
 .kit-linkbox-url { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--gf-whisper); font: 500 13.5px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-indigo-night); overflow-wrap: anywhere; }
 .kit-field[data-size="search"] { height: 40px; font-size: 16px; padding-left: 40px; background: var(--gf-chrome); }
@@ -586,6 +586,9 @@ html.rm .kit-stat-ic::before { transform: none; }
 /* halves: two buttons half and half, 10px apart, stretched to the taller; one alone spans the row. */
 .kit-btnrow[data-halves] { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
 .kit-btnrow[data-halves] > :only-child { grid-column: 1 / -1; }
+/* ActionLine: a line with its action at the end, 10px 16px apart; the action wraps under the line when there is no room. */
+.kit-actline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-width: 0; }
+.kit-actline > :first-child { margin-right: auto; }
 
 /* ---------- list rows ---------- */
 .kit-row {
@@ -1722,13 +1725,15 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-optional-rv[data-open] { grid-template-rows: 1fr; opacity: 1; }
 .kit-optional-in { display: flex; flex-direction: column; gap: 8px; padding: 8px 6px 6px; }
 /* FieldWithButton: the box takes the room; under 380px the button drops below it. */
-.kit-fieldbtn { display: flex; gap: 8px; }
+.kit-fieldbtn { display: flex; align-items: center; gap: 8px; }
 .kit-fieldbtn-box { flex: 1; min-width: 0; }
 .kit-fieldbtn > .kit-btn { flex: none; width: auto; padding: 0 18px; }
 @media (max-width: 380px) { .kit-fieldbtn { flex-wrap: wrap; } }
 /* FieldPair: two fields sharing a row, as a Reports filter's Month and Year. */
 .kit-fpair { display: flex; gap: 8px; }
 .kit-fpair > * { flex: 1; min-width: 0; }
+/* collapse: one under another under 640px, 12px apart as a FieldStack (Staff and roles' Invite someone). */
+@media (max-width: 639px) { .kit-fpair[data-collapse] { flex-direction: column; gap: 12px; } }
 /* FieldStack: a form's or a sheet's fields, 12px apart; narrow, at most 36rem on a card and a sheet's width in a sheet. */
 .kit-fieldstack { display: flex; flex-direction: column; gap: 12px; }
 .kit-fieldstack[data-narrow] { max-width: 36rem; }

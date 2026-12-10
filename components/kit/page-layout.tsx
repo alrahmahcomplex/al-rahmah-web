@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react"
+import type { HTMLAttributes, ReactNode, Ref } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -50,7 +50,7 @@ export function SubPage({ className, ...props }: HTMLAttributes<HTMLDivElement>)
  * layout). Fields inside a form or a sheet keep their own 12px; this is for
  * the cards of a page.
  */
-export function PageStack({ as: Tag = "div", className, ...props }: HTMLAttributes<HTMLElement> & { as?: "div" | "section" }) {
+export function PageStack({ as: Tag = "div", className, ...props }: HTMLAttributes<HTMLElement> & { as?: "div" | "section"; ref?: Ref<HTMLDivElement> }) {
   return <Tag className={cn("kit-pagestack", className)} {...props} />
 }
 
@@ -95,4 +95,13 @@ export function ButtonRow({ centre, links, stack, halves, className, ...props }:
       {...props}
     />
   )
+}
+
+/**
+ * A line with its action at the end: the line on the left, the action at the
+ * right, 16px apart, the action wrapping under the line, 10px down, when
+ * there is no room. Used on one screen: Seats' year line with Bring up streams.
+ */
+export function ActionLine({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("kit-actline", className)} {...props} />
 }

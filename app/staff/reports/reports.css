@@ -1,15 +1,4 @@
-/* Reports: the dashboard's cards and their filters (DESIGN.md, Cards and Lists); the grid and the counts are the kit's TileGrid and CountFigure. */
-.rp-dash { display: flex; flex-direction: column; gap: 12px; }
-/* A panel: its card title and period on the left, the filter on the right. */
-.rp-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-/* The panel spaces its parts 8px apart, so the head adds 4px to make its 12px. */
-.rp-panel > .kit-card-head { margin-bottom: 4px; }
-/* A panel's text link (Show all time, Open the Seats screen) is as wide as its words, not the card. */
-.rp-panel > .kit-link { align-self: flex-start; }
-
-/* Sibling discount follow-up (#311): one row per count, the number at the end. */
-.rp-sib { margin-top: 24px; }
-.rp-sib-rows { display: flex; flex-direction: column; }
+/* Reports: the page is the kit's PageStack, the dashboard's grid and counts its TileGrid and CountFigure, each panel a Card with a CardStack. */
 
 /* The skeleton of Applicants by enrollment class (#510): beside the tiles it
    takes their rows' height; under them, a height of its own. */

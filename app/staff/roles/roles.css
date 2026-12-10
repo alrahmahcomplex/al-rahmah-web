@@ -10,8 +10,6 @@
 /* The rail is the kit's RailCard. */
 .ro-role { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .ro-role > span:first-child { overflow-wrap: anywhere; }
-.ro-new-row { display: flex; gap: 6px; align-items: center; }
-.ro-new-row .kit-field { min-width: 0; }
 
 /* The pane. */
 .ro-pane > .kit-card-body { display: flex; flex-direction: column; gap: 4px; }
@@ -21,12 +19,7 @@
 
 /* People in the role are the kit's PersonList and PersonRow. */
 
-/* Invite someone. */
-.ro-form fieldset { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.ro-form-fields { display: grid; gap: 12px; }
-@media (min-width: 640px) { .ro-form-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ro-form-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.ro-form-foot p { margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
+/* Invite someone is the kit's Section form: LockedFields, FieldStack, FieldPair collapse and ButtonRow. */
 
 /* History. */
 /* The kit EntryList (#508 step 1), 8px under the History fold. */

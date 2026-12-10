@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { PageHeader, pageTitle } from "@/components/kit"
+import { PageHeader, PageStack, pageTitle } from "@/components/kit"
 import { createClient } from "@/utils/supabase/server"
 
 import StaffForbidden from "../forbidden"
@@ -30,13 +30,15 @@ export default async function ReportsPage({
   return (
     <>
       <PageHeader title="Reports" />
-      <Dashboard
-        supabase={supabase}
-        searchParams={await searchParams}
-        // Everyone who may view payments opens Seats (#449), as the sidebar shows it.
-        canOpenSeats={staff.permissions.includes("payments.view")}
-      />
-      <SiblingFollowUp supabase={supabase} permissions={staff.permissions} />
+      <PageStack>
+        <Dashboard
+          supabase={supabase}
+          searchParams={await searchParams}
+          // Everyone who may view payments opens Seats (#449), as the sidebar shows it.
+          canOpenSeats={staff.permissions.includes("payments.view")}
+        />
+        <SiblingFollowUp supabase={supabase} permissions={staff.permissions} />
+      </PageStack>
     </>
   )
 }

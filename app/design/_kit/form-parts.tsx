@@ -11,6 +11,7 @@ import {
   DateField,
   DateTimeField,
   Disclosure,
+  Field,
   FieldPair,
   FieldGroup,
   FieldLegend,
@@ -401,6 +402,14 @@ export function FieldStackCard() {
       <p className="kp-spec">
         <code>FieldGroup</code>: one field and the lines under it, its hint, its error or its save&rsquo;s status line, 6px apart.{" "}
         <code>as=&quot;form&quot;</code> when the field is the whole form (the sibling proof note).
+      </p>
+      <FieldPair collapse>
+        <Field size="compact" alignStart aria-label="Full name" placeholder="Full name" />
+        <Field size="compact" alignStart icon="mail" type="email" aria-label="Email" placeholder="Email" />
+      </FieldPair>
+      <p className="kp-spec">
+        <code>FieldPair</code>: two boxes sharing a row, 8px apart. <code>collapse</code> puts them one under another under 640px, 12px apart, as
+        a form&rsquo;s fields (Staff and roles&rsquo; Invite someone).
       </p>
       <TextLines>
         <p className="kit-text">

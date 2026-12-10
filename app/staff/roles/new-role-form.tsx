@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { askBeforeLeaving, Button, CardPart, Field, FieldError, Select } from "@/components/kit"
+import { askBeforeLeaving, Button, CardPart, Field, FieldError, FieldWithButton, Select } from "@/components/kit"
 import { ROLE_TEMPLATES } from "@/lib/role-templates"
 
 import { addRole } from "./actions"
@@ -63,7 +63,13 @@ export function NewRoleForm() {
             {chosen.summary}
           </p>
         )}
-        <div className="ro-new-row">
+        <FieldWithButton
+          button={
+            <Button type="submit" variant="ghost" size="small" disabled={pending}>
+              {chosen ? "Create" : "Add"}
+            </Button>
+          }
+        >
           <Field
             id={inputId}
             name="name"
@@ -78,10 +84,7 @@ export function NewRoleForm() {
             invalid={!!error}
             aria-describedby={error ? errorId : undefined}
           />
-          <Button type="submit" variant="ghost" size="small" disabled={pending}>
-            {chosen ? "Create" : "Add"}
-          </Button>
-        </div>
+        </FieldWithButton>
         <FieldError id={errorId} message={error ?? undefined} alignStart />
       </CardPart>
     </form>

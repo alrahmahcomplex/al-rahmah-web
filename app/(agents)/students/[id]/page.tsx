@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
-import { Card, CardPart, Columns, KeyValueList, MessageText, Note, PageHeader, StepTrack, StepTrackStopped, pageTitle, type StepTrackItem } from "@/components/kit"
+import { Card, CardPart, CardStack, Columns, KeyValueList, MessageText, Note, PageHeader, StepTrack, StepTrackStopped, pageTitle, type StepTrackItem } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
 import { formatDateIn } from "@/lib/school-calendar"
@@ -65,32 +65,34 @@ export default async function AgentStudentDetailPage({ params }: Props) {
   return (
     <>
       <PageHeader title={student.name} />
-      <Columns className="ag-cols">
+      <Columns>
         <Card title={copy.stepNow}>
-          {isDeclined ? (
-            <StepTrackStopped title={studentsCopy.statuses.Declined} reason={declinedWhy} />
-          ) : (
-            <div className="ag-step-wrap">
+          <CardStack>
+            {isDeclined ? (
+              <StepTrackStopped title={studentsCopy.statuses.Declined} reason={declinedWhy} />
+            ) : (
               <StepTrack label={copy.stepNow} steps={stepItems} />
-            </div>
-          )}
-          {student.notActive && <Note className="ag-not-active">{studentsCopy.notActive}</Note>}
+            )}
+            {student.notActive && <Note>{studentsCopy.notActive}</Note>}
 
-          <CardPart>
-            <KeyValueList
-              items={[
-                { key: copy.classLabel, value: student.className },
-                { key: copy.interviewLabel, value: interviewText },
-                { key: copy.changedLabel, value: formatDateIn(student.lastChange, language) },
-              ]}
-            />
-          </CardPart>
+            <CardPart>
+              <KeyValueList
+                items={[
+                  { key: copy.classLabel, value: student.className },
+                  { key: copy.interviewLabel, value: interviewText },
+                  { key: copy.changedLabel, value: formatDateIn(student.lastChange, language) },
+                ]}
+              />
+            </CardPart>
+          </CardStack>
         </Card>
 
         {student.reminder && reminderMessage && (
           <Card title={copy.remindLine[student.reminder.step]}>
-            <MessageText>{reminderMessage}</MessageText>
-            <StudentReminderActions language={language} message={reminderMessage} />
+            <CardStack>
+              <MessageText>{reminderMessage}</MessageText>
+              <StudentReminderActions language={language} message={reminderMessage} />
+            </CardStack>
           </Card>
         )}
       </Columns>

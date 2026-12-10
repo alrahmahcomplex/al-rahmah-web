@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, FieldGroup, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
+import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, ButtonRow, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, FieldGroup, FieldPair, FieldStack, LockedFields, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
@@ -650,7 +650,6 @@ function InviteForm({ role, pending, run }: { role: RoleView; pending: boolean; 
       title={`Invite someone to ${role.name}`}
       titleId={`${nameId}-heading`}
       aria-labelledby={`${nameId}-heading`}
-      className="ro-form"
       onSubmit={(event) => {
         event.preventDefault()
         const form = event.currentTarget as HTMLFormElement
@@ -662,18 +661,22 @@ function InviteForm({ role, pending, run }: { role: RoleView; pending: boolean; 
         })
       }}
     >
-      <fieldset className="kit-dim" disabled={pending || blocked} aria-describedby={blocked ? blockedId : undefined}>
-        <div className="ro-form-fields">
-          <Field id={nameId} name="fullName" size="compact" alignStart required autoComplete="off" placeholder="Full name" aria-label="Full name" />
-          <Field id={emailId} name="email" type="email" size="compact" alignStart icon="mail" required autoComplete="off" placeholder="Email" aria-label="Email" />
-        </div>
-        <div className="ro-form-foot">
-          <Button type="submit" size="small">
-            Send invite
-          </Button>
-          <p id={blockedId}>{role.inviteBlocked ?? "They get an email with a link to set their password."}</p>
-        </div>
-      </fieldset>
+      <LockedFields locked={pending || blocked} dim aria-describedby={blocked ? blockedId : undefined}>
+        <FieldStack>
+          <FieldPair collapse>
+            <Field id={nameId} name="fullName" size="compact" alignStart required autoComplete="off" placeholder="Full name" aria-label="Full name" />
+            <Field id={emailId} name="email" type="email" size="compact" alignStart icon="mail" required autoComplete="off" placeholder="Email" aria-label="Email" />
+          </FieldPair>
+          <ButtonRow>
+            <Button type="submit" size="small">
+              Send invite
+            </Button>
+            <p id={blockedId} className="kit-small">
+              {role.inviteBlocked ?? "They get an email with a link to set their password."}
+            </p>
+          </ButtonRow>
+        </FieldStack>
+      </LockedFields>
     </Section>
   )
 }

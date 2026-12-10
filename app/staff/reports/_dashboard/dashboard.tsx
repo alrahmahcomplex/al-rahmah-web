@@ -57,8 +57,8 @@ export async function Dashboard({
   const enrollmentYears = years.ok ? years.data : []
 
   return (
-    <section aria-labelledby="dashboard-heading" className="rp-dash">
-      <SectionTitle as="h2" id="dashboard-heading" flush>
+    <section aria-labelledby="dashboard-heading">
+      <SectionTitle as="h2" id="dashboard-heading">
         Dashboard
       </SectionTitle>
       <TileGrid>

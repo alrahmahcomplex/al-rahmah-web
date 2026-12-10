@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { ButtonLink, Card, EmptyState, FilterLine, FilterMenu, ListRow, Note, PageHeader, StatusWord, Tag, TextLinkTo, pageTitle, type FilterMenuOption } from "@/components/kit"
+import { ButtonLink, Card, EmptyState, FilterLine, FilterMenu, ListRow, Note, PageHeader, PageStack, StatusWord, Tag, TextLinkTo, pageTitle, type FilterMenuOption } from "@/components/kit"
 import { getLanguage } from "@/lib/language"
 import { getAgentStudents, type AgentStudentStatus } from "@/lib/services/agent-students"
 import { createClient } from "@/utils/supabase/server"
@@ -174,33 +174,31 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
     <>
       {header}
 
-      {!search && !isCurrent && (
-        <div className="ag-past-note">
+      <PageStack>
+        {!search && !isCurrent && (
           <Note icon="clock">
             {copy.pastNote(year, current)}{" "}
-            <TextLinkTo href="/students">
-              {copy.backToYear(current)}
-            </TextLinkTo>
+            <TextLinkTo href="/students">{copy.backToYear(current)}</TextLinkTo>
           </Note>
-        </div>
-      )}
+        )}
 
-      {listCard}
+        {listCard}
 
-      {!search && isCurrent && otherYears.length > 0 && (
-        <Card title={copy.earlier} caption={copy.earlierCaption} className="ag-earlier">
-          {otherYears.map((each) => (
-            <ListRow
-              key={each.year}
-              inset
-              icon="calendar"
-              title={String(each.year)}
-              caption={copy.yearRowCaption(each.total, each.enrolled)}
-              href={withYear("/students", each.year, current)}
-            />
-          ))}
-        </Card>
-      )}
+        {!search && isCurrent && otherYears.length > 0 && (
+          <Card title={copy.earlier} caption={copy.earlierCaption}>
+            {otherYears.map((each) => (
+              <ListRow
+                key={each.year}
+                inset
+                icon="calendar"
+                title={String(each.year)}
+                caption={copy.yearRowCaption(each.total, each.enrolled)}
+                href={withYear("/students", each.year, current)}
+              />
+            ))}
+          </Card>
+        )}
+      </PageStack>
     </>
   )
 }

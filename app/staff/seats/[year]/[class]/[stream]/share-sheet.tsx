@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-import { Button, ChipButtons, ClassPicture, classPictureImage, MessageBox, Note, Section, Sheet, TextLink, toast, type SeatCounts, type SeatInfo } from "@/components/kit"
+import { Button, ButtonRow, ChipButtons, ClassPicture, classPictureImage, FieldStack, MessageBox, Note, Section, Sheet, TextLink, toast, type SeatCounts, type SeatInfo } from "@/components/kit"
 import { classPictureWords } from "@/lib/class-picture"
 import type { Language } from "@/lib/languages"
 import { classMessage } from "@/lib/seat-map"
@@ -120,32 +120,30 @@ export function ShareClassSheet({
         </>
       }
     >
-      <div className="sm-share-body">
-        <Section title="Picture">
-          <ClassPicture ref={setPicture} seats={desks} words={words} />
-        </Section>
-        <Section title="Message">
-          <div className="sm-share-msg">
-            <ChipButtons label="Language" options={LANGUAGES} value={language} onChange={(value) => setLanguage(value as Language)} />
-            <MessageBox
-              id="sm-message"
-              aria-label="Message"
-              lang={language}
-              value={message}
-              onChange={(value) => setEdits((all) => ({ ...all, [language]: value === suggested ? undefined : value }))}
-              copyLabel="Copy the message"
-              copiedMessage="Message copied"
-              copyFailedMessage="Couldn’t copy. The message is selected: press Ctrl+C."
-            />
-            {edits[language] !== undefined && (
-              <TextLink className="sm-reset" onClick={() => setEdits((all) => ({ ...all, [language]: undefined }))}>
-                Reset message
-              </TextLink>
-            )}
-          </div>
-        </Section>
-        <Note>The picture shows Admission Numbers only. No names leave the school.</Note>
-      </div>
+      <Section title="Picture">
+        <ClassPicture ref={setPicture} seats={desks} words={words} />
+      </Section>
+      <Section title="Message">
+        <FieldStack>
+          <ChipButtons label="Language" options={LANGUAGES} value={language} onChange={(value) => setLanguage(value as Language)} />
+          <MessageBox
+            id="sm-message"
+            aria-label="Message"
+            lang={language}
+            value={message}
+            onChange={(value) => setEdits((all) => ({ ...all, [language]: value === suggested ? undefined : value }))}
+            copyLabel="Copy the message"
+            copiedMessage="Message copied"
+            copyFailedMessage="Couldn’t copy. The message is selected: press Ctrl+C."
+          />
+          {edits[language] !== undefined && (
+            <ButtonRow links>
+              <TextLink onClick={() => setEdits((all) => ({ ...all, [language]: undefined }))}>Reset message</TextLink>
+            </ButtonRow>
+          )}
+        </FieldStack>
+      </Section>
+      <Note>The picture shows Admission Numbers only. No names leave the school.</Note>
     </Sheet>
   )
 }

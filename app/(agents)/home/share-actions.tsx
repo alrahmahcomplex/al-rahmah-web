@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useFormStatus } from "react-dom"
 
 import { continueToStudents, spendWelcome } from "@/app/discount-code/students/actions"
-import { Button, ButtonLink, CallOffice, ChipButtons, CodeDisplay, copyWithToast, FinishedState, LinkBox, MessageText, Note, rainConfetti } from "@/components/kit"
+import { Button, ButtonLink, ButtonRow, CallOffice, CardStack, ChipButtons, CodeDisplay, copyWithToast, FinishedState, LinkBox, MessageText, Note, rainConfetti } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { whatsAppShareHref } from "@/lib/whatsapp"
 
@@ -36,7 +36,7 @@ export function HomeMessagePicker({
   }
 
   return (
-    <div className="ag-picker">
+    <CardStack>
       <ChipButtons
         align="start"
         label={copy.pickMessage}
@@ -45,16 +45,18 @@ export function HomeMessagePicker({
         onChange={(next) => setKind(next as MessageKind)}
       />
       <MessageText live>{text}</MessageText>
-      <ButtonLink href={whatsAppShareHref(text)} newTab variant="ghost" size="slim" icon="chat">
-        {share.share}
-      </ButtonLink>
-      <Button variant="ghost" size="slim" icon="copy" onClick={() => copyValue(text, copy.messageCopied)}>
-        {copy.copyMessage}
-      </Button>
-      <Button variant="ghost" size="slim" icon="copy" onClick={() => copyValue(link, share.copied)}>
-        {share.copy}
-      </Button>
-    </div>
+      <ButtonRow stack>
+        <ButtonLink href={whatsAppShareHref(text)} newTab variant="ghost" size="slim" icon="chat">
+          {share.share}
+        </ButtonLink>
+        <Button variant="ghost" size="slim" icon="copy" onClick={() => copyValue(text, copy.messageCopied)}>
+          {copy.copyMessage}
+        </Button>
+        <Button variant="ghost" size="slim" icon="copy" onClick={() => copyValue(link, share.copied)}>
+          {share.copy}
+        </Button>
+      </ButtonRow>
+    </CardStack>
   )
 }
 
@@ -97,15 +99,17 @@ export function WaitingCodeView({
     <FinishedState title={share.doneTitle} level={1} mark={justJoined ? undefined : "none"} markRef={markRef}>
       <CodeDisplay>{code}</CodeDisplay>
       {link && shareText && (
-        <div className="ag-wt-col">
+        <>
           <LinkBox label={share.linkLabel}>{link}</LinkBox>
-          <ButtonLink href={whatsAppShareHref(shareText)} newTab size="wide" icon="chat">
-            {share.share}
-          </ButtonLink>
-          <Button variant="ghost" size="wide" icon="copy" onClick={copyLink}>
-            {share.copy}
-          </Button>
-        </div>
+          <ButtonRow stack>
+            <ButtonLink href={whatsAppShareHref(shareText)} newTab size="wide" icon="chat">
+              {share.share}
+            </ButtonLink>
+            <Button variant="ghost" size="wide" icon="copy" onClick={copyLink}>
+              {share.copy}
+            </Button>
+          </ButtonRow>
+        </>
       )}
       <Note tone="wait">{share.confirmNote}</Note>
       <Note>{share.mobileWaitNote}</Note>

@@ -10,8 +10,6 @@ import StaffForbidden from "../../forbidden"
 import { requireStaff } from "../../session"
 import { CurrentStudentImport, type Reopened } from "./current-student-import"
 
-import "../seats.css"
-
 export const metadata: Metadata = {
   title: pageTitle("Import current students"),
 }

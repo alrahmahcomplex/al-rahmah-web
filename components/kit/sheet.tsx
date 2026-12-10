@@ -178,11 +178,19 @@ export function Sheet({ open, onOpenChange, placement = "centre", title, hint, h
 
 /**
  * A sheet's fields, all locked while its save runs: a fieldset with no frame,
- * margin or padding of its own, so nothing can change mid-save.
+ * margin or padding of its own, so nothing can change mid-save. `dim` fades
+ * the locked fields once to 0.7, as a form switched off as a whole (Staff and
+ * roles' Invite someone); `aria-describedby` names the line saying why.
  */
-export function LockedFields({ locked, className, children }: { locked: boolean; className?: string; children: ReactNode }) {
+export function LockedFields({
+  locked,
+  dim,
+  className,
+  children,
+  ...props
+}: { locked: boolean; dim?: boolean; className?: string; children: ReactNode; "aria-describedby"?: string }) {
   return (
-    <fieldset disabled={locked} className={cn("kit-lock", className)}>
+    <fieldset {...props} disabled={locked} className={cn("kit-lock", dim && "kit-dim", className)}>
       {children}
     </fieldset>
   )

@@ -112,7 +112,7 @@
 - **Dated entries:** an entry's date or time sits on its own 12.5px Slate Quiet line in tabular figures, never at the end of the sentence or in a column of its own. An entry's lines sit 2px apart (`TextLines as="li"`). Contacts, Earlier dates, the record's discount and reopening requests and Recent activity, payments and Staff and roles' history use it.
 
 **Link box** (`LinkBox`)
-- A saved link in full: a 13.5px 600 Slate Soft label, then the link 14px under it in 500 13.5px mono, Indigo Night on Lavender Whisper, 14px corners, wrapping anywhere.
+- A saved link in full, read left to right wherever it sits (in a centred finished state too): a 13.5px 600 Slate Soft label, then the link 14px under it in 500 13.5px mono, Indigo Night on Lavender Whisper, 14px corners, wrapping anywhere.
 - It only shows the link. A small ghost button with the link icon, beside the page's other actions, opens it. WhatsApp groups, the Discount code result and the agents' waiting code and profile use it.
 
 **Two-line rows on a phone** (`Table stack="lines"`)

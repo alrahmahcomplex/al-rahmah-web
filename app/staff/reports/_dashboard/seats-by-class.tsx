@@ -1,10 +1,9 @@
 "use client"
 
-import { Card, EmptyState, StatusLine, Table, TableFigure, Tag, TextLinkTo } from "@/components/kit"
+import { ButtonRow, Card, CardStack, EmptyState, StatusLine, Table, TableFigure, Tag, TextLinkTo } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import type { ClassStreamFigures, SeatFiguresByClass, StreamSeatFigures } from "@/lib/services/dashboard"
 import type { Result } from "@/lib/services/result"
-import { cn } from "@/lib/utils"
 
 import { TakesTag } from "../../seats/stream-sheets"
 import { PanelHead } from "./panel"
@@ -28,7 +27,8 @@ export function SeatsByClassPanel({
 }) {
   const year = seats.ok ? seats.data.year : null
   return (
-    <Card aria-labelledby="seats-heading" className={cn("rp-panel", className)}>
+    <Card aria-labelledby="seats-heading" className={className}>
+      <CardStack>
       <PanelHead
         headingId="seats-heading"
         title="Seats by class"
@@ -47,12 +47,13 @@ export function SeatsByClassPanel({
             A seat is filled by a current student, or by an applicant with a Seat priority. Over counts the children over a stream’s seats.
           </p>
           {canOpenSeats && (
-            <TextLinkTo href={`/staff/seats?year=${year}`}>
-              Open the Seats screen
-            </TextLinkTo>
+            <ButtonRow links>
+              <TextLinkTo href={`/staff/seats?year=${year}`}>Open the Seats screen</TextLinkTo>
+            </ButtonRow>
           )}
         </>
       )}
+      </CardStack>
     </Card>
   )
 }

@@ -1,8 +1,7 @@
 import type { ReactNode } from "react"
 
-import { Card, CardHead, TextLinkTo } from "@/components/kit"
+import { ButtonRow, Card, CardHead, CardStack, TextLinkTo } from "@/components/kit"
 import type { DashboardFilters } from "@/lib/services/dashboard"
-import { cn } from "@/lib/utils"
 
 import { defaultPanelFilters, isFiltered, panelHref, periodLabel } from "./filters"
 import { PanelFilter } from "./panel-filter"
@@ -54,7 +53,8 @@ export function DashboardPanel({
 }) {
   const headingId = `${panelKey}-heading`
   return (
-    <Card aria-labelledby={headingId} className={cn("rp-panel", className)}>
+    <Card aria-labelledby={headingId} className={className}>
+      <CardStack>
       <PanelHead
         headingId={headingId}
         title={title}
@@ -70,10 +70,13 @@ export function DashboardPanel({
       />
       {children}
       {isFiltered(filters, defaultYear) && (
-        <TextLinkTo href={panelHref(searchParams, panelKey, defaultPanelFilters(defaultYear), defaultYear)} scroll={false}>
-          Show all time for {defaultYear}
-        </TextLinkTo>
+        <ButtonRow links>
+          <TextLinkTo href={panelHref(searchParams, panelKey, defaultPanelFilters(defaultYear), defaultYear)} scroll={false}>
+            Show all time for {defaultYear}
+          </TextLinkTo>
+        </ButtonRow>
       )}
+      </CardStack>
     </Card>
   )
 }

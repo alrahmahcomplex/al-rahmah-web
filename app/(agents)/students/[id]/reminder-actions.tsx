@@ -1,6 +1,6 @@
 "use client"
 
-import { Button, ButtonLink, copyWithToast } from "@/components/kit"
+import { Button, ButtonLink, ButtonRow, copyWithToast } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { whatsAppShareHref } from "@/lib/whatsapp"
 
@@ -21,13 +21,13 @@ export function StudentReminderActions({ language, message }: { language: Langua
   }
 
   return (
-    <div className="ag-acts">
+    <ButtonRow stack>
       <ButtonLink href={whatsAppShareHref(message)} newTab size="slim" icon="chat">
         {studentsCopy.openWhatsApp}
       </ButtonLink>
       <Button variant="ghost" size="slim" icon="copy" onClick={copySms}>
         {copy.copySms}
       </Button>
-    </div>
+    </ButtonRow>
   )
 }

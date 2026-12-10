@@ -66,7 +66,7 @@ export function Field({ size = "full", icon, alignStart, alignEnd, unit, unitAt 
 
 /**
  * The red line under a field. It folds open when `message` is set, is read
- * out at once (role="alert"), and says what to do. Give the field
+ * out at once (its words come in as an alert), and says what to do. Give the field
  * aria-describedby={id}. `small` is 12.5px and at most 32ch wide, for a
  * table cell (the Apply cells on a re-application).
  */
@@ -74,11 +74,12 @@ export function FieldError({ id, message, alignStart, small }: { id: string; mes
   return (
     <div className="kit-err" data-open={message ? "" : undefined} data-align={alignStart ? "start" : undefined} data-size={small ? "small" : undefined}>
       <div>
-        <p id={id} role="alert">
+        <p id={id}>
           {message && (
             <>
               <Icon name="alert" size={16} />
-              <span>{message}</span>
+              {/* The alert comes with its words, so an empty line is no alert. */}
+              <span role="alert">{message}</span>
             </>
           )}
         </p>

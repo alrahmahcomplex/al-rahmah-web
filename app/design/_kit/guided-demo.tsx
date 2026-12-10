@@ -250,10 +250,15 @@ function buildSteps(a: Answers, t: Tools): Step[] {
     summary: () => count(n),
     body: () => (
       <>
-        <QuestionTitle>{n < MOST ? "Is there another student?" : "That is 8 students, the most one form takes"}</QuestionTitle>
-        <Hint>
-          {n} of {MOST} on this form.
-        </Hint>
+        <QuestionTitle
+          hint={
+            <>
+              {n} of {MOST} on this form.
+            </>
+          }
+        >
+          {n < MOST ? "Is there another student?" : "That is 8 students, the most one form takes"}
+        </QuestionTitle>
         {n < MOST && (
           <ContinuePill
             variant="ghost"
@@ -304,8 +309,7 @@ function buildSteps(a: Answers, t: Tools): Step[] {
     summary: () => "",
     body: () => (
       <>
-        <QuestionTitle>Register {count(n)}?</QuestionTitle>
-        <Hint>Each student gets an Admission Number, and today’s visit is recorded.</Hint>
+        <QuestionTitle hint="Each student gets an Admission Number, and today’s visit is recorded.">Register {count(n)}?</QuestionTitle>
         <ContinuePill
           onClick={() => {
             t.answer("submit", (x) => ({ ...x, submitted: true }))
@@ -387,8 +391,9 @@ function NameQuestion({ index, student, onDone }: { index: number; student: Stud
 
   return (
     <>
-      <QuestionTitle>{index ? "What is the next student’s full name?" : "What is the student’s full name?"}</QuestionTitle>
-      <Hint>Start with the student’s own name. The names after it are taken as the father’s name.</Hint>
+      <QuestionTitle hint="Start with the student’s own name. The names after it are taken as the father’s name.">
+        {index ? "What is the next student’s full name?" : "What is the student’s full name?"}
+      </QuestionTitle>
       <form noValidate onSubmit={submit}>
         <div className="kp-names">
           {NAME_PARTS.map((ph, k) => (
@@ -443,8 +448,9 @@ function CustodianQuestion({ names, father, saved, onDone }: { names: string; fa
 
   return (
     <>
-      <QuestionTitle>Is the father the main custodian of {names}?</QuestionTitle>
-      <Hint>{father}. The custodian is responsible for school matters, and for paying the school fees.</Hint>
+      <QuestionTitle hint={<>{father}. The custodian is responsible for school matters, and for paying the school fees.</>}>
+        Is the father the main custodian of {names}?
+      </QuestionTitle>
       <form noValidate onSubmit={submit} onInput={() => setError("")}>
         <ChoiceTiles
           name="kgd-dad"

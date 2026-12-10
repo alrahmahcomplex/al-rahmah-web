@@ -740,7 +740,8 @@ legend.kit-sec-title { padding: 0; }
 fieldset.kit-sec { margin: 0; min-width: 0; border-inline: 0; border-bottom: 0; padding-inline: 0; }
 fieldset.kit-sec > legend { float: left; width: 100%; padding: 0; }
 fieldset.kit-sec > legend + * { clear: both; }
-/* Section actions: the title and a link at its right on a 32px row. */
+/* Section actions: the title and a link at its right on a 32px row. 32px is the height the removed English/Kiswahili
+   switch gave the Sibling group's title row; it keeps the room above the list, with or without the link (owner, 28 Nov 2026). */
 .kit-sec-head { min-height: 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .kit-sec-head > .kit-sec-title { margin: 0; }
 

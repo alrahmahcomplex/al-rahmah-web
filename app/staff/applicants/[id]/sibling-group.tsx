@@ -152,7 +152,7 @@ export function SiblingGroupCard({
   )
   if (inSheet) {
     return (
-      <Section as="section" aria-labelledby={titleId} titleId={titleId} title="Sibling group" actions={familyLink}>
+      <Section as="section" aria-labelledby={titleId} titleId={titleId} title="Sibling group" actions={familyLink || null}>
         {body}
       </Section>
     )

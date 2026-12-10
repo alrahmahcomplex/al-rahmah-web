@@ -37,8 +37,6 @@
 /* A choice group's question. */
 .ag-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 
-/* Promo codes' Pause, End and Delete row, then the kit's confirm in place (InlineEditor) 14px under it. */
-
 /* The Promo code sheet's More options: one box per line, so the named date and the grey words keep their room in the side sheet. */
 .ag-two { display: grid; gap: 10px; }
 

@@ -1505,7 +1505,7 @@ function SectionsCard() {
       </div>
       <p className="kp-spec">
         <code>Section</code> options: <code>actions</code> puts a link or button at the title&apos;s right on a 32px row (the Sibling group in a sheet, with Open
-        Family); <code>legend</code> makes it a fieldset with the title as its legend, for a group of choices (Staff and roles); <code>as=&quot;section&quot;</code>{" "}
+        Family; <code>null</code> keeps the row when there is no link); <code>legend</code> makes it a fieldset with the title as its legend, for a group of choices (Staff and roles); <code>as=&quot;section&quot;</code>{" "}
         with <code>titleId</code> makes a region named by its title. <code>SectionTitle</code> is the title alone: an h3, <code>as=&quot;h2&quot;</code> for a
         page&apos;s heading over its cards (Reports), <code>as=&quot;legend&quot;</code> for a fieldset of fields (Fee schedule), and <code>flush</code> without its
         8px below (Reports, where the column spaces its parts).

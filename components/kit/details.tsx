@@ -85,7 +85,7 @@ export function SectionTitle({
   flush,
   className,
   ...props
-}: HTMLAttributes<HTMLHeadingElement> & { as?: "h2" | "h3" | "legend"; flush?: boolean }) {
+}: HTMLAttributes<HTMLElement> & { as?: "h2" | "h3" | "legend"; flush?: boolean }) {
   return <Tag {...props} className={cn("kit-sec-title", className)} data-flush={flush ? "" : undefined} />
 }
 
@@ -93,14 +93,25 @@ type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   title: ReactNode
   /** The title's id, for a part named by it. */
   titleId?: string
-  /** A fieldset with the title as its legend: a group of choices under a Section title (Staff and roles). */
-  legend?: boolean
-  /** A link or button at the title's right, on a 32px row, the title's own 8px gone (the Sibling group in a sheet). */
-  actions?: ReactNode
-  /** `section`, a region named by its title. */
-  as?: "div" | "section"
   children: ReactNode
-}
+} & (
+    | {
+        legend?: false
+        /**
+         * A link or button at the title's right, on a 32px row, the title's own 8px gone (the Sibling group in a
+         * sheet). `null` keeps the row with nothing in it, so the title stays put when the link isn't there.
+         */
+        actions?: ReactNode
+        /** `section`, a region named by its title. */
+        as?: "div" | "section"
+      }
+    | {
+        /** A fieldset with the title as its legend: a group of choices under a Section title (Staff and roles). */
+        legend: true
+        actions?: never
+        as?: never
+      }
+  )
 
 /** A part of a card or sheet under a Section title ("Student", "Custodian"); a Lavender Mist line between sections. */
 export function Section({ title, titleId, legend, actions, as = "div", className, children, ...props }: SectionProps) {
@@ -122,7 +133,7 @@ export function Section({ title, titleId, legend, actions, as = "div", className
   )
   return (
     <Tag {...props} className={cn("kit-sec", className)}>
-      {actions ? (
+      {actions !== undefined ? (
         <div className="kit-sec-head">
           {heading}
           {actions}

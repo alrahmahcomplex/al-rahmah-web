@@ -1,3 +1,5 @@
+"use client"
+
 import { Button, ButtonLink } from "./button"
 import { PageHeader } from "./page-header"
 import "./kit.css"

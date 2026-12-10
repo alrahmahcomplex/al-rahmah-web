@@ -6,6 +6,7 @@ import { setLanguage } from "@/app/actions/language"
 import { Icon } from "@/components/guided-form/icons"
 import { Icon as KitIcon } from "@/components/icons"
 import { trapTab } from "@/components/kit/focus"
+import { MenuDangerRow } from "@/components/kit/menu-danger-row"
 import { useSwitchInPlace } from "@/components/page-language"
 import type { Language } from "@/lib/language"
 import type { CachedPublicPath } from "@/lib/language-state"
@@ -139,17 +140,15 @@ export function BrandMenu({ language, labels, onClearForm, buttonRef, returnTo, 
         {onClearForm && (
           <>
             <hr className="my-0.5 w-full border-0 border-t border-blue-600/22" />
-            <button
-              type="button"
-              className="flex min-h-11 w-full items-center gap-2.5 rounded-[14px] border-0 bg-transparent px-3 text-left text-[15px] font-semibold text-[#c81e1e] outline-none hover:bg-red-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
+            <MenuDangerRow
+              icon="trash"
               onClick={() => {
                 close(true)
                 onClearForm()
               }}
             >
-              <Icon name="trash" />
-              <span>{labels.clearForm}</span>
-            </button>
+              {labels.clearForm}
+            </MenuDangerRow>
           </>
         )}
       </div>

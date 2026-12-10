@@ -5,9 +5,8 @@ import { useActionState, useState } from "react"
 import { AGENT_SESSION, OtherSessionNotice } from "@/app/auth/other-session-notice"
 import { BrandCard, PublicPage } from "@/components/brand/brand-card"
 import { Hint } from "@/components/guided-form"
-import { Icon } from "@/components/icons"
 import { Illustration } from "@/components/illustrations"
-import { Button, ButtonLink, StatusLine, TaskTitle, TextLinkTo } from "@/components/kit"
+import { Button, ButtonLink, SignInPasswordField, StatusLine, TaskTitle, TextLinkTo } from "@/components/kit"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 
 import { setInvitePassword, type AcceptInviteState } from "./actions"
@@ -28,9 +27,6 @@ const MESSAGES: Record<NonNullable<AcceptInviteState>["error"], string> = {
 
 // Errors after which the link is spent, so the form goes away.
 const FINAL = new Set<keyof typeof MESSAGES>(["invalid-link", "deactivated", "not-staff", "joined-unavailable"])
-
-const INPUT =
-  "w-full bg-white border border-blue-600/30 rounded-full h-11 pl-10 pr-10 outline-none focus:border-blue-600 transition-colors font-exo font-light italic placeholder:text-slate-400 text-slate-800 text-[12px]"
 
 export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: string | null; agentSession?: boolean }) {
   const [state, formAction, pending] = useActionState(setInvitePassword, null)
@@ -60,36 +56,17 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
             <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
 
             {(["password", "confirm"] as const).map((field) => (
-              <div key={field} className="relative">
-                <label htmlFor={field} className="sr-only">
-                  {field === "password" ? "New password" : "Confirm new password"}
-                </label>
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Icon name="lock" size={16} />
-                </div>
-                <input
-                  id={field}
-                  name={field}
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  placeholder={field === "password" ? "New password" : "Confirm new password"}
-                  className={INPUT}
-                  required
-                  minLength={MINIMUM_PASSWORD_LENGTH}
-                />
-                {field === "password" && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((shown) => !shown)}
-                    aria-label={showPassword ? "Hide passwords" : "Show passwords"}
-                    aria-pressed={showPassword}
-                    data-icon-host=""
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center focus:outline-none"
-                  >
-                    <Icon name={showPassword ? "eye-off" : "eye"} size={18} />
-                  </button>
-                )}
-              </div>
+              <SignInPasswordField
+                key={field}
+                id={field}
+                label={field === "password" ? "New password" : "Confirm new password"}
+                autoComplete="new-password"
+                required
+                minLength={MINIMUM_PASSWORD_LENGTH}
+                shown={showPassword}
+                onToggle={field === "password" ? () => setShowPassword((shown) => !shown) : undefined}
+                toggleLabels={field === "password" ? { show: "Show passwords", hide: "Hide passwords" } : undefined}
+              />
             ))}
 
             {message && (

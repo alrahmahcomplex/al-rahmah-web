@@ -7,7 +7,7 @@ import { AccountMessageView, SignOutNotice } from "@/app/discount-code/account-m
 import { requestPasswordLink } from "@/app/discount-code/link-request-actions"
 import { LINK_REQUEST_COPY, type LinkRequestStatus } from "@/app/discount-code/link-request-copy"
 import { ConfirmationNumber, NoticeBox, type ConfirmationNumberHandle, type ConfirmationResult } from "@/components/guided-form"
-import { Button, PasswordField, SignInField, StatusLine, TaskTitle, useCountdown } from "@/components/kit"
+import { Button, PasswordField, SignInField, StatusLine, TaskTitle, TextLink, useCountdown } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { formatSeconds } from "@/lib/format"
 import type { Language } from "@/lib/language"
@@ -251,12 +251,7 @@ function SmsStep({
         )}
         <div className="flex flex-col items-center">
           <TurnstileWidget ref={turnstile} action="agent-link" language={language} className="mb-3" />
-          <button
-            type="button"
-            onClick={resend}
-            disabled={resending || checking || left > 0}
-            className="rounded-full px-4 py-2 text-[14px] font-semibold text-blue-600 underline-offset-2 enabled:hover:underline disabled:text-slate-400"
-          >
+          <TextLink tap onClick={resend} disabled={resending || checking || left > 0}>
             {left > 0 ? (
               <>
                 {sms.sendAgainIn} <span className="tabular-nums">{formatSeconds(left)}</span>
@@ -266,7 +261,7 @@ function SmsStep({
             ) : (
               sms.sendAgain
             )}
-          </button>
+          </TextLink>
           {resendStatus && resendStatus !== "sent" && <AccountMessageView language={language} message={copy.messages[resendStatus]} />}
         </div>
       </form>
@@ -278,11 +273,7 @@ function SmsStep({
 const TEMPORARY = new Set<string>(["rate-limited", "unavailable", "check-pending", "check-failed"])
 
 function TryAgain({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" className="font-semibold text-blue-700 underline underline-offset-2" onClick={onClick}>
-      {label}
-    </button>
-  )
+  return <TextLink onClick={onClick}>{label}</TextLink>
 }
 
 // A browser already signed in, as anyone, signs out before a number is

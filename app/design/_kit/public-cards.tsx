@@ -19,8 +19,10 @@ import {
   IconList,
   LogoLoader,
   LogoMark,
+  MenuDangerRow,
   Note,
   OptionalField,
+  PublicCard,
   Saving,
   SignInField,
   SignInPasswordField,
@@ -296,7 +298,7 @@ export function SignInFieldsCard() {
       <p className="kp-spec">
         <code>SignInField</code> and <code>SignInPasswordField</code>: the sign-in card&apos;s 44px pill boxes, a 1px Indigo line at 30% that turns
         Indigo on focus, a 16px icon at the start and the label as the placeholder (a hidden label keeps the name). The password box&apos;s eye
-        (with <code>onToggle</code> and <code>toggleLabels</code>) shows every password box on the form at once. Sign-in, Forgot password and the expired-link request.
+        (with <code>onToggle</code> and <code>toggleLabels</code>) shows every password box on the form at once. Sign-in, Forgot password, the expired-link request and the staff invite&apos;s Set password.
       </p>
     </Card>
   )
@@ -312,6 +314,42 @@ export function GuidedPasswordCard() {
         <code>GuidedPasswordField</code>: the guided form&apos;s pill box with the lock and the label as the placeholder. With <code>toggle</code>{" "}
         it carries a 44px round eye at its right end; <code>shown</code> belongs to the form, so both boxes show or hide together. The
         Discount code&apos;s Set password and its self-confirm.
+      </p>
+    </Card>
+  )
+}
+
+export function PublicCardCard() {
+  return (
+    <Card id="public-card" title="Public form card">
+      <div className="kp-wash">
+        <PublicCard as="div">
+          <TaskTitle as="h2" intro="The card every public form step sits in.">Your Discount code</TaskTitle>
+        </PublicCard>
+      </div>
+      <p className="kp-spec">
+        <code>PublicCard</code>: white, 32px corners on a phone, 26px under 330px wide, 40px from 640px, 20px at the sides and 24px top and bottom inside
+        (12px at the sides under 330px, 28px and 32px from 640px) and the indigo lift. The Admission form and every Discount code page.
+      </p>
+    </Card>
+  )
+}
+
+export function MenuDangerRowCard() {
+  return (
+    <Card id="menu-danger-row" title="Red menu row">
+      <div className="flex max-w-[270px] flex-col gap-1.5">
+        <MenuDangerRow icon="trash" onClick={() => {}}>
+          Clear the whole form
+        </MenuDangerRow>
+        <MenuDangerRow icon="signout" onClick={() => {}}>
+          Sign out
+        </MenuDangerRow>
+      </div>
+      <p className="kp-spec">
+        <code>MenuDangerRow</code>: the red row at a menu&apos;s foot. A 44px row, an 18px icon and the words in Geist 600 15px Red, Red Tint on hover,
+        the kit focus outline. <code>menuItem</code> inside a <code>role=&quot;menu&quot;</code>. The brand menu&apos;s Clear the whole form and the
+        account menu&apos;s Sign out.
       </p>
     </Card>
   )

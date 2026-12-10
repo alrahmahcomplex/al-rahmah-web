@@ -110,6 +110,16 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 .kit-link[data-intext] { font-size: inherit; line-height: inherit; font-variant-numeric: inherit; }
 /* A number as a link (an Admission Number): its figures the same width, as kit-num gives text; the font shorthand above would reset them. */
 .kit-link.kit-num { font-variant-numeric: tabular-nums; }
+/* The red row at a menu's foot (MenuDangerRow): Sign out, Clear the whole form. */
+.kit-danger-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0;
+  border-radius: 14px; background: transparent; font: 600 15px/1 var(--font-sans), system-ui, sans-serif;
+  color: var(--gf-red); text-align: left; cursor: pointer; transition: background var(--gf-t-fast);
+}
+.kit-danger-row:hover { background: var(--gf-red-tint); }
+.kit-danger-row:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: -2px; }
+/* A text link that can't act yet (Send again during its countdown): Slate Quiet, no underline. */
+.kit-link:disabled { color: var(--gf-quiet); text-decoration: none; cursor: default; }
 /* A text link standing on its own line, such as Not known yet under a question: the whole 44px row is its tap target. */
 .kit-link[data-tap] { display: inline-block; min-height: 44px; padding: 0 14px; }
 /* The joining-year band over a class question (YearBand): Change Year's 44px target, its words centred in it. */

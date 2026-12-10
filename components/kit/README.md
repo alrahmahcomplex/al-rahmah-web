@@ -22,8 +22,10 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 |---|---|
 | `Button` (`variant`, `size`, `pending`), `ButtonLink` (`newTab` for an outside address such as a WhatsApp message) | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive`; a raw `kit-btn` class on an `<a>` |
 | `RoundButton` | `ui/button` with `size="icon"` |
-| `TextLink`, `TextLinkTo` (a link to a page inside a line; `tap` for a 44px target on its own line; `inText` for the size of the line or cell around it; `external` for another site in a new tab; `scroll={false}` keeps the page where it is) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
+| `TextLink`, `TextLinkTo` (a link to a page inside a line; `tap` for a 44px target on its own line; `inText` for the size of the line or cell around it; `external` for another site in a new tab; `scroll={false}` keeps the page where it is; `disabled` is Slate Quiet with no underline) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
 | `TaskTitle` (26px, `size="big"`, `intro`) | a public page's own Exo title and intro line |
+| `PublicCard` (`as="div"`) | a public form page's own white card class (the Admission form, the Discount code's `CARD`) |
+| `MenuDangerRow` (`icon`, `menuItem`) | a hand-made red row at a menu's foot (Sign out, Clear the whole form) |
 | `CodeDisplay` (big, `size="small"`) | a hand-made dashed code box |
 | `OptionalField` | a hand-made "My WhatsApp number is different" link and box that pops in |
 | `FieldWithButton` | a screen's own row of a box and its button |

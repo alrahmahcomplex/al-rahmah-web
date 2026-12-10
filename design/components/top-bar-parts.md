@@ -1,7 +1,7 @@
 ### Top bar parts
 - **Bell** (`BellFrame`): a 40px round button with the `bell` icon. Unread requests show the orange pip (`CountPip`) on its top-right corner: a 17px pill, white Geist 700 10.5px number, a 2px white ring. Opening the popover clears the pip. Its one-line states are `BellLine`.
 - **The person** (`PersonPill`): a 40px outlined pill: a 30px indigo circle with the initials in Exo 800 italic 12px white, then the name (Geist 600 12.5px) over the role (11px Slate Quiet). An icon can take the initials' place.
-- **Account menu** (`AccountMenu`, the agents app): the 40px Menu button opens a 270px menu: the profile row, a Lavender Mist line (`AccountMenuRule`), the language under a quiet name (`AccountMenuLabel`), and Sign out in Red, its icon too (`AccountMenuSignOut`).
+- **Account menu** (`AccountMenu`, the agents app): the 40px Menu button opens a 270px menu: the profile row, a Lavender Mist line (`AccountMenuRule`), the language under a quiet name (`AccountMenuLabel`), and Sign out in Red, its icon too (`AccountMenuSignOut`, the kit `MenuDangerRow`).
 
 **Search** (prototype KiK2z8WYtqW3ujuhKijF5u v5; `TopBarSearch`, the box alone `TopBarSearchField`)
 - One search for every site: the staff app, the agents app and the design site. Each passes its own words and its own `search` (the staff search; the agent's own students; the kit's parts).

@@ -23,7 +23,7 @@ import {
   SummaryRow,
   type PersonName,
 } from "@/components/guided-form"
-import { answerPause, Button, ButtonLink, CallOffice, CodeDisplay, FinishedState, LinkBox, OptionalField, selectToCopy, StartOverSheet, TextLinkTo, toast } from "@/components/kit"
+import { answerPause, Button, ButtonLink, CallOffice, CodeDisplay, FinishedState, LinkBox, OptionalField, PublicCard, selectToCopy, StartOverSheet, TextLinkTo, toast } from "@/components/kit"
 import { rainConfetti } from "@/components/kit/confetti"
 import { agentCodePrefix, agentFullName, agentRegistrationProblem, type AgentDraft, type AgentField } from "@/lib/agent-registration"
 import { copyText } from "@/lib/clipboard"
@@ -35,7 +35,6 @@ import { START_OVER_WORDS } from "@/lib/start-over-words"
 
 import { clearDraft, readDraft, writeDraft } from "./draft"
 import { clearFlow, readFlow, type SavedStep } from "./flow-state"
-import { CARD } from "./frame"
 import { registerAsAgent } from "./actions"
 import { QuietCheck, useQuietCheck } from "./quiet-check"
 import { SelfConfirmFlow, type ClaimProblem } from "./self-confirm-flow"
@@ -552,7 +551,7 @@ export function DiscountCodeForm({
     <>
       {topBar}
       <h1 className="sr-only">{copy.title}</h1>
-      <section className={CARD}>
+      <PublicCard>
         <ProgressBar
           groups={[
             { label: copy.groups.you, steps: YOU_STEPS, done: youDone, current: activeGroup === 0 ? position - 1 : undefined },
@@ -839,7 +838,7 @@ export function DiscountCodeForm({
           {copy.signInPrompt}{" "}
           <TextLinkTo href="/auth">{copy.signIn}</TextLinkTo>
         </p>
-      </section>
+      </PublicCard>
 
       {startOverSheet}
     </>
@@ -881,7 +880,7 @@ function Confirmation({
   }
 
   return (
-    <section className={CARD}>
+    <PublicCard>
       {/* Sent: no progress bar and no Start over (owner, prototype v61). */}
       <FinishedState title={done.status === "registered" ? copy.doneTitle : copy.claimDoneTitle} level={1} titleRef={headingRef} markRef={mark}>
         <CodeDisplay data-own-code="">{done.code}</CodeDisplay>
@@ -921,6 +920,6 @@ function Confirmation({
 
         <CallOffice label={copy.call} phone={officePhone} />
       </FinishedState>
-    </section>
+    </PublicCard>
   )
 }

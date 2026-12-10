@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "rea
 
 import { BrandTopBar } from "@/components/brand"
 import { buzz, GuidedStack, ProgressBar, prefersReducedMotion, revealStep, useKeepFocusInView } from "@/components/guided-form"
-import { afterFold, answerPause, LiveAnnouncer, StartOverSheet, toast, useAnnouncer } from "@/components/kit"
+import { afterFold, answerPause, LiveAnnouncer, PublicCard, StartOverSheet, toast, useAnnouncer } from "@/components/kit"
 import type { TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { usePageLanguage } from "@/components/page-language"
 import { admissionYears, childNameKey, MAX_CHILDREN, type FieldProblem, type FormField, type NamePart } from "@/lib/admission-form"
@@ -959,7 +959,7 @@ export function AdmissionFormSteps({
         onClearForm={askStartOver}
       />
       <h1 className="sr-only">{copy.title}</h1>
-      <section className="rounded-[32px] bg-white px-5 py-6 shadow-[0_30px_80px_-15px] shadow-blue-600/25 sm:rounded-[40px] sm:px-7 sm:py-8 max-[330px]:rounded-[26px] max-[330px]:px-3">
+      <PublicCard>
         {confirmed ? (
           <>
             {/* Every group full; Start over opens a new form at once (v38). */}
@@ -1091,7 +1091,7 @@ export function AdmissionFormSteps({
             </form>
           </>
         )}
-      </section>
+      </PublicCard>
       <LiveAnnouncer text={announcement} />
       <ClassSheet
         copy={copy}

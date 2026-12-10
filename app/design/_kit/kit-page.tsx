@@ -174,7 +174,9 @@ import {
   GuidedSubHeadCard,
   LanguageSwitchCard,
   LogoLoaderCard,
+  MenuDangerRowCard,
   OptionalFieldCard,
+  PublicCardCard,
   SignInFieldsCard,
   StartOverSheetCard,
   TaskTitleCard,
@@ -479,10 +481,11 @@ function ButtonStatesCard() {
         <TextLink>Add</TextLink>
         <TextLink>Clear</TextLink>
         <TextLink tap>Not known yet</TextLink>
+        <TextLink disabled>Send again in 0:42</TextLink>
         <QuietLink href="#button-states">Forgot your password?</QuietLink>
       </div>
       <p className="kp-spec">
-        The quiet Round button (<code>RoundButton quiet</code>), the shell&apos;s sidebar toggle: no outline or fill at rest, its icon 19px indigo; Lavender Chrome on hover; a Lavender Whisper circle while pressed (<code>aria-pressed</code>).
+        A text link that can&apos;t act yet (<code>disabled</code>, Send again during its countdown) is Slate Quiet with no underline. The quiet Round button (<code>RoundButton quiet</code>), the shell&apos;s sidebar toggle: no outline or fill at rest, its icon 19px indigo; Lavender Chrome on hover; a Lavender Whisper circle while pressed (<code>aria-pressed</code>).
       </p>
     </Card>
   )
@@ -2652,6 +2655,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "code-display": CodeDisplayCard,
   "logo-loader": LogoLoaderCard,
   "sign-in-fields": SignInFieldsCard,
+  "public-card": PublicCardCard,
+  "menu-danger-row": MenuDangerRowCard,
   "guided-password": GuidedPasswordCard,
   "finished-results": FinishedResultsCard,
   "start-over-sheet": StartOverSheetCard,

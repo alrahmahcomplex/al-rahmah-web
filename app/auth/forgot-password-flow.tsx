@@ -7,7 +7,7 @@ import { AccountMessageView, SignOutNotice } from "@/app/discount-code/account-m
 import { requestPasswordLink } from "@/app/discount-code/link-request-actions"
 import { LINK_REQUEST_COPY, type LinkRequestStatus } from "@/app/discount-code/link-request-copy"
 import { ConfirmationNumber, Hint, NoticeBox, type ConfirmationNumberHandle, type ConfirmationResult } from "@/components/guided-form"
-import { Button, FieldGroup, PasswordField, SignInField, StatusLine, TaskTitle, TextLink, useCountdown } from "@/components/kit"
+import { Button, FieldGroup, FieldStack, PasswordField, SignInField, StatusLine, TaskTitle, TextLink, useCountdown } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { formatSeconds } from "@/lib/format"
 import type { Language } from "@/lib/language"
@@ -88,7 +88,7 @@ function StartStep({ language, onSms }: { language: Language; onSms: (phone: str
   if (status === "sent") {
     return (
       <>
-        <TaskTitle className="mb-5">{copy.forgotHeading}</TaskTitle>
+        <TaskTitle>{copy.forgotHeading}</TaskTitle>
         <StatusLine tone="good" centred>
           {copy.sent}
         </StatusLine>
@@ -98,12 +98,12 @@ function StartStep({ language, onSms }: { language: Language; onSms: (phone: str
 
   return (
     <>
-      <TaskTitle intro={copy.forgotIntro} className="mb-5">{copy.forgotHeading}</TaskTitle>
+      <TaskTitle intro={copy.forgotIntro}>{copy.forgotHeading}</TaskTitle>
       <form onSubmit={onSubmit} className="flex flex-col" noValidate>
-        <div className="flex flex-col gap-3">
+        <FieldStack>
           <SignInField id="forgot-login" name="login" label={copy.login} icon="user" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
           {status && <AccountMessageView language={language} message={copy.messages[status]} />}
-        </div>
+        </FieldStack>
         <TurnstileWidget ref={turnstile} action="agent-link" language={language} className="mt-3" />
         <Button type="submit" size="wide" chevron pending={pending} className="mt-3">
           {pending ? copy.sending : copy.sendForgot}
@@ -223,47 +223,49 @@ function SmsStep({
 
   return (
     <>
-      <TaskTitle intro={sms.sent} className="mb-5">{sms.heading}</TaskTitle>
-      <form ref={form} onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-3" noValidate>
-        <ConfirmationNumber ref={boxes} label={sms.number} digitLabel={sms.digit} onComplete={check} onSettled={settled} disabled={resending} autoFocus />
-        {note && (
-          <NoticeBox role="alert" tone="info">
-            {note.kind === "wrong" ? (
-              <>
-                {sms.wrong}
-                <br />
-                <TryAgain label={sms.tryAgain} onClick={tryAgain} />
-              </>
-            ) : note.kind === "expired" ? (
-              sms.expired
-            ) : (
-              <>
-                {messageText(language, note.error)}
-                {TEMPORARY.has(note.error) && (
-                  <>
-                    <br />
-                    <TryAgain label={sms.tryAgain} onClick={tryAgain} />
-                  </>
-                )}
-              </>
-            )}
-          </NoticeBox>
-        )}
-        <div className="flex flex-col items-center">
-          <TurnstileWidget ref={turnstile} action="agent-link" language={language} className="mb-3" />
-          <TextLink tap onClick={resend} disabled={resending || checking || left > 0}>
-            {left > 0 ? (
-              <>
-                {sms.sendAgainIn} <span className="tabular-nums">{formatSeconds(left)}</span>
-              </>
-            ) : note?.kind === "expired" ? (
-              sms.sendNew
-            ) : (
-              sms.sendAgain
-            )}
-          </TextLink>
-          {resendStatus && resendStatus !== "sent" && <AccountMessageView language={language} message={copy.messages[resendStatus]} />}
-        </div>
+      <TaskTitle intro={sms.sent}>{sms.heading}</TaskTitle>
+      <form ref={form} onSubmit={(event) => event.preventDefault()} noValidate>
+        <FieldStack>
+          <ConfirmationNumber ref={boxes} label={sms.number} digitLabel={sms.digit} onComplete={check} onSettled={settled} disabled={resending} autoFocus />
+          {note && (
+            <NoticeBox role="alert" tone="info">
+              {note.kind === "wrong" ? (
+                <>
+                  {sms.wrong}
+                  <br />
+                  <TryAgain label={sms.tryAgain} onClick={tryAgain} />
+                </>
+              ) : note.kind === "expired" ? (
+                sms.expired
+              ) : (
+                <>
+                  {messageText(language, note.error)}
+                  {TEMPORARY.has(note.error) && (
+                    <>
+                      <br />
+                      <TryAgain label={sms.tryAgain} onClick={tryAgain} />
+                    </>
+                  )}
+                </>
+              )}
+            </NoticeBox>
+          )}
+          <div className="flex flex-col items-center">
+            <TurnstileWidget ref={turnstile} action="agent-link" language={language} className="mb-3" />
+            <TextLink tap onClick={resend} disabled={resending || checking || left > 0}>
+              {left > 0 ? (
+                <>
+                  {sms.sendAgainIn} <span className="kit-num">{formatSeconds(left)}</span>
+                </>
+              ) : note?.kind === "expired" ? (
+                sms.sendNew
+              ) : (
+                sms.sendAgain
+              )}
+            </TextLink>
+            {resendStatus && resendStatus !== "sent" && <AccountMessageView language={language} message={copy.messages[resendStatus]} />}
+          </div>
+        </FieldStack>
       </form>
     </>
   )
@@ -283,7 +285,7 @@ function SignedInNotice({ language }: { language: Language }) {
   const copy = LINK_REQUEST_COPY[language]
   return (
     <>
-      <TaskTitle className="mb-5">{copy.forgotHeading}</TaskTitle>
+      <TaskTitle>{copy.forgotHeading}</TaskTitle>
       <SignOutNotice language={language} message={copy.signedIn} back="/auth/forgot-password" />
     </>
   )
@@ -319,8 +321,8 @@ function PasswordStep({ language, proven }: { language: Language; proven: string
 
   return (
     <>
-      <TaskTitle intro={reset.sms.passwordIntro} className="mb-5">{reset.resetHeading}</TaskTitle>
-      <form action={formAction} className="flex flex-col gap-3">
+      <TaskTitle intro={reset.sms.passwordIntro}>{reset.resetHeading}</TaskTitle>
+      <FieldStack as="form" action={formAction}>
         <input type="hidden" name="proven" value={proven} />
         <FieldGroup>
           <PasswordField
@@ -355,7 +357,7 @@ function PasswordStep({ language, proven }: { language: Language; proven: string
         <Button type="submit" size="wide" chevron pending={pending}>
           {pending ? copy.saving : copy.setPassword}
         </Button>
-      </form>
+      </FieldStack>
     </>
   )
 }

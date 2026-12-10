@@ -25,6 +25,7 @@ import {
   Note,
   OptionalField,
   PublicCard,
+  QuietLink,
   Saving,
   SignInField,
   SignInPasswordField,
@@ -240,6 +241,10 @@ export function BrandCardCard() {
       <div className="kp-wash">
         <BrandCard>
           <TaskTitle as="h2">Welcome!</TaskTitle>
+          <Button size="wide" chevron>
+            Sign in
+          </Button>
+          <QuietLink href="#brand-card">Forgot your password?</QuietLink>
         </BrandCard>
         <BrandCard plain>
           <TaskTitle as="h2" size="big">
@@ -251,12 +256,16 @@ export function BrandCardCard() {
         <code>BrandCard</code> (components/brand): 400px on white with the indigo lift (<code>--gf-lift</code>), 40px corners (50px from 640px), the logo at 130px
         and the AL-RAHMAH COMPLEX band (the top bar&apos;s badge across the column, <code>gf-badge-band</code>), with the contents kept at 288px (the sign-in pages). <code>wide</code> lets them fill the card (the landing page, 404 and 500), and{" "}
         <code>plain</code> leaves out the logo and band (404 and 500). <code>big</code> spaces the card&apos;s parts for the landing page, 404
-        and 500: the title 12px under the picture, every other part 32px apart, the 500&apos;s reference 14px under its button.{" "}
+        and 500: the title 12px under the picture, every other part 32px apart, the 500&apos;s reference 14px under its button. Without{" "}
+        <code>big</code> the card spaces a sign-in page&apos;s parts: 20px apart, so the title sits 20px over the form; a{" "}
+        <code>QuietLink</code> (Forgot your password?) 4px under the part above, centred; a <code>CardPart</code> at the foot (Sign up) 16px
+        under, its words centred.{" "}
         <code>PublicPage</code> is the full-height page on <code>--gf-public-wash</code>: the lavender wash at 135°, fixed while the page
         scrolls. Its <code>layout</code> gives the public edges (16px; from 640px, 32px at the sides and 24px above and below) and the column:{" "}
         <code>centre</code> holds one card in the middle of the height left (<code>PublicCentre</code>: the landing page, 404 and 500),{" "}
         <code>column</code> is the form&apos;s 480px column with its parts 16px apart (the Discount code; <code>PublicColumn</code> on the
-        Admission form, which renders its own page) and <code>wide</code> the same at 640px (the Discount code account). The sign-in pages,
+        Admission form, which renders its own page) and <code>wide</code> the same at 640px (the Discount code account).{" "}
+        <code>publicPageLook</code> gives a page that renders its own <code>main</code> the same frame (the forgot-password card). The sign-in pages,
         the Discount code, the Admission form, the landing page, 404 and 500.
       </p>
     </Card>

@@ -1,16 +1,16 @@
 import type { ReactNode } from "react"
 
-import { BrandCard, PUBLIC_WASH } from "@/components/brand/brand-card"
+import { BrandCard, PublicCentre, PublicPage, publicPageLook } from "@/components/brand/brand-card"
 import { LanguageSwitch } from "@/components/brand/language-switch"
 import { PageMain } from "@/components/page-language"
 import type { Language } from "@/lib/language"
 import type { CachedPublicPath } from "@/lib/language-state"
-import { cn } from "@/lib/utils"
 
 // The card every sign-in page uses (#264): /auth, /auth/forgot-password,
 // and the pages the set-password and reset emails open. The language switch
 // sits above it, centred; the logo and name sit inside it, so moving between
-// these pages looks like the card's contents changing.
+// these pages looks like the card's contents changing. The kit public page
+// (`centre`) gives the edges, and the card spaces its own parts.
 //
 // A page served from Vercel's cache passes its public address as `returnTo`,
 // and its language switch then works in place (components/page-language.tsx).
@@ -23,22 +23,21 @@ export function AuthCard({
   returnTo?: CachedPublicPath
   children: ReactNode
 }) {
-  const className = cn("relative flex min-h-dvh w-full flex-col items-center p-4 sm:p-8", PUBLIC_WASH)
   const content = (
     <>
       <LanguageSwitch language={language} returnTo={returnTo} inPlace={!!returnTo} className="shrink-0" />
-      <div className="flex w-full flex-1 items-center justify-center py-6">
+      <PublicCentre>
         <BrandCard>{children}</BrandCard>
-      </div>
+      </PublicCentre>
     </>
   )
   return returnTo ? (
-    <PageMain language={language} className={className}>
+    <PageMain language={language} className={publicPageLook("centre")}>
       {content}
     </PageMain>
   ) : (
-    <main lang={language} className={className}>
+    <PublicPage lang={language} layout="centre">
       {content}
-    </main>
+    </PublicPage>
   )
 }

@@ -116,6 +116,7 @@ import {
   StatCardHoverButton,
   StatusChip,
   StatusLine,
+  StatusWithLinks,
   StatusWord,
   StepCard,
   SubHeading,
@@ -2461,12 +2462,11 @@ function StatusLineCard() {
       <StatusLine tone="wait" role={false}>
         An earlier link was sent. Families who open it still reach the group.
       </StatusLine>
-      <StatusLine centred role={false}>
-        Wrong email, mobile number or password.
-      </StatusLine>
+      <StatusWithLinks links={<QuietLink href="#status-line">Forgot your password?</QuietLink>}>Wrong email, mobile number or password.</StatusWithLinks>
       <p className="kp-spec">
         <code>StatusLine</code>: <code>tone</code> bad (the default), good or wait; <code>centred</code> under a centred card. An error is role alert and a
-        saved line role status; with no words it draws nothing and keeps its live region.
+        saved line role status; with no words it draws nothing and keeps its live region. <code>StatusWithLinks</code> is the centred line with the
+        quiet links that answer it, 4px under it: the sign-in card&apos;s wrong password with Forgot your password?
       </p>
     </Card>
   )

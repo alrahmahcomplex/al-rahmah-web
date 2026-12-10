@@ -7,7 +7,7 @@ import { AccountMessageView } from "@/app/discount-code/account-message"
 import { LINK_REQUEST_COPY } from "@/app/discount-code/link-request-copy"
 import { ExpiredLink } from "@/app/discount-code/link-request-form"
 import { Hint } from "@/components/guided-form"
-import { Button, ButtonLink, FieldGroup, FinishedState, Note, PasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
+import { Button, ButtonLink, FieldGroup, FieldStack, FinishedState, Note, PasswordField, TaskTitle, TextLinkTo } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
 import { AGENTS_ORIGIN, PORTAL_ORIGIN } from "@/lib/site-hosts"
@@ -78,13 +78,11 @@ export function ResetPasswordForm({
   const showForm = !(error && FINAL.has(error))
 
   return (
-    <div className="flex flex-col">
-      <TaskTitle intro={showForm ? reset.resetIntro : undefined} className="mb-5">
-        {reset.resetHeading}
-      </TaskTitle>
+    <>
+      <TaskTitle intro={showForm ? reset.resetIntro : undefined}>{reset.resetHeading}</TaskTitle>
 
       {showForm ? (
-        <form action={formAction} className="flex flex-col gap-3">
+        <FieldStack as="form" action={formAction}>
           <input type="hidden" name="token_hash" value={tokenHash ?? ""} />
           <FieldGroup>
             <PasswordField
@@ -120,13 +118,15 @@ export function ResetPasswordForm({
           <Button type="submit" size="wide" chevron pending={pending}>
             {pending ? copy.saving : copy.setPassword}
           </Button>
-        </form>
+        </FieldStack>
       ) : (
-        <div className="flex flex-col items-center gap-4">
+        <FinishedState mark="none">
           {message && <AccountMessageView language={language} message={message} />}
-          <TextLinkTo href="/auth">{copy.goToSignIn}</TextLinkTo>
-        </div>
+          <TextLinkTo href="/auth" className="self-center">
+            {copy.goToSignIn}
+          </TextLinkTo>
+        </FinishedState>
       )}
-    </div>
+    </>
   )
 }

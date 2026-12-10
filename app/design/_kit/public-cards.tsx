@@ -328,8 +328,8 @@ export function PublicCardCard() {
         </PublicCard>
       </div>
       <p className="kp-spec">
-        <code>PublicCard</code>: white, 32px corners on a phone, 26px under 330px wide, 40px from 640px, 20px by 24px inside (12px at the sides under
-        330px, 28px by 32px from 640px) and the indigo lift. The Admission form and every Discount code page.
+        <code>PublicCard</code>: white, 32px corners on a phone, 26px under 330px wide, 40px from 640px, 20px at the sides and 24px top and bottom inside
+        (12px at the sides under 330px, 28px and 32px from 640px) and the indigo lift. The Admission form and every Discount code page.
       </p>
     </Card>
   )

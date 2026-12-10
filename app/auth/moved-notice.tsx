@@ -1,7 +1,6 @@
 import { signOutLocalAndReturn } from "@/app/actions/session"
 import { COPY as DISCOUNT_COPY } from "@/app/discount-code/copy"
-import { CallOffice } from "@/components/guided-form"
-import { ButtonLink, CodeDisplay, FinishedState, Note, TextLink } from "@/components/kit"
+import { ButtonLink, CallOffice, CodeDisplay, FinishedState, Note, TextLink } from "@/components/kit"
 import type { Language } from "@/lib/language"
 import { OFFICE_PHONE } from "@/lib/office"
 import { AGENTS_HOST, AGENTS_ORIGIN } from "@/lib/site-hosts"
@@ -52,7 +51,7 @@ export function MovedToAgentsNotice({ language, maskedLogin }: { language: Langu
         <TextLink type="submit">{copy.signOut}</TextLink>
       </form>
 
-      <CallOffice label={call} phone={OFFICE_PHONE} />
+      <CallOffice label={call} phone={OFFICE_PHONE} className="mt-1" />
     </FinishedState>
   )
 }

@@ -12,7 +12,7 @@ export default function Loading() {
         <PageStack>
           <ToolsRow>
             <SkeletonTool box="search" />
-            <SkeletonTool box="year" />
+            <SkeletonTool box="status" />
             <SkeletonTool box="filter" />
           </ToolsRow>
           <SkeletonBlock height={420} shape="card" />

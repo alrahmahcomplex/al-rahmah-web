@@ -2702,7 +2702,7 @@ function SkeletonCard() {
         </p>
         <ToolsRow>
           <SkeletonTool box="search" />
-          <SkeletonTool box="year" />
+          <SkeletonTool box="status" />
           <SkeletonTool box="filter" />
         </ToolsRow>
       </FieldStack>

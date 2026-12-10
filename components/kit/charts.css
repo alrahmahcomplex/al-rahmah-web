@@ -5,6 +5,8 @@
 /* The box whose width decides when the labels stand up: the chart's card. */
 .kit-ch-box { container: kit-chart / inline-size; }
 .kit-ch-none { margin: 12px 0 0; color: var(--gf-ink-soft); }
+/* In a stacked card (Home's chart card) the stack's 14px places it. */
+.kit-card-stack > .kit-ch-none { margin-top: 0; }
 
 .kit-ch { position: relative; flex: 1; display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
 

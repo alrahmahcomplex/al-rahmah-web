@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react"
 
 import { setLanguage } from "@/app/actions/language"
-import { Icon } from "@/components/guided-form/icons"
 import { Icon as KitIcon } from "@/components/icons"
 import { trapTab } from "@/components/kit/focus"
-import { MenuDangerRow } from "@/components/kit/menu-danger-row"
+import { AccountMenuLabel, AccountMenuRule, MenuDangerRow } from "@/components/kit/menu-danger-row"
 import { useSwitchInPlace } from "@/components/page-language"
 import type { Language } from "@/lib/language"
 import type { CachedPublicPath } from "@/lib/language-state"
@@ -116,10 +115,7 @@ export function BrandMenu({ language, labels, onClearForm, buttonRef, returnTo, 
         <KitIcon name="menu" />
       </button>
       <div ref={panel} id={menuId} className="gf-menu" role="dialog" aria-modal="false" aria-label={labels.menu} hidden={!open}>
-        <p className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-gf-ink-soft">
-          <Icon name="globe" small />
-          <span>{labels.language}</span>
-        </p>
+        <AccountMenuLabel icon="globe">{labels.language}</AccountMenuLabel>
         <form
           action={setLanguage}
           onSubmit={
@@ -139,7 +135,7 @@ export function BrandMenu({ language, labels, onClearForm, buttonRef, returnTo, 
         </form>
         {onClearForm && (
           <>
-            <hr className="my-0.5 w-full border-0 border-t border-blue-600/22" />
+            <AccountMenuRule />
             <MenuDangerRow
               icon="trash"
               onClick={() => {

@@ -59,7 +59,7 @@ export type ProgressBarProps = {
   className?: string
 }
 
-const BUBBLE_COLOURS = ["#ee7300", "#0900bb", "#ffb36b", "#6f66ff", "#0f7a3d", "#ee7300"]
+const BUBBLE_COLOURS = ["var(--gf-orange)", "var(--gf-indigo)", "var(--gf-confetti-peach)", "var(--gf-confetti-violet)", "var(--gf-green)", "var(--gf-orange)"]
 
 type Bubble = { id: number; style: CSSProperties }
 

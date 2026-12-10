@@ -147,6 +147,22 @@
   --gf-door-panel-line: #9c6530;
   --gf-door-knob: #f6cf62;
   --gf-door-knob-line: #8a5a1c;
+  /* Every page's base under its own background, the root layout's (#508 gap 4) */
+  --gf-page-base: #f1f5f9;
+  /* A focused box's and a wrong box's soft ring, outside its line (the guided form's boxes, as the kit field's) */
+  --gf-focus-glow: 0 0 0 4px rgb(9 0 187 / 0.12);
+  --gf-bad-glow: 0 0 0 4px rgb(200 30 30 / 0.1);
+  /* The guided form's limited-time offer: its title's brown and the offer pill's hover tint */
+  --gf-offer-ink: #8a3f00;
+  --gf-orange-tint-hover: #ffe8d1;
+  /* The application count pill's orange glow */
+  --gf-count-glow: 0 6px 16px -8px rgb(238 115 0 / 0.5);
+  /* The rest of a type-ahead suggestion, after what was typed */
+  --gf-type-ahead-rest: #a3acbd;
+  /* The phone in the first-visit language card's drawing: frame and camera */
+  --gf-phone-frame: #1b1a3a;
+  --gf-phone-camera: #3d4275;
+  --gf-phone-camera-rim: #5b62a8;
 }
 html.rm {
   --gf-t-fast: 1ms;

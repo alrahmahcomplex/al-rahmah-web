@@ -111,8 +111,9 @@ export function AccountMenuCard() {
       <p className="kp-spec">
         The Menu behind a 40px Round button (<code>AccountMenu</code>): a menu 270px wide, 12px inside, its rows 6px apart. The profile row first, a Lavender Mist
         line (<code>AccountMenuRule</code>), a quiet 12.5px name over the language switch (<code>AccountMenuLabel</code>), another line, and Sign out
-        (<code>AccountMenuSignOut</code>): a 44px row, the <code>signout</code> icon and the words in Geist 600 15px Red, Red Tint on hover. Used on one screen: the
-        agents app&apos;s top bar.
+        (<code>AccountMenuSignOut</code>): a 44px row, the <code>signout</code> icon and the words in Geist 600 15px Red, Red Tint on hover. The menu itself is used on
+        one screen, the agents app&apos;s top bar. Its line and its name (with <code>icon</code>, a 16px icon before the words) also draw the public brand menu&apos;s
+        Language name, with the globe, and the line above Clear the whole form.
       </p>
     </Card>
   )

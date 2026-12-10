@@ -7,6 +7,8 @@ import { Icon } from "@/components/guided-form/icons"
 import { prefersReducedMotion } from "@/components/guided-form/motion"
 import { storeLanguage, useChooseLanguage } from "@/components/page-language"
 import type { Language } from "@/lib/language"
+import { Button } from "@/components/kit/button"
+import { TaskTitle } from "@/components/kit/public-parts"
 import { cn } from "@/lib/utils"
 
 import { catchMenuButton } from "./brand-menu"
@@ -183,30 +185,24 @@ export function LanguagePrompt({ show, menuButtonRef, inPlace = false, demo = fa
           <span className="gf-lp-globe">
             <Icon name="globe" />
           </span>
-          <h2 id="gf-lp-h" className="m-0 font-exo text-2xl leading-[1.15] font-extrabold text-blue-600 italic">
+          <TaskTitle as="h2" id="gf-lp-h" intro={words.body} introId="gf-lp-d">
             {words.heading}
-          </h2>
-          <p id="gf-lp-d" className="m-0 text-sm leading-[1.45] text-gf-ink-soft">
-            {words.body}
-          </p>
+          </TaskTitle>
           <div className="gf-lp-act">
             <div className="gf-lp-btns flex w-full flex-col gap-2.5">
               {(["sw", "en"] as const).map((lang) => (
-                <button
+                <Button
                   key={lang}
                   ref={lang === "sw" ? firstPick : undefined}
-                  type="button"
                   lang={lang}
                   data-pick={lang}
+                  variant={lang === "sw" ? "go" : "ghost"}
+                  size="wide"
+                  chevron
                   onClick={() => pick(lang)}
-                  className={cn(
-                    "inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full px-6 font-exo text-[17px] font-bold italic outline-none select-none focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)",
-                    lang === "sw" ? "gf-go bg-orange-500 text-white hover:bg-orange-600" : "border-[1.5px] border-blue-600/22 bg-transparent text-blue-600 hover:bg-blue-50 active:scale-[0.96]",
-                  )}
                 >
-                  <span>{LANGUAGE_PROMPT_PICKS[lang]}</span>
-                  <Icon name="right" className="gf-chev" />
-                </button>
+                  {LANGUAGE_PROMPT_PICKS[lang]}
+                </Button>
               ))}
             </div>
           </div>

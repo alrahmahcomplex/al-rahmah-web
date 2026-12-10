@@ -28,6 +28,7 @@ export function TaskTitle({
   as: Tag = "h1",
   size,
   intro,
+  introId,
   ref,
   className,
   children,
@@ -36,6 +37,8 @@ export function TaskTitle({
   as?: "h1" | "h2"
   size?: "big"
   intro?: ReactNode
+  /** The intro's id, for a dialog that names it with aria-describedby (the first-visit language card). */
+  introId?: string
   ref?: Ref<HTMLHeadingElement>
   className?: string
   children: ReactNode
@@ -49,7 +52,9 @@ export function TaskTitle({
   return (
     <div className={cn("kit-title-w", className)}>
       {title}
-      <p className="kit-title-intro">{intro}</p>
+      <p id={introId} className="kit-title-intro">
+        {intro}
+      </p>
     </div>
   )
 }

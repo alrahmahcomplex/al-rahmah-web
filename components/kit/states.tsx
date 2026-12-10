@@ -27,6 +27,7 @@ export function EmptyState({
   illustration = "search",
   heading,
   size,
+  align,
   role,
   className,
 }: {
@@ -39,13 +40,15 @@ export function EmptyState({
   heading?: 1 | 2
   /** `line`: the title alone, one quiet line, no picture. */
   size?: "line"
+  /** A `line` centred, such as the quiet line under a table ("2 more in a school you can't see"). */
+  align?: "center"
   /** `status` for a line that changes while it shows, such as Loading… */
   role?: "status"
   className?: string
 }) {
   if (size === "line")
     return (
-      <p role={role} className={cn("kit-empty-line", className)}>
+      <p role={role} className={cn("kit-empty-line", className)} data-align={align}>
         {title}
       </p>
     )

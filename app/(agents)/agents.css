@@ -7,12 +7,8 @@
 
 /* ---------- /home and /students are the kit PageStack; a card's parts its CardStack; See all and Show more the kit ListFoot or a card head's action ---------- */
 
-/* ---------- /students list ---------- */
-.kit-empty-line.ag-nomatch { margin: 12px 0; }
+/* ---------- /students list: No match and Search for more are the kit's empty line in a list card ---------- */
 
 /* ---------- narrow cards (pending, welcome, switched-off/retired/access-off): the kit FinishedState in a TaskCard, in CardStack narrow="centre" ---------- */
 
-/* ---------- top-bar menu popover & sheets ---------- */
-/* The kit LinkBox under the profile's key values, 4px further down than the sheet's gap. */
-.ag-profile-link { margin-top: 4px; }
-.ag-signout-form { display: flex; flex-direction: column; }
+/* ---------- top-bar menu popover & sheets: the kit Sheet's spacing and the kit shell's sign-out form ---------- */

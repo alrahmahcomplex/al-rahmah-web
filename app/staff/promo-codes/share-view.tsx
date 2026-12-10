@@ -128,8 +128,7 @@ export function ShareFoot({ share }: { share: ShareState }) {
     <>
       <ButtonLink
         href={whatsapp.ok ? whatsapp.data : "#"}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         size="wide"
         icon="chat"
         onClick={(event) => {

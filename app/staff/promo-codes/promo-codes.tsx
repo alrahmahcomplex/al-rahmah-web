@@ -127,7 +127,7 @@ export function PromoCodes({
               {
                 header: "Name",
                 cell: (code) => (
-                  <NameCell className="ag-note" name={code.name} caption={code.note} />
+                  <NameCell name={code.name} caption={code.note} shortCaption />
                 ),
               },
               {

@@ -235,7 +235,7 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
             ]}
           />
           {profile.referralUrl && (
-            <LinkBox label={share.linkLabel} className="ag-profile-link">
+            <LinkBox label={share.linkLabel}>
               {profile.referralUrl}
             </LinkBox>
           )}
@@ -250,7 +250,7 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
         closeLabel={studentsCopy.close}
         foot={
           <>
-            <form action={signOutLocalAndReturn} className="ag-signout-form">
+            <form action={signOutLocalAndReturn} className="ns-signout">
               <input type="hidden" name="back" value="/auth" />
               <ConfirmSignOutButton label={account.signOut} />
             </form>

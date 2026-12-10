@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note, Sheet, toast } from "@/components/kit"
+import { Button, ConfirmSheet, Note, Sheet, toast } from "@/components/kit"
 
 import { sendMarketingAgentInviteBatch } from "./invite-batch-actions"
 import type { BatchActionOutcome } from "./invite-batch-outcome"
@@ -62,32 +62,29 @@ export function SendInvites({
       <Button variant="ghost" icon="mail" onClick={() => changeOpen(true)}>
         Send invites
       </Button>
-      <Sheet
-        open={open}
-        onOpenChange={changeOpen}
-        title={why ? "No invites to send" : `Send invites to ${count} ${count === 1 ? "agent" : "agents"}?`}
-        closeLabel="Close"
-        foot={
-          why ? undefined : (
-            <>
-              <Button size="wide" onClick={send} pending={pending}>
-                {pending ? "Sending…" : `Send ${count} ${count === 1 ? "invite" : "invites"}`}
-              </Button>
-              <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending}>
-                Cancel
-              </Button>
-            </>
-          )
-        }
-      >
-        <p className="kit-text">{why ?? "Approved agents with an email and no invite yet."}</p>
-        {!why && budget && <p className="kit-quiet">{budget}</p>}
-        {refusal && (
-          <Note tone="bad" role="alert">
-            {refusal}
-          </Note>
-        )}
-      </Sheet>
+      {why ? (
+        <Sheet open={open} onOpenChange={changeOpen} title="No invites to send" closeLabel="Close">
+          <p className="kit-text">{why}</p>
+        </Sheet>
+      ) : (
+        <ConfirmSheet
+          open={open}
+          onOpenChange={changeOpen}
+          title={`Send invites to ${count} ${count === 1 ? "agent" : "agents"}?`}
+          confirm={`Send ${count} ${count === 1 ? "invite" : "invites"}`}
+          confirming="Sending…"
+          pending={pending}
+          onConfirm={send}
+        >
+          <p className="kit-text">Approved agents with an email and no invite yet.</p>
+          {budget && <p className="kit-quiet">{budget}</p>}
+          {refusal && (
+            <Note tone="bad" role="alert">
+              {refusal}
+            </Note>
+          )}
+        </ConfirmSheet>
+      )}
     </>
   )
 }

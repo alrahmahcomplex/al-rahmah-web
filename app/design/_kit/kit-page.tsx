@@ -1157,6 +1157,16 @@ function TableCard() {
         ]}
       />
       <Table
+        label="Promo codes"
+        rows={[{ code: "OPEN-DAY", name: "Open day 2027", note: "For families who came to the open day on 14 November and asked about Form One places." }]}
+        rowKey={(r) => r.code}
+        columns={[
+          { header: "Code", rowHeader: true, cell: (r) => r.code },
+          { header: "Name", cell: (r) => <NameCell name={r.name} caption={r.note} shortCaption /> },
+          { header: "Students", align: "end", cell: () => 3 },
+        ]}
+      />
+      <Table
         label="School fees"
         flush
         rows={FLUSH_FEES}
@@ -1206,7 +1216,8 @@ function TableCard() {
         The standard list page&apos;s name cell (<code>NameCell</code>): the name in 600 Ink with any tags after it, and a quiet 12.5px line under it, such as the
         Admission Number or a mobile. A link in the line stays a link, as the third row&apos;s Admission Number on Reopening requests. A closed row&apos;s
         name turns Slate Soft. Every table cell with a name over a quiet line uses it: Applicants, Interviews, Marketing Agents, an agent&apos;s students,
-        Fee schedule, Audit, Promo codes, Reopening requests and Re-applications.
+        Fee schedule, Audit, Promo codes, Reopening requests and Re-applications. <code>shortCaption</code> wraps the line at 16rem, for a free note
+        that would otherwise run across the table: used on one screen, Promo codes.
       </p>
       <p className="kit-text">
         STD 3<CellNote>Typed as std three</CellNote>
@@ -2470,9 +2481,12 @@ function EmptyStateCard() {
       />
       <EmptyState illustration="done" title="All caught up" hint="New work shows up here." />
       <EmptyState size="line" title="Nothing is waiting." />
+      <EmptyState size="line" align="center" title="2 more in a school you can’t see." />
       <p className="kp-spec">
         <code>size=&quot;line&quot;</code>: the title alone, one 14px Slate Quiet line, the Quiet text style, where a picture would be too big: the bell, a search&apos;s no match
         under its box, a record&apos;s No follow-up scheduled. A screen never writes its own grey line. <code>role=&quot;status&quot;</code> for a line that changes, such as Loading…
+        <code>align=&quot;center&quot;</code> centres it under a table: an agent&apos;s students that sit in a school the caller can&apos;t see. In a list card
+        (<code>Card list</code>) it sits 12px above and below, in place of the rows or under them: the agents&apos; No match and Search for more.
       </p>
       <EmptyState illustration="oops" title="Something went wrong" hint="Your answers are kept." action={<Button size="small">Try again</Button>} />
       <EmptyState

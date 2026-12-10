@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button, CopyButton, KeyFacts, Note, PageHeader, Tag, WideOrRoundButton, type KeyFact, type RowsPerPage } from "@/components/kit"
+import { Button, CopyButton, KeyFacts, Note, PageHeader, PageStack, Tag, WideOrRoundButton, type KeyFact, type RowsPerPage } from "@/components/kit"
 import { spacedPhone, tzs } from "@/lib/format"
 
 import { SendInviteButton } from "../agent-invite"
@@ -111,7 +111,6 @@ export function AgentRecord({
         count={anyStudents ? yearCount : undefined}
         countLabel={`${yearCount} ${yearCount === 1 ? "student" : "students"} for ${year}`}
         tags={<Tag tone={STATUS_TONE[agent.tag]}>{agent.tag}</Tag>}
-        className="ag-rec-head"
         actions={
           <>
             <WideOrRoundButton icon="info" aria-haspopup="dialog" onClick={openDetails}>
@@ -131,22 +130,24 @@ export function AgentRecord({
           </>
         }
       />
-      {emailUnknown && (
-        <Note tone="bad" role="alert" className="ag-rec-facts">
-          This agent&apos;s email and account could not be loaded, so Approve and Edit agent are off. Reload the page in a moment.
-        </Note>
-      )}
-      <KeyFacts facts={facts} className="ag-rec-facts" />
-      <AgentStudents
-        agentId={agent.id}
-        year={year}
-        years={years}
-        rows={rows}
-        anyStudents={anyStudents}
-        hidden={hidden}
-        today={today}
-        savedRows={savedRows}
-      />
+      <PageStack>
+        {emailUnknown && (
+          <Note tone="bad" role="alert">
+            This agent&apos;s email and account could not be loaded, so Approve and Edit agent are off. Reload the page in a moment.
+          </Note>
+        )}
+        <KeyFacts facts={facts} />
+        <AgentStudents
+          agentId={agent.id}
+          year={year}
+          years={years}
+          rows={rows}
+          anyStudents={anyStudents}
+          hidden={hidden}
+          today={today}
+          savedRows={savedRows}
+        />
+      </PageStack>
       <AgentSheet
         agent={agent}
         open={sheetOpen}

@@ -335,6 +335,12 @@ export type ConfirmSheetProps = Omit<SheetProps, "foot" | "busy" | "closeLabel">
   tone?: "go" | "bad" | "warn"
   /** The decision is saving: the sheet stays open and Cancel is dimmed until it ends. */
   pending: boolean
+  /**
+   * The decision's button stays off until this is true, such as while what
+   * it acts on still loads or a reason is still missing (Switch off an agent,
+   * Remove this sign-in). True by default.
+   */
+  ready?: boolean
   /** The form inside the sheet the Go button sends; without one, `onConfirm` runs on the press. */
   form?: string
   onConfirm?: () => void
@@ -350,7 +356,7 @@ export type ConfirmSheetProps = Omit<SheetProps, "foot" | "busy" | "closeLabel">
  * Cancel. While the decision saves, the button says so and the sheet stays
  * open, Cancel dimmed (`busy`). Cancel closes it as Close does.
  */
-export function ConfirmSheet({ confirm, confirming, tone = "go", pending, form, onConfirm, cancel = "Cancel", closeLabel = "Close", onOpenChange, ...sheet }: ConfirmSheetProps) {
+export function ConfirmSheet({ confirm, confirming, tone = "go", pending, ready = true, form, onConfirm, cancel = "Cancel", closeLabel = "Close", onOpenChange, ...sheet }: ConfirmSheetProps) {
   return (
     <Sheet
       {...sheet}
@@ -359,7 +365,7 @@ export function ConfirmSheet({ confirm, confirming, tone = "go", pending, form, 
       closeLabel={closeLabel}
       foot={
         <>
-          <Button type={form ? "submit" : "button"} form={form} variant={tone} size="wide" pending={pending} onClick={form ? undefined : onConfirm}>
+          <Button type={form ? "submit" : "button"} form={form} variant={tone} size="wide" pending={pending} disabled={!ready} onClick={form ? undefined : onConfirm}>
             {pending ? confirming : confirm}
           </Button>
           <Button variant="ghost" size="wide" aria-disabled={pending || undefined} onClick={() => onOpenChange(false)}>

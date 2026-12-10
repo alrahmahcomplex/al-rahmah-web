@@ -434,6 +434,8 @@ p.kit-eyebrow {
 /* Card flat (Home's chart), Card list (a card of rows only) and Card log; all win over the phone padding above. */
 .kit-card[data-flat] { padding: 18px 20px; box-shadow: none; }
 .kit-card[data-list] { padding-block: 8px; }
+/* A quiet line in a list card, in place of its rows or under them (the agents' No match, Search for more). */
+.kit-card[data-list] > .kit-empty-line { margin: 12px 0; }
 /* Card log: a log of rows and its page numbers (Home's Activity log). */
 .kit-card[data-log] { padding: 20px 22px 16px; }
 /* A filling card: its content scrolls inside, above its foot, with the
@@ -635,6 +637,7 @@ a.kit-row { border-radius: 14px; }
 /* CellNote: a quiet line under a cell's value. */
 .kit-cellnote { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
 .kit-namecell-cap { font-size: 12.5px; line-height: 1.35; font-weight: 400; color: var(--kit-quiet, var(--gf-quiet)); overflow-wrap: anywhere; }
+.kit-namecell-cap[data-short] { max-width: 16rem; }
 /* A link in the line stays a link (step 3 prototype, Lists). */
 .kit-namecell-cap a { color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .kit-namecell-cap a:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
@@ -797,7 +800,7 @@ a.kit-row { border-radius: 14px; }
 .kit-attempt { display: flex; flex-direction: column; gap: 10px; }
 .kit-attempt + .kit-attempt { padding-top: 12px; border-top: 1px dashed var(--gf-line); }
 /* A plain list of short lines (PlainList; #508 gap 2): 14px, 6px apart; `indent` 20px in, `bullets` with discs. */
-.kit-plainlist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.kit-plainlist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; text-align: start; }
 .kit-plainlist[data-indent] { padding-left: 20px; }
 .kit-plainlist[data-bullets] { padding-left: 20px; list-style: disc; }
 .kit-sec { padding: 14px 0; border-top: 1px solid var(--gf-mist); }
@@ -871,6 +874,7 @@ fieldset.kit-sec > legend + * { clear: both; }
 .kit-empty-act { margin-top: 14px; }
 .kit-empty-clear { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
 .kit-empty-line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
+.kit-empty-line[data-align="center"] { text-align: center; }
 .kit-loading { display: grid; justify-items: center; gap: 12px; padding: 90px 0; color: var(--gf-ink-soft); font-weight: 600; text-align: center; }
 /* SkeletonRows: a card's rows while they load, 10px apart, 12px under the card's title. */
 .kit-skel-rows { display: grid; gap: 10px; }

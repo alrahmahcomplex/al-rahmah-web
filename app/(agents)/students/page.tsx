@@ -127,7 +127,7 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
     ) : (
       <Card list>
         {matched === 0 ? (
-          <EmptyState size="line" title={studentsCopy.noMatch} className="ag-nomatch" />
+          <EmptyState size="line" title={studentsCopy.noMatch} />
         ) : (
           rows.map((student) => (
             <ListRow
@@ -154,7 +154,7 @@ export default async function AgentsStudentsPage({ searchParams }: { searchParam
           ))
         )}
 
-        {!preview && matched > students.length && shown >= MAX_SHOWN && <EmptyState size="line" className="ag-nomatch" title={studentsCopy.searchForMore} />}
+        {!preview && matched > students.length && shown >= MAX_SHOWN && <EmptyState size="line" title={studentsCopy.searchForMore} />}
       </Card>
     )
 

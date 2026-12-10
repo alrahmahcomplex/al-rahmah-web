@@ -9,6 +9,7 @@ import {
   BellFrame,
   Button,
   Card,
+  Checkbox,
   ConfirmSheet,
   ChipButtons,
   ChoiceTiles,
@@ -235,7 +236,8 @@ function ReadWithEditDemo() {
 
 /** A sheet that saves: `busy` keeps it open, `LockedFields` locks its fields; and a question with no body. */
 function SavingSheets() {
-  const [open, setOpen] = useState<"board" | "ask" | null>(null)
+  const [open, setOpen] = useState<"board" | "ask" | "wait" | null>(null)
+  const [checked, setChecked] = useState(false)
   const [pending, setPending] = useState(false)
   const [board, setBoard] = useState("Day")
   const id = useId()
@@ -259,6 +261,8 @@ function SavingSheets() {
         someone, while the role can&apos;t take an invite). The foot&apos;s Cancel (here Stay) takes <code>aria-disabled</code>: it looks dimmed and does nothing, the keyboard can still land on
         it, and a screen reader says it is unavailable. A question with only a title, a hint and a foot has no body. <code>onClosed</code> runs once the sheet has closed and its close motion has ended: Check in&apos;s Choose a class moves the form on only then, so focus never lands while the sheet still fades. A decision is <code>ConfirmSheet</code>: the
         question, what follows, then its Go, Bad or Warn button with its saving words, and Cancel; it keeps itself open and its Cancel dimmed while it saves.
+        With <code>ready</code> false its button stays off until what it acts on has loaded or the person has given what it needs: Marketing Agents&apos;
+        Switch off (a reason) and Remove this sign-in (the sign-in, read first).
       </p>
       <div className="kp-rowx">
         <Button variant="ghost" size="small" onClick={() => setOpen("board")}>
@@ -266,6 +270,16 @@ function SavingSheets() {
         </Button>
         <Button variant="ghost" size="small" onClick={() => setOpen("ask")}>
           Open a question with no body
+        </Button>
+        <Button
+          variant="ghost"
+          size="small"
+          onClick={() => {
+            setChecked(false)
+            setOpen("wait")
+          }}
+        >
+          Open a question that waits
         </Button>
       </div>
       <Sheet
@@ -303,6 +317,20 @@ function SavingSheets() {
         onConfirm={() => save("Signed out.")}
         cancel="Stay"
       />
+      <ConfirmSheet
+        open={open === "wait"}
+        onOpenChange={(next) => !next && setOpen(null)}
+        title="Remove this sign-in?"
+        hint="ASHA JUMA SALIM (ABC-123)"
+        confirm="Remove this sign-in"
+        confirming="Removing…"
+        tone="bad"
+        pending={pending}
+        ready={checked}
+        onConfirm={() => save("Sign-in removed.")}
+      >
+        <Checkbox label="I checked this with the agent on the phone" checked={checked} onCheckedChange={setChecked} disabled={pending} />
+      </ConfirmSheet>
     </>
   )
 }

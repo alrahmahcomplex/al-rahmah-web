@@ -1206,6 +1206,8 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
         pending={false}
         cancel="No, keep my answers"
         onConfirm={() => {
+          // A second press while the sheet slides away clears nothing more.
+          if (!startOver) return
           setStartOver(false)
           setResetting(true)
           later(() => {

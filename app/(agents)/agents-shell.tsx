@@ -16,6 +16,7 @@ import {
   CodeText,
   copyWithToast,
   KeyValueList,
+  LinkBox,
   ListRow,
   MenuProfileRow,
   PopoverRows,
@@ -234,10 +235,9 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
             ]}
           />
           {profile.referralUrl && (
-            <>
-              <p className="ag-profile-link-label">{share.linkLabel}</p>
-              <p className="ag-link-box">{profile.referralUrl}</p>
-            </>
+            <LinkBox label={share.linkLabel} className="ag-profile-link">
+              {profile.referralUrl}
+            </LinkBox>
           )}
         </Sheet>
       )}

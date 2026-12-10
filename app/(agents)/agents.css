@@ -29,32 +29,10 @@
 .ag-step-wrap { margin: 10px 0 18px; }
 .kit-note.ag-not-active { margin: 0 0 14px; }
 
-/* ---------- narrow cards (pending, welcome, switched-off/retired/access-off) ---------- */
+/* ---------- narrow cards (pending, welcome, switched-off/retired/access-off): the kit FinishedState in a TaskCard ---------- */
 .ag-narrow { max-width: 560px; margin: 8px auto 0; }
-.ag-done { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-.ag-done .kit-note { width: 100%; }
-.ag-done-title {
-  margin: 0; font: italic 800 26px/1.18 var(--font-exo), "Exo", system-ui, sans-serif;
-  letter-spacing: -0.01em; color: var(--gf-indigo); text-wrap: balance;
-}
-.ag-done-hint { margin: 0; font-size: 14.5px; color: var(--gf-ink-soft); }
-.ag-disc {
-  width: 64px; height: 64px; border-radius: 50%; background: var(--gf-whisper); color: var(--gf-indigo);
-  display: grid; place-items: center;
-}
-.ag-wt-code {
-  margin: 0 auto; padding: 6px 22px; border-radius: 18px;
-  border: 1.5px dashed var(--gf-line-strong);
-  font: italic 800 38px/1.15 var(--font-exo), "Exo", system-ui, sans-serif;
-  letter-spacing: 0.02em; color: var(--gf-indigo);
-}
+/* The waiting code's link and its two buttons, 10px apart, read left to right. */
 .ag-wt-col { width: 100%; display: flex; flex-direction: column; gap: 10px; text-align: left; }
-.ag-wt-lab { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--gf-ink-soft); }
-.ag-link-box {
-  margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--gf-whisper);
-  font: 500 13.5px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace;
-  color: var(--gf-indigo-night); overflow-wrap: anywhere;
-}
 
 /* ---------- office phone & help line ---------- */
 .ag-help { margin: 18px 0 0; font-size: 14px; color: var(--gf-ink-soft); }
@@ -65,5 +43,6 @@
 
 /* ---------- top-bar menu popover & sheets ---------- */
 .kit-acct-pop .ag-lsw { width: 100%; }
-.ag-profile-link-label { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; color: var(--gf-ink-soft); }
+/* The kit LinkBox under the profile's key values, 4px further down than the sheet's gap. */
+.ag-profile-link { margin-top: 4px; }
 .ag-signout-form { display: flex; flex-direction: column; }

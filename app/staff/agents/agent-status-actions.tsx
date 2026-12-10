@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, FieldGroup, FieldHint, FieldStack, keepShowing, Note, Sheet, StatusLine, TextArea, toast } from "@/components/kit"
+import { ConfirmSheet, FieldGroup, FieldHint, FieldStack, keepShowing, Note, StatusLine, TextArea, toast } from "@/components/kit"
 import type { AgentStatusAction, FeeImpact as FeeImpactList } from "@/lib/services/marketing-agents"
 
 import { changeMarketingAgentStatus, readAgentFeeImpact } from "./actions"
@@ -102,29 +102,17 @@ export function AgentStatusSheet({
   }
 
   return (
-    <Sheet
+    <ConfirmSheet
       open={open}
       onOpenChange={changeOpen}
       title={`${verb} ${agent.fullName}?`}
       hint={actionEffect(action, agent.code)}
-      closeLabel="Close"
-      foot={
-        <>
-          <Button
-            type="submit"
-            form={`${reasonId}-form`}
-            variant={action === "switch-on" ? "go" : "bad"}
-            size="wide"
-            pending={pending}
-            disabled={impact.status !== "ready" || reason.trim() === ""}
-          >
-            {pending ? "Saving…" : `${verb} ${agent.code}`}
-          </Button>
-          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending}>
-            Cancel
-          </Button>
-        </>
-      }
+      form={`${reasonId}-form`}
+      tone={action === "switch-on" ? "go" : "bad"}
+      confirm={`${verb} ${agent.code}`}
+      confirming="Saving…"
+      pending={pending}
+      ready={impact.status === "ready" && reason.trim() !== ""}
     >
       <FieldStack as="form" id={`${reasonId}-form`} onSubmit={confirm} noValidate>
         <FeeImpact impact={impact.status === "ready" ? { status: "ready", families: impact.impact.families } : impact} />
@@ -161,6 +149,6 @@ export function AgentStatusSheet({
           </Note>
         )}
       </FieldStack>
-    </Sheet>
+    </ConfirmSheet>
   )
 }

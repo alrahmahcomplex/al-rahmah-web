@@ -47,7 +47,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
             <LinkBox label="The group link families get">{saved.url}</LinkBox>
             <p className="kit-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{tanzaniaTime(saved.setAt)}</time> (Tanzania)</p>
             <ButtonRow>
-              <ButtonLink href={saved.url} target="_blank" rel="noopener noreferrer" variant="ghost" size="small" icon="link">Open to test</ButtonLink>
+              <ButtonLink href={saved.url} newTab variant="ghost" size="small" icon="link">Open to test</ButtonLink>
               {linkId && <DeleteRecordButton target={{ kind: "group_link", id: linkId, name: String(year) }} after={null} />}
             </ButtonRow>
           </CardStack> : <EmptyState title={`No group link saved for ${year} yet.`} />}

@@ -2470,9 +2470,12 @@ function EmptyStateCard() {
       />
       <EmptyState illustration="done" title="All caught up" hint="New work shows up here." />
       <EmptyState size="line" title="Nothing is waiting." />
+      <EmptyState size="line" align="center" title="2 more in a school you can’t see." />
       <p className="kp-spec">
         <code>size=&quot;line&quot;</code>: the title alone, one 14px Slate Quiet line, the Quiet text style, where a picture would be too big: the bell, a search&apos;s no match
         under its box, a record&apos;s No follow-up scheduled. A screen never writes its own grey line. <code>role=&quot;status&quot;</code> for a line that changes, such as Loading…
+        <code>align=&quot;center&quot;</code> centres it under a table: an agent&apos;s students that sit in a school the caller can&apos;t see. In a list card
+        (<code>Card list</code>) it sits 12px above and below, in place of the rows or under them: the agents&apos; No match and Search for more.
       </p>
       <EmptyState illustration="oops" title="Something went wrong" hint="Your answers are kept." action={<Button size="small">Try again</Button>} />
       <EmptyState

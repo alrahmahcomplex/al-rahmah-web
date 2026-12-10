@@ -164,7 +164,7 @@ export default async function AgentsHomePage({ searchParams }: { searchParams: S
 
       <PageStack>
         {messages && (
-          <ButtonLink href={whatsAppShareHref(messages.parent)} target="_blank" rel="noopener noreferrer" size="wide" icon="chat">
+          <ButtonLink href={whatsAppShareHref(messages.parent)} newTab size="wide" icon="chat">
             {copy.shareWa}
           </ButtonLink>
         )}

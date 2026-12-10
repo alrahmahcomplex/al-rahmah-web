@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 
-import { Button, Checkbox, KeyValueList, KeyValueRows, LoadingLine, Note, Sheet, toast } from "@/components/kit"
+import { Checkbox, ConfirmSheet, KeyValueList, KeyValueRows, LoadingLine, Note, toast } from "@/components/kit"
 import { tanzaniaTime } from "@/lib/school-calendar"
 
 import { readAgentSignIn, removeSignIn, type SignInAnswer } from "./sign-in-actions"
@@ -72,22 +72,17 @@ export function RemoveSignInSheet({ agent, open, onOpenChange }: { agent: Agent;
   }
 
   return (
-    <Sheet
+    <ConfirmSheet
       open={open}
       onOpenChange={changeOpen}
       title="Remove this sign-in?"
       hint={`${agent.fullName} (${agent.code})`}
-      closeLabel="Close"
-      foot={
-        <>
-          <Button variant="bad" size="wide" onClick={remove} disabled={pending || signIn.status !== "ready"}>
-            {pending ? "Removing…" : "Remove this sign-in"}
-          </Button>
-          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending}>
-            Cancel
-          </Button>
-        </>
-      }
+      tone="bad"
+      confirm="Remove this sign-in"
+      confirming="Removing…"
+      pending={pending}
+      ready={signIn.status === "ready"}
+      onConfirm={remove}
     >
       <>
         {signIn.status === "loading" && <LoadingLine>Reading the sign-in…</LoadingLine>}
@@ -123,6 +118,6 @@ export function RemoveSignInSheet({ agent, open, onOpenChange }: { agent: Agent;
           </Note>
         )}
       </>
-    </Sheet>
+    </ConfirmSheet>
   )
 }

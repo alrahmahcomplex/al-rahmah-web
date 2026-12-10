@@ -10,14 +10,16 @@ export default function Loading() {
   return (
     <SkeletonPage label="Loading the Marketing Agent…">
       <SkeletonHeader back title={260} count actions={[96, 112, 76]} actionHeight={36} />
-      <SkeletonBlock height={84} shape="card" className="ag-rec-facts" />
       <PageStack>
-        <ToolsRow>
-          <SkeletonBlock height={44} shape="pill" />
-          <SkeletonBlock height={44} shape="pill" className="ag-skel-status" />
-          <SkeletonBlock width={44} height={44} shape="pill" />
-        </ToolsRow>
-        <SkeletonBlock height={420} shape="card" />
+        <SkeletonBlock height={84} shape="card" />
+        <PageStack>
+          <ToolsRow>
+            <SkeletonBlock height={44} shape="pill" />
+            <SkeletonBlock height={44} shape="pill" className="ag-skel-status" />
+            <SkeletonBlock width={44} height={44} shape="pill" />
+          </ToolsRow>
+          <SkeletonBlock height={420} shape="card" />
+        </PageStack>
       </PageStack>
     </SkeletonPage>
   )

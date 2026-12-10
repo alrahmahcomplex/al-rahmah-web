@@ -23,7 +23,8 @@ export function PlainListCard() {
       </div>
       <p className="kp-spec">
         <code>PlainList</code>: short lines in a sheet or a card, 14px, 6px apart, in the colour around them. <code>bullets</code> adds a disc, 20px in;{" "}
-        <code>indent</code> sets the lines 20px in without one. Interviews&apos; Send results and Other interviews, and Import current students&apos; check.
+        <code>indent</code> sets the lines 20px in without one. The lines always read from the left, also in a centred finished card (Import agents).
+        Interviews&apos; Send results and Other interviews, Import current students&apos; check and Import agents&apos; result.
       </p>
     </Card>
   )

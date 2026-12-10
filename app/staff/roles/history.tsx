@@ -7,18 +7,18 @@ import type { HistoryEntry } from "@/lib/services/staff-admin"
 // because it answers "who did this?" and is not part of every visit.
 export function History({ result }: { result: Result<HistoryEntry[], "forbidden" | "unavailable"> }) {
   return (
-    <CardPart className="ro-history">
+    <CardPart>
       <Disclosure label="History" variant="plain">
         {!result.ok ? (
-          <StatusLine role={false} className="ro-history-err">History could not be loaded. Try again in a moment.</StatusLine>
+          <StatusLine role={false}>History could not be loaded. Try again in a moment.</StatusLine>
         ) : result.data.length === 0 ? (
           <EmptyState size="line" title="No changes yet." />
         ) : (
-          <EntryList ordered aria-label="History" className="ro-history-list">
+          <EntryList ordered aria-label="History">
             {result.data.map((entry) => (
               <TextLines as="li" key={entry.id}>
                 <p className="kit-text">
-                  <b>{entry.actor}</b> {entry.summary}
+                  <span className="kit-strong">{entry.actor}</span> {entry.summary}
                 </p>
                 <EntryMeta>
                   <time dateTime={entry.at}>{tanzaniaTime(entry.at)}</time>

@@ -154,12 +154,12 @@ function Upload({ onUpload, pending }: { onUpload: (form: FormData) => void; pen
             <NoteLines title="In Google Sheets" steps>
               <li>Open the template: File, then Import, then Upload.</li>
               <li>
-                Select every column, then choose Format, then Number, then <strong>Plain text</strong>, before you paste or type.
+                Select every column, then choose Format, then Number, then <span className="kit-strong">Plain text</span>, before you paste or type.
                 Otherwise Sheets drops a mobile&rsquo;s leading 0 or turns it into a number like 7.12E+08.
               </li>
               <li>Paste or type the agents under the first row, leaving the first row as it is.</li>
               <li>
-                Choose File, then Download, then <strong>Comma-separated values (.csv)</strong>.
+                Choose File, then Download, then <span className="kit-strong">Comma-separated values (.csv)</span>.
               </li>
             </NoteLines>
           </Note>
@@ -323,7 +323,7 @@ function Result({ result, onStartOver }: { result: Extract<Step, { name: "done" 
   return (
     <TaskCard ref={card} aria-labelledby={titleId}>
       <FinishedState titleId={titleId} title={<span className="wrap-anywhere">{result.fileName} is imported</span>}>
-        <PlainList indent className="ag-left">
+        <PlainList indent>
           <li>{counted(result.created, "agent", "agents")} created, Approved.</li>
           {result.emailsAdded > 0 && <li>{counted(result.emailsAdded, "email", "emails")} added to agents who had none.</li>}
           <li>{counted(result.skipped, "row", "rows")} skipped.</li>

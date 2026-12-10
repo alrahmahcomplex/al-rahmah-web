@@ -1,7 +1,6 @@
-import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { Bento, ButtonLink, Card, CardHead, Note, PageHeader, PageStack, RankedList, RankedRow, StreamRow, StreamRows, Tag } from "@/components/kit"
+import { Bento, ButtonLink, Card, CardHead, Note, PageHeader, PageStack, RankedList, RankedRow, StreamRow, StreamRows, Tag, TextLinkTo } from "@/components/kit"
 import { formatDate, tanzaniaClock } from "@/lib/school-calendar"
 import { SEAT_RELEASE_REASON } from "@/lib/services/lead-closure"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
@@ -114,37 +113,24 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
           ? ` ${plainBy}: ${asked.studentName} can’t pay ${pronoun.his} school fee until a stream takes ${pronoun.him}.`
           : ` ${plainBy}.`)
       return (
-        <Note tone="bad" action={open}>
-          <b>{notice.title}</b> {notice.text}
+        <Note tone="bad" action={open} title={notice.title}>
+          {notice.text}
           {tail}
         </Note>
       )
     }
     return (
-      <Note tone="wait" action={open}>
-        {need.need ? (
-          <>
-            <b>
-              Open a new {need.className} stream for {needWord(need.need)}.
-            </b>{" "}
-            {full}
-            {askedBy}
-          </>
-        ) : (
-          <>
-            <b>Open a new {need.className} stream.</b>
-            {full && ` ${full}`}
-            {need.waiting > 0 && ` ${need.waiting} ${need.waiting === 1 ? "child waits" : "children wait"} for a seat.`}
-            {askedBy}
-          </>
-        )}
+      <Note tone="wait" action={open} title={need.need ? `Open a new ${need.className} stream for ${needWord(need.need)}.` : `Open a new ${need.className} stream.`}>
+        {full}
+        {!need.need && need.waiting > 0 && ` ${need.waiting} ${need.waiting === 1 ? "child waits" : "children wait"} for a seat.`}
+        {askedBy}
       </Note>
     )
   }
   if (asked) {
     return (
-      <Note>
-        <b>Request sent at {tanzaniaClock(asked.requestedAt)}.</b> The Admissions Manager has been asked to open a new {need.className} stream
+      <Note title={`Request sent at ${tanzaniaClock(asked.requestedAt)}.`}>
+        The Admissions Manager has been asked to open a new {need.className} stream
         {need.need ? ` for ${needWord(need.need)}` : ""}. You’ll see it here when it’s open.
       </Note>
     )
@@ -163,11 +149,8 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
           variant={need.need ? "go" : "ghost"}
         />
       }
+      title={`${need.className} has no seat left${need.need ? ` for ${needWord(need.need)}` : ""}.`}
     >
-      <b>
-        {need.className} has no seat left
-        {need.need ? ` for ${needWord(need.need)}` : ""}.
-      </b>{" "}
       {full && `${full} `}Only the Admissions Manager can open a new stream.
     </Note>
   )
@@ -216,9 +199,9 @@ function ClassCard({
     <Card className="st-class" id={seatsAnchor(className)}>
       <CardHead
         title={
-          <Link href={classHref(year, className)} className="st-cls-link">
+          <TextLinkTo href={classHref(year, className)} heading>
             {className}
-          </Link>
+          </TextLinkTo>
         }
         caption={
           <span className="st-num">

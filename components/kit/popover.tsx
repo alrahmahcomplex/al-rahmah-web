@@ -52,6 +52,11 @@ export function Popover({ trigger, title, description, size = "wide", closeLabel
   )
 }
 
+/** The words, tags and links under a popover's title, 8px apart and left-aligned, at 13.5px: a seat's popover on a stream page. */
+export function PopoverBody({ children }: { children: ReactNode }) {
+  return <div className="kit-pop-body">{children}</div>
+}
+
 /** Closes the popover it sits in; renders the given element, such as a kit `Button`. */
 export function PopoverClose({ render }: { render: ReactElement }) {
   return <BasePopover.Close render={render} />

@@ -33,11 +33,15 @@ export function EmptyValue({ children = "Not recorded yet" }: { children?: React
   return <span className="kit-kv-empty">{children}</span>
 }
 
-/** Facts about one record (DESIGN.md, Lists): the key in Slate Quiet, the value in 600. */
-export function KeyValueList({ items, className }: { items: KeyValueItem[]; className?: string }) {
+/**
+ * Facts about one record (DESIGN.md, Lists): the key in Slate Quiet, the value in 600.
+ * `valuesEnd` puts every value at the right, for a list of money and dates (a Fee schedule).
+ */
+export function KeyValueList({ items, valuesEnd, className }: { items: KeyValueItem[]; valuesEnd?: boolean; className?: string }) {
+  const end = valuesEnd ? "" : undefined
   if (items.some((item) => item.action !== undefined)) {
     return (
-      <dl className={cn("kit-kv-ruled", className)}>
+      <dl className={cn("kit-kv-ruled", className)} data-end={end}>
         {items.map((item, i) => (
           <div key={i} className="kit-kv-row">
             <dt>
@@ -56,7 +60,7 @@ export function KeyValueList({ items, className }: { items: KeyValueItem[]; clas
     )
   }
   return (
-    <dl className={cn("kit-kv", className)}>
+    <dl className={cn("kit-kv", className)} data-end={end}>
       {items.map((item, i) => (
         <div key={i} className="contents">
           <dt>
@@ -120,8 +124,8 @@ type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
          * sheet). `null` keeps the row with nothing in it, so the title stays put when the link isn't there.
          */
         actions?: ReactNode
-        /** `section`, a region named by its title. */
-        as?: "div" | "section"
+        /** `section`, a region named by its title; `form`, a section that is one form (Staff and roles' Invite someone). */
+        as?: "div" | "section" | "form"
       }
     | {
         /** A fieldset with the title as its legend: a group of choices under a Section title (Staff and roles). */

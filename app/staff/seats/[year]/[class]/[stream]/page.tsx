@@ -92,7 +92,7 @@ export default async function StreamSeatsPage({ params }: { params: Params }) {
       />
       <PageStack>
         <SeatTiles label="Kinds of seat" tiles={seatTiles(counts, year)} />
-        <Card className="sm-room-card">
+        <Card snug>
           <StreamSeatsView
             year={year}
             title={title}

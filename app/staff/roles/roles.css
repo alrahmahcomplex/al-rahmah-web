@@ -20,8 +20,6 @@
 /* The body already spaces its parts 4px apart, so the head adds 8px to make its 12px. */
 .ro-pane .kit-card-head { margin-bottom: 8px; }
 .ro-top { height: 0; margin-bottom: -4px; }
-.ro-retired { color: var(--gf-quiet); }
-.ro-reason { flex-basis: 100%; margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
 
 /* People in the role are the kit's PersonList and PersonRow. */
 
@@ -40,9 +38,6 @@
 
 /* A name sheet's field. */
 .ro-sheet-form { display: flex; flex-direction: column; gap: 6px; text-align: left; }
-.ro-changes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; color: var(--gf-quiet); font-size: 12.5px; }
-.ro-changes li { overflow-wrap: anywhere; }
-.ro-to { color: var(--gf-ink); }
 
 /* The page's skeleton (#510): the grid fills the stage as the page's does. */
 .ro-skel-page { display: flex; flex-direction: column; }

@@ -41,6 +41,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `PlainList` (short lines 6px apart at 14px; `indent`, `bullets`) | a screen's own `ul` with its size, gap and discs |
 | `CompareGrid` with `Attempt` (what was typed beside what is on record; attempts under a dashed line) | a hand-made `dl` grid of typed and held values |
 | `PopHead` (words and a TextLink over a Mist line at a column filter's top) | a hand-made line above a filter's list |
+| `ChangeLines` (the fields a log entry changed, a quiet line each) | a hand-made list of "field: was → now" lines |
+| `PopoverBody` (tags, words and links under a popover's title) | a hand-made column of lines in a popover |
 | `WideOrRoundButton` (a ghost button with words, a round icon button on a phone) | two buttons, one hidden by screen CSS |
 | `SchoolFields` with `useSchoolFields` (`guided` for one at a time) | a previous school's name, Private or Public, region and country built by hand |
 | `Field` (its words inside, as the placeholder), `NamedField` (name inside the box, for a box that opens filled; `words` for a name, mobile or email; `locked` with its reason), `FieldError` | `ui/input`, a label above the box |

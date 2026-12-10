@@ -142,12 +142,14 @@ const noSlot = () => null
  * client part of the page. The slot exists only in the browser, so the server
  * renders nothing here and the action appears once the header is on screen.
  * The slot is found once, on mount: keep this under the same page as its
- * header, so the two mount and unmount together.
+ * header, so the two mount and unmount together. `fill`: at 860px and
+ * narrower the actions take the header's whole width, each one stretched
+ * (a stream page's Share through WhatsApp).
  */
-export function PageActions({ children }: { children: ReactNode }) {
+export function PageActions({ fill, children }: { fill?: boolean; children: ReactNode }) {
   const slot = useSyncExternalStore(subscribe, readSlot, noSlot)
   if (!slot) return null
-  return createPortal(children, slot)
+  return createPortal(fill ? <div className="kit-ph-fill">{children}</div> : children, slot)
 }
 
 /**

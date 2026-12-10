@@ -1,6 +1,6 @@
 "use client"
 
-import { Card, Change, PlainList, TypedText } from "@/components/kit"
+import { Button, ButtonRow, Card, Change, ChangeLines, PlainList, Popover, PopoverBody, Tag, TagRow, TextLink, TypedText } from "@/components/kit"
 
 // Short lines and typed values (#508 gap 2). Fixture data only.
 
@@ -38,6 +38,51 @@ export function TypedTextCard() {
       <p className="kp-spec">
         <code>TypedText</code>: a value kept as it was typed, such as a cell of an uploaded file, in the mono face and the line&apos;s own size, weight and
         colour. <code>spaces</code> keeps every space, so extra ones show. A code is <code>CodeText</code>. Used on one screen: Import agents&apos; rows.
+      </p>
+    </Card>
+  )
+}
+
+export function ChangeLinesCard() {
+  return (
+    <Card id="change-lines" title="Changed fields">
+      <p className="kit-text">
+        <b>ZAWADI HASSANI</b> changed Admissions Officer
+      </p>
+      <ChangeLines
+        changes={[
+          { field: "Name", from: "Admissions officer", to: "Admissions Officer" },
+          { field: "Manages", from: null, to: "Receptionist" },
+          { field: "Retired", from: "yes", to: null },
+        ]}
+      />
+      <p className="kp-spec">
+        <code>ChangeLines</code>: the fields one log entry changed, a quiet 12.5px line each, 2px apart. A field that had a value shows <code>Change</code>; one
+        that had none shows its value in Ink; an empty value reads &ldquo;none&rdquo;. Used on one screen: Staff and roles&apos; History.
+      </p>
+    </Card>
+  )
+}
+
+export function PopoverBodyCard() {
+  return (
+    <Card id="popover-body" title="Popover words and links">
+      <div className="kp-rowx">
+        <Popover trigger={<Button variant="ghost" size="small">Seat B4</Button>} title="AMINA JUMA MRISHO" description="AR/2027/0148 · Current student" closeLabel="Close">
+          <PopoverBody>
+            <TagRow>
+              <Tag>Seat B4</Tag>
+            </TagRow>
+            <p>Paid the first instalment on 3 Dec 2026.</p>
+            <ButtonRow links>
+              <TextLink>Open the student</TextLink>
+            </ButtonRow>
+          </PopoverBody>
+        </Popover>
+      </div>
+      <p className="kp-spec">
+        <code>PopoverBody</code>: the tags, words and links under a popover&apos;s title, left-aligned, 8px apart and 8px under the title, at 13.5px Ink.
+        Used on one screen: a seat&apos;s popover on a stream page.
       </p>
     </Card>
   )

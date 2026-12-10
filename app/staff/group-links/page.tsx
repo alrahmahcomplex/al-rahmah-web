@@ -37,22 +37,20 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
     <form action="/staff/group-links" aria-label="Choose year">
       <YearPicker id="group-year" name="year" aria-label="Enrollment year" defaultValue={requested ?? String(year)} required pattern="2\d{3}" />
     </form>
-    {links.ok && links.data.length > 0 && <div className="ag-years">
-      <Tabs label="Saved group years" scrolls tabs={links.data.map((link) => ({ label: link.year, href: yearHref(link.year) }))} current={year === null ? null : yearHref(year)} />
-    </div>}
+    {links.ok && links.data.length > 0 &&
+      <Tabs label="Saved group years" short scrolls tabs={links.data.map((link) => ({ label: link.year, href: yearHref(link.year) }))} current={year === null ? null : yearHref(year)} />}
     {year === null ? <StatusLine>Enter an Enrollment year from 2000 to 2999.</StatusLine> : !links.ok ?
       <StatusLine>The group links could not be loaded. Reload the page to try again.</StatusLine> :
-      <Card aria-label={`Group ${year}`}>
-        <h2 className="kit-card-title">Admissions {year}</h2>
+      <Card title={`Admissions ${year}`}>
         <CardStack narrow>
-          {saved ? <div className="ag-saved">
+          {saved ? <CardStack>
             <LinkBox label="The group link families get">{saved.url}</LinkBox>
-            <p className="ag-p ag-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{tanzaniaTime(saved.setAt)}</time> (Tanzania)</p>
+            <p className="kit-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{tanzaniaTime(saved.setAt)}</time> (Tanzania)</p>
             <ButtonRow>
               <ButtonLink href={saved.url} target="_blank" rel="noopener noreferrer" variant="ghost" size="small" icon="link">Open to test</ButtonLink>
               {linkId && <DeleteRecordButton target={{ kind: "group_link", id: linkId, name: String(year) }} after={null} />}
             </ButtonRow>
-          </div> : <EmptyState title={`No group link saved for ${year} yet.`} />}
+          </CardStack> : <EmptyState title={`No group link saved for ${year} yet.`} />}
           {families && (families.ok ? <div className="ag-stack">
             <p className="ag-p">{familiesInvitedText(families.data)}</p>
             {warning && <Note tone="wait" role="alert">{warning}</Note>}

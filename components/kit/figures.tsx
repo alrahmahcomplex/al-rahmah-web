@@ -71,3 +71,24 @@ export function Change({ was, now, said = "changed to", strike }: { was: ReactNo
     </span>
   )
 }
+
+export type FieldChange = { field: string; from: string | null; to: string | null }
+
+/**
+ * The fields one entry of a log changed, one quiet 12.5px line each, 2px
+ * apart: "Name: `Change`", or the field and its value in Ink when it had
+ * none before. A null `to` reads "none". Used on one screen: Staff and
+ * roles' History.
+ */
+export function ChangeLines({ changes, className }: { changes: readonly FieldChange[]; className?: string }) {
+  return (
+    <ul className={cn("kit-chglines", className)}>
+      {changes.map((change) => (
+        <li key={`${change.field}-${change.to}`}>
+          {change.field}:{" "}
+          {change.from !== null ? <Change was={change.from} now={change.to ?? "none"} /> : <span className="kit-chglines-to">{change.to ?? "none"}</span>}
+        </li>
+      ))}
+    </ul>
+  )
+}

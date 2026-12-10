@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Beside, Button, ButtonRow, InPlaceForm, Note, Switch, SwitchValue } from "@/components/kit"
+import { Beside, Button, ButtonRow, CardStack, InPlaceForm, Note, Switch, SwitchValue } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
 import { PRIOR_SIBLING_NAME_MAX, type PriorSibling } from "@/lib/services/sibling-groups"
@@ -57,7 +57,7 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
   if (!canEdit && sibling === null) return null
 
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       <Beside
         action={
           canEdit &&
@@ -128,6 +128,6 @@ export function PriorSiblingTick({ leadId, sibling, canEdit }: { leadId: string;
           </ButtonRow>
         </InPlaceForm>
       )}
-    </div>
+    </CardStack>
   )
 }

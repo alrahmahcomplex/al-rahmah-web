@@ -86,7 +86,7 @@ export async function SchoolFeeSection({
   const byHand = siblingFee && setByHandLine(siblingFee)
 
   return (
-    <section aria-labelledby="lead-school-fee" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-school-fee">
       <h2 id="lead-school-fee" className="kit-card-title">
         School fee
       </h2>
@@ -175,6 +175,6 @@ export async function SchoolFeeSection({
           <PaymentList leadId={leadId} payments={payments.data} refunds={refunds.data} canAdjust={canAdjust} />
         )}
       </CardPart>
-    </section>
+    </CardStack>
   )
 }

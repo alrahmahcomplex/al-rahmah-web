@@ -36,8 +36,8 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   snug?: boolean
   /**
    * Its parts one under another, 14px apart, as a CardStack, with no wrapper
-   * of their own: a card that is only a stack (a student on the Family
-   * page). A `title` is then the stack's first part, 14px above the next,
+   * of their own: a card that is only a stack (the applicant record's
+   * cards, a student on the Family page). A `title` is then the stack's first part, 14px above the next,
    * not the 12px under a title over a CardStack. Ignored with `fill`.
    */
   stack?: boolean
@@ -168,24 +168,24 @@ export function CardHead({
 
 /**
  * A card's body: its parts stacked 14px apart (#508 step 2). After a title, 12px down;
- * inside another card stack, the outer stack's 14px alone. A form can be the stack itself.
+ * inside another card stack, the outer stack's 14px alone. A form can be the stack itself
+ * (`as="form"`, with the form's own props and ref).
  * `narrow` keeps it at most 36rem wide (the School fee card, Group links);
  * `narrow="centre"` also centres it, for a page of one small card (the agents'
  * app's waiting, welcome and switched-off cards).
  */
-export function CardStack({
-  as: Tag = "div",
-  narrow,
-  className,
-  children,
-  ...props
-}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "form"; narrow?: boolean | "centre"; action?: FormHTMLAttributes<HTMLFormElement>["action"] }) {
-  return (
-    <Tag className={cn("kit-card-stack", className)} data-narrow={narrow === "centre" ? "centre" : narrow ? "" : undefined} {...props}>
-      {children}
-    </Tag>
-  )
+export function CardStack({ narrow, className, ...props }: CardStackProps) {
+  const look = { className: cn("kit-card-stack", className), "data-narrow": narrow === "centre" ? "centre" : narrow ? "" : undefined }
+  const { as = "div", ...rest } = props
+  if (as === "form") return <form {...(rest as FormHTMLAttributes<HTMLFormElement>)} {...look} />
+  const Tag = as
+  return <Tag {...(rest as HTMLAttributes<HTMLElement>)} {...look} />
 }
+
+type CardStackProps = { narrow?: boolean | "centre" } & (
+  | ({ as: "form"; ref?: Ref<HTMLFormElement> } & FormHTMLAttributes<HTMLFormElement>)
+  | ({ as?: "div" | "section"; ref?: Ref<HTMLDivElement> } & HTMLAttributes<HTMLElement>)
+)
 
 /** The one card on a page that holds the task: 40px corners, no outline, the Indigo lift (The One Lift Rule). */
 export function TaskCard({ className, children, ref, ...props }: HTMLAttributes<HTMLElement> & { ref?: Ref<HTMLElement> }) {

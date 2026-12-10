@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Note, StatusLine } from "@/components/kit"
+import { Button, CardStack, Note, StatusLine } from "@/components/kit"
 import type { InterviewFeeStatus } from "@/lib/services/interviews"
 
 import { setFeeStatus } from "./interview-actions"
@@ -41,7 +41,7 @@ export function InterviewFeeControl({
   }
 
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       <div>
         <Button variant="ghost" size="small" onClick={mark} pending={pending}>
           {pending ? "Saving…" : paid ? "Mark not paid" : "Mark paid"}
@@ -55,6 +55,6 @@ export function InterviewFeeControl({
       {outcome?.status === "refused" && (
         <Note tone="bad" role="alert">{outcome.message}</Note>
       )}
-    </div>
+    </CardStack>
   )
 }

@@ -1,4 +1,4 @@
-import { Bento, ButtonLink, Card, KeyValueList, Note, PageStack, RecordHeader, StatusChip, StepCard, Tag } from "@/components/kit"
+import { Bento, ButtonLink, Card, CardStack, KeyValueList, Note, PageStack, RecordHeader, StatusChip, StepCard, Tag } from "@/components/kit"
 import { firstLastInitials } from "@/lib/format"
 import { getMovedUpFrom } from "@/lib/services/current-students"
 import { getLeadFamily, isClosed, listContactChildren, type Lead } from "@/lib/services/leads"
@@ -39,7 +39,7 @@ async function readSeat(lead: Lead, seesPayments: boolean) {
 function StudentCard({ lead, seat }: { lead: Lead; seat: SeatOutlook | null }) {
   const place = seat?.placed ? streamName(seat.placed.className, seat.placed.label, seat.placed.takes) : seat?.waiting ? "Waiting for a stream" : null
   return (
-    <section aria-labelledby="lead-student" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-student">
       <h2 id="lead-student" className="kit-card-title">
         Student
       </h2>
@@ -52,7 +52,7 @@ function StudentCard({ lead, seat }: { lead: Lead; seat: SeatOutlook | null }) {
           ...(place ? [{ key: "Seat", value: place }] : []),
         ]}
       />
-    </section>
+    </CardStack>
   )
 }
 
@@ -186,7 +186,7 @@ export async function CurrentStudentPage({
 
       <Bento columns={2}>
         {PANELS.filter((panel) => panel.tab === shown).map(({ key, wide, Panel }) => (
-          <Card key={key} className="kit-card-stack" data-bento={wide ? "full" : undefined}>
+          <Card key={key} stack data-bento={wide ? "full" : undefined}>
             <Panel lead={lead} staff={staff} open={open} seat={seat} />
           </Card>
         ))}

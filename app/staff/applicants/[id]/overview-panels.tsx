@@ -151,7 +151,7 @@ export async function SiblingGroupPanel({ lead, staff, open }: LeadPanelProps) {
   const familyHref = hasFamily ? custodianFamilyHref(lead.id) : null
   if (!view) {
     return (
-      <section aria-labelledby="lead-sibling-group" className="kit-card-stack">
+      <CardStack as="section" aria-labelledby="lead-sibling-group">
         <CardHead
           titleId="lead-sibling-group"
           title="Sibling group"
@@ -164,7 +164,7 @@ export async function SiblingGroupPanel({ lead, staff, open }: LeadPanelProps) {
           }
         />
         <Note tone="bad" role="alert">The sibling group could not be loaded. Try again in a moment.</Note>
-      </section>
+      </CardStack>
     )
   }
   return <SiblingGroupCard view={view} open={open} headingId="lead-sibling-group" familyHref={familyHref} />
@@ -178,7 +178,7 @@ export async function FeeSummaryPanel({ lead, staff, link = true }: LeadPanelPro
   const fee = await readFee(lead.id)
 
   return (
-    <section aria-labelledby="lead-fee-summary" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-fee-summary">
       <CardHead
         titleId="lead-fee-summary"
         title="School fee summary"
@@ -209,7 +209,7 @@ export async function FeeSummaryPanel({ lead, staff, link = true }: LeadPanelPro
           ]}
         />
       )}
-    </section>
+    </CardStack>
   )
 }
 
@@ -233,7 +233,7 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
     : []
 
   return (
-    <section aria-labelledby="lead-recent-activity" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-recent-activity">
       <CardHead
         titleId="lead-recent-activity"
         title="Recent activity"
@@ -261,6 +261,6 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
           ))}
         </EntryList>
       )}
-    </section>
+    </CardStack>
   )
 }

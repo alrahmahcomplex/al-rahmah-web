@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ButtonRow, CodeText, ConfirmSheet, FieldHint, InPlaceForm, Note, useLatestAnswer } from "@/components/kit"
+import { Button, ButtonRow, CardStack, CodeText, ConfirmSheet, FieldHint, InPlaceForm, Note, useLatestAnswer } from "@/components/kit"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
 import { orLost, SAVE_LOST } from "@/lib/save"
 
@@ -51,7 +51,7 @@ export function ReferralEditor({
   }
 
   return (
-    <div className="kit-card-stack">
+    <CardStack>
       {editing ? (
         <CodeForm
           leadId={leadId}
@@ -109,7 +109,7 @@ export function ReferralEditor({
           onConfirm={() => send(null, () => {}, () => setConfirmClear(false))}
         />
       )}
-    </div>
+    </CardStack>
   )
 }
 

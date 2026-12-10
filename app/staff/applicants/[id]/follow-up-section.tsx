@@ -44,7 +44,7 @@ export async function FollowUpSection({
   const today = tanzaniaToday()
 
   return (
-    <section aria-labelledby="lead-follow-ups" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-follow-ups">
       <h2 id="lead-follow-ups" className="kit-card-title">
         Follow-ups
       </h2>
@@ -80,7 +80,7 @@ export async function FollowUpSection({
           <EarlierDates earlier={followUps.data.earlier} all={[followUps.data.open, ...followUps.data.earlier]} />
         </CardStack>
       )}
-    </section>
+    </CardStack>
   )
 }
 

@@ -1,4 +1,4 @@
-import { Note } from "@/components/kit"
+import { CardStack, Note } from "@/components/kit"
 import { getLeadFamily } from "@/lib/services/leads"
 import { createClient } from "@/utils/supabase/server"
 
@@ -21,7 +21,7 @@ export async function FamilySection({
   const family = await getLeadFamily(await createClient(), leadId)
 
   return (
-    <section aria-labelledby="lead-family" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-family">
       <h2 id="lead-family" className="kit-card-title">
         Family
       </h2>
@@ -30,6 +30,6 @@ export async function FamilySection({
       ) : (
         <Note tone="bad" role="alert">The Family could not be loaded. Try again in a moment.</Note>
       )}
-    </section>
+    </CardStack>
   )
 }

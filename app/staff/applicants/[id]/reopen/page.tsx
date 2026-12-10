@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { ButtonLink, Card, Note, PageStack, pageTitle } from "@/components/kit"
+import { ButtonLink, Card, CardStack, Note, PageStack, pageTitle } from "@/components/kit"
 import { getLead, isClosed, type Lead } from "@/lib/services/leads"
 import { getLeadReopenings, type ReopeningSource } from "@/lib/services/reopening-requests"
 import type { StaffMember } from "@/lib/services/staff-auth"
@@ -102,7 +102,7 @@ async function ReopenStep({ lead, staff, source }: { lead: Lead; staff: StaffMem
     <Card
       title="Request reopening"
       caption="A Manager approves reopening. Until then the application stays read-only."
-      className="kit-card-stack"
+      stack
     >
       <RequestReopeningForm leadId={lead.id} source={source} />
     </Card>

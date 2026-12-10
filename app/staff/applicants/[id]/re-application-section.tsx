@@ -1,4 +1,4 @@
-import { EntryList, Note, Tag, TagRow, TextLinkTo } from "@/components/kit"
+import { CardStack, EntryList, Note, Tag, TagRow, TextLinkTo } from "@/components/kit"
 import { getLeadReApplications } from "@/lib/services/re-applications"
 import { createClient } from "@/utils/supabase/server"
 
@@ -14,7 +14,7 @@ export async function ReApplicationSection({ lead }: LeadPanelProps) {
   if (reApplications.ok && reApplications.data.length === 0) return null
 
   return (
-    <section aria-labelledby="lead-re-applications" className="kit-card-stack">
+    <CardStack as="section" aria-labelledby="lead-re-applications">
       <h2 id="lead-re-applications" className="kit-card-title">
         Re-applications
       </h2>
@@ -38,6 +38,6 @@ export async function ReApplicationSection({ lead }: LeadPanelProps) {
           ))}
         </EntryList>
       )}
-    </section>
+    </CardStack>
   )
 }

@@ -76,6 +76,7 @@ export function afterFold(): number {
  */
 export function keepShowing(field: Element | null | undefined): void {
   field?.scrollIntoView({ block: "nearest", inline: "nearest" })
+}
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 

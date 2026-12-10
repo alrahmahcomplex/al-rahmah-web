@@ -131,7 +131,7 @@ export function ComparisonTable({
             name: "Sent by the family",
             stackLabel: "Sent",
             cell: (row) => (
-              <span className="ra-value" data-differed={row.differed ? "" : undefined}>
+              <span className={row.differed ? "ra-value kit-strong" : "ra-value"}>
                 {row.sent}
                 {row.typedAs && <CellNote>Typed as {row.typedAs}</CellNote>}
                 {row.codeNote && <CellNote>{row.codeNote}</CellNote>}

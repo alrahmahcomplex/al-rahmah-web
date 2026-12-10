@@ -110,8 +110,24 @@ export function FinishMark({ className, ref }: { className?: string; ref?: Ref<H
   )
 }
 
-/** One result row. `action` sits at its right, such as a Copy text link. */
-export type FinishedResult = { label: ReactNode; value: ReactNode; action?: ReactNode }
+/**
+ * One result row. `action` sits at its right, such as a Copy text link;
+ * `tag` sits 5px under the label, such as Check in's Registered for
+ * interview.
+ */
+export type FinishedResult = { label: ReactNode; value: ReactNode; action?: ReactNode; tag?: ReactNode }
+
+function ResultLabel({ result }: { result: FinishedResult }) {
+  if (!result.tag) return <span>{result.label}</span>
+  return (
+    <span>
+      <span className="kit-nums-tagged">
+        <span>{result.label}</span>
+        {result.tag}
+      </span>
+    </span>
+  )
+}
 
 /**
  * A finished task, inside its TaskCard: the finish mark, a title saying what
@@ -190,12 +206,12 @@ export function FinishedState({
             <li key={i} data-rise={rise ? "" : undefined} style={rise ? ({ animationDelay: `${520 + i * 90}ms` } as CSSProperties) : undefined}>
               {resultsLook === "stacked" ? (
                 <span className="kit-nums-text">
-                  <span>{result.label}</span>
+                  <ResultLabel result={result} />
                   <b data-result-value="">{result.value}</b>
                 </span>
               ) : (
                 <>
-                  <span>{result.label}</span>
+                  <ResultLabel result={result} />
                   <b data-result-value="">{result.value}</b>
                 </>
               )}

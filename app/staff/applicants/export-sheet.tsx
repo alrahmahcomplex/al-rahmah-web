@@ -184,15 +184,15 @@ export function ExportSheet({
             options={options.presets.map((each) => ({ value: each.key, label: each.label, description: each.description }))}
           >
             {custom && (
-              <div className="ap-group" role="group" aria-label="Choose columns">
+              <FieldStack role="group" aria-label="Choose columns">
                 {GROUPS.map((group) =>
                   !options.tiers[group.tier] ? (
                     <Note key={group.tier}>
                       {group.locked}
                     </Note>
                   ) : (
-                    <div key={group.tier} className="ap-group">
-                      <p className="ap-group-title">{group.heading}</p>
+                    <FieldGroup key={group.tier}>
+                      <FieldLegend as="p">{group.heading}</FieldLegend>
                       {options.choices
                         .filter((choice) => choice.tier === group.tier)
                         .map((choice) => (
@@ -203,10 +203,10 @@ export function ExportSheet({
                             onCheckedChange={(on) => toggle(choice.key, on)}
                           />
                         ))}
-                    </div>
+                    </FieldGroup>
                   ),
                 )}
-              </div>
+              </FieldStack>
             )}
           </ChoiceTiles>
 

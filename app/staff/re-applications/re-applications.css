@@ -14,6 +14,5 @@
 /* The comparison table. */
 .ra-compare { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 .ra-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 120px; }
-.ra-value { display: block; min-width: 140px; max-width: 36ch; overflow-wrap: anywhere; font-weight: 400; }
-.ra-value[data-differed] { font-weight: 600; }
-.ra-apply { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 96px; }
+.ra-value { display: block; min-width: 140px; max-width: 36ch; overflow-wrap: anywhere; }
+.ra-apply { min-width: 96px; }

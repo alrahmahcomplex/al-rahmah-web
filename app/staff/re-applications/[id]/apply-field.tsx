@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldError, NumberText, TextLinkTo, toast } from "@/components/kit"
+import { Button, ButtonRow, FieldError, NumberText, TextLinkTo, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { AppliedField } from "@/lib/services/re-application-apply"
 
@@ -56,7 +56,7 @@ export function ApplyField({
     ) : undefined
 
   return (
-    <div className="ra-apply">
+    <ButtonRow stack className="ra-apply">
       <Button
         size="small"
         variant="ghost"
@@ -68,6 +68,6 @@ export function ApplyField({
         {pending ? "Applying…" : "Apply"}
       </Button>
       {message && <FieldError id={errorId} message={message} alignStart small />}
-    </div>
+    </ButtonRow>
   )
 }

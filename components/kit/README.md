@@ -73,7 +73,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `TagRow`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, an icon put inside a tag by hand, a screen's own row of chips, a status word coloured in a screen, a hand-made New pill |
 | `KeyFigure`, `Change` | a big number or date sized in a screen, its label beside or missing; an old value and an arrow styled in a screen, a struck price written by hand (`Change strike`) |
-| `Card`, `CardHead`, `CardStack`, `TaskCard`, `LockCard` (a page shut behind a password), `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
+| `Card`, `CardHead`, `CardStack`, `CardPart` (`end`: its children in a row at the right, a lone Delete), `SubHeading`, `TaskCard`, `LockCard` (a page shut behind a password), `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made ruled part under a Mist line and its heading, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `RecordHeader`, `RecordSince`, `RecordHeaderSkeleton` | a hand-made header on a student's record: initials, name, chips, the facts line and the actions |
 | `StepCard`, `ClosedCard`, `PersonCardHead` | a hand-made Next step card, a closed-application card, a card head with an initial, a name and chips |
@@ -208,7 +208,7 @@ The named look is for a box that opens already filled, where grey words could no
 <MessageBox id="share-message" aria-label="Message to send" value={message} onChange={setMessage} copyLabel="Copy message" copiedMessage="Message copied" copyFailedMessage="Couldn’t copy. The message is selected: press Ctrl+C." />
 ```
 
-`MessageBox` is a ready message the person can change before sending, with the same copy button. It grows with its text. `ReadOut label="Read this to each family:"` shows words staff read out, or a ready message to send (Home's Activity log sheets): the label in Small over a `MessageText`, 6px down.
+`MessageBox` is a ready message the person can change before sending, with the same copy button. It grows with its text. `ReadOut label="Read this to each family:"` shows words staff read out, or a ready message to send (Home's Activity log sheets): the label in Small over a `MessageText`, 6px down. Its `ref` is the message's, for a Copy button's `shown`.
 
 ## Form parts
 

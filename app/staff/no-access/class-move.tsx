@@ -55,10 +55,10 @@ export function ClassMoveQuestion({
         You won’t see {studentName} after this.
       </Note>
       <ButtonRow halves>
-        <Button size="small" pending={pending} onClick={onMove}>
+        <Button size="small" wrap pending={pending} onClick={onMove}>
           Move to {to}
         </Button>
-        <Button variant="ghost" size="small" disabled={pending} onClick={onKeep}>
+        <Button variant="ghost" size="small" wrap disabled={pending} onClick={onKeep}>
           Keep {from}
         </Button>
       </ButtonRow>

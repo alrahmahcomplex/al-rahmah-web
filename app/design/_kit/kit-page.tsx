@@ -2124,8 +2124,9 @@ function MessageBoxCard() {
         Code ya punguzo mliyotumia inatoa punguzo tena. Ada ya usaili sasa ni TZS 27,000 kwa kila mtoto.
       </ReadOut>
       <p className="kp-spec">
-        <code>ReadOut</code>: words staff read out to a family, &ldquo;Read this to each family:&rdquo; in Small over the message, 6px down.
-        Switch a code back on, and Change an agent&apos;s discount.
+        <code>ReadOut</code>: words staff read out to a family, or a ready message to send under its own label, &ldquo;Read this to each
+        family:&rdquo; or &ldquo;SMS to 0712 345 123&rdquo; in Small over the message, 6px down. Switch a code back on, Change an agent&apos;s
+        discount, and the messages in Home&apos;s Activity log sheets. <code>ref</code> is the message&apos;s, for a Copy button.
       </p>
     </Card>
   )

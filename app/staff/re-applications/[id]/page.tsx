@@ -97,7 +97,7 @@ export default async function ReApplicationPage({ params }: { params: Promise<{ 
             {
               name: "Admission Number",
               value: (
-                <TextLinkTo href={`/staff/applicants/${entry.leadId}`} aria-label={`Admission Number ${entry.admissionNumber}`} className="kit-num kit-nowrap" inText>
+                <TextLinkTo href={`/staff/applicants/${entry.leadId}`} className="kit-num kit-nowrap" inText>
                   {entry.admissionNumber}
                 </TextLinkTo>
               ),

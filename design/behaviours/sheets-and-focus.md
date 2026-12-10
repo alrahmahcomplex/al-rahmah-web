@@ -12,5 +12,6 @@
 - `useCountdown(sentAt, seconds)` from the kit counts down to Send again. `formatSeconds(left)` from `lib/format.ts` writes it as "0:42".
 - `prefersReducedMotion()` from the kit is true for the system's reduced motion setting or the page's own (`html.rm`).
 - `useSearchShortcut(inputRef)` from the kit puts the keyboard in a search box on Shift+S, from anywhere the person is not typing. Give the box `aria-keyshortcuts="Shift+S"`. Used on one screen: the staff top bar search.
+- `searchBoxKey(event, box)` from the kit gives a search box over `SearchResults` its keys: ↑ and ↓ move the active option, round from the last to the first, and Esc empties the box, then leaves it. Enter stays with the box. Used by the staff top bar search and Home's Find a family.
 - `useAnnouncer()` from the kit gives `announce(text)` for a change the page makes by itself, and `<LiveAnnouncer text={announcement} />` is the hidden region it fills. The region empties first, so the same words are read again. Used on one screen: the Admission form.
 - `MotionProvider` (`components/kit/motion-provider.tsx`) is the one place the `motion` library is switched on, with the person's reduced motion setting. Import it from its own path, so `motion` stays out of pages that don't use it. Used by the staff and design layouts.

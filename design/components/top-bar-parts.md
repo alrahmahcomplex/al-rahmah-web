@@ -12,7 +12,7 @@
 - Clicking the box opens nothing. The first letter typed opens the results.
 - Leaving the box keeps the words and closes the results. Coming back opens them again. Another page or a reload empties it.
 - Shift+S comes to the box (`aria-keyshortcuts="Shift+S"`) whenever focus is not in a text field, a text area, a choice list or editable text, with no Ctrl, Meta or Alt held.
-- It is a combobox. The arrows move through the rows (`aria-activedescendant`). Enter opens the active row or the first. Esc clears, then leaves the box.
+- It is a combobox. The arrows move through the rows (`aria-activedescendant`). Enter opens the active row or the first. Esc clears, then leaves the box. The arrows and Esc are the kit's `searchBoxKey` (Sheets, focus and timing).
 - On a phone there is no key hint.
 
 **Key hint** (`KeyHint`, `KeyCap`)
@@ -23,6 +23,7 @@
 
 **Search results** (`SearchResults`)
 - A popover under the box (Menus and popovers), as wide as the box and at least 560px, inside the window (the window less 24px on a phone), scrolling inside.
+- `under` opens it straight under its own box instead: as wide as the box, 8px down, at most 440px tall (420px at 860px and narrower). The box and the results share a wrapper with `position: relative`. Used on one screen: Home's Find a family.
 - One group per page (on the staff app in the sidebar's order, the page you are on first), or per part group on the design site.
 - A group's quiet head: "Applicants · 12" (Geist 600 12.5px), with an "Open in …" link where that page has its own search.
 - A group shows 3 rows, then "Show N more" (indigo Geist 600 13px with the `down` icon) for the rest of what came back.

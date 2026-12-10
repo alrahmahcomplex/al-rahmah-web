@@ -14,10 +14,8 @@
 /* The kit Columns with the fixed 300px side, one column under 820px of Home (collapse="page"); 4px up to the date,
    and above the cards under it, so the check-in bar's list opens over them. */
 .hm-top { margin-top: -4px; position: relative; z-index: 5; }
+/* The bar and its results, which open under it (SearchResults `under`). */
 .hm-find { position: relative; display: flex; flex-direction: column; min-width: 0; }
-
-/* The waiting families as you type: the kit Search results, as wide as the bar (prototype TP1NeoihcdmrhDAmnuuPXY v1). */
-.hm-results { position: absolute; left: 0; right: 0; top: calc(100% + 8px); max-height: 440px; }
 
 /* Register students, the kit's wide button, fills its place; it folds into the kit's round plus (FoldingButton). */
 .hm-reg { display: flex; }
@@ -34,10 +32,6 @@
   .hm .hm-body.kit-cols[data-side] { grid-template-columns: minmax(0, 1fr); }
   /* Under the chart, the two stat cards sit side by side. */
   .hm-side { grid-auto-rows: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 860px) {
-  /* The results drop their keys and the Family chip themselves (keys="wide", trailingOnPhone={false}). */
-  .hm-results { max-height: 420px; }
 }
 @media (max-width: 560px) {
   /* A phone: the chart, then the stat cards one under another; the tiles stack by the Bento's own rule. */

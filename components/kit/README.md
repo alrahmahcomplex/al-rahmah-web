@@ -97,7 +97,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Sheet`, `InlineEditor`, `InlineFields`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection`, `ReadWithEdit` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, the guided form's old bottom sheet |
 | `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
 | `LabelledSearchBar` | a hand-made round search bar with a name and an action |
-| `SearchResults` (`keys="wide"`, `trailingOnPhone`) | a hand-made list of search results under a search box, or screen CSS that hides its key foot or tags on a phone |
+| `SearchResults` (`keys="wide"`, `trailingOnPhone`, `under`); `searchBoxKey` for its box's arrows and Esc | a hand-made list of search results under a search box, screen CSS that hides its key foot or tags on a phone or places it under its box, or a hand-written arrow and Esc handler |
 | `StatCard`, `StatCardHoverButton` | a hand-made number card, or screen CSS that hides a card's button until hover |
 | `StepTrack`, `StepTrackStopped` | a hand-made stepper, or a Declined line drawn in its place |
 | `BrandLockup` | the round logo and school name drawn in a shell |

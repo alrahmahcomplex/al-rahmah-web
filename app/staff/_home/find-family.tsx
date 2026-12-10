@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent } from "react"
 
-import { Button, ButtonLink, Field, FieldError, Highlight, LabelledSearchBar, SearchResults, Tag, type SearchResultGroup, type SearchResultRow } from "@/components/kit"
+import { Button, ButtonLink, Field, FieldError, Highlight, LabelledSearchBar, SearchResults, searchBoxKey, Tag, type SearchResultGroup, type SearchResultRow } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import { lookUpAdmissionNumber } from "../check-in/actions"
@@ -139,17 +139,9 @@ export function FindFamily() {
     }
   }
 
+  // Enter sends the form, which opens the active row.
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault()
-      if (at < 0) return
-      const step = event.key === "ArrowDown" ? 1 : -1
-      setActive((at + step + items.length) % items.length)
-    } else if (event.key === "Escape") {
-      event.preventDefault()
-      if (typed !== "") clear()
-      else inputRef.current?.blur()
-    }
+    searchBoxKey(event, { options: at < 0 ? 0 : items.length, active: at, onMove: setActive, typed: typed !== "", onClear: clear })
   }
 
   const groups: SearchResultGroup[] =
@@ -274,7 +266,7 @@ export function FindFamily() {
           words={WORDS}
           keys="wide"
           trailingOnPhone={false}
-          className="hm-results"
+          under
         />
       )}
     </form>

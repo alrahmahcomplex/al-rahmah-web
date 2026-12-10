@@ -6,7 +6,7 @@ import { createPortal } from "react-dom"
 
 import type { IconName } from "@/components/icons"
 
-import { SearchResults, type SearchResultGroup, type SearchResultRow, type SearchResultsWords } from "../search-results"
+import { SearchResults, searchBoxKey, type SearchResultGroup, type SearchResultRow, type SearchResultsWords } from "../search-results"
 import { useLatestAnswer } from "../use-latest-answer"
 import { useSearchShortcut } from "../use-search-shortcut"
 import { TopBarSearchField } from "./top-bar"
@@ -172,19 +172,10 @@ export function TopBarSearch({ areaLabel, label, placeholder, clearLabel, search
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault()
-      if (!open || items.length === 0) return
-      const step = event.key === "ArrowDown" ? 1 : -1
-      setActive((at + step + items.length) % items.length)
-    } else if (event.key === "Enter") {
+    if (event.key === "Enter") {
       event.preventDefault()
       if (open && at >= 0) choose(items[at])
-    } else if (event.key === "Escape") {
-      event.preventDefault()
-      if (value !== "") clear()
-      else inputRef.current?.blur()
-    }
+    } else searchBoxKey(event, { options: open ? items.length : 0, active: at, onMove: setActive, typed: value !== "", onClear: clear })
   }
 
   const resultGroups: SearchResultGroup[] = visible.map(({ group, rows }) => ({

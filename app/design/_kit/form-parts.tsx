@@ -61,7 +61,8 @@ const PERIODS = [
   { value: "month", label: "Month" },
   { value: "year", label: "Year" },
 ]
-const DEMO_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((label, i) => ({ value: String(i + 1).padStart(2, "0"), label }))
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+const DEMO_MONTHS = MONTH_NAMES.map((label, i) => ({ value: String(i + 1).padStart(2, "0"), label }))
 const DEMO_YEARS = ["2025", "2026", "2027"].map((value) => ({ value, label: value }))
 
 // The Audit filter's "Who" (app/staff/audit/page.tsx): "" is a real choice, "Anyone".

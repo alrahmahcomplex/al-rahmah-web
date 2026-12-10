@@ -1,6 +1,5 @@
 "use client"
 
-
 import { Card, EmptyState, StatusLine, Table, TableFigure, Tag, TextLinkTo } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import type { ClassStreamFigures, SeatFiguresByClass, StreamSeatFigures } from "@/lib/services/dashboard"

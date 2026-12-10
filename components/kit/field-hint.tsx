@@ -31,9 +31,12 @@ export function FieldHint({
  * Geist 600 Ink. `look="quiet"` asks it in quiet words, 14px Slate Quiet (the
  * Family page's sheets, the applicant record's previous school);
  * `look="question"` is the sheet's own question, Exo 800 italic 17px Indigo
- * (Seats' stream sheets).
+ * (Seats' stream sheets). `as="label"` with `htmlFor` names one field above
+ * it (Delete records' Reason and typed name).
  */
-export function FieldLegend({ as: Tag = "span", look, className, ...props }: TextProps & { look?: "quiet" | "question" }) {
+type LegendProps = HTMLAttributes<HTMLElement> & { as?: "p" | "span" | "label"; htmlFor?: string; look?: "quiet" | "question" }
+
+export function FieldLegend({ as: Tag = "span", look, className, ...props }: LegendProps) {
   const lookClass = look === "quiet" ? "kit-quiet" : look === "question" ? "kit-legend-q" : "kit-legend"
   return <Tag className={cn(lookClass, className)} {...props} />
 }

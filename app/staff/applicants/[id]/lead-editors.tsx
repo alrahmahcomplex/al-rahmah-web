@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { AffectedList, Button, ButtonRow, CardHead, ChoiceTiles, Field as KitField, FieldHint, FieldLegend, type FieldProps, FieldStack, Note, StatusLine, TextLink, toast } from "@/components/kit"
+import { AffectedList, Button, ButtonRow, CardHead, ChoiceTiles, Field as KitField, FieldGroup, FieldHint, FieldLegend, type FieldProps, FieldStack, Note, StatusLine, TextLink, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { School } from "@/lib/services/no-access"
 import {
@@ -105,7 +105,7 @@ export function Field({
   const id = useId()
   const hintId = `${id}-hint`
   return (
-    <div className="lr-field">
+    <FieldGroup>
       {!named && (
         <label id={`${id}-label`} htmlFor={id} className="sr-only">
           {label}
@@ -117,7 +117,7 @@ export function Field({
           {hint}
         </FieldHint>
       )}
-    </div>
+    </FieldGroup>
   )
 }
 

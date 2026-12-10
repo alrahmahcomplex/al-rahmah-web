@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, FieldHint, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, ButtonRow, FieldGroup, FieldHint, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DISCOUNT_TEXT_MAX } from "@/lib/services/discounts"
 
@@ -113,7 +113,7 @@ export function RefuseReason({
   const errorId = useId()
   return (
     <>
-      <div className="lr-field">
+      <FieldGroup>
         <label htmlFor={reasonId} className="sr-only">
           Why is it refused?
         </label>
@@ -130,7 +130,7 @@ export function RefuseReason({
         <FieldHint id={hintId}>
           Required.
         </FieldHint>
-      </div>
+      </FieldGroup>
       {missing && (
         <StatusLine id={errorId}>
           Write why the discount is refused.
@@ -146,7 +146,6 @@ function GrantDiscount({ leadId, requestId, studentName, admissionNumber, discou
   const formId = useId()
 
   function changeOpen(next: boolean) {
-    if (pending) return
     setOpen(next)
     if (!next) clearRefusal()
   }
@@ -159,6 +158,7 @@ function GrantDiscount({ leadId, requestId, studentName, admissionNumber, discou
       <Sheet
         open={open}
         onOpenChange={changeOpen}
+        busy={pending}
         title={`Grant ${studentName} the discount?`}
         hint={
           <>
@@ -204,7 +204,6 @@ function RefuseDiscount({ leadId, requestId, studentName, admissionNumber, disco
   const formId = useId()
 
   function changeOpen(next: boolean) {
-    if (pending) return
     setOpen(next)
     if (!next) {
       why.clearMissing()
@@ -229,6 +228,7 @@ function RefuseDiscount({ leadId, requestId, studentName, admissionNumber, disco
       <Sheet
         open={open}
         onOpenChange={changeOpen}
+        busy={pending}
         title={`Refuse ${studentName} the discount?`}
         hint={
           <>

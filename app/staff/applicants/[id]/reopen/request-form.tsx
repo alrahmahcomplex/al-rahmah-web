@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldHint, FieldStack, Note, StatusLine, TextArea } from "@/components/kit"
+import { Button, FieldGroup, FieldHint, FieldStack, Note, StatusLine, TextArea } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX, type ReopeningSource } from "@/lib/services/reopening-requests"
 
@@ -42,7 +42,7 @@ export function RequestReopeningForm({ leadId, source }: { leadId: string; sourc
 
   return (
     <FieldStack as="form" narrow onSubmit={send} noValidate>
-      <div className="lr-field">
+      <FieldGroup>
         <label htmlFor={reasonId} className="sr-only">
           Why is the family back?
         </label>
@@ -67,7 +67,7 @@ export function RequestReopeningForm({ leadId, source }: { leadId: string; sourc
             Write why the family is back.
           </StatusLine>
         )}
-      </div>
+      </FieldGroup>
       {refusal && (
         <Note tone="bad" role="alert">
           {refusal}

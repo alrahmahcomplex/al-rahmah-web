@@ -43,7 +43,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
 | `FieldPair` | a hand-made row of two fields that share the width |
-| `FieldStack` (`as="form"`, `narrow`), `TextLines`, `CardStack narrow` | a hand-made flex column of a form's fields, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
+| `FieldStack` (`as="form"`, `narrow`), `FieldGroup`, `TextLines`, `CardStack narrow` | a hand-made flex column of a form's fields, a hand-made 6px column of a field with its hint and error, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
 | `YearBand` | a hand-made "Joining in 2027" band with its own icon and Change Year link |
 | `ReadOut` | words to read to a family in a hand-made tinted box or in quotes |

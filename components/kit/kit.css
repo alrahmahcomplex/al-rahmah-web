@@ -1645,6 +1645,8 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-fieldstack { display: flex; flex-direction: column; gap: 12px; }
 .kit-fieldstack[data-narrow] { max-width: 36rem; }
 .kit-sheet-body .kit-fieldstack[data-narrow] { max-width: none; }
+/* FieldGroup: one field with its hint, error or status line, 6px apart. */
+.kit-fieldgroup { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 /* TextLines: short lines read as one block, 2px apart. */
 .kit-textlines { display: flex; flex-direction: column; gap: 2px; }
 /* StartOverSheet */

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, FieldError, FieldHint, NamedField, Note, toast } from "@/components/kit"
+import { Button, FieldError, FieldGroup, FieldHint, NamedField, Note, toast } from "@/components/kit"
 import { formatAgentCode } from "@/components/guided-form/typing"
 import { SAVE_LOST } from "@/lib/save"
 import type { AgentEditField } from "@/lib/services/agent-edit"
@@ -95,7 +95,7 @@ export function useEditAgent(
     const hintId = `${idOf(box)}-hint`
     const errorId = `${idOf(box)}-error`
     return (
-      <div className="ag-field">
+      <FieldGroup>
         <NamedField
           id={idOf(box)}
           name={props.name}
@@ -119,7 +119,7 @@ export function useEditAgent(
           </FieldHint>
         )}
         <FieldError id={errorId} message={error} alignStart />
-      </div>
+      </FieldGroup>
     )
   }
 

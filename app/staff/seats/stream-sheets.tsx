@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import type { IconName } from "@/components/icons"
-import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, FieldHint, FieldLegend, InlineFields, MoveList, MoveRow, NamedField, Note, RoundButton, SectionTitle, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
+import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, FieldGroup, FieldHint, FieldLegend, InlineFields, MoveList, MoveRow, NamedField, Note, RoundButton, SectionTitle, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -144,7 +144,7 @@ export function OpenStreamButton({
             value={takes}
             onChange={pickTakes}
           />
-          <div className="st-field">
+          <FieldGroup>
             <NamedField
               id={`${id}-label`}
               name="Label"
@@ -164,8 +164,8 @@ export function OpenStreamButton({
                 {labelHint(className, typed, takes, streams)}
               </FieldHint>
             )}
-          </div>
-          <div className="st-field">
+          </FieldGroup>
+          <FieldGroup>
             <NamedField
               id={`${id}-seats`}
               name="Seats"
@@ -182,7 +182,7 @@ export function OpenStreamButton({
                 ? `No ${className} stream in ${year} has seats yet, so there is nothing to suggest. Type the number of seats in this room.`
                 : `The faint number is the seats of the last ${className} stream opened with seats (${faint}). Type the number of seats in this room.`}
             </FieldHint>
-          </div>
+          </FieldGroup>
           <FieldHint>Children fill the streams of {className} in order. This one comes after the streams already open.</FieldHint>
           {problem && (
             <Note tone="bad" role="alert">
@@ -401,7 +401,7 @@ export function ChangeStreamButton({
               setProblem(null)
             }}
           />
-          <div className="st-field">
+          <FieldGroup>
             <NamedField
               id={`${id}-label`}
               name="Label"
@@ -425,8 +425,8 @@ export function ChangeStreamButton({
                 {labelHint(className, label, takes, others)}
               </FieldHint>
             )}
-          </div>
-          <div className="st-field">
+          </FieldGroup>
+          <FieldGroup>
             <NamedField
               id={`${id}-seats`}
               name="Seats"
@@ -443,7 +443,7 @@ export function ChangeStreamButton({
               {staying ? stayingText(className, null, staying, stream.seats) : "Nobody stays placed in it."}{" "}
               Raising the seats places children who are waiting.
             </FieldHint>
-          </div>
+          </FieldGroup>
 
           {changed && (
             <div className="st-out">
@@ -503,7 +503,7 @@ export function ChangeStreamButton({
                       {pick === "open" && (
                         <InlineFields>
                           <SectionTitle>The new stream</SectionTitle>
-                          <div className="st-field">
+                          <FieldGroup>
                             <NamedField
                               id={`${id}-new-label`}
                               name="Label"
@@ -527,8 +527,8 @@ export function ChangeStreamButton({
                                 {labelHint(className, newLabel.trim(), needTakes, after)} It takes {takesWord(needTakes)} and comes last in the order.
                               </FieldHint>
                             )}
-                          </div>
-                          <div className="st-field">
+                          </FieldGroup>
+                          <FieldGroup>
                             <NamedField
                               id={`${id}-new-seats`}
                               name="Seats"
@@ -543,13 +543,13 @@ export function ChangeStreamButton({
                             <FieldHint id={`${id}-new-seats-hint`}>
                               {least === null ? "Seats in the room." : `${least} or more so nobody waits: ${why}.`}
                             </FieldHint>
-                          </div>
+                          </FieldGroup>
                         </InlineFields>
                       )}
                       {raising && (
                         <InlineFields>
                           <SectionTitle>{streamName(className, raising.label, raising.takes)}</SectionTitle>
-                          <div className="st-field">
+                          <FieldGroup>
                             <NamedField
                               id={`${id}-raise-seats`}
                               name="Seats"
@@ -564,7 +564,7 @@ export function ChangeStreamButton({
                               Now {raising.seats}, with {raising.placed} placed.
                               {least === null ? "" : ` ${least} or more so nobody waits: room for ${why}.`}
                             </FieldHint>
-                          </div>
+                          </FieldGroup>
                         </InlineFields>
                       )}
                       {pick !== null && preview.stranded > 0 && (

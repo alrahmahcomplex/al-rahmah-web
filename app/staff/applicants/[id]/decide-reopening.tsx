@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, ChoiceTiles, FieldHint, FieldLegend, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, FieldGroup, FieldHint, FieldLegend, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX } from "@/lib/services/reopening-requests"
 
@@ -65,7 +65,6 @@ function ApproveReopening({ leadId, requestId, studentName, admissionNumber, con
   const formId = useId()
 
   function changeOpen(next: boolean) {
-    if (pending) return
     setOpen(next)
     if (!next) {
       setChoice(null)
@@ -89,6 +88,7 @@ function ApproveReopening({ leadId, requestId, studentName, admissionNumber, con
       <Sheet
         open={open}
         onOpenChange={changeOpen}
+        busy={pending}
         title={`Approve reopening ${studentName}?`}
         hint={
           <>
@@ -149,7 +149,6 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
   const formId = useId()
 
   function changeOpen(next: boolean) {
-    if (pending) return
     setOpen(next)
     if (!next) {
       setMissing(false)
@@ -174,6 +173,7 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
       <Sheet
         open={open}
         onOpenChange={changeOpen}
+        busy={pending}
         title={`Reject reopening ${studentName}?`}
         hint={
           <>
@@ -193,7 +193,7 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
         }
       >
         <FieldStack as="form" narrow id={formId} onSubmit={reject} noValidate>
-          <div className="lr-field">
+          <FieldGroup>
             <label htmlFor={reasonId} className="sr-only">
               Why is it rejected?
             </label>
@@ -212,7 +212,7 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
             <FieldHint id={hintId}>
               Required.
             </FieldHint>
-          </div>
+          </FieldGroup>
           {missing && (
             <StatusLine id={errorId}>
               Write why the request is rejected.

@@ -2,7 +2,6 @@
    on the kit's tokens. No hex values (scripts/design-lint.mjs). */
 
 /* Import and Export: the sheet's fields. */
-.ap-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ap-group { display: flex; flex-direction: column; gap: 6px; }
 .ap-group-title { margin: 8px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kit-quiet, var(--gf-quiet)); }
 

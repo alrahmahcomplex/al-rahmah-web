@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { Button, Field, FieldHint, StatusLine } from "@/components/kit"
+import { Button, Field, FieldGroup, FieldHint, FieldStack, StatusLine } from "@/components/kit"
 import type { SetGroupLinkError } from "@/lib/services/group-links"
 import { saveGroupLink } from "./actions"
 import "../agents/agents.css"
@@ -18,7 +18,7 @@ export function LinkForm({ year, saved }: { year: number; saved: string | null }
   const [pending, startTransition] = useTransition()
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   return (
-    <form aria-label={`Group link ${year}`} className="ag-field ag-link-form" action={(form) => {
+    <FieldStack as="form" narrow aria-label={`Group link ${year}`} action={(form) => {
       startTransition(async () => {
         setMessage(null)
         try {
@@ -29,11 +29,13 @@ export function LinkForm({ year, saved }: { year: number; saved: string | null }
         }
       })
     }}>
-      <Field id="group-link" name="link" type="url" size="compact" alignStart required maxLength={200} defaultValue={saved ?? ""}
-        placeholder="WhatsApp group link" aria-label="WhatsApp group link" aria-describedby="replace-note" disabled={pending} />
-      <FieldHint id="replace-note">Replacing the link only affects new invitations. Families already invited still hold the earlier link.</FieldHint>
-      {message && <StatusLine tone={message.ok ? "good" : "bad"}>{message.text}</StatusLine>}
+      <FieldGroup>
+        <Field id="group-link" name="link" type="url" size="compact" alignStart required maxLength={200} defaultValue={saved ?? ""}
+          placeholder="WhatsApp group link" aria-label="WhatsApp group link" aria-describedby="replace-note" disabled={pending} />
+        <FieldHint id="replace-note">Replacing the link only affects new invitations. Families already invited still hold the earlier link.</FieldHint>
+        {message && <StatusLine tone={message.ok ? "good" : "bad"}>{message.text}</StatusLine>}
+      </FieldGroup>
       <div><Button type="submit" pending={pending}>{pending ? "Saving…" : "Save link"}</Button></div>
-    </form>
+    </FieldStack>
   )
 }

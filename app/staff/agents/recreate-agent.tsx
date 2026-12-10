@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Checkbox, FieldHint, keepShowing, LoadingLine, Note, TextArea, toast, useFreshOpen, useFreshState } from "@/components/kit"
+import { Button, Checkbox, FieldGroup, FieldHint, keepShowing, LoadingLine, Note, TextArea, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import type { RecreatePreview } from "@/lib/services/marketing-agents"
 
 import { readRecreatePreview, recreateMarketingAgent, type AgentDraftInput } from "./actions"
@@ -119,7 +119,7 @@ export function useRecreateForm({
             <AgentFields fields={["full_name", "phone", "whatsapp", "email"]} value={draft} onChange={setDraft} refused={refusal} disabled={pending} />
             <FeeImpact impact={{ status: "ready", families: ready.families }} />
             <Checkbox id={sameId} checked={same} disabled={pending} onCheckedChange={setSame} label={samePersonLabel(code, studentCount)} />
-            <div className="ag-field">
+            <FieldGroup>
               <TextArea
                 id={reasonId}
                 placeholder="Reason"
@@ -134,7 +134,7 @@ export function useRecreateForm({
               <FieldHint id={`${reasonId}-hint`}>
                 Required. Kept with the agent&apos;s history.
               </FieldHint>
-            </div>
+            </FieldGroup>
           </>
         )}
         {refusal && !refusal.field && (

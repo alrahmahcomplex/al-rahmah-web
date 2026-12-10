@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { Change, ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, FieldHint, KeyValueList, LoadingLine, Note as KitNote, ReadOut, Tag, type TagTone, TextLinkTo, useLatestAnswer } from "@/components/kit"
+import { Change, ChoiceTiles, CompactItem, CompactList, Disclosure, Field, FieldError, FieldGroup, FieldHint, KeyValueList, LoadingLine, Note as KitNote, ReadOut, Tag, type TagTone, TextLinkTo, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import type { ImpactAnswer } from "./discount-actions"
@@ -51,7 +51,7 @@ export function MoneyField({
 }) {
   const described = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined
   return (
-    <div className="ag-field">
+    <FieldGroup>
       <Field
         id={id}
         placeholder="Amount off"
@@ -76,7 +76,7 @@ export function MoneyField({
         </FieldHint>
       )}
       <FieldError id={`${id}-error`} message={error ?? undefined} alignStart />
-    </div>
+    </FieldGroup>
   )
 }
 
@@ -159,7 +159,7 @@ export function ReasonField({
 }) {
   const described = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined
   return (
-    <div className="ag-field">
+    <FieldGroup>
       <Field
         id={id}
         size="compact"
@@ -179,7 +179,7 @@ export function ReasonField({
         </FieldHint>
       )}
       <FieldError id={`${id}-error`} message={error ?? undefined} alignStart />
-    </div>
+    </FieldGroup>
   )
 }
 

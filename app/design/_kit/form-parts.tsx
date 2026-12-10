@@ -12,6 +12,7 @@ import {
   DateTimeField,
   Disclosure,
   FieldPair,
+  FieldGroup,
   FieldStack,
   FilePicker,
   FieldHint,
@@ -386,7 +387,10 @@ export function FieldStackCard() {
     <Card id="field-stack" title="Fields in a form">
       <FieldStack as="form" narrow aria-label="Record visit" onSubmit={(event) => event.preventDefault()}>
         <DateField id={`${id}-date`} label="Visit date" />
-        <TextArea aria-label="Notes" placeholder="Notes" rows={2} />
+        <FieldGroup>
+          <TextArea aria-label="Notes" placeholder="Notes" rows={2} aria-describedby={`${id}-notes-hint`} />
+          <FieldHint id={`${id}-notes-hint`}>What the family said at the door.</FieldHint>
+        </FieldGroup>
         <ButtonRow>
           <Button type="submit" size="small">
             Save
@@ -397,6 +401,10 @@ export function FieldStackCard() {
         <code>FieldStack</code>: a form&rsquo;s fields, 12px apart; <code>as=&quot;form&quot;</code> makes the stack the form. <code>narrow</code>{" "}
         keeps it at most 36rem on a card and the sheet&rsquo;s width in a sheet, as the applicant record&rsquo;s forms. A sheet&rsquo;s other parts
         stack in the sheet, and a card&rsquo;s parts in its <code>CardStack</code>, both 14px apart; <code>CardStack narrow</code> keeps a card&rsquo;s parts at most 36rem (the School fee card, Group links).
+      </p>
+      <p className="kp-spec">
+        <code>FieldGroup</code>: one field and the lines under it, its hint, its error or its save&rsquo;s status line, 6px apart.{" "}
+        <code>as=&quot;form&quot;</code> when the field is the whole form (the sibling proof note).
       </p>
       <TextLines>
         <p className="kit-text">

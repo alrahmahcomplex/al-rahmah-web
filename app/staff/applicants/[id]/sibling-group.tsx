@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldHint, FieldStack, focusNextFrame, KeyValueList, LoadingState, NamePair, Note, Section, Sheet, type SiblingRow, SiblingRows, StatusLine, Tag, TextLinkTo, toast } from "@/components/kit"
+import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldGroup, FieldHint, FieldStack, focusNextFrame, KeyValueList, LoadingState, NamePair, Note, Section, Sheet, type SiblingRow, SiblingRows, StatusLine, Tag, TextLinkTo, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -264,7 +264,7 @@ export function SiblingRequestSheet({
         Ask the family to bring proof. If the children share only their mother and she has full custody, ask for both birth certificates. The
         mother’s name must match on both.
       </Note>
-      <form id={formId} noValidate onSubmit={submit} className="lr-field">
+      <FieldGroup as="form" id={formId} noValidate onSubmit={submit}>
         <label htmlFor={noteId} className="sr-only">
           What proof will the family bring?
         </label>
@@ -288,7 +288,7 @@ export function SiblingRequestSheet({
             {error}
           </StatusLine>
         )}
-      </form>
+      </FieldGroup>
     </Sheet>
   )
 }

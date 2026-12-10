@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldHint, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, FieldGroup, FieldHint, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { CLOSURE_NOTE_MAX, CLOSURE_REASONS, type ClosureReason, type MarkMove } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -41,8 +41,6 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
   const label = MARK_LABEL[mark]
 
   function changeOpen(next: boolean) {
-    // A mark on its way finishes whatever the dialog does.
-    if (pending) return
     setOpen(next)
     if (!next) {
       setMissing(false)
@@ -66,6 +64,7 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
     <Sheet
       open={open}
       onOpenChange={changeOpen}
+      busy={pending}
       title={markTitle(mark, lead.studentName)}
       hint={
         <>
@@ -85,7 +84,7 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
       }
     >
       <FieldStack as="form" narrow id={formId} onSubmit={send} noValidate>
-        <div className="lr-field">
+        <FieldGroup>
           <label htmlFor={reasonId} className="sr-only">
             Reason
           </label>
@@ -101,8 +100,8 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
             placeholder="Reason"
             options={CLOSURE_REASONS.map((choice) => ({ value: choice, label: choice }))}
           />
-        </div>
-        <div className="lr-field">
+        </FieldGroup>
+        <FieldGroup>
           <label htmlFor={noteId} className="sr-only">
             Note
           </label>
@@ -117,7 +116,7 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
           <FieldHint id={hintId}>
             Optional. Anything the reason alone doesn&apos;t say.
           </FieldHint>
-        </div>
+        </FieldGroup>
         {missing && (
           <StatusLine id={errorId}>
             Choose a reason.

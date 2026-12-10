@@ -2,10 +2,14 @@ import type { FormHTMLAttributes, HTMLAttributes } from "react"
 
 import { cn } from "@/lib/utils"
 
-type FieldStackProps = { narrow?: boolean } & (
-  | ({ as: "form" } & FormHTMLAttributes<HTMLFormElement>)
-  | ({ as?: "div" } & HTMLAttributes<HTMLDivElement>)
-)
+type DivOrForm = ({ as: "form" } & FormHTMLAttributes<HTMLFormElement>) | ({ as?: "div" } & HTMLAttributes<HTMLDivElement>)
+
+function divOrForm({ as, ...props }: DivOrForm, look: { className: string; "data-narrow"?: string }) {
+  if (as === "form") return <form {...(props as FormHTMLAttributes<HTMLFormElement>)} {...look} />
+  return <div {...(props as HTMLAttributes<HTMLDivElement>)} {...look} />
+}
+
+type FieldStackProps = { narrow?: boolean } & DivOrForm
 
 /**
  * A form's or a sheet's fields, one under another, 12px apart (#508 step 2:
@@ -14,13 +18,16 @@ type FieldStackProps = { narrow?: boolean } & (
  * inside a sheet, as the applicant record's forms.
  */
 export function FieldStack({ narrow, className, ...props }: FieldStackProps) {
-  const look = { "data-narrow": narrow ? "" : undefined, className: cn("kit-fieldstack", className) }
-  if (props.as === "form") {
-    const { as: _form, ...form } = props
-    return <form {...form} {...look} />
-  }
-  const { as: _div, ...div } = props
-  return <div {...div} {...look} />
+  return divOrForm(props, { "data-narrow": narrow ? "" : undefined, className: cn("kit-fieldstack", className) })
+}
+
+/**
+ * One field and the lines under it, 6px apart: its hint, its error, the
+ * status line its save shows. `as="form"` when the field is the whole form
+ * (the sibling proof note). In a FieldStack the groups sit 12px apart.
+ */
+export function FieldGroup({ className, ...props }: DivOrForm) {
+  return divOrForm(props, { className: cn("kit-fieldgroup", className) })
 }
 
 /**

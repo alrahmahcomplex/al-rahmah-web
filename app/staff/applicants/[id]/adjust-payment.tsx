@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState, useTransition, type RefObject } from "react"
+import { useId, useRef, useState, useTransition, type RefObject } from "react"
 
 import { Button, FieldStack, Note, Sheet, useFreshOpen } from "@/components/kit"
 import { formatCount } from "@/lib/format"
@@ -67,10 +67,9 @@ export function AdjustPayment({
   const { openedOn, opening, start: startFresh } = useFreshOpen(today)
   const [saved, setSaved] = useState<string | null>(null)
   // Kept here rather than in the form, so closing and reopening the dialog
-  // after a lost response still retries with the same id, and the dialog
-  // can't be closed while a Save is on its way.
+  // after a lost response still retries with the same id. The sheet's `busy`
+  // keeps it open while a Save is on its way.
   const sentRef = useRef<SentAdjustment | null>(null)
-  const [saving, setSaving] = useState(false)
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -90,14 +89,13 @@ export function AdjustPayment({
       <AdjustForm
         key={opening}
         open={open}
-        onOpenChange={(next) => (next || !saving) && setOpen(next)}
+        onOpenChange={setOpen}
         leadId={leadId}
         paymentId={paymentId}
         original={original}
         effective={effective}
         today={openedOn}
         sentRef={sentRef}
-        onSaving={setSaving}
         onDone={(message) => {
           sentRef.current = null
           setOpen(false)
@@ -122,7 +120,6 @@ function AdjustForm({
   effective,
   today,
   sentRef,
-  onSaving,
   onDone,
   onCancel,
 }: {
@@ -132,7 +129,6 @@ function AdjustForm({
   effective: PaymentValues | null
   today: string
   sentRef: RefObject<SentAdjustment | null>
-  onSaving: (saving: boolean) => void
   onDone: (message: string) => void
   onCancel: () => void
   open: boolean
@@ -150,7 +146,6 @@ function AdjustForm({
   const [note, setNote] = useState("")
   const [refusal, setRefusal] = useState<AdjustmentRefusal | null>(null)
   const [pending, startTransition] = useTransition()
-  useEffect(() => onSaving(pending), [pending, onSaving])
   const invalid = (field: AdjustmentField) => (refusal?.field === field ? true : undefined)
   const voiding = reason === VOID_REASON
   const waived = type === "fee_waived"
@@ -187,6 +182,7 @@ function AdjustForm({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
+      busy={pending}
       title={voided ? "Restore payment" : "Adjust payment"}
       hint={
         voided

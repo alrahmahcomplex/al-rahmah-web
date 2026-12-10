@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, FieldHint, keepShowing, Note, Sheet, StatusLine, TextArea, toast } from "@/components/kit"
+import { Button, FieldGroup, FieldHint, keepShowing, Note, Sheet, StatusLine, TextArea, toast } from "@/components/kit"
 import type { AgentStatusAction, FeeImpact as FeeImpactList } from "@/lib/services/marketing-agents"
 
 import { changeMarketingAgentStatus, readAgentFeeImpact } from "./actions"
@@ -129,7 +129,7 @@ export function AgentStatusSheet({
       <form id={`${reasonId}-form`} className="ag-stack" onSubmit={confirm} noValidate>
         <FeeImpact impact={impact.status === "ready" ? { status: "ready", families: impact.impact.families } : impact} />
 
-        <div className="ag-field">
+        <FieldGroup>
           <TextArea
             ref={reasonRef}
             id={reasonId}
@@ -149,7 +149,7 @@ export function AgentStatusSheet({
           <FieldHint id={hintId}>
             Required. Kept with the agent&apos;s history.
           </FieldHint>
-        </div>
+        </FieldGroup>
         {missing && (
           <StatusLine id={errorId}>
             Write why you are making this change.

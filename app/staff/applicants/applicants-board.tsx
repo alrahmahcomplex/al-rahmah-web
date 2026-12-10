@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import {
   Card,
+  CellNote,
   ChipPanel,
   ChipPicker,
   ChoicesPanel,
@@ -332,9 +333,9 @@ export function ApplicantsBoard({
       }),
       ariaSort: ariaSort("class"),
       cell: (row) => (
-        <span className="ap-class">
+        <span className="kit-nowrap">
           {row.className}
-          <small>{row.dayOrBoarding}</small>
+          <CellNote>{row.dayOrBoarding}</CellNote>
         </span>
       ),
     },

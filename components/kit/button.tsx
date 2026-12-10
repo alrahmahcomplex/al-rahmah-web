@@ -201,12 +201,15 @@ export function TextLink({ className, type = "button", tap, pending, ref, childr
  * size and line height of the line or cell it sits in, as the staff record's
  * links do (Open Family, an Admission Number in a table). `external` opens
  * another site in a new tab (a WhatsApp link). `scroll={false}` keeps the
- * page where it is (Show all under a list).
+ * page where it is (Show all under a list). `ink` keeps the line's own
+ * colour, for a link inside an error line (a re-application's "already on
+ * file" Admission Number).
  */
 export function TextLinkTo({
   href,
   tap,
   inText,
+  ink,
   external,
   scroll,
   className,
@@ -216,11 +219,17 @@ export function TextLinkTo({
   href: string
   tap?: boolean
   inText?: boolean
+  ink?: boolean
   external?: boolean
   scroll?: boolean
   children: ReactNode
 }) {
-  const look = { className: cn("kit-link", className), "data-tap": tap ? "" : undefined, "data-intext": inText ? "" : undefined }
+  const look = {
+    className: cn("kit-link", className),
+    "data-tap": tap ? "" : undefined,
+    "data-intext": inText ? "" : undefined,
+    "data-ink": ink ? "" : undefined,
+  }
   if (external) {
     return (
       <a {...props} {...look} href={href} target="_blank" rel="noopener noreferrer">

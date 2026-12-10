@@ -108,6 +108,8 @@ fieldset.kit-dim:disabled .kit-btn:disabled { opacity: 1; }
 }
 /* TextLinkTo inText: the size and line height of the line or cell around it. */
 .kit-link[data-intext] { font-size: inherit; line-height: inherit; font-variant-numeric: inherit; }
+/* TextLinkTo ink: the line's own colour and weight, as a link inside an error line. */
+.kit-link[data-ink] { color: inherit; font-weight: inherit; }
 /* A number as a link (an Admission Number): its figures the same width, as kit-num gives text; the font shorthand above would reset them. */
 .kit-link.kit-num { font-variant-numeric: tabular-nums; }
 /* The red row at a menu's foot (MenuDangerRow): Sign out, Clear the whole form. */
@@ -551,6 +553,9 @@ html.rm .kit-stat-ic::before { transform: none; }
 .kit-btnrow[data-links] { gap: 6px 14px; }
 .kit-btnrow[data-centre] { justify-content: center; }
 .kit-btnrow[data-stack] { flex-direction: column; align-items: flex-start; }
+/* halves: two buttons half and half, 10px apart, stretched to the taller; one alone spans the row. */
+.kit-btnrow[data-halves] { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+.kit-btnrow[data-halves] > :only-child { grid-column: 1 / -1; }
 
 /* ---------- list rows ---------- */
 .kit-row {
@@ -1692,3 +1697,15 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-iconlist { margin: 0 0 18px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
 .kit-iconlist li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 1.45; color: var(--gf-ink); }
 .kit-iconlist li > .gf-ic { flex: none; margin-top: 1px; }
+
+/* AssigneePicker (Applicants' side sheet): the name with Assign or Change at its right, and the outlined box of staff to pick from. */
+.kit-assign { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.kit-assign b { font-weight: 600; }
+.kit-assign-list { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 6px; border-radius: 18px; border: var(--gf-stroke) solid var(--gf-line); }
+.kit-assign-list > .kit-small { padding: 4px 12px 2px; }
+
+/* LockCard (the design site's lock screen, prototype v6): the task card, 400px at most, centred in the stage; the form 300px wide inside it. */
+.kit-lock { width: min(400px, 100%); display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.kit-lock-head { display: flex; flex-direction: column; gap: 8px; }
+.kit-lock-form { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 14px; }
+.kit-lock-foot { margin: 0; font-size: 12.5px; color: var(--gf-quiet); }

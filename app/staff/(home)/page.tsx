@@ -61,7 +61,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         <HomeNotices notices={notices} />
         <h1 className="sr-only">Home</h1>
         <Eyebrow>{homeDate(today)}</Eyebrow>
-        <Columns fixedSide stretch className="hm-body">
+        <Columns fixedSide stretch collapse="page" className="hm-body">
           <div className="hm-main">
             <NoAccessCard
               flat
@@ -143,7 +143,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
           {canRegister && <FoldingButton href={REGISTER_HREF} label="Register students" size="wide" className="hm-reg" />}
         </Columns>
       )}
-      <Columns fixedSide stretch className="hm-body">
+      <Columns fixedSide stretch collapse="page" className="hm-body">
         <div className="hm-main">
           {(charts.length > 0 || years.length > 0) && <ChartCard tabs={charts} years={years} year={chartYear} current={admissionYear} empty={counts?.total === 0} />}
         </div>

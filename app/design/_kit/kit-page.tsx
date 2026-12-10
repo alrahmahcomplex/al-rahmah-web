@@ -194,7 +194,7 @@ import { BrandTopBarCard, CodePickerCard, GuidedIcons, OfferPriceCard, SwitchRow
 import "@/components/kit/folding-button.css"
 
 import "./kit-page.css"
-import { FinishCard, PopoverCard, SheetCard, SheetDeleteSectionCard, SheetFootCountCard, SideSheetCard, ToastCard } from "./overlays"
+import { AssigneePickerCard, FinishCard, LockCardCard, PopoverCard, SheetCard, SheetDeleteSectionCard, SheetFootCountCard, SideSheetCard, ToastCard } from "./overlays"
 import { AccordionCard, AvatarsCard, ConfirmationNumberCard, NamesCard, PaginationCard, SignUpPartsCard, SliderCard, TabsCard, TimelineCard, TooltipsCard } from "./picked-parts"
 import { TablePickCard } from "./pick-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, SchoolFieldsCard, TwoChoicesCard } from "./place-parts"
@@ -432,11 +432,26 @@ function ButtonsCard() {
         take a second line, centred. <code>ButtonLink newTab</code> opens an outside address (a WhatsApp message) in a new tab, and{" "}
         <code>TextLinkTo</code> is the text link to a page inside a line (&quot;Already set a password? Sign in&quot;). With <code>inText</code> it takes the
         size of the line or cell it sits in, as the staff screens&apos; links do (Open Family, an Admission Number in a table, a mobile number as a <code>tel:</code> link); <code>external</code> opens
-        another site in a new tab (a WhatsApp link).
+        another site in a new tab (a WhatsApp link); <code>ink</code> keeps the colour of an error line around it (a re-application&apos;s &quot;already on
+        file&quot;).
       </p>
       <p className="kit-text">
         Admission Number <TextLinkTo href="#buttons" inText className="kit-num kit-nowrap">AR/2027/0148</TextLinkTo>
       </p>
+      <FieldError
+        id="kp-ink-link"
+        alignStart
+        small
+        message={
+          <>
+            That would make this student match{" "}
+            <TextLinkTo href="#buttons" inText ink>
+              <NumberText>AR/2027/0148</NumberText>
+            </TextLinkTo>
+            , already on file. Nothing was saved.
+          </>
+        }
+      />
       <BackPill href={page}>Home</BackPill>
       <p className="kp-spec">
         <code>BackPill</code>: the outlined pill on white above a sub-page that goes back to a fixed page. Used on two screens: Register students and Check-in.
@@ -851,11 +866,20 @@ function ButtonRowCard() {
         <TextLink>Open the student</TextLink>
         <TextLink>Move to another class</TextLink>
       </ButtonRow>
+      <ButtonRow halves>
+        <Button variant="ghost" size="slim" wrap>
+          Register another student
+        </Button>
+        <Button variant="ghost" size="slim" wrap>
+          View full record
+        </Button>
+      </ButtonRow>
       <p className="kp-spec">
         <code>ButtonRow</code>: buttons 8px apart, wrapping, left-aligned. <code>links</code>: a row with text links in it, 14px across.{" "}
         <code>centre</code>: only under a centred part; a form in place keeps its row on the left (<code>InPlaceForm</code>). A card head&rsquo;s buttons
         are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart. <code>stack</code>: one under another, left-aligned, 8px apart, for a button
-        with its error line under it (a re-application&apos;s Not this child).
+        with its error line under it (a re-application&apos;s Not this child). <code>halves</code>: two buttons half the row each, 10px apart, as tall as
+        the taller; one alone takes the whole row (Register students&apos; finish).
       </p>
     </Card>
   )
@@ -2639,6 +2663,8 @@ const CARDS: Record<string, () => ReactNode> = {
   "status-word": StatusWordCard,
   "check-in-bar": CheckInBarCard,
   "sheet-foot-summary": SheetFootCountCard,
+  "assignee-picker": AssigneePickerCard,
+  "lock-card": LockCardCard,
   "danger-section": SheetDeleteSectionCard,
   "declined-step": DeclinedStepCard,
   "entry-list": EntryListCard,

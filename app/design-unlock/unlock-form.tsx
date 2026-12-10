@@ -2,11 +2,9 @@
 
 import { useRef, useState, useTransition, type FormEvent } from "react"
 
-import { Hint, QuestionTitle, StepIcon } from "@/components/guided-form"
-import { Button, FieldError, PasswordField, TaskCard } from "@/components/kit"
+import { Button, FieldError, LockCard, PasswordField } from "@/components/kit"
 
 import { unlockDesign, type UnlockResult } from "../design/actions"
-import "./unlock.css"
 
 type Failure = Extract<UnlockResult, { ok: false }>["error"]
 
@@ -52,35 +50,33 @@ export function UnlockForm() {
 
   const waiting = error === "tries" || error === "unset"
   return (
-    <TaskCard className="du-card">
-      <h1 className="sr-only">Al-Rahmah Complex design system</h1>
-      <StepIcon name="lock" />
-      <div className="du-head">
-        <QuestionTitle>Design system</QuestionTitle>
-        <Hint className="text-center">Enter the password to see our colours, parts and code.</Hint>
+    <LockCard
+      heading="Al-Rahmah Complex design system"
+      icon="lock"
+      title="Design system"
+      hint="Enter the password to see our colours, parts and code."
+      foot="Ask the school office for the password."
+      onSubmit={submit}
+    >
+      <div>
+        <PasswordField
+          ref={input}
+          name="password"
+          aria-label="Password"
+          placeholder="Password"
+          autoComplete="current-password"
+          showLabel="Show password"
+          hideLabel="Hide password"
+          invalid={error !== null && error !== "offline"}
+          aria-describedby="du-error"
+          disabled={opening}
+          onChange={() => !waiting && setError(null)}
+        />
+        <FieldError id="du-error" message={error ? MESSAGES[error] : undefined} />
       </div>
-      <form className="du-form" onSubmit={submit} noValidate>
-        <div>
-          <PasswordField
-            ref={input}
-            name="password"
-            aria-label="Password"
-            placeholder="Password"
-            autoComplete="current-password"
-            showLabel="Show password"
-            hideLabel="Hide password"
-            invalid={error !== null && error !== "offline"}
-            aria-describedby="du-error"
-            disabled={opening}
-            onChange={() => !waiting && setError(null)}
-          />
-          <FieldError id="du-error" message={error ? MESSAGES[error] : undefined} />
-        </div>
-        <Button type="submit" size="wide" pending={opening}>
-          {opening ? "Opening…" : "Open"}
-        </Button>
-      </form>
-      <p className="du-foot">Ask the school office for the password.</p>
-    </TaskCard>
+      <Button type="submit" size="wide" pending={opening}>
+        {opening ? "Opening…" : "Open"}
+      </Button>
+    </LockCard>
   )
 }

@@ -63,7 +63,7 @@ export function FamilyPanel({
           <p className="kit-text kit-strong">Unconfirmed Family match</p>
           <p className="kit-text">
             The Admission form matched this parent&apos;s phone to{" "}
-            <span className="font-semibold">{match.fullName}</span> (
+            <span className="kit-strong">{match.fullName}</span> (
             {match.relationship && `${relationshipLabel(match.relationship, match.relationshipDescription)}, `}
             {match.phone}), who is already on file. Check with the family that they are the same person.
           </p>

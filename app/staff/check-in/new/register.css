@@ -4,12 +4,5 @@
 .rs-centre { margin: 0; text-align: center; }
 .rs-nk { align-self: center; }
 
-/* "Joining in 2027 · Change Year", as the Admission form shows the year. */
-
-
-/* End of the form and Register for interview sheet (#511, prototype v54-v55). */
+/* End of the form (#511, prototype v54-v55): the registered names. */
 .rs-done-name { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
-.rs-done-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.rs-done-two > :only-child { grid-column: 1 / -1; }
-.rs-iv-foot { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-

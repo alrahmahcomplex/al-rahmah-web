@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react"
 
-import { Button, ButtonRow, InPlaceForm, KeyValueList, Note, Tag, useOpenWithToday } from "@/components/kit"
+import { Button, ButtonRow, FieldStack, InPlaceForm, KeyValueList, Note, Tag, useOpenWithToday } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { formatDate } from "@/lib/school-calendar"
@@ -87,7 +87,7 @@ export function RecordPayment({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <FieldStack>
       <ButtonRow links={Boolean(beside)}>
         <Button variant="ghost" size="small" onClick={open} pending={opening}>
           {opening ? "Opening…" : "Record payment"}
@@ -111,7 +111,7 @@ export function RecordPayment({
           )}
         </Note>
       )}
-    </div>
+    </FieldStack>
   )
 }
 
@@ -217,7 +217,7 @@ function PaymentForm({
     return (
       <InPlaceForm as="section" aria-label="Review payment">
         {siblingNote}
-        <p className="kit-text font-semibold">Check this payment before you confirm it. Once recorded, it can&apos;t be changed.</p>
+        <p className="kit-text kit-strong">Check this payment before you confirm it. Once recorded, it can&apos;t be changed.</p>
         {refusalAlert}
         {seat && <Note tone="wait">{seat.note}</Note>}
         <KeyValueList

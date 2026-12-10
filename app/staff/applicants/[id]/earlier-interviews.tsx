@@ -1,4 +1,4 @@
-import { InsetBox, KeyValueList, SubHeading } from "@/components/kit"
+import { InsetBox, KeyValueList, NumberText, SubHeading } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { formatDate, tanzaniaToday } from "@/lib/school-calendar"
 import type { LeadInterview } from "@/lib/services/interviews"
@@ -31,7 +31,7 @@ function EarlierInterview({ interview }: { interview: LeadInterview }) {
     <InsetBox as="article" aria-label={`S/N ${interview.serialNumber}, earlier interview`} className="gap-2 text-sm">
       <p className="kit-text">
         <span className="kit-quiet">S/N </span>
-        <span className="kit-num font-semibold">{interview.serialNumber}</span>
+        <NumberText>{interview.serialNumber}</NumberText>
         <span className="kit-quiet"> for {interview.enrollmentYear}</span>
       </p>
       <KeyValueList

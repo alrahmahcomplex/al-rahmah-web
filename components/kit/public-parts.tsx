@@ -8,8 +8,8 @@ import { copyText } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
 
 import { Button } from "./button"
-import { Sheet } from "./sheet"
 import { selectToCopy } from "./copy-with-toast"
+import { Sheet } from "./sheet"
 import { toast } from "./toast"
 
 import "./kit.css"

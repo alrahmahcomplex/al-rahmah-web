@@ -167,12 +167,12 @@ import {
 import {
   BrandCardCard,
   CodeDisplayCard,
-  LogoLoaderCard,
   FeeSummaryCard,
   FieldWithButtonCard,
   FinishedResultsCard,
   GuidedSubHeadCard,
   LanguageSwitchCard,
+  LogoLoaderCard,
   OptionalFieldCard,
   StartOverSheetCard,
   TaskTitleCard,

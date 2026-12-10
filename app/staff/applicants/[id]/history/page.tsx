@@ -72,7 +72,7 @@ export default async function LeadHistoryPage({ params }: { params: Promise<{ id
                 again.
               </Note>
             )}
-            <Card className="lh-card">
+            <Card reading>
               <Entries
                 entries={describeLeadHistory(history.data.entries, { ...contactedBy, ...history.data.contactNames }, importFile, {
                   leads: history.data.leadNames,

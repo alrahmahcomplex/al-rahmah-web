@@ -11,7 +11,7 @@ export default function Loading() {
     <SkeletonPage label="Loading the history…">
       <SkeletonHeader back title={130} subtitle={240} />
       <PageStack>
-        <SkeletonBlock height={640} shape="card" className="lh-card" />
+        <SkeletonBlock height={640} shape="card" className="kit-card-reading" />
       </PageStack>
     </SkeletonPage>
   )

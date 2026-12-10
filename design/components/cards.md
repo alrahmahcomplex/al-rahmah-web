@@ -1,7 +1,7 @@
 ### Cards
 - **Card:** Paper, 24px corners, thin Indigo Line, the Card shadow, 22px × 24px padding (18px under 860px; 8px at the sides for a wide drawing that needs the width, `snug`, used on one screen: a stream page's classroom). Its title in the Card title style, with an optional caption under it.
 - **Card head** (`CardHead`, #508 step 2): a card with actions opens with its head. The title and caption sit on the left, with the title 5px lower so it lines up with the 32px buttons. The actions sit top-right, 6px apart. On a phone they wrap under the title. 12px below the head comes the body. A card inside a section uses an h3 title. A title put away, as a retired role, is Slate Quiet (`quiet`). A line about the actions, such as why Retire role is off, runs across the head's full width under them in 12.5px Slate Quiet (`note`).
-- **Card body** (`CardStack`): the card's parts stacked 14px apart, 12px under the title or head. When the body is a form, the form is the stack. `narrow` keeps it at most 36rem; `narrow="centre"` also centres it, for a page of one small card (the agents' app's waiting, welcome and switched-off cards). A card that is only that stack takes `Card stack` instead of a wrapper (a student on the Family page); a title on it is the stack's first part, 14px above the next.
+- **Card body** (`CardStack`): the card's parts stacked 14px apart, 12px under the title or head. When the body is a form, the form is the stack. `narrow` keeps it at most 36rem; `narrow="centre"` also centres it, for a page of one small card (the agents' app's waiting, welcome and switched-off cards). A card that is only that stack takes `Card stack` instead of a wrapper (a student on the Family page); a title on it is the stack's first part, 14px above the next. A card holding a long timeline takes `Card reading`, at most 48rem wide (an applicant's History).
 - **Card around a log** (`Card log`): 20px × 22px × 16px inside at every width, for a log of rows and its page numbers. Used on one screen: Home's Activity log.
 - **Task card:** Paper, 40px corners, no outline, the Indigo lift, 30px × 28px padding (32px corners and 24px × 18px padding up to 860px). One per page.
 - **Inset box:** an outlined box inside a card for one item on its own (the current interview): 20px corners, the 1.5px Indigo Line, 14px × 16px padding. A box that waits on staff takes the wait note's tint, no line (`InsetBox tone="wait"`).
@@ -55,6 +55,7 @@
 - Under reduced motion the circle fades in without growing.
 - The owner asked for the change to stay small and quiet (2026-11-25).
 - A stat card's button that matters only sometimes (Reset after a past day) shows on hover or focus, and always on a touch screen (`StatCardHoverButton`).
+- Stat cards beside a chart go in a `StatColumn` (Home): one under another in the 300px side, 14px apart, sharing the chart's height; side by side under the chart once the page is too narrow for both; one under another on a phone.
 
 **7-day line** (`Spark`, Home's stat cards, #323)
 - At the foot of a stat card, 76px tall: a smooth Confetti Violet curve, 2.25px, through a point a day. It never overshoots between two days.

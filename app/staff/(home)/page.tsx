@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 
-import { Columns, Eyebrow, FoldingButton, Note, PageStack, pageTitle } from "@/components/kit"
+import { Columns, Eyebrow, FoldingButton, Note, PageStack, pageTitle, StatColumn } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { countPendingDiscountRequests } from "@/lib/services/discounts"
 import { getOverdueCount } from "@/lib/services/follow-ups"
@@ -147,14 +147,14 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         <div className="hm-main">
           {(charts.length > 0 || years.length > 0) && <ChartCard tabs={charts} years={years} year={chartYear} current={admissionYear} empty={counts?.total === 0} />}
         </div>
-        <div className="hm-side">
+        <StatColumn>
           {interviewCounts?.ok && (
             <StatCard card={interviewCard(day, today, interviewCounts.data)} param="day" today={today} picked={day} words={DAY_WORDS} />
           )}
           {appliedCounts?.ok && (
             <StatCard card={appliedCard(week, today, appliedCounts.data)} param="week" today={today} picked={week} words={WEEK_WORDS} />
           )}
-        </div>
+        </StatColumn>
       </Columns>
       {statsFailed && <Note tone="bad">The numbers could not be counted. Try again in a moment.</Note>}
       <QuickActions actions={actions} />

@@ -17,6 +17,8 @@
 .kit-pre { white-space: pre-line; overflow-wrap: anywhere; }
 .kit-nowrap { white-space: nowrap; }
 .kit-break { overflow-wrap: anywhere; }
+/* A quiet line kept to a 62-character reading width, the page header's line's own (a re-application's notes). */
+.kit-measure { max-width: 62ch; }
 
 /* One focus ring for buttons, choices, links and rows; fields draw their own. */
 :is(.kit-btn, .kit-round, .kit-link, .kit-chipb, .kit-fpill, .kit-row, .kit-tr-open, .kit-tw):focus-visible {
@@ -421,6 +423,8 @@ a.kit-fpill { display: inline-flex; align-items: center; text-decoration: none; 
 /* A stack inside a card's stack: the outer stack's 14px alone, after a title too. */
 .kit-card-stack > :is(.kit-card-title, .kit-card-cap) + .kit-card-stack { margin-top: 0; }
 .kit-card-stack[data-narrow] { max-width: 36rem; }
+/* Card `reading`: at most 48rem, a long timeline's reading width (an applicant's History). */
+.kit-card-reading { max-width: 48rem; }
 .kit-card-stack[data-narrow="centre"] { margin-inline: auto; }
 .kit-card-stack > .kit-card-head { margin-bottom: -2px; }
 /* A line above a page's first part (Eyebrow), such as Home's date. After the rule above, and as specific, so it holds under a card's title too. */
@@ -490,6 +494,17 @@ p.kit-eyebrow {
 }
 @media (prefers-reduced-motion: reduce) { .kit-savebar { animation: none; } }
 html.rm .kit-savebar { animation: none; }
+
+/* ---------- StatColumn (#520): Home's stat cards beside the chart, sharing its height; side by side
+   once the side runs the page's width (wider than the 300px side), one under another on a phone ---------- */
+.kit-statcol-w { container: kit-statcol / inline-size; min-width: 0; }
+.kit-statcol { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 14px; height: 100%; min-width: 0; }
+@container kit-statcol (min-width: 301px) {
+  .kit-statcol { grid-auto-rows: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .kit-statcol { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ---------- stat card (#520): the icon before the title, the number under them, then the card's own graph ---------- */
 .kit-stat {
@@ -1645,6 +1660,15 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 
 /* The Back pill above a sub-page (Register students, Check-in; v38 .home-back), as it looks today. */
 .kit-skel-backpill { margin-bottom: 14px; }
+/* SkeletonList's tools (Interviews, Applicants): the Enrollment year, Class and date pickers' widths. */
+.kit-skel-year { width: 196px; }
+.kit-skel-class { width: 158px; }
+.kit-skel-date { width: 142px; }
+@media (max-width: 860px) {
+  .kit-skel-year { width: 96px; }
+  .kit-skel-class { flex: 1 1 0; min-width: 0; }
+  .kit-skel-date { width: 44px; }
+}
 .kit-backpill { align-self: flex-start; margin-bottom: 14px; min-height: 40px; padding: 0 14px 0 8px; background: var(--gf-paper); }
 
 /* The New badge after a sidebar section's name, as it looks today. */

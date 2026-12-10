@@ -1,6 +1,5 @@
-import { ListBoardSkeleton } from "./board-skeleton"
+import { SkeletonList } from "@/components/kit"
 
-// Interviews while it opens: the list page's outline (board-skeleton.tsx).
 export default function Loading() {
-  return <ListBoardSkeleton label="Loading interviews…" title={170} />
+  return <SkeletonList label="Loading interviews…" title={170} count />
 }

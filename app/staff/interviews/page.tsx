@@ -16,7 +16,6 @@ import { requireStaff } from "../session"
 import { defaultInterviewYear, parseYear, type BoardRow } from "./board"
 import { InterviewsBoard } from "./interviews-board"
 import { interviewRows } from "./rows"
-import "./interviews.css"
 
 export const metadata: Metadata = {
   title: pageTitle("Interviews"),

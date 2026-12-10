@@ -1,4 +1,3 @@
 /* A lead's history: one card holding the timeline, at a reading width. The
    fields an edit changed are the kit ChangeLines, drawn as a trail. Tokens only. */
-.lh-card { max-width: 48rem; }
 .lh-note.kit-small { margin-top: 4px; }

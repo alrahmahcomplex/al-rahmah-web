@@ -1,4 +1,4 @@
-import { Bento, Columns, SkeletonBlock, SkeletonPage } from "@/components/kit"
+import { Bento, Columns, SkeletonBlock, SkeletonPage, StatColumn } from "@/components/kit"
 
 import { ActivitySkeleton } from "../_home/activity-log"
 import "../_home/home.css"
@@ -19,10 +19,10 @@ export default function Loading() {
         <div className="hm-main">
           <SkeletonBlock height={423} shape="card" />
         </div>
-        <div className="hm-side">
+        <StatColumn>
           <SkeletonBlock height={205} shape="card" />
           <SkeletonBlock height={205} shape="card" />
-        </div>
+        </StatColumn>
       </Columns>
       <nav aria-hidden="true" className="hm-qa">
         <Bento columns={3}>

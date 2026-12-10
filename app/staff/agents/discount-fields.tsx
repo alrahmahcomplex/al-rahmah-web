@@ -111,7 +111,7 @@ export function DiscountImpact({ impact }: { impact: ImpactState | null }) {
   if (families.length === 0) return <Note>{NO_IMPACT}</Note>
   return (
     <Disclosure variant="boxed" label={impactSummary(families.length)}>
-      <FieldStack className="kit-text">
+      <FieldStack>
         <CompactList label="Families not yet Paid">
           {families.map((family) => (
             <CompactItem

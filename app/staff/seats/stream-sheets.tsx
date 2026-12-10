@@ -375,7 +375,7 @@ export function ChangeStreamButton({
         }
       >
         {deleting ? (
-          <FieldStack>
+          <>
             <Note tone="bad">
               {full} goes for good: its label, who it takes and its {stream.seats} {stream.seats === 1 ? "seat" : "seats"}. This can’t be undone. Nobody is
               placed in it.
@@ -385,7 +385,7 @@ export function ChangeStreamButton({
                 The {later === 1 ? "stream" : `${later} streams`} after it {later === 1 ? "moves" : "move"} up one place.
               </FieldHint>
             )}
-          </FieldStack>
+          </>
         ) : (
         <FieldStack as="form" id={`${id}-form`} onSubmit={submit} noValidate>
           <ChoiceTiles
@@ -769,7 +769,7 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
           </Button>
         }
       >
-        <FieldStack>
+        <>
           <FieldHint>
             Each stream moves up one class with the same label and who it takes, and <b>0 seats</b>. Type the seats for each one after saving. Students don’t
             move.
@@ -798,7 +798,7 @@ export function BringUpButton({ year, rows }: { year: number; rows: BringUpRow[]
               {problem}
             </Note>
           )}
-        </FieldStack>
+        </>
       </Sheet>
     </>
   )

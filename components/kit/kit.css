@@ -1733,7 +1733,10 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-fpair { display: flex; gap: 8px; }
 .kit-fpair > * { flex: 1; min-width: 0; }
 /* collapse: one under another under 640px, 12px apart as a FieldStack (Staff and roles' Invite someone). */
-@media (max-width: 639px) { .kit-fpair[data-collapse] { flex-direction: column; gap: 12px; } }
+@media (max-width: 639px) {
+  .kit-fpair[data-collapse] { flex-direction: column; gap: 12px; }
+  .kit-fpair[data-collapse] > * { flex: none; }
+}
 /* FieldStack: a form's or a sheet's fields, 12px apart; narrow, at most 36rem on a card and a sheet's width in a sheet. */
 .kit-fieldstack { display: flex; flex-direction: column; gap: 12px; }
 .kit-fieldstack[data-narrow] { max-width: 36rem; }

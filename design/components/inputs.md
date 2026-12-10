@@ -105,7 +105,7 @@
 
 **Hint line and choice name** (`FieldHint`, `FieldLegend`)
 - A hint is 12.5px Slate Quiet at 1.4, no margin, under what it explains, and the field's `aria-describedby` names it. Every hint is this one: no screen keeps its own copy. The space above it is the form's gap. On a tinted box it takes the box's `--kit-quiet`. Under a code box it is `inset` (20px in) and may be `tone="ink"` or `tone="bad"`.
-- A group of choices is named by 13px Geist 600 Ink, the `legend` of `ChoiceTiles`. A group of fields with a heading's weight, such as Fees' Instalments, takes the section title (`kit-sec-title`) as its `legend`.
+- A group of choices is named by 13px Geist 600 Ink, the `legend` of `ChoiceTiles`. Asked as a question in quiet words over a pair of choices (Family's sheets, the record's father's school), it is `look="quiet"`, 14px Slate Quiet; a sheet's own question over its choices (Seats' stream sheets) is `look="question"`, Exo 800 italic 17px Indigo. A group of fields with a heading's weight, such as Fees' Instalments, takes the Section title as its `legend` (`SectionTitle as="legend"`).
 
 **Live name line** (`LiveName`)
 - Under name boxes, the whole name as it is typed: 13.5px Ink Soft words, the name 600 Ink with its letters 0.02em apart. Empty, it keeps its line of room. One look on Register students and the Family page's Change the name.

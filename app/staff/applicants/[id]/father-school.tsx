@@ -5,7 +5,7 @@ import { useId, useMemo, useState, useTransition } from "react"
 import { TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
 import { Icon } from "@/components/icons"
-import { Button, ButtonRow, ChoiceTiles, EmptyValue, Field, InPlaceForm, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, EmptyValue, Field, FieldLegend, InPlaceForm, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -278,7 +278,7 @@ export function PreviousSchoolRow({
           <ChoiceTiles
             name={`${leadId}-school-type`}
             layout="two"
-            legend={<span className="kit-quiet">Is it a private or a public school?</span>}
+            legend={<FieldLegend look="quiet">Is it a private or a public school?</FieldLegend>}
             options={[
               { value: "private", label: "Private" },
               { value: "public", label: "Public" },

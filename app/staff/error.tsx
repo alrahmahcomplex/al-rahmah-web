@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 
-import { PageError } from "./_new-shell/page-states"
+import { PageError } from "@/components/kit/page-error"
 
 // A staff page that failed to render, shown inside the shell so the sidebar
 // still works. Try again re-fetches the page; the reference is the digest the
@@ -19,6 +19,8 @@ export default function StaffError({ error, retry }: { error: Error & { digest?:
       text="Something went wrong while loading it. Try again; if it keeps happening, tell the Super Admin the reference below."
       digest={error.digest}
       retry={retry}
+      backHref="/staff"
+      backLabel="Back to the staff area"
     />
   )
 }

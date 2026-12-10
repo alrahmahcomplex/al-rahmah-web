@@ -3,7 +3,7 @@
 import { useId, useState } from "react"
 
 import { PersonNameBoxes, type PersonName } from "@/components/guided-form/names"
-import { AffectedList, Button, ChoiceTiles, Field, FieldError, LockedFields, Note, Sheet, toast } from "@/components/kit"
+import { AffectedList, Button, ChoiceTiles, Field, FieldError, FieldLegend, LockedFields, Note, Sheet, toast } from "@/components/kit"
 import { SAVE_LOST } from "@/lib/save"
 import type { ContactChanges, Relationship } from "@/lib/services/leads"
 
@@ -151,7 +151,7 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
               <ChoiceTiles
                 name={`${id}-rel`}
                 layout="three"
-                legend={<span className="fam-q">Relationship to the students</span>}
+                legend={<FieldLegend look="quiet">Relationship to the students</FieldLegend>}
                 options={RELATIONSHIPS.map((value) => ({ value, label: value }))}
                 value={relationship}
                 onChange={(value) => {

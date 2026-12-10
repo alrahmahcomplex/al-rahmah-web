@@ -3,7 +3,7 @@
 import { useState } from "react"
 
 import { useDesignBase } from "@/app/design/design-href"
-import { AccessRequestCard, Card, NoAccess, OtherSchoolCard, SiblingRows, type AccessRequestState } from "@/components/kit"
+import { AccessRequestCard, Card, NoAccess, OtherSchoolCard, PageError, SiblingRows, toast, type AccessRequestState } from "@/components/kit"
 
 // The school split's parts (#614, prototype Vz38RcCw1TviygruTuRoVz v6),
 // built in components/kit and shown here before the staff app uses them
@@ -27,6 +27,28 @@ export function NoAccessCard() {
       <p className="kp-spec">
         A page a role can’t open at all has no request to send: the line says who to ask, and a ghost Back to Home takes the button’s place. Used on every staff page
         a role can’t open, from one file (<code>app/staff/forbidden.tsx</code>).
+      </p>
+    </Card>
+  )
+}
+
+export function PageErrorCard() {
+  const base = useDesignBase()
+  return (
+    <Card id="page-error" title="Page error">
+      <PageError
+        level={2}
+        title="This page could not be shown"
+        text="Something went wrong while loading it. Try again; if it keeps happening, tell the Super Admin the reference below."
+        digest="3141592653"
+        retry={() => toast("Trying again.")}
+        backHref={base}
+        backLabel="Back to the staff area"
+      />
+      <p className="kp-spec">
+        A page that failed to render: its title and what to do, then Try again and a ghost way back, 10px apart, and the server&apos;s reference in 12.5px
+        monospace Slate Quiet, 14px below. The error&apos;s own message is never shown. Used on one screen: the staff side&apos;s error page (
+        <code>app/staff/error.tsx</code>).
       </p>
     </Card>
   )

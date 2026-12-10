@@ -13,6 +13,7 @@ import {
   FieldError,
   FinishMark,
   InlineEditor,
+  InPlaceForm,
   KeyValueList,
   ListRow,
   LockedFields,
@@ -799,36 +800,42 @@ function ConfirmInPlaceDemo() {
   const [reason, setReason] = useState("The school trip ended.")
   return (
     <div>
-      <Button variant="ghost" size="small" aria-expanded={open} onClick={() => setOpen(true)}>
-        End code
-      </Button>
-      {open && (
-        <InlineEditor
-          tone="bad"
-          pending={saving}
-          saveLabel="End code"
-          cancelLabel="Keep as is"
-          onCancel={() => setOpen(false)}
-          onSave={() => {
-            setSaving(true)
-            window.setTimeout(() => {
-              setSaving(false)
-              setOpen(false)
-              toast("TRIP26 ended.")
-            }, 1200)
-          }}
-        >
-          <p className="kit-text">
-            <b>End TRIP26?</b>{" "}
-            <span className="kit-quiet">Ended for good. The code stays in history and on its students, gives nothing off, and can never be reused.</span>
-          </p>
-          <Field size="compact" alignStart placeholder="Reason" aria-label="Reason" value={reason} onChange={(event) => setReason(event.target.value)} />
-        </InlineEditor>
-      )}
+      <InPlaceForm as="section">
+        <div>
+          <Button variant="ghost" size="small" aria-expanded={open} onClick={() => setOpen(true)}>
+            End code
+          </Button>
+        </div>
+        {open && (
+          <InlineEditor
+            tone="bad"
+            pending={saving}
+            saveLabel="End code"
+            cancelLabel="Keep as is"
+            onCancel={() => setOpen(false)}
+            onSave={() => {
+              setSaving(true)
+              window.setTimeout(() => {
+                setSaving(false)
+                setOpen(false)
+                toast("TRIP26 ended.")
+              }, 1200)
+            }}
+          >
+            <p className="kit-text">
+              <b>End TRIP26?</b>{" "}
+              <span className="kit-quiet">Ended for good. The code stays in history and on its students, gives nothing off, and can never be reused.</span>
+            </p>
+            <Field size="compact" alignStart placeholder="Reason" aria-label="Reason" value={reason} onChange={(event) => setReason(event.target.value)} />
+          </InlineEditor>
+        )}
+      </InPlaceForm>
       <p className="kp-spec">
         Confirm in place (<code>InlineEditor tone=&quot;bad&quot;</code>, Promo codes&apos; Pause, Resume and End): centred under a
         dashed line, the confirm first, outlined red for good or dark orange (<code>warn</code>) when it can be undone; Saving… and
-        a dimmed Cancel while it saves (<code>pending</code>).
+        a dimmed Cancel while it saves (<code>pending</code>). Promo codes&apos; buttons sit in an <code>InPlaceForm as=&quot;section&quot;</code>{" "}
+        under its dashed line, and the confirm opens 14px below them. <code>InlineFields</code> is the same centred block with no buttons of its own, for fields
+        the sheet&apos;s foot saves (Seats&apos; stream sheet: a new stream&apos;s label and seats).
       </p>
     </div>
   )

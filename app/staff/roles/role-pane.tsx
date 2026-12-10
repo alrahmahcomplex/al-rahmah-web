@@ -2,31 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import {
-  ActionMenu,
-  ActionMenuItem,
-  AccessRequestCard,
-  Button,
-  Card,
-  CardHead,
-  Checkbox,
-  Field,
-  FieldError,
-  Note,
-  NoteLines,
-  PersonList,
-  PersonRow as KitPersonRow,
-  SaveBar,
-  scrollCardToTop,
-  Section,
-  Sheet,
-  Tag,
-  TickLabel,
-  TickList,
-  TickText,
-  useLastShown,
-  useLeaveGuard,
-} from "@/components/kit"
+import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, Card, CardHead, Checkbox, Field, FieldError, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, SectionTitle, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
@@ -350,8 +326,7 @@ export function RolePane({
       {role.canEditPermissions ? (
         <>
           {schoolBoxes.length > 0 && (
-            <fieldset className="kit-sec ro-school">
-              <legend className="kit-sec-title">Which school’s data</legend>
+            <Section legend title="Which school’s data">
               {!SCHOOL_PERMISSIONS.some((school) => shown.includes(school.name)) && (
                 <Note tone="wait" title="This role can’t see any school’s data.">
                   Select one, or both.
@@ -362,13 +337,9 @@ export function RolePane({
                   tick(permission, SCHOOL_PERMISSIONS.find((school) => school.name === permission.name)?.classes),
                 )}
               </TickList>
-            </fieldset>
+            </Section>
           )}
-          <fieldset
-            className="kit-sec"
-            aria-describedby={role.permissionsEditable || !role.subtitle ? undefined : subtitleId}
-          >
-            <legend className="kit-sec-title">What this role can do</legend>
+          <Section legend title="What this role can do" aria-describedby={role.permissionsEditable || !role.subtitle ? undefined : subtitleId}>
             <TickList>
               {otherBoxes.map((permission) => {
                 const needed = PERMISSION_NEEDS[permission.name]
@@ -381,7 +352,7 @@ export function RolePane({
                 )
               })}
             </TickList>
-          </fieldset>
+          </Section>
         </>
       ) : (
         <Section title="What this role can do">
@@ -400,8 +371,7 @@ export function RolePane({
       )}
 
       {role.canEditRoles ? (
-        <fieldset className="kit-sec" aria-describedby={`${managedIdPrefix}-note`}>
-          <legend className="kit-sec-title">Manages the staff in</legend>
+        <Section legend title="Manages the staff in" aria-describedby={`${managedIdPrefix}-note`}>
           <p id={`${managedIdPrefix}-note`} className="ro-note">
             Their access requests come to this role.
           </p>
@@ -431,7 +401,7 @@ export function RolePane({
               })}
             </TickList>
           )}
-        </fieldset>
+        </Section>
       ) : (
         role.managesNames.length > 0 && (
           <Section title="Manages the staff in">
@@ -710,9 +680,7 @@ function InviteForm({ role, pending, run }: { role: RoleView; pending: boolean; 
         })
       }}
     >
-      <h3 id={`${nameId}-heading`} className="kit-sec-title">
-        Invite someone to {role.name}
-      </h3>
+      <SectionTitle id={`${nameId}-heading`}>Invite someone to {role.name}</SectionTitle>
       <fieldset className="kit-dim" disabled={pending || blocked} aria-describedby={blocked ? blockedId : undefined}>
         <div className="ro-form-fields">
           <Field id={nameId} name="fullName" size="compact" alignStart required autoComplete="off" placeholder="Full name" aria-label="Full name" />

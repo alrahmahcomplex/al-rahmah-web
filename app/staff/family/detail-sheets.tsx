@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { CapitalsBox, Reveal, TypeAheadField } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
-import { answerPause, Button, ChoiceTiles, ClassPicker, FieldError, LockedFields, Note, Sheet, toast } from "@/components/kit"
+import { answerPause, Button, ChoiceTiles, ClassPicker, FieldError, FieldLegend, LockedFields, Note, Sheet, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -266,7 +266,7 @@ export function SchoolSheet({
           <ChoiceTiles
             name={`${id}-type`}
             layout="two"
-            legend={<span className="fam-q">Is it a private or a public school?</span>}
+            legend={<FieldLegend look="quiet">Is it a private or a public school?</FieldLegend>}
             options={[
               { value: "private", label: "Private" },
               { value: "public", label: "Public" },

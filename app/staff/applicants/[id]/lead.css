@@ -24,8 +24,6 @@ a.lr-link:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offse
 
 /* The Sibling group (#310): the kit SiblingRows list, one line per child. */
 /* 32px is the height the removed English/Kiswahili switch gave the title row; it keeps the room above the list (owner, 28 Nov 2026). */
-.sg-head { min-height: 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.sg-head h2, .sg-head h3 { margin: 0; }
 .sg-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .sg-lead { margin: 0; text-align: center; font-size: 15px; }
 

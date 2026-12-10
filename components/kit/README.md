@@ -66,12 +66,13 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ChangePreview`, `AffectedList` | a hand-made "Before you save" or "If you grant it" list, a bulleted list of the children a change reaches |
 | `ListRow` | hand-made rows |
 | `Table` | `ui/table` |
-| `KeyValueList`, `Section` | hand-made `dl` grids |
+| `KeyValueList`, `Section` (`actions`, `legend`, `as="section"`), `SectionTitle` | hand-made `dl` grids, a hand-made `kit-sec-title` heading or legend, a title-and-link row |
 | `KeyFacts` | a hand-made row of facts under a record page's title |
 | `ValuePanel` in a `ColumnHeader`'s `filter` | a hand-made list of tick boxes in a column's popup |
 | `Timeline` | a hand-made list of dated entries |
 | `Note` (`pending` while a check runs), `NoteLines` | `ui/alert`, screen CSS that stacks a note's lines or puts its button beside or under the words, a button spinner in a note |
 | `EmptyState`, `LoadingState`, `FinishedState`, `FinishMark`, `useFocusFinishedTitle` | `staff/empty-state`, `staff/success-mark` on a finished task, a hand-written effect that focuses its title |
+| `PageError` | a hand-made Try again row and reference line on an error page |
 | `NoAccess` | "Not available to your role", "not found" or an empty list shown for missing access; with `ask` and `home`, a page a role can't open |
 | `OtherSchoolCard`, `OtherSchoolLine` | a hand-made card or line for a student in a school the viewer can't see |
 | `SiblingRows` | hand-made Sibling group rows |
@@ -84,7 +85,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
 | `InPlaceForm` (`as="section"` for a step with no submit) | a hand-made form under a dashed line on a record's card, or screen CSS for its gap and width |
-| `Sheet`, `InlineEditor`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection`, `ReadWithEdit` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
+| `Sheet`, `InlineEditor`, `InlineFields`, `LockedFields`, `SheetSteps`, `SheetFootCount`, `SheetDeleteSection`, `ReadWithEdit` | `ui/dialog`, `ui/sheet`, `ui/alert-dialog`, `guided-form/bottom-sheet` |
 | `Popover`, `PopoverClose`, `ActionMenu`, `ActionMenuItem`, `FilterPopover` | `ui/popover`, `ui/dropdown-menu` |
 | `LabelledSearchBar` | a hand-made round search bar with a name and an action |
 | `SearchResults` (`keys="wide"`, `trailingOnPhone`) | a hand-made list of search results under a search box, or screen CSS that hides its key foot or tags on a phone |

@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react"
 
 import type { IconName } from "@/components/icons"
-import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, FieldHint, MoveList, MoveRow, NamedField, Note, RoundButton, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
+import { BringList, BringRow, Button, ChoiceTiles, Disclosure, FieldError, FieldHint, FieldLegend, InlineFields, MoveList, MoveRow, NamedField, Note, RoundButton, SectionTitle, Sheet, SheetDeleteSection, Tag, TextLink, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import { streamName, STREAM_TAKES, type Stream, type StreamTakes } from "@/lib/services/streams"
@@ -137,7 +137,7 @@ export function OpenStreamButton({
         <form id={`${id}-form`} className="st-form" onSubmit={submit} noValidate>
           <ChoiceTiles
             name={`${id}-takes`}
-            legend={<span className="st-q">Who does it take?</span>}
+            legend={<FieldLegend look="question">Who does it take?</FieldLegend>}
             layout="three"
             big
             options={STREAM_TAKES.map((value) => ({ value, label: value }))}
@@ -390,7 +390,7 @@ export function ChangeStreamButton({
         <form id={`${id}-form`} className="st-form" onSubmit={submit} noValidate>
           <ChoiceTiles
             name={`${id}-takes`}
-            legend={<span className="st-q">Who does it take?</span>}
+            legend={<FieldLegend look="question">Who does it take?</FieldLegend>}
             layout="three"
             big
             options={STREAM_TAKES.map((value) => ({ value, label: value }))}
@@ -456,9 +456,9 @@ export function ChangeStreamButton({
               ) : (
                 <>
                   <div>
-                    <h3 className="kit-sec-title">
+                    <SectionTitle>
                       {n} {word} {n === 1 ? "has" : "have"} to move
-                    </h3>
+                    </SectionTitle>
                     <FieldHint>
                       A {takes.toLowerCase()} stream can’t keep the {word} placed in {plainName(className, stream.label)}. They take seats in the first {className} stream, in
                       order, that takes them and has room.
@@ -476,7 +476,7 @@ export function ChangeStreamButton({
                       </Note>
                       <ChoiceTiles
                         name={`${id}-where`}
-                        legend={<span className="st-q">Where do the {word} go?</span>}
+                        legend={<FieldLegend look="question">Where do the {word} go?</FieldLegend>}
                         options={[
                           {
                             value: "open",
@@ -501,8 +501,8 @@ export function ChangeStreamButton({
                         }}
                       />
                       {pick === "open" && (
-                        <div className="kit-inline">
-                          <h3 className="kit-sec-title">The new stream</h3>
+                        <InlineFields>
+                          <SectionTitle>The new stream</SectionTitle>
                           <div className="st-field">
                             <NamedField
                               id={`${id}-new-label`}
@@ -544,11 +544,11 @@ export function ChangeStreamButton({
                               {least === null ? "Seats in the room." : `${least} or more so nobody waits: ${why}.`}
                             </FieldHint>
                           </div>
-                        </div>
+                        </InlineFields>
                       )}
                       {raising && (
-                        <div className="kit-inline">
-                          <h3 className="kit-sec-title">{streamName(className, raising.label, raising.takes)}</h3>
+                        <InlineFields>
+                          <SectionTitle>{streamName(className, raising.label, raising.takes)}</SectionTitle>
                           <div className="st-field">
                             <NamedField
                               id={`${id}-raise-seats`}
@@ -565,7 +565,7 @@ export function ChangeStreamButton({
                               {least === null ? "" : ` ${least} or more so nobody waits: room for ${why}.`}
                             </FieldHint>
                           </div>
-                        </div>
+                        </InlineFields>
                       )}
                       {pick !== null && preview.stranded > 0 && (
                         <Note tone="wait">

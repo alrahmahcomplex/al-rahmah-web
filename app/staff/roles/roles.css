@@ -23,9 +23,6 @@
 .ro-retired { color: var(--gf-quiet); }
 .ro-reason { flex-basis: 100%; margin: 0; color: var(--gf-quiet); font-size: 12.5px; }
 
-fieldset.kit-sec { margin: 0; min-width: 0; border-inline: 0; border-bottom: 0; padding-inline: 0; }
-fieldset.kit-sec > legend { float: left; width: 100%; padding: 0; }
-fieldset.kit-sec > legend + * { clear: both; }
 .ro-note { margin: 0 0 8px; color: var(--gf-quiet); font-size: 12.5px; }
 .ro-plain { margin: 0; font-size: 14px; }
 .ro-quiet { color: var(--gf-quiet); }

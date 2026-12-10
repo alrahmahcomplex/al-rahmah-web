@@ -398,7 +398,8 @@ export function InPlaceFormCard() {
       <p className="kp-spec">
         <code>InPlaceForm</code>: under a dashed line, 14px below it, its parts 14px apart, at most 36rem wide (a sheet&apos;s full
         width inside a sheet). Save and Cancel sit 8px apart on the left (<code>ButtonRow</code>). A short confirm in place stays
-        the centred <code>InlineEditor</code>.
+        the centred <code>InlineEditor</code>; under a row of buttons in an <code>InPlaceForm as=&quot;section&quot;</code> it opens 14px below them
+        (Promo codes).
       </p>
     </Card>
   )

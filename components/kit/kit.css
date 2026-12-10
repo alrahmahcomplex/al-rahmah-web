@@ -734,6 +734,15 @@ a.kit-row { border-radius: 14px; }
 .kit-sec-title + .kit-entries:has(> li.kit-callrow:first-child) { margin-top: 12px; }
 .kit-entry-meta { margin: 0; color: var(--gf-quiet); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .kit-sec-title { margin: 0 0 8px; font: italic 800 15px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
+.kit-sec-title[data-flush] { margin: 0; }
+legend.kit-sec-title { padding: 0; }
+/* Section legend: a fieldset with no frame of its own; the legend floats so it lays out as a heading. */
+fieldset.kit-sec { margin: 0; min-width: 0; border-inline: 0; border-bottom: 0; padding-inline: 0; }
+fieldset.kit-sec > legend { float: left; width: 100%; padding: 0; }
+fieldset.kit-sec > legend + * { clear: both; }
+/* Section actions: the title and a link at its right on a 32px row. */
+.kit-sec-head { min-height: 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.kit-sec-head > .kit-sec-title { margin: 0; }
 
 /* ---------- notes ---------- */
 .kit-note {
@@ -1545,10 +1554,18 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-hint[data-tone="ink"] { color: var(--gf-ink); }
 .kit-hint[data-tone="bad"] { color: var(--gf-red); font-weight: 500; }
 .kit-legend { font-size: 13px; font-weight: 600; color: var(--gf-ink); }
+/* FieldLegend look="question": a sheet's question over its choices (Seats' stream sheets). */
+.kit-legend-q { display: block; font: italic 800 17px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
+
+/* PageError: Try again and the way back 10px apart; the server's reference 14px below in monospace. */
+.kit-pgerr-act { display: flex; flex-wrap: wrap; gap: 10px; }
+.kit-pgerr-ref { margin: 14px 0 0; font: 400 12.5px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-quiet); }
 
 /* A form that opens in place on a record's card (InPlaceForm): under a dashed line, parts 14px apart, at most 36rem; a sheet's width inside a sheet. */
 .kit-inplace { display: flex; flex-direction: column; gap: 14px; max-width: 36rem; min-width: 0; padding-top: 14px; border-top: 1px dashed var(--gf-line); }
 .kit-sheet-body .kit-inplace { max-width: none; }
+/* A confirm that opens under the section's own buttons: the gap above is the section's. */
+.kit-inplace > .kit-inline { margin-top: 0; }
 
 /* The whole name as it is typed (LiveName): its line of room kept while empty. */
 .kit-live-name { margin: 0; min-height: 1.4em; font-size: 13.5px; line-height: 1.4; color: var(--gf-ink-soft); overflow-wrap: anywhere; }

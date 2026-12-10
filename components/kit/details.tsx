@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react"
+import type { HTMLAttributes, ReactNode, Ref } from "react"
 
 import { Icon, type IconName } from "@/components/icons"
 import { cn } from "@/lib/utils"
@@ -73,13 +73,65 @@ export function KeyValueList({ items, className }: { items: KeyValueItem[]; clas
   )
 }
 
+/**
+ * A Section title on its own: Exo 800 italic 15px Indigo, 8px above what
+ * follows. An h3 by default; `as="h2"` for a page's own heading over its
+ * cards (Reports), `as="legend"` for a group of fields in a fieldset (Fee
+ * schedule). `flush` drops the 8px, for a title in a column that spaces its
+ * parts itself.
+ */
+export function SectionTitle({
+  as: Tag = "h3",
+  flush,
+  className,
+  ...props
+}: HTMLAttributes<HTMLHeadingElement> & { as?: "h2" | "h3" | "legend"; flush?: boolean }) {
+  return <Tag {...props} className={cn("kit-sec-title", className)} data-flush={flush ? "" : undefined} />
+}
+
+type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
+  title: ReactNode
+  /** The title's id, for a part named by it. */
+  titleId?: string
+  /** A fieldset with the title as its legend: a group of choices under a Section title (Staff and roles). */
+  legend?: boolean
+  /** A link or button at the title's right, on a 32px row, the title's own 8px gone (the Sibling group in a sheet). */
+  actions?: ReactNode
+  /** `section`, a region named by its title. */
+  as?: "div" | "section"
+  children: ReactNode
+}
+
 /** A part of a card or sheet under a Section title ("Student", "Custodian"); a Lavender Mist line between sections. */
-export function Section({ title, className, children }: { title: ReactNode; className?: string; children: ReactNode }) {
+export function Section({ title, titleId, legend, actions, as = "div", className, children, ...props }: SectionProps) {
+  if (legend) {
+    return (
+      <fieldset {...props} className={cn("kit-sec", className)}>
+        <legend id={titleId} className="kit-sec-title">
+          {title}
+        </legend>
+        {children}
+      </fieldset>
+    )
+  }
+  const Tag = as
+  const heading = (
+    <h3 id={titleId} className="kit-sec-title">
+      {title}
+    </h3>
+  )
   return (
-    <div className={cn("kit-sec", className)}>
-      <h3 className="kit-sec-title">{title}</h3>
+    <Tag {...props} className={cn("kit-sec", className)}>
+      {actions ? (
+        <div className="kit-sec-head">
+          {heading}
+          {actions}
+        </div>
+      ) : (
+        heading
+      )}
       {children}
-    </div>
+    </Tag>
   )
 }
 

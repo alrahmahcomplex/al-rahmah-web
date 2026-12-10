@@ -31,10 +31,20 @@ export function FieldHintCard() {
           onChange={setKind}
         />
       </div>
+      <div className="mt-4 flex max-w-md flex-col gap-2">
+        <FieldLegend as="p" look="question">
+          Where do the 6 go?
+        </FieldLegend>
+        <FieldLegend as="p" look="quiet">
+          Who brought the student?
+        </FieldLegend>
+      </div>
       <p className="kp-spec">
         The hint (<code>FieldHint</code>): 12.5px Slate Quiet at 1.4, no margin, under the field it explains; give the field <code>aria-describedby</code> its id. On a
         tinted box it takes the box&apos;s <code>--kit-quiet</code>. <code>as=&quot;span&quot;</code> puts it in a line of a list. The choice name
         (<code>FieldLegend</code>): 13px Geist 600 Ink, as the <code>legend</code> of <code>ChoiceTiles</code>, or <code>as=&quot;p&quot;</code> over a row of chips.
+        <code>look=&quot;question&quot;</code> is a sheet&apos;s question over its choices, Exo 800 italic 17px Indigo (Seats&apos; stream sheets);{" "}
+        <code>look=&quot;quiet&quot;</code> a quiet 14px question over a pair of choices (Family&apos;s custodian and detail sheets, the record&apos;s father&apos;s school).
       </p>
     </Card>
   )

@@ -29,30 +29,30 @@ export function SeatsByClassPanel({
   return (
     <Card aria-labelledby="seats-heading" className={className}>
       <CardStack>
-      <PanelHead
-        headingId="seats-heading"
-        title="Seats by class"
-        periodTestId="seats-period"
-        period={<>Now{year !== null && ` · Enrollment year ${year}`}</>}
-        filter={seats.ok && year !== null ? <SeatsYearFilter year={year} years={seats.data.years} /> : undefined}
-      />
-      {!seats.ok ? (
-        <StatusLine role={false}>These seats could not be loaded. Try again in a moment.</StatusLine>
-      ) : year === null ? (
-        <EmptyState title="No fee schedule yet" />
-      ) : (
-        <>
-          <StreamSeatsTable classes={seats.data.classes} />
-          <p className="kit-small">
-            A seat is filled by a current student, or by an applicant with a Seat priority. Over counts the children over a stream’s seats.
-          </p>
-          {canOpenSeats && (
-            <ButtonRow links>
-              <TextLinkTo href={`/staff/seats?year=${year}`}>Open the Seats screen</TextLinkTo>
-            </ButtonRow>
-          )}
-        </>
-      )}
+        <PanelHead
+          headingId="seats-heading"
+          title="Seats by class"
+          periodTestId="seats-period"
+          period={<>Now{year !== null && ` · Enrollment year ${year}`}</>}
+          filter={seats.ok && year !== null ? <SeatsYearFilter year={year} years={seats.data.years} /> : undefined}
+        />
+        {!seats.ok ? (
+          <StatusLine role={false}>These seats could not be loaded. Try again in a moment.</StatusLine>
+        ) : year === null ? (
+          <EmptyState title="No fee schedule yet" />
+        ) : (
+          <>
+            <StreamSeatsTable classes={seats.data.classes} />
+            <p className="kit-small">
+              A seat is filled by a current student, or by an applicant with a Seat priority. Over counts the children over a stream’s seats.
+            </p>
+            {canOpenSeats && (
+              <ButtonRow links>
+                <TextLinkTo href={`/staff/seats?year=${year}`}>Open the Seats screen</TextLinkTo>
+              </ButtonRow>
+            )}
+          </>
+        )}
       </CardStack>
     </Card>
   )

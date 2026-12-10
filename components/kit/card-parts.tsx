@@ -38,8 +38,8 @@ export function CardPart({
 
 /**
  * A ruled list of dated entries (DESIGN.md, Lists): 14px, 11px above and
- * below each entry, a Mist line between them. Each `li` lays out its own
- * lines; the date goes on a line of its own in `EntryMeta`.
+ * below each entry, a Mist line between them. An entry's lines go in
+ * `TextLines`, 2px apart; the date goes on a line of its own in `EntryMeta`.
  */
 export function EntryList({
   ordered,

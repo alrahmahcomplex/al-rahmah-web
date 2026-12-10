@@ -50,7 +50,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `YearPicker` (the 8rem year box and a small ghost button, "Open year" unless `button` says otherwise; takes a field's props) | a hand-made year box and button (WhatsApp groups, Fee schedule) |
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
-| `FieldPair` | a hand-made row of two fields that share the width |
+| `FieldPair` (`collapse`: one under another on a phone) | a hand-made row of two fields that share the width |
 | `FieldStack` (`as="form"`, `narrow`), `FieldGroup`, `TextLines` (`as="li"` for an entry in an `EntryList`), `CardStack narrow` | a hand-made flex column of a form's fields, a hand-made 6px column of a field with its hint and error, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
 | `YearBand` | a hand-made "Joining in 2027" band with its own icon and Change Year link |
@@ -58,7 +58,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `TextArea` | `ui/textarea` |
 | `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
 | `Columns` (`fixedSide`, `stretch`, `collapse="page"`) | a page's own two-column grid, a page's own container breakpoint for one |
-| `ButtonRow` (`links`, `centre`, `stack`, `halves`) | a screen's own flex row or column of buttons or links with its own gap |
+| `ButtonRow` (`links`, `centre`, `stack`, `halves`), `ActionLine` | a screen's own flex row or column of buttons or links with its own gap; a line with its action pushed to the end |
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
 | `Pagination` | hand-made page links, Load more |
@@ -411,7 +411,7 @@ The kit page's "Guided form" card plays a registration with the prototype's ques
 
 `placement`: `centre` for a review or a confirmation, `side` for a row's record, `bottom` to rise from the bottom everywhere. Under 720px every sheet rises from the bottom. The head (title, `hint`, `chips`, Close) and the foot stay put; only the children scroll. Focus moves to the title, Tab stays inside, Escape and the backdrop close it, and focus returns to whatever opened it. The body joins the tab order only while it scrolls, so the keyboard can scroll a long body and a confirmation whose words are all in `hint` goes from Close straight to its foot. On a phone the foot follows `visualViewport`, so it stays above the keyboard. `hintId` gives the hint an id, so a field in the sheet can point at it with `aria-describedby`. Keep the sheet mounted and drive `open`, so it can slide out; remount it with a `key` to start a form afresh. A sheet that mounts already open waits one frame, then opens with the same motion as any other; while another sheet is on screen (one it replaces, such as a delete view swapped in, or one beneath it) it opens at once, as before. A `KeyValueList` in a sheet keeps 14px above and below it, as the prototype's does.
 
-While a save runs, pass `busy`: Escape, the backdrop and Close then leave the sheet open. The foot's Cancel (or Keep it, Stay) takes `aria-disabled={pending}`, never `disabled`: it looks dimmed, does nothing, stays in the tab order and is read as unavailable. Keep the sheet open until the answer comes, then close it. Wrap the fields in `<LockedFields locked={pending}>`, a fieldset with no frame, margin or padding, so nothing changes mid-save. A question whose words are all in `title` and `hint` (Sign out?) passes no children; the body stays, empty.
+While a save runs, pass `busy`: Escape, the backdrop and Close then leave the sheet open. The foot's Cancel (or Keep it, Stay) takes `aria-disabled={pending}`, never `disabled`: it looks dimmed, does nothing, stays in the tab order and is read as unavailable. Keep the sheet open until the answer comes, then close it. Wrap the fields in `<LockedFields locked={pending}>`, a fieldset with no frame, margin or padding, so nothing changes mid-save. `dim` fades a form switched off as a whole once to 0.7 (Staff and roles' Invite someone). A question whose words are all in `title` and `hint` (Sign out?) passes no children; the body stays, empty.
 
 When the sheet's opener is gone by the time the sheet closes (Send to many: Send replaces the bar's buttons with its progress), pass `finalFocus` with a ref to the part that took its place, so the keyboard lands there and not on the page. Leave it out and the keyboard goes back to the opener.
 

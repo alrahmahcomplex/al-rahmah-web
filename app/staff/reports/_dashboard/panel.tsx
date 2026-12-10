@@ -55,27 +55,27 @@ export function DashboardPanel({
   return (
     <Card aria-labelledby={headingId} className={className}>
       <CardStack>
-      <PanelHead
-        headingId={headingId}
-        title={title}
-        periodTestId={`${panelKey}-period`}
-        period={
-          <>
-            {periodLabel(filters.period)}
-            {" · "}
-            {filters.enrollmentYear === null ? "All years" : `Enrollment year ${filters.enrollmentYear}`}
-          </>
-        }
-        filter={<PanelFilter panelKey={panelKey} title={title} filters={filters} defaultYear={defaultYear} enrollmentYears={enrollmentYears} />}
-      />
-      {children}
-      {isFiltered(filters, defaultYear) && (
-        <ButtonRow links>
-          <TextLinkTo href={panelHref(searchParams, panelKey, defaultPanelFilters(defaultYear), defaultYear)} scroll={false}>
-            Show all time for {defaultYear}
-          </TextLinkTo>
-        </ButtonRow>
-      )}
+        <PanelHead
+          headingId={headingId}
+          title={title}
+          periodTestId={`${panelKey}-period`}
+          period={
+            <>
+              {periodLabel(filters.period)}
+              {" · "}
+              {filters.enrollmentYear === null ? "All years" : `Enrollment year ${filters.enrollmentYear}`}
+            </>
+          }
+          filter={<PanelFilter panelKey={panelKey} title={title} filters={filters} defaultYear={defaultYear} enrollmentYears={enrollmentYears} />}
+        />
+        {children}
+        {isFiltered(filters, defaultYear) && (
+          <ButtonRow links>
+            <TextLinkTo href={panelHref(searchParams, panelKey, defaultPanelFilters(defaultYear), defaultYear)} scroll={false}>
+              Show all time for {defaultYear}
+            </TextLinkTo>
+          </ButtonRow>
+        )}
       </CardStack>
     </Card>
   )

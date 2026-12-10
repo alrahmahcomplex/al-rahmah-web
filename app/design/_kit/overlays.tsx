@@ -255,7 +255,8 @@ function SavingSheets() {
     <>
       <p className="kp-spec">
         While a save runs, <code>busy</code> keeps the sheet open: Escape, the backdrop and Close do nothing. <code>LockedFields</code> locks the fields
-        until the save ends. The foot&apos;s Cancel (here Stay) takes <code>aria-disabled</code>: it looks dimmed and does nothing, the keyboard can still land on
+        until the save ends; <code>dim</code> fades a form switched off as a whole once to 0.7, its buttons with it (Staff and roles&apos; Invite
+        someone, while the role can&apos;t take an invite). The foot&apos;s Cancel (here Stay) takes <code>aria-disabled</code>: it looks dimmed and does nothing, the keyboard can still land on
         it, and a screen reader says it is unavailable. A question with only a title, a hint and a foot has no body. <code>onClosed</code> runs once the sheet has closed and its close motion has ended: Check in&apos;s Choose a class moves the form on only then, so focus never lands while the sheet still fades. A decision is <code>ConfirmSheet</code>: the
         question, what follows, then its Go, Bad or Warn button with its saving words, and Cancel; it keeps itself open and its Cancel dimmed while it saves.
       </p>

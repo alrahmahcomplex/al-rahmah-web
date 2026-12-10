@@ -23,7 +23,7 @@ import {
   SummaryRow,
   type PersonName,
 } from "@/components/guided-form"
-import { answerPause, Button, ButtonLink, CallOffice, CodeDisplay, FinishedState, LinkBox, OptionalField, PublicCard, selectToCopy, StartOverSheet, TextLinkTo, toast } from "@/components/kit"
+import { answerPause, Button, ButtonLink, ButtonRow, CallOffice, CodeDisplay, FinishedState, LinkBox, OptionalField, PublicCard, selectToCopy, StartOverSheet, TextLinkTo, toast } from "@/components/kit"
 import { rainConfetti } from "@/components/kit/confetti"
 import { agentCodePrefix, agentFullName, agentRegistrationProblem, type AgentDraft, type AgentField } from "@/lib/agent-registration"
 import { copyText } from "@/lib/clipboard"
@@ -885,10 +885,10 @@ function Confirmation({
       <FinishedState title={done.status === "registered" ? copy.doneTitle : copy.claimDoneTitle} level={1} titleRef={headingRef} markRef={mark}>
         <CodeDisplay data-own-code="">{done.code}</CodeDisplay>
 
-        <div className="flex w-full flex-col gap-3 text-left">
-          <LinkBox label={copy.linkLabel} urlRef={linkRef}>
-            {done.link}
-          </LinkBox>
+        <LinkBox label={copy.linkLabel} urlRef={linkRef}>
+          {done.link}
+        </LinkBox>
+        <ButtonRow stack>
           <Button variant="ghost" size="slim" icon={copied ? "check" : "copy"} onClick={copyLink}>
             {copied ? copy.copied : copy.copy}
           </Button>
@@ -901,7 +901,7 @@ function Confirmation({
           <p aria-live="polite" className="sr-only">
             {copied ? copy.copied : ""}
           </p>
-        </div>
+        </ButtonRow>
 
         {done.status === "registered" ? (
           <>

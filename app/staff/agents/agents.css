@@ -43,7 +43,6 @@
 .ag-left { text-align: left; }
 
 /* WhatsApp groups. */
-.ag-narrow { max-width: 36rem; }
 /* The saved years as tabs, and a saved link: its box, who set it, then Open to test and Delete. */
 .ag-years { max-width: 420px; }
 .ag-saved { display: grid; gap: 14px; min-width: 0; }

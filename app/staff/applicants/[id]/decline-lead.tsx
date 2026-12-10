@@ -188,7 +188,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
           )}
         </FieldStack>
       ) : (
-        <FieldStack narrow>
+        <>
           <KeyValueList
             items={[
               {
@@ -209,7 +209,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
               {refusal}
             </Note>
           )}
-        </FieldStack>
+        </>
       )}
     </Sheet>
   )

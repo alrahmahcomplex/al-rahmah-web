@@ -44,7 +44,7 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
       <StatusLine>The group links could not be loaded. Reload the page to try again.</StatusLine> :
       <Card aria-label={`Group ${year}`}>
         <h2 className="kit-card-title">Admissions {year}</h2>
-        <CardStack className="ag-narrow">
+        <CardStack narrow>
           {saved ? <div className="ag-saved">
             <LinkBox label="The group link families get">{saved.url}</LinkBox>
             <p className="ag-p ag-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{tanzaniaTime(saved.setAt)}</time> (Tanzania)</p>

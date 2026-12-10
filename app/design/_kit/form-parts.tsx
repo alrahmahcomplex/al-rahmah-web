@@ -396,7 +396,7 @@ export function FieldStackCard() {
       <p className="kp-spec">
         <code>FieldStack</code>: a form&rsquo;s fields, 12px apart; <code>as=&quot;form&quot;</code> makes the stack the form. <code>narrow</code>{" "}
         keeps it at most 36rem on a card and the sheet&rsquo;s width in a sheet, as the applicant record&rsquo;s forms. A sheet&rsquo;s other parts
-        stack in the sheet, and a card&rsquo;s parts in its <code>CardStack</code>, both 14px apart.
+        stack in the sheet, and a card&rsquo;s parts in its <code>CardStack</code>, both 14px apart; <code>CardStack narrow</code> keeps a card&rsquo;s parts at most 36rem (the School fee card, Group links).
       </p>
       <TextLines>
         <p className="kit-text">

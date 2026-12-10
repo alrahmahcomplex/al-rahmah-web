@@ -94,12 +94,12 @@ export async function SchoolFeeSection({
       {!fee.ok ? (
         <Note tone="bad" role="alert">The School fee could not be loaded. Try again in a moment.</Note>
       ) : fee.data.kind === "no-schedule" ? (
-        <CardStack>
+        <CardStack narrow>
           <EmptyState size="line" title={<>No fee schedule for {fee.data.year} yet.</>} />
           <PreFormOneProgramme leadId={leadId} programme={fee.data.preFormOne} dayOrBoarding={null} canEdit={canEditPreFormOne} />
         </CardStack>
       ) : (
-        <CardStack>
+        <CardStack narrow>
           <KeyValueList
             items={[
               {

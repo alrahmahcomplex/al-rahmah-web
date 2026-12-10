@@ -5,10 +5,6 @@
 /* A current student's three tabs keep a short row, as the prototype draws them (#581, v24). */
 .lr-tabs-short { width: 100%; max-width: 420px; }
 
-/* ---------- text ---------- */
-/* Boy or girl with Give the answer or Change beside it (#449). */
-.lr-answer { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-
 /* ---------- forms ---------- */
 
 /* The Sibling group (#310): the question over the choice in a sheet. */
@@ -16,7 +12,6 @@
 
 /* The father's full name and the previous school under Student (#310). */
 .fs-nk { align-self: flex-start; }
-.fs-rows { display: flex; flex-direction: column; gap: 8px; margin-top: -6px; }
 
 /* The Sibling fee edit (#311): the line above the choice. */
 .fe-need { margin: 0 0 8px; }

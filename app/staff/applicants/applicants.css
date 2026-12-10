@@ -5,9 +5,6 @@
 .ap-group { display: flex; flex-direction: column; gap: 6px; }
 .ap-group-title { margin: 8px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kit-quiet, var(--gf-quiet)); }
 
-/* The father's name and the previous school under Student (#310). */
-.ap-rows { display: flex; flex-direction: column; gap: 8px; }
-.ap-rows dl.kit-kv { margin-block: 0; }
 
 /* ---------- The list (prototype D7FoCbSoow7QWMMDAf1MVf v5): the standard list page's layout is
    Interviews' (interviews.css); these are Applicants' own cells. ---------- */

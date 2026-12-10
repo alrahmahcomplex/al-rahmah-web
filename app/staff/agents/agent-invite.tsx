@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, StatusLine, TextLink, toast } from "@/components/kit"
+import { Button, ButtonRow, FieldGroup, StatusLine, TextLink, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import { sendMarketingAgentInvite } from "./invite-actions"
@@ -38,17 +38,17 @@ export function SendInviteButton({ agent, email, everSent, link = false }: { age
   }
 
   return (
-    <div className="ag-cell">
-      <div className="ag-row">
+    <FieldGroup>
+      <ButtonRow>
         <Button size="small" variant="ghost" onClick={send} pending={pending} aria-label={`${label} to ${agent.fullName}`}>
           {pending ? "Sending…" : label}
         </Button>
-      </div>
+      </ButtonRow>
       {refusal && (
         <StatusLine>
           {refusal}
         </StatusLine>
       )}
-    </div>
+    </FieldGroup>
   )
 }

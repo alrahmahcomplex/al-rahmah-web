@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, DateField, Disclosure, Field, FieldError, FieldGroup, FieldHint, InlineEditor, InPlaceForm, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
+import { Button, ButtonRow, DateField, Disclosure, Field, FieldError, FieldGroup, FieldHint, InlineEditor, InPlaceForm, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
@@ -585,7 +585,7 @@ function StateChange({
 
   return (
     <InPlaceForm as="section">
-      <div className="ag-row">
+      <ButtonRow>
         {[pauseOrResume, "ended" as const].map((state) => (
           <Button
             key={state}
@@ -606,7 +606,7 @@ function StateChange({
             Delete code
           </Button>
         )}
-      </div>
+      </ButtonRow>
       {to && (
         // The kit's confirm in place: its own form, so Enter in the reason confirms, never the sheet's Save.
         <InlineEditor

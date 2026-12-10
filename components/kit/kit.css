@@ -760,6 +760,8 @@ a.kit-row { border-radius: 14px; }
 .kit-entry-meta { margin: 0; color: var(--gf-quiet); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .kit-sec-title { margin: 0 0 8px; font: italic 800 15px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
 .kit-sec-title[data-flush] { margin: 0; }
+/* Section note: a quiet line under the title, 8px above what follows. */
+.kit-sec-note { margin-bottom: 8px; }
 legend.kit-sec-title { padding: 0; }
 /* Section legend: a fieldset with no frame of its own; the legend floats so it lays out as a heading. */
 fieldset.kit-sec { margin: 0; min-width: 0; border-inline: 0; border-bottom: 0; padding-inline: 0; }
@@ -789,6 +791,8 @@ fieldset.kit-sec > legend + * { clear: both; }
 .kit-note[data-tone="bad"] > .gf-ic { color: var(--gf-red); }
 /* A note's lines and its action (#508 step 2): lines 4px apart; the action under the words, 10px down. */
 .kit-note-lines { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* NoteLines steps: numbered steps, 20px in, 4px apart. */
+.kit-note-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.5; }
 .kit-note-in { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
 .kit-note-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 
@@ -922,6 +926,10 @@ html.rm .kit-bone { animation: none; }
 /* In a sheet a key-value list keeps the prototype's 14px above and below (its dl kept the browser's
    1em). Inside a section the space above folds into the title's 8px; the space below adds to the padding. */
 .kit-sheet-body .kit-kv { margin-block: 14px; }
+/* KeyValueRows: rows that carry on a key-value list, 8px apart; joined, 8px under the list in a 14px stack. */
+.kit-kvrows { display: flex; flex-direction: column; gap: 8px; }
+.kit-kvrows[data-join] { margin-top: -6px; }
+.kit-kvrows .kit-kv { margin-block: 0; }
 .kit-sheet-foot {
   flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 24px calc(18px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--gf-mist); background: var(--gf-paper);

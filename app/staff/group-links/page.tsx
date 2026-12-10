@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { ButtonLink, Card, CardStack, EmptyState, LinkBox, Note, PageHeader, PageStack, pageTitle, StatusLine, Tabs, YearPicker } from "@/components/kit"
+import { ButtonLink, ButtonRow, Card, CardStack, EmptyState, LinkBox, Note, PageHeader, PageStack, pageTitle, StatusLine, Tabs, YearPicker } from "@/components/kit"
 import { currentAdmissionYear, tanzaniaTime } from "@/lib/school-calendar"
 import { countInvitedFamilies } from "@/lib/services/group-invitations"
 import { listGroupLinks } from "@/lib/services/group-links"
@@ -48,10 +48,10 @@ export default async function GroupLinksPage({ searchParams }: { searchParams: P
           {saved ? <div className="ag-saved">
             <LinkBox label="The group link families get">{saved.url}</LinkBox>
             <p className="ag-p ag-quiet">Set by {saved.setByName} on <time dateTime={saved.setAt}>{tanzaniaTime(saved.setAt)}</time> (Tanzania)</p>
-            <div className="ag-row">
+            <ButtonRow>
               <ButtonLink href={saved.url} target="_blank" rel="noopener noreferrer" variant="ghost" size="small" icon="link">Open to test</ButtonLink>
               {linkId && <DeleteRecordButton target={{ kind: "group_link", id: linkId, name: String(year) }} after={null} />}
-            </div>
+            </ButtonRow>
           </div> : <EmptyState title={`No group link saved for ${year} yet.`} />}
           {families && (families.ok ? <div className="ag-stack">
             <p className="ag-p">{familiesInvitedText(families.data)}</p>

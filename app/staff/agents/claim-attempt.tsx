@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, Field, FieldGroup, FieldHint, Note, Sheet, StatusLine, toast } from "@/components/kit"
+import { Button, ButtonRow, Field, FieldGroup, FieldHint, Note, Sheet, StatusLine, toast } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import { orLost } from "@/lib/save"
 import { tanzaniaTime } from "@/lib/school-calendar"
@@ -60,8 +60,8 @@ export function ClaimAttempt({ agent, claim, canApprove }: { agent: ClaimAgent; 
         Claimed <time dateTime={claim.claimedAt}>{tanzaniaTime(claim.claimedAt)}</time>
       </FieldHint>
       {canApprove && (
-        <div className="ag-cell">
-          <div className="ag-row">
+        <FieldGroup>
+          <ButtonRow>
             <Button
               size="small"
               disabled={pending}
@@ -80,13 +80,13 @@ export function ClaimAttempt({ agent, claim, canApprove }: { agent: ClaimAgent; 
             >
               Reject
             </Button>
-          </div>
+          </ButtonRow>
           {refusal && (
             <StatusLine>
               {refusal}
             </StatusLine>
           )}
-        </div>
+        </FieldGroup>
       )}
     </div>
   )

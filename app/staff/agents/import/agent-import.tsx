@@ -151,18 +151,16 @@ function Upload({ onUpload, pending }: { onUpload: (form: FormData) => void; pen
             code exactly as they use it. Each agent needs their three names and a code like ABC-123. Mobile, WhatsApp and Email may be left empty.
           </p>
           <Note>
-            <NoteLines title="In Google Sheets">
-              <ol className="ag-steps">
-                <li>Open the template: File, then Import, then Upload.</li>
-                <li>
-                  Select every column, then choose Format, then Number, then <strong>Plain text</strong>, before you paste or type.
-                  Otherwise Sheets drops a mobile&rsquo;s leading 0 or turns it into a number like 7.12E+08.
-                </li>
-                <li>Paste or type the agents under the first row, leaving the first row as it is.</li>
-                <li>
-                  Choose File, then Download, then <strong>Comma-separated values (.csv)</strong>.
-                </li>
-              </ol>
+            <NoteLines title="In Google Sheets" steps>
+              <li>Open the template: File, then Import, then Upload.</li>
+              <li>
+                Select every column, then choose Format, then Number, then <strong>Plain text</strong>, before you paste or type.
+                Otherwise Sheets drops a mobile&rsquo;s leading 0 or turns it into a number like 7.12E+08.
+              </li>
+              <li>Paste or type the agents under the first row, leaving the first row as it is.</li>
+              <li>
+                Choose File, then Download, then <strong>Comma-separated values (.csv)</strong>.
+              </li>
             </NoteLines>
           </Note>
         </CardStack>

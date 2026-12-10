@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 
-import { Button, ButtonLink, ChipButtons, CodeBlock, FieldHint, FieldLegend, focusSheetTitle, MessageBox, Note, toast } from "@/components/kit"
+import { Button, ButtonLink, ButtonRow, ChipButtons, CodeBlock, FieldHint, FieldLegend, focusSheetTitle, MessageBox, Note, toast } from "@/components/kit"
 import { referralLink } from "@/lib/agent-registration"
 import { tzs } from "@/lib/format"
 import { STANDARD_INTERVIEW_FEE } from "@/lib/referral-link"
@@ -80,7 +80,7 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
             </Note>
           )}
           {linkMissing || share.edited ? (
-            <div className="ag-row">
+            <ButtonRow>
               {linkMissing && (
                 <Button variant="ghost" size="small" onClick={() => share.setMessage(withLink(share.message, link))}>
                   Put the link back
@@ -91,7 +91,7 @@ export function ShareBody({ share, promo }: { share: ShareState; promo: PromoCod
                   Reset message
                 </Button>
               )}
-            </div>
+            </ButtonRow>
           ) : (
             <FieldHint>You can change the message before you send it.</FieldHint>
           )}

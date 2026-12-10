@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 
-import { Button, ButtonLink, EmptyState, FilterChoices, KeyValueList, Note, Section, Sheet, SheetSkeleton, StatusChip, Tag, TagRow, useLastShown } from "@/components/kit"
+import { Button, ButtonLink, EmptyState, FilterChoices, KeyValueList, KeyValueRows, Note, Section, Sheet, SheetSkeleton, StatusChip, Tag, TagRow, useLastShown } from "@/components/kit"
 import type { StaffName } from "@/lib/services/applicant-assignees"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
@@ -125,7 +125,7 @@ export function ApplicantSheet({
           <Section title="Student">
             <KeyValueList items={answer.view.student.map(([key, value]) => ({ key, value, numeric: key === "Admission Number" }))} />
             {answer.view.fatherAndSchool ? (
-              <div className="ap-rows">
+              <KeyValueRows>
                 <FatherNameRow
                   key={"f-" + answer.view.id}
                   leadId={answer.view.id}
@@ -144,7 +144,7 @@ export function ApplicantSheet({
                   canEdit={answer.view.canEdit}
                   onChanged={onChanged}
                 />
-              </div>
+              </KeyValueRows>
             ) : (
               <Note tone="bad" role="alert">
                 The father’s name and previous school could not be loaded. Try again in a moment.

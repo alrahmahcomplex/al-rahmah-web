@@ -866,10 +866,10 @@ fieldset.kit-sec > legend + * { clear: both; }
 .kit-empty-clear { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
 .kit-empty-line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-loading { display: grid; justify-items: center; gap: 12px; padding: 90px 0; color: var(--gf-ink-soft); font-weight: 600; text-align: center; }
-/* SheetSkeleton: a sheet's record while it loads. */
 /* SkeletonRows: a card's rows while they load, 10px apart, 12px under the card's title. */
 .kit-skel-rows { display: grid; gap: 10px; }
 :is(.kit-card-title, .kit-card-cap) + .kit-skel-rows { margin-top: 12px; }
+/* SheetSkeleton: a sheet's record while it loads. */
 .kit-sheetwait { display: flex; flex-direction: column; gap: 12px; }
 .kit-sheetwait-kv { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 10px 14px; margin-top: 6px; }
 .kit-loadline { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }

@@ -105,7 +105,6 @@
   transition: transform var(--gf-t-fast) var(--gf-ease-out), background var(--gf-t-med) var(--gf-ease-out);
 }
 .kit-tb-home::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
-.kit-tb-home img { width: 34px; height: 34px; border-radius: 50%; display: block; object-fit: cover; }
 .kit-tb-home:active { transform: scale(0.92); }
 .kit-tb-home:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; }
 @media (min-width: 861px) {

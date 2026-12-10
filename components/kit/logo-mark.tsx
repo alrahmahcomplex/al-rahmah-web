@@ -17,10 +17,10 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
       className={cn("shrink-0", className)}
     >
       {GLOBE_SEGMENTS.map((segment) => (
-        <path key={segment.d} d={segment.d} fill={EMBLEM_ORANGE} />
+        <path key={segment.d} d={segment.d} style={{ fill: EMBLEM_ORANGE }} />
       ))}
       {BOOK_SHAPES.map((shape) => (
-        <path key={shape.d} d={shape.d} fill={EMBLEM_INDIGO} />
+        <path key={shape.d} d={shape.d} style={{ fill: EMBLEM_INDIGO }} />
       ))}
     </svg>
   )

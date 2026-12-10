@@ -2,13 +2,14 @@
 
 import { useEffect, useState, type HTMLAttributes, type ReactNode, type Ref } from "react"
 
-import { BottomSheet, ChangeLink, Hint, NoticeBox } from "@/components/guided-form"
+import { ChangeLink, Hint, NoticeBox } from "@/components/guided-form"
 import { Icon, type IconName } from "@/components/icons"
 import { copyText } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
 
 import { Button } from "./button"
 import { selectToCopy } from "./copy-with-toast"
+import { Sheet } from "./sheet"
 import { toast } from "./toast"
 
 import "./kit.css"
@@ -100,13 +101,14 @@ export function FieldWithButton({ children, button }: { children: ReactNode; but
 export type StartOverWords = { title: string; close: string; body: ReactNode; warning: ReactNode; yes: string; no: string }
 
 /**
- * Start over on a guided form with answers: it asks first, with the red
- * "Yes, clear the form" (kit Bad) and "No, keep my answers" (kit Ghost).
+ * Start over on a guided form with answers: it asks first, in the kit Sheet,
+ * with the red "Yes, clear the form" (kit Bad) and "No, keep my answers"
+ * (kit Ghost).
  * The Admission form, the Discount code and the brand menu open it.
  */
 export function StartOverSheet({ words, open, onClose, onClear }: { words: StartOverWords; open: boolean; onClose: () => void; onClear: () => void }) {
   return (
-    <BottomSheet open={open} onClose={onClose} title={words.title} closeLabel={words.close}>
+    <Sheet open={open} onOpenChange={(next) => !next && onClose()} placement="centre" title={words.title} closeLabel={words.close}>
       <div className="kit-startover">
         <Hint>{words.body}</Hint>
         <NoticeBox tone="bad">{words.warning}</NoticeBox>
@@ -117,7 +119,7 @@ export function StartOverSheet({ words, open, onClose, onClear }: { words: Start
           {words.no}
         </Button>
       </div>
-    </BottomSheet>
+    </Sheet>
   )
 }
 

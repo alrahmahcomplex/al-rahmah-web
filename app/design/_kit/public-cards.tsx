@@ -16,6 +16,8 @@ import {
   FieldWithButton,
   FinishedState,
   IconList,
+  LogoLoader,
+  LogoMark,
   Note,
   OptionalField,
   Saving,
@@ -124,7 +126,7 @@ export function StartOverSheetCard() {
         }}
       />
       <p className="kp-spec">
-        <code>StartOverSheet</code>: the guided form&apos;s bottom sheet that asks before clearing, with a bad note, the red{" "}
+        <code>StartOverSheet</code>: the kit Sheet that asks before a guided form is cleared, with a bad note, the red{" "}
         <b>Yes, clear the form</b> (Bad, wide) and <b>No, keep my answers</b> (Ghost, wide). The words come as props. The Admission form,
         the Discount code and the brand menu&apos;s Clear the whole form open it.
       </p>
@@ -248,6 +250,23 @@ export function LanguageSwitchCard() {
         Indigo. <code>card</code> sits above the sign-in card, on the landing page and in the agents&apos; menu (<code>LanguageSwitch</code>
         posts it); <code>menu</code> fills the brand menu. Each is a submit button in the caller&apos;s form, so the caller decides what a
         pick does.
+      </p>
+    </Card>
+  )
+}
+
+export function LogoLoaderCard() {
+  return (
+    <Card id="logo-loader" title="Logo loader and emblem">
+      <div className="kp-rowx">
+        <LogoLoader size={64} />
+        <LogoMark size={48} />
+      </div>
+      <p className="kp-spec">
+        <code>LogoLoader</code>: the globe-and-book emblem from the official logo. It appears after 300ms, the book&apos;s pages open from the
+        spine once, then the globe lights from the spine up, pair by pair, on a 1.4s loop; under reduced motion only its opacity pulses.{" "}
+        <code>LogoMark</code> is the same emblem standing still. Both are hidden from screen readers. Used on no screen today: a loading page
+        shows its skeleton blocks.
       </p>
     </Card>
   )

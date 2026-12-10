@@ -6,8 +6,9 @@
 
 export const EMBLEM_VIEW_BOX = "0 0 822.36 470.18"
 export const EMBLEM_ASPECT = 470.18 / 822.36
-export const EMBLEM_ORANGE = "#ef8e35"
-export const EMBLEM_INDIGO = "#2408b2"
+// The logo's own colours, kept in app/tokens.css.
+export const EMBLEM_ORANGE = "var(--gf-logo-orange)"
+export const EMBLEM_INDIGO = "var(--gf-logo-indigo)"
 
 // beat: when the segment lights in the loader, from the spine (0) up to the
 // top corners (4).

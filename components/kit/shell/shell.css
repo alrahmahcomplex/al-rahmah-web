@@ -277,8 +277,9 @@ html:has(.ns) body { background: var(--gf-paper); }
   .ns-scroll:has(> .ns-page > [data-stage-fill]) { padding-bottom: 12px; }
   .ns-me { padding: 0 4px; }
   .ns-me span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* No keyboard to hint at on a phone: no key hint (the results drop their keys themselves, keys="wide"). */
-  .ns-search-keys { display: none; }
+  /* No keyboard to hint at on a phone: no key hint (the results drop their keys themselves, keys="wide").
+     Two classes, so it wins over the hint's own display whichever sheet loads last. */
+  .ns-search > .ns-search-keys { display: none; }
   .ns-search[data-end="keys"] > .kit-field[data-size="search"] { padding-right: 20px; }
 }
 

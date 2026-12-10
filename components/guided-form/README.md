@@ -101,7 +101,6 @@ Prototype CSS: `.stack`, `.item`, `.step`, `.sum-w`, `.fold`, `.settled`, `.head
 | `OfferPill` | "OFA YA MUDA MAALUM" pill (CSS uppercases it) that opens the sheet | `.offerpill` |
 | `InfoButton` | ⓘ beside a discounted fee; `label` is its aria-label | `.ibtn` |
 | `PriceAnchor` | Full fee vs saving. `was` is the struck fee and the new one, or with no `from` a plain line, such as the fee range under a range of savings. Leave `saving` and `was` out until the live route answers | `.anchor` |
-| `BottomSheet` | Modal sheet: `open`, `onClose`, `title`, `closeLabel`. Focus trap, Escape, backdrop, scroll lock, focus return | `.sheet-wrap`, `.sheet` |
 | `Confetti` | Mount it on the success screen; `originRef` is the success tick. Skipped under reduced motion | `confetti()` |
 | `LiveCountPill` | The application count; change `bumpKey` when the number changes | `.live-n.blk` |
 | `Icon` | The prototype's line icons by name | `icon()` in core.js |

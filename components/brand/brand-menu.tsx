@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from "react"
 
 import { setLanguage } from "@/app/actions/language"
-import { trapTab } from "@/components/guided-form/bottom-sheet"
 import { Icon } from "@/components/guided-form/icons"
 import { Icon as KitIcon } from "@/components/icons"
+import { trapTab } from "@/components/kit/focus"
 import { useSwitchInPlace } from "@/components/page-language"
 import type { Language } from "@/lib/language"
 import type { CachedPublicPath } from "@/lib/language-state"

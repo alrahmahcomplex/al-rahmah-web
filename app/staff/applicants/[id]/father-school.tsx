@@ -5,7 +5,7 @@ import { useId, useMemo, useState, useTransition } from "react"
 import { TypeAheadField } from "@/components/guided-form"
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
 import { Icon } from "@/components/icons"
-import { Button, ButtonRow, ChoiceTiles, EmptyValue, Field, FieldLegend, InPlaceForm, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, EmptyValue, Field, FieldLegend, FieldStack, InPlaceForm, KeyValueList, StatusLine, Tag, TextLink, toast } from "@/components/kit"
 import { countriesSavedFirst, countryNeed, OUTSIDE_TANZANIA, regionOptions, sameSchoolName, schoolChanged, schoolKey, schoolPlaceLabels } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool, PreviousSchoolType } from "@/lib/services/lead-details"
@@ -93,7 +93,7 @@ export function FatherNameRow({
   }
 
   return (
-    <div className="fs-row">
+    <FieldStack>
       <KeyValueList
         items={[
           {
@@ -148,7 +148,7 @@ export function FatherNameRow({
         </InPlaceForm>
       )}
       {sheets}
-    </div>
+    </FieldStack>
   )
 }
 
@@ -232,7 +232,7 @@ export function PreviousSchoolRow({
   }
 
   return (
-    <div className="fs-row">
+    <FieldStack>
       <KeyValueList
         items={[
           {
@@ -348,6 +348,6 @@ export function PreviousSchoolRow({
           </TextLink>
         </InPlaceForm>
       )}
-    </div>
+    </FieldStack>
   )
 }

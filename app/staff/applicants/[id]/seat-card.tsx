@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { Note } from "@/components/kit"
+import { CardStack, Note } from "@/components/kit"
 import type { Lead } from "@/lib/services/leads"
 import type { StaffMember } from "@/lib/services/staff-auth"
 import { getSeatOutlook, getYearStreams, type SeatOutlook } from "@/lib/services/streams"
@@ -43,7 +43,7 @@ export async function readSeatCard(supabase: SupabaseClient, lead: Lead, staff: 
     return {
       outlook,
       card: (
-        <div className="lr-form">
+        <CardStack>
           <Note tone="bad" title={note.title}>
             {note.text}
           </Note>
@@ -64,7 +64,7 @@ export async function readSeatCard(supabase: SupabaseClient, lead: Lead, staff: 
             <RequestStreamButton target={{ leadId: lead.id }} className={lead.className} need={need} size="wide" alreadySent={asked} />
           )}
           <p className="kit-quiet">The interview fee can still be recorded while the streams are full.</p>
-        </div>
+        </CardStack>
       ),
     }
   }

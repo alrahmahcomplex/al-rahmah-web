@@ -10,16 +10,12 @@
 .lr-answer { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 
 /* ---------- forms ---------- */
-.lr-form { display: flex; flex-direction: column; gap: 16px; max-width: 36rem; }
-.kit-sheet-body .lr-form { max-width: none; }
 .lr-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
-/* The Sibling group (#310): the kit SiblingRows list, one line per child. */
-.sg-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* The Sibling group (#310): the question over the choice in a sheet. */
 .sg-lead { margin: 0; text-align: center; font-size: 15px; }
 
 /* The father's full name and the previous school under Student (#310). */
-.fs-row { display: flex; flex-direction: column; gap: 12px; }
 .fs-nk { align-self: flex-start; }
 .fs-rows { display: flex; flex-direction: column; gap: 8px; margin-top: -6px; }
 

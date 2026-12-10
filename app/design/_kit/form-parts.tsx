@@ -12,6 +12,7 @@ import {
   DateTimeField,
   Disclosure,
   FieldPair,
+  FieldStack,
   FilePicker,
   FieldHint,
   FilterPopover,
@@ -24,6 +25,7 @@ import {
   SwitchValue,
   Tabs,
   TextArea,
+  TextLines,
   toast,
 } from "@/components/kit"
 import { addDays, mondayOf } from "@/components/kit/dates"
@@ -373,6 +375,38 @@ export function ListInPopoverCard() {
           Apply
         </Button>
       </form>
+    </Card>
+  )
+}
+
+/** A form's fields 12px apart (`FieldStack`), and short lines read as one block (`TextLines`). */
+export function FieldStackCard() {
+  const id = useId()
+  return (
+    <Card id="field-stack" title="Fields in a form">
+      <FieldStack as="form" narrow aria-label="Record visit" onSubmit={(event) => event.preventDefault()}>
+        <DateField id={`${id}-date`} label="Visit date" />
+        <TextArea aria-label="Notes" placeholder="Notes" rows={2} />
+        <ButtonRow>
+          <Button type="submit" size="small">
+            Save
+          </Button>
+        </ButtonRow>
+      </FieldStack>
+      <p className="kp-spec">
+        <code>FieldStack</code>: a form&rsquo;s fields, 12px apart; <code>as=&quot;form&quot;</code> makes the stack the form. <code>narrow</code>{" "}
+        keeps it at most 36rem on a card and the sheet&rsquo;s width in a sheet, as the applicant record&rsquo;s forms. A sheet&rsquo;s other parts
+        stack in the sheet, and a card&rsquo;s parts in its <code>CardStack</code>, both 14px apart; <code>CardStack narrow</code> keeps a card&rsquo;s parts at most 36rem (the School fee card, Group links).
+      </p>
+      <TextLines>
+        <p className="kit-text">
+          <span className="kit-strong">applicants.xlsx</span> <span className="kit-small">· 24 rows checked</span>
+        </p>
+        <p className="kit-small">Only new rows are saved.</p>
+      </TextLines>
+      <p className="kp-spec">
+        <code>TextLines</code>: short lines that read as one block, 2px apart (Import applicants&rsquo; review).
+      </p>
     </Card>
   )
 }

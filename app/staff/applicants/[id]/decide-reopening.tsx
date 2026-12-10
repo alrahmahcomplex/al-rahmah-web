@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, ChoiceTiles, FieldHint, FieldLegend, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, FieldHint, FieldLegend, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX } from "@/lib/services/reopening-requests"
 
@@ -107,7 +107,7 @@ function ApproveReopening({ leadId, requestId, studentName, admissionNumber, con
           </>
         }
       >
-        <form id={formId} className="lr-form" onSubmit={approve} noValidate>
+        <FieldStack as="form" narrow id={formId} onSubmit={approve} noValidate>
           {askRetake && (
             <ChoiceTiles
               name="retake"
@@ -132,7 +132,7 @@ function ApproveReopening({ leadId, requestId, studentName, admissionNumber, con
               {refusal}
             </Note>
           )}
-        </form>
+        </FieldStack>
       </Sheet>
     </>
   )
@@ -192,7 +192,7 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
           </>
         }
       >
-        <form id={formId} className="lr-form" onSubmit={reject} noValidate>
+        <FieldStack as="form" narrow id={formId} onSubmit={reject} noValidate>
           <div className="lr-field">
             <label htmlFor={reasonId} className="sr-only">
               Why is it rejected?
@@ -223,7 +223,7 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
               {refusal}
             </Note>
           )}
-        </form>
+        </FieldStack>
       </Sheet>
     </>
   )

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react"
 
-import { Button, ClassPicker, Note, Sheet, toast } from "@/components/kit"
+import { Button, ClassPicker, FieldStack, Note, Sheet, toast } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass } from "@/lib/services/leads"
 import type { School } from "@/lib/services/no-access"
@@ -107,7 +107,7 @@ function MoveSheet({
   const choosing = useRef(false)
   return (
     <Sheet open={open} onOpenChange={onOpenChange} busy={pending} placement="centre" title="Move to another class" hint={name} closeLabel="Close">
-      <div className="lr-form" aria-busy={pending || undefined}>
+      <FieldStack narrow aria-busy={pending || undefined}>
         <ClassPicker
           label="School level"
           levels={levels}
@@ -134,7 +134,7 @@ function MoveSheet({
             {problem}
           </Note>
         )}
-      </div>
+      </FieldStack>
     </Sheet>
   )
 }

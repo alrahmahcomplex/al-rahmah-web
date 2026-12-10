@@ -141,15 +141,20 @@ export function CardHead({
   )
 }
 
-/** A card's body: its parts stacked 14px apart (#508 step 2). After a title, 12px down. A form can be the stack itself. */
+/**
+ * A card's body: its parts stacked 14px apart (#508 step 2). After a title, 12px down;
+ * inside another card stack, the outer stack's 14px alone. A form can be the stack itself.
+ * `narrow` keeps it at most 36rem wide (the School fee card, Group links).
+ */
 export function CardStack({
   as: Tag = "div",
+  narrow,
   className,
   children,
   ...props
-}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "form"; action?: FormHTMLAttributes<HTMLFormElement>["action"] }) {
+}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "form"; narrow?: boolean; action?: FormHTMLAttributes<HTMLFormElement>["action"] }) {
   return (
-    <Tag className={cn("kit-card-stack", className)} {...props}>
+    <Tag className={cn("kit-card-stack", className)} data-narrow={narrow ? "" : undefined} {...props}>
       {children}
     </Tag>
   )

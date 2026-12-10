@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldHint, Note, StatusLine, TextArea } from "@/components/kit"
+import { Button, FieldHint, FieldStack, Note, StatusLine, TextArea } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX, type ReopeningSource } from "@/lib/services/reopening-requests"
 
@@ -41,7 +41,7 @@ export function RequestReopeningForm({ leadId, source }: { leadId: string; sourc
   }
 
   return (
-    <form onSubmit={send} noValidate className="lr-form">
+    <FieldStack as="form" narrow onSubmit={send} noValidate>
       <div className="lr-field">
         <label htmlFor={reasonId} className="sr-only">
           Why is the family back?
@@ -78,6 +78,6 @@ export function RequestReopeningForm({ leadId, source }: { leadId: string; sourc
           {pending ? "Sending…" : "Send request"}
         </Button>
       </div>
-    </form>
+    </FieldStack>
   )
 }

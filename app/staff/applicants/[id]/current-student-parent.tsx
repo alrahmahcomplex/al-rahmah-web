@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Button, ButtonRow, CardHead, EmptyState, KeyValueList } from "@/components/kit"
+import { Button, ButtonRow, CardHead, EmptyState, FieldStack, KeyValueList } from "@/components/kit"
 import { spacedPhone } from "@/lib/format"
 import type { ContactChild, Lead } from "@/lib/services/leads"
 
@@ -83,9 +83,10 @@ function AddParentForm({ leadId, onDone }: { leadId: string; onDone: (saved: str
   const { refusal, pending, save } = useCorrection(() => onDone("Parent or guardian saved."))
   const invalid = (field: "contact_name" | "phone") => refusal?.status === "refused" && refusal.field === field
   return (
-    <form
+    <FieldStack
+      as="form"
+      narrow
       aria-label="Add a parent"
-      className="lr-form"
       onSubmit={(event) => {
         event.preventDefault()
         save(() => addParent(leadId, fullName, phone))
@@ -114,6 +115,6 @@ function AddParentForm({ leadId, onDone }: { leadId: string; onDone: (saved: str
         )}
       </Field>
       <FormButtons pending={pending} onCancel={() => onDone(null)} />
-    </form>
+    </FieldStack>
   )
 }

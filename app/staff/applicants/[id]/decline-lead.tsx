@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useId, useRef, useState, useTransition } from "react"
 
-import { Button, FieldHint, focusNextFrame, focusSheetTitle, KeyValueList, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, FieldHint, FieldStack, focusNextFrame, focusSheetTitle, KeyValueList, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DECLINE_EXPLANATION_MAX, type DeclinedReason } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -143,7 +143,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
       }
     >
       {step === "choose" ? (
-        <form id={formId} className="lr-form" onSubmit={review} noValidate>
+        <FieldStack as="form" narrow id={formId} onSubmit={review} noValidate>
           <div className="lr-field">
             <label htmlFor={reasonId} className="sr-only">
               Reason
@@ -186,9 +186,9 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
               {error}
             </StatusLine>
           )}
-        </form>
+        </FieldStack>
       ) : (
-        <div className="lr-form">
+        <>
           <KeyValueList
             items={[
               {
@@ -209,7 +209,7 @@ export function DeclineLead({ lead, reasons, open, onOpenChange: setOpen }: Decl
               {refusal}
             </Note>
           )}
-        </div>
+        </>
       )}
     </Sheet>
   )

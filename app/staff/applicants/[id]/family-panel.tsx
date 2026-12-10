@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { AffectedList, Button, ButtonRow, EmptyState, InsetBox, StatusChip, Table, Tag, TagRow, TextLinkTo } from "@/components/kit"
+import { AffectedList, Button, ButtonRow, EmptyState, FieldStack, InsetBox, StatusChip, Table, Tag, TagRow, TextLinkTo } from "@/components/kit"
 import { isClosed, type LeadFamily, type LeadFamilyChild } from "@/lib/services/leads"
 
 import { childHref, relationshipLabel } from "../../check-in/family"
@@ -162,9 +162,10 @@ function SettleStep({
   const { refusal, pending, save } = useCorrection(() => onDone(saved))
 
   return (
-    <form
+    <FieldStack
+      as="form"
+      narrow
       aria-label={action}
-      className="lr-form"
       onSubmit={(event) => {
         event.preventDefault()
         save(run)
@@ -184,7 +185,7 @@ function SettleStep({
           Cancel
         </Button>
       </ButtonRow>
-    </form>
+    </FieldStack>
   )
 }
 

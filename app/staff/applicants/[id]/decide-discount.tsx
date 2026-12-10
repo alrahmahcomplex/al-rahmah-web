@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, FieldHint, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, ButtonRow, FieldHint, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DISCOUNT_TEXT_MAX } from "@/lib/services/discounts"
 
@@ -177,9 +177,10 @@ function GrantDiscount({ leadId, requestId, studentName, admissionNumber, discou
           </>
         }
       >
-        <form
+        <FieldStack
+          as="form"
+          narrow
           id={formId}
-          className="lr-form"
           onSubmit={(event) => {
             event.preventDefault()
             grant(() => setOpen(false))
@@ -190,7 +191,7 @@ function GrantDiscount({ leadId, requestId, studentName, admissionNumber, discou
               {refusal}
             </Note>
           )}
-        </form>
+        </FieldStack>
       </Sheet>
     </>
   )
@@ -246,14 +247,14 @@ function RefuseDiscount({ leadId, requestId, studentName, admissionNumber, disco
           </>
         }
       >
-        <form id={formId} className="lr-form" onSubmit={submit} noValidate>
+        <FieldStack as="form" narrow id={formId} onSubmit={submit} noValidate>
           <RefuseReason reason={why.reason} missing={why.missing} onChange={why.change} />
           {refusal && (
             <Note tone="bad" role="alert">
               {refusal}
             </Note>
           )}
-        </form>
+        </FieldStack>
       </Sheet>
     </>
   )

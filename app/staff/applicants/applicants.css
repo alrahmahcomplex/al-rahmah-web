@@ -1,12 +1,10 @@
 /* The Applicants list, its side sheet and its Import and Export sheets (#324),
    on the kit's tokens. No hex values (scripts/design-lint.mjs). */
 
-/* Import and Export: the sheet's forms. */
-.ap-form { display: flex; flex-direction: column; gap: 18px; }
+/* Import and Export: the sheet's fields. */
 .ap-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ap-group { display: flex; flex-direction: column; gap: 6px; }
 .ap-group-title { margin: 8px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--kit-quiet, var(--gf-quiet)); }
-.ap-lines { display: flex; flex-direction: column; gap: 2px; }
 
 /* The father's name and the previous school under Student (#310). */
 .ap-rows { display: flex; flex-direction: column; gap: 8px; }

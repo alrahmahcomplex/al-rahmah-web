@@ -1,40 +1,18 @@
-/* The kit page's own layout: the prototype's "Design system" cards (.sw,
-   .icg, .rowx, .spec) in the kit's Bento grids (#455). The new shell (#322)
-   draws the stage around it. */
+/* The kit page's own layout: the demos' rows and grids, in the kit's Bento grids (#455).
+   Text, cards and stacks are the kit's (#508 gap 4): its docs text (kit-prose,
+   kit-spec, ...) lives in components/kit/kit.css. The new shell (#322) draws the stage around it. */
 
 .kp-part + .kp-part { margin-top: 24px; }
 /* A page of the design docs (29 Nov 2026): the blocks under its header, 24px apart. */
 .kit-ph ~ .kp-part, .kit-ph ~ .kit-bento-w { margin-top: 24px; }
 .kit-ph + .kp-part, .kit-ph + .kit-bento-w { margin-top: 0; }
-/* A rule's text on its own page: reading text, bullets, and code as .kp-spec draws it. */
-.kp-prose { display: flex; flex-direction: column; gap: 12px; max-width: 78ch; font-size: 15px; line-height: 1.55; color: var(--gf-ink); }
-.kp-prose p, .kp-prose ul, .kp-prose ol { margin: 0; }
-.kp-prose ul, .kp-prose ol { display: grid; gap: 6px; padding-left: 22px; }
-.kp-prose ul { list-style: disc; }
-.kp-prose ol { list-style: decimal; }
-.kp-prose b { font-weight: 600; color: var(--gf-indigo-night); }
-.kp-prose code { font: 600 12.5px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-indigo); background: var(--gf-whisper); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
-.kp-prose a { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
-.kp-prose a:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
 .kp-icsz > .kp-on-indigo { padding: 8px 12px; border-radius: 14px; background: var(--gf-indigo); color: var(--gf-paper); }
 .kp-icsz > .kp-on-indigo small { color: var(--gf-paper); }
-.kp-ds .kit-card { display: flex; flex-direction: column; gap: 12px; }
-/* The gap already gives a list its 12px under the title. */
-.kp-ds .kit-card > :is(.kit-card-title, .kit-card-cap) + .kit-entries { margin-top: 0; }
-/* A StepCard demo keeps its row: the rule above would stack it. */
-.kp-ds .kit-card.kit-step { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-.kp-ds .kit-ph { margin-bottom: 0; }
-
-.kp-sw { display: flex; flex-wrap: wrap; gap: 10px; }
-.kp-sw > div { width: 84px; font-size: 11.5px; color: var(--gf-quiet); }
-.kp-sw i { display: block; height: 44px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--gf-line-soft); margin-bottom: 4px; }
-.kp-sw b { display: block; color: var(--gf-ink); font-size: 12px; font-weight: 600; }
 
 .kp-rowx { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 /* Go back, or Home: its two cases side by side (#509, prototype v65). */
 .kp-gb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.kp-gb > div { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 10px; border-radius: 16px; background: var(--gf-chrome); text-align: center; }
-.kp-gb small { font-size: 12.5px; font-weight: 600; color: var(--gf-quiet-on-tint); }
+.kp-gb > div { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 10px; border-radius: 16px; background: var(--gf-chrome); text-align: center; --kit-quiet: var(--gf-quiet-on-tint); }
 @media (max-width: 640px) { .kp-gb { grid-template-columns: minmax(0, 1fr); } }
 .kp-year-head { justify-content: space-between; max-width: 420px; }
 /* Stat cards as wide as Home's side column, two to a row where they fit. */
@@ -43,7 +21,6 @@
 .kp-icg { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; color: var(--gf-indigo); }
 .kp-icg > span { padding: 12px 4px 8px; border-radius: 14px; background: var(--gf-chrome); display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .kp-icg .gf-ic { width: 22px; height: 22px; }
-.kp-icg small, .kp-icsz small { font-size: 11px; color: var(--gf-ink-soft); }
 .kp-icsz > span { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; color: var(--gf-indigo); }
 
 /* The illustrations, style C, three to a row (two on a phone), each in a thin-lined tile. */
@@ -54,30 +31,8 @@
   border: var(--gf-stroke) solid var(--gf-line-soft); border-radius: 20px; background: var(--gf-paper);
 }
 .kp-ilt figcaption { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.kp-ilt b { font-size: 14px; font-weight: 600; color: var(--gf-ink); }
-.kp-ilt small { font-size: 12.5px; line-height: 1.4; color: var(--gf-quiet); }
 
-.kp-spec { margin: 0; font-size: 13px; color: var(--gf-ink-soft); }
-/* The Admission form price box's line, for the Price that went down card. */
-.kp-price-line { margin: 0; font-size: 13px; font-weight: 700; color: var(--gf-ink-soft); font-variant-numeric: tabular-nums; }
-.kp-spec code { font: 600 12px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-indigo); background: var(--gf-whisper); border-radius: 6px; padding: 1px 6px; }
-.kp-question {
-  font: italic 800 26px/1.18 var(--font-exo), "Exo", system-ui, sans-serif; letter-spacing: -0.01em; text-wrap: balance; color: var(--gf-indigo);
-}
-.kp-reading { margin: 0; font-size: 16px; }
-
-/* The progress bar sits still inside its card here, not sticky on a task card. */
-.kp-static.gf-bar-row { position: static; margin: 0; padding-top: 12px; }
 .kp-task { max-width: 640px; width: 100%; margin: 0 auto; }
-.kp-detail { display: flex; flex-direction: column; gap: 14px; }
-.kp-skel { display: flex; flex-direction: column; gap: 12px; }
-@media (max-width: 400px) { .kp-question { font-size: 23px; } }
-
-/* The overlay cards (#320). */
-.kp-pay, .kp-pay form { display: flex; flex-direction: column; gap: 14px; text-align: center; }
-.kp-pay .kit-kv { text-align: left; }
-.kp-fee-act { margin-top: 12px; }
-.kp-fee-act .kit-link { font-size: 13px; }
 /* The bell and the person's pill (kit BellFrame and PersonPill) at the row's end, as the top bar holds them. */
 .kp-topbar { justify-content: flex-end; }
 
@@ -86,9 +41,9 @@
 @media (max-width: 480px) { .kp-names { grid-template-columns: 1fr; } }
 .kp-fa-live:empty { display: none; }
 
-/* The form parts card (#358): its columns, each a kit SubHeading over its parts. */
+/* The form parts card (#358): its columns, each a kit FieldStack of a SubHeading over its parts. */
 .kp-fpg { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px 28px; align-items: start; }
-.kp-fpc { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.kp-fpc { min-width: 0; }
 /* The link filter pills under the table (#419). */
 .kp-links { margin: 14px 0 0; }
 /* Kit quiet text in a box on each tint (#380): a screen's own tinted box sets --kit-quiet. */
@@ -106,23 +61,6 @@
 /* Scrollbar: a filling card of fixed height, its bar just outside its right edge. */
 .kp-scroll-demo { height: 240px; display: flex; flex-direction: column; padding-right: 18px; }
 .kp-scroll-demo > .kit-card-wrap { flex: 1; }
-.kp-scroll-list { margin: 0; padding: 0; list-style: none; }
-.kp-scroll-list > li { padding: 9px 0; font-weight: 600; font-size: 14.5px; }
-.kp-scroll-list > li + li { border-top: 1px solid var(--gf-mist); }
-
-/* The list tools' cards (list-tools-parts.tsx). */
-.kp-name { color: var(--gf-indigo); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-/* The toolbar and its filter line stacked 14px apart, as StickyTools does on a list page, so FilterLine's -4px leaves 10px. */
-.kp-tools { display: flex; flex-direction: column; gap: 14px; }
-/* The kit's ToolsRow; the example sits inside a card, so it tightens a little sooner than Interviews does. */
-@media (max-width: 420px) {
-  .kp-tools .kit-tools-row { gap: 6px; }
-  .kp-tools .kit-sel.kp-year { gap: 4px; padding: 0 8px 0 14px; }
-  .kp-tools .kit-sel.kit-chippick { gap: 2px; padding: 0 6px 0 10px; }
-  .kp-tools .kit-chippick .kit-sel-pre { display: none; }
-  /* Never squeezed past its value: on the narrowest phones the example wraps instead. */
-  .kp-tools .kit-sel.kit-chippick { min-width: 72px; }
-}
 
 /* The previous school fields card: together on the left, one at a time on the right. */
 .kp-school { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 24px; align-items: start; }
@@ -134,34 +72,18 @@
 
 /* The seat map's cards (#581): the five looks of a Seat in a row, the padlock large, the Class picture at a readable size. */
 .kp-seats { display: flex; flex-wrap: wrap; gap: 18px 26px; align-items: flex-end; }
-.kp-seat-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; color: var(--gf-ink-soft); }
+.kp-seat-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .kp-seat-big { display: block; width: 142px; }
 .kp-picture { max-width: 420px; }
 
-/* The folded button drawn still, beside its unfolded place (FoldingButton). */
-.kp-fab-still { position: static; }
-
 /* The tick-box value list drawn open beside a table whose names open it (ValueList). */
 .kp-vdemo { display: grid; grid-template-columns: 288px minmax(0, 1fr); gap: 20px; align-items: start; }
-.kit-pop.kp-vpop { position: static; width: 288px; max-width: 100%; height: 330px; padding: 12px; display: flex; flex-direction: column; }
 @media (max-width: 860px) { .kp-vdemo { grid-template-columns: minmax(0, 1fr); } }
 
 /* The rail beside a pane: a filling card needs a height to fill. */
 .kp-rail { display: flex; flex-direction: column; height: 260px; }
 .kp-rail > .kit-card-wrap { flex: 1; }
 
-/* Behaviours: a helper's call and what it gives; the list card's address. */
-.kp-outs { display: flex; flex-direction: column; gap: 6px; }
-.kp-out { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 7px 10px; border-radius: 10px; background: var(--gf-chrome); font-size: 13px; }
-.kp-out span { font: 12px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-ink-soft); }
-.kp-out output { font-weight: 600; color: var(--gf-indigo); overflow-wrap: anywhere; }
-.kp-addr { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--gf-chrome); border: 1px solid var(--gf-mist); font-size: 12.5px; color: var(--gf-ink-soft); overflow-wrap: anywhere; }
-.kp-addr .gf-ic { width: 16px; height: 16px; flex: none; }
-.kp-addr b { color: var(--gf-indigo); }
-
-/* The Page stack and two columns card: grey stand-ins for cards. */
-.kp-slot { padding: 10px 14px; border: var(--gf-stroke) solid var(--gf-mist); border-radius: 14px; background: var(--gf-chrome); color: var(--gf-quiet); font-size: 13px; }
-.kp-slot[data-tall] { min-height: 96px; }
-/* The public parts (#508 step 8): a column of demos, and the public wash behind the brand cards. */
-.kp-col { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+/* The public parts (#508 step 8): a FieldStack of demos 420px wide at most, and the public wash behind the brand cards. */
+.kp-col { max-width: 420px; }
 .kp-wash { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; padding: 24px 12px; border-radius: 20px; background: var(--gf-paper) var(--gf-public-wash); }

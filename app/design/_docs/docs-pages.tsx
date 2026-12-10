@@ -68,8 +68,8 @@ export function PartFrame({ part, children }: { part: PartPageFacts; children: R
     <>
       <PageHeader title={part.title} subtitle={part.summary} trail={[{ label: "Design system", href: base || "/" }]} />
       {children}
-      <Bento columns={2} className="kp-ds kp-part">
-        <Card id="use" title="Use it" caption="Import the part. Do not draw it again.">
+      <Bento columns={2} className="kp-part">
+        <Card stack id="use" title="Use it" caption="Import the part. Do not draw it again.">
           {code && (
             <CodeBlock copyValue={code} copyLabel="Copy import" {...COPY_BLOCK}>
               {code}
@@ -86,7 +86,7 @@ export function PartFrame({ part, children }: { part: PartPageFacts; children: R
           </div>
         </Card>
         {part.rules.length > 0 && (
-          <Card id="part-rules" title="Rules" caption="The rules for this part, from DESIGN.md.">
+          <Card stack id="part-rules" title="Rules" caption="The rules for this part, from DESIGN.md.">
             <div>
               {part.rules.map((rule) => (
                 <ListRow key={rule.path} inset title={rule.heading} href={`${base}/${rule.path}`} />
@@ -121,14 +121,14 @@ export function RulePage({ rule }: { rule: RulePageFacts }) {
   return (
     <>
       <PageHeader title={rule.heading} subtitle={top ? "The design rules, from DESIGN.md. Open one section." : undefined} trail={trail} />
-      <Bento columns={2} className="kp-ds kp-part">
+      <Bento columns={2} className="kp-part">
         {rule.body && (
           <Card data-bento="full">
             <Prose text={rule.body} label={rule.heading} />
           </Card>
         )}
         {rule.children.length > 0 && (
-          <Card id="sections" title={top ? "Sections" : "In this section"} data-bento="full">
+          <Card stack id="sections" title={top ? "Sections" : "In this section"} data-bento="full">
             <div>
               {rule.children.map((child) => (
                 <ListRow key={child.path} inset title={child.heading} href={`${base}/${child.path}`} />

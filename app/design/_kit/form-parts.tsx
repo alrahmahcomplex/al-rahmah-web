@@ -181,7 +181,7 @@ function WeekPart({ today }: { today: string }) {
     <FieldGroup>
       <FieldLegend id="kp-week-l">Week</FieldLegend>
       <Calendar mode="week" label="Week" value={day} onPick={setDay} />
-      <p className="kp-spec" aria-live="polite" data-week={monday}>
+      <p className="kit-spec" aria-live="polite" data-week={monday}>
         {`Chosen: ${short(monday)} to ${short(sunday)} ${sunday.slice(0, 4)}`}
       </p>
     </FieldGroup>
@@ -198,25 +198,25 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
   const ids = { pay: useId(), paid: useId(), paidHint: useId(), at: useId(), why: useId(), whyHint: useId(), ends: useId() }
 
   return (
-    <Card id="form-parts" title="Form parts on the student’s record" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="form-parts" title="Form parts on the student’s record" data-bento="full">
+      <p className="kit-spec">
         Ten parts the student’s record and the other screens need. Each one borrows a look already on this page. Lists and the calendar open in our own popups,
         never the browser’s grey ones.
       </p>
       <form className="kp-fpg" data-kit-form="form-parts" onSubmit={(event) => event.preventDefault()}>
-        <div className="kp-fpc">
+        <FieldStack className="kp-fpc">
           <SubHeading>Tabs</SubHeading>
           <Tabs label="Student record sections" scroll={false} tabs={TABS.map(([label, key]) => ({ label, href: tabHref(page, key) }))} current={tabHref(page, current[1])} />
-          <p className="kp-spec">Showing: {current[0]}</p>
-        </div>
-        <div className="kp-fpc">
+          <p className="kit-spec">Showing: {current[0]}</p>
+        </FieldStack>
+        <FieldStack className="kp-fpc">
           <SubHeading>Choice list</SubHeading>
           <Hinted>
             <Select id={ids.pay} name="payment_type" required placeholder="Payment type" aria-label="Payment type" options={PAYMENT_TYPES} />
           </Hinted>
-          <p className="kp-spec">Hover is Lavender Mist. The chosen item is Lavender Whisper with indigo words and an indigo tick.</p>
-        </div>
-        <div className="kp-fpc">
+          <p className="kit-spec">Hover is Lavender Mist. The chosen item is Lavender Whisper with indigo words and an indigo tick.</p>
+        </FieldStack>
+        <FieldStack className="kp-fpc">
           <SubHeading>Date</SubHeading>
           <Hinted hint="The day the family paid: today or earlier." hintId={ids.paidHint}>
             <DateField id={ids.paid} label="Paid on" name="paid_on" required max={today} aria-describedby={ids.paidHint} />
@@ -224,15 +224,15 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
           <Hinted>
             <DateTimeField id={ids.at} label="When" icon="clock" name="contacted_at" defaultValue={`${today}T14:30`} max={`${today}T23:59`} />
           </Hinted>
-          <p className="kp-spec">Type the date, or pick it from the calendar. Days that are not allowed are greyed out. A time is typed on the 24-hour clock.</p>
-        </div>
-        <div className="kp-fpc">
+          <p className="kit-spec">Type the date, or pick it from the calendar. Days that are not allowed are greyed out. A time is typed on the 24-hour clock.</p>
+        </FieldStack>
+        <FieldStack className="kp-fpc">
           <SubHeading>Long text</SubHeading>
           <Hinted hint={WHY_HINT} hintId={ids.whyHint}>
             <TextArea id={ids.why} name="explanation" placeholder="Explanation" aria-label="Explanation" aria-describedby={ids.whyHint} />
           </Hinted>
-        </div>
-        <div className="kp-fpc">
+        </FieldStack>
+        <FieldStack className="kp-fpc">
           <SubHeading>Checkbox</SubHeading>
           <div>
             <Checkbox
@@ -242,38 +242,38 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
             />
             <Checkbox name="has_sibling" label="Has a sibling already at Al-Rahmah" defaultChecked />
           </div>
-          <p className="kp-spec">A checkbox is saved with its form.</p>
-        </div>
-        <div className="kp-fpc">
+          <p className="kit-spec">A checkbox is saved with its form.</p>
+        </FieldStack>
+        <FieldStack className="kp-fpc">
           <SubHeading>Switch</SubHeading>
           <div>
             <Switch label="Example switch, off" />
             <Switch label="Example switch, on" defaultChecked />
             <SwitchValue>AMINA HAMISI JUMA, STD 3</SwitchValue>
           </div>
-          <p className="kp-spec">
+          <p className="kit-spec">
             A switch takes effect at once, with no Save button. A value chosen with it goes under its words (<code>SwitchValue</code>): 14.5px Ink, lined up with
             the words. Used on one screen: the applicant record&apos;s prior sibling.
           </p>
-        </div>
-        <div className="kp-fpc">
+        </FieldStack>
+        <FieldStack className="kp-fpc">
           <SubHeading>Week</SubHeading>
           <WeekPart today={today} />
-          <p className="kp-spec">Inside a filter the calendar sits open. Any day chooses its week, Monday to Sunday.</p>
-        </div>
-        <div className="kp-fpc">
+          <p className="kit-spec">Inside a filter the calendar sits open. Any day chooses its week, Monday to Sunday.</p>
+        </FieldStack>
+        <FieldStack className="kp-fpc">
           <SubHeading>Fold-open section</SubHeading>
           <Disclosure label="History">
-            <p className="kp-spec">No changes yet.</p>
+            <p className="kit-spec">No changes yet.</p>
           </Disclosure>
           <Disclosure variant="boxed" label="More options">
             <Hinted>
               <DateField id={ids.ends} label="Ends on" name="ends_on" />
             </Hinted>
           </Disclosure>
-          <p className="kp-spec">The chevron turns and the content folds open under it.</p>
-        </div>
-        <div className="kp-fpc">
+          <p className="kit-spec">The chevron turns and the content folds open under it.</p>
+        </FieldStack>
+        <FieldStack className="kp-fpc">
           <SubHeading>File</SubHeading>
           <FilePicker
             name="file"
@@ -283,9 +283,9 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
             chooseLabel="Choose file"
             inputLabel="CSV file"
           />
-          <p className="kp-spec">Once a file is chosen, its name shows in place of the first line.</p>
-        </div>
-        <div className="kp-fpc">
+          <p className="kit-spec">Once a file is chosen, its name shows in place of the first line.</p>
+        </FieldStack>
+        <FieldStack className="kp-fpc">
           <SubHeading>Filter button</SubHeading>
           <div className="kp-rowx">
             {filters.map((on, i) => (
@@ -299,8 +299,8 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
               />
             ))}
           </div>
-          <p className="kp-spec">One colour at rest. Two colours on a lavender circle while a filter is on.</p>
-        </div>
+          <p className="kit-spec">One colour at rest. Two colours on a lavender circle while a filter is on.</p>
+        </FieldStack>
       </form>
       <DeclineSheet />
     </Card>
@@ -321,12 +321,12 @@ const YEARS = [
 export function YearChipCard() {
   const [year, setYear] = useState("2027")
   return (
-    <Card id="year-chip" title="Year chip">
+    <Card stack id="year-chip" title="Year chip">
       <div className="kp-rowx kp-year-head">
         <b className="kit-card-title">Where your families are</b>
         <Select size="chip" aria-label="Admission year" placeholder="Admission year" options={YEARS} value={year} onValueChange={setYear} />
       </div>
-      <p className="kp-spec" aria-live="polite" data-year={year}>
+      <p className="kit-spec" aria-live="polite" data-year={year}>
         Showing {year}.
       </p>
     </Card>
@@ -346,7 +346,7 @@ export function ListInPopoverCard() {
   const whoId = useId()
   const fromId = useId()
   return (
-    <Card id="popover-list" title="Choice list in a popover">
+    <Card stack id="popover-list" title="Choice list in a popover">
       <div className="kp-rowx">
         <FilterPopover label="Filter Visited applicants" on={period !== "all"} title="Visited applicants">
           <div>
@@ -362,7 +362,7 @@ export function ListInPopoverCard() {
         </FilterPopover>
       </div>
       {/* As the Audit filter: a plain GET form, sent by the browser with no handler of ours. */}
-      <form method="get" className="kp-fpc" data-kit-form="who" aria-label="Filter the audit">
+      <FieldStack as="form" method="get" className="kp-fpc" data-kit-form="who" aria-label="Filter the audit">
         <FieldGroup>
           <DateField id={fromId} label="From" name="from" />
         </FieldGroup>
@@ -372,7 +372,7 @@ export function ListInPopoverCard() {
         <Button type="submit" size="small" style={{ alignSelf: "flex-start" }}>
           Apply
         </Button>
-      </form>
+      </FieldStack>
     </Card>
   )
 }
@@ -381,7 +381,7 @@ export function ListInPopoverCard() {
 export function FieldStackCard() {
   const id = useId()
   return (
-    <Card id="field-stack" title="Fields in a form">
+    <Card stack id="field-stack" title="Fields in a form">
       <FieldStack as="form" narrow aria-label="Record visit" onSubmit={(event) => event.preventDefault()}>
         <DateField id={`${id}-date`} label="Visit date" />
         <FieldGroup>
@@ -394,13 +394,13 @@ export function FieldStackCard() {
           </Button>
         </ButtonRow>
       </FieldStack>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>FieldStack</code>: a form&rsquo;s fields, 12px apart; <code>as=&quot;form&quot;</code> makes the stack the form. <code>narrow</code>{" "}
         keeps it at most 36rem on a card and the sheet&rsquo;s width in a sheet, as the applicant record&rsquo;s forms. A sheet&rsquo;s other parts
         stack in the sheet, and a card&rsquo;s parts in its <code>CardStack</code>, both 14px apart; <code>CardStack narrow</code> keeps a card&rsquo;s parts at most 36rem (the School fee card, Group links);{" "}
         <code>narrow=&quot;centre&quot;</code> also centres it, for a page of one small card (the agents&apos; app&apos;s waiting, welcome and switched-off cards).
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>FieldGroup</code>: one field and the lines under it, its hint, its error or its save&rsquo;s status line, 6px apart.{" "}
         <code>as=&quot;form&quot;</code> when the field is the whole form (the sibling proof note).
       </p>
@@ -408,7 +408,7 @@ export function FieldStackCard() {
         <Field size="compact" alignStart aria-label="Full name" placeholder="Full name" />
         <Field size="compact" alignStart icon="mail" type="email" aria-label="Email" placeholder="Email" />
       </FieldPair>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>FieldPair</code>: two boxes sharing a row, 8px apart. <code>collapse</code> puts them one under another under 640px, 12px apart, as
         a form&rsquo;s fields (Staff and roles&rsquo; Invite someone).
       </p>
@@ -418,7 +418,7 @@ export function FieldStackCard() {
         </p>
         <p className="kit-small">Only new rows are saved.</p>
       </TextLines>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>TextLines</code>: short lines that read as one block, 2px apart (Import applicants&rsquo; review).
       </p>
     </Card>
@@ -433,7 +433,7 @@ export function InPlaceFormCard() {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
-    <Card id="in-place-form" title="Form in place">
+    <Card stack id="in-place-form" title="Form in place">
       <div>
         <Button variant="ghost" size="small" aria-expanded={open} onClick={() => setOpen(true)}>
           Edit fee
@@ -461,7 +461,7 @@ export function InPlaceFormCard() {
           </InPlaceForm>
         )}
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>InPlaceForm</code>: under a dashed line, 14px below it, its parts 14px apart, at most 36rem wide (a sheet&apos;s full
         width inside a sheet). Save and Cancel sit 8px apart on the left (<code>ButtonRow</code>). A short confirm in place stays
         the centred <code>InlineEditor</code>; under a row of buttons in an <code>InPlaceForm as=&quot;section&quot;</code> it opens 14px below them

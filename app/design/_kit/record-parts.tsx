@@ -51,9 +51,9 @@ export function ValueListCard() {
     sort === null ? 0 : a.name.localeCompare(b.name) * (sort === "asc" ? 1 : -1),
   )
   return (
-    <Card id="value-list" title="Tick-box value list" data-bento="full">
+    <Card stack id="value-list" title="Tick-box value list" data-bento="full">
       <div className="kp-vdemo">
-        <div className="kit-pop kp-vpop">
+        <div className="kit-pop" data-still="">
           <ValueList label="Agent" values={NAMES} value={still} onChange={setStill} />
         </div>
         <Table
@@ -95,10 +95,10 @@ export function ValueListCard() {
           empty={<EmptyState illustration="search" title="No agents match these filters." action={<TextLink onClick={() => (setNames(null), setCodes(null))}>Clear filters</TextLink>} />}
         />
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A column&apos;s filter for values that don&apos;t repeat enough for chips. Every value in the column once, sorted, a tick box on the left, Select all first, and a
         search box on top once it holds more than 8. With a search typed, Select all ticks or clears only what shows. Rows 32px. It scrolls inside the popup, and
-        the popup never grows past the screen. The reset shows every value again. Press a column&apos;s name to open it.
+        the popup never grows past the screen. The reset shows every value again. Press a column&apos;s name to open it. Here the popup is drawn open in place (<code>data-still</code> on <code>kit-pop</code>).
       </p>
     </Card>
   )
@@ -106,7 +106,7 @@ export function ValueListCard() {
 
 export function KeyFactsCard() {
   return (
-    <Card id="key-facts" title="Key facts strip" data-bento="full">
+    <Card stack id="key-facts" title="Key facts strip" data-bento="full">
       <KeyFacts
         facts={[
           {
@@ -133,7 +133,7 @@ export function KeyFactsCard() {
           { name: "Account", value: "After approval", quiet: true },
         ]}
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         Under a record page&apos;s title: up to four facts, each a Slate Quiet name over its value, in one row on a wide screen and two by two on a phone. A value can
         hold one small action (copy, call, Send invite). The rest of the record goes in the Details side sheet.
       </p>
@@ -143,10 +143,10 @@ export function KeyFactsCard() {
 
 export function LockedFieldCard() {
   return (
-    <Card id="locked-field" title="Locked field">
+    <Card stack id="locked-field" title="Locked field">
       <NamedField id="kp-locked-code" name="Code" icon="tag" size="compact" value="KLM-058" locked="3 applicants carry this code, so it stays." />
       <NamedField id="kp-locked-email" name="Email" icon="mail" size="compact" words value="zawadi.ngowi@example.com" locked="Only the agent can change this now." />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A box that can&apos;t change: pale fill, grey value, the lock at the end, and the reason under it. It stays in the keyboard&apos;s path and is read-only, so a
         screen reader hears the reason.
       </p>

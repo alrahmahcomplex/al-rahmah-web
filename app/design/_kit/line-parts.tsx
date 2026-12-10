@@ -1,13 +1,13 @@
 "use client"
 
-import { Beside, Button, ButtonRow, Card, Change, ChangeLines, PlainList, Popover, PopoverBody, Switch, SwitchValue, Tag, TagRow, TextLink, TypedText } from "@/components/kit"
+import { Beside, Button, ButtonRow, Card, Change, ChangeLines, FieldStack, PlainList, Popover, PopoverBody, Switch, SwitchValue, Tag, TagRow, TextLink, TypedText } from "@/components/kit"
 
 // Short lines and typed values (#508 gap 2). Fixture data only.
 
 export function PlainListCard() {
   return (
-    <Card id="plain-list" title="Plain list">
-      <div className="kp-col">
+    <Card stack id="plain-list" title="Plain list">
+      <FieldStack className="kp-col">
         <PlainList bullets>
           <li>3 Passed, 1 Conditional, 2 Failed</li>
           <li>Each goes to the parent&apos;s phone on the record, with that result&apos;s message.</li>
@@ -20,8 +20,8 @@ export function PlainListCard() {
           <li>S/N 14 for 2026 · No result yet</li>
           <li>S/N 9 for 2025 · 62%</li>
         </PlainList>
-      </div>
-      <p className="kp-spec">
+      </FieldStack>
+      <p className="kit-spec">
         <code>PlainList</code>: short lines in a sheet or a card, 14px, 6px apart, in the colour around them. <code>bullets</code> adds a disc, 20px in;{" "}
         <code>indent</code> sets the lines 20px in without one. The lines always read from the left, also in a centred finished card (Import agents).
         Interviews&apos; Send results and Other interviews, Import current students&apos; check and Import agents&apos; result.
@@ -32,11 +32,11 @@ export function PlainListCard() {
 
 export function TypedTextCard() {
   return (
-    <Card id="typed-text" title="Value as typed">
-      <p className="kp-spec">
+    <Card stack id="typed-text" title="Value as typed">
+      <p className="kit-spec">
         Mobile: <Change was={<TypedText spaces>{"0712  345 678 "}</TypedText>} now={<TypedText>+255712345678</TypedText>} said="saved as" />
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>TypedText</code>: a value kept as it was typed, such as a cell of an uploaded file, in the mono face and the line&apos;s own size, weight and
         colour. <code>spaces</code> keeps every space, so extra ones show. A code is <code>CodeText</code>. Used on one screen: Import agents&apos; rows.
       </p>
@@ -46,8 +46,8 @@ export function TypedTextCard() {
 
 export function ChangeLinesCard() {
   return (
-    <Card id="change-lines" title="Changed fields">
-      <div className="kp-col">
+    <Card stack id="change-lines" title="Changed fields">
+      <FieldStack className="kp-col">
         <p className="kit-text">
           <b>ZAWADI HASSANI</b> changed Admissions Officer
         </p>
@@ -68,8 +68,8 @@ export function ChangeLinesCard() {
             { field: "Day or boarding", from: null, to: "Boarding" },
           ]}
         />
-      </div>
-      <p className="kp-spec">
+      </FieldStack>
+      <p className="kit-spec">
         <code>ChangeLines</code>: the fields one log entry changed, a quiet 12.5px line each, 2px apart. A field that had a value shows <code>Change</code>; one
         that had none shows its value in Ink; an empty value reads &ldquo;none&rdquo;. <code>trail</code> sets them after a Mist line on the left, 4px
         apart and 8px down, as the kit <code>Trail</code>. Staff and roles&apos; History, and a record&apos;s History (<code>trail</code>).
@@ -80,7 +80,7 @@ export function ChangeLinesCard() {
 
 export function PopoverBodyCard() {
   return (
-    <Card id="popover-body" title="Popover words and links">
+    <Card stack id="popover-body" title="Popover words and links">
       <div className="kp-rowx">
         <Popover trigger={<Button variant="ghost" size="small">Seat B4</Button>} title="AMINA JUMA MRISHO" description="AR/2027/0148 · Current student" closeLabel="Close">
           <PopoverBody>
@@ -94,7 +94,7 @@ export function PopoverBodyCard() {
           </PopoverBody>
         </Popover>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>PopoverBody</code>: the tags, words and links under a popover&apos;s title, left-aligned, 8px apart and 8px under the title, at 13.5px Ink.
         Used on one screen: a seat&apos;s popover on a stream page.
       </p>
@@ -104,7 +104,7 @@ export function PopoverBodyCard() {
 
 export function BesideCard() {
   return (
-    <Card id="beside" title="Part with a button beside it">
+    <Card stack id="beside" title="Part with a button beside it">
       <Beside
         action={
           <Button variant="ghost" size="small">
@@ -115,7 +115,7 @@ export function BesideCard() {
         <Switch checked label="A brother or sister studied at Al-Rahmah before" />
         <SwitchValue>AMINA JUMA MRISHO, FORM 2</SwitchValue>
       </Beside>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>Beside</code>: a part with a small button at its right, top-aligned, 8px apart, the part taking the rest of the width. Used on one screen:
         the applicant record&apos;s prior sibling, its Switch with Edit beside it.
       </p>

@@ -56,6 +56,8 @@ export type ProgressBarProps = {
    * Admission form waits 820 for the liquid; the staff prototype cheers at once.
    */
   cheerDelay?: number
+  /** Still in its line, not stuck to the top of a task card: the design site's demos. */
+  still?: boolean
   className?: string
 }
 
@@ -158,7 +160,7 @@ function Group({ group, index, active, who, cheerDelay }: { group: ProgressGroup
  * the section chip then sits centred above the bar.
  * Maps to `.bar-row`, `.navslot`, `.prog`, `.pg`, `.gn`, `.secname` in c2.html.
  */
-export function ProgressBar({ groups, activeGroup, whoLabel, canBack, onBack, canReset = false, onReset, endReset = false, chipUp = false, labels, status, cheerDelay = 820, className }: ProgressBarProps) {
+export function ProgressBar({ groups, activeGroup, whoLabel, canBack, onBack, canReset = false, onReset, endReset = false, chipUp = false, labels, status, cheerDelay = 820, still = false, className }: ProgressBarProps) {
   const [spin, setSpin] = useState(0)
   const showReset = canReset && !canBack
   const showEnd = endReset && canReset && canBack
@@ -171,7 +173,7 @@ export function ProgressBar({ groups, activeGroup, whoLabel, canBack, onBack, ca
   }, [spin])
 
   return (
-    <div className={cn("gf-bar-row", chipUp && showEnd && "gf-chip-up", className)}>
+    <div className={cn("gf-bar-row", chipUp && showEnd && "gf-chip-up", className)} data-still={still ? "" : undefined}>
       <div className="gf-navslot">
         <button
           type="button"

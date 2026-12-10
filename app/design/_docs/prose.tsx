@@ -82,7 +82,7 @@ export function proseBlocks(text: string): Block[] {
 
 export function Prose({ text, label }: { text: string; label: string }) {
   return (
-    <div className="kp-prose">
+    <div className="kit-prose">
       {proseBlocks(text).map((block, i) => {
         if (block.kind === "p") return <p key={i}>{inline(block.text)}</p>
         if (block.kind === "ul" || block.kind === "ol") {

@@ -123,6 +123,8 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `SeatCapsules`, `SeatCapsuleKey` | hand-made seat capsules or their key |
 | `TableFigure` | a red figure styled in a screen's table |
 | `kit-text`, `kit-quiet`, `kit-small`, `kit-strong`, `kit-meta`, `kit-pre`, `kit-nowrap`, `kit-break`, `kit-measure`, `kit-num` (classes in `kit.css`) | a screen's own class for body text, quiet text, small text, a strong word, quiet words inside a line, a note kept as typed, a value kept on one line, a long word broken (Tailwind `wrap-anywhere` or `break-words`, an `overflow-wrap` rule), a hand-set reading width (`max-w-[62ch]`) or numbers that line up |
+| `kit-prose`, `kit-spec`, `kit-reading`, `kit-swatches`, `kit-outs`, `kit-out`, `kit-addr`, `kit-standin` (classes in `kit.css`, the design site only) | the design site's own reading text, spec lines, reading sample, swatches, helper outputs, address pill and grey stand-in cards |
+| `FoldedButton`, `ProgressBar still`, `kit-pop` with `data-still` | a hand-drawn still picture of the folded button, the progress bar or a popup on the design site |
 | `Table pick`, `SelectionBar` | hand-made tick boxes in a table, or a bar or progress bar over ticked rows |
 | `ClassPicture`, and `classPictureImage` to turn it into a PNG | a picture of a class drawn by a screen, or a screenshot of one |
 | `rainConfetti` | the Admission form's `Confetti` (that burst stays on the Admission form until it moves to v38) |

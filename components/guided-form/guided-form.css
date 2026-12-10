@@ -28,6 +28,8 @@
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
   margin: -8px -4px 14px; padding: 8px 4px 10px; background: var(--gf-paper);
 }
+/* still: in its line inside a card, as the design site shows it. */
+.gf-bar-row[data-still] { position: static; margin: 0; padding-top: 12px; }
 .gf-navslot { display: grid; flex: none; }
 .gf-navslot > .gf-round {
   grid-area: 1 / 1;

@@ -8,13 +8,15 @@ import {
   AssigneePicker,
   BellFrame,
   Button,
+  ButtonRow,
   Card,
   Checkbox,
-  ConfirmSheet,
   ChipButtons,
   ChoiceTiles,
+  ConfirmSheet,
   Field,
   FieldError,
+  FieldStack,
   FilterChoices,
   FinishMark,
   InlineEditor,
@@ -95,7 +97,7 @@ function DiscountReviews() {
   }
 
   return (
-    <Card id="sheet" title="Sheet" data-bento="full">
+    <Card stack id="sheet" title="Sheet" data-bento="full">
       {DISCOUNT_REQUESTS.map((d, i) => {
         const result = decided[d.name]
         return (
@@ -139,7 +141,7 @@ function DiscountReviews() {
         </Note>
         <Note>Proof noted at the desk: {request.proof}</Note>
       </Sheet>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A step inside a sheet, such as Edit agent from an agent&apos;s sheet: the round Back before the title takes the Close button&apos;s place and returns to the
         step before. Escape and the backdrop still close the sheet.
       </p>
@@ -180,7 +182,7 @@ function OneScreenParts() {
   const [step, setStep] = useState(0)
   return (
     <>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>SheetSteps</code>: the steps a sheet goes through, in its chips row. The current step and the ones done are indigo. Used on one screen: Import applicants.
       </p>
       <div className="kp-rowx">
@@ -199,7 +201,7 @@ function ReadWithEditDemo() {
   const [saved, setSaved] = useState<string | null>(null)
   return (
     <>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>ReadWithEdit</code>: a read-only view with its Edit button on top and the saved line beside it once a save lands; the screen swaps it for its form
         while editing. Used on one screen: Fee schedule.
       </p>
@@ -255,7 +257,7 @@ function SavingSheets() {
 
   return (
     <>
-      <p className="kp-spec">
+      <p className="kit-spec">
         While a save runs, <code>busy</code> keeps the sheet open: Escape, the backdrop and Close do nothing. <code>LockedFields</code> locks the fields
         until the save ends; <code>dim</code> fades a form switched off as a whole once to 0.7, its buttons with it (Staff and roles&apos; Invite
         someone, while the role can&apos;t take an invite). The foot&apos;s Cancel (here Stay) takes <code>aria-disabled</code>: it looks dimmed and does nothing, the keyboard can still land on
@@ -568,9 +570,8 @@ function PaymentSheet({ a, open, onOpenChange, onConfirm }: { a: SheetApplicant;
         )
       }
     >
-      <div className="kp-pay">
-        {step === "form" ? (
-          <form id={formId} noValidate onSubmit={submit}>
+      {step === "form" ? (
+          <FieldStack as="form" id={formId} noValidate onSubmit={submit}>
             <p className="kit-sheet-hint">What kind of payment is it?</p>
             <ChipButtons
               label="What kind of payment is it?"
@@ -597,7 +598,7 @@ function PaymentSheet({ a, open, onOpenChange, onConfirm }: { a: SheetApplicant;
             />
             <p className="kit-sheet-hint">Paid today, 11 November 2026.</p>
             <FieldError id={errorId} message={error} />
-          </form>
+          </FieldStack>
         ) : (
           <>
             <KeyValueList
@@ -620,7 +621,6 @@ function PaymentSheet({ a, open, onOpenChange, onConfirm }: { a: SheetApplicant;
             <p className="kit-sheet-hint">Check this payment before you confirm it. Once recorded, it can’t be changed.</p>
           </>
         )}
-      </div>
     </Sheet>
   )
 }
@@ -651,7 +651,7 @@ function ApplicantSheets() {
   )
 
   return (
-    <Card id="side-sheet" title="Side sheet" data-bento="full">
+    <Card stack id="side-sheet" title="Side sheet" data-bento="full">
       <Table
         label="Applicants"
         rows={apps}
@@ -757,7 +757,7 @@ function ApplicantSheets() {
                 { key: "Paid so far", value: wholeTzs(a.paid ?? 0), numeric: true },
               ]}
             />
-            <div className="kp-rowx kp-fee-act">
+            <ButtonRow>
               <Button
                 variant="ghost"
                 size="small"
@@ -769,7 +769,7 @@ function ApplicantSheets() {
                 Record payment
               </Button>
               <TextLink onClick={() => setEditing("fee")}>Edit fee</TextLink>
-            </div>
+            </ButtonRow>
             {editing === "fee" && (
               <FeeEditor
                 key={a.number}
@@ -860,7 +860,7 @@ function ConfirmInPlaceDemo() {
           </InlineEditor>
         )}
       </InPlaceForm>
-      <p className="kp-spec">
+      <p className="kit-spec">
         Confirm in place (<code>InlineEditor tone=&quot;bad&quot;</code>, Promo codes&apos; Pause, Resume and End): centred under a
         dashed line, the confirm first, outlined red for good or dark orange (<code>warn</code>) when it can be undone; Saving… and
         a dimmed Cancel while it saves (<code>pending</code>). Promo codes&apos; buttons sit in an <code>InPlaceForm as=&quot;section&quot;</code>{" "}
@@ -876,7 +876,7 @@ function Popovers() {
   const [unread, setUnread] = useState<number>(NEW_REQUESTS.length)
   const [bellOpen, setBellOpen] = useState(false)
   return (
-    <Card id="popover" title="Popover">
+    <Card stack id="popover" title="Popover">
       <div className="kp-rowx kp-topbar">
         <BellFrame
           label="New requests"
@@ -905,7 +905,7 @@ function Popovers() {
           <PopoverClose render={<Button variant="ghost">Sign out</Button>} />
         </Popover>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A More menu (<code>ActionMenu</code>): the narrow popover with full-width Small buttons, left-aligned, 6px apart, each closing it before its sheet opens. Bad for the one
         that removes.
       </p>
@@ -924,7 +924,7 @@ function Popovers() {
           </ActionMenuItem>
         </ActionMenu>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The bell&apos;s rows sit in <code>PopoverRows</code>, which scrolls inside the popover once the list is taller than the window, without scrolling the page
         under it.
       </p>
@@ -935,8 +935,8 @@ function Popovers() {
 /** Export applicants' count line above the foot's button, the one SheetFootCount (#508, a part used once gets its own card). */
 export function SheetFootCountCard() {
   return (
-    <Card id="sheet-foot-summary" title="Sheet foot count">
-      <p className="kp-spec">
+    <Card stack id="sheet-foot-summary" title="Sheet foot count">
+      <p className="kit-spec">
         <code>SheetFootCount</code>: a quiet line above the foot’s button saying what it acts on, read out when it changes. Used on one screen: Export applicants.
       </p>
       <SheetFootCount>120 rows, 14 columns</SheetFootCount>
@@ -947,8 +947,8 @@ export function SheetFootCountCard() {
 /** The design site's lock screen, the one LockCard (#508, a part used once gets its own card). */
 export function LockCardCard() {
   return (
-    <Card id="lock-card" title="Lock screen card">
-      <p className="kp-spec">
+    <Card stack id="lock-card" title="Lock screen card">
+      <p className="kit-spec">
         <code>LockCard</code>: a page shut behind a password. The lock, the title over its hint 8px apart, the form 300px wide with its parts 14px apart, then
         a 12.5px Slate Quiet line saying who to ask, all centred 20px apart in a task card 400px at most. Used on one screen: the design site&apos;s lock screen.
       </p>
@@ -974,8 +974,8 @@ export function AssigneePickerCard() {
   const [open, setOpen] = useState(false)
   const name = ASSIGNEES.find((each) => each.value === current)?.label
   return (
-    <Card id="assignee-picker" title="Assignee picker">
-      <p className="kp-spec">
+    <Card stack id="assignee-picker" title="Assignee picker">
+      <p className="kit-spec">
         <code>AssigneePicker</code>: the name in 600, or Not assigned in quiet words, with Assign or Change at its right. Under it, while open, an outlined box with
         its quiet line over the staff to pick from. A pick saves at once. Used on one screen: Applicants&apos; side sheet.
       </p>
@@ -1013,8 +1013,8 @@ const ASSIGNEES = [
 /** A stream's delete section on Seats, the one SheetDeleteSection (#508, a part used once gets its own card). */
 export function SheetDeleteSectionCard() {
   return (
-    <Card id="danger-section" title="Delete section in a sheet">
-      <p className="kp-spec">
+    <Card stack id="danger-section" title="Delete section in a sheet">
+      <p className="kit-spec">
         <code>SheetDeleteSection</code>: a sheet’s last part, under a line, with the button that deletes, or a note saying why it can’t. Used on one screen: a stream’s
         pencil sheet on Seats.
       </p>
@@ -1033,7 +1033,7 @@ export { ApplicantSheets as SideSheetCard, DiscountReviews as SheetCard, Popover
 export function ToastCard() {
   return (
     <>
-      <Card id="toast" title="Toast">
+      <Card stack id="toast" title="Toast">
         <div className="kp-rowx">
           <Button variant="ghost" size="small" onClick={() => toast("Approved. Invite sent to asha@example.com.")}>
             News
@@ -1052,7 +1052,7 @@ export function ToastCard() {
             Error
           </Button>
         </div>
-        <p className="kp-spec">One sentence at the bottom of the screen after a save or a failure, on a faint tint with a thin line in its own colour. It leaves by itself.</p>
+        <p className="kit-spec">One sentence at the bottom of the screen after a save or a failure, on a faint tint with a thin line in its own colour. It leaves by itself.</p>
       </Card>
     </>
   )
@@ -1069,8 +1069,8 @@ export function FinishCard() {
   }, [round])
 
   return (
-    <Card id="finish" title="Finish">
-      <p className="kp-spec">
+    <Card stack id="finish" title="Finish">
+      <p className="kit-spec">
         When a form is done, the green circle draws itself, then the tick, left to right, as on the live Admission form. Then confetti bursts out of the tick in
         orange, indigo and green, and flutters down: 60 pieces on a phone, 85 wider.
       </p>
@@ -1078,7 +1078,7 @@ export function FinishCard() {
       <Button variant="ghost" size="small" style={{ alignSelf: "flex-start" }} onClick={() => setRound((n) => n + 1)}>
         Play it
       </Button>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The Admission form keeps its own burst, the guided form’s <code>Confetti</code>: 70 pieces in orange and indigo from the tick, 820 ms after the finish screen opens,
         falling for 2.6 s. Here it plays at once.
       </p>

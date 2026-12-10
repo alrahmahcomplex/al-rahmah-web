@@ -860,6 +860,8 @@ a.kit-row { border-radius: 14px; }
 .kit-entries > li:last-child:is(.kit-callrow, :has(> :is(a, button).kit-row)) { margin-bottom: -11px; }
 /* Straight under a card's title or caption (no actions, so no head): 12px down, as under a card's head. */
 .kit-card > :is(.kit-card-title, .kit-card-cap) + .kit-entries { margin-top: 12px; }
+/* In a stack card the stack's gap already sets the list under its title. */
+.kit-card-stack > :is(.kit-card-title, .kit-card-cap) + .kit-entries { margin-top: 0; }
 /* Under a Section title the tinted first row starts just below it: 12px collapses with the title's 8px. */
 .kit-sec-title + .kit-entries:has(> li.kit-callrow:first-child) { margin-top: 12px; }
 .kit-entry-meta { margin: 0; color: var(--gf-quiet); font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -1074,6 +1076,8 @@ html.rm .kit-bone { animation: none; }
   font: 400 14px/1.5 var(--font-sans), system-ui, sans-serif;
   transition: opacity 180ms var(--gf-ease-out), transform 180ms var(--gf-ease-out);
 }
+/* still: a popup drawn open in place, 288px by 330px, for a demo beside what opens it (the design site's value list). */
+.kit-pop[data-still] { position: static; width: 288px; max-width: 100%; height: 330px; padding: 12px; display: flex; flex-direction: column; }
 .kit-pop:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: translateY(-6px) scale(0.96); }
 .kit-pop[data-size="narrow"] { width: 230px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
 .kit-pop[data-size="narrow"] .kit-btn { width: 100%; margin-top: 8px; }
@@ -1838,3 +1842,37 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-lockcard-head { display: flex; flex-direction: column; gap: 8px; }
 .kit-lockcard-form { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 14px; }
 .kit-lockcard-foot { margin: 0; font-size: 12.5px; color: var(--gf-quiet); }
+
+/* ---------- the design docs' text (#508 gap 4, owner "yes to all", 10 Dec 2026): as the design site drew it. Used on one site: design.* ---------- */
+/* A rule's reading text (Prose): paragraphs 12px apart, bullets 6px, at most 78 characters wide. */
+.kit-prose { display: flex; flex-direction: column; gap: 12px; max-width: 78ch; font-size: 15px; line-height: 1.55; color: var(--gf-ink); }
+.kit-prose p, .kit-prose ul, .kit-prose ol { margin: 0; }
+.kit-prose ul, .kit-prose ol { display: grid; gap: 6px; padding-left: 22px; }
+.kit-prose ul { list-style: disc; }
+.kit-prose ol { list-style: decimal; }
+.kit-prose b { font-weight: 600; color: var(--gf-indigo-night); }
+.kit-prose code { font: 600 12.5px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-indigo); background: var(--gf-whisper); border-radius: 6px; padding: 1px 6px; overflow-wrap: anywhere; }
+.kit-prose a { color: var(--gf-indigo); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.kit-prose a:focus-visible { outline: 3px solid var(--gf-focus-ring); outline-offset: 2px; border-radius: 4px; }
+/* A part's spec line under its demo, 13px Slate Soft, its code in a Whisper chip. */
+.kit-spec { margin: 0; font-size: 13px; color: var(--gf-ink-soft); }
+.kit-spec code { font: 600 12px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-indigo); background: var(--gf-whisper); border-radius: 6px; padding: 1px 6px; }
+/* The Type card's reading-text sample, 16px. */
+.kit-reading { margin: 0; font-size: 16px; }
+/* Colour swatches: each 84px, its colour over its name and value. */
+.kit-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.kit-swatches > div { width: 84px; font-size: 11.5px; color: var(--gf-quiet); }
+.kit-swatches i { display: block; height: 44px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--gf-line-soft); margin-bottom: 4px; }
+.kit-swatches b { display: block; color: var(--gf-ink); font-size: 12px; font-weight: 600; }
+/* A helper's call and what it gives, one Chrome row each, 6px apart. */
+.kit-outs { display: flex; flex-direction: column; gap: 6px; }
+.kit-out { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 7px 10px; border-radius: 10px; background: var(--gf-chrome); font-size: 13px; }
+.kit-out span { font: 12px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-ink-soft); }
+.kit-out output { font-weight: 600; color: var(--gf-indigo); overflow-wrap: anywhere; }
+/* A page's address drawn as a pill, its changing part in Indigo. */
+.kit-addr { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--gf-chrome); border: 1px solid var(--gf-mist); font-size: 12.5px; color: var(--gf-ink-soft); overflow-wrap: anywhere; }
+.kit-addr .gf-ic { width: 16px; height: 16px; flex: none; }
+.kit-addr b { color: var(--gf-indigo); }
+/* A grey stand-in for a card in a layout demo; tall is 96px at least. */
+.kit-standin { padding: 10px 14px; border: var(--gf-stroke) solid var(--gf-mist); border-radius: 14px; background: var(--gf-chrome); color: var(--gf-quiet); font-size: 13px; }
+.kit-standin[data-tall] { min-height: 96px; }

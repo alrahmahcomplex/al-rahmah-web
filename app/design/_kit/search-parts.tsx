@@ -12,14 +12,14 @@ import { Button, Card, Field, Highlight, KeyCap, KeyHint, SearchResults, searchB
 
 export function KeyHintCard() {
   return (
-    <Card id="key-hint" title="Key hint">
+    <Card stack id="key-hint" title="Key hint">
       <p className="kp-rowx">
         <KeyHint keys={[{ label: "Shift", icon: "shift" }, { label: "S" }]} />
         <span>
           <KeyCap size="small">↑</KeyCap> <KeyCap size="small">↓</KeyCap> <KeyCap size="small">Enter</KeyCap> <KeyCap size="small">Esc</KeyCap>
         </span>
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A shortcut as keycaps: 22px tall, 6px corners, Paper with the Line Strong edge and a 2px bottom so each reads as a key, joined by a quiet “+”. The Shift key
         starts with the set 1 <code>shift</code> icon. It sits inside the top bar search’s right end at rest; the keys under the search results are 20px.
       </p>
@@ -82,7 +82,7 @@ export function SearchResultsCard() {
     },
   ]
   return (
-    <Card id="search-results" title="Search results" data-bento="full">
+    <Card stack id="search-results" title="Search results" data-bento="full">
       <div className="kp-sr">
         <SearchResults id="kp-sr" state="results" groups={groups} activeId={active} onPick={(row) => setActive(row.id)} onPoint={setActive} />
         <SearchResults id="kp-sr-wait" state="waiting" keys={false} />
@@ -104,7 +104,7 @@ export function SearchResultsCard() {
           }
         />
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The popover under the top bar search, after the first letter typed: a group per page, the page you are on first, 3 rows and “Show N more”, with “Open in …”
         where the page has its own search. The row pointed at or moved to takes the Whisper fill and its icon’s detail turns orange; the typed letters use the search
         match. While the first search runs it says Searching…; when nothing matches it holds the kit EmptyState with its search picture, and at most one action, such as Home’s Open the record for an
@@ -143,7 +143,7 @@ export function SearchBoxKeysCard() {
   }
 
   return (
-    <Card id="search-box-keys" title="Search box keys">
+    <Card stack id="search-box-keys" title="Search box keys">
       <div className="kp-sbk-room">
         <div className="kp-sbk">
           <Field
@@ -190,11 +190,11 @@ export function SearchBoxKeysCard() {
             />
           )}
         </div>
-        <p className="kp-spec" role="status">
+        <p className="kit-spec" role="status">
           {picked === "" ? "Nothing opened yet." : `Opened ${picked}.`}
         </p>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>searchBoxKey(event, box)</code> from the kit: ↑ and ↓ move the active row, round from the last to the first; Esc empties the box, then leaves it.
         Enter stays with the box. <code>under</code> opens the results straight under their box, as wide as it, 8px down. Used by the top bar search and
         Home’s Find a family, which also opens its results <code>under</code>.

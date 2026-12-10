@@ -35,7 +35,8 @@ export function TaskTitle({
   children,
 }: {
   id?: string
-  as?: "h1" | "h2"
+  /** h3: a title under a card's own heading (the design site's Type card). */
+  as?: "h1" | "h2" | "h3"
   size?: "big"
   /** The line under the title; a list gives one paragraph each. */
   intro?: ReactNode | ReactNode[]

@@ -1,6 +1,6 @@
 // The kit (DESIGN.md, Components). Converted staff screens import from here.
 // See README.md for what to use instead of the old parts.
-export { FoldingButton, type FoldingButtonProps } from "./folding-button"
+export { FoldedButton, FoldingButton, type FoldingButtonProps } from "./folding-button"
 export { BackPill, Button, ButtonLink, RoundButton, RoundButtonLink, QuietLink, TextLink, TextLinkTo, WideOrRoundButton, type ButtonLinkProps, type ButtonProps, type ButtonSize, type ButtonVariant, type RoundButtonLinkProps, type RoundButtonProps, type TextLinkProps } from "./button"
 export { Bento, type BentoProps } from "./bento"
 export { ActionLine, Beside, ButtonLine, ButtonRow, Columns, PageStack, SubPage, type ButtonRowProps, type ColumnsProps } from "./page-layout"

@@ -22,14 +22,15 @@ import {
   ButtonRow,
   CallGroup,
   CallList,
+  CallOffice,
   CallRow,
   CaptionCut,
   Card,
   CardCount,
   CardPart,
   CardStack,
-  CellNote,
   CardStickyFoot,
+  CellNote,
   Change,
   ChangePreview,
   ChangePreviewList,
@@ -41,7 +42,6 @@ import {
   ClosedCard,
   CodeBlock,
   CodeText,
-  NumberText,
   Columns,
   CompactItem,
   CompactList,
@@ -51,51 +51,55 @@ import {
   DateTimeField,
   DefaultTile,
   EmptyState,
-  EntryList,
   EmptyValue,
+  EntryList,
   EntryMeta,
   Eyebrow,
   Field,
   FieldError,
   FieldHint,
+  FieldStack,
   FieldTable,
   FilterBar,
   FilterBarActions,
   FilterField,
   FilterPills,
   FinishedState,
+  FoldedButton,
   GoBackOrHome,
+  InsetBox,
   KeyFigure,
   KeyValueList,
   KeyValueRows,
   LinkBox,
   ListRow,
-  LogList,
-  LogRow,
   LoadingLine,
   LoadingState,
+  LogList,
+  LogRow,
   MessageBox,
   MessageText,
-  PageStack,
-  ReadOut,
   MoneyRow,
   MoveList,
   MoveRow,
   NameCell,
   NamedField,
   NewBadge,
-  InsetBox,
   Note,
   NoteLines,
+  NumberText,
   PageHeader,
+  PageStack,
   PasswordField,
   PersonCardHead,
   PersonList,
   PersonRow,
+  QuietLink,
   RailCard,
   RailItem,
   RankedList,
   RankedRow,
+  ReadOut,
   RecordHeader,
   RecordSince,
   RegisteredChip,
@@ -109,14 +113,14 @@ import {
   Section,
   SectionTitle,
   SheetSkeleton,
-  SkeletonRows,
   SkeletonBlock,
   SkeletonHeader,
   SkeletonGuided,
   SkeletonList,
+  SkeletonRows,
   StatCard,
-  StatColumn,
   StatCardHoverButton,
+  StatColumn,
   StatusChip,
   StatusLine,
   StatusWithLinks,
@@ -127,8 +131,7 @@ import {
   Tag,
   TagRow,
   TaskCard,
-  CallOffice,
-  QuietLink,
+  TaskTitle,
   TextLines,
   TextLink,
   TextLinkTo,
@@ -282,14 +285,55 @@ function Swatch({ name, token }: { name: string; token: string }) {
 
 function ColourCard() {
   return (
-    <Card id="colour" title="Colour">
-      <div className="kp-sw">
+    <Card stack id="colour" title="Colour">
+      <div className="kit-swatches">
         {SWATCHES.map(([name, token]) => (
           <Swatch key={token} name={name} token={token} />
         ))}
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         Page background: the lavender wash, <code>135deg</code> from a fainter Whisper through a third of Mist to white.
+      </p>
+    </Card>
+  )
+}
+
+/** The design site's own text (#508 gap 4, owner "yes to all", 10 Dec 2026): kept in the kit as the site drew it. */
+function DocsTextCard() {
+  return (
+    <Card stack id="docs-text" title="Design docs text">
+      <div className="kit-prose">
+        <p>
+          A rule&apos;s reading text: 15px Ink at 1.55, at most 78 characters wide, a <b>strong word</b> in Indigo Night and <code>code</code> in a Whisper chip.
+        </p>
+        <ul>
+          <li>Bullets 6px apart.</li>
+          <li>
+            A <a href="#docs-text">link</a> underlined in Indigo.
+          </li>
+        </ul>
+      </div>
+      <p className="kit-spec">
+        A part&apos;s spec line (<code>kit-spec</code>): 13px Slate Soft, its <code>code</code> in a Whisper chip.
+      </p>
+      <p className="kit-reading">A reading-text sample at 16px (<code>kit-reading</code>), as the Type card shows it.</p>
+      <div className="kit-outs">
+        <div className="kit-out">
+          <span>wholeTzs(600000)</span>
+          <output>TZS 600,000</output>
+        </div>
+      </div>
+      <div className="kit-addr">
+        <Icon name="link" />
+        <span>
+          /staff/applicants?<b>status=Visited</b>
+        </span>
+      </div>
+      <div className="kit-standin">A grey stand-in for a card</div>
+      <p className="kit-spec">
+        <code>kit-prose</code> for a rule&apos;s text, <code>kit-spec</code> under a demo, <code>kit-reading</code>, <code>kit-swatches</code> (the Colour card),{" "}
+        <code>kit-outs</code> and <code>kit-out</code> for a helper&apos;s call and what it gives, <code>kit-addr</code> for an address, <code>kit-standin</code> for a
+        grey card in a layout demo (<code>data-tall</code>: 96px at least). Used on one site: the design site.
       </p>
     </Card>
   )
@@ -297,12 +341,12 @@ function ColourCard() {
 
 function TypeCard() {
   return (
-    <Card id="type" title="Type">
-      <div className="kp-question">Mwanafunzi anaitwa nani?</div>
-      <p className="kp-spec">
+    <Card stack id="type" title="Type">
+      <TaskTitle as="h3">Mwanafunzi anaitwa nani?</TaskTitle>
+      <p className="kit-spec">
         Headings and questions: <code>Exo 800 italic</code>. Buttons and the current tab: <code>Exo 600–700 italic</code>. Exo is never upright.
       </p>
-      <p className="kp-reading">Reading text, tables and what people type are Geist, upright, so long names stay easy to read.</p>
+      <p className="kit-reading">Reading text, tables and what people type are Geist, upright, so long names stay easy to read.</p>
       <p className="kit-text">
         Body text: <span className="kit-strong">a strong word</span>, an Admission Number <span className="kit-strong kit-num">2027-0042</span>, and a date kept on one
         line, <span className="kit-nowrap">9 Dec 2026</span>.
@@ -314,7 +358,7 @@ function TypeCard() {
       <p className="kit-text">
         <span className="kit-strong">AMINA HAMISI JUMA</span> <span className="kit-meta">· STD 3</span>
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         Three text styles: <code>kit-text</code> Body 14px Ink, <code>kit-quiet</code> Quiet 14px Slate Quiet, <code>kit-small</code> Small 12.5px Slate
         Quiet. Screens also use <code>kit-strong</code>, <code>kit-pre</code>, <code>kit-nowrap</code>, <code>kit-measure</code> (the quiet line above, at most 62 characters wide, as on a re-application) and{" "}
         <code>kit-num</code>, and{" "}
@@ -328,9 +372,9 @@ function TypeCard() {
 
 function EyebrowCard() {
   return (
-    <Card id="eyebrow" title="Eyebrow">
+    <Card stack id="eyebrow" title="Eyebrow">
       <Eyebrow>Wednesday 9 December</Eyebrow>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A line above a page&apos;s first part (<code>Eyebrow</code>): Exo 700 italic 13px in capitals, 0.06em apart, Sunrise Deep. Used on one screen: Home&apos;s
         date.
       </p>
@@ -340,8 +384,8 @@ function EyebrowCard() {
 
 function IconsCard() {
   return (
-    <Card id="icons" title="Icons: indigo at rest, the detail orange in use" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="icons" title="Icons: indigo at rest, the detail orange in use" data-bento="full">
+      <p className="kit-spec">
         Set 1 · Two lines: the main shape and its detail. Indigo at rest, never grey; hovered, current or pressed, the detail turns orange. 24px grid, 2px round
         stroke. Hover them.
       </p>
@@ -349,7 +393,7 @@ function IconsCard() {
         {ICON_NAMES.map((name) => (
           <span key={name} title={name} data-icon-host="">
             <Icon name={name} />
-            <small>{name}</small>
+            <small className="kit-small">{name}</small>
           </span>
         ))}
       </div>
@@ -357,20 +401,20 @@ function IconsCard() {
         {([16, 20, 24] as const).map((size) => (
           <span key={size}>
             <Icon name="applicants" size={size} featured />
-            <small>{size}px</small>
+            <small className="kit-small">{size}px</small>
           </span>
         ))}
         <span className="kp-on-indigo" data-icon-host="indigo">
           <Icon name="applicants" size={24} />
-          <small>On indigo</small>
+          <small className="kit-small">On indigo</small>
         </span>
         <span className="kp-on-indigo" data-icon-host="indigo">
           <Icon name="applicants" size={24} featured />
-          <small>In use</small>
+          <small className="kit-small">In use</small>
         </span>
       </div>
-      <p className="kp-spec">16 in small buttons and rows, 20 in buttons and fields, 24 on their own. On indigo, white with a light orange detail in use.</p>
-      <p className="kp-spec">
+      <p className="kit-spec">16 in small buttons and rows, 20 in buttons and fields, 24 on their own. On indigo, white with a light orange detail in use.</p>
+      <p className="kit-spec">
         The guided form’s own <code>Icon</code> (see Guided form) draws the same set with both lines in the text colour, for the public forms. <code>small</code> is 16px.
       </p>
       <GuidedIcons />
@@ -380,8 +424,8 @@ function IconsCard() {
 
 function IllustrationsCard() {
   return (
-    <Card id="illustrations" title="Illustrations" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="illustrations" title="Illustrations" data-bento="full">
+      <p className="kit-spec">
         C · Soft circle, for empty lists, loading and longer work: each picture sits on a lavender circle with white fills and one peach highlight. Line drawings in
         our colours, never isometric. The loading and working pictures move until the wait is over.
       </p>
@@ -391,8 +435,8 @@ function IllustrationsCard() {
             <Illustration name={name} size={132} />
             <figcaption>
               <Tag tone={KIND_TONE[kind]}>{kind}</Tag>
-              <b>{title}</b>
-              <small>{caption}</small>
+              <span className="kit-text kit-strong">{title}</span>
+              <span className="kit-small">{caption}</span>
             </figcaption>
           </figure>
         ))}
@@ -406,7 +450,7 @@ function IllustrationsCard() {
 function ButtonsCard() {
   const page = useDesignPage()
   return (
-    <Card id="buttons" title="Buttons">
+    <Card stack id="buttons" title="Buttons">
       <Button size="wide" chevron>
         Continue
       </Button>
@@ -439,7 +483,7 @@ function ButtonsCard() {
       <Button variant="ghost" size="slim" chevron wrap>
         This account is for staff. Open the staff portal
       </Button>
-      <p className="kp-spec">
+      <p className="kit-spec">
         One orange button per screen: the next step. Everything else is outlined; only the orange action is ever filled. A red outline closes or removes; a dark
         orange outline is a step back that can be undone. Slim is the 52px pill for plain actions stacked in a card; <code>wrap</code> lets a long label
         take a second line, centred. <code>ButtonLink newTab</code> opens an outside address (a WhatsApp message) in a new tab, and{" "}
@@ -467,7 +511,7 @@ function ButtonsCard() {
         }
       />
       <BackPill href={page}>Home</BackPill>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>BackPill</code>: the outlined pill on white above a sub-page that goes back to a fixed page. Used on two screens: Register students and Check-in.
         The sub-page itself is <code>SubPage</code>: the Back pill or Round Back, the header and the body one under another, spaced by the parts themselves
         (Register students, Check in the family, Family). While it opens, <code>SkeletonPage sub</code> lays out the same way, and{" "}
@@ -483,7 +527,7 @@ function ButtonStatesCard() {
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
   return (
-    <Card id="button-states" title="Button states">
+    <Card stack id="button-states" title="Button states">
       <div className="kp-rowx">
         <Button
           pending={finding}
@@ -514,7 +558,7 @@ function ButtonStatesCard() {
         <TextLink disabled>Send again in 0:42</TextLink>
         <QuietLink href="#button-states">Forgot your password?</QuietLink>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A text link that can&apos;t act yet (<code>disabled</code>, Send again during its countdown) is Slate Quiet with no underline. The quiet Round button (<code>RoundButton quiet</code>), the shell&apos;s sidebar toggle: no outline or fill at rest, its icon 19px indigo; Lavender Chrome on hover; a Lavender Whisper circle while pressed (<code>aria-pressed</code>).
       </p>
     </Card>
@@ -525,7 +569,7 @@ function ChipButtonsCard() {
   const [payment, setPayment] = useState<string | null>(null)
   const [language, setLanguage] = useState<string | null>("English")
   return (
-    <Card id="chip-buttons" title="Chip buttons">
+    <Card stack id="chip-buttons" title="Chip buttons">
       <ChipButtons label="What kind of payment is it?" options={PAYMENT_KINDS.map((k) => ({ value: k, label: k }))} value={payment} onChange={setPayment} />
       <ChipButtons
         align="start"
@@ -534,7 +578,7 @@ function ChipButtonsCard() {
         value={language}
         onChange={setLanguage}
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         The rows are centred. Under a label on the left, as in a Promo code&apos;s share view, they start at the left (<code>align=&quot;start&quot;</code>).
       </p>
     </Card>
@@ -545,17 +589,17 @@ function ChipButtonsCard() {
 
 function FieldsCard() {
   return (
-    <Card id="fields" title="Fields">
-      <p className="kp-spec">No label above a box. The label’s words are the grey words inside, and go when you type; the same words name the box for screen readers.</p>
+    <Card stack id="fields" title="Fields">
+      <p className="kit-spec">No label above a box. The label’s words are the grey words inside, and go when you type; the same words name the box for screen readers.</p>
       <Field placeholder="Full name" aria-label="Full name" />
       <Field icon="phone" inputMode="tel" placeholder="Mobile" aria-label="Mobile" />
       <Field icon="mail" type="email" placeholder="Email (optional)" aria-label="Email (optional)" />
       <Field defaultValue="Not a name" invalid aria-label="Example field with an error" aria-describedby="kp-field-error" />
       <FieldError id="kp-field-error" alignStart message="Type the full name, at least two names." />
       <FieldError id="kp-field-error-small" alignStart small message="The change could not be confirmed. Reload the page." />
-      <p className="kp-spec">In a table cell the line is <code>small</code>: 12.5px and at most 32ch wide, as in a re-application&apos;s Apply column.</p>
+      <p className="kit-spec">In a table cell the line is <code>small</code>: 12.5px and at most 32ch wide, as in a re-application&apos;s Apply column.</p>
       <Field size="compact" alignStart unit="TZS" inputMode="numeric" placeholder="Amount" aria-label="Amount in TZS" />
-      <p className="kp-spec">An amount keeps its unit inside the box, quiet, at the start.</p>
+      <p className="kit-spec">An amount keeps its unit inside the box, quiet, at the start.</p>
       <Field size="compact" alignStart width="code" placeholder="Referral code" aria-label="Referral code" defaultValue="aan-132" aria-describedby="kp-code-line" />
       <FieldHint id="kp-code-line" inset tone="ink">
         HALIMA SALUM ALLY · Approved
@@ -564,16 +608,16 @@ function FieldsCard() {
       <FieldHint id="kp-code-free" inset>
         Capital letters, numbers and hyphens.
       </FieldHint>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A code box: monospace capitals with a little letter-spacing, the grey words in ordinary letters. <code>code</code> keeps the box&apos;s
         width (Promo codes, Add Marketing Agent); <code>width=&quot;code&quot;</code> makes it at most 12rem (the Referral code). Its line is a{" "}
         <code>FieldHint inset</code>, 20px in, Ink when it names what was found, red when it refuses.
       </p>
       <Field size="compact" alignStart caps placeholder="School name" aria-label="School name" defaultValue="Tumaini Primary" />
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>caps</code>: a name in capitals, the previous school on an applicant&apos;s record. Save it in capitals too.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The public forms draw the same box with the guided form’s own <code>FieldInput</code> (see Guided form). A staff screen uses <code>Field</code>.
       </p>
       <NamedField id="kp-named-empty" name="Label" icon="tag" placeholder="C" />
@@ -583,7 +627,7 @@ function FieldsCard() {
       <DateTimeField id="kp-named-when" label="When" icon="clock" defaultValue="2026-12-02T09:30" />
       <NamedField id="kp-named-words" name="Full name" icon="user" size="compact" words defaultValue="SALUM KHAMIS OMARY" />
       <NamedField id="kp-named-email" name="Email" icon="mail" size="compact" words type="email" defaultValue="salum.omary@example.com" />
-      <p className="kp-spec">
+      <p className="kit-spec">
         The named field keeps its name inside the box when it holds a value, for a box that opens already filled. A number or a date stays centred. Words, such as a
         name, a mobile or an email, start after the name instead (<code>words</code>), so a long one fits on a phone. On a phone a named date shows the date alone;
         while it is empty, its name is the grey words.
@@ -607,7 +651,7 @@ const INSTALMENTS = [
 
 function FieldTableCard() {
   return (
-    <Card id="field-table" title="Boxes in columns">
+    <Card stack id="field-table" title="Boxes in columns">
       <FieldTable
         label="Annual school fees, in TZS"
         columns={[{ heading: "Day" }, { heading: "Boarding" }]}
@@ -629,7 +673,7 @@ function FieldTableCard() {
           )
         }
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         One heading for each column and the row’s name at its start, so no box has a label of its own; each box is named by its row and its column. On a phone the
         row’s name sits above its boxes. Short names stay on the line.
       </p>
@@ -639,7 +683,7 @@ function FieldTableCard() {
 
 function CompactFieldsCard() {
   return (
-    <Card id="compact-fields" title="Compact and search fields">
+    <Card stack id="compact-fields" title="Compact and search fields">
       <Field size="compact" icon="search" alignStart placeholder="Admission Number, e.g. DMSN-90005" aria-label="Admission Number" />
       <Field size="search" icon="search" placeholder="Search a student, an agent code, or something else" aria-label="Search the staff app" />
     </Card>
@@ -648,10 +692,10 @@ function CompactFieldsCard() {
 
 function PasswordFieldCard() {
   return (
-    <Card id="password-field" title="Password field">
+    <Card stack id="password-field" title="Password field">
       <PasswordField aria-label="Example password" placeholder="Password" showLabel="Show password" hideLabel="Hide password" autoComplete="off" />
       <PasswordField aria-label="Example password, filled" defaultValue="sample-password" showLabel="Show password" hideLabel="Hide password" autoComplete="off" />
-      <p className="kp-spec">
+      <p className="kit-spec">
         The lock at the start, and a round eye button inside the right end. Press it: the password shows and the eye is struck through. Its pupil and its slash
         turn orange on hover.
       </p>
@@ -664,7 +708,7 @@ function SelectorsCard() {
   const [cls, setCls] = useState<string | null>("STD 6")
   const [sibling, setSibling] = useState<string | null>("sibling")
   return (
-    <Card id="selectors" title="Selectors">
+    <Card stack id="selectors" title="Selectors">
       <DefaultTile label="FORM 1" tagline="Most parents choose" pressed={popPressed} onClick={() => setPopPressed((p) => !p)} />
       <ChoiceTiles
         name="kp-seg"
@@ -692,8 +736,8 @@ function SelectorsCard() {
 function ClassPickerCard() {
   const [sheetCls, setSheetCls] = useState<string>("STD 5")
   return (
-    <Card id="class-picker" title="Class picker">
-      <p className="kp-spec">
+    <Card stack id="class-picker" title="Class picker">
+      <p className="kit-spec">
         The class sheet&rsquo;s body: the levels on the sliding track, then the level&rsquo;s classes. It opens on the level of the picked class. Picked:{" "}
         <b>{sheetCls}</b>.
       </p>
@@ -733,18 +777,18 @@ function FormPartsSlot() {
 
 function GuidedFormCard() {
   return (
-    <Card id="guided-form" title="Guided form" data-bento="full">
+    <Card stack id="guided-form" title="Guided form" data-bento="full">
       <GuidedDemo />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A question&apos;s grey hint is the title&apos;s own: <code>QuestionTitle hint</code> sets it 8px under the title (<code>hintId</code> names it
         for <code>aria-describedby</code>), over boxes or in a choice question&apos;s legend alike. A box and its lines sit in a{" "}
         <code>FieldGroup</code>, and the red line under it is the kit <code>FieldError</code>.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The guided form draws its own <code>Icon</code>: the kit&apos;s set, both lines in the text colour; <code>small</code> is 16px.
       </p>
       <GuidedIcons />
-      <p className="kp-spec">
+      <p className="kit-spec">
         On a phone the box being typed in stays above the keyboard: <code>KeepFocusInView</code> in the root layout does it for every page, and{" "}
         <code>keepInView</code> scrolls one part into view. Folds take <code>foldMs()</code>, none under reduced motion, and <code>buzz()</code> gives a short
         vibration where the phone has one.
@@ -774,14 +818,15 @@ function StepperCard() {
   }
 
   return (
-    <Card id="stepper" title="Stepper: chip bar">
-      <ProgressBar className="kp-static" groups={groups} activeGroup={activeGroup} canBack onBack={() => {}} labels={{ back: "Back", reset: "Start over" }} status="" />
+    <Card stack id="stepper" title="Stepper: chip bar">
+      <ProgressBar still groups={groups} activeGroup={activeGroup} canBack onBack={() => {}} labels={{ back: "Back", reset: "Start over" }} status="" />
       <Button variant="ghost" size="small" onClick={play} style={{ alignSelf: "flex-start" }}>
         Play it
       </Button>
-      <p className="kp-spec">
+      <p className="kit-spec">
         Chips fill one by one. A finished group closes into one bar, light runs through it, the outline circle draws itself, then its tick, and the number cheers. Folds take{" "}
-        <code>300ms</code> on <code>cubic-bezier(0.16, 1, 0.3, 1)</code>.
+        <code>300ms</code> on <code>cubic-bezier(0.16, 1, 0.3, 1)</code>. Here it is <code>still</code>: in its line inside the card, not stuck to the top of a
+        task card.
       </p>
     </Card>
   )
@@ -789,8 +834,8 @@ function StepperCard() {
 
 function AnswersChangeCard() {
   return (
-    <Card id="answers-change" title="Answers with Change">
-      <p className="kp-spec">
+    <Card stack id="answers-change" title="Answers with Change">
+      <p className="kit-spec">
         A key-value list whose rows each take an action: a Mist line between rows and Change in its own column. Under <code>521px</code> the value goes under its key
         and Change stays on the right. Used on the Family page.
       </p>
@@ -807,8 +852,8 @@ function AnswersChangeCard() {
 
 function SummaryRowsCard() {
   return (
-    <Card id="summary-rows" title="Summary rows">
-      <p className="kp-spec">
+    <Card stack id="summary-rows" title="Summary rows">
+      <p className="kit-spec">
         <code>SummaryRow stacked</code> with <code>ChangeLink small</code>: the question small and grey on top, light Change on its right, and the bold answer full width
         underneath.
       </p>
@@ -867,7 +912,7 @@ function SummaryRowsCard() {
 
 function ButtonRowCard() {
   return (
-    <Card id="button-row" title="Rows of buttons">
+    <Card stack id="button-row" title="Rows of buttons">
       <ButtonRow>
         <Button size="small">Record visit</Button>
         <Button variant="ghost" size="small">
@@ -905,7 +950,7 @@ function ButtonRowCard() {
         <Button size="small">Send invite</Button>
         <p className="kit-small">They get an email with a link to set their password.</p>
       </ButtonLine>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>ButtonRow</code>: buttons 8px apart, wrapping, left-aligned. <code>links</code>: a row with text links in it, 14px across.{" "}
         <code>centre</code>: only under a centred part; a form in place keeps its row on the left (<code>InPlaceForm</code>). A card head&rsquo;s buttons
         are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart. <code>stack</code>: one under another, left-aligned, 8px apart, for a button
@@ -913,7 +958,7 @@ function ButtonRowCard() {
         the taller; one alone takes the whole row (Register students&apos; finish, the class-move question). Slim and Wide buttons in a{" "}
         <code>stack</code> keep their full width (the agents&apos; Share and Copy).
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>ActionLine</code>: a line with its action at the end, 16px from it; with no room the action wraps under the line, 10px down. Used on one
         screen: Seats&apos; year line with Bring up streams. <code>ButtonLine</code>: a button with a short line beside it, 12px apart, the line
         wrapping under it: Fee schedule&apos;s Edit with its saved line (<code>ReadWithEdit</code>), Staff and roles&apos; Send invite.
@@ -924,18 +969,18 @@ function ButtonRowCard() {
 
 function PageLayoutCard() {
   return (
-    <Card id="page-layout" title="Page stack and two columns" data-bento="full">
+    <Card stack id="page-layout" title="Page stack and two columns" data-bento="full">
       <Columns>
         <PageStack>
-          <div className="kp-slot" data-tall="">A student&rsquo;s card</div>
-          <div className="kp-slot">Another student&rsquo;s card</div>
+          <div className="kit-standin" data-tall="">A student&rsquo;s card</div>
+          <div className="kit-standin">Another student&rsquo;s card</div>
         </PageStack>
         <PageStack>
-          <div className="kp-slot">Custodians</div>
-          <div className="kp-slot">Fees</div>
+          <div className="kit-standin">Custodians</div>
+          <div className="kit-standin">Fees</div>
         </PageStack>
       </Columns>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>PageStack</code>: a page&rsquo;s cards, 18px apart. A form&rsquo;s or a sheet&rsquo;s fields keep their own 12px.{" "}
         <code>Columns</code>: the main column, then the side, 18px apart; the side is 0.9 of the width, or a fixed 300px with{" "}
         <code>fixedSide</code> (Home). One column under a 1000px window, or when only one column has anything in it; with{" "}
@@ -950,7 +995,7 @@ function PageLayoutCard() {
 
 function PageHeaderCard() {
   return (
-    <Card id="page-header" title="Page header" data-bento="full">
+    <Card stack id="page-header" title="Page header" data-bento="full">
       <PageHeader
         level={2}
         title="Applicants"
@@ -978,7 +1023,7 @@ function PageHeaderCard() {
         }
       />
       <PageHeader level={2} actionsStay title="Students" subtitle="12 students for 2027." actions={<Tag tone="line">2027</Tag>} />
-      <p className="kp-spec">
+      <p className="kit-spec">
         The title can take a count, in a pill of its height (<code>count</code>), and the pages before it, each a link
         (<code>trail</code>), as on a record opened from a list. For someone who sees one school, the School tag follows the count at its size
         (<code>school</code>). A record&apos;s status tags follow the title (<code>tags</code>). <code>back</code> puts the Round Back (<code>BackButton</code>) left
@@ -1006,7 +1051,7 @@ function PageHeaderCard() {
           </Button>
         }
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>RecordHeader</code>: a student&apos;s record has its own header: the Round Back, the 48px initials disc, the name with its chips (
         <code>RecordSince</code> after the status chip), the facts line under it, the Admission Number first, and the actions on the right.{" "}
         <code>RecordHeaderSkeleton</code> draws it while the page loads. Used on one screen: a student&apos;s record (and its Request reopening page).
@@ -1021,7 +1066,7 @@ function FilterTableCard({ linkFilter }: { linkFilter: string }) {
   const rows = APPLICANTS.filter((a) => filter === "All" || a.status === filter)
   const filterHref = (f: string) => (f === "All" ? page : `${page}?filter=${f}`)
   return (
-    <Card id="filter-table" title="Filter pills and table" data-bento="full">
+    <Card stack id="filter-table" title="Filter pills and table" data-bento="full">
       <FilterPills
         label="Filter by status"
         options={FILTERS.map((f) => ({ value: f, label: f, count: f === "All" ? undefined : APPLICANTS.filter((a) => a.status === f).length }))}
@@ -1065,7 +1110,7 @@ function FilterTableCard({ linkFilter }: { linkFilter: string }) {
         current={filterHref(FILTERS.includes(linkFilter) ? linkFilter : "All")}
         scroll={false}
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A pill may carry a count after its words (<code>count</code>), in tabular figures, as Import agents&apos; &ldquo;Refused 3&rdquo;.
       </p>
     </Card>
@@ -1087,7 +1132,7 @@ function FilterTableSlot() {
 
 function FoldingButtonCard() {
   return (
-    <Card id="folding-button" title="Folding button">
+    <Card stack id="folding-button" title="Folding button">
       <div className="kp-rowx">
         <Button variant="ghost" size="small" icon="upload">
           Import
@@ -1100,20 +1145,18 @@ function FoldingButtonCard() {
         </Button>
       </div>
       <div className="kp-rowx">
-        <span className="kit-fab kp-fab-still" data-folded="" aria-hidden="true">
-          <Icon name="plus" />
-        </span>
-        <span className="kp-spec">Folded: 48px round, the white icon on Sunrise Orange.</span>
+        <FoldedButton />
+        <span className="kit-spec">Folded: 48px round, the white icon on Sunrise Orange. <code>FoldedButton</code> draws it standing still, as here.</span>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A page’s main Go link at a kit size (Home’s Wide, Applicants’ Small). When its place scrolls out of view it folds into the round button in the stage’s top
         right gutter, bottom right on a phone, and unfolds when its place comes back. Under reduced motion it swaps without moving.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         While it is folded, a stuck list toolbar ends 8px before it only where they would meet. When the round button sits in the page’s side margin, as on a wide
         screen or with the sidebar folded, the toolbar keeps its full width. Measured again when the window or the sidebar changes size. On a phone nothing moves.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         It takes a link (<code>href</code>) to the page it starts, or <code>onClick</code> when it does its job in place, as Add agent opens its sheet. Both look
         and fold the same.
       </p>
@@ -1123,7 +1166,7 @@ function FoldingButtonCard() {
 
 function TableCard() {
   return (
-    <Card id="table" title="Table" data-bento="full">
+    <Card stack id="table" title="Table" data-bento="full">
       <Table
         label="Fee schedule"
         rows={FEE_SCHEDULE}
@@ -1244,11 +1287,11 @@ function TableCard() {
           { header: "Seats", align: "end", cell: (r) => r.seats },
         ]}
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>flush</code> keeps the table inside its column instead of 8px past each side, and puts each <code>small</code> in a cell on a line of its own. Used on
         one screen: Register students&apos; fee step.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The standard list page&apos;s name cell (<code>NameCell</code>): the name in 600 Ink with any tags after it, and a quiet 12.5px line under it, such as the
         Admission Number or a mobile. A link in the line stays a link, as the third row&apos;s Admission Number on Reopening requests. A closed row&apos;s
         name turns Slate Soft. Every table cell with a name over a quiet line uses it: Applicants, Interviews, Marketing Agents, an agent&apos;s students,
@@ -1259,27 +1302,27 @@ function TableCard() {
         STD 3<CellNote>Typed as std three</CellNote>
         <CellNote>Matches now</CellNote>
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A quiet line under a cell&apos;s value (<code>CellNote</code>): the same 12.5px Slate Quiet line, 2px below, one per line. Import applicants&apos;
         rows (a refused row&apos;s reason, a created row&apos;s notes) and the Re-application comparison (Typed as, Matches now).
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         Rows can wait under a fold row at the end (<code>more</code>), which opens and closes them as a Disclosure does. A table of a few columns
         compared side by side can stack on a phone (<code>stack</code>): one block a row, its name on top, each other cell under its column&apos;s
         words (<code>stackLabel</code>). An <code>end</code> column never wraps, as money must not; a column of counts that may hold words, such as
         Reports&apos; &ldquo;Seats not set&rdquo;, takes <code>wrap</code> so the table fits a phone.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A stacked table hides its headings on a phone, so <code>stackIntro</code> shows above it only then, under 720px: what the headings carried, such as
         the dates each side was written. Used on one screen: a re-application&apos;s comparison.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>stack=&quot;lines&quot;</code> folds each row into two short lines on a phone (640px and under), each cell placed by its column&apos;s{" "}
         <code>line</code>: <code>main</code> and <code>side</code> on the first, <code>sub</code> and <code>sub-side</code> on the second. The side
         cells sit right in 12.5px, the main words in 600, every other line quiet 400; a <code>NameCell</code> on the second line runs on as one line, its
         caption after &ldquo; · &rdquo;. Used on one screen: Audit.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>strongRow</code> sets a group&apos;s heading row and its subtotal row in 600, as a cell&apos;s bold words: Reports&apos; Seats in each stream, a class, its
         streams, then the class total.
       </p>
@@ -1315,7 +1358,7 @@ const COMPARED = [
 
 function ListRowCard() {
   return (
-    <Card id="list-row" title="List row" data-bento="full">
+    <Card stack id="list-row" title="List row" data-bento="full">
       {DISCOUNT_REQUESTS.map((d) => (
         <ListRow
           key={d.name}
@@ -1354,7 +1397,7 @@ function ListRowCard() {
           </Button>
         }
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A note too long for the row is cut short with an ellipsis and who asked follows it, or wraps below (<code>CaptionCut</code>). Several things at the end sit
         8px apart (<code>RowEnd</code>). A row can end in a count, Exo 800 italic 20px Indigo (<code>count</code>), as Reports&apos; sibling rows do. A row whose
         end is a long button (<code>wrap</code>, Register for interview) puts the end under the caption under 600px, 48px in after a disc.
@@ -1365,7 +1408,7 @@ function ListRowCard() {
 
 function StatCardCard() {
   return (
-    <Card id="stat-card" title="Stat card" data-bento="full">
+    <Card stack id="stat-card" title="Stat card" data-bento="full">
       <div className="kp-stats">
         <StatCard
           title="Interviews today"
@@ -1398,16 +1441,16 @@ function StatCardCard() {
         <StatCard title="Interviews today" icon="interviews" value={14} />
         <StatCard title="Applied this week" icon="applicants" value={37} />
       </StatColumn>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>StatColumn</code>: stat cards beside a chart, one under another in the 300px side and sharing the chart&apos;s height, side by side once the column
         runs the page&apos;s width (as here), one under another on a phone. Used on one screen: Home.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         An 18px indigo icon before the title, nothing behind it at rest. Hover a card or tab to its button: the icon’s detail turns orange and a round Lavender Whisper
         highlight grows in (it fades in place under reduced motion). The number sits under the icon, Exo 800 italic 48.5px, with its trend (up, no change, down); Home
         puts its 7-day line at the bottom.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>StatCardHoverButton</code>: a round button in the actions that shows only while the card is hovered or holds focus, and always on a touch screen. Hover
         the middle card. Used on one screen: Home&apos;s Reset.
       </p>
@@ -1417,14 +1460,14 @@ function StatCardCard() {
 
 function CardsChipsCard() {
   return (
-    <Card id="cards-chips" title="Cards and chips">
+    <Card stack id="cards-chips" title="Cards and chips">
       <div className="kp-rowx">
         {(["Applied", "Visited", "Interviewed", "Enrolled", "Declined"] as LeadStatus[]).map((s) => (
           <StatusChip key={s} status={s} />
         ))}
         <Tag tone="wait">Waiting</Tag>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         White card, <code>0.75px</code> indigo line at 22%, a soft indigo shadow. Only the card that holds the task is lifted. <code>flat</code> drops the
         shadow and keeps 18px 20px inside at every width (Home&apos;s chart); <code>list</code> is 8px above and below, for a card of rows only;{" "}
         <code>log</code> is 20px 22px 16px inside at every width, for a log of rows and its page numbers (used on one screen: Home&apos;s Activity log);{" "}
@@ -1445,7 +1488,7 @@ function CardsChipsCard() {
           <Note tone="good">The 10% sibling discount applies by itself.</Note>
         </CardStack>
       </Card>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>CardHead</code>: the title and caption on the left, the actions top-right, 6px apart; on a phone they wrap under the title. A{" "}
         <code>Card</code> given <code>title</code> and <code>actions</code> draws it; on its own, <code>{"level={3}"}</code> makes the title an h3 inside a section,{" "}
         <code>quiet</code> puts the title in Slate Quiet (a retired role) and <code>note</code> adds a quiet 12.5px line across the head&apos;s full width, under
@@ -1466,7 +1509,7 @@ function CardsChipsCard() {
           <b>Unconfirmed Family match</b>
         </p>
       </InsetBox>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>InsetBox</code>: an outlined box inside a card that holds one item on its own, 20px corners and the 1.5px Indigo Line; <code>tone=&quot;wait&quot;</code>{" "}
         gives it the wait note&apos;s tint. Used on one screen: a student&apos;s record (the current and earlier interviews, Pre-Form One, Register for interview, a
         Family step).
@@ -1479,7 +1522,7 @@ function CardsChipsCard() {
       <ClosedCard title="This application is Declined">
         <p className="kit-text">Declined on 2 Dec 2026: No seat available.</p>
       </ClosedCard>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>StepCard</code>: the step to take, its title and a 14px Ink Soft line on the left and the action on the right, which wraps under them on a phone;{" "}
         <code>ClosedCard</code>: why nothing can be done here, 12px apart in 14px text. <code>nested</code> draws either inside another card, with no box of
         its own. Used on one screen: a student&apos;s record (Next step, Record the School fee, Refund the parent, a closed application).
@@ -1496,7 +1539,7 @@ function CardsChipsCard() {
           </>
         }
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>PersonCardHead</code>: a card&apos;s head for one person, a 40px initial, the name at 18px with a quiet number under it, and the chips on the right.
         Used on one screen: the Family page.
       </p>
@@ -1507,9 +1550,9 @@ function CardsChipsCard() {
 /** Import agents' sticky foot, the one CardStickyFoot (#508, a part used once gets its own card). */
 function StickyCardFootCard() {
   return (
-    <Card id="sticky-card-foot" title="Sticky card foot">
+    <Card stack id="sticky-card-foot" title="Sticky card foot">
       <p className="kit-text">The rows of an uploaded sheet sit above, and the actions stay in view while the page scrolls.</p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>CardStickyFoot</code>: actions that stick to the bottom of the page&apos;s scroll inside an ordinary card, stretched to its edges over a Mist line;
         it goes last in the card. Used on one screen: Import agents&apos; check.
       </p>
@@ -1526,11 +1569,11 @@ function StickyCardFootCard() {
 /** The agents' Students coloured status word, the one StatusWord (#508, a part used once gets its own card). */
 function StatusWordCard() {
   return (
-    <Card id="status-word" title="Status word">
+    <Card stack id="status-word" title="Status word">
       <p className="kp-rowx">
         STD 3 · <StatusWord>Interviewed</StatusWord> · STD 4 · <StatusWord tone="good">Enrolled</StatusWord> · FORM 1 · <StatusWord tone="bad">Declined</StatusWord>
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>StatusWord</code>: a status as a coloured word in a caption, not a chip. Used on one screen: the agents&apos; Students list.
       </p>
     </Card>
@@ -1539,7 +1582,7 @@ function StatusWordCard() {
 
 function ApplicantDetail({ a }: { a: Applicant }) {
   return (
-    <div className="kp-detail">
+    <CardStack>
       <Section title="Student">
         <KeyValueList
           items={[
@@ -1583,13 +1626,13 @@ function ApplicantDetail({ a }: { a: Applicant }) {
         </Section>
       )}
       <Note>Next step: {a.next}.</Note>
-    </div>
+    </CardStack>
   )
 }
 
 function CardPartsCard() {
   return (
-    <Card id="card-parts" title="Card part and its heading">
+    <Card stack id="card-parts" title="Card part and its heading">
       <p className="kit-text">The family was called on 2 Dec.</p>
       <CardPart>
         <SubHeading>Earlier dates</SubHeading>
@@ -1604,7 +1647,7 @@ function CardPartsCard() {
         <SubHeading>Earlier requests</SubHeading>
         <p className="kit-text">Approved by FATUMA ALLY on 3 Dec.</p>
       </CardPart>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>CardPart</code>: a later part of a card, a Lavender Mist line over it, 14px down to its first child, its children 12px apart.{" "}
         <code>end</code> sets its children in a row at the right: a lone Delete under the Family page&apos;s student card. <code>bare</code> is the
         same part with no line, where nothing comes above it in the card: a record&apos;s Earlier requests with none waiting, Earlier interviews.{" "}
@@ -1618,7 +1661,7 @@ function CardPartsCard() {
 
 function EntryListCard() {
   return (
-    <Card id="entry-list" title="Lists of rows">
+    <Card stack id="entry-list" title="Lists of rows">
       <EntryList aria-label="Enrollment years">
         <li>
           <ListRow href="#entry-list" title="2027" caption="Instalments 50 / 30 / 20%, first due 15 Jan 2027 · Minimum deposit TZS 300,000" />
@@ -1641,7 +1684,7 @@ function EntryListCard() {
           <EntryMeta>1 Dec 2026, 08:02</EntryMeta>
         </TextLines>
       </EntryList>
-      <p className="kp-spec">
+      <p className="kit-spec">
         Every list of rows (<code>EntryList</code>): 11px above and below each row, a Mist line between them, no box and no side inset. The first row
         starts at the list&apos;s top and the last ends at its foot, as both lists above show, so the card&apos;s own spacing frames it. Rows of{" "}
         <code>ListRow</code> sit in it, trimmed at the ends the same way (Discount requests, Fee schedule&apos;s years, above); a row that tints on hover
@@ -1656,9 +1699,9 @@ function EntryListCard() {
 
 function SectionsCard() {
   return (
-    <Card id="sections-kv" title="Sections and key-value list">
+    <Card stack id="sections-kv" title="Sections and key-value list">
       <ApplicantDetail a={APPLICANTS[0]} />
-      <div className="kp-detail">
+      <CardStack>
         <Section as="section" aria-labelledby="kp-sec-sib" titleId="kp-sec-sib" title="Sibling group" actions={<TextLink>Open Family</TextLink>}>
           <p className="kit-text">RAHIM YUSUF SAIDI, FORM 2, and ZUHURA YUSUF SAIDI, STD 5.</p>
         </Section>
@@ -1680,8 +1723,8 @@ function SectionsCard() {
           <SectionTitle>A title on its own</SectionTitle>
           <p className="kit-text">Over a part that is not a Section of its own, such as a form&apos;s group of fields.</p>
         </div>
-      </div>
-      <p className="kp-spec">
+      </CardStack>
+      <p className="kit-spec">
         <code>Section</code> options: <code>actions</code> puts a link or button at the title&apos;s right on a 32px row (the Sibling group in a sheet, with Open
         Family; <code>null</code> keeps the row when there is no link); <code>legend</code> makes it a fieldset with the title as its legend, for a group of choices (Staff and roles); <code>note</code> puts a quiet 12.5px line under the title, 8px above what follows, and the section&apos;s <code>aria-describedby</code> names it (Staff and roles&apos; Manages the staff in); <code>as=&quot;section&quot;</code>{" "}
         with <code>titleId</code> makes a region named by its title, and <code>as=&quot;form&quot;</code> a section that is one form (Staff and roles&apos; Invite
@@ -1706,7 +1749,7 @@ function SectionsCard() {
         <KeyValueList items={[{ key: "Father’s full name", value: <>YUSUF SAIDI MRISHO<TextLink>Edit</TextLink></> }]} />
         <KeyValueList items={[{ key: "Previous school", value: <>Mwenge Primary · Public · Dar es Salaam<TextLink>Edit</TextLink></> }]} />
       </KeyValueRows>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A key may take 12.5px lines under it (<code>keyReason</code>), such as the fee band under Annual fee, and a value its reason lines (<code>reason</code>);
         each is its own line. A Text link such as Edit or Change may follow a value inside it, 6px after it. Rows that carry on a list, each with its own editor (Father&apos;s full name, Previous school), go in <code>KeyValueRows</code>: 8px apart, as the list&apos;s own rows; <code>join</code> pulls it 6px up in a 14px stack, so it sits 8px under the part above it, the list or a note under the list. A list between notes in a sheet sits in it too, so only the sheet&apos;s 14px spaces it (a discount request&apos;s review). A value not there yet is <code>EmptyValue</code>: a quiet 400 Slate Quiet
         line, &ldquo;Not recorded yet&rdquo; unless it says why. A state such as Missing or Not known yet stays a Tag. <code>valuesEnd</code> puts every
@@ -1729,7 +1772,7 @@ function SectionsCard() {
           <ChangePreviewRow name="YUSUF" note="The eldest keeps the full fee." value={<Tag tone="line">Full fee</Tag>} />
         </ChangePreviewList>
       </ChangePreview>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>ChangePreview</code>: what a change would do, the people it reaches in a box, the name and a line on the left and the new value on the right, with
         what it was under it; the student of the record in indigo (<code>here</code>), &ldquo;No change&rdquo; in Slate Quiet (<code>dim</code>). The value can be
         a Tag, as &ldquo;If you grant it&rdquo; shows each child&apos;s fee. <code>ChangePreviewNone</code> is the quiet line at its foot. The Sibling fee edit
@@ -1747,7 +1790,7 @@ const FAMILIES = [
 
 function CompactListCard() {
   return (
-    <Card id="compact-list" title="Compact list">
+    <Card stack id="compact-list" title="Compact list">
       <CompactList label="Families not yet Paid">
         {FAMILIES.map((f) => (
           <CompactItem
@@ -1761,7 +1804,7 @@ function CompactListCard() {
           />
         ))}
       </CompactList>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A short list inside a sheet: a 13.5px line over a 12.5px quiet caption, in the rows of the Lists of rows. Taller than 12rem, it scrolls
         inside the sheet. Used on Marketing Agents and Promo codes: the families a discount change moves.
       </p>
@@ -1771,7 +1814,7 @@ function CompactListCard() {
 
 function ReviewRowsCard() {
   return (
-    <Card id="review-rows" title="Import check rows" data-bento="full">
+    <Card stack id="review-rows" title="Import check rows" data-bento="full">
       <ReviewRows label="Rows">
         <ReviewRow
           label="Row 4"
@@ -1797,7 +1840,7 @@ function ReviewRowsCard() {
           foot="Stored: HAMISI ALLY BAKARI, HA-014, +255 754 112 233, no email"
         />
       </ReviewRows>
-      <p className="kp-spec">
+      <p className="kit-spec">
         One card a row of an uploaded sheet, 10px apart: 20px corners, a 1.5px Indigo Line, 12px × 16px inside. &ldquo;Row 4&rdquo; in 600 with its tags, the reason
         it is refused, each value as uploaded and as it will be saved, and a quiet line under them. A row that changed since it was checked is Orange Tint inside a
         Sunrise Orange line. Used on one screen: Import agents.
@@ -1808,7 +1851,7 @@ function ReviewRowsCard() {
 
 function ContactBlockCard() {
   return (
-    <Card id="contact-block" title="Custodians">
+    <Card stack id="contact-block" title="Custodians">
       <ContactBlock
         name="HALIMA ALLY JUMA"
         relation="Mother"
@@ -1818,7 +1861,7 @@ function ContactBlockCard() {
       />
       <ContactPeople label="Brought on the visit by" names={["HALIMA ALLY JUMA"]} />
       <TotalBand label="Total" amount="2,900,000" />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A person to reach (<code>ContactBlock</code>): the user icon, the name in 600 Ink, &ldquo;· relationship&rdquo; in Ink Soft and a 13px action at the end;
         a quiet 12.5px line; the phone icon and the numbers in tabular figures. A Lavender Mist line comes between blocks, none under the card&apos;s title.{" "}
         <code>ContactPeople</code> lists names under a quiet label. <code>TotalBand</code> is a total on the Chip Peach band with 18px corners, the amount at 17px.
@@ -1830,7 +1873,7 @@ function ContactBlockCard() {
 
 function WaitingRequestCard() {
   return (
-    <Card id="waiting-request" title="Waiting request">
+    <Card stack id="waiting-request" title="Waiting request">
       <WaitingRequest
         label="Pending discount request"
         tag="Waiting"
@@ -1846,7 +1889,7 @@ function WaitingRequestCard() {
           </Button>
         </div>
       </WaitingRequest>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A request waiting for a Manager, on the record: the Waiting tag beside its first line (600 when it names the request), who asked and when in quiet
         12.5px, the note as it was written, line breaks kept, then the buttons, 8px apart. Used on one screen: the applicant&apos;s record (discounts and
         reopening).
@@ -1857,7 +1900,7 @@ function WaitingRequestCard() {
 
 function MoneyRowCard() {
   return (
-    <Card id="money-row" title="Payment rows">
+    <Card stack id="money-row" title="Payment rows">
       <EntryList aria-label="Payments">
         <MoneyRow
           title="School fee"
@@ -1882,7 +1925,7 @@ function MoneyRowCard() {
       <Trail label="Changes">
         <li>Class: STD 2 → STD 3</li>
       </Trail>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A payment or refund (<code>MoneyRow</code>): its name in 600 with tags, a quiet 12.5px line, and the amount at the end in 600 with an action under it. An
         amount that no longer counts is quiet and struck out. Its <code>Trail</code> lists the original entry and each change in quiet 12.5px after a Lavender
         Mist line on the left; the record&apos;s History uses the same trail for each change. Used on one screen: the applicant&apos;s record.
@@ -1893,7 +1936,7 @@ function MoneyRowCard() {
 
 function CallRowCard() {
   return (
-    <Card id="call-row" title="Follow-up row" data-bento="full">
+    <Card stack id="call-row" title="Follow-up row" data-bento="full">
       <CallGroup title="Today" titleId="kp-calls-today">
         <CallList labelledBy="kp-calls-today">
         <CallRow
@@ -1910,7 +1953,7 @@ function CallRowCard() {
         />
         </CallList>
       </CallGroup>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A row to call about (<code>CallRow</code>): the name is a link that covers the whole row, which tints Chrome on hover; the Admission Number and the status
         chip follow it. Quiet lines under it, the date in 600 Ink with its tag, the note in Ink as written. The person to call sits at the end, the number a{" "}
         <code>tel:</code> link above the row&apos;s own link. On a phone the person goes under the caption. The rows sit in a <code>CallList</code>, one of the Lists of rows;
@@ -1923,7 +1966,7 @@ function CallRowCard() {
 
 function SeatRowCard() {
   return (
-    <Card id="seat-row" title="Seat call row" data-bento="full">
+    <Card stack id="seat-row" title="Seat call row" data-bento="full">
       <h3 className="kit-card-title">
         Orange seats <CardCount>2</CardCount>
       </h3>
@@ -1952,7 +1995,7 @@ function SeatRowCard() {
           }
         />
       </CallList>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A seat to call about (<code>SeatRow</code>): a plain row, the name in 600 and its Admission Number in quiet figures over a caption; the latest
         call&apos;s chip and a small ghost button at the end, 8px × 12px apart, which go under the caption on a phone. A name with <code>href</code> is a link
         that turns Rahmah Indigo and underlines on hover. How many a card holds sits after its title in the same quiet figures (<code>CardCount</code>). Used on
@@ -1964,8 +2007,8 @@ function SeatRowCard() {
 
 function RankedListCard() {
   return (
-    <Card id="ranked-list" title="Ranked and moving lists" data-bento="full">
-      <div className="flex flex-col gap-6">
+    <Card stack id="ranked-list" title="Ranked and moving lists" data-bento="full">
+      
       <RankedList>
         <RankedRow
           rank={1}
@@ -1990,8 +2033,8 @@ function RankedListCard() {
           note="STD 2 already has a stream with no label in 2027, so it comes up as STD 2 B · Girls."
         />
       </BringList>
-      </div>
-      <p className="kp-spec">
+      
+      <p className="kit-spec">
         Children in order (<code>RankedList</code>): the place in quiet figures in a 1.5rem column, the name as a 600 link over a quiet 12.5px line, and an action at the
         end in Red, underlined, on its own line on a phone. Children a change moves (<code>MoveList</code>), with no box: place, name, then where they go
         after an arrow, or &ldquo;No seat yet&rdquo; in Red. Things that move up a step (<code>BringList</code>): from in quiet words, the up arrow, to in 600, a
@@ -2003,7 +2046,7 @@ function RankedListCard() {
 
 function RailCardCard() {
   return (
-    <Card id="rail-card" title="Rail beside a pane">
+    <Card stack id="rail-card" title="Rail beside a pane">
       <div className="kp-rail">
         <RailCard label="Roles" title="Roles">
           <RailItem>
@@ -2017,7 +2060,7 @@ function RailCardCard() {
           </RailItem>
         </RailCard>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A rail of choices beside the chosen one&apos;s pane (<code>RailCard</code>): a filling card with the card&apos;s own padding, its list scrolling inside it, a Section title on top
         and a Lavender Mist line between rows. On a phone the rows are a strip that scrolls sideways, each on one line. Used on one screen: Staff and roles.
       </p>
@@ -2028,7 +2071,7 @@ function RailCardCard() {
 function TickListCard() {
   const [ticked, setTicked] = useState(true)
   return (
-    <Card id="tick-list" title="Tick list">
+    <Card stack id="tick-list" title="Tick list">
       <TickList>
         <li>
           <Checkbox id="kp-tick-1" checked={ticked} onCheckedChange={setTicked} aria-describedby="kp-tick-1-note" />
@@ -2045,7 +2088,7 @@ function TickListCard() {
           </TickLabel>
         </li>
       </TickList>
-      <p className="kp-spec">
+      <p className="kit-spec">
         Tick boxes with their names (<code>TickList</code>), two columns from 640px, 14px. A name is Slate Quiet while its box is off, with Added or Removed after it
         once changed (<code>TickLabel</code>); a quiet 12.5px line may go under it (<code>TickText</code>). Read-only, the list holds plain lines. Used on one
         screen: Staff and roles.
@@ -2056,7 +2099,7 @@ function TickListCard() {
 
 function PersonRowCard() {
   return (
-    <Card id="person-row" title="People in a list" data-bento="full">
+    <Card stack id="person-row" title="People in a list" data-bento="full">
       <PersonList label="People in Front desk">
         <PersonRow
           name="REHEMA MUSSA ALLY"
@@ -2078,7 +2121,7 @@ function PersonRowCard() {
         />
         <PersonRow name="JUMA SALIM HAMISI" off email="juma@example.com" tag={<Tag tone="line">Deactivated</Tag>} />
       </PersonList>
-      <p className="kp-spec">
+      <p className="kit-spec">
         One person (<code>PersonRow</code>): the name in 600 14.5px, Slate Quiet once switched off, with &ldquo;(you)&rdquo;; the email in quiet 12.5px under it; the
         status tag and small ghost buttons beside them; why a button is off in quiet lines under the row. A Lavender Mist line between people. Used on one screen:
         Staff and roles.
@@ -2089,7 +2132,7 @@ function PersonRowCard() {
 
 function LogListCard() {
   return (
-    <Card id="log-list" title="Day's log" data-bento="full">
+    <Card stack id="log-list" title="Day's log" data-bento="full">
       <LogList>
         <LogRow
           time="09:12"
@@ -2126,7 +2169,7 @@ function LogListCard() {
           onOpen={() => {}}
         />
       </LogList>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A day&apos;s log (<code>LogList</code>) in five columns, Time, the icon, Task, Details and Next, under 12px quiet names. The time in 13px 600 figures; the
         icon in a 40px Lavender Whisper disc, a Lavender Mist thread between discs; the task&apos;s name a button in 600 14.5px over a quiet line; the details in
         13.5px Slate Soft; a small button or who took the step at the end. The whole row opens it and turns Lavender Chrome on hover. A quiet line across the
@@ -2139,7 +2182,7 @@ function LogListCard() {
 
 function FilterBarCard() {
   return (
-    <Card id="filter-bar" title="Filter row with Apply" data-bento="full">
+    <Card stack id="filter-bar" title="Filter row with Apply" data-bento="full">
       <FilterBar aria-label="Filter the audit" onSubmit={(event) => event.preventDefault()}>
         <FilterField size="date">
           <DateField id="kp-fbar-from" label="From" name="from" />
@@ -2155,7 +2198,7 @@ function FilterBarCard() {
           <RoundButton icon="reset" label="Clear filters" />
         </FilterBarActions>
       </FilterBar>
-      <p className="kp-spec">
+      <p className="kit-spec">
         Filter boxes that send with Apply (<code>FilterBar</code>), aligned at their foot, 10px × 8px apart. Each box takes room by its kind (<code>FilterField</code>):
         a date 260px, a short list 170px or 190px, a record box 300px and growing more. The actions sit at the end; on a phone they take their own line, Apply
         filling it, two dates or two lists share a line and the record box takes its own. Used on one screen: Audit.
@@ -2166,7 +2209,7 @@ function FilterBarCard() {
 
 function CodeBlockCard() {
   return (
-    <Card id="code-block" title="Code block">
+    <Card stack id="code-block" title="Code block">
       <CodeBlock copyValue={`claude mcp add --transport http alrahmah-design ${DESIGN_ORIGIN}/mcp`} copyLabel="Copy command" copiedMessage="Copied" copyFailedMessage="Couldn’t copy. The text is selected: press Ctrl+C.">
         {`claude mcp add --transport http alrahmah-design \\\n  ${DESIGN_ORIGIN}/mcp`}
       </CodeBlock>
@@ -2179,7 +2222,7 @@ function CodeBlockCard() {
       >
         {`[mcp_servers.alrahmah-design]\nurl = "${DESIGN_ORIGIN}/mcp"`}
       </CodeBlock>
-      <p className="kp-spec">
+      <p className="kit-spec">
         A command or a few lines of settings on Lavender Chrome, with the code chip’s copy button. Long lines scroll sideways inside the block. When the browser refuses
         the clipboard, the text is selected so it can be copied by hand.
       </p>
@@ -2193,7 +2236,7 @@ const SAMPLE_MESSAGE =
 function MessageBoxCard() {
   const [message, setMessage] = useState(SAMPLE_MESSAGE)
   return (
-    <Card id="message-box" title="Message box">
+    <Card stack id="message-box" title="Message box">
       <MessageBox
         id="kp-message"
         aria-label="Message to send"
@@ -2203,12 +2246,12 @@ function MessageBoxCard() {
         copiedMessage="Message copied"
         copyFailedMessage="Couldn’t copy. The message is selected: press Ctrl+C."
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         A ready message to send, which the person can change first. The text area grows with the text, and the code block’s copy button sits in its corner. When
         the browser refuses the clipboard, the message is selected so it can be copied by hand.
       </p>
       <MessageText>{SAMPLE_MESSAGE}</MessageText>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>MessageText</code>: a message that can’t be changed, shown as it will be sent, with its line breaks, scrolling inside past 24rem; a taller message takes keyboard focus and the focus ring, and with a label is a region of that name. The agents&apos;
         share and reminder messages, and the record&apos;s WhatsApp invitation, result message and SMS. <code>label</code> names it as a group (&ldquo;SMS
         text&rdquo;).
@@ -2216,7 +2259,7 @@ function MessageBoxCard() {
       <ReadOut label="Read this to each family:" lang="sw">
         Code ya punguzo mliyotumia inatoa punguzo tena. Ada ya usaili sasa ni TZS 27,000 kwa kila mtoto.
       </ReadOut>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>ReadOut</code>: words staff read out to a family, or a ready message to send under its own label, &ldquo;Read this to each
         family:&rdquo; or &ldquo;SMS to 0712 345 123&rdquo; in Small over the message, 6px down. Switch a code back on, Change an agent&apos;s
         discount, the messages in Home&apos;s Activity log sheets and the result SMS on the applicant record. <code>ref</code> is the message&apos;s,
@@ -2230,7 +2273,7 @@ function MessageBoxCard() {
 
 function ChipsCard() {
   return (
-    <Card id="chips" title="Chips">
+    <Card stack id="chips" title="Chips">
       <div className="kp-rowx">
         {(["Applied", "Visited", "Interviewed", "Enrolled", "Declined", "Inactive", "Archived"] as const).map((s) => (
           <StatusChip key={s} status={s} />
@@ -2251,7 +2294,7 @@ function ChipsCard() {
           Didn&apos;t go
         </Tag>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>icon</code>: a 14px icon before the words, 4px from them, in the tag&apos;s own colour. Used on Check in, the Family page and
         Interviews&apos; Send to many. <code>RegisteredChip</code>: the green Registered for interview tag, on Check in and the Family
         page&apos;s student card.
@@ -2261,7 +2304,7 @@ function ChipsCard() {
         <Tag tone="line">Returning family</Tag>
         <Tag tone="line">Imported</Tag>
       </TagRow>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>TagRow</code>: chips side by side, 6px apart, wrapping. The Applicants and Interviews side sheets&apos; heads, a
         record&apos;s title through <code>RecordHeader</code>, a status cell, the Seats class page&apos;s facts and an import&apos;s summary.
       </p>
@@ -2278,7 +2321,7 @@ function ChipsCard() {
       <p className="kp-rowx">
         Activity log <NewBadge>New</NewBadge>
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>NewBadge</code>: a tiny orange pill after a link&apos;s name. Used on one screen: a page&apos;s sections in the sidebar.
       </p>
     </Card>
@@ -2287,7 +2330,7 @@ function ChipsCard() {
 
 function FiguresCard() {
   return (
-    <Card id="figures" title="Key figure and was → now">
+    <Card stack id="figures" title="Key figure and was → now">
       <InsetBox>
         <KeyFigure label="Interview S/N" value={14} after={<span>for 2027</span>}>
           The S/N is the place on the 2027 interview list. It is not the Admission Number, which stays AR/2027/0148.
@@ -2301,7 +2344,7 @@ function FiguresCard() {
           <span className="kit-quiet">Marketing Agent: </span>HALIMA SALUM ALLY
         </p>
       </KeyFigure>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>KeyFigure</code>: the label above in 13px Slate Quiet, the figure 22px 600 with its tag or word beside it, then its lines
         in 13px, Quiet unless they say <code>kit-text</code>. Used on a record&apos;s Interview, Follow-ups and Referral cards and
         Interviews&apos; side sheet.
@@ -2312,7 +2355,7 @@ function FiguresCard() {
           { key: "Fee", value: <Change was="TZS 1,450,000" now="TZS 1,305,000" />, numeric: true },
         ]}
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>Change</code>: the old value and the arrow in Slate Quiet, the new value 600 Ink; a screen reader hears &ldquo;changed
         to&rdquo;, or <code>said</code>. Used in the Audit log, a student&apos;s history, Staff and roles&apos; History, Import
         Marketing Agents and a discount&apos;s families.
@@ -2324,16 +2367,16 @@ function FiguresCard() {
 function YearBandCard() {
   const [open, setOpen] = useState(false)
   return (
-    <Card id="year-band" title="Joining-year band">
+    <Card stack id="year-band" title="Joining-year band">
       <YearBand id="kp-yb-line" changeLabel="Change Year" open={open} controls="kp-yb-years" onChange={() => setOpen((o) => !o)}>
         Joining in <b>2027</b>
       </YearBand>
       {open && (
-        <p id="kp-yb-years" className="kp-spec">
+        <p id="kp-yb-years" className="kit-spec">
           The year choices open here: two tiles, This year and Next year.
         </p>
       )}
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>YearBand</code>: Lavender Whisper, the calendar icon, the year line in Indigo Night with the year bold, and Change
         Year on the right, a 44px text link. It wraps, centred, under 380px. Over the class question on Register students and the
         Admission form.
@@ -2344,13 +2387,13 @@ function YearBandCard() {
 
 function PriceChangeCard() {
   return (
-    <Card id="price-change" title="Price that went down">
-      <p className="kp-price-line">
+    <Card stack id="price-change" title="Price that went down">
+      <p className="kit-text">
         <Change strike was="50,000" now="40,000" said="" />
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>Change strike</code>: the old price struck through (1.5px), a spaced arrow, the new price; all of it in the size,
-        colour and weight of its line, here 13px 700 Slate Soft. One screen uses it: the Admission form&apos;s &ldquo;Have a
+        colour and weight of its line, here the kit&apos;s body text. One screen uses it: the Admission form&apos;s &ldquo;Have a
         code?&rdquo; price box (<code>PriceAnchor</code>), under the saving. Anywhere else a changed value is plain{" "}
         <code>Change</code>.
       </p>
@@ -2360,7 +2403,7 @@ function PriceChangeCard() {
 
 function NoteCard() {
   return (
-    <Card id="note" title="Note">
+    <Card stack id="note" title="Note">
       <Note>Next step: Release the result.</Note>
       <Note tone="good">The 10% sibling discount is on 2 students.</Note>
       <Note tone="wait" title="Sibling request waiting.">
@@ -2395,7 +2438,7 @@ function NoteCard() {
       >
         <b>The STD 6 streams are full.</b> A child who pays the deposit now goes over the seats of the stream with the fewest students.
       </Note>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>NoteLines</code>: the bold title, then each line on its own, 4px apart; <code>list</code> makes the lines a list for a screen reader; <code>steps</code> numbers them as steps to follow, 20px in (Import agents&apos; In Google Sheets). <code>action</code>: a button or link under the words, 10px down,
         keeping its own colour. Used on: Import applicants, Import agents, Import current students, Staff and roles, a student&apos;s father&apos;s name,
         Home&apos;s account changes, Seats, Follow-ups and Add an agent.
@@ -2409,7 +2452,7 @@ function NoteCard() {
           ]}
         />
       </Note>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>AffectedList</code>: the children a change also reaches, a bulleted list with each Admission Number in tabular figures, at the size of the text
         around it. A student&apos;s record (a Family step, a shared parent) and the Family page&apos;s custodian sheet.
       </p>
@@ -2419,11 +2462,11 @@ function NoteCard() {
 
 function YearPickerCard() {
   return (
-    <Card id="year-picker" title="Year box">
+    <Card stack id="year-picker" title="Year box">
       <form aria-label="Choose year" onSubmit={(event) => event.preventDefault()}>
         <YearPicker id="kp-year" name="year" aria-label="Enrollment year" defaultValue="2027" />
       </form>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>YearPicker</code>: a compact box 8rem wide, the year centred in even figures, and a small ghost Open year beside it. Put it in a GET form:
         Enter in the box opens the year too. Used on WhatsApp groups and Fee schedule.
       </p>
@@ -2433,10 +2476,10 @@ function YearPickerCard() {
 
 function CallOfficeCard() {
   return (
-    <Card id="call-office" title="Call the office">
+    <Card stack id="call-office" title="Call the office">
       <CallOffice label="Stuck? Call the office." phone="+255 700 000 000" />
       <CallOffice label="Still need help?" phone="+255 700 000 000" small={{ call: "Call the office" }} />
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>CallOffice</code>: a quiet 14px line, then the office&apos;s number as an 18px Exo call link with the phone icon, centred. The Admission form, the agents&apos; Home and the public pages.{" "}
         <code>small</code> is the one under a link request (Forgot password, an expired link): a 13px Exo Slate 500 line, then &quot;Call the office: 0…&quot; as a 14px underlined Exo link with the 16px phone.
       </p>
@@ -2446,7 +2489,7 @@ function CallOfficeCard() {
 
 function NumberTextCard() {
   return (
-    <Card id="number-text" title="Number in a line">
+    <Card stack id="number-text" title="Number in a line">
       <p className="kit-quiet">
         A parent or guardian change also reaches <NumberText>AR/2027/0152</NumberText>, who shares this contact.
       </p>
@@ -2460,7 +2503,7 @@ function NumberTextCard() {
           </>
         }
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>NumberText</code>: an Admission Number inside a sentence, 600 tabular figures in the line&apos;s own colour: quiet in a quiet line, red in an error. Used
         on one screen: Re-applications.
       </p>
@@ -2470,12 +2513,12 @@ function NumberTextCard() {
 
 function CodeTextCard() {
   return (
-    <Card id="code-text" title="Code in a line">
-      <p className="kp-spec">
+    <Card stack id="code-text" title="Code in a line">
+      <p className="kit-spec">
         12 applicants carry <CodeText>AAN-132</CodeText>.
       </p>
       <KeyValueList items={[{ key: "Code", value: <CodeText>AAN-132</CodeText> }]} />
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>CodeText</code>: an agent&apos;s or a Promo code shown, not typed: mono 600 in Indigo with a little letter-spacing, the size of its line.
         The agents&apos; Home, Marketing Agents and Promo codes.
       </p>
@@ -2485,9 +2528,9 @@ function CodeTextCard() {
 
 function LinkBoxCard() {
   return (
-    <Card id="link-box" title="Link box">
+    <Card stack id="link-box" title="Link box">
       <LinkBox label="The group link families get">https://chat.whatsapp.com/EXAMPLE2027form1</LinkBox>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>LinkBox</code>: a saved link in full under a 13.5px label, in 500 mono Indigo Night on Lavender Whisper, wrapping anywhere. A ghost
         button beside the page&apos;s other actions opens it. Used on WhatsApp groups.
       </p>
@@ -2497,7 +2540,7 @@ function LinkBoxCard() {
 
 function StatusLineCard() {
   return (
-    <Card id="status-line" title="Status line">
+    <Card stack id="status-line" title="Status line">
       <StatusLine role={false}>Write why the discount is refused.</StatusLine>
       <StatusLine tone="good" role={false}>
         Saved.
@@ -2506,7 +2549,7 @@ function StatusLineCard() {
         An earlier link was sent. Families who open it still reach the group.
       </StatusLine>
       <StatusWithLinks links={<QuietLink href="#status-line">Forgot your password?</QuietLink>}>Wrong email, mobile number or password.</StatusWithLinks>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>StatusLine</code>: <code>tone</code> bad (the default), good or wait; <code>centred</code> under a centred card. An error is role alert and a
         saved line role status; with no words it draws nothing and keeps its live region. <code>StatusWithLinks</code> is the centred line with the
         quiet links that answer it, 4px under it: the sign-in card&apos;s wrong password with Forgot your password?
@@ -2517,7 +2560,7 @@ function StatusLineCard() {
 
 function EmptyStateCard() {
   return (
-    <Card id="empty-state" title="Empty state">
+    <Card stack id="empty-state" title="Empty state">
       <EmptyState
         title="No applicant matches"
         hint="Clear the filter to see everyone."
@@ -2535,7 +2578,7 @@ function EmptyStateCard() {
       <EmptyState illustration="done" title="All caught up" hint="New work shows up here." />
       <EmptyState size="line" title="Nothing is waiting." />
       <EmptyState size="line" align="center" title="2 more in a school you can’t see." />
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>size=&quot;line&quot;</code>: the title alone, one 14px Slate Quiet line, the Quiet text style, where a picture would be too big: the bell, a search&apos;s no match
         under its box, a record&apos;s No follow-up scheduled. A screen never writes its own grey line. <code>role=&quot;status&quot;</code> for a line that changes, such as Loading…
         <code>align=&quot;center&quot;</code> centres it under a table: an agent&apos;s students that sit in a school the caller can&apos;t see. In a list card
@@ -2556,23 +2599,23 @@ function BackButtonCard() {
   const page = useDesignPage()
   const [said, setSaid] = useState("")
   return (
-    <Card id="back-button" title="Back">
-      <p className="kp-spec">
+    <Card stack id="back-button" title="Back">
+      <p className="kit-spec">
         The 40px Round Back with the left arrow, left of a page title. It goes to the page you came from in the app, as the browser&apos;s back arrow
         does, so filters and scroll are as they were left. Opened straight from a link or a new tab, it goes to the page&apos;s fallback. Every page
         with a Back uses this one part. Click one: it says where it would go.
       </p>
       <div className="kp-gb">
         <div>
-          <small>From a page in the app</small>
+          <small className="kit-small">From a page in the app</small>
           <BackButton fallback={page} cameFromApp onBack={() => setSaid("Back to the page you came from.")} />
         </div>
         <div>
-          <small>Opened directly</small>
+          <small className="kit-small">Opened directly</small>
           <BackButton fallback={page} cameFromApp={false} onBack={() => setSaid("To the page’s fallback, such as Applicants.")} />
         </div>
       </div>
-      <p className="kp-spec" role="status">
+      <p className="kit-spec" role="status">
         {said}
       </p>
     </Card>
@@ -2582,22 +2625,22 @@ function BackButtonCard() {
 function GoBackOrHomeCard() {
   const page = useDesignPage()
   return (
-    <Card id="go-back-or-home" title="Go back, or Home">
-      <p className="kp-spec">
+    <Card stack id="go-back-or-home" title="Go back, or Home">
+      <p className="kit-spec">
         The Go button of a page that does not exist. When the page before it, in the same tab, is one of ours it says Go back and returns there; opened
         directly (typed, a bookmark, a link from WhatsApp or another site) it goes Home. Public pages: Rudi nyuma · Go back, or Rudi mwanzo · Home.
       </p>
       <div className="kp-gb">
         <div>
-          <small>From a page in the app</small>
+          <small className="kit-small">From a page in the app</small>
           <GoBackOrHome homeHref={page} cameFromApp onBack={() => {}} size="small" />
         </div>
         <div>
-          <small>Opened directly</small>
+          <small className="kit-small">Opened directly</small>
           <GoBackOrHome homeHref={page} cameFromApp={false} size="small" />
         </div>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>useCameFromApp()</code> answers the question for any part that needs the previous page; <code>PageTrail</code> in the root layout keeps the
         tab&apos;s note.
       </p>
@@ -2607,7 +2650,7 @@ function GoBackOrHomeCard() {
 
 function LoadingStateCard() {
   return (
-    <Card id="loading-state" title="Loading state">
+    <Card stack id="loading-state" title="Loading state">
       <LoadingState label="Finding the family…" />
       <LoadingState illustration="sending" label="Sending invites…" />
       <LoadingLine>Reading the record…</LoadingLine>
@@ -2617,55 +2660,55 @@ function LoadingStateCard() {
 
 function SkeletonCard() {
   return (
-    <Card id="skeleton" title="Skeleton">
-      <div className="kp-skel">
+    <Card stack id="skeleton" title="Skeleton">
+      <FieldStack>
         <SkeletonBlock width="60%" height={28} />
         <SkeletonBlock width="85%" height={14} />
         <SkeletonBlock width={140} height={36} shape="pill" />
         <SkeletonBlock height={120} shape="card" />
-      </div>
-      <div className="kp-skel">
-        <p className="kp-spec">
+      </FieldStack>
+      <FieldStack>
+        <p className="kit-spec">
           <code>SkeletonHeader</code> draws a page’s header in PageHeader’s own boxes, so it takes the header’s spacing at every width. Wrap a page’s blocks in{" "}
           <code>SkeletonPage</code>, inside the page’s own layout classes.
         </p>
         <SkeletonHeader title={180} count subtitle="min(24rem, 90%)" actions={[110]} actionHeight={36} />
-      </div>
-      <div className="kp-skel">
-        <p className="kp-spec">
+      </FieldStack>
+      <FieldStack>
+        <p className="kit-spec">
           <code>SheetSkeleton</code>: a side sheet&apos;s record while it loads, blocks where the name, its line, the details and the button will be.
           Applicants and Interviews.
         </p>
         <SheetSkeleton label="Opening the record…" />
-      </div>
-      <div className="kp-skel">
-        <p className="kp-spec">
+      </FieldStack>
+      <FieldStack>
+        <p className="kit-spec">
           <code>SkeletonList</code>: a list page&apos;s whole outline, the header, the tools at their own widths, the table&apos;s card and the count line.
           Interviews and Applicants; Re-applications with its two pill tabs.
         </p>
         <SkeletonList label="Loading interviews…" title={170} count table={120} />
-      </div>
-      <div className="kp-skel">
-        <p className="kp-spec">
+      </FieldStack>
+      <FieldStack>
+        <p className="kit-spec">
           <code>SkeletonGuided</code>: a guided task&apos;s card while it loads, in the task&apos;s 640px centred column. Register students.
         </p>
         <SkeletonGuided height={160} />
-      </div>
-      <div className="kp-skel">
-        <p className="kp-spec">
+      </FieldStack>
+      <FieldStack>
+        <p className="kit-spec">
           <code>SkeletonRows</code>: a card&apos;s rows while they load, 10px apart and 12px under the card&apos;s title. Home&apos;s Activity log.
         </p>
         <Card title="Activity log" log>
           <SkeletonRows rows={3} />
         </Card>
-      </div>
+      </FieldStack>
     </Card>
   )
 }
 
 function TaskFinishedCard() {
   return (
-    <Card id="task-finished" title="Task card and finished state" data-bento="full">
+    <Card stack id="task-finished" title="Task card and finished state" data-bento="full">
       <TaskCard className="kp-task">
         <FinishedState
           title="2 students registered"
@@ -2684,7 +2727,7 @@ function TaskFinishedCard() {
           </Button>
         </FinishedState>
       </TaskCard>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>useFocusFinishedTitle(ref)</code>: when a form gives way to a <code>FinishedState</code> used on its own, the title takes focus so it is read out;{" "}
         <code>GuidedTask</code> does this itself. Used on one screen: Import agents&apos; result. A page of one small card puts it in{" "}
         <code>CardStack narrow=&quot;centre&quot;</code>: at most 36rem and centred (the agents&apos; app&apos;s waiting, welcome and switched-off cards, and a
@@ -2698,8 +2741,8 @@ function TaskFinishedCard() {
 
 function ShellCard() {
   return (
-    <Card id="shell" title="Shell: frame, top bar and sidebar" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="shell" title="Shell: frame, top bar and sidebar" data-bento="full">
+      <p className="kit-spec">
         Every site’s frame, the one this page sits in. A white frame holds the top bar and one rounded stage with a thin outline; every page sits inside the stage. The
         sidebar opens with its pages in 34px rows, 2px apart, and folds to a 60px rail of icons in circles up to 34px; on a phone it is a drawer. A page with sections lists
         them under its row, in groups that open one at a time, and the section on screen is marked as the page scrolls. On a page change each block of the page
@@ -2709,12 +2752,12 @@ function ShellCard() {
       <div className="kp-rowx">
         <BrandLockup subtitle="Admissions Portal" />
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>BrandLockup</code>: the round logo and the school&apos;s name over the site&apos;s, at the top of the sidebar and on the bare shell. The shell places it. Its logo is the{" "}
         <code>RoundLogo</code>, which comes in three sizes: 36px with a thin ring here, 34px bare in the agents&apos; top bar Home link, and 44px with the
         ring in the public pages&apos; brand top bar.
       </p>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>Shell</code> takes the site&apos;s rows and groups, the row that is current, the sidebar as its cookies left it, and what the top bar holds: staff pass
         the search, the bell and the person, the agents app its own bar, this site its search and the lock. <code>BareShell</code> is the frame with only the brand
         in the top bar, for a page shown before anyone may go further. This page sits in the shell: fold the sidebar, drag its edge, or narrow the window to see the
@@ -2729,6 +2772,7 @@ function ShellCard() {
 const CARDS: Record<string, () => ReactNode> = {
   colour: ColourCard,
   type: TypeCard,
+  "docs-text": DocsTextCard,
   eyebrow: EyebrowCard,
   icons: IconsCard,
   illustrations: IllustrationsCard,
@@ -2944,7 +2988,7 @@ export function PartDemo({ id }: { id: string }) {
   const Draw = CARDS[id]
   if (!Draw) return null
   return (
-    <Bento className="kp-ds" data-rise="group">
+    <Bento data-rise="group">
       <Draw />
     </Bento>
   )

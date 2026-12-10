@@ -4,7 +4,7 @@ import { useId, useState } from "react"
 
 import { CapitalsBox, ChangeLink, ChoiceTiles, cleanName, LastNameChoice, ProgressBar, StudentNameBoxes, TypeAheadField, type StudentName } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
-import { Button, Card, FieldError, LiveName, SchoolFields, useSchoolFields } from "@/components/kit"
+import { Button, Card, FieldError, FieldStack, LiveName, SchoolFields, useSchoolFields } from "@/components/kit"
 import { studentFullName, type LastNameFrom } from "@/lib/names"
 import { COUNTRY_NAMES, OUTSIDE_TANZANIA, regionsOutsideFirst } from "@/lib/places"
 
@@ -35,13 +35,13 @@ export function LastNameCard() {
   const [from, setFrom] = useState<LastNameFrom>("father_last")
   const full = studentFullName({ ...name, fatherMiddle: cleanName(name.fatherMiddle), fatherLast: cleanName(name.fatherLast) }, from)
   return (
-    <Card id="last-name" title="Last-name choice">
-      <p className="kp-spec">Some students use the father’s middle name as their last name. Once his middle and last names are in, the form asks which one; his last name is picked to start with.</p>
-      <div className="flex flex-col gap-3">
+    <Card stack id="last-name" title="Last-name choice">
+      <p className="kit-spec">Some students use the father’s middle name as their last name. Once his middle and last names are in, the form asks which one; his last name is picked to start with.</p>
+      <FieldStack>
         <StudentNameBoxes id={id} labels={{ ...NAME_LABELS, student: "Student’s name", father: "Father’s name" }} value={name} onChange={setName} required={false} />
         <LastNameChoice name={`${id}-ln`} father={name} value={from} onChange={setFrom} labels={LAST_NAME} />
         <LiveName label="Student’s full name:" name={full.trim()} />
-      </div>
+      </FieldStack>
     </Card>
   )
 }
@@ -52,12 +52,12 @@ export function PlaceListsCard() {
   const [country, setCountry] = useState("")
   const out = region === OUTSIDE_TANZANIA
   return (
-    <Card id="type-ahead" title="Type-ahead list: region and country">
-      <p className="kp-spec">
+    <Card stack id="type-ahead" title="Type-ahead list: region and country">
+      <p className="kit-spec">
         Typing shows the best match as faint text; Right arrow, Tab or Enter takes it, and Space does when only one fits. The arrow opens the list over the page with a search box.
         Only these two lists go A to Z.
       </p>
-      <div className="flex flex-col gap-3">
+      <FieldStack>
         <CapitalsBox value={school} onValueChange={setSchool} placeholder="School name" aria-label="School name" />
         <TypeAheadField
           options={REGION_OPTIONS}
@@ -79,10 +79,10 @@ export function PlaceListsCard() {
             labels={listLabels("country", "countries")}
           />
         )}
-        <p className="kp-spec" aria-live="polite">
+        <p className="kit-spec" aria-live="polite">
           {region ? `Saved: ${[school.trim(), region, out ? country || "a country is needed" : ""].filter(Boolean).join(" · ")}` : "Nothing picked yet."}
         </p>
-      </div>
+      </FieldStack>
     </Card>
   )
 }
@@ -91,8 +91,8 @@ export function TwoChoicesCard() {
   const id = useId()
   const [who, setWho] = useState<string | null>(null)
   return (
-    <Card id="two-choices" title="Two big choices">
-      <p className="kp-spec">One question first, as two big buttons, each with a line under it. Nothing else shows until one is picked.</p>
+    <Card stack id="two-choices" title="Two big choices">
+      <p className="kit-spec">One question first, as two big buttons, each with a line under it. Nothing else shows until one is picked.</p>
       <ChoiceTiles
         name={`${id}-who`}
         layout="pair"
@@ -117,12 +117,12 @@ export function ChipUpBarCard() {
   ]
   const activeGroup = step < 4 ? 0 : 1
   return (
-    <Card id="stepper-reset" title="Stepper: Start over on the right">
-      <p className="kp-spec">
+    <Card stack id="stepper-reset" title="Stepper: Start over on the right">
+      <p className="kit-spec">
         The parents’ form: on the first question Start over holds the left slot. From the second on, Back takes it, Start over moves to the right and the section chip sits centred above the bar (<code>chipUp</code> with <code>endReset</code>). Staff forms leave <code>chipUp</code> off.
       </p>
       <ProgressBar
-        className="kp-static"
+        still
         groups={groups}
         activeGroup={activeGroup}
         canBack={step > 0}
@@ -148,11 +148,11 @@ export function SchoolFieldsCard() {
   const [problem, setProblem] = useState("")
   const [saved, setSaved] = useState("")
   return (
-    <Card id="school-fields" title="Previous school fields">
+    <Card stack id="school-fields" title="Previous school fields">
       <div className="kp-school">
-        <form
+        <FieldStack
+          as="form"
           noValidate
-          className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault()
             const checked = sheet.check()
@@ -165,15 +165,15 @@ export function SchoolFieldsCard() {
           <Button type="submit" variant="ghost" size="small" className="self-center">
             Check
           </Button>
-          <p className="kp-spec" aria-live="polite">
+          <p className="kit-spec" aria-live="polite">
             {saved ? `Would save: ${saved}` : "Change the school, then Check."}
           </p>
-        </form>
-        <div className="flex flex-col gap-3.5">
+        </FieldStack>
+        <FieldStack>
           <SchoolFields school={guided} id={`${id}-guided`} regions={REGIONS} guided />
-        </div>
+        </FieldStack>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>SchoolFields</code> with <code>useSchoolFields(saved)</code>: the name in capitals, Private or Public, the region type-ahead, and the country
         type-ahead once the region is Outside Tanzania. Together, 44px, in the Family sheet and on the applicant record (left); one at a time, 52px, in Check in
         (<code>guided</code>, right). <code>check()</code> gives the first thing missing, or the answer to save; another school abroad needs its country picked

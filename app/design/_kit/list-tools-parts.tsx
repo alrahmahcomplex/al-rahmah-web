@@ -5,6 +5,7 @@ import { useState } from "react"
 import {
   Button,
   Card,
+  CardStack,
   ChipPanel,
   ChipPicker,
   ColumnHeader,
@@ -18,13 +19,14 @@ import {
   LabelledSearchBar,
   ListFoot,
   RowsChip,
+  type RowsPerPage,
   SearchField,
   Select,
+  type SortDirection,
   Table,
   TextLink,
+  TextLinkTo,
   ToolsRow,
-  type RowsPerPage,
-  type SortDirection,
 } from "@/components/kit"
 import { formatDate } from "@/lib/school-calendar"
 
@@ -55,9 +57,9 @@ const classSummary = (picked: readonly string[]) => (picked.length === 1 ? picke
 export function SearchFieldCard() {
   const [q, setQ] = useState("ami")
   return (
-    <Card id="search-field" title="Search field with Clear">
+    <Card stack id="search-field" title="Search field with Clear">
       <SearchField value={q} onChange={setQ} label="Search the example list" placeholder="Search a name or Admission Number" />
-      <p className="kp-spec">
+      <p className="kit-spec">
         The compact field with the search icon. The list changes on every letter, with no Search button; the round × shows once
         something is typed, and it and Escape clear the field and keep the cursor in it.
       </p>
@@ -69,7 +71,7 @@ export function SearchFieldCard() {
 export function CheckInBarCard() {
   const [bar, setBar] = useState("")
   return (
-    <Card id="check-in-bar" title="Check-in bar">
+    <Card stack id="check-in-bar" title="Check-in bar">
       <LabelledSearchBar
         icon="checkin"
         label="Check in a family"
@@ -91,7 +93,7 @@ export function CheckInBarCard() {
           aria-label="Student name or Admission Number"
         />
       </LabelledSearchBar>
-      <p className="kp-spec">
+      <p className="kit-spec">
         <code>LabelledSearchBar</code>: a big round search bar with its name on the left and one action on the right; it lights up while it holds focus, and on a
         phone only the icon stays. Used on one screen: Home&apos;s check-in bar.
       </p>
@@ -101,19 +103,19 @@ export function CheckInBarCard() {
 
 export function SearchMatchCard() {
   return (
-    <Card id="search-match" title="Search match">
+    <Card stack id="search-match" title="Search match">
       <p className="kp-rowx">
-        <span className="kp-name">
+        <TextLinkTo href="#search-match">
           <Highlight text="AMINA JUMA MRISHO" marks={[[0, 3]]} />
-        </span>
-        <span className="kp-name">
+        </TextLinkTo>
+        <TextLinkTo href="#search-match">
           <Highlight text="SAID AMANI NGOWI" marks={[[5, 7]]} />
-        </span>
+        </TextLinkTo>
         <span>
           <Highlight text="ADMSN-00142" marks={[[8, 11]]} />
         </span>
       </p>
-      <p className="kp-spec">The letters a search matched, in Orange Tint with Sunrise Deep text. Only what matched is marked, never the whole name.</p>
+      <p className="kit-spec">The letters a search matched, in Orange Tint with Sunrise Deep text. Only what matched is marked, never the whole name.</p>
     </Card>
   )
 }
@@ -124,7 +126,7 @@ export function DateChoiceCard() {
   const [picked, setPicked] = useState(EXAMPLE_DAY)
   const [shown, setShown] = useState("")
   return (
-    <Card id="date-choice" title="Date choice">
+    <Card stack id="date-choice" title="Date choice">
       <div className="kp-rowx">
         <DateChoice label="Registered on" value={day} onChange={setDay} formatDay={formatDate} today={today} />
         <DateChoice label="Registered on" value={picked} onChange={setPicked} formatDay={formatDate} today={today} />
@@ -138,7 +140,7 @@ export function DateChoiceCard() {
           max={today}
         />
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The Select&apos;s 44px pill with the calendar icon, opening the kit&apos;s month calendar with the reset button (Any date) and
         Today at its foot; the reset stays faded until a day is picked. A picked day turns the pill Lavender Whisper with the indigo
         line, as a filter that is on. One day at a time. With a last day (max), later days are greyed out: the third pill shows a log,
@@ -169,7 +171,7 @@ export function ColumnHeaderCard() {
     return x === y ? 0 : (x < y ? -1 : 1) * sign
   })
   return (
-    <Card id="column-header" title="Sortable column heading" data-bento="full">
+    <Card stack id="column-header" title="Sortable column heading" data-bento="full">
       <Table
         label="Example list"
         rowKey={(row) => row.id}
@@ -216,7 +218,7 @@ export function ColumnHeaderCard() {
           />
         }
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         After a sortable name, two small chevrons, both faint until pressed. First press: lowest first, ˄ bright. Second: highest
         first, ˅ bright. Third: back to the page&apos;s own order. A name with a dotted line opens that column&apos;s filter; an orange
         dot follows it while the filter is on. The column carries aria-sort. Every column but the name has a fixed width, so the
@@ -230,7 +232,7 @@ export function FilterGroupsCard() {
   const [result, setResult] = useState<string[]>(["Conditional"])
   const [fee, setFee] = useState("")
   return (
-    <Card id="filter-groups" title="Filter button with groups">
+    <Card stack id="filter-groups" title="Filter button with groups">
       <div className="kp-rowx">
         <FilterGroupsMenu
           title="Filter interviews by"
@@ -243,11 +245,11 @@ export function FilterGroupsCard() {
             { key: "fee", label: "Interview fee", look: "grid", options: [{ value: "Paid", label: "Paid" }, { value: "Not Paid", label: "Not Paid" }], value: fee, onChange: setFee },
           ]}
         />
-        <p className="kp-spec">
+        <p className="kit-spec">
           On: <b>{[RESULTS.filter((r) => result.includes(r.value)).map((r) => r.label).join(", "), fee].filter(Boolean).join(" · ") || "nothing"}</b>
         </p>
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The 40px Filter button with the orange dot while any filter is on, opening a title (Filter, what the page lists, by) and
         each group under its name. A group that takes several choices has a faint italic line after its name. Its choices are
         small select chips with no counts; the line under the list says how many match. The reset button (faded until a filter is
@@ -261,10 +263,10 @@ export function SelectChipsCard() {
   const [one, setOne] = useState("STD 1")
   const [many, setMany] = useState<string[]>(["KG 1", "FORM 2"])
   return (
-    <Card id="select-chips" title="Small select chips">
+    <Card stack id="select-chips" title="Small select chips">
       <FilterChoices label="One class" look="grid" options={ALL_CLASSES.slice(3, 5)} value={one} onChange={setOne} />
       <FilterChoices label="Several results" many look="grid" wideFirst={2} options={RESULT_CHIPS} value={many} onChange={setMany} />
-      <p className="kp-spec">
+      <p className="kit-spec">
         The forms&apos; rounded rectangle (10px corners) at 36px, three across in a grid, or two across for longer words
         (<code>wideFirst</code>). A pick is Rahmah Indigo with white words, with no tick. All comes first and clears the group. One
         choice or several; no counts.
@@ -277,12 +279,12 @@ export function ChipPickerCard() {
   const [none, setNone] = useState<string[]>([])
   const [picked, setPicked] = useState<string[]>(["KG 1", "STD 3", "FORM 4"])
   return (
-    <Card id="chip-picker" title="Chip picker">
+    <Card stack id="chip-picker" title="Chip picker">
       <div className="kp-rowx">
         <ChipPicker label="Class" hint="You can select multiple classes." options={ALL_CLASSES} value={none} onChange={setNone} summary={classSummary} clearLabel="Show every class" />
         <ChipPicker label="Class" hint="You can select multiple classes." options={ALL_CLASSES} value={picked} onChange={setPicked} summary={classSummary} clearLabel="Show every class" />
       </div>
-      <p className="kp-spec">
+      <p className="kit-spec">
         The Select&apos;s pill for a filter that takes several choices: its name on the left, what is picked by the arrow (All, the
         one choice, or how many). It opens the small select chips with the reset and Done. A pick turns it Lavender Whisper with
         the indigo line, as the date choice does. On a phone the name and the value sit close together, and once something is
@@ -298,7 +300,7 @@ export function ListFootCard() {
   const [rows, setRows] = useState<RowsPerPage>(50)
   const from = (page - 1) * rows
   return (
-    <Card id="list-foot" title="List foot" data-bento="full">
+    <Card stack id="list-foot" title="List foot" data-bento="full">
       <ListFoot
         summary={
           <>
@@ -324,7 +326,7 @@ export function ListFootCard() {
           </Button>
         }
       />
-      <p className="kp-spec">
+      <p className="kit-spec">
         The count on the left, the page numbers on the right. The rows on show sit in the Rows chip, a small outlined chip that opens Rows per page: 25, 50 or
         100. A new size keeps the first row on screen in view, and the computer remembers it for the next visit. With a search or a filter on, the count is of
         the matches. On a phone the count and the page numbers under it are centred. <code>action</code> sets one link or ghost button at the end in place of
@@ -341,8 +343,8 @@ export function ListToolbarCard() {
   const [classes, setClasses] = useState<string[]>([])
   const [day, setDay] = useState("")
   return (
-    <Card id="list-toolbar" title="List toolbar" data-bento="full">
-      <div className="kp-tools">
+    <Card stack id="list-toolbar" title="List toolbar" data-bento="full">
+      <CardStack>
         <ToolsRow>
         <SearchField value={q} onChange={setQ} label="Search the example list" placeholder="Search a name or Admission Number" />
         <Select
@@ -351,7 +353,6 @@ export function ListToolbarCard() {
           value={year}
           onValueChange={setYear}
           fit
-          className="kp-year"
           options={[
             { value: "2026", label: "2026", hint: "· 4 interviews" },
             { value: "2027", label: "2027", hint: "· 142 interviews" },
@@ -367,14 +368,14 @@ export function ListToolbarCard() {
         />
         </ToolsRow>
         {classes.length > 0 && <FilterLine filters={classes} onClear={() => setClasses([])} />}
-      </div>
+      </CardStack>
       <FilterLine>
         <span>
           Results for <b>&ldquo;asha&rdquo;</b> · 3 · all years
         </span>
         <TextLink onClick={() => {}}>Show all</TextLink>
       </FilterLine>
-      <p className="kp-spec">
+      <p className="kit-spec">
         One row, edge to edge (<code>ToolsRow</code>): the search field takes the room the others leave. The year&apos;s Select fits its words
         (<code>fit</code>); it names itself inside the pill (<code>prefix</code>) and adds a quiet note to each choice in its list (<code>hint</code>). The chip
         picker follows it. On a page, wrap the row (and the filter line) in <code>StickyTools</code>: once the title scrolls away,

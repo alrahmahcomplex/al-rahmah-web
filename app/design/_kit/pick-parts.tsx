@@ -20,8 +20,8 @@ const ROWS: PickRow[] = [
 export function TablePickCard() {
   const [picked, setPicked] = useState<Set<string>>(() => new Set(["1442", "1441"]))
   return (
-    <Card id="table-pick" title="Ticking rows" data-bento="full">
-      <p className="kp-spec">
+    <Card stack id="table-pick" title="Ticking rows" data-bento="full">
+      <p className="kit-spec">
         A box before each row that can be ticked; the heading&apos;s box ticks every such row on show, or clears them, and shows a dash
         when only some are. A ticked row is on Lavender Whisper. The bar over the table says what is ticked, with the action and Clear.
       </p>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { ChangeLink, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, ContinuePill, useKeepFocusInView, type ProgressGroup } from "@/components/guided-form"
-import { answerPause, Button, ButtonLink, GuidedTask, Note, PageHeader, RegisteredChip, Sheet, TextLink, toast, useInBrowser } from "@/components/kit"
+import { answerPause, Button, ButtonLink, ButtonRow, GuidedTask, Note, PageHeader, RegisteredChip, Sheet, TextLink, toast, useInBrowser } from "@/components/kit"
 import { wholeTzs } from "@/lib/format"
 import { OUTSIDE_TANZANIA, sameSchoolName } from "@/lib/places"
 import type { LeadClass, RegistrationQuestion } from "@/lib/services/leads"
@@ -1150,7 +1150,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
                         Register for interview
                       </Button>
                     )}
-                    <div className="rs-done-two">
+                    <ButtonRow halves>
                       {mode ? (
                         <ButtonLink href="/staff" variant="ghost" size="slim" wrap>
                           Check in another family
@@ -1174,7 +1174,7 @@ function RegisterForm({ staffId, today, years, defaultYear, fees, canLink, canEn
                           {finished.students.length > 1 ? "Open this family’s full record" : "View full record"}
                         </ButtonLink>
                       )}
-                    </div>
+                    </ButtonRow>
                   </>
                 ),
               }

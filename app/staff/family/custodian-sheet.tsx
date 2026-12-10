@@ -203,7 +203,7 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
         </LockedFields>
         {others.length > 0 && (
           // The record's warning (lead-editors.tsx, ContactForm), for the children outside this page.
-          <Note role="note" className="fam-left">
+          <Note role="note">
             <p className="m-0">
               This custodian is shared with {others.length === 1 ? "another child" : `${others.length} other children`}. Saving changes their
               details too:

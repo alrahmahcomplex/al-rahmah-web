@@ -19,6 +19,7 @@ import {
   Pagination,
   Sheet,
   StatusLine,
+  TextLinkTo,
   toast,
   type KeyValueItem,
 } from "@/components/kit"
@@ -449,9 +450,9 @@ export function ActivityList({ first, today }: { first: ActivityScreenPage; toda
     sheetBody = (
       <StatusLine tone="good">
         Recorded. The browser blocked the WhatsApp tab:{" "}
-        <a href={sheetView.link} target="_blank" rel="noopener noreferrer" className="kit-link">
+        <TextLinkTo href={sheetView.link} external>
           open WhatsApp
-        </a>{" "}
+        </TextLinkTo>{" "}
         and {sheetView.then}
       </StatusLine>
     )

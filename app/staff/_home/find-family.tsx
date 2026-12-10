@@ -1,10 +1,9 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent } from "react"
+import { useId, useRef, useState, useTransition, type KeyboardEvent } from "react"
 
-import { Button, ButtonLink, Field, FieldError, Highlight, LabelledSearchBar, SearchResults, searchBoxKey, Tag, type SearchResultGroup, type SearchResultRow } from "@/components/kit"
-import { orLost } from "@/lib/save"
+import { Button, ButtonLink, Field, FieldError, Highlight, LabelledSearchBar, SearchResults, searchBoxKey, Tag, useLatestAnswer, type SearchResultGroup, type SearchResultRow } from "@/components/kit"
 
 import { lookUpAdmissionNumber } from "../check-in/actions"
 import type { CheckInRowView, Marked } from "./check-in-search"
@@ -16,8 +15,6 @@ const LOST_REQUEST = "The lookup could not be completed. Check your connection a
 const PAUSE_MS = 200
 const SHOWN = 5
 const WORDS = { label: "Families waiting for their visit", open: "check in" }
-
-type Found = { query: string; answer: CheckInSearchAnswer }
 
 // One stop of the arrows: a row, which opens its page, or "Show N more".
 type Item = { id: string; kind: "row"; href: string } | { id: string; kind: "more" }
@@ -55,31 +52,23 @@ export function FindFamily() {
   const [error, setError] = useState<string | undefined>()
   const [pending, startTransition] = useTransition()
   const [focused, setFocused] = useState(false)
-  const [found, setFound] = useState<Found | null>(null)
+  // Esc's clear starts a new round, so an answer from before it never shows again.
+  const [round, setRound] = useState(0)
   const [active, setActive] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const latest = useRef(0)
 
   const query = typed.trim()
 
-  // The search, a short pause after the last letter. An answer to an older query is dropped.
-  useEffect(() => {
-    const ask = ++latest.current
-    if (query === "") return
-    const timer = setTimeout(async () => {
-      const answer: CheckInSearchAnswer = await orLost(() => searchCheckInAction(query), { ok: false, error: "unavailable" })
-      if (ask === latest.current) setFound({ query, answer })
-    }, PAUSE_MS)
-    return () => clearTimeout(timer)
-  }, [query])
+  // The search, a short pause after the last letter (the kit useLatestAnswer). An answer to an older query is dropped.
+  const answer =
+    useLatestAnswer<CheckInSearchAnswer>(`${round}|${query}`, query !== "", () => searchCheckInAction(query), { ok: false, error: "unavailable" }, PAUSE_MS) ?? null
 
   // A lookup's error under the bar stands in for the list until the words change.
   const open = focused && query !== "" && !error
   // Only the answer to the words in the bar is shown or chosen: while the next
   // one is on its way the list waits, so Enter can't open a row of the words before.
-  const answer = found !== null && found.query === query ? found.answer : null
   const view = answer?.ok ? answer.view : null
   const rows: CheckInRowView[] = view?.kind === "rows" ? view.rows : []
   const state: "results" | "waiting" | "empty" | "failed" = !answer ? "waiting" : !answer.ok ? "failed" : rows.length > 0 ? "results" : "empty"
@@ -94,9 +83,8 @@ export function FindFamily() {
   const activeId = at >= 0 ? items[at].id : null
 
   function clear() {
-    latest.current++
+    setRound((each) => each + 1)
     setTyped("")
-    setFound(null)
     setExpanded(false)
     setActive(0)
     setError(undefined)

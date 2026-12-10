@@ -5,6 +5,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import {
   ActionMenu,
   ActionMenuItem,
+  AssigneePicker,
+  BellFrame,
   Button,
   Card,
   ConfirmSheet,
@@ -12,19 +14,22 @@ import {
   ChoiceTiles,
   Field,
   FieldError,
+  FilterChoices,
   FinishMark,
   InlineEditor,
   InPlaceForm,
   KeyValueList,
   ListRow,
+  LockCard,
   LockedFields,
   Note,
+  PasswordField,
+  PersonPill,
   Popover,
   PopoverClose,
   PopoverRows,
   rainConfetti,
   ReadWithEdit,
-  RoundButton,
   Section,
   Sheet,
   SheetDeleteSection,
@@ -844,40 +849,26 @@ function Popovers() {
   return (
     <Card id="popover" title="Popover">
       <div className="kp-rowx kp-topbar">
-        <span className="kp-bellw">
-          <Popover
-            open={bellOpen}
-            onOpenChange={(open) => {
-              setBellOpen(open)
-              if (open) setUnread(0)
-            }}
-            trigger={<RoundButton icon="bell" label="New requests" size={40} />}
-            title="New requests"
-            closeLabel="Close"
-          >
-            <PopoverRows>
-              {NEW_REQUESTS.map((r) => (
-                <ListRow key={r.title} icon={r.icon} title={r.title} caption={r.caption} onClick={() => setBellOpen(false)} />
-              ))}
-            </PopoverRows>
-          </Popover>
-          {unread > 0 && (
-            <i className="kp-pip" aria-hidden="true">
-              {unread}
-            </i>
-          )}
-        </span>
+        <BellFrame
+          label="New requests"
+          title="New requests"
+          closeLabel="Close"
+          count={unread}
+          open={bellOpen}
+          onOpenChange={(open) => {
+            setBellOpen(open)
+            if (open) setUnread(0)
+          }}
+        >
+          <PopoverRows>
+            {NEW_REQUESTS.map((r) => (
+              <ListRow key={r.title} icon={r.icon} title={r.title} caption={r.caption} onClick={() => setBellOpen(false)} />
+            ))}
+          </PopoverRows>
+        </BellFrame>
         <Popover
           size="narrow"
-          trigger={
-            <button type="button" className="kp-me">
-              <i aria-hidden="true">RM</i>
-              <span>
-                <b>Rehema M.</b>
-                <small>Admissions Manager</small>
-              </span>
-            </button>
-          }
+          trigger={<PersonPill initials="RM" name="Rehema M." detail="Admissions Manager" />}
           title="Rehema M."
           description="Admissions Manager"
           closeLabel="Close"
@@ -923,6 +914,72 @@ export function SheetFootCountCard() {
     </Card>
   )
 }
+
+/** The design site's lock screen, the one LockCard (#508, a part used once gets its own card). */
+export function LockCardCard() {
+  return (
+    <Card id="lock-card" title="Lock screen card">
+      <p className="kp-spec">
+        <code>LockCard</code>: a page shut behind a password. The lock, the title over its hint 8px apart, the form 300px wide with its parts 14px apart, then
+        a 12.5px Slate Quiet line saying who to ask, all centred 20px apart in a task card 400px at most. Used on one screen: the design site&apos;s lock screen.
+      </p>
+      <LockCard
+        icon="lock"
+        title="Design system"
+        hint="Enter the password to see our colours, parts and code."
+        foot="Ask the school office for the password."
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <PasswordField name="kp-lock" aria-label="Password" placeholder="Password" autoComplete="off" showLabel="Show password" hideLabel="Hide password" />
+        <Button type="submit" size="wide">
+          Open
+        </Button>
+      </LockCard>
+    </Card>
+  )
+}
+
+/** Applicants' side sheet's Assignee, the one AssigneePicker (#508, a part used once gets its own card). */
+export function AssigneePickerCard() {
+  const [current, setCurrent] = useState("")
+  const [open, setOpen] = useState(false)
+  const name = ASSIGNEES.find((each) => each.value === current)?.label
+  return (
+    <Card id="assignee-picker" title="Assignee picker">
+      <p className="kp-spec">
+        <code>AssigneePicker</code>: the name in 600, or Not assigned in quiet words, with Assign or Change at its right. Under it, while open, an outlined box with
+        its quiet line over the staff to pick from. A pick saves at once. Used on one screen: Applicants&apos; side sheet.
+      </p>
+      <AssigneePicker
+        name={name}
+        empty="Not assigned"
+        action={
+          <Button variant="ghost" size="small" aria-expanded={open} onClick={() => setOpen((was) => !was)}>
+            {name ? "Change" : "Assign"}
+          </Button>
+        }
+        open={open}
+        listTitle="Staff you manage"
+      >
+        <FilterChoices
+          label="Assign to"
+          allLabel="Not assigned"
+          options={ASSIGNEES}
+          value={current}
+          onChange={(value) => {
+            setCurrent(value)
+            setOpen(false)
+          }}
+        />
+      </AssigneePicker>
+    </Card>
+  )
+}
+
+const ASSIGNEES = [
+  { value: "rm", label: "REHEMA MUSA" },
+  { value: "ak", label: "ALI KHAMIS" },
+]
 
 /** A stream's delete section on Seats, the one SheetDeleteSection (#508, a part used once gets its own card). */
 export function SheetDeleteSectionCard() {

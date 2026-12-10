@@ -8,6 +8,6 @@ The design system has its own site (prototype v6, owner, 27 Nov 2026). The shell
 - **Rules:** lists DESIGN.md's sections. Each section and sub-section is a page, with the pages before it as links in its title's line.
 - **For an AI:** the same pages go to an AI as text, one at a time, through `llms.txt` and the MCP server's one tool (`lib/design-site/docs.ts`).
 - **Top bar:** the toggle, a search that narrows the parts on the start page, and a pill in the person's place. The pill reads "Open · For 30 days": a 30px indigo circle with the lock (white, its detail light orange). It opens a popover to lock the browser. No bell.
-- **Before the password:** the bare shell. The brand in the top bar, nothing else. The lock screen's task card is in the middle of the stage: the step icon with the lock, the title, the password field, a wide Go button "Open".
+- **Before the password:** the bare shell. The brand in the top bar, nothing else. The lock screen's task card is in the middle of the stage: the step icon with the lock, the title, the password field, a wide Go button "Open" (`LockCard`).
 - **Language:** English only.
 - **Routing:** every page is static. The routing layer shows the lock screen until the browser gives the password (`lib/site-hosts.ts`).

@@ -60,6 +60,8 @@ export { SIBLING_FEE_RULE, SiblingRows, type SiblingRow, type SiblingRowOther, t
 export { AccessRequestCard } from "./access-request"
 export { CellNote, NameCell, Table, TableFigure, type TableColumn, type TablePick, type TableProps } from "./table"
 export { SelectionBar } from "./selection-bar"
+export { AssigneePicker } from "./assignee-picker"
+export { LockCard } from "./lock-card"
 export { rainConfetti } from "./confetti"
 export { ActionMenu, ActionMenuItem, FilterPopover, Popover, PopoverClose, PopoverRows, type PopoverProps } from "./popover"
 export { ConfirmSheet, InlineEditor, InlineFields, LockedFields, ReadWithEdit, Sheet, SheetDeleteSection, SheetFootCount, SheetSteps, type ConfirmSheetProps, type SheetPlacement, type SheetProps } from "./sheet"

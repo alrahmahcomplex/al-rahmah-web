@@ -126,7 +126,7 @@ export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; 
       }
       closeLabel="Close"
       foot={
-        <div className="rs-iv-foot">
+        <>
           {reg.showAll && (
             <Button size="wide" pending={reg.busyAll} aria-disabled={reg.busy || undefined} onClick={reg.registerAll}>
               {reg.busyAll ? "Registering…" : "Register all for interview"}
@@ -135,7 +135,7 @@ export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; 
           <Button variant="ghost" size="wide" aria-disabled={reg.busy || undefined} onClick={() => !reg.busy && reg.setOpen(false)}>
             {reg.remaining.length > 0 ? "Close" : "Done"}
           </Button>
-        </div>
+        </>
       }
     >
       {students && (

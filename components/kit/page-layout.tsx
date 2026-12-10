@@ -61,6 +61,8 @@ export type ButtonRowProps = HTMLAttributes<HTMLDivElement> & {
   links?: boolean
   /** One under another, left-aligned, 8px apart: a button with its error line under it (a re-application's Not this child). */
   stack?: boolean
+  /** Two buttons sharing the row half and half, 10px apart, as tall as the taller; one alone takes the whole row (Register students' finish). */
+  halves?: boolean
 }
 
 /**
@@ -68,12 +70,13 @@ export type ButtonRowProps = HTMLAttributes<HTMLDivElement> & {
  * buttons). Left-aligned unless `centre`. A card head's own buttons are
  * CardHead's `actions`, 6px apart.
  */
-export function ButtonRow({ centre, links, stack, className, ...props }: ButtonRowProps) {
+export function ButtonRow({ centre, links, stack, halves, className, ...props }: ButtonRowProps) {
   return (
     <div
       data-centre={centre ? "" : undefined}
       data-links={links ? "" : undefined}
       data-stack={stack ? "" : undefined}
+      data-halves={halves ? "" : undefined}
       className={cn("kit-btnrow", className)}
       {...props}
     />

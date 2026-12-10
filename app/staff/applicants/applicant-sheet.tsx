@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 
-import { Button, ButtonLink, EmptyState, FilterChoices, KeyValueList, KeyValueRows, Note, Section, Sheet, SheetSkeleton, StatusChip, Tag, TagRow, useLastShown } from "@/components/kit"
+import { AssigneePicker, Button, ButtonLink, EmptyState, FilterChoices, KeyValueList, KeyValueRows, Note, Section, Sheet, SheetSkeleton, StatusChip, Tag, TagRow, useLastShown } from "@/components/kit"
 import type { StaffName } from "@/lib/services/applicant-assignees"
 import type { LeadClosure, LeadStatus } from "@/lib/services/leads"
 
@@ -202,17 +202,20 @@ function AssigneeSection({ assignee }: { assignee: SheetAssignee }) {
   const { current, staff } = assignee
   return (
     <Section title="Assignee">
-      <div className="ap-assign">
-        {current ? <b>{current.name}</b> : <span className="kit-quiet">Not assigned</span>}
+      <AssigneePicker
+        name={current?.name}
+        empty="Not assigned"
+        action={
+          staff && (
+            <Button variant="ghost" size="small" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)} pending={saving}>
+              {saving ? "Saving…" : current ? "Change" : "Assign"}
+            </Button>
+          )
+        }
+        open={Boolean(staff) && choosing}
+        listTitle="Staff you manage"
+      >
         {staff && (
-          <Button variant="ghost" size="small" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)} pending={saving}>
-            {saving ? "Saving…" : current ? "Change" : "Assign"}
-          </Button>
-        )}
-      </div>
-      {staff && choosing && (
-        <div className="ap-assign-list">
-          <p className="kit-small">Staff you manage</p>
           <FilterChoices
             label="Assign to"
             allLabel="Not assigned"
@@ -225,8 +228,8 @@ function AssigneeSection({ assignee }: { assignee: SheetAssignee }) {
               })
             }
           />
-        </div>
-      )}
+        )}
+      </AssigneePicker>
     </Section>
   )
 }

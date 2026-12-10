@@ -39,7 +39,7 @@ export function ReApplicationsTable({ rows, reviewed }: { rows: ReApplicationRow
             </TextLinkTo>
           ),
         },
-        { header: "Student", cell: (row) => <span className="ra-name">{row.studentName}</span> },
+        { header: "Student", cell: (row) => <NameCell name={row.studentName} /> },
         { header: "Application", cell: (row) => <LeadBadges status={row.status} closure={row.closure} /> },
         {
           header: "Arrived",

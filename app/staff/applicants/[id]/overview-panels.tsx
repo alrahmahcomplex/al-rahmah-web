@@ -255,7 +255,7 @@ export async function RecentActivityPanel({ lead, staff }: LeadPanelProps) {
                 {formatDate(tanzaniaToday(new Date(entry.at)))}
               </time>
               <p className="kit-text min-w-0 break-words">
-                <span className="font-semibold">{entry.actor}</span> {entry.summary}
+                <span className="kit-strong">{entry.actor}</span> {entry.summary}
               </p>
             </li>
           ))}

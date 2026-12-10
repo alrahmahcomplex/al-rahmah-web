@@ -22,7 +22,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 |---|---|
 | `Button` (`variant`, `size`, `pending`), `ButtonLink` (`newTab` for an outside address such as a WhatsApp message) | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive`; a raw `kit-btn` class on an `<a>` |
 | `RoundButton` | `ui/button` with `size="icon"` |
-| `TextLink`, `TextLinkTo` (a link to a page inside a line; `tap` for a 44px target on its own line; `inText` for the size of the line or cell around it; `external` for another site in a new tab; `scroll={false}` keeps the page where it is; `disabled` is Slate Quiet with no underline) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
+| `TextLink`, `TextLinkTo` (a link to a page inside a line; `tap` for a 44px target on its own line; `inText` for the size of the line or cell around it; `external` for another site in a new tab; `ink` keeps the line's own colour inside an error line; `scroll={false}` keeps the page where it is; `disabled` is Slate Quiet with no underline) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
 | `TaskTitle` (26px, `size="big"`, `intro`) | a public page's own Exo title and intro line |
 | `PublicCard` (`as="div"`) | a public form page's own white card class (the Admission form, the Discount code's `CARD`) |
 | `MenuDangerRow` (`icon`, `menuItem`) | a hand-made red row at a menu's foot (Sign out, Clear the whole form) |
@@ -56,7 +56,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `TextArea` | `ui/textarea` |
 | `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
 | `Columns` (`fixedSide`, `stretch`, `collapse="page"`) | a page's own two-column grid, a page's own container breakpoint for one |
-| `ButtonRow` (`links`, `centre`, `stack`) | a screen's own flex row or column of buttons or links with its own gap |
+| `ButtonRow` (`links`, `centre`, `stack`, `halves`) | a screen's own flex row or column of buttons or links with its own gap |
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
 | `Pagination` | hand-made page links, Load more |
@@ -71,7 +71,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `FilterPills` | `ui/button` toggles, tabs |
 | `StatusChip`, `Tag`, `TagRow`, `StatusWord`, `NewBadge` | `components/status-chip`, `ui/badge`, an icon put inside a tag by hand, a screen's own row of chips, a status word coloured in a screen, a hand-made New pill |
 | `KeyFigure`, `Change` | a big number or date sized in a screen, its label beside or missing; an old value and an arrow styled in a screen, a struck price written by hand (`Change strike`) |
-| `Card`, `CardHead`, `CardStack`, `TaskCard`, `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
+| `Card`, `CardHead`, `CardStack`, `TaskCard`, `LockCard` (a page shut behind a password), `InsetBox`, `CardStickyFoot` | `ui/card`, a hand-made card head with buttons, screen CSS that stacks a card's parts, a hand-made outlined box inside a card, screen CSS that sticks a card's actions to its foot |
 | `PageHeader`, `PageActions`, `pageTitle` | the old shell's `HeaderActions` and `HEADER_ACTIONS_ID` |
 | `RecordHeader`, `RecordSince`, `RecordHeaderSkeleton` | a hand-made header on a student's record: initials, name, chips, the facts line and the actions |
 | `StepCard`, `ClosedCard`, `PersonCardHead` | a hand-made Next step card, a closed-application card, a card head with an initial, a name and chips |
@@ -335,7 +335,7 @@ A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or 
 </Columns>
 ```
 
-Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces a row with text links in it 14px across, and `centre` centres the row under a centred part; a form in place (`InPlaceForm`) keeps it on the left. A card head's buttons stay in `CardHead`'s `actions`.
+Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces a row with text links in it 14px across, and `centre` centres the row under a centred part; `halves` gives two buttons half the row each, 10px apart (Register students' finish); a form in place (`InPlaceForm`) keeps it on the left. A card head's buttons stay in `CardHead`'s `actions`.
 
 `StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself. A `StatCardHoverButton` in `actions` shows only while the card is hovered or holds focus, and always on a touch screen (Home's Reset).
 
@@ -413,7 +413,7 @@ While a save runs, pass `busy`: Escape, the backdrop and Close then leave the sh
 
 When the sheet's opener is gone by the time the sheet closes (Send to many: Send replaces the bar's buttons with its progress), pass `finalFocus` with a ref to the part that took its place, so the keyboard lands there and not on the page. Leave it out and the keyboard goes back to the opener.
 
-Three sheet parts one screen uses today: `SheetSteps` in `chips` for a sheet that goes through steps (Import applicants), `SheetFootCount` above the foot's button for what it acts on (Export applicants), and `SheetDeleteSection` as the last part of an edit sheet, with the delete button or a `note` saying why it can't (a stream's pencil sheet).
+Three sheet parts one screen uses today: `SheetSteps` in `chips` for a sheet that goes through steps (Import applicants), `SheetFootCount` above the foot's button for what it acts on (Export applicants), and `SheetDeleteSection` as the last part of an edit sheet, with the delete button or a `note` saying why it can't (a stream's pencil sheet). `AssigneePicker` shows who a record is assigned to, with Assign or Change, and the staff to pick from (Applicants' side sheet).
 
 A small edit on the record opens inline in the sheet's body, not as a second sheet:
 

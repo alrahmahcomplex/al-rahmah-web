@@ -8,16 +8,9 @@
 
 /* ---------- The list (prototype D7FoCbSoow7QWMMDAf1MVf v5): the standard list page's layout is
    Interviews' (interviews.css); these are Applicants' own cells. ---------- */
-.ap-class { display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
-.ap-class small, .ap-due small { font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
+.ap-due small { font-size: 12.5px; color: var(--kit-quiet, var(--gf-quiet)); }
 .ap-code { font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 .ap-next { display: block; }
 .ap-due { display: flex; flex-direction: column; gap: 3px; white-space: nowrap; }
 .ap-due[data-late] small { color: var(--gf-red); font-weight: 600; }
 .ap-assignee { display: block; }
-
-/* The side sheet's Assignee: the name, Assign or Change, and the staff to pick from. */
-.ap-assign { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.ap-assign b { font-weight: 600; }
-.ap-assign-list { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; padding: 6px; border-radius: 18px; border: var(--gf-stroke) solid var(--gf-line); }
-.ap-assign-list > .kit-small { padding: 4px 12px 2px; }

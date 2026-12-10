@@ -13,6 +13,7 @@ import {
   Disclosure,
   FieldPair,
   FieldGroup,
+  FieldLegend,
   FieldStack,
   FilePicker,
   FieldHint,
@@ -22,6 +23,7 @@ import {
   RoundButton,
   Select,
   Sheet,
+  SubHeading,
   Switch,
   SwitchValue,
   Tabs,
@@ -87,14 +89,14 @@ const tabHref = (page: string, key: string) => (key ? `${page}?tab=${key}` : pag
 // name; a hint stays under it.
 function Hinted({ hint, hintId, children }: { hint?: string; hintId?: string; children: React.ReactNode }) {
   return (
-    <div className="kp-fld">
+    <FieldGroup>
       {children}
       {hint && (
         <p className="kp-spec" id={hintId}>
           {hint}
         </p>
       )}
-    </div>
+    </FieldGroup>
   )
 }
 
@@ -179,15 +181,13 @@ function WeekPart({ today }: { today: string }) {
   const monday = mondayOf(day)
   const sunday = addDays(monday, 6)
   return (
-    <div className="kp-fld">
-      <span className="kp-fl" id="kp-week-l">
-        Week
-      </span>
+    <FieldGroup>
+      <FieldLegend id="kp-week-l">Week</FieldLegend>
       <Calendar mode="week" label="Week" value={day} onPick={setDay} />
       <p className="kp-spec" aria-live="polite" data-week={monday}>
         {`Chosen: ${short(monday)} to ${short(sunday)} ${sunday.slice(0, 4)}`}
       </p>
-    </div>
+    </FieldGroup>
   )
 }
 
@@ -208,19 +208,19 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
       </p>
       <form className="kp-fpg" data-kit-form="form-parts" onSubmit={(event) => event.preventDefault()}>
         <div className="kp-fpc">
-          <h3>Tabs</h3>
+          <SubHeading>Tabs</SubHeading>
           <Tabs label="Student record sections" scroll={false} tabs={TABS.map(([label, key]) => ({ label, href: tabHref(page, key) }))} current={tabHref(page, current[1])} />
           <p className="kp-spec">Showing: {current[0]}</p>
         </div>
         <div className="kp-fpc">
-          <h3>Choice list</h3>
+          <SubHeading>Choice list</SubHeading>
           <Hinted>
             <Select id={ids.pay} name="payment_type" required placeholder="Payment type" aria-label="Payment type" options={PAYMENT_TYPES} />
           </Hinted>
           <p className="kp-spec">Hover is Lavender Mist. The chosen item is Lavender Whisper with indigo words and an indigo tick.</p>
         </div>
         <div className="kp-fpc">
-          <h3>Date</h3>
+          <SubHeading>Date</SubHeading>
           <Hinted hint="The day the family paid: today or earlier." hintId={ids.paidHint}>
             <DateField id={ids.paid} label="Paid on" name="paid_on" required max={today} aria-describedby={ids.paidHint} />
           </Hinted>
@@ -230,13 +230,13 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
           <p className="kp-spec">Type the date, or pick it from the calendar. Days that are not allowed are greyed out. A time is typed on the 24-hour clock.</p>
         </div>
         <div className="kp-fpc">
-          <h3>Long text</h3>
+          <SubHeading>Long text</SubHeading>
           <Hinted hint={WHY_HINT} hintId={ids.whyHint}>
             <TextArea id={ids.why} name="explanation" placeholder="Explanation" aria-label="Explanation" aria-describedby={ids.whyHint} />
           </Hinted>
         </div>
         <div className="kp-fpc">
-          <h3>Checkbox</h3>
+          <SubHeading>Checkbox</SubHeading>
           <div>
             <Checkbox
               name="pre_form_one"
@@ -248,7 +248,7 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
           <p className="kp-spec">A checkbox is saved with its form.</p>
         </div>
         <div className="kp-fpc">
-          <h3>Switch</h3>
+          <SubHeading>Switch</SubHeading>
           <div>
             <Switch label="Example switch, off" />
             <Switch label="Example switch, on" defaultChecked />
@@ -260,12 +260,12 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
           </p>
         </div>
         <div className="kp-fpc">
-          <h3>Week</h3>
+          <SubHeading>Week</SubHeading>
           <WeekPart today={today} />
           <p className="kp-spec">Inside a filter the calendar sits open. Any day chooses its week, Monday to Sunday.</p>
         </div>
         <div className="kp-fpc">
-          <h3>Fold-open section</h3>
+          <SubHeading>Fold-open section</SubHeading>
           <Disclosure label="History">
             <p className="kp-spec">No changes yet.</p>
           </Disclosure>
@@ -277,7 +277,7 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
           <p className="kp-spec">The chevron turns and the content folds open under it.</p>
         </div>
         <div className="kp-fpc">
-          <h3>File</h3>
+          <SubHeading>File</SubHeading>
           <FilePicker
             name="file"
             accept=".csv,text/csv"
@@ -289,7 +289,7 @@ export function FormPartsCard({ page, tab, today }: { page: string; tab: string;
           <p className="kp-spec">Once a file is chosen, its name shows in place of the first line.</p>
         </div>
         <div className="kp-fpc">
-          <h3>Filter button</h3>
+          <SubHeading>Filter button</SubHeading>
           <div className="kp-rowx">
             {filters.map((on, i) => (
               <RoundButton
@@ -366,12 +366,12 @@ export function ListInPopoverCard() {
       </div>
       {/* As the Audit filter: a plain GET form, sent by the browser with no handler of ours. */}
       <form method="get" className="kp-fpc" data-kit-form="who" aria-label="Filter the audit">
-        <div className="kp-fld">
+        <FieldGroup>
           <DateField id={fromId} label="From" name="from" />
-        </div>
-        <div className="kp-fld">
+        </FieldGroup>
+        <FieldGroup>
           <Select id={whoId} prefix="Who" aria-label="Who" name="actor" defaultValue="" options={WHO} />
-        </div>
+        </FieldGroup>
         <Button type="submit" size="small" style={{ alignSelf: "flex-start" }}>
           Apply
         </Button>

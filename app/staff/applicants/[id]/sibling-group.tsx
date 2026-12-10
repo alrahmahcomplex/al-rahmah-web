@@ -204,11 +204,6 @@ export function SiblingRequestSheet({
     }
   }
 
-  function change(next: boolean) {
-    if (pending) return
-    onOpenChange(next)
-  }
-
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (note.trim() === "") return setError("Write what proof the family will bring.")
@@ -226,7 +221,8 @@ export function SiblingRequestSheet({
   return (
     <Sheet
       open={open}
-      onOpenChange={change}
+      onOpenChange={onOpenChange}
+      busy={pending}
       placement="side"
       title="Request the Sibling discount"
       hint={studentName}
@@ -236,7 +232,7 @@ export function SiblingRequestSheet({
           <Button type="submit" form={formId} size="wide" chevron pending={pending}>
             {pending ? "Sending…" : "Send the request"}
           </Button>
-          <Button variant="ghost" size="wide" onClick={() => change(false)} aria-disabled={pending || undefined}>
+          <Button variant="ghost" size="wide" onClick={() => onOpenChange(false)} aria-disabled={pending || undefined}>
             Cancel
           </Button>
         </>
@@ -350,11 +346,6 @@ export function SiblingReviewSheet({
     }
   }, [open, request.requestId, leadId])
 
-  function change(next: boolean) {
-    if (busy) return
-    onOpenChange(next)
-  }
-
   function decide(decision: "grant" | "refuse") {
     setFailed(null)
     startTransition(async () => {
@@ -379,7 +370,8 @@ export function SiblingReviewSheet({
   return (
     <Sheet
       open={open}
-      onOpenChange={change}
+      onOpenChange={onOpenChange}
+      busy={busy}
       placement="side"
       title="Sibling · 10%"
       hint={studentName}

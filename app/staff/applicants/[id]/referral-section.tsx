@@ -103,7 +103,7 @@ function Fee({ referral, current }: { referral: LeadReferral; current: LeadInter
     <CardPart>
       <FieldHint>{line.label}</FieldHint>
       <p className="kit-text">
-        <span className="font-semibold" aria-label={line.label}>
+        <span className="kit-strong" aria-label={line.label}>
           {line.amount}
         </span>
         {line.note && <span className="kit-quiet"> · {line.note}</span>}

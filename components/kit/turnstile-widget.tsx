@@ -335,7 +335,7 @@ export function TurnstileWidget({
         ref={prompt}
         tabIndex={-1}
         aria-live="polite"
-        className={cn("text-center text-sm text-slate-700 outline-none", (!needsClick || quiet) && "sr-only")}
+        className={cn("text-center text-sm text-gf-ink-soft outline-none", (!needsClick || quiet) && "sr-only")}
       >
         {needsClick ? COPY[language].needsClick : ""}
       </p>

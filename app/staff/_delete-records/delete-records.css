@@ -7,8 +7,6 @@
 .drs-list { margin: 0; }
 /* Money and fees that change: the reason line in red. */
 .drs-list .drs-bad { color: var(--gf-red); }
-.drs-fld { display: flex; flex-direction: column; gap: 6px; }
-.drs-fld > label { font-size: 13px; font-weight: 600; }
 /* What is typed shows in CAPITALS; the placeholder as it is. */
 .drs-caps { text-transform: uppercase; }
 .drs-caps::placeholder { text-transform: none; }

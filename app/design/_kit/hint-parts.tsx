@@ -42,7 +42,8 @@ export function FieldHintCard() {
       <p className="kp-spec">
         The hint (<code>FieldHint</code>): 12.5px Slate Quiet at 1.4, no margin, under the field it explains; give the field <code>aria-describedby</code> its id. On a
         tinted box it takes the box&apos;s <code>--kit-quiet</code>. <code>as=&quot;span&quot;</code> puts it in a line of a list. The choice name
-        (<code>FieldLegend</code>): 13px Geist 600 Ink, as the <code>legend</code> of <code>ChoiceTiles</code>, or <code>as=&quot;p&quot;</code> over a row of chips.
+        (<code>FieldLegend</code>): 13px Geist 600 Ink, as the <code>legend</code> of <code>ChoiceTiles</code>, <code>as=&quot;p&quot;</code> over a row of chips, or{" "}
+        <code>as=&quot;label&quot;</code> with <code>htmlFor</code> over one field whose box has no name inside (Delete records).
         <code>look=&quot;question&quot;</code> is a sheet&apos;s question over its choices, Exo 800 italic 17px Indigo (Seats&apos; stream sheets);{" "}
         <code>look=&quot;quiet&quot;</code> a quiet 14px question over a pair of choices (Family&apos;s custodian and detail sheets, the record&apos;s father&apos;s school).
       </p>

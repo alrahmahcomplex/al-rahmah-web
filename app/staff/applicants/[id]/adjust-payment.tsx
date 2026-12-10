@@ -67,8 +67,8 @@ export function AdjustPayment({
   const { openedOn, opening, start: startFresh } = useFreshOpen(today)
   const [saved, setSaved] = useState<string | null>(null)
   // Kept here rather than in the form, so closing and reopening the dialog
-  // after a lost response still retries with the same id, and the dialog
-  // can't be closed while a Save is on its way.
+  // after a lost response still retries with the same id. The sheet's `busy`
+  // keeps it open while a Save is on its way.
   const sentRef = useRef<SentAdjustment | null>(null)
 
   return (

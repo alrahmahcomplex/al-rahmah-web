@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Field, FieldError, FieldHint, type KeyValueItem, KeyValueList, Note, SectionTitle, Sheet, SkeletonBlock, TextArea, toast } from "@/components/kit"
+import { Button, Field, FieldError, FieldGroup, FieldHint, FieldLegend, type KeyValueItem, KeyValueList, Note, SectionTitle, Sheet, SkeletonBlock, TextArea, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DELETE_REASON_MAX, type DeleteError, type DeleteItem, type DeleteKind, type DeletePreview } from "@/lib/services/record-delete"
 
@@ -251,8 +251,10 @@ export function useDeleteView({
           <RowList rows={words.rows} />
         </div>
         <Note role="note">{AUDIT_NOTE}</Note>
-        <div className="drs-fld">
-          <label htmlFor={`${ids}-why`}>Reason</label>
+        <FieldGroup>
+          <FieldLegend as="label" htmlFor={`${ids}-why`}>
+            Reason
+          </FieldLegend>
           <TextArea
             ref={reasonRef}
             id={`${ids}-why`}
@@ -271,9 +273,11 @@ export function useDeleteView({
           <FieldHint id={`${ids}-why-hint`}>
             {REASON_HINT}
           </FieldHint>
-        </div>
-        <div className="drs-fld">
-          <label htmlFor={`${ids}-name`}>{confirmLabel(target.kind, confirmText)}</label>
+        </FieldGroup>
+        <FieldGroup>
+          <FieldLegend as="label" htmlFor={`${ids}-name`}>
+            {confirmLabel(target.kind, confirmText)}
+          </FieldLegend>
           <Field
             ref={nameRef}
             id={`${ids}-name`}
@@ -295,7 +299,7 @@ export function useDeleteView({
             }}
           />
           <FieldError id={`${ids}-name-err`} alignStart message={nameWrong ? nameMismatch(confirmText) : undefined} />
-        </div>
+        </FieldGroup>
       </form>
     ),
   }

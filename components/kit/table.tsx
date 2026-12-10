@@ -76,6 +76,12 @@ export type TableProps<Row> = {
   rowLabel?: (row: Row) => string
   /** A bold total row over a thin Indigo Line, one cell per column. */
   total?: ReactNode[]
+  /**
+   * Rows in bold among the others, as the total row's words: a group's
+   * heading row and its subtotal row (Reports' Seats in each stream: a
+   * class, its streams, then the class total).
+   */
+  strongRow?: (row: Row) => boolean
   /** What shows under the headings when there are no rows (an EmptyState); the headings stay. */
   empty?: ReactNode
   /**
@@ -184,6 +190,7 @@ export function Table<Row>({
   onOpen,
   rowLabel,
   total,
+  strongRow,
   empty,
   sticky = false,
   minWidth,
@@ -300,6 +307,7 @@ export function Table<Row>({
             key={rowKey(row)}
             className={onOpen ? "kit-tr-open" : undefined}
             data-picked={pick?.picked.has(rowKey(row)) ? "" : undefined}
+            data-strong={strongRow?.(row) ? "" : undefined}
             tabIndex={onOpen ? 0 : undefined}
             aria-label={onOpen ? rowLabel?.(row) : undefined}
             onClick={onOpen ? () => onOpen(row) : undefined}

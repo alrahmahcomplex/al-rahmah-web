@@ -1136,7 +1136,17 @@ function TableCard() {
           { header: "Date", line: "side", cell: (r) => r.at },
           { header: "Actor", line: "sub-side", cell: (r) => r.who },
           { header: "Event", rowHeader: true, line: "main", cell: (r) => r.event },
-          { header: "Record", line: "sub", cell: (r) => r.record },
+          { header: "Record", line: "sub", cell: (r) => <NameCell name={r.record} caption={r.cls} /> },
+        ]}
+      />
+      <Table
+        label="Seats in each stream"
+        rows={SEAT_GROUPS}
+        rowKey={(r) => r.name}
+        strongRow={(r) => r.strong}
+        columns={[
+          { header: "Stream", cell: (r) => r.name },
+          { header: "Seats", align: "end", cell: (r) => r.seats },
         ]}
       />
       <p className="kp-spec">
@@ -1166,15 +1176,27 @@ function TableCard() {
       <p className="kp-spec">
         <code>stack=&quot;lines&quot;</code> folds each row into two short lines on a phone (640px and under), each cell placed by its column&apos;s{" "}
         <code>line</code>: <code>main</code> and <code>side</code> on the first, <code>sub</code> and <code>sub-side</code> on the second. The side
-        cells sit right in 12.5px, the main words in 600. Used on one screen: Audit.
+        cells sit right in 12.5px, the main words in 600, every other line quiet 400; a <code>NameCell</code> on the second line runs on as one line, its
+        caption after &ldquo; · &rdquo;. Used on one screen: Audit.
+      </p>
+      <p className="kp-spec">
+        <code>strongRow</code> makes a group&apos;s heading row and its subtotal row bold, as the total row: Reports&apos; Seats in each stream, a class, its
+        streams, then the class total.
       </p>
     </Card>
   )
 }
 
 const AUDIT_LINES = [
-  { at: "4 Dec 2026, 10:20", who: "FATUMA ALLY", event: "Payment recorded", record: "AMINA JUMA MRISHO" },
-  { at: "4 Dec 2026, 09:05", who: "System", event: "Interview booked", record: "SALIM HAMISI JUMA" },
+  { at: "4 Dec 2026, 10:20", who: "FATUMA ALLY", event: "Payment recorded", record: "AMINA JUMA MRISHO", cls: "FORM 1" },
+  { at: "4 Dec 2026, 09:05", who: "System", event: "Interview booked", record: "SALIM HAMISI JUMA", cls: "STD 5" },
+]
+
+const SEAT_GROUPS = [
+  { name: "FORM 1", seats: "", strong: true },
+  { name: "FORM 1 A", seats: "40", strong: false },
+  { name: "FORM 1 B", seats: "40", strong: false },
+  { name: "FORM 1 total", seats: "80", strong: true },
 ]
 
 const FLUSH_FEES = [{ name: "AMINA JUMA MRISHO", detail: "FORM 1 · Day · new student", fee: "TZS 1,450,000" }]

@@ -37,7 +37,7 @@ export function AuditTable({ entries }: { entries: readonly DescribedAuditEntry[
       header: "Record",
       line: "sub",
       cell: (entry) => (
-        <NameCell className="au-rec" name={entry.record.title} caption={entry.record.subtitle} />
+        <NameCell name={entry.record.title} caption={entry.record.subtitle} />
       ),
     },
   ]

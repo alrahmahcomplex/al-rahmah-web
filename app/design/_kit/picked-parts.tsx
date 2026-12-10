@@ -83,6 +83,11 @@ export function PaginationCard() {
       <p className="kp-spec" aria-live="polite">
         Page {page} of 12
       </p>
+      <Pagination label="Activity pages" page={page} pageCount={12} onPage={setPage} previousLabel="Previous page" nextLabel="Next page" foot="rule" />
+      <p className="kp-spec">
+        <code>foot</code>, under a card&apos;s rows: <code>space</code> puts 14px above the numbers (Follow-ups); <code>rule</code> centres them under a
+        Lavender Mist line, 6px above the line and 14px below it (Home&apos;s Activity log).
+      </p>
     </Card>
   )
 }

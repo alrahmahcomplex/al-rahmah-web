@@ -165,13 +165,30 @@ export type TextLinkProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "child
   children: ReactNode
   /** On its own line (Not known yet under a question): a 44px tall tap target with 14px at each side. */
   tap?: boolean
+  /** The action is running, as on Button: pass the label that says so ("Sending…"). It stays focusable, refuses clicks and is announced busy. */
+  pending?: boolean
   ref?: Ref<HTMLButtonElement>
 }
 
 /** The underlined indigo text button ("Edit", "Add", "Clear"). For a link to a page, TextLinkTo. */
-export function TextLink({ className, type = "button", tap, ref, children, ...props }: TextLinkProps) {
+export function TextLink({ className, type = "button", tap, pending, ref, children, onClick, ...props }: TextLinkProps) {
   return (
-    <button ref={ref} type={type} className={cn("kit-link", className)} data-tap={tap ? "" : undefined} {...props}>
+    <button
+      ref={ref}
+      type={type}
+      className={cn("kit-link", className)}
+      data-tap={tap ? "" : undefined}
+      {...props}
+      aria-busy={pending || undefined}
+      aria-disabled={pending || props["aria-disabled"] || undefined}
+      onClick={(event: MouseEvent<HTMLButtonElement>) => {
+        if (pending) {
+          event.preventDefault()
+          return
+        }
+        onClick?.(event)
+      }}
+    >
       {children}
     </button>
   )

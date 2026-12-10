@@ -1,6 +1,6 @@
 ### Lists and pages
 - A long list's filters, search, sort, page and open row live in its address, written with `replaceState`, so a shared or saved address shows the same list. Opening a row puts it in the address, so a reload opens the same sheet.
-- A filter that loads a new page keeps the latest pick ticked while the page loads, even when an earlier pick's page arrives first.
+- A filter that loads a new page keeps the latest pick ticked while the page loads, even when an earlier pick's page arrives first: `useLatestPick(arrivedValue, keyOf)` from the kit. Used on one screen: Reports.
 - A search's results list (`SearchResults` in the kit) keeps the active row in view as the arrows move, with 8px of space above and below. Only the list scrolls, never the page.
 - `pageAfter(changes, page)` from `lib/list-board.ts` picks the page after a change. A new search or filter starts at page 1. Opening a row or sorting keeps the page. A change that names its page goes there.
 - `writeListAddress(state, changes, hrefOf)` from the kit writes a change into the list's address with that page. Each list keeps its own `hrefOf`, the address builder that reads its state back. Used by Applicants, Interviews, Marketing Agents and an agent's students.

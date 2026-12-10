@@ -1,8 +1,7 @@
 /* Home's Activity log (#406), measured from prototype v39 → Home → Activity
-   log: full width under Home's grid. The rows are the kit's LogList. */
+   log: full width under Home's grid. The card is the kit's Card log, the rows
+   its LogList and the page numbers its Pagination foot="rule". */
 
-.kit-card.hm-al { padding: 20px 22px 16px; }
-.al-pg { justify-content: center; padding-top: 14px; margin-top: 6px; border-top: var(--gf-stroke) solid var(--gf-mist); }
 .al-sheet-note { margin-top: 14px; }
 
 .al-skel { display: grid; gap: 10px; margin-top: 12px; }

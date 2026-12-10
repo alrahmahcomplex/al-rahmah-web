@@ -1,3 +1,0 @@
-/* Follow-ups: the page's column of cards and the gap above each card's pages. Its rows are the kit's CallRow and SeatRow. */
-.fu-stack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.fu-pages { margin-top: 14px; }

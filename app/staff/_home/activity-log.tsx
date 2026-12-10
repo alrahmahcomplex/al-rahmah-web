@@ -25,7 +25,7 @@ export async function ActivityLog({ permissions, today }: { permissions: readonl
 /** The card's shape while the first page loads. */
 export function ActivitySkeleton() {
   return (
-    <Card title="Activity log" className="hm-al" aria-busy="true">
+    <Card title="Activity log" log aria-busy="true">
       <div className="al-skel">
         {Array.from({ length: 4 }, (_, i) => (
           <SkeletonBlock key={i} height={44} />

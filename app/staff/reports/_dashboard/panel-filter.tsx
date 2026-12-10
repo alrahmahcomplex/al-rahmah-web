@@ -2,12 +2,12 @@
 
 import { useRouter, useSearchParams } from "next/navigation"
 
-import { Calendar, FilterPopover, Select } from "@/components/kit"
+import { Calendar, FilterPopover, Select, useLatestPick } from "@/components/kit"
+import { mondayOf } from "@/components/kit/dates"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { DashboardFilters, Period, PeriodKind } from "@/lib/services/dashboard"
 
-import { anchorFor, filtersKey, isFiltered, mondayOf, panelHref } from "./filters"
-import { useLatestPick } from "./latest-pick"
+import { anchorFor, filtersKey, isFiltered, panelHref } from "./filters"
 
 const PERIOD_LABELS: Record<PeriodKind, string> = {
   all: "All time",

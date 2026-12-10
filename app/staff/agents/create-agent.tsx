@@ -129,7 +129,7 @@ export function CreateAgent() {
             ),
             foot: (
               <>
-                <Button id={checkId} type="submit" form={formId} size="wide" disabled={busy || draft.fullName.trim() === "" || draft.phone.trim() === ""}>
+                <Button id={checkId} type="submit" form={formId} size="wide" pending={pending} disabled={recreating || draft.fullName.trim() === "" || draft.phone.trim() === ""}>
                   {pending ? "Checking…" : "Check details"}
                 </Button>
                 <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={busy}>
@@ -171,7 +171,7 @@ export function CreateAgent() {
               ),
               foot: (
                 <>
-                  <Button size="wide" onClick={(event) => create(step.checked, event.currentTarget)} disabled={busy}>
+                  <Button size="wide" onClick={(event) => create(step.checked, event.currentTarget)} pending={pending} disabled={recreating}>
                     {pending ? "Saving…" : "Create agent"}
                   </Button>
                   <Button variant="ghost" size="wide" onClick={backToForm} aria-disabled={busy}>

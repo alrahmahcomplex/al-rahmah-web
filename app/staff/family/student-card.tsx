@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
-import { Button, Card, EmptyValue, KeyValueList, PersonCardHead, StatusChip, Tag, TextLink, toast, type KeyValueItem } from "@/components/kit"
+import { Button, Card, EmptyValue, KeyValueList, PersonCardHead, RegisteredChip, StatusChip, Tag, TextLink, toast, type KeyValueItem } from "@/components/kit"
 import type { LastNameFrom } from "@/lib/names"
 import { OUTSIDE_TANZANIA } from "@/lib/places"
 import type { LeadPreviousSchool } from "@/lib/services/lead-details"
@@ -44,14 +44,6 @@ function schoolLine(school: LeadPreviousSchool, asked: boolean) {
   }
   if (school?.kind === "not-known") return <Tag tone="wait">Not known yet</Tag>
   return <Tag tone="bad">Missing</Tag>
-}
-
-export function RegisteredChip() {
-  return (
-    <Tag tone="ok" icon="check">
-      Registered for interview
-    </Tag>
-  )
 }
 
 export function StudentCard({

@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { ChangeLink, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, ContinuePill, useKeepFocusInView, type ProgressGroup } from "@/components/guided-form"
-import { answerPause, Button, ButtonLink, GuidedTask, Note, PageHeader, Sheet, TextLink, toast, useInBrowser } from "@/components/kit"
+import { answerPause, Button, ButtonLink, GuidedTask, Note, PageHeader, RegisteredChip, Sheet, TextLink, toast, useInBrowser } from "@/components/kit"
 import { wholeTzs } from "@/lib/format"
 import { OUTSIDE_TANZANIA, sameSchoolName } from "@/lib/places"
 import type { LeadClass, RegistrationQuestion } from "@/lib/services/leads"
 
-import { InterviewSheet, RegisteredChip, useInterviewRegistration } from "./interview-sheet"
+import { InterviewSheet, useInterviewRegistration } from "./interview-sheet"
 import { familyHref } from "../../family/model"
 import { completeVisit, type CompleteVisitOutcome } from "../[id]/actions"
 import { checkInStudents, custodianAtCheckIn, type CheckIn } from "../[id]/model"

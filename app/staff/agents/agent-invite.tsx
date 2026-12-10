@@ -31,7 +31,7 @@ export function SendInviteButton({ agent, email, everSent, link = false }: { age
 
   if (link) {
     return (
-      <TextLink onClick={send} disabled={pending} aria-label={`${label} to ${agent.fullName}`}>
+      <TextLink onClick={send} pending={pending} aria-label={`${label} to ${agent.fullName}`}>
         {pending ? "Sending…" : label}
       </TextLink>
     )

@@ -1,3 +1,4 @@
+import { mondayOf } from "@/components/kit/dates"
 import { formatDate } from "@/lib/school-calendar"
 import { PERIOD_KINDS, type DashboardFilters, type Period, type PeriodKind } from "@/lib/services/dashboard"
 
@@ -87,24 +88,13 @@ export function seatsHref(current: URLSearchParams, year: number): string {
   return `/staff/reports?${params.toString()}`
 }
 
-// Arithmetic on YYYY-MM-DD dates, in UTC so the server's and the browser's
-// time zones never shift a day.
+// A YYYY-MM-DD date at UTC midnight, so the server's and the browser's time
+// zones never shift a day. Arithmetic is the kit's (components/kit/dates).
 function utc(date: string) {
   const [year, month, day] = date.split("-").map(Number)
   return new Date(Date.UTC(year, month - 1, day))
 }
 
-function iso(date: Date) {
-  return date.toISOString().slice(0, 10)
-}
-
-// The Monday of the week containing `date`.
-export function mondayOf(date: string): string {
-  const day = utc(date)
-  const sinceMonday = (day.getUTCDay() + 6) % 7
-  day.setUTCDate(day.getUTCDate() - sinceMonday)
-  return iso(day)
-}
 
 // The anchor a newly chosen period kind starts on: the one containing today.
 // A week is named by its Monday, a month by its first day, a year by 1 January.

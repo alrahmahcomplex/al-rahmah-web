@@ -131,7 +131,7 @@ function AcademicYearForm({
         </Note>
       )}
       <ButtonRow>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" pending={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>

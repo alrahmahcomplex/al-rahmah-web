@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Checkbox, FieldHint, LoadingLine, Note, TextArea, toast, useFreshOpen, useFreshState } from "@/components/kit"
+import { Button, Checkbox, FieldHint, keepShowing, LoadingLine, Note, TextArea, toast, useFreshOpen, useFreshState } from "@/components/kit"
 import type { RecreatePreview } from "@/lib/services/marketing-agents"
 
 import { readRecreatePreview, recreateMarketingAgent, type AgentDraftInput } from "./actions"
@@ -127,7 +127,7 @@ export function useRecreateForm({
                 value={reason}
                 maxLength={STATUS_REASON_MAX}
                 disabled={pending}
-                onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
+                onFocus={(event) => keepShowing(event.currentTarget)}
                 onChange={(event) => setReason(event.target.value)}
                 aria-describedby={`${reasonId}-hint`}
               />
@@ -146,7 +146,7 @@ export function useRecreateForm({
     ),
     foot: (
       <>
-        <Button type="submit" form={formId} variant="bad" size="wide" disabled={pending || !ready || !same || reason.trim() === ""}>
+        <Button type="submit" form={formId} variant="bad" size="wide" pending={pending} disabled={!ready || !same || reason.trim() === ""}>
           {pending ? "Saving…" : `Recreate ${code}`}
         </Button>
         <Button variant="ghost" size="wide" onClick={onBack ?? onDone} aria-disabled={pending}>

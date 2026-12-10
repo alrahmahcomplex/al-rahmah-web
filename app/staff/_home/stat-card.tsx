@@ -4,8 +4,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 
 import { MonthGrid, Popover, RoundButton, Spark as KitSpark, StatCard as KitStatCard, StatCardHoverButton } from "@/components/kit"
+import { mondayOf } from "@/components/kit/dates"
 
-import { mondayOf, shortDay, type StatCard as StatCardData } from "./stats"
+import { shortDay, type StatCard as StatCardData } from "./stats"
 
 /** The 7 days ending on the day or week shown, with the number of a day on hover. */
 function Spark({ days }: { days: StatCardData["days"] }) {

@@ -1,3 +1,4 @@
+import { addDays, mondayOf } from "@/components/kit/dates"
 import type { DayCounts } from "@/lib/services/home-stats"
 
 // Home's two stat cards (#323): which days each reads, and what it shows.
@@ -8,16 +9,6 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 function utc(date: string): Date {
   const [year, month, day] = date.split("-").map(Number)
   return new Date(Date.UTC(year, month - 1, day))
-}
-
-export function addDays(date: string, days: number): string {
-  const moved = utc(date)
-  moved.setUTCDate(moved.getUTCDate() + days)
-  return moved.toISOString().slice(0, 10)
-}
-
-export function mondayOf(date: string): string {
-  return addDays(date, -((utc(date).getUTCDay() + 6) % 7))
 }
 
 /** A real calendar date, or null for anything else. */

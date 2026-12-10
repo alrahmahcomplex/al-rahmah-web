@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Checkbox,
+  ChipButtons,
   DateField,
   Field,
   LiveAnnouncer,
@@ -20,6 +21,7 @@ import {
   useFreshOpen,
   useFreshState,
   useLatestAnswer,
+  useLatestPick,
   useOpenWithToday,
 } from "@/components/kit"
 import { formatSeconds, localMobile } from "@/lib/format"
@@ -153,6 +155,38 @@ export function LatestRequestCard() {
       <p className="kp-spec">
         Used by, among others, Home&apos;s family search, the top bar search, Check-in&apos;s Discount code check and Add agent&apos;s check, each shaped to its screen.{" "}
         <code>useLatestAnswer</code> does the same for a new lookup as the person types.
+      </p>
+    </Card>
+  )
+}
+
+const PERIODS = [
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
+  { value: "year", label: "Year" },
+]
+
+export function LatestPickCard() {
+  // The page's value, as a loaded page would bring it; each pick's page arrives after 0.3 to 1.5 s, at random.
+  const [arrived, setArrived] = useState("week")
+  const [shown, pick] = useLatestPick(arrived, (value) => value)
+  return (
+    <Card id="latest-pick" title="A filter that keeps the latest pick">
+      <ChipButtons
+        label="Period"
+        align="start"
+        options={PERIODS}
+        value={shown}
+        onChange={(next) => {
+          if (pick(next)) window.setTimeout(() => setArrived(next), 300 + Math.random() * 1200)
+        }}
+      />
+      <p className="kp-spec" role="status">
+        Page shown: {PERIODS.find((p) => p.value === arrived)?.label}
+      </p>
+      <p className="kp-spec">
+        <code>useLatestPick(arrivedValue, keyOf)</code> from the kit: a pick shows at once, before its page arrives, so a second pick builds on the first. A
+        page for an earlier pick that arrives late is passed over. Used on one screen: Reports&apos; panel filters and its Seats year.
       </p>
     </Card>
   )
@@ -411,7 +445,8 @@ export function KeyboardLandsCard() {
       <p className="kp-spec">
         A new step or a result puts the keyboard on the sheet&apos;s title (<code>focusSheetTitle(from)</code>); Back puts it on the button that opened the
         step (<code>focusNextFrame(ref)</code>). Pressing the chosen answer again moves on (<code>answerAgain(saved, onPick)</code>), and a part that folds
-        open takes the keyboard after <code>afterFold()</code>. All from the kit.
+        open takes the keyboard after <code>afterFold()</code>. A field half under a sheet body&apos;s edge, or pushed down by a list arriving above it,
+        scrolls just into sight with <code>keepShowing(field)</code> (Marketing Agents&apos; sheets). All from the kit.
       </p>
     </Card>
   )

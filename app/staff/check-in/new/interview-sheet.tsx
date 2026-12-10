@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react"
 
-import { Button, ListRow, Note, Sheet, Tag, toast } from "@/components/kit"
+import { Button, ListRow, Note, RegisteredChip, Sheet, toast } from "@/components/kit"
 import type { LeadClass } from "@/lib/services/leads"
 
 import { registerInterviewFromFinish } from "./interview-actions"
@@ -109,15 +109,6 @@ export function useInterviewRegistration(students: readonly InterviewStudent[] |
 }
 
 export type InterviewRegistration = ReturnType<typeof useInterviewRegistration>
-
-/** The green chip with a tick, in the sheet and on the finished list. */
-export function RegisteredChip() {
-  return (
-    <Tag tone="ok" icon="check">
-      Registered for interview
-    </Tag>
-  )
-}
 
 export function InterviewSheet({ reg, students }: { reg: InterviewRegistration; students: readonly InterviewStudent[] | null }) {
   return (

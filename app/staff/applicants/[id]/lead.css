@@ -8,7 +8,6 @@
 /* ---------- text ---------- */
 /* Boy or girl with Give the answer or Change beside it (#449). */
 .lr-answer { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.lr-error { margin: 0; font-size: 14px; font-weight: 500; color: var(--gf-red); }
 a.lr-link {
   color: var(--gf-indigo); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px;
 }

@@ -94,6 +94,7 @@ import {
   RankedRow,
   RecordHeader,
   RecordSince,
+  RegisteredChip,
   ResultTag,
   ReviewRow,
   ReviewRows,
@@ -145,6 +146,7 @@ import {
   KeyboardLandsCard,
   LastShownCard,
   LatestAnswerCard,
+  LatestPickCard,
   LatestRequestCard,
   LocalFormatsCard,
   LostSaveCard,
@@ -1266,7 +1268,8 @@ function CardsChipsCard() {
       </div>
       <p className="kp-spec">
         White card, <code>0.75px</code> indigo line at 22%, a soft indigo shadow. Only the card that holds the task is lifted. <code>flat</code> drops the
-        shadow and keeps 18px 20px inside at every width (Home&apos;s chart); <code>list</code> is 8px above and below, for a card of rows only.
+        shadow and keeps 18px 20px inside at every width (Home&apos;s chart); <code>list</code> is 8px above and below, for a card of rows only;
+        <code>log</code> is 20px 22px 16px inside at every width, for a log of rows and its page numbers (used on one screen: Home&apos;s Activity log).
       </p>
       <Card
         flat
@@ -2026,16 +2029,15 @@ function ChipsCard() {
         <Tag tone="taken">Taken and locked</Tag>
       </div>
       <div className="kp-rowx">
-        <Tag tone="ok" icon="check">
-          Registered for interview
-        </Tag>
+        <RegisteredChip />
         <Tag tone="bad" icon="alert">
           Didn&apos;t go
         </Tag>
       </div>
       <p className="kp-spec">
         <code>icon</code>: a 14px icon before the words, 4px from them, in the tag&apos;s own colour. Used on Check in, the Family page and
-        Interviews&apos; Send to many.
+        Interviews&apos; Send to many. <code>RegisteredChip</code>: the green Registered for interview tag, on Check in and the Family
+        page&apos;s student card.
       </p>
       <TagRow>
         <StatusChip status="Interviewed" />
@@ -2643,6 +2645,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "lost-save": LostSaveCard,
   "latest-answer": LatestAnswerCard,
   "latest-request": LatestRequestCard,
+  "latest-pick": LatestPickCard,
   "optimistic-save": OptimisticSaveCard,
   "turnstile": TurnstileCard,
   "browser-says-no": BrowserSaysNoCard,

@@ -1,11 +1,4 @@
-/* Staff and roles: the role rail beside the chosen role (DESIGN.md, Cards, Lists and Inputs). */
-/* The grid fills the stage (data-stage-fill): the pane scrolls inside its card,
-   above the save bar, and the rail scrolls on its own. On a phone the rail is
-   a strip above the pane. */
-.ro-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 16px; }
-@media (min-width: 768px) {
-  .ro-grid { grid-template-columns: 272px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-}
+/* Staff and roles: the role rail beside the chosen role is the kit Columns rail (DESIGN.md, Cards, Lists and Inputs). */
 
 /* The rail is the kit's RailCard. */
 
@@ -19,5 +12,5 @@
 
 /* The page's skeleton (#510): the grid fills the stage as the page's does. */
 .ro-skel-page { display: flex; flex-direction: column; }
-.ro-skel-page > .ro-grid { flex: 1; min-height: 0; }
+.ro-skel-page > .kit-cols { flex: 1; min-height: 0; }
 @media (max-width: 767px) { .ro-skel-rail { height: 232px; } }

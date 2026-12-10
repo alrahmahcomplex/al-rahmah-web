@@ -755,7 +755,6 @@ export function DiscountCodeForm({
                   ]}
                   value={codeAnswer}
                   onChange={answerHasCode}
-                  describedBy="has-code-hint"
                 />
                 </div>
               </GuidedStep>

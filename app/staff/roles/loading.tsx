@@ -1,4 +1,4 @@
-import { SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
+import { Columns, SkeletonBlock, SkeletonHeader, SkeletonPage } from "@/components/kit"
 
 import "./roles.css"
 
@@ -8,10 +8,10 @@ export default function Loading() {
   return (
     <SkeletonPage label="Loading staff and roles…" className="ro-skel-page" fill>
       <SkeletonHeader title={240} />
-      <div className="ro-grid">
+      <Columns rail>
         <SkeletonBlock shape="card" className="ro-skel-rail" />
         <SkeletonBlock shape="card" />
-      </div>
+      </Columns>
     </SkeletonPage>
   )
 }

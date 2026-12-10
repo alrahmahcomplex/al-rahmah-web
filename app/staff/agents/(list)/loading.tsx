@@ -1,6 +1,5 @@
 import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, ToolsRow } from "@/components/kit"
 
-import "../../interviews/interviews.css"
 import "../agents.css"
 
 // Marketing Agents while it opens, in the list's own boxes (#510, #669): the

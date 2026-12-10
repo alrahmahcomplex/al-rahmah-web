@@ -17,6 +17,12 @@ export type ColumnsProps = HTMLAttributes<HTMLDivElement> & {
    * never falls to one column.
    */
   collapse?: "page"
+  /**
+   * A list rail on the left beside what it picks, 272px and 16px apart, both
+   * as tall as the row (Staff and roles' role rail). Under 768px the rail is a
+   * strip above, the rest taking the height left. Used on one screen.
+   */
+  rail?: boolean
 }
 
 /**
@@ -24,12 +30,13 @@ export type ColumnsProps = HTMLAttributes<HTMLDivElement> & {
  * layout). The main column comes first. One column under 1000px of the
  * window, or when only one column has anything in it.
  */
-export function Columns({ fixedSide, stretch, collapse, className, ...props }: ColumnsProps) {
+export function Columns({ fixedSide, stretch, collapse, rail, className, ...props }: ColumnsProps) {
   return (
     <div
       data-side={fixedSide ? "fixed" : undefined}
       data-stretch={stretch ? "" : undefined}
       data-collapse={collapse}
+      data-rail={rail ? "" : undefined}
       className={cn("kit-cols", className)}
       {...props}
     />

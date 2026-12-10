@@ -1,6 +1,5 @@
 /* Reports: the dashboard's cards and their filters (DESIGN.md, Cards and Lists); the grid and the counts are the kit's TileGrid and CountFigure. */
 .rp-dash { display: flex; flex-direction: column; gap: 12px; }
-.rp-dash > .kit-sec-title { margin: 0; }
 /* A panel: its card title and period on the left, the filter on the right. */
 .rp-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 /* The panel spaces its parts 8px apart, so the head adds 4px to make its 12px. */

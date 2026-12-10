@@ -8,7 +8,6 @@
 
 /* The sheets' forms. */
 .fam-form { display: flex; flex-direction: column; gap: 12px; text-align: center; }
-.fam-q { margin: 0; font-size: 14px; color: var(--kit-quiet, var(--gf-quiet)); }
 .fam-left { text-align: left; }
 
 /* Delete at the foot of a student's card (#648, prototype v6). */

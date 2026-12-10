@@ -1,7 +1,7 @@
 "use client"
 
 import { Dialog } from "@base-ui/react/dialog"
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type HTMLAttributes, type ReactNode, type RefObject } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -242,6 +242,16 @@ export function InlineEditor({
       </div>
     </form>
   )
+}
+
+/**
+ * Fields that open in place inside a sheet's form, below a dashed line and
+ * centred, as InlineEditor draws them, but with no buttons of their own: the
+ * sheet's foot saves them. Used on one screen: Seats' stream sheet (a new
+ * stream's label and seats, more seats for a stream).
+ */
+export function InlineFields({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div {...props} className={cn("kit-inline", className)} />
 }
 
 /** A quiet line in a sheet's foot, above its button, that says what the button acts on ("120 rows, 14 columns"); read out when it changes. */

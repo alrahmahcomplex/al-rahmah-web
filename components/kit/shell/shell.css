@@ -251,10 +251,6 @@ html:has(.ns) body { background: var(--gf-paper); }
    2.92:1. Only opacity changes, so the fade in and out stays smooth. */
 .ns-rz:focus-visible::after { opacity: 0.47; }
 
-/* ---------- the error, not-found and forbidden pages ---------- */
-.ns-state-act { display: flex; flex-wrap: wrap; gap: 10px; }
-.ns-state-ref { margin: 14px 0 0; font: 400 12.5px ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--gf-quiet); }
-
 /* ---------- the phone drawer ---------- */
 .ns-drawer-back {
   position: fixed; inset: 0; z-index: 45; background: color-mix(in srgb, var(--gf-indigo-night) 40%, transparent);

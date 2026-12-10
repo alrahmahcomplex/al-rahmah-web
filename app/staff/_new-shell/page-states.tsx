@@ -1,11 +1,9 @@
 "use client"
 
-// The error and not-found pages of the staff side; forbidden.tsx has the No access one.
+// The not-found page of the staff side; forbidden.tsx has the No access one, error.tsx the kit PageError.
 
-import { Button, ButtonLink } from "@/components/kit/button"
 import { Card } from "@/components/kit/card"
 import { GoBackOrHome } from "@/components/kit/go-back-or-home"
-import { PageHeader } from "@/components/kit/page-header"
 import { EmptyState } from "@/components/kit/states"
 
 /**
@@ -24,21 +22,5 @@ export function PageNotFound() {
         action={<GoBackOrHome homeHref="/staff" within="/staff" size="small" />}
       />
     </Card>
-  )
-}
-
-/** A staff page that failed to render. The error's own message is never shown. */
-export function PageError({ title, text, digest, retry }: { title: string; text: string; digest?: string; retry: () => void }) {
-  return (
-    <>
-      <PageHeader title={title} subtitle={text} />
-      <div className="ns-state-act">
-        <Button onClick={() => retry()}>Try again</Button>
-        <ButtonLink variant="ghost" href="/staff">
-          Back to the staff area
-        </ButtonLink>
-      </div>
-      {digest && <p className="ns-state-ref">Reference: {digest}</p>}
-    </>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, DateField, Field, FieldHint, FieldTable, NamedField, Note, PageStack, ReadWithEdit } from "@/components/kit"
+import { Button, ButtonRow, DateField, Field, FieldHint, FieldTable, NamedField, Note, PageStack, ReadWithEdit, SectionTitle } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import { BAND_NAMES, FEE_BANDS, type FeeAmounts, type FeeBand, type FeeField } from "@/lib/services/fees"
 
@@ -168,7 +168,7 @@ function ScheduleForm({
       }}
     >
       <fieldset>
-        <legend className="kit-sec-title">Annual school fees, in TZS</legend>
+        <SectionTitle as="legend">Annual school fees, in TZS</SectionTitle>
         <FieldTable
           label="Annual school fees, in TZS"
           columns={DAY_AND_BOARDING}
@@ -189,7 +189,7 @@ function ScheduleForm({
       </fieldset>
 
       <fieldset>
-        <legend className="kit-sec-title">Instalments</legend>
+        <SectionTitle as="legend">Instalments</SectionTitle>
         <FieldTable
           label="Instalments"
           shortNames
@@ -222,7 +222,7 @@ function ScheduleForm({
       </fieldset>
 
       <fieldset>
-        <legend className="kit-sec-title">Deposit and programmes, in TZS</legend>
+        <SectionTitle as="legend">Deposit and programmes, in TZS</SectionTitle>
         <NamedField
           id={depositId}
           name="Deposit"

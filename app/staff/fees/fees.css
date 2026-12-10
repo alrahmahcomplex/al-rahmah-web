@@ -8,7 +8,5 @@
 .fs-form { display: flex; flex-direction: column; gap: 22px; max-width: 42rem; min-width: 0; }
 .fs-form[data-width="narrow"] { max-width: 28rem; }
 .fs-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-/* A group's name is the kit's section title; a legend keeps no padding of its own. */
-.fs-form legend.kit-sec-title { padding: 0; }
 .fs-field { display: flex; flex-direction: column; min-width: 0; }
 

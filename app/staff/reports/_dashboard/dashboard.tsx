@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { CountFigure, StatusLine, TileGrid } from "@/components/kit"
+import { CountFigure, SectionTitle, StatusLine, TileGrid } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { getLeadsByClass, getMetricCounts, getSeatFiguresByClass, listEnrollmentYears, type DashboardMetric } from "@/lib/services/dashboard"
@@ -58,9 +58,9 @@ export async function Dashboard({
 
   return (
     <section aria-labelledby="dashboard-heading" className="rp-dash">
-      <h2 id="dashboard-heading" className="kit-sec-title">
+      <SectionTitle as="h2" id="dashboard-heading" flush>
         Dashboard
-      </h2>
+      </SectionTitle>
       <TileGrid>
         {tiles.map((tile) => (
           <DashboardPanel

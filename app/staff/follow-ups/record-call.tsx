@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ChipButtons, DateField, Note, Sheet, TextArea, toast } from "@/components/kit"
+import { Button, ChipButtons, DateField, Note, SectionTitle, Sheet, TextArea, toast } from "@/components/kit"
 import { addDays } from "@/components/kit/dates"
 import { tanzaniaToday } from "@/lib/school-calendar"
 import type { LostSeatRow, SeatCallKind } from "@/lib/services/seat-calls"
@@ -186,7 +186,7 @@ export function CallSheet({
           </Note>
         )}
         <section className="fu-call-sec">
-          <h3 className="kit-sec-title">What the parent said</h3>
+          <SectionTitle>What the parent said</SectionTitle>
           <ChipButtons
             label="What the parent said"
             options={choices.map((choice) => ({ value: choice.value, label: choice.label }))}

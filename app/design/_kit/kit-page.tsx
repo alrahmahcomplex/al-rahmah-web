@@ -103,6 +103,7 @@ import {
   RowEnd,
   SeatRow,
   Section,
+  SectionTitle,
   SheetSkeleton,
   SkeletonBlock,
   SkeletonHeader,
@@ -191,7 +192,7 @@ import { TablePickCard } from "./pick-parts"
 import { ChipUpBarCard, LastNameCard, PlaceListsCard, TwoChoicesCard } from "./place-parts"
 import { FieldHintCard, LiveNameCard, NamePairCard } from "./hint-parts"
 import { KeyFactsCard, LockedFieldCard, ValueListCard } from "./record-parts"
-import { AccessRequestCardCard, NoAccessCard, OtherSchoolCardCard, SiblingRowsCard } from "./school-parts"
+import { AccessRequestCardCard, NoAccessCard, OtherSchoolCardCard, PageErrorCard, SiblingRowsCard } from "./school-parts"
 import { ClassPictureCard, ClassroomMapCard, SeatCapsulesCard, SeatCard, SeatTilesCard, StreamRowCard, StreamTableCard, TableFigureCard } from "./seat-parts"
 
 // The cards of the approved prototype's "Design system" page (version 13),
@@ -1479,6 +1480,36 @@ function SectionsCard() {
   return (
     <Card id="sections-kv" title="Sections and key-value list">
       <ApplicantDetail a={APPLICANTS[0]} />
+      <div className="kp-detail">
+        <Section as="section" aria-labelledby="kp-sec-sib" titleId="kp-sec-sib" title="Sibling group" actions={<TextLink>Open Family</TextLink>}>
+          <p className="kit-text">RAHIM YUSUF SAIDI, FORM 2, and ZUHURA YUSUF SAIDI, STD 5.</p>
+        </Section>
+        <Section legend title="Which school’s data">
+          <TickList>
+            <li>
+              <Checkbox id="kp-sec-tick-1" checked />
+              <TickLabel htmlFor="kp-sec-tick-1">Primary school</TickLabel>
+            </li>
+            <li>
+              <Checkbox id="kp-sec-tick-2" checked={false} />
+              <TickLabel htmlFor="kp-sec-tick-2" off>
+                Secondary school
+              </TickLabel>
+            </li>
+          </TickList>
+        </Section>
+        <div className="kit-sec">
+          <SectionTitle>A title on its own</SectionTitle>
+          <p className="kit-text">Over a part that is not a Section of its own, such as a form&apos;s group of fields.</p>
+        </div>
+      </div>
+      <p className="kp-spec">
+        <code>Section</code> options: <code>actions</code> puts a link or button at the title&apos;s right on a 32px row (the Sibling group in a sheet, with Open
+        Family; <code>null</code> keeps the row when there is no link); <code>legend</code> makes it a fieldset with the title as its legend, for a group of choices (Staff and roles); <code>as=&quot;section&quot;</code>{" "}
+        with <code>titleId</code> makes a region named by its title. <code>SectionTitle</code> is the title alone: an h3, <code>as=&quot;h2&quot;</code> for a
+        page&apos;s heading over its cards (Reports), <code>as=&quot;legend&quot;</code> for a fieldset of fields (Fee schedule), and <code>flush</code> without its
+        8px below (Reports, where the column spaces its parts).
+      </p>
       <div className="kp-tints">
         {TINTS.map(([surface, name]) => (
           <div key={surface} data-surface={surface}>
@@ -2602,6 +2633,7 @@ const CARDS: Record<string, () => ReactNode> = {
   tooltips: TooltipsCard,
   "empty-state": EmptyStateCard,
   "no-access": NoAccessCard,
+  "page-error": PageErrorCard,
   "other-school-card": OtherSchoolCardCard,
   "sibling-rows": SiblingRowsCard,
   "access-request": AccessRequestCardCard,

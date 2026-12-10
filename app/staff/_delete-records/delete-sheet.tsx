@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react"
 
-import { Button, Field, FieldError, FieldHint, KeyValueList, Note, Sheet, SkeletonBlock, TextArea, toast, type KeyValueItem } from "@/components/kit"
+import { Button, Field, FieldError, FieldHint, type KeyValueItem, KeyValueList, Note, SectionTitle, Sheet, SkeletonBlock, TextArea, toast } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DELETE_REASON_MAX, type DeleteError, type DeleteItem, type DeleteKind, type DeletePreview } from "@/lib/services/record-delete"
 
@@ -188,7 +188,7 @@ export function useDeleteView({
       foot: closeOnly,
       children: (
         <div>
-          <h3 className="kit-sec-title">Used by</h3>
+          <SectionTitle>Used by</SectionTitle>
           <RowList rows={usedByRows(phase.usedBy)} />
         </div>
       ),
@@ -247,7 +247,7 @@ export function useDeleteView({
         <p className="drs-id kit-num">{words.identity}</p>
         {words.gentler && <Note role="note">{words.gentler}</Note>}
         <div>
-          <h3 className="kit-sec-title">What is deleted</h3>
+          <SectionTitle>What is deleted</SectionTitle>
           <RowList rows={words.rows} />
         </div>
         <Note role="note">{AUDIT_NOTE}</Note>

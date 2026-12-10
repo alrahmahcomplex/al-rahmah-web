@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldHint, KeyValueList, LoadingState, NamePair, Note, Sheet, SiblingRows, StatusLine, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
+import { Button, ButtonRow, CardHead, ChangePreview, ChangePreviewList, ChangePreviewNone, ChangePreviewRow, FieldHint, KeyValueList, LoadingState, NamePair, Note, Section, Sheet, SiblingRows, StatusLine, Tag, focusNextFrame, toast, type SiblingRow } from "@/components/kit"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadClass, LeadClosure, LeadStatus } from "@/lib/services/leads"
 import { schoolOfClass } from "@/lib/school-of-class"
@@ -89,18 +89,8 @@ export function SiblingGroupCard({
     </Link>
   )
 
-  return (
-    <section aria-labelledby={titleId} className={inSheet ? "kit-sec sg" : "kit-card-stack sg"}>
-      {inSheet ? (
-        <div className="sg-head">
-          <h3 id={titleId} className="kit-sec-title">
-            Sibling group
-          </h3>
-          {familyLink}
-        </div>
-      ) : (
-        <CardHead titleId={titleId} title="Sibling group" actions={familyLink} />
-      )}
+  const body = (
+    <>
       <SiblingRows
         rows={[
           ...view.members.map((member) => memberRow(member, linkMembers, onOpenMember)),
@@ -158,6 +148,19 @@ export function SiblingGroupCard({
           onDone={refreshed}
         />
       )}
+    </>
+  )
+  if (inSheet) {
+    return (
+      <Section as="section" aria-labelledby={titleId} titleId={titleId} title="Sibling group" actions={familyLink || null}>
+        {body}
+      </Section>
+    )
+  }
+  return (
+    <section aria-labelledby={titleId} className="kit-card-stack">
+      <CardHead titleId={titleId} title="Sibling group" actions={familyLink} />
+      {body}
     </section>
   )
 }

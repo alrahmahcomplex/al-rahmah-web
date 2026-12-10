@@ -26,7 +26,14 @@ export function FieldHint({
   return <Tag className={cn("kit-hint", className)} data-inset={inset ? "" : undefined} data-tone={tone} {...props} />
 }
 
-/** The name over a group of choices, as the `legend` of `ChoiceTiles`: 13px Geist 600 Ink. */
-export function FieldLegend({ as: Tag = "span", className, ...props }: TextProps) {
-  return <Tag className={cn("kit-legend", className)} {...props} />
+/**
+ * The name over a group of choices, as the `legend` of `ChoiceTiles`: 13px
+ * Geist 600 Ink. `look="quiet"` asks it in quiet words, 14px Slate Quiet (the
+ * Family page's sheets, the applicant record's previous school);
+ * `look="question"` is the sheet's own question, Exo 800 italic 17px Indigo
+ * (Seats' stream sheets).
+ */
+export function FieldLegend({ as: Tag = "span", look, className, ...props }: TextProps & { look?: "quiet" | "question" }) {
+  const lookClass = look === "quiet" ? "kit-quiet" : look === "question" ? "kit-legend-q" : "kit-legend"
+  return <Tag className={cn(lookClass, className)} {...props} />
 }

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, FieldGroup, FieldHint, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, ButtonRow, ConfirmSheet, FieldGroup, FieldHint, FieldStack, Note, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { DISCOUNT_TEXT_MAX } from "@/lib/services/discounts"
 
@@ -155,27 +155,19 @@ function GrantDiscount({ leadId, requestId, studentName, admissionNumber, discou
       <Button variant="ghost" size="small" onClick={() => changeOpen(true)}>
         Grant
       </Button>
-      <Sheet
+      <ConfirmSheet
         open={open}
         onOpenChange={changeOpen}
-        busy={pending}
         title={`Grant ${studentName} the discount?`}
         hint={
           <>
             {admissionNumber}. {discount}. {GRANT_EFFECT}
           </>
         }
-        closeLabel="Close"
-        foot={
-          <>
-            <Button type="submit" form={formId} size="wide" pending={pending}>
-              {pending ? "Granting…" : "Grant discount"}
-            </Button>
-            <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending || undefined}>
-              Cancel
-            </Button>
-          </>
-        }
+        confirm="Grant discount"
+        confirming="Granting…"
+        pending={pending}
+        form={formId}
       >
         <FieldStack
           as="form"
@@ -192,7 +184,7 @@ function GrantDiscount({ leadId, requestId, studentName, admissionNumber, discou
             </Note>
           )}
         </FieldStack>
-      </Sheet>
+      </ConfirmSheet>
     </>
   )
 }
@@ -225,27 +217,20 @@ function RefuseDiscount({ leadId, requestId, studentName, admissionNumber, disco
       <Button variant="ghost" size="small" onClick={() => changeOpen(true)}>
         Refuse
       </Button>
-      <Sheet
+      <ConfirmSheet
         open={open}
         onOpenChange={changeOpen}
-        busy={pending}
         title={`Refuse ${studentName} the discount?`}
         hint={
           <>
             {admissionNumber}. {discount}. {REFUSE_EFFECT}
           </>
         }
-        closeLabel="Close"
-        foot={
-          <>
-            <Button type="submit" form={formId} variant="bad" size="wide" pending={pending}>
-              {pending ? "Refusing…" : "Refuse request"}
-            </Button>
-            <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending || undefined}>
-              Cancel
-            </Button>
-          </>
-        }
+        confirm="Refuse request"
+        confirming="Refusing…"
+        tone="bad"
+        pending={pending}
+        form={formId}
       >
         <FieldStack as="form" narrow id={formId} onSubmit={submit} noValidate>
           <RefuseReason reason={why.reason} missing={why.missing} onChange={why.change} />
@@ -255,7 +240,7 @@ function RefuseDiscount({ leadId, requestId, studentName, admissionNumber, disco
             </Note>
           )}
         </FieldStack>
-      </Sheet>
+      </ConfirmSheet>
     </>
   )
 }

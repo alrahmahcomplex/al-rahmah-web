@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
-import { Button, ListRow, Note, Sheet, toast } from "@/components/kit"
+import { ConfirmSheet, ListRow, Note, toast } from "@/components/kit"
 
 import { resetDemoNow } from "../demo-reset-actions"
 
@@ -66,29 +66,25 @@ export function ResetDemoSheet({ open, onOpenChange }: { open: boolean; onOpenCh
   }
 
   return (
-    <Sheet
+    <ConfirmSheet
       open={open}
       onOpenChange={change}
       placement="centre"
       title={W.question}
       hint={W.hint}
       closeLabel={W.close}
-      foot={
-        <>
-          <Button variant="bad" size="wide" pending={pending} onClick={reset}>
-            {pending ? W.going : W.go}
-          </Button>
-          <Button variant="ghost" size="wide" aria-disabled={pending || undefined} onClick={() => change(false)}>
-            {W.cancel}
-          </Button>
-        </>
-      }
+      tone="bad"
+      pending={pending}
+      onConfirm={reset}
+      confirm={W.go}
+      confirming={W.going}
+      cancel={W.cancel}
     >
       {failed && (
         <Note tone="bad" role="alert">
           {W.fail}
         </Note>
       )}
-    </Sheet>
+    </ConfirmSheet>
   )
 }

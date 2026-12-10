@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, ButtonRow, FieldHint, InPlaceForm, Note, Sheet, useLatestAnswer } from "@/components/kit"
+import { Button, ButtonRow, ConfirmSheet, FieldHint, InPlaceForm, Note, useLatestAnswer } from "@/components/kit"
 import { STAFF_REMINDER } from "@/lib/referral-notice"
 import { orLost, SAVE_LOST } from "@/lib/save"
 
@@ -90,10 +90,9 @@ export function ReferralEditor({
       <Saved message={saved} />
 
       {current && (
-        <Sheet
+        <ConfirmSheet
           open={confirmClear}
           onOpenChange={setConfirmClear}
-          busy={pending}
           title="Clear the referral code?"
           hint={
             <>
@@ -103,26 +102,12 @@ export function ReferralEditor({
               the change.
             </>
           }
-          closeLabel="Close"
-          foot={
-            <>
-              <Button
-                variant="bad"
-                size="wide"
-                pending={pending}
-                // The sheet stays open, its Cancel dimmed, until the answer comes (#508 step 2).
-                onClick={() => send(null, () => {}, () => setConfirmClear(false))}
-              >
-                {pending ? "Clearing…" : "Clear code"}
-              </Button>
-              <Button variant="ghost" size="wide" aria-disabled={pending} onClick={() => setConfirmClear(false)}>
-                Cancel
-              </Button>
-            </>
-          }
-        >
-          {null}
-        </Sheet>
+          confirm="Clear code"
+          confirming="Clearing…"
+          tone="bad"
+          pending={pending}
+          onConfirm={() => send(null, () => {}, () => setConfirmClear(false))}
+        />
       )}
     </div>
   )

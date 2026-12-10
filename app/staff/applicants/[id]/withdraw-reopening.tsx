@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 
-import { Button, Sheet, StatusLine } from "@/components/kit"
+import { Button, ConfirmSheet, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 
 import { withdrawReopeningAction } from "./reopening-actions"
@@ -43,26 +43,18 @@ export function WithdrawReopening({ leadId, requestId }: { leadId: string; reque
         </StatusLine>
       )}
 
-      <Sheet
+      <ConfirmSheet
         open={open}
         onOpenChange={setOpen}
-        busy={pending}
         title="Withdraw your reopening request?"
         hint="The Manager won't see it any more, and the application stays closed. You can send a new request later."
-        closeLabel="Close"
-        foot={
-          <>
-            <Button variant="warn" size="wide" pending={pending} onClick={withdraw}>
-              {pending ? "Withdrawing…" : "Withdraw request"}
-            </Button>
-            <Button variant="ghost" size="wide" aria-disabled={pending} onClick={() => setOpen(false)}>
-              Keep it
-            </Button>
-          </>
-        }
-      >
-        {null}
-      </Sheet>
+        confirm="Withdraw request"
+        confirming="Withdrawing…"
+        tone="warn"
+        pending={pending}
+        onConfirm={withdraw}
+        cancel="Keep it"
+      />
     </div>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react"
 
-import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, Card, CardHead, Checkbox, Field, FieldError, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, SectionTitle, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
+import { AccessRequestCard, ActionMenu, ActionMenuItem, Button, Card, CardHead, Checkbox, ConfirmSheet, Field, FieldError, Note, NoteLines, PersonList, PersonRow as KitPersonRow, SaveBar, scrollCardToTop, Section, SectionTitle, Sheet, Tag, TickLabel, TickList, TickText, useLastShown, useLeaveGuard } from "@/components/kit"
 import { PERMISSION_NEEDS, SCHOOL_PERMISSIONS } from "@/lib/permissions"
 import { orLost } from "@/lib/save"
 import { ACCESS_REQUEST_PAGE_NAMES, type WaitingAccessRequest } from "@/lib/services/access-requests"
@@ -447,44 +447,30 @@ export function RolePane({
         onSaved={setOutcome}
       />
 
-      <Sheet
+      <ConfirmSheet
         open={confirmation !== null}
         onOpenChange={(open) => !open && setConfirmation(null)}
-        busy={pending}
         placement="centre"
         title={asked?.title}
         hint={asked?.description}
-        closeLabel="Close"
-        foot={
-          <>
-            <Button
-              size="wide"
-              pending={pending}
-              onClick={() => {
-                const change = confirmation?.change
-                if (!change) return
-                // The sheet stays open, its Cancel dimmed, until the change lands (#508 step 2).
-                startTransition(async () => {
-                  try {
-                    setOutcome(await change())
-                  } catch {
-                    // A dropped connection gets the same sentence as any other failure.
-                    setOutcome({ ok: false, message: refusal("unavailable").message })
-                  }
-                  setConfirmation(null)
-                })
-              }}
-            >
-              {pending ? "Saving…" : asked?.action}
-            </Button>
-            <Button variant="ghost" size="wide" aria-disabled={pending} onClick={() => setConfirmation(null)}>
-              Cancel
-            </Button>
-          </>
-        }
-      >
-        {null}
-      </Sheet>
+        confirm={asked?.action}
+        confirming="Saving…"
+        pending={pending}
+        onConfirm={() => {
+          const change = confirmation?.change
+          if (!change) return
+          // The sheet stays open, its Cancel dimmed, until the change lands (#508 step 2).
+          startTransition(async () => {
+            try {
+              setOutcome(await change())
+            } catch {
+              // A dropped connection gets the same sentence as any other failure.
+              setOutcome({ ok: false, message: refusal("unavailable").message })
+            }
+            setConfirmation(null)
+          })
+        }}
+      />
 
       <Sheet
         open={leaving !== null && count > 0}

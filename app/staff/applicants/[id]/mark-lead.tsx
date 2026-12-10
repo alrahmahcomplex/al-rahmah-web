@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, FieldGroup, FieldHint, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
+import { ConfirmSheet, FieldGroup, FieldHint, FieldStack, Note, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { CLOSURE_NOTE_MAX, CLOSURE_REASONS, type ClosureReason, type MarkMove } from "@/lib/services/lead-closure"
 import type { LeadStatus } from "@/lib/services/leads"
@@ -61,27 +61,20 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
   }
 
   return (
-    <Sheet
+    <ConfirmSheet
       open={open}
       onOpenChange={changeOpen}
-      busy={pending}
       title={markTitle(mark, lead.studentName)}
       hint={
         <>
           {lead.admissionNumber}. {markConsequence(mark, lead.status)}
         </>
       }
-      closeLabel="Close"
-      foot={
-        <>
-          <Button type="submit" form={formId} variant="bad" size="wide" pending={pending}>
-            {pending ? "Saving…" : label}
-          </Button>
-          <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending || undefined}>
-            Cancel
-          </Button>
-        </>
-      }
+      confirm={label}
+      confirming="Saving…"
+      tone="bad"
+      pending={pending}
+      form={formId}
     >
       <FieldStack as="form" narrow id={formId} onSubmit={send} noValidate>
         <FieldGroup>
@@ -128,6 +121,6 @@ export function MarkLead({ lead, mark, open, onOpenChange: setOpen }: MarkLeadPr
           </Note>
         )}
       </FieldStack>
-    </Sheet>
+    </ConfirmSheet>
   )
 }

@@ -2,7 +2,7 @@
 
 import { useId, useState, useTransition } from "react"
 
-import { Button, ButtonRow, ChoiceTiles, FieldGroup, FieldHint, FieldLegend, FieldStack, Note, Sheet, StatusLine } from "@/components/kit"
+import { Button, ButtonRow, ChoiceTiles, ConfirmSheet, FieldGroup, FieldHint, FieldLegend, FieldStack, Note, StatusLine } from "@/components/kit"
 import { orLost } from "@/lib/save"
 import { REOPENING_REASON_MAX } from "@/lib/services/reopening-requests"
 
@@ -85,27 +85,19 @@ function ApproveReopening({ leadId, requestId, studentName, admissionNumber, con
       <Button variant="ghost" size="small" onClick={() => changeOpen(true)}>
         Approve
       </Button>
-      <Sheet
+      <ConfirmSheet
         open={open}
         onOpenChange={changeOpen}
-        busy={pending}
         title={`Approve reopening ${studentName}?`}
         hint={
           <>
             {admissionNumber}. {consequence}
           </>
         }
-        closeLabel="Close"
-        foot={
-          <>
-            <Button type="submit" form={formId} size="wide" pending={pending}>
-              {pending ? "Approving…" : "Approve and reopen"}
-            </Button>
-            <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending || undefined}>
-              Cancel
-            </Button>
-          </>
-        }
+        confirm="Approve and reopen"
+        confirming="Approving…"
+        pending={pending}
+        form={formId}
       >
         <FieldStack as="form" narrow id={formId} onSubmit={approve} noValidate>
           {askRetake && (
@@ -133,7 +125,7 @@ function ApproveReopening({ leadId, requestId, studentName, admissionNumber, con
             </Note>
           )}
         </FieldStack>
-      </Sheet>
+      </ConfirmSheet>
     </>
   )
 }
@@ -170,27 +162,20 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
       <Button variant="ghost" size="small" onClick={() => changeOpen(true)}>
         Reject
       </Button>
-      <Sheet
+      <ConfirmSheet
         open={open}
         onOpenChange={changeOpen}
-        busy={pending}
         title={`Reject reopening ${studentName}?`}
         hint={
           <>
             {admissionNumber}. The application stays closed. The person who asked reads your reason on the application.
           </>
         }
-        closeLabel="Close"
-        foot={
-          <>
-            <Button type="submit" form={formId} variant="bad" size="wide" pending={pending}>
-              {pending ? "Rejecting…" : "Reject request"}
-            </Button>
-            <Button variant="ghost" size="wide" onClick={() => changeOpen(false)} aria-disabled={pending || undefined}>
-              Cancel
-            </Button>
-          </>
-        }
+        confirm="Reject request"
+        confirming="Rejecting…"
+        tone="bad"
+        pending={pending}
+        form={formId}
       >
         <FieldStack as="form" narrow id={formId} onSubmit={reject} noValidate>
           <FieldGroup>
@@ -224,7 +209,7 @@ function RejectReopening({ leadId, requestId, studentName, admissionNumber }: De
             </Note>
           )}
         </FieldStack>
-      </Sheet>
+      </ConfirmSheet>
     </>
   )
 }

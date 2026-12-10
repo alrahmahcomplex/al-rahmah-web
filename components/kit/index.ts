@@ -60,7 +60,7 @@ export { CellNote, NameCell, Table, TableFigure, type TableColumn, type TablePic
 export { SelectionBar } from "./selection-bar"
 export { rainConfetti } from "./confetti"
 export { ActionMenu, ActionMenuItem, FilterPopover, Popover, PopoverClose, PopoverRows, type PopoverProps } from "./popover"
-export { InlineEditor, InlineFields, LockedFields, ReadWithEdit, Sheet, SheetDeleteSection, SheetFootCount, SheetSteps, type SheetPlacement, type SheetProps } from "./sheet"
+export { ConfirmSheet, InlineEditor, InlineFields, LockedFields, ReadWithEdit, Sheet, SheetDeleteSection, SheetFootCount, SheetSteps, type ConfirmSheetProps, type SheetPlacement, type SheetProps } from "./sheet"
 export { toast, Toaster, type ToastTone } from "./toast"
 export { copyWithToast, selectToCopy } from "./copy-with-toast"
 export { Select, type SelectOption, type SelectProps } from "./select"

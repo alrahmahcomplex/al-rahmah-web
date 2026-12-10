@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 
-import { Card, Columns, ListRow, Note, OtherSchoolCard, PageHeader, PageStack, pageTitle, SubPage, TotalBand } from "@/components/kit"
+import { Card, Columns, ListRow, Note, NumberText, OtherSchoolCard, PageHeader, PageStack, pageTitle, SubPage, TotalBand } from "@/components/kit"
 import { formatCount } from "@/lib/format"
 import type { Permission } from "@/lib/permissions"
 
@@ -156,7 +156,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                           ? `No fee schedule for ${fee.year} yet`
                           : "The fee could not be loaded"
                     }
-                    trailing={fee.kind === "fee" ? <b className="kit-num">{formatCount(fee.pays)}</b> : undefined}
+                    trailing={fee.kind === "fee" ? <NumberText>{formatCount(fee.pays)}</NumberText> : undefined}
                   />
                 ))}
               </div>

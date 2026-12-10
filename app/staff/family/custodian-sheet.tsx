@@ -135,72 +135,72 @@ export function CustodianSheet({ custodian: shown, open, onOpenChange }: { custo
       <FieldStack as="form" id={`${id}-form`} noValidate onSubmit={submit}>
         <LockedFields locked={pending}>
           <FieldStack>
-          {!father && (
-            <PersonNameBoxes
-              id={`${id}-name`}
-              labels={NAME_LABELS}
-              value={name}
-              maxLength={60}
-              onChange={(next) => {
-                setName(next)
-                setProblem(null)
-              }}
-            />
-          )}
-          {shared && !father && (
-            <>
-              <ChoiceTiles
-                name={`${id}-rel`}
-                layout="three"
-                legend={<FieldLegend look="quiet">Relationship to the students</FieldLegend>}
-                options={RELATIONSHIPS.map((value) => ({ value, label: value }))}
-                value={relationship}
-                onChange={(value) => {
-                  setRelationship(value as Relationship)
+            {!father && (
+              <PersonNameBoxes
+                id={`${id}-name`}
+                labels={NAME_LABELS}
+                value={name}
+                maxLength={60}
+                onChange={(next) => {
+                  setName(next)
                   setProblem(null)
                 }}
               />
-              {relationship === "Other" && (
-                <Field
-                  placeholder="How are they related? For example: aunt"
-                  aria-label="How they are related to the students"
-                  autoComplete="off"
-                  maxLength={60}
-                  value={description}
-                  onChange={(event) => {
-                    setDescription(event.target.value)
+            )}
+            {shared && !father && (
+              <>
+                <ChoiceTiles
+                  name={`${id}-rel`}
+                  layout="three"
+                  legend={<FieldLegend look="quiet">Relationship to the students</FieldLegend>}
+                  options={RELATIONSHIPS.map((value) => ({ value, label: value }))}
+                  value={relationship}
+                  onChange={(value) => {
+                    setRelationship(value as Relationship)
                     setProblem(null)
                   }}
                 />
-              )}
-            </>
-          )}
-          <Field
-            icon="phone"
-            type="tel"
-            inputMode="tel"
-            placeholder="Mobile number"
-            aria-label="Mobile number"
-            autoComplete="off"
-            value={phone}
-            onChange={(event) => {
-              setPhone(event.target.value)
-              setProblem(null)
-            }}
-          />
-          <Field
-            icon="phone"
-            type="tel"
-            inputMode="tel"
-            placeholder="WhatsApp number, if different"
-            aria-label="WhatsApp number, if different"
-            autoComplete="off"
-            value={whatsapp}
-            onChange={(event) => {
-              setWhatsapp(event.target.value)
-              setProblem(null)
-            }}
-          />
+                {relationship === "Other" && (
+                  <Field
+                    placeholder="How are they related? For example: aunt"
+                    aria-label="How they are related to the students"
+                    autoComplete="off"
+                    maxLength={60}
+                    value={description}
+                    onChange={(event) => {
+                      setDescription(event.target.value)
+                      setProblem(null)
+                    }}
+                  />
+                )}
+              </>
+            )}
+            <Field
+              icon="phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="Mobile number"
+              aria-label="Mobile number"
+              autoComplete="off"
+              value={phone}
+              onChange={(event) => {
+                setPhone(event.target.value)
+                setProblem(null)
+              }}
+            />
+            <Field
+              icon="phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="WhatsApp number, if different"
+              aria-label="WhatsApp number, if different"
+              autoComplete="off"
+              value={whatsapp}
+              onChange={(event) => {
+                setWhatsapp(event.target.value)
+                setProblem(null)
+              }}
+            />
           </FieldStack>
         </LockedFields>
         {others.length > 0 && (

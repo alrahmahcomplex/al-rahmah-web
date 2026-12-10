@@ -36,8 +36,9 @@ export type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
   snug?: boolean
   /**
    * Its parts one under another, 14px apart, as a CardStack, with no wrapper
-   * of their own: a card that is only a stack (the applicant record's
-   * cards, a student on the Family page). Not with `fill`.
+   * of their own: a card that is only a stack (a student on the Family
+   * page). A `title` is then the stack's first part, 14px above the next,
+   * not the 12px under a title over a CardStack. Ignored with `fill`.
    */
   stack?: boolean
 }

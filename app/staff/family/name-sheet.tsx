@@ -242,42 +242,42 @@ export function NameSheet({
         <FieldStack as="form" id={formId} noValidate onSubmit={submit}>
           <LockedFields locked={pending}>
             <FieldStack>
-            <StudentNameBoxes
-              id={`${leadId}-name`}
-              labels={NAME_LABELS}
-              value={name}
-              maxLength={60}
-              disabled={pending}
-              invalid={
-                bad
-                  ? {
-                      firstName: !name.firstName.trim(),
-                      fatherFirst: needsFatherParts && !name.fatherFirst.trim(),
-                      fatherMiddle: needsFatherParts && !name.fatherMiddle.trim(),
-                      fatherLast: needsFatherParts && !name.fatherLast.trim(),
-                    }
-                  : undefined
-              }
-              aria-describedby={shown ? errorId : undefined}
-              onChange={(next) => {
-                setName(next)
-                setTouched(true)
-                setBad(null)
-                setProblem(null)
-              }}
-            />
-            <LastNameChoice
-              name={`${leadId}-last-name`}
-              father={name}
-              value={from}
-              labels={LAST_NAME_LABELS}
-              onChange={(next) => {
-                setFrom(next)
-                setTouched(true)
-                setBad(null)
-                setProblem(null)
-              }}
-            />
+              <StudentNameBoxes
+                id={`${leadId}-name`}
+                labels={NAME_LABELS}
+                value={name}
+                maxLength={60}
+                disabled={pending}
+                invalid={
+                  bad
+                    ? {
+                        firstName: !name.firstName.trim(),
+                        fatherFirst: needsFatherParts && !name.fatherFirst.trim(),
+                        fatherMiddle: needsFatherParts && !name.fatherMiddle.trim(),
+                        fatherLast: needsFatherParts && !name.fatherLast.trim(),
+                      }
+                    : undefined
+                }
+                aria-describedby={shown ? errorId : undefined}
+                onChange={(next) => {
+                  setName(next)
+                  setTouched(true)
+                  setBad(null)
+                  setProblem(null)
+                }}
+              />
+              <LastNameChoice
+                name={`${leadId}-last-name`}
+                father={name}
+                value={from}
+                labels={LAST_NAME_LABELS}
+                onChange={(next) => {
+                  setFrom(next)
+                  setTouched(true)
+                  setBad(null)
+                  setProblem(null)
+                }}
+              />
             </FieldStack>
           </LockedFields>
           <LiveName label="Student’s full name:" name={full} />

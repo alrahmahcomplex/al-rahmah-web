@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 
-import { Button, ButtonRow, DateField, Disclosure, Field, FieldError, FieldGroup, FieldHint, FieldStack, InlineEditor, InPlaceForm, Note as KitNote, Sheet, toast, useLatestAnswer } from "@/components/kit"
+import { Button, ButtonRow, DateField, Disclosure, Field, FieldError, FieldGroup, FieldHint, FieldStack, InlineEditor, InPlaceForm, Note as KitNote, Sheet, TagRow, toast, useLatestAnswer } from "@/components/kit"
 import { tzs } from "@/lib/format"
 import { SAVE_LOST } from "@/lib/save"
 import type { PromoCode, PromoState } from "@/lib/services/promo-codes"
@@ -194,11 +194,11 @@ function sharingSheet(promo: PromoCode, share: ShareState) {
 function PromoMeta({ promo }: { promo: PromoCode }) {
   const chip = promoStateChip(promo.effectiveState)
   return (
-    <ButtonRow className="kit-meta">
+    <TagRow className="kit-meta">
       <DiscountChip tone={chip.tone}>{chip.label}</DiscountChip>
       <span>{plural(promo.studentCount, "student")}</span>
       {promo.endsOn && <span>· ends {formatDay(promo.endsOn)}</span>}
-    </ButtonRow>
+    </TagRow>
   )
 }
 

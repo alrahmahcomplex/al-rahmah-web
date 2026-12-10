@@ -144,7 +144,7 @@ export function ReviewDiscount(props: ReviewDiscountProps) {
             {failed}
           </FieldStack>
         ) : (
-          <FieldStack>
+          <>
             <Note tone="wait">
               <span className="kit-pre">{note}</span>
             </Note>
@@ -170,7 +170,7 @@ export function ReviewDiscount(props: ReviewDiscountProps) {
               <Note>This application is closed. It can be granted only after it is reopened.</Note>
             )}
             {failed}
-          </FieldStack>
+          </>
         )}
       </Sheet>
     </>

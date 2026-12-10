@@ -35,8 +35,6 @@
 .kit-entries.ro-history-list { margin: 16px 0 8px; }
 .ro-history .kit-status.ro-history-err { margin-top: 8px; }
 
-/* A name sheet's field. */
-
 /* The page's skeleton (#510): the grid fills the stage as the page's does. */
 .ro-skel-page { display: flex; flex-direction: column; }
 .ro-skel-page > .ro-grid { flex: 1; min-height: 0; }

@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState, useTransition } from "react"
-import { Button, ButtonRow, CodeText, FieldLegend, FieldStack, Note as KitNote, Section, Sheet, toast } from "@/components/kit"
+import { Button, CodeText, FieldLegend, FieldStack, Note as KitNote, Section, Sheet, TagRow, toast } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import { readAgentDiscountImpact, saveAgentDiscount } from "./discount-actions"
@@ -126,11 +126,11 @@ function AgentDiscountSheet({
   const impact = useImpact(askable ? `${kind}:${next}` : null, () => readAgentDiscountImpact(agent.id, next))
 
   const meta = (
-    <ButtonRow className="kit-meta">
+    <TagRow className="kit-meta">
       <CodeText>{agent.code}</CodeText>
       <DiscountChip tone={agent.status.tone}>{agent.status.label}</DiscountChip>
       <span>{plural(agent.studentCount, "student")}</span>
-    </ButtonRow>
+    </TagRow>
   )
 
   if (!editable) {

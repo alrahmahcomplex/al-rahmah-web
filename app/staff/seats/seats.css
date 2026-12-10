@@ -1,7 +1,6 @@
 /* Seats: the streams of a year, their sheets and the waiting list (DESIGN.md, Lists). Tokens only. */
 
 /* Streams (#449, prototype v42). */
-
 .st-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .st-bar > .kit-text { margin-right: auto; }
 

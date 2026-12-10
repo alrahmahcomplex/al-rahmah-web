@@ -1,5 +1,6 @@
 ### Sheets and dialogs
 - A sheet opens a row's record, a review or a confirmation, over a frosted Indigo Night backdrop (40%, 6px blur).
+- The public forms use the same kit `Sheet`: the Admission form's class and offer sheets, and the `StartOverSheet` on every guided form.
 - Small edits inside an open sheet (a fee, a name, a previous school) open inline in that sheet's body, not as a second sheet (`InlineEditor`).
 - **Form in place** (`InPlaceForm`, the applicant record's Edit fee, Record visit, Record payment and the rest): a form that opens on a record's card sits under a dashed line, 14px below it, its parts 14px apart, at most 36rem wide (full width inside a sheet). Save and Cancel sit 8px apart on the left.
 - **Confirm in place** (`InlineEditor`, Promo codes' Pause, Resume and End): under a dashed line, centred, the words, the reason, then the Small confirm first and Cancel 10px after it. The confirm is outlined Red for a step for good (End), outlined dark orange for one that can be undone (Pause), Go otherwise. While it saves it says Saving… and its Cancel is dimmed. Under a row of buttons that has its own dashed line (`InPlaceForm as="section"`, Promo codes), it opens 14px below them. Fields that open the same way with no buttons of their own, saved by the sheet's foot, are `InlineFields` (Seats' stream sheet).

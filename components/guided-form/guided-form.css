@@ -338,27 +338,6 @@ html.rm .gf-offer.gf-pulse, html.rm .gf-offer .gf-clk, html.rm .gf-offerpill, ht
   .gf-offer.gf-pulse, .gf-offer .gf-clk, .gf-offerpill, .gf-live.gf-bump { animation: none; }
 }
 
-/* ---------- bottom sheet over a frosted indigo backdrop ---------- */
-.gf-sheet-wrap { position: fixed; inset: 0; z-index: 40; }
-.gf-sheet-back {
-  position: absolute; inset: 0; background: rgb(3 0 77 / 0.4); opacity: 0;
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: opacity 320ms var(--gf-ease-out);
-}
-.gf-sheet {
-  position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 520px; max-height: 92dvh; overflow-y: auto;
-  background: var(--gf-paper); border-radius: 28px 28px 0 0; box-shadow: 0 -20px 60px -10px rgb(9 0 187 / 0.3);
-  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
-  transform: translateY(100%); transition: transform 320ms var(--gf-ease-out);
-}
-.gf-sheet-wrap.gf-on .gf-sheet { transform: none; }
-.gf-sheet-wrap.gf-on .gf-sheet-back { opacity: 1; }
-html.rm .gf-sheet { transform: none; opacity: 0; transition: opacity 160ms linear; }
-html.rm .gf-sheet-wrap.gf-on .gf-sheet { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .gf-sheet { transform: none; opacity: 0; transition: opacity 160ms linear; }
-  .gf-sheet-wrap.gf-on .gf-sheet { opacity: 1; }
-}
-
 .gf-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
 
 /* ---------- brand top bar and menu ---------- */

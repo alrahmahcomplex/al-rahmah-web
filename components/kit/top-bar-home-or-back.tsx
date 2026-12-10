@@ -1,12 +1,12 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 
 import { cn } from "@/lib/utils"
 
 import "./agents-parts.css"
 import { BackButton } from "./back-button"
+import { RoundLogo } from "./brand-lockup"
 import "./kit.css"
 
 export type TopBarHomeOrBackProps = {
@@ -47,7 +47,7 @@ export function TopBarHomeOrBack({
         data-phone-only={phoneOnlyLogo ? "" : undefined}
         className={cn("kit-tb-home", className)}
       >
-        <Image src="/brand/logo-round.png" alt="" width={34} height={34} priority />
+        <RoundLogo size={34} />
       </Link>
     )
   }

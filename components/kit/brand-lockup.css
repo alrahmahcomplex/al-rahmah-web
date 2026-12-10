@@ -1,5 +1,7 @@
 /* The round logo and brand name (the staff shell's sidebar and bare shell), as they look today. */
 .kit-logo { width: 36px; height: 36px; border-radius: 50%; border: var(--gf-stroke) solid var(--gf-line); background: var(--gf-paper); object-fit: cover; }
+/* RoundLogo at 34px: bare, in a top bar's Home link. */
+.kit-logo-34 { width: 34px; height: 34px; border-radius: 50%; display: block; object-fit: cover; }
 .kit-brandname { display: flex; flex-direction: column; justify-content: center; white-space: nowrap; }
 .kit-brandname b {
   display: block; color: var(--gf-indigo);

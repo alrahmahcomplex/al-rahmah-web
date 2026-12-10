@@ -3,12 +3,12 @@
 import { useId, useState } from "react"
 
 import { BrandTopBar, type BadgeVariant } from "@/components/brand"
-import { BottomSheet, CodePicker, Icon, InfoButton, LiveCountPill, OfferNote, OfferPill, PriceAnchor, Reveal, SwitchRow, type CodeOption } from "@/components/guided-form"
+import { CodePicker, Icon, InfoButton, LiveCountPill, OfferNote, OfferPill, PriceAnchor, Reveal, SwitchRow, type CodeOption } from "@/components/guided-form"
 import { Button, Card, ChipButtons } from "@/components/kit"
 import type { Language } from "@/lib/language"
 
 // The public pages' parts that had no card (#508): the brand top bar, the
-// guided form's bottom sheet, the code picker, the offer and price parts, and
+// code picker, the offer and price parts, and
 // the switch row with its fold. Each is the live component with fixture data.
 
 /** The brand top bar in either badge, with its menu. A pick here changes the demo, never the visitor's language cookie. */
@@ -35,25 +35,6 @@ export function BrandTopBarCard() {
       <div style={{ minHeight: 330 }}>
         <BrandTopBar variant={variant} language={language} onLanguage={setLanguage} onClearForm={() => {}} />
       </div>
-    </Card>
-  )
-}
-
-/** The public pages' bottom sheet, opened by its button. */
-export function BottomSheetCard() {
-  const [open, setOpen] = useState(false)
-  return (
-    <Card id="bottom-sheet" title="Bottom sheet on the public pages">
-      <p className="kp-spec">
-        The Admission form’s sheet: it slides up over a frosted indigo backdrop, its title takes focus and Tab stays inside. Escape, the backdrop and the round close
-        button close it, and focus goes back to the button that opened it. Staff pages use the kit Sheet.
-      </p>
-      <Button variant="ghost" size="small" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)}>
-        Open the sheet
-      </Button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title="What the offer means" closeLabel="Close">
-        <p className="m-0 text-sm leading-[1.45] text-slate-800">With a Discount code the first term’s fee is lower. The office checks the code before the fee is set.</p>
-      </BottomSheet>
     </Card>
   )
 }

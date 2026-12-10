@@ -167,6 +167,7 @@ import {
 import {
   BrandCardCard,
   CodeDisplayCard,
+  LogoLoaderCard,
   FeeSummaryCard,
   FieldWithButtonCard,
   FinishedResultsCard,
@@ -184,7 +185,7 @@ import { CodeChipCard, DeclinedStepCard, FilterMenuCard, LinkRowsCard, ProfileRo
 import { APPLICANTS, CAMPUS, DISCOUNT_REQUESTS, FEE_SCHEDULE, FILTERS, PAYMENT_KINDS, type Applicant } from "./fixtures"
 import { FormPartsCard, InPlaceFormCard, ListInPopoverCard, YearChipCard } from "./form-parts"
 import { GuidedDemo } from "./guided-demo"
-import { BottomSheetCard, BrandTopBarCard, CodePickerCard, GuidedIcons, OfferPriceCard, SwitchRowCard } from "./guided-parts"
+import { BrandTopBarCard, CodePickerCard, GuidedIcons, OfferPriceCard, SwitchRowCard } from "./guided-parts"
 import "@/components/kit/folding-button.css"
 
 import "./kit-page.css"
@@ -2506,7 +2507,9 @@ function ShellCard() {
         <BrandLockup subtitle="Admissions Portal" />
       </div>
       <p className="kp-spec">
-        <code>BrandLockup</code>: the round logo and the school&apos;s name over the site&apos;s, at the top of the sidebar and on the bare shell. The shell places it.
+        <code>BrandLockup</code>: the round logo and the school&apos;s name over the site&apos;s, at the top of the sidebar and on the bare shell. The shell places it. Its logo is the{" "}
+        <code>RoundLogo</code>, which comes in three sizes: 36px with a thin ring here, 34px bare in the agents&apos; top bar Home link, and 44px with the
+        ring in the public pages&apos; brand top bar.
       </p>
       <p className="kp-spec">
         <code>Shell</code> takes the site&apos;s rows and groups, the row that is current, the sidebar as its cookies left it, and what the top bar holds: staff pass
@@ -2638,6 +2641,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "optional-field": OptionalFieldCard,
   "field-with-button": FieldWithButtonCard,
   "code-display": CodeDisplayCard,
+  "logo-loader": LogoLoaderCard,
   "finished-results": FinishedResultsCard,
   "start-over-sheet": StartOverSheetCard,
   "brand-card": BrandCardCard,
@@ -2674,7 +2678,6 @@ const CARDS: Record<string, () => ReactNode> = {
   "key-hint": KeyHintCard,
   "search-results": SearchResultsCard,
   "brand-top-bar": BrandTopBarCard,
-  "bottom-sheet": BottomSheetCard,
   "code-picker": CodePickerCard,
   "offer-price": OfferPriceCard,
   "switch-row": SwitchRowCard,

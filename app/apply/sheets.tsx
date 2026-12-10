@@ -1,13 +1,13 @@
 "use client"
 
-import { BottomSheet, ContinuePill } from "@/components/guided-form"
+import { ContinuePill } from "@/components/guided-form"
 import { ClassPicker, IconList, Saving, Sheet } from "@/components/kit"
 import { tzs } from "@/lib/format"
 
 import type { FormCopy } from "./copy"
 
-// The bottom sheets on the Admission form: every class, by level, and the
-// limited-time offer.
+// The sheets on the Admission form, both the kit Sheet (step 1, Q1 A):
+// every class, by level, and the limited-time offer.
 
 const LEVELS = [
   { id: "nursery", classes: ["DAY CARE", "KG 1", "KG 2"] },
@@ -53,10 +53,10 @@ export function OfferSheet({
     { key: "bring", icon: "calendar" as const, text: words.bring(students) },
   ]
   return (
-    <BottomSheet open={open} onClose={onClose} title={words.title} closeLabel={copy.close}>
+    <Sheet open={open} onOpenChange={(next) => !next && onClose()} placement="centre" title={words.title} closeLabel={copy.close}>
       <Saving label={words.saved} amount={tzs(discountEach * students)} />
       <IconList items={reasons} />
       <ContinuePill onClick={onClose}>{words.ok}</ContinuePill>
-    </BottomSheet>
+    </Sheet>
   )
 }

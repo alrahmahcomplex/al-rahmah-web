@@ -10,6 +10,12 @@ import type { ReactElement } from "react"
 export type IconDef = {
   readonly outline: ReactElement
   readonly detail?: ReactElement
+  /**
+   * The same lines as one path, for the guided form's one-colour icon. Two
+   * paths drawn in one colour come out a shade different at the edge pixels
+   * where they meet, so an icon whose layers touch can give its single path.
+   */
+  readonly single?: ReactElement
 }
 
 /** Keeps each entry checked against IconDef where it is written. */
@@ -140,6 +146,7 @@ export const panel = icon({
 export const menu = icon({
   outline: <path d="M9.6 6.4h10M4.4 12h15.2" />,
   detail: <path d="M4.4 17.6h10.4" />,
+  single: <path d="M9.6 6.4h10M4.4 12h15.2M4.4 17.6h10.4" />,
 })
 
 export const back = icon({ outline: <path d="m15 18-6-6 6-6" /> })

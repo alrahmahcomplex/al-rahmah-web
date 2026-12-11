@@ -1715,6 +1715,13 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-inset { display: flex; flex-direction: column; gap: 12px; border: 1.5px solid var(--gf-line); border-radius: 20px; padding: 14px 16px; min-width: 0; }
 /* A box that waits on staff, such as an unconfirmed Family match: the wait note's tint. */
 .kit-inset[data-tone="wait"] { border-color: transparent; background: var(--gf-orange-tint); color: var(--gf-note-wait-ink); }
+/* A box on one of the Lavender tints, no line: its quiet text reads Quiet on tint (#380). */
+.kit-inset:is([data-tone="whisper"], [data-tone="chrome"], [data-tone="mist"]) { border-color: transparent; --kit-quiet: var(--gf-quiet-on-tint); }
+.kit-inset[data-tone="whisper"] { background: var(--gf-whisper); }
+.kit-inset[data-tone="chrome"] { background: var(--gf-chrome); }
+.kit-inset[data-tone="mist"] { background: var(--gf-mist); }
+/* A Bento straight in a PageStack takes the stack's gap, not its own 14px on top. */
+.kit-pagestack > .kit-bento-w + .kit-bento-w { margin-top: 0; }
 
 /* Actions stuck to the bottom of an ordinary Card (Import agents' check): the negative margins match the card's 22px 24px padding, 18px on a phone. */
 .kit-card-stickyfoot {

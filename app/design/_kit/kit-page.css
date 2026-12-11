@@ -2,10 +2,6 @@
    Text, cards and stacks are the kit's (#508 gap 4): its docs text (kit-prose,
    kit-spec, ...) lives in components/kit/kit.css. The new shell (#322) draws the stage around it. */
 
-.kp-part + .kp-part { margin-top: 24px; }
-/* A page of the design docs (29 Nov 2026): the blocks under its header, 24px apart. */
-.kit-ph ~ .kp-part, .kit-ph ~ .kit-bento-w { margin-top: 24px; }
-.kit-ph + .kp-part, .kit-ph + .kit-bento-w { margin-top: 0; }
 .kp-icsz > .kp-on-indigo { padding: 8px 12px; border-radius: 14px; background: var(--gf-indigo); color: var(--gf-paper); }
 .kp-icsz > .kp-on-indigo small { color: var(--gf-paper); }
 
@@ -36,28 +32,13 @@
 /* The bell and the person's pill (kit BellFrame and PersonPill) at the row's end, as the top bar holds them. */
 .kp-topbar { justify-content: flex-end; }
 
-/* The guided form demo (#321): the prototype's four name fields and the father's name under the student's. */
-.kp-names { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-@media (max-width: 480px) { .kp-names { grid-template-columns: 1fr; } }
-.kp-fa-live:empty { display: none; }
-
 /* The form parts card (#358): its columns, each a kit FieldStack of a SubHeading over its parts. */
 .kp-fpg { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px 28px; align-items: start; }
 .kp-fpc { min-width: 0; }
-/* The link filter pills under the table (#419). */
-.kp-links { margin: 14px 0 0; }
-/* Kit quiet text in a box on each tint (#380): a screen's own tinted box sets --kit-quiet. */
-.kp-tints { display: grid; gap: 8px; margin-top: 14px; }
-.kp-tints > div { border-radius: 16px; padding: 10px 14px; --kit-quiet: var(--gf-quiet-on-tint); }
-.kp-tints > [data-surface="whisper"] { background: var(--gf-whisper); }
-.kp-tints > [data-surface="chrome"] { background: var(--gf-chrome); }
-.kp-tints > [data-surface="mist"] { background: var(--gf-mist); }
 
 /* Save bar: a filling card in a box of fixed height, so its content scrolls above the bar. */
 .kp-savebar-demo { height: 300px; display: flex; flex-direction: column; }
 .kp-savebar-demo > .kit-card-wrap { flex: 1; }
-.kp-savebar-list { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.kp-savebar-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 /* Scrollbar: a filling card of fixed height, its bar just outside its right edge. */
 .kp-scroll-demo { height: 240px; display: flex; flex-direction: column; padding-right: 18px; }
 .kp-scroll-demo > .kit-card-wrap { flex: 1; }

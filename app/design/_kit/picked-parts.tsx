@@ -17,7 +17,7 @@ import {
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { Accordion, Avatar, AvatarGroup, type AvatarTone, Button, Card, FieldStack, InitialsDisc, Note, Pagination, RoundButton, StepSlider, Tabs, TabSwitch, TextLink, Timeline, type TimelineItem, Tooltip } from "@/components/kit"
+import { Accordion, Avatar, AvatarGroup, type AvatarTone, Button, Card, FieldStack, InitialsDisc, Note, Pagination, RoundButton, StepSlider, SubHeading, Tabs, TabSwitch, TextLink, Timeline, type TimelineItem, Tooltip } from "@/components/kit"
 
 // The parts the owner picked on prototype v38's Design system page (#402),
 // with the prototype's own example words. Nothing is saved.
@@ -171,19 +171,19 @@ export function NamesCard() {
       </p>
       <form className="kp-fpg" data-kit-form="names" noValidate onSubmit={check}>
         <FieldStack className="kp-fpc">
-          <h3 id={ids.person}>Agent or custodian</h3>
+          <SubHeading id={ids.person}>Agent or custodian</SubHeading>
           <PersonNameBoxes id={ids.person + "-n"} aria-labelledby={ids.person} labels={NAME_LABELS} required={false} />
         </FieldStack>
         <FieldStack className="kp-fpc">
-          <h3 id={ids.student}>Student</h3>
+          <SubHeading id={ids.student}>Student</SubHeading>
           <StudentNameBoxes id={ids.student + "-n"} aria-labelledby={ids.student} labels={{ ...NAME_LABELS, student: "Student’s name", father: "Father’s name" }} required={false} />
         </FieldStack>
         <FieldStack className="kp-fpc">
-          <h3 id={ids.father}>Father, on his own</h3>
+          <SubHeading id={ids.father}>Father, on his own</SubHeading>
           <FatherNameBoxes id={ids.father + "-n"} aria-labelledby={ids.father} labels={NAME_LABELS} required={false} />
         </FieldStack>
         <FieldStack className="kp-fpc">
-          <h3>Who brought the students</h3>
+          <SubHeading>Who brought the students</SubHeading>
           <FullNameBox
             id={ids.who}
             name="brought_by_name"
@@ -199,12 +199,12 @@ export function NamesCard() {
           </Button>
         </FieldStack>
         <FieldStack className="kp-fpc">
-          <h3>Discount code</h3>
+          <SubHeading>Discount code</SubHeading>
           <CodeBox id={ids.code} name="code" placeholder="Discount code, e.g. ABC-123" aria-label="Discount code" />
           <p className="kit-spec">Capitals and the hyphen by themselves: AAN132 becomes AAN-132.</p>
         </FieldStack>
         <FieldStack className="kp-fpc">
-          <h3>An agent’s code</h3>
+          <SubHeading>An agent’s code</SubHeading>
           <AgentCodeBox id={ids.agentCode} name="agent_code" placeholder="Agent’s code, e.g. ABC-123" aria-label="Agent’s code" />
           <p className="kit-spec">Three letters, the hyphen by itself, then three digits; anything else is dropped.</p>
         </FieldStack>

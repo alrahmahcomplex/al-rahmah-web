@@ -3,7 +3,7 @@
 // staff app redesign (#316) cannot drift screen by screen:
 //
 // 1. Exo is always italic (The Lean Forward Rule), in app/ and components/.
-// 2. No hex colour and no Tailwind palette colour (bg-blue-600, text-white)
+// 2. No hex colour and no Tailwind palette colour (bg-blue-600, text-white, var(--color-blue-600))
 //    in the kit, the icons, the guided form, the brand parts, the staff
 //    shell, a staff route or the design site's pages: those use the tokens
 //    of app/tokens.css, the one file where a hex may be written.
@@ -336,15 +336,21 @@ export function hexColours(text, file = "x.tsx") {
   return problems
 }
 
-const PALETTE = "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose"
-const COLOUR_UTILITY = "bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|decoration|caret|accent|divide|placeholder|shadow"
-const PALETTE_CLASS = new RegExp(`(?<![\\w-])(?:${COLOUR_UTILITY})-(?:white|black|(?:${PALETTE})-\\d{2,3})(?:\\/\\d+)?(?![\\w-])`, "g")
-const PALETTE_VAR = new RegExp(`var\\(\\s*--color-(?:white|black|(?:${PALETTE})-\\d{2,3})\\s*\\)`, "g")
+const PALETTE = "slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose"
+const PALETTE_COLOUR = `(?:white|black|(?:${PALETTE})-\\d{2,3})`
+const COLOUR_UTILITY =
+  "drop-shadow|text-shadow|inset-shadow|inset-ring|bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|decoration|caret|accent|divide|placeholder|shadow"
+const PALETTE_CLASS = new RegExp(`(?<![\\w-])(?:${COLOUR_UTILITY})-${PALETTE_COLOUR}(?:\\/\\d+)?(?![\\w-])`, "g")
+// Any use of a palette colour's variable: var(--color-blue-600) with or
+// without a fallback, the bg-(--color-blue-600) and bg-[--color-blue-600]
+// shorthands, theme(--color-blue-600), and a stylesheet that defines one.
+const PALETTE_VAR = new RegExp(`(?<![\\w-])--color-${PALETTE_COLOUR}(?![\\w-])`, "g")
 
 /**
  * Finds Tailwind's own palette colours in strings, templates, JSX text and
- * stylesheets, never in comments: a class such as bg-blue-600, md:text-white
- * or border-orange-500/30, or a var(--color-blue-600). The tokens of
+ * stylesheets, never in comments: a class such as bg-blue-600, md:text-white,
+ * drop-shadow-blue-500 or border-orange-500/30, or the palette's variable in
+ * any form (var(--color-blue-600), bg-(--color-blue-600)). The tokens of
  * app/tokens.css (bg-gf-indigo, text-gf-paper) are the colours to use.
  */
 export function paletteColours(text, file = "x.tsx") {

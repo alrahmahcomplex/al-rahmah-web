@@ -1,13 +1,12 @@
 "use client"
 
-import Link from "next/link"
 import { useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
 import { useDesignBase } from "@/app/design/design-href"
 import { LanguagePrompt } from "@/components/brand/language-prompt"
 import { Icon } from "@/components/icons"
-import { Button, Card, CodeText, copyWithToast, Field, FilterPills, NamedField, Sheet, TextArea, useLeaveGuard } from "@/components/kit"
+import { Button, Card, CodeText, copyWithToast, Field, FilterPills, NamedField, Sheet, TextArea, TextLinkTo, useLeaveGuard } from "@/components/kit"
 import { downloadCsv } from "@/lib/download"
 import { counted, firstLastInitials, formatCount, initials, spacedPhone, tzs, wholeTzs } from "@/lib/format"
 import { pageAfter } from "@/lib/list-board"
@@ -237,9 +236,7 @@ export function LeaveGuardCard() {
     <Card stack id="leave-guard" title="Leave guard">
       <Field id="b-leave" aria-label="Family name" placeholder="Family name: type something, then leave" size="compact" value={name} onChange={(e) => setName(e.target.value)} />
       <div className="kp-rowx">
-        <Link href={`${base}/parts/list-address`} className="kit-link">
-          Go to List state in the address
-        </Link>
+        <TextLinkTo href={`${base}/parts/list-address`}>Go to List state in the address</TextLinkTo>
         <span className="kit-spec" role="status">
           {dirty ? "Unsaved changes" : ""}
         </span>

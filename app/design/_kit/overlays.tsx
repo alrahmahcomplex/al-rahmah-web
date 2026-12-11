@@ -10,12 +10,18 @@ import {
   Button,
   ButtonRow,
   Card,
+  ChangePreview,
+  ChangePreviewList,
+  ChangePreviewNone,
+  ChangePreviewRow,
   Checkbox,
   ChipButtons,
   ChoiceTiles,
   ConfirmSheet,
+  EmptyState,
   Field,
   FieldError,
+  FieldHint,
   FieldStack,
   FilterChoices,
   FinishMark,
@@ -75,12 +81,12 @@ function feeImpact(apps: SheetApplicant[], a: SheetApplicant, choice: string) {
   const open = siblings.filter((x) => x.status !== "Enrolled" && x.share).sort((p, q) => feeFor(q.cls) - feeFor(p.cls))
   // A full payer set to 10% by hand gives up the full-fee place to the dearest sibling not yet Enrolled.
   const heir = a.full && next && !siblings.some((x) => x.status === "Enrolled" && !x.share) ? (open[0] ?? null) : null
-  const lines = [
-    next === current ? `${firstName(a.name)}: no change, ${wholeTzs(feeOf(a))}.` : `${firstName(a.name)}: ${wholeTzs(feeOf(a))} becomes ${wholeTzs(feeFor(a.cls) * (1 - next))}.`,
-    ...siblings.map((x) => (x === heir ? `${firstName(x.name)}: ${wholeTzs(feeOf(x))} becomes ${wholeTzs(feeFor(x.cls))}, as the new full payer.` : `${firstName(x.name)}: no change.`)),
+  // One row a child, as the real fee editor's "Before you save" lists them.
+  const rows = [
+    { app: a, here: true, before: feeOf(a), after: next === current ? null : feeFor(a.cls) * (1 - next), why: next ? "Sibling 10%" : "Full fee" },
+    ...siblings.map((x) => ({ app: x, here: false, before: feeOf(x), after: x === heir ? feeFor(x.cls) : null, why: "Full fee" })),
   ]
-  if (!siblings.length) lines.push("No sibling’s fee changes.")
-  return { next, current, heir, lines }
+  return { next, current, heir, rows }
 }
 
 /** The centre sheet: the Admissions Manager reviews a discount request. */
@@ -206,7 +212,7 @@ function ReadWithEditDemo() {
         while editing. Used on one screen: Fee schedule.
       </p>
       {editing ? (
-        <div className="kp-rowx">
+        <ButtonRow>
           <Button
             size="small"
             onClick={() => {
@@ -219,7 +225,7 @@ function ReadWithEditDemo() {
           <Button variant="ghost" size="small" onClick={() => setEditing(false)}>
             Cancel
           </Button>
-        </div>
+        </ButtonRow>
       ) : (
         <ReadWithEdit
           editLabel="Edit start"
@@ -454,7 +460,7 @@ function SchoolEditor({ onSave, onCancel }: { onSave: (school: string) => void; 
           }}
         />
       ) : (
-        <p className="kit-sheet-hint">No region by that name.</p>
+        <EmptyState size="line" title="No region by that name." />
       )}
       <FieldError id={errorId} message={error} />
     </InlineEditor>
@@ -493,17 +499,31 @@ function FeeEditor({ apps, a, onSave, onCancel }: { apps: SheetApplicant[]; a: S
         }}
       />
       {impact && (
-        <Note>
-          <b>Before you save</b>
-          {impact.lines.map((line) => (
-            <span key={line}>
-              <br />
-              {line}
-            </span>
-          ))}
-        </Note>
+        <ChangePreview title="Before you save">
+          <ChangePreviewList>
+            {impact.rows.map((r) => {
+              const note = (
+                <>
+                  {r.app.status}
+                  {r.here ? " · this student" : ""}
+                </>
+              )
+              return r.after === null ? (
+                <ChangePreviewRow key={r.app.number} here={r.here} name={firstName(r.app.name)} note={note} value="No change" dim>
+                  <small>{wholeTzs(r.before)}</small>
+                </ChangePreviewRow>
+              ) : (
+                <ChangePreviewRow key={r.app.number} here={r.here} name={firstName(r.app.name)} note={note} value={wholeTzs(r.after)}>
+                  <small>{r.why}</small>
+                  <small>was {wholeTzs(r.before)}</small>
+                </ChangePreviewRow>
+              )
+            })}
+          </ChangePreviewList>
+          {!impact.heir && <ChangePreviewNone>No sibling’s fee changes.</ChangePreviewNone>}
+        </ChangePreview>
       )}
-      <p className="kit-sheet-hint">Reason for the change</p>
+      <FieldHint>Reason for the change</FieldHint>
       <ChipButtons
         label="Reason for the change"
         options={FEE_REASONS.map((r) => ({ value: r, label: r }))}
@@ -572,7 +592,7 @@ function PaymentSheet({ a, open, onOpenChange, onConfirm }: { a: SheetApplicant;
     >
       {step === "form" ? (
           <FieldStack as="form" id={formId} noValidate onSubmit={submit}>
-            <p className="kit-sheet-hint">What kind of payment is it?</p>
+            <FieldHint>What kind of payment is it?</FieldHint>
             <ChipButtons
               label="What kind of payment is it?"
               options={PAYMENT_KINDS.map((k) => ({ value: k, label: k }))}
@@ -596,7 +616,7 @@ function PaymentSheet({ a, open, onOpenChange, onConfirm }: { a: SheetApplicant;
                 setError(undefined)
               }}
             />
-            <p className="kit-sheet-hint">Paid today, 11 November 2026.</p>
+            <FieldHint>Paid today, 11 November 2026.</FieldHint>
             <FieldError id={errorId} message={error} />
           </FieldStack>
         ) : (
@@ -618,7 +638,7 @@ function PaymentSheet({ a, open, onOpenChange, onConfirm }: { a: SheetApplicant;
                 { key: "Status after", value: <StatusChip status="Enrolled" /> },
               ]}
             />
-            <p className="kit-sheet-hint">Check this payment before you confirm it. Once recorded, it can’t be changed.</p>
+            <p className="kit-text kit-strong">Check this payment before you confirm it. Once recorded, it can’t be changed.</p>
           </>
         )}
     </Sheet>

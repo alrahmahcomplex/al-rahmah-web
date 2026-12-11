@@ -203,17 +203,25 @@ export function TaskCard({ className, children, ref, ...props }: HTMLAttributes<
  * gives it the wait note's tint, for something that waits on staff (an
  * unconfirmed Family match); `"whisper"`, `"chrome"` and `"mist"` fill it
  * with that Lavender tint, no line, and its quiet text turns Quiet on tint.
+ * `centred` centres its parts and words, for a case shown beside another
+ * (the design site's Back and Go back, or Home).
  * Used on a student's record; the tints on the design site's Sections card.
  */
 export function InsetBox({
   as: Tag = "div",
   tone,
+  centred,
   className,
   children,
   ...props
-}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "article"; tone?: "wait" | "whisper" | "chrome" | "mist" }) {
+}: HTMLAttributes<HTMLElement> & {
+  as?: "div" | "section" | "article"
+  tone?: "wait" | "whisper" | "chrome" | "mist"
+  /** Its parts and words centred. */
+  centred?: boolean
+}) {
   return (
-    <Tag className={cn("kit-inset", className)} data-tone={tone} {...props}>
+    <Tag className={cn("kit-inset", className)} data-tone={tone} data-centred={centred ? "" : undefined} {...props}>
       {children}
     </Tag>
   )

@@ -1,5 +1,7 @@
 "use client"
 
+import { Icon } from "@/components/icons"
+import { Illustration } from "@/components/illustrations"
 import {
   BarList,
   Bento,
@@ -12,6 +14,7 @@ import {
   LinkTile,
   RingChart,
   RoundButton,
+  SampleTile,
   Spark,
   StatCard,
   StatTile,
@@ -152,6 +155,35 @@ export function StatTilesCard() {
         Small linked tiles, four across and two up to 860px (<code>StatTiles</code>, <code>StatTile</code>): a 13px Slate Soft label over an Exo 800 italic 32px
         number, on Lavender Chrome with 20px corners. Hover is Lavender Whisper with a stronger line and a 1px lift. <code>tone</code> turns the number green or red.
         Used on one screen: the agents&apos; Home.
+      </p>
+    </Card>
+  )
+}
+
+export function SampleTileCard() {
+  return (
+    <Card stack id="sample-tile" title="Sample tile" data-bento="full">
+      <div className="kp-rowx">
+        <SampleTile title="applicants" data-icon-host="">
+          <Icon name="applicants" />
+          <small className="kit-small">applicants</small>
+        </SampleTile>
+        <SampleTile tone="indigo" data-icon-host="indigo">
+          <Icon name="applicants" size={24} />
+          <small className="kit-small">On indigo</small>
+        </SampleTile>
+        <SampleTile as="figure" tone="line">
+          <Illustration name="search" size={96} />
+          <figcaption>
+            <span className="kit-text kit-strong">No match</span>
+            <span className="kit-small">A search found nothing.</span>
+          </figcaption>
+        </SampleTile>
+      </div>
+      <p className="kit-spec">
+        A picture over its words, centred (<code>SampleTile</code>): <code>chrome</code>, the default, is Lavender Chrome with 14px corners, an icon over its
+        name; <code>indigo</code> is Rahmah Indigo with Paper words, an icon on indigo; <code>line</code> is Paper with the soft line and 20px corners, an
+        illustration over a <code>figcaption</code> (<code>as=&quot;figure&quot;</code>). Used on the design site only: the Icons and Illustrations galleries.
       </p>
     </Card>
   )

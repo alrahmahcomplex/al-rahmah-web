@@ -7,6 +7,7 @@ import {
   ButtonRow,
   Calendar,
   Card,
+  CardHead,
   Checkbox,
   DateField,
   DateTimeField,
@@ -322,10 +323,11 @@ export function YearChipCard() {
   const [year, setYear] = useState("2027")
   return (
     <Card stack id="year-chip" title="Year chip">
-      <div className="kp-rowx kp-year-head">
-        <b className="kit-card-title">Where your families are</b>
-        <Select size="chip" aria-label="Admission year" placeholder="Admission year" options={YEARS} value={year} onValueChange={setYear} />
-      </div>
+      <CardHead
+        level={3}
+        title="Where your families are"
+        actions={<Select size="chip" aria-label="Admission year" placeholder="Admission year" options={YEARS} value={year} onValueChange={setYear} />}
+      />
       <p className="kit-spec" aria-live="polite" data-year={year}>
         Showing {year}.
       </p>

@@ -4,7 +4,7 @@
 - **Card body** (`CardStack`): the card's parts stacked 14px apart, 12px under the title or head. When the body is a form, the form is the stack. `narrow` keeps it at most 36rem; `narrow="centre"` also centres it, for a page of one small card (the agents' app's waiting, welcome and switched-off cards). A card that is only that stack takes `Card stack` instead of a wrapper (the applicant record's cards, a student on the Family page); a title on it is the stack's first part, 14px above the next. A card holding a long timeline takes `Card reading`, at most 48rem wide (an applicant's History).
 - **Card around a log** (`Card log`): 20px × 22px × 16px inside at every width, for a log of rows and its page numbers. Used on one screen: Home's Activity log.
 - **Task card:** Paper, 40px corners, no outline, the Indigo lift, 30px × 28px padding (32px corners and 24px × 18px padding up to 860px). One per page.
-- **Inset box:** an outlined box inside a card for one item on its own (the current interview): 20px corners, the 1.5px Indigo Line, 14px × 16px padding. A box that waits on staff takes the wait note's tint, no line (`InsetBox tone="wait"`). A box on a Lavender tint takes `tone="whisper"`, `"chrome"` or `"mist"`: the tint, no line, and its quiet text in Quiet on tint.
+- **Inset box:** an outlined box inside a card for one item on its own (the current interview): 20px corners, the 1.5px Indigo Line, 14px × 16px padding. A box that waits on staff takes the wait note's tint, no line (`InsetBox tone="wait"`). A box on a Lavender tint takes `tone="whisper"`, `"chrome"` or `"mist"`: the tint, no line, and its quiet text in Quiet on tint. Two cases shown side by side, such as the design site's Back, centre their parts and words (`centred`).
 - **Sticky card foot:** an ordinary card's actions can stick to the bottom of the page's scroll, stretched to its edges, Paper over a Mist line (`CardStickyFoot`, Import agents).
 
 **Filling card and save bar** (`Card fill`, `SaveBar`, Roles save once, 28 Nov 2026)
@@ -85,6 +85,12 @@
 - Each: Lavender Chrome, 20px corners, the thin Indigo Line, 14px × 16px padding; a 13px 500 Slate Soft label over an Exo 800 italic 32px number in Rahmah Indigo.
 - `tone` turns the number green (good) or red (bad).
 - Hover: Lavender Whisper, Line Strong and a 1px lift; no lift under reduced motion.
+
+**Sample tile** (`SampleTile`, the design site's icon and illustration galleries)
+- The picture over its words, centred.
+- `chrome`: Lavender Chrome, 14px corners, 12px × 4px padding (8px at the foot), 6px apart: a 22px icon over its name.
+- `indigo`: Rahmah Indigo, 14px corners, 8px × 12px padding, 4px apart, the words in Paper: an icon on indigo.
+- `line`: Paper, the Line Soft outline, 20px corners, 16px × 12px padding (14px at the foot), 10px apart: an illustration over its caption, whose lines stack 4px apart.
 
 **Count cards beside a tall table** (`CountFigure`, `TileGrid`, Reports)
 - A count: Geist 600 30px tabular figures in Ink over a 12.5px Slate Quiet line saying how it is counted.

@@ -99,16 +99,14 @@ function StartStep({ language, onSms }: { language: Language; onSms: (phone: str
   return (
     <>
       <TaskTitle intro={copy.forgotIntro}>{copy.forgotHeading}</TaskTitle>
-      <form onSubmit={onSubmit} className="flex flex-col" noValidate>
-        <FieldStack>
-          <SignInField id="forgot-login" name="login" label={copy.login} icon="user" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
-          {status && <AccountMessageView language={language} message={copy.messages[status]} />}
-          <TurnstileWidget ref={turnstile} action="agent-link" language={language} stack />
-          <Button type="submit" size="wide" chevron pending={pending}>
-            {pending ? copy.sending : copy.sendForgot}
-          </Button>
-        </FieldStack>
-      </form>
+      <FieldStack as="form" onSubmit={onSubmit} noValidate>
+        <SignInField id="forgot-login" name="login" label={copy.login} icon="user" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+        {status && <AccountMessageView language={language} message={copy.messages[status]} />}
+        <TurnstileWidget ref={turnstile} action="agent-link" language={language} stack />
+        <Button type="submit" size="wide" chevron pending={pending}>
+          {pending ? copy.sending : copy.sendForgot}
+        </Button>
+      </FieldStack>
     </>
   )
 }
@@ -251,20 +249,18 @@ function SmsStep({
             </Note>
           )}
           <TurnstileWidget ref={turnstile} action="agent-link" language={language} stack />
-          <div className="flex flex-col items-center">
-            <TextLink tap onClick={resend} disabled={resending || checking || left > 0}>
-              {left > 0 ? (
-                <>
-                  {sms.sendAgainIn} <span className="kit-num">{formatSeconds(left)}</span>
-                </>
-              ) : note?.kind === "expired" ? (
-                sms.sendNew
-              ) : (
-                sms.sendAgain
-              )}
-            </TextLink>
-            {resendStatus && resendStatus !== "sent" && <AccountMessageView language={language} message={copy.messages[resendStatus]} />}
-          </div>
+          <TextLink tap onClick={resend} disabled={resending || checking || left > 0}>
+            {left > 0 ? (
+              <>
+                {sms.sendAgainIn} <span className="kit-num">{formatSeconds(left)}</span>
+              </>
+            ) : note?.kind === "expired" ? (
+              sms.sendNew
+            ) : (
+              sms.sendAgain
+            )}
+          </TextLink>
+          {resendStatus && resendStatus !== "sent" && <AccountMessageView language={language} message={copy.messages[resendStatus]} />}
         </FieldStack>
       </form>
     </>

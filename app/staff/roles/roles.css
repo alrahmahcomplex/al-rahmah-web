@@ -10,7 +10,5 @@
 
 /* History is the kit Disclosure with the kit EntryList, at the fold's own spacing. */
 
-/* The page's skeleton (#510): the grid fills the stage as the page's does. */
-.ro-skel-page { display: flex; flex-direction: column; }
-.ro-skel-page > .kit-cols { flex: 1; min-height: 0; }
+/* The page's skeleton (#510): SkeletonPage fill stretches the grid to the stage, as the page's; on a phone the rail's block is 232px tall. */
 @media (max-width: 767px) { .ro-skel-rail { height: 232px; } }

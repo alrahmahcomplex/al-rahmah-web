@@ -5,6 +5,7 @@ import { createPortal } from "react-dom"
 
 import { Icon as KitIcon } from "@/components/icons"
 import { countryFlag } from "@/lib/places"
+import { EmptyState } from "@/components/kit/states"
 import { cn } from "@/lib/utils"
 
 import { Icon } from "./icons"
@@ -494,7 +495,7 @@ function TypeAheadList({ anchor, listId, options, pinned, value, optionLead, lab
       </div>
       <div ref={listRef} id={listId} className="gf-ta-list" role="listbox" aria-label={labels.list}>
         {shown.length === 0 ? (
-          <p className="gf-ta-none">{labels.none(query.trim())}</p>
+          <EmptyState size="line" title={labels.none(query.trim())} className="gf-ta-none" />
         ) : (
           shown.map((o, i) => (
             <div

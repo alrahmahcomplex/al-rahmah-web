@@ -14,9 +14,10 @@ const PUBLIC_CARD =
  * under the part above, a CardPart at the foot 16px under. For a card of
  * steps outside a guided stack: the Discount code's self-confirm and Set
  * password. A part placed straight in it must render nothing while hidden.
- * `centred` (with `stack`) centres the card's words, and a text link on its
- * own line in one of its FieldStacks; a `FieldStack start` in it reads from
- * the left (the self-confirm's password form).
+ * A text link on its own line, straight in it or in one of its FieldStacks,
+ * sits centred, as in the sign-in card. `centred` (with `stack`) centres the
+ * card's words too; a `FieldStack start` in it reads from the left (the
+ * self-confirm's password form).
  */
 export function PublicCard({
   as: Tag = "section",

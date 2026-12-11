@@ -14,7 +14,7 @@
 - Right: an outlined section chip names the group. It hides under 380px.
 
 **Questions**
-- The open question is centred, its title the kit TaskTitle as an h2 (the Question style). A grey hint under it is the title's own (`QuestionTitle hint`), in the kit's quiet text: 8px under the title, over boxes or inside a choice question's legend alike. A note in the form is the kit Note. Below it, boxes follow at the step's 16px and choice tiles at the legend's 14px.
+- The open question is centred, its title the kit TaskTitle as an h2 (the Question style). A grey hint under it is the title's own (`QuestionTitle hint`), in the kit's quiet text: 8px under the title, over boxes or inside a choice question's legend alike. A note in the form is the kit Note. Below it, boxes follow at the step's 16px and choice tiles at the legend's 14px. A question whose answer takes several parts names them as one group (`StepGroup`), still 16px apart (the class question).
 - A box with its hint lines and red line is a `FieldGroup` (6px). The red line is the kit `FieldError`, read out as soon as it shows.
 - Answering folds the card into a summary row (`SummaryRow`): a 28px Lavender Whisper dot with an indigo tick on the left.
 - The stacked look (`stacked`, approved 25 Nov 2026) is used by the Admission form, Register students, Check-in and the kit demo.

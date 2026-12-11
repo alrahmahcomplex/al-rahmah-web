@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 
+import { EmptyState } from "@/components/kit/states"
 import { cn } from "@/lib/utils"
 
 import { codeKey, completeCode, filterCodeOptions, sortCodeOptions, type CodeOption } from "./code-list"
@@ -239,7 +240,7 @@ export function CodePicker({ id, value, onValueChange, options, listState = "rea
           <ul id={listId} className="gf-cp-list" role="listbox" aria-label="Discount codes">
             {listState !== "ready" || shown.length === 0 ? (
               <li className="gf-cp-empty" role="presentation">
-                {empty}
+                <EmptyState size="line" align="center" title={empty} />
               </li>
             ) : (
               shown.map((option, i) => {

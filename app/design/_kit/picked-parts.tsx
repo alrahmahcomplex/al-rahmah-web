@@ -12,12 +12,11 @@ import {
   FullNameBox,
   hasTwoNames,
   PersonNameBoxes,
-  StepIcon,
   StudentNameBoxes,
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { Accordion, Avatar, AvatarGroup, type AvatarTone, Button, Card, FieldStack, InitialsDisc, Note, Pagination, RoundButton, StepSlider, SubHeading, Tabs, TabSwitch, TextLink, Timeline, type TimelineItem, Tooltip } from "@/components/kit"
+import { Accordion, Avatar, AvatarGroup, type AvatarTone, Button, Card, FieldStack, IconDisc, InitialsDisc, Note, Pagination, RoundButton, StepSlider, SubHeading, Tabs, TabSwitch, TextLink, Timeline, type TimelineItem, Tooltip } from "@/components/kit"
 
 // The parts the owner picked on prototype v38's Design system page (#402),
 // with the prototype's own example words. Nothing is saved.
@@ -254,9 +253,9 @@ export function SignUpPartsCard() {
         Above a step&apos;s title, its icon in a Lavender Whisper disc; at its foot, the office&apos;s number.
       </p>
       <div className="kp-rowx">
-        <StepIcon name="lock" />
-        <StepIcon name="smscode" />
-        <StepIcon name="mail" />
+        <IconDisc name="lock" step />
+        <IconDisc name="smscode" step />
+        <IconDisc name="mail" step />
       </div>
       <CallOffice label="Questions? Call the admissions office" phone="+255 673 526 644" />
     </Card>

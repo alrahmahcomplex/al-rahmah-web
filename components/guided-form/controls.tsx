@@ -390,19 +390,6 @@ export function LiveCountPill({ children, bumpKey }: { children: ReactNode; bump
 }
 
 /**
- * The icon above a step's title (agent sign-up prototype v5, as the approved
- * v58 drew it): a 64px Lavender Whisper disc holding a 28px indigo line icon.
- * Decorative: the title names the step.
- */
-export function StepIcon({ name, className }: { name: IconName; className?: string }) {
-  return (
-    <span className={cn("mx-auto -mb-1 grid size-16 flex-none place-items-center rounded-full bg-gf-whisper text-gf-indigo", className)} data-step-icon>
-      <Icon name={name} />
-    </span>
-  )
-}
-
-/**
  * The office's number at the foot of a step (agent sign-up prototype v5): a
  * quiet line, then the number as a call link in Exo, for someone who gets stuck.
  * `small` is the sign-in pages' and the expired link's: a 13px Exo Slate 500

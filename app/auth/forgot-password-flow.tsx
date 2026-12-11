@@ -99,16 +99,14 @@ function StartStep({ language, onSms }: { language: Language; onSms: (phone: str
   return (
     <>
       <TaskTitle intro={copy.forgotIntro}>{copy.forgotHeading}</TaskTitle>
-      <form onSubmit={onSubmit} className="flex flex-col" noValidate>
-        <FieldStack>
-          <SignInField id="forgot-login" name="login" label={copy.login} icon="user" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
-          {status && <AccountMessageView language={language} message={copy.messages[status]} />}
-          <TurnstileWidget ref={turnstile} action="agent-link" language={language} stack />
-          <Button type="submit" size="wide" chevron pending={pending}>
-            {pending ? copy.sending : copy.sendForgot}
-          </Button>
-        </FieldStack>
-      </form>
+      <FieldStack as="form" onSubmit={onSubmit} noValidate>
+        <SignInField id="forgot-login" name="login" label={copy.login} icon="user" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+        {status && <AccountMessageView language={language} message={copy.messages[status]} />}
+        <TurnstileWidget ref={turnstile} action="agent-link" language={language} stack />
+        <Button type="submit" size="wide" chevron pending={pending}>
+          {pending ? copy.sending : copy.sendForgot}
+        </Button>
+      </FieldStack>
     </>
   )
 }

@@ -920,10 +920,10 @@ fieldset.kit-sec > legend + * { clear: both; }
 .kit-empty-line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
 .kit-empty-line[data-align="center"] { text-align: center; }
 .kit-loading { display: grid; justify-items: center; gap: 12px; padding: 90px 0; color: var(--gf-ink-soft); font-weight: 600; text-align: center; }
-/* SkeletonRows: a card's rows while they load, 10px apart, 12px under the card's title. */
 /* SkeletonPage fill: its parts laid out as the shell lays out a filling page (data-stage-fill), the last one taking the height left. */
 .kit-skel-fill { display: flex; flex-direction: column; }
 .kit-skel-fill > :last-child { flex: 1; min-height: 0; }
+/* SkeletonRows: a card's rows while they load, 10px apart, 12px under the card's title. */
 .kit-skel-rows { display: grid; gap: 10px; }
 :is(.kit-card-title, .kit-card-cap) + .kit-skel-rows { margin-top: 12px; }
 /* SheetSkeleton: a sheet's record while it loads. */

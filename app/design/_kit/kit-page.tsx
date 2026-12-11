@@ -188,9 +188,8 @@ import {
   FieldWithButtonCard,
   FinishedResultsCard,
   GuidedPasswordCard,
-  IconDiscCard,
   GuidedSubHeadCard,
-  StepGroupCard,
+  IconDiscCard,
   LanguageSwitchCard,
   LogoLoaderCard,
   MenuDangerRowCard,
@@ -198,6 +197,7 @@ import {
   PublicCardCard,
   SignInFieldsCard,
   StartOverSheetCard,
+  StepGroupCard,
   TaskTitleCard,
 } from "./public-cards"
 import { SaveBarCard, ScrollBarCard } from "./save-parts"

@@ -1,8 +1,4 @@
 /* Marketing Agents, its import, Promo codes and WhatsApp groups (#330): the
    layout between the kit's parts. Colours are tokens only (scripts/design-lint.mjs). */
 
-/* The list (#669, prototype v8). The Status box's skeleton is its own width. */
-.ag-skel-status { width: 150px; }
-@media (max-width: 640px) { .ag-skel-status { width: 96px; } }
-
 /* The agent's record page is the kit PageHeader over a PageStack, as a re-application's is. */

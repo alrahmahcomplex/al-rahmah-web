@@ -1,6 +1,4 @@
-import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, ToolsRow } from "@/components/kit"
-
-import "../agents.css"
+import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, SkeletonTool, ToolsRow } from "@/components/kit"
 
 // An agent's record while it opens (#670), in its own boxes: the round Back,
 // the name with its count, Details, Edit agent and More; the key facts strip;
@@ -13,9 +11,9 @@ export default function Loading() {
         <SkeletonBlock height={84} shape="card" />
         <PageStack>
           <ToolsRow>
-            <SkeletonBlock height={44} shape="pill" />
-            <SkeletonBlock height={44} shape="pill" className="ag-skel-status" />
-            <SkeletonBlock width={44} height={44} shape="pill" />
+            <SkeletonTool box="search" />
+            <SkeletonTool box="status" />
+            <SkeletonTool box="filter" />
           </ToolsRow>
           <SkeletonBlock height={420} shape="card" />
         </PageStack>

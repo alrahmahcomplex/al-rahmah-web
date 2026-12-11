@@ -37,7 +37,6 @@ export function DashboardPanel({
   defaultYear,
   enrollmentYears,
   searchParams,
-  className,
   children,
 }: {
   panelKey: string
@@ -47,13 +46,11 @@ export function DashboardPanel({
   enrollmentYears: number[]
   // The whole page's query, so clearing this panel leaves the others alone.
   searchParams: URLSearchParams
-  // Where the panel sits in the dashboard's grid.
-  className?: string
   children: ReactNode
 }) {
   const headingId = `${panelKey}-heading`
   return (
-    <Card aria-labelledby={headingId} className={className}>
+    <Card aria-labelledby={headingId}>
       <CardStack>
         <PanelHead
           headingId={headingId}

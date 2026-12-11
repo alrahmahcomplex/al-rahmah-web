@@ -38,7 +38,7 @@ export function ChartCard({
   // The tab shown, as the tabs show it: the first when the one picked has gone.
   const active = (tabs.find((tab) => tab.kind === picked) ?? tabs[0])?.kind
   return (
-    <Card flat className="hm-chart kit-ch-box" aria-label="Charts">
+    <Card flat stack className="hm-chart kit-ch-box" aria-label="Charts">
       {tabs.length > 0 && (
         <TabSwitch
           label="Charts"
@@ -49,7 +49,7 @@ export function ChartCard({
         />
       )}
       {empty && <ChartEmpty>No applicants for {year} yet.</ChartEmpty>}
-      <ActionLine className="hm-ch-foot">
+      <ActionLine>
         {active === "seats" ? <SeatKey /> : <span />}
         {years.length > 0 && <YearPick years={years} year={year} current={current} />}
       </ActionLine>

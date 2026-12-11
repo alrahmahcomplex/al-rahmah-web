@@ -1674,7 +1674,7 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 
 /* The Back pill above a sub-page (Register students, Check-in; v38 .home-back), as it looks today. */
 .kit-skel-backpill { margin-bottom: 14px; }
-/* SkeletonList's tools (Interviews, Applicants): the Enrollment year, Class and date pickers' widths. */
+/* SkeletonTool (SkeletonList's tools: Interviews, Applicants): the Enrollment year, Class and date pickers' widths. */
 .kit-skel-year { width: 196px; }
 .kit-skel-class { width: 158px; }
 .kit-skel-date { width: 142px; }
@@ -1683,6 +1683,9 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
   .kit-skel-class { flex: 1 1 0; min-width: 0; }
   .kit-skel-date { width: 44px; }
 }
+/* SkeletonTool status (Marketing Agents, an agent's record): the Status box's width. */
+.kit-skel-status { width: 150px; }
+@media (max-width: 640px) { .kit-skel-status { width: 96px; } }
 .kit-backpill { align-self: flex-start; margin-bottom: 14px; min-height: 40px; padding: 0 14px 0 8px; background: var(--gf-paper); }
 
 /* The New badge after a sidebar section's name, as it looks today. */

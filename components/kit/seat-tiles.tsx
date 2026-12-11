@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils"
 
 import { SeatDrawing, type SeatKind } from "./seat"
+import { SkeletonBlock } from "./states"
 import "./seat-map.css"
 
 export type SeatTile = {
@@ -33,6 +34,19 @@ export function SeatTiles({ label, tiles, className }: { label: string; tiles: r
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+/** Seat tiles while their page loads: five card blocks at the tiles' height, in the tiles' own grid (two across in a narrow space, the last one full width). */
+export function SkeletonSeatTiles() {
+  return (
+    <div className="kit-tiles-wrap">
+      <div className="kit-tiles">
+        {Array.from({ length: 5 }, (_, index) => (
+          <SkeletonBlock key={index} height={119} shape="card" />
+        ))}
+      </div>
     </div>
   )
 }

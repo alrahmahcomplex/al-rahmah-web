@@ -245,15 +245,38 @@ export function SkeletonBlock({
   width,
   height,
   shape = "line",
+  reading,
   className,
 }: {
   width?: CSSProperties["width"]
   height?: CSSProperties["height"]
   /** `line` 8px corners, `pill` for buttons and fields, `card` 24px corners. */
   shape?: "line" | "pill" | "card"
+  /** At most 48rem wide, as a `Card reading` it stands for (an applicant's History). */
+  reading?: boolean
   className?: string
 }) {
-  return <span aria-hidden="true" className={cn("kit-bone", className)} data-shape={shape === "line" ? undefined : shape} style={{ width, height }} />
+  return <span aria-hidden="true" className={cn("kit-bone", reading && "kit-card-reading", className)} data-shape={shape === "line" ? undefined : shape} style={{ width, height }} />
+}
+
+/** A section title (`SectionTitle`) while it loads: a 20px block with the title's 8px under it. Reports' Dashboard heading. */
+export function SkeletonSectionTitle({ width }: { width: CSSProperties["width"] }) {
+  return <SkeletonBlock width={width} height={20} className="kit-sec-title" />
+}
+
+/** A box in a list's row of tools while it loads. */
+export type SkeletonToolBox = "search" | "year" | "class" | "date" | "status" | "filter"
+
+/**
+ * One box of a list's row of tools (`ToolsRow`) while it loads, at the box's
+ * own width: `search` takes the room the others leave, `year` the Enrollment
+ * year box, `class` the Class box, `date` the date choice, `status` the Status
+ * box (Marketing Agents), `filter` the round Filter.
+ */
+export function SkeletonTool({ box }: { box: SkeletonToolBox }) {
+  if (box === "search") return <SkeletonBlock height={44} shape="pill" />
+  if (box === "filter") return <SkeletonBlock width={44} height={44} shape="pill" />
+  return <SkeletonBlock height={44} shape="pill" className={`kit-skel-${box}`} />
 }
 
 /**
@@ -338,11 +361,12 @@ export function SkeletonPage({
 }
 
 /**
- * A list page while it opens (Interviews, Applicants, Re-applications): the
- * header, the row of tools, the table's card and the count under it, in the
- * page's own boxes. The tools are the search, Enrollment year, Class, the
- * date and Filter at their own widths, or `tabs`, one pill width each (the
- * Unreviewed and Reviewed pills). `foot` sizes the count line.
+ * A list page while it opens (Interviews, Applicants, Re-applications,
+ * Marketing Agents): the header, the row of tools, the table's card and the
+ * count under it, in the page's own boxes. The tools are the search,
+ * Enrollment year, Class, the date and Filter at their own widths; with
+ * `status`, the search, the Status box and Filter; or `tabs`, one pill width
+ * each (the Unreviewed and Reviewed pills). `foot` sizes the count line.
  */
 export function SkeletonList({
   label,
@@ -350,6 +374,7 @@ export function SkeletonList({
   count,
   subtitle,
   actions,
+  status,
   tabs,
   table = 640,
   foot = { width: 240, height: 20 },
@@ -360,6 +385,8 @@ export function SkeletonList({
   subtitle?: CSSProperties["width"]
   /** The header's small buttons, one width each. */
   actions?: readonly CSSProperties["width"][]
+  /** The Status box in place of the Enrollment year, Class and date boxes (Marketing Agents). */
+  status?: boolean
   tabs?: readonly CSSProperties["width"][]
   /** The table card's height. */
   table?: number
@@ -377,13 +404,7 @@ export function SkeletonList({
               ))}
             </div>
           ) : (
-            <>
-              <SkeletonBlock height={44} shape="pill" />
-              <SkeletonBlock height={44} shape="pill" className="kit-skel-year" />
-              <SkeletonBlock height={44} shape="pill" className="kit-skel-class" />
-              <SkeletonBlock height={44} shape="pill" className="kit-skel-date" />
-              <SkeletonBlock width={44} height={44} shape="pill" />
-            </>
+            (status ? STATUS_TOOLS : LIST_TOOLS).map((box) => <SkeletonTool key={box} box={box} />)
           )}
         </div>
         <SkeletonBlock height={table} shape="card" />
@@ -394,6 +415,9 @@ export function SkeletonList({
     </SkeletonPage>
   )
 }
+
+const LIST_TOOLS: readonly SkeletonToolBox[] = ["search", "year", "class", "date", "filter"]
+const STATUS_TOOLS: readonly SkeletonToolBox[] = ["search", "status", "filter"]
 
 /**
  * PageHeader's blocks, inside PageHeader's own boxes (`kit-ph`), so they take

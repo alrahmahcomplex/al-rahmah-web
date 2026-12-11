@@ -1,8 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react"
-import { useFormStatus } from "react-dom"
+import { useState, useSyncExternalStore, useTransition, type MouseEvent, type ReactNode } from "react"
 
 import { signOutLocalAndReturn } from "@/app/actions/session"
 import {
@@ -14,6 +13,7 @@ import {
   BellLine,
   Button,
   CodeText,
+  ConfirmSheet,
   copyWithToast,
   KeyValueList,
   LinkBox,
@@ -148,15 +148,6 @@ export function AgentsBell({ language, recent }: { language: Language; recent: r
   )
 }
 
-function ConfirmSignOutButton({ label }: { label: string }) {
-  const { pending } = useFormStatus()
-  return (
-    <Button type="submit" variant="bad" size="wide" pending={pending}>
-      {label}
-    </Button>
-  )
-}
-
 export type AgentsShellProfile = {
   fullName: string
   code: string
@@ -172,10 +163,20 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
   const [menuOpen, setMenuOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [signOutOpen, setSignOutOpen] = useState(false)
+  const [signingOut, startSignOut] = useTransition()
   const [prevLanguage, setPrevLanguage] = useState(language)
   if (prevLanguage !== language) {
     setPrevLanguage(language)
     if (menuOpen) setMenuOpen(false)
+  }
+
+  // Signs out here only, back to the sign-in page; the sheet stays open, Stay dimmed, until the page changes.
+  function signOut() {
+    startSignOut(async () => {
+      const form = new FormData()
+      form.set("back", "/auth")
+      await signOutLocalAndReturn(form)
+    })
   }
 
   async function copyReferralLink() {
@@ -242,23 +243,18 @@ function AgentsMenu({ language, profile }: { language: Language; profile: Agents
         </Sheet>
       )}
 
-      <Sheet
+      <ConfirmSheet
         open={signOutOpen}
         onOpenChange={setSignOutOpen}
         title={copy.outQuestion}
         hint={copy.outBody}
         closeLabel={studentsCopy.close}
-        foot={
-          <>
-            <form action={signOutLocalAndReturn} className="ns-signout">
-              <input type="hidden" name="back" value="/auth" />
-              <ConfirmSignOutButton label={account.signOut} />
-            </form>
-            <Button variant="ghost" size="wide" onClick={() => setSignOutOpen(false)}>
-              {copy.stay}
-            </Button>
-          </>
-        }
+        tone="bad"
+        confirm={account.signOut}
+        confirming={account.signOut}
+        pending={signingOut}
+        onConfirm={signOut}
+        cancel={copy.stay}
       />
     </>
   )

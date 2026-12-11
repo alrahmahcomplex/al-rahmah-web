@@ -1,4 +1,4 @@
-import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, TileGrid } from "@/components/kit"
+import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, SkeletonSectionTitle, TileGrid } from "@/components/kit"
 
 import "./reports.css"
 
@@ -12,13 +12,11 @@ export default function Loading() {
       <SkeletonHeader title={160} />
       <PageStack>
         <div>
-          <SkeletonBlock width={110} height={20} className="kit-sec-title" />
-          <TileGrid>
+          <SkeletonSectionTitle width={110} />
+          <TileGrid side={<SkeletonBlock shape="card" className="rp-skel-side" />} wide={<SkeletonBlock height={600} shape="card" />}>
             {Array.from({ length: 6 }, (_, index) => (
-              <SkeletonBlock key={index} height={281} shape="card" className="kit-cgrid-tile" />
+              <SkeletonBlock key={index} height={281} shape="card" />
             ))}
-            <SkeletonBlock shape="card" className="kit-cgrid-side rp-skel-side" />
-            <SkeletonBlock height={600} shape="card" className="kit-cgrid-wide" />
           </TileGrid>
         </div>
         <SkeletonBlock shape="card" className="rp-skel-sib" />

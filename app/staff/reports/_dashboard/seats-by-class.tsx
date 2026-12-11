@@ -16,18 +16,15 @@ import { SeatsYearFilter } from "./seats-year-filter"
 export function SeatsByClassPanel({
   seats,
   canOpenSeats,
-  className,
 }: {
   // Any refusal shows as could not be loaded; the dashboard leaves the panel
   // out for `forbidden`.
   seats: Result<SeatFiguresByClass, unknown>
   canOpenSeats: boolean
-  // Where the panel sits in the dashboard's grid.
-  className?: string
 }) {
   const year = seats.ok ? seats.data.year : null
   return (
-    <Card aria-labelledby="seats-heading" className={className}>
+    <Card aria-labelledby="seats-heading">
       <CardStack>
         <PanelHead
           headingId="seats-heading"

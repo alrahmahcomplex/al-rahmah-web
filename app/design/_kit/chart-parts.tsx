@@ -160,21 +160,24 @@ export function StatTilesCard() {
 export function TileGridCard() {
   return (
     <Card stack id="tile-grid" title="Count cards beside a tall table" data-bento="full">
-      <TileGrid>
+      <TileGrid
+        side={
+          <Card title="Applicants by enrollment class">
+            <p className="kit-spec">The tall table stands here, three tile rows tall.</p>
+          </Card>
+        }
+      >
         {["Visited applicants", "Interviewed applicants", "Passed interviews"].map((title, i) => (
-          <Card key={title} className="kit-cgrid-tile" title={title}>
+          <Card key={title} title={title}>
             <CountFigure value={[42, 31, 24][i]} caption="Counted by interview date" />
           </Card>
         ))}
-        <Card className="kit-cgrid-side" title="Applicants by enrollment class">
-          <p className="kit-spec">The tall table stands here, three tile rows tall.</p>
-        </Card>
       </TileGrid>
       <p className="kit-spec">
         A count in a card (<code>CountFigure</code>): Geist 600 30px tabular figures over a 12.5px Slate Quiet line saying how it is counted. The cards sit in a{" "}
         <code>TileGrid</code>: one column, two from 640px (a lone last tile spans both), three from 1024px with the tall table in the third column ending level with
-        the last tile. Give the count cards <code>kit-cgrid-tile</code>, the table <code>kit-cgrid-side</code>, and a card across under them{" "}
-        <code>kit-cgrid-wide</code>. Used on one screen: Reports.
+        the last tile. The count cards are its children, the table its <code>side</code>, and a card across under them its <code>wide</code>; each
+        card fills its place. Used on one screen: Reports.
       </p>
     </Card>
   )

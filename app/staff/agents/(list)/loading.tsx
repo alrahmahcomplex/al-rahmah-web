@@ -1,25 +1,8 @@
-import { PageStack, SkeletonBlock, SkeletonHeader, SkeletonPage, ToolsRow } from "@/components/kit"
-
-import "../agents.css"
+import { SkeletonList } from "@/components/kit"
 
 // Marketing Agents while it opens, in the list's own boxes (#510, #669): the
 // title and its count with Import, Send invites and Add agent; the search,
 // the Status box and Filter; the table's card and the count under it.
 export default function Loading() {
-  return (
-    <SkeletonPage label="Loading Marketing Agents…">
-      <SkeletonHeader title={260} count actions={[100, 140, 132]} actionHeight={36} />
-      <PageStack>
-        <ToolsRow>
-          <SkeletonBlock height={44} shape="pill" />
-          <SkeletonBlock height={44} shape="pill" className="ag-skel-status" />
-          <SkeletonBlock width={44} height={44} shape="pill" />
-        </ToolsRow>
-        <SkeletonBlock height={640} shape="card" />
-        <div className="kit-lfoot">
-          <SkeletonBlock width={240} height={20} />
-        </div>
-      </PageStack>
-    </SkeletonPage>
-  )
+  return <SkeletonList label="Loading Marketing Agents…" title={260} count actions={[100, 140, 132]} status />
 }

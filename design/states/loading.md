@@ -6,7 +6,8 @@
 - A pale sheen (`--gf-skeleton-sheen`) runs left to right across every block, once each 1.7s (`--gf-t-sheen`), so the page reads as loading (#510).
 - Under reduced motion the blocks stay still, in the same colour.
 - The colour and the sheen live only in the kit's `.kit-bone`. A screen never colours or animates a block itself.
-- A list page's outline is `SkeletonList` (Interviews, Applicants, Re-applications): the header, the tools at their real widths or the page's pill tabs, the table's card and the count line, so a list page never sizes its own blocks.
+- A list page's outline is `SkeletonList` (Interviews, Applicants, Re-applications; Marketing Agents with `status`, the Status box in place of the year, class and date boxes): the header, the tools at their real widths or the page's pill tabs, the table's card and the count line, so a list page never sizes its own blocks. A row of tools elsewhere takes `SkeletonTool`, one box at its own width (an agent's record).
+- A kit part's own loading form stands in for it, so a loading page never types a kit class name: `SkeletonSectionTitle` for a section title (Reports), `SkeletonBlock reading` for a `Card reading` (an applicant's History), `SkeletonReadWithEdit` for `ReadWithEdit` (Fee schedule), `SkeletonSeatTiles` for the seat tiles (Seats), and `TileGrid`'s own `side` and `wide` for its blocks (Reports).
 - The same blocks fill a side sheet or a card while its part loads. A card's rows are `SkeletonRows`, 10px apart and 12px under its title (the Activity log on Home).
 - A guided task's card while it loads is `SkeletonGuided`: one card block in the task's 640px centred column (Register students).
 - A side sheet that opens a record shows `SheetSkeleton` while it loads, never a picture: blocks for the name, its line, five rows of details and the button. Applicants and Interviews use it.

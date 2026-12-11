@@ -98,7 +98,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `BackPill` | a ghost `ButtonLink` restyled as "‹ Home" above a sub-page |
 | `BackButton`, `PageHeader back={{ fallback }}` | a fixed Round Back link, a "Back to Home" button under a page, or a hand-made `history.length` check |
 | `GoBackOrHome`, `useCameFromApp`, `useGoBack` | a fixed "Back to …" link on a not-found page, or a hand-made `history.length` check |
-| `SkeletonBlock`, `SkeletonRows` (rows of blocks under a card's title, 10px apart), `SkeletonList` (a list page's whole outline), `SkeletonGuided` (a guided task's card in its column) | `staff/page-skeleton`'s `Bone`, `ui/skeleton`, screen CSS that spaces a card's loading rows, a list page's own outline with its tools' widths in screen CSS |
+| `SkeletonBlock` (`reading` for a `Card reading`), `SkeletonRows` (rows of blocks under a card's title, 10px apart), `SkeletonList` (a list page's whole outline; `status` for the Status box), `SkeletonTool` (one box of a list's tools at its own width), `SkeletonSectionTitle`, `SkeletonGuided` (a guided task's card in its column), `SkeletonReadWithEdit`, `SkeletonSeatTiles` | `staff/page-skeleton`'s `Bone`, `ui/skeleton`, screen CSS that spaces a card's loading rows, a list page's own outline with its tools' widths in screen CSS, a kit class name (`kit-card-reading`, `kit-sec-title`, `kit-rwe`, `kit-tiles`, `kit-lfoot`) typed on a loading page's blocks |
 | `Icon` from `@/components/icons` | `lucide-react` |
 | `ContinuePill` from the guided form | stays the guided form's own Continue; elsewhere use `Button size="wide" chevron` |
 | `InPlaceForm` (`as="section"` for a step with no submit) | a hand-made form under a dashed line on a record's card, or screen CSS for its gap and width |
@@ -119,6 +119,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Seat`, `SeatDrawing`, `Padlock` | a desk, a seat number or a padlock drawn in a page |
 | `ClassroomMap` (desks placed by `seatLayout`) | a grid of seats laid out by a screen |
 | `SeatTiles`, `StreamTable`, `SeatBar` | hand-made counts or bars of seat kinds |
+| `TileGrid` (count cards as children, the tall table as `side`, a card across under them as `wide`), `CountFigure` | `kit-cgrid-*` class names on a screen's cards, a hand-made grid of count cards beside a table |
 | `StreamRow`, `StreamRows`, `StreamMeter` | hand-made stream rows or fill bars on Seats |
 | `SeatCapsules`, `SeatCapsuleKey` | hand-made seat capsules or their key |
 | `TableFigure` | a red figure styled in a screen's table |

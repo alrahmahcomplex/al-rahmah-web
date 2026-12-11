@@ -83,3 +83,20 @@ export function TileGrid({ side, wide, children }: { side?: ReactNode; wide?: Re
     </div>
   )
 }
+
+/**
+ * A sample in a tile, for a gallery of the kit's pictures on the design site:
+ * the picture over its words, centred. `tone`: `chrome` (the default) is a
+ * Lavender Chrome tile with 14px corners, its icon 22px, the icon gallery's; `indigo` is
+ * Rahmah Indigo with Paper words, for an icon shown on indigo; `line` is Paper
+ * with the soft line and 20px corners, the illustrations'. `as="figure"` for
+ * a picture with a `figcaption`, whose lines stack 4px apart.
+ */
+export function SampleTile({
+  as: Tag = "span",
+  tone = "chrome",
+  className,
+  ...props
+}: HTMLAttributes<HTMLElement> & { as?: "span" | "div" | "figure"; tone?: "chrome" | "indigo" | "line" }) {
+  return <Tag className={cn("kit-stile", className)} data-tone={tone} {...props} />
+}

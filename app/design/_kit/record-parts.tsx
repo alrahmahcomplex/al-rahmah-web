@@ -9,6 +9,7 @@ import {
   EmptyState,
   KeyFacts,
   NamedField,
+  StillPopup,
   Table,
   Tag,
   TextLink,
@@ -53,9 +54,9 @@ export function ValueListCard() {
   return (
     <Card stack id="value-list" title="Tick-box value list" data-bento="full">
       <div className="kp-vdemo">
-        <div className="kit-pop" data-still="">
+        <StillPopup>
           <ValueList label="Agent" values={NAMES} value={still} onChange={setStill} />
-        </div>
+        </StillPopup>
         <Table
           label="Example agents"
           rowKey={(a) => a.id}
@@ -98,7 +99,7 @@ export function ValueListCard() {
       <p className="kit-spec">
         A column&apos;s filter for values that don&apos;t repeat enough for chips. Every value in the column once, sorted, a tick box on the left, Select all first, and a
         search box on top once it holds more than 8. With a search typed, Select all ticks or clears only what shows. Rows 32px. It scrolls inside the popup, and
-        the popup never grows past the screen. The reset shows every value again. Press a column&apos;s name to open it. Here the popup is drawn open in place (<code>data-still</code> on <code>kit-pop</code>).
+        the popup never grows past the screen. The reset shows every value again. Press a column&apos;s name to open it. Here the popup is drawn open in place (<code>StillPopup</code>).
       </p>
     </Card>
   )

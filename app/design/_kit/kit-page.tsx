@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 
-import { ChangeLink, GuidedHead, GuidedNote, Icon as GuidedIcon, OfferPill, SummaryRow } from "@/components/guided-form"
+import { ChangeLink, GuidedHead, GuidedNote, GuidedStack, GuidedStep, Icon as GuidedIcon, OfferPill, SummaryRow } from "@/components/guided-form"
 import { ProgressBar, type ProgressGroup } from "@/components/guided-form/progress-bar"
 import { Icon, ICONS, type IconName } from "@/components/icons"
 import { Illustration, type IllustrationName } from "@/components/illustrations"
@@ -26,6 +26,7 @@ import {
   CallRow,
   CaptionCut,
   Card,
+  CardHead,
   CardCount,
   CardPart,
   CardStack,
@@ -107,6 +108,7 @@ import {
   ReviewRow,
   ReviewRows,
   RoundButton,
+  SampleTile,
   RoundButtonLink,
   RowEnd,
   SeatRow,
@@ -154,7 +156,7 @@ import { tanzaniaToday } from "@/lib/school-calendar"
 import { DESIGN_ORIGIN, PUBLIC_ORIGIN } from "@/lib/site-hosts"
 import type { LeadStatus } from "@/lib/services/leads"
 
-import { BarListCard, ChartPlotCard, LinkTileCard, RingChartCard, SparkCard, StatTilesCard, TileGridCard } from "./chart-parts"
+import { BarListCard, ChartPlotCard, LinkTileCard, RingChartCard, SampleTileCard, SparkCard, StatTilesCard, TileGridCard } from "./chart-parts"
 import { CopyCard, DatesCard, DownloadsCard, DraftsCard, LanguageCardCard, LeaveGuardCard, ListAddressCard, MoneyCard, PhonesCard, WhatsAppCard } from "./behaviour-parts"
 import {
   AnnouncerCard,
@@ -398,10 +400,10 @@ function IconsCard() {
       </p>
       <div className="kp-icg" data-icons="hover">
         {ICON_NAMES.map((name) => (
-          <span key={name} title={name} data-icon-host="">
+          <SampleTile key={name} title={name} data-icon-host="">
             <Icon name={name} />
             <small className="kit-small">{name}</small>
-          </span>
+          </SampleTile>
         ))}
       </div>
       <div className="kp-rowx kp-icsz" data-icons="featured">
@@ -411,14 +413,14 @@ function IconsCard() {
             <small className="kit-small">{size}px</small>
           </span>
         ))}
-        <span className="kp-on-indigo" data-icon-host="indigo">
+        <SampleTile tone="indigo" data-icon-host="indigo">
           <Icon name="applicants" size={24} />
           <small className="kit-small">On indigo</small>
-        </span>
-        <span className="kp-on-indigo" data-icon-host="indigo">
+        </SampleTile>
+        <SampleTile tone="indigo" data-icon-host="indigo">
           <Icon name="applicants" size={24} featured />
           <small className="kit-small">In use</small>
-        </span>
+        </SampleTile>
       </div>
       <p className="kit-spec">16 in small buttons and rows, 20 in buttons and fields, 24 on their own. On indigo, white with a light orange detail in use.</p>
       <p className="kit-spec">
@@ -438,14 +440,14 @@ function IllustrationsCard() {
       </p>
       <div className="kp-ilg">
         {ILLUSTRATIONS.map(({ name, kind, title, caption }) => (
-          <figure key={name} className="kp-ilt">
+          <SampleTile as="figure" tone="line" key={name}>
             <Illustration name={name} size={132} />
             <figcaption>
               <Tag tone={KIND_TONE[kind]}>{kind}</Tag>
               <span className="kit-text kit-strong">{title}</span>
               <span className="kit-small">{caption}</span>
             </figcaption>
-          </figure>
+          </SampleTile>
         ))}
       </div>
     </Card>
@@ -868,8 +870,9 @@ function SummaryRowsCard() {
         <code>SummaryRow stacked</code> with <code>ChangeLink small</code>: the question small and grey on top, light Change on its right, and the bold answer full width
         underneath.
       </p>
-      <ol className="gf-stack">
+      <GuidedStack instant>
         <GuidedHead
+          key="head"
           aside={
             <ChangeLink small>
               <GuidedIcon name="plus" small />
@@ -879,42 +882,84 @@ function SummaryRowsCard() {
         >
           Students
         </GuidedHead>
-        <li className="gf-item">
-          <SummaryRow stacked label="Full name" value="AMINA JUMA SALIM" sub="Father: JUMA SALIM MRISHO" action={<ChangeLink small>Change</ChangeLink>} />
-        </li>
-        <li className="gf-item">
-          <SummaryRow
-            stacked
-            icon={<GuidedIcon name="user" small />}
-            label="STD 3 · 2027 · Boarding"
-            value="HASSAN JUMA SALIM"
-            action={<ChangeLink small>Change</ChangeLink>}
-          />
-        </li>
-        <li className="gf-item">
-          <SummaryRow stacked label="Discount code" value="No code" none action={<ChangeLink small>Change</ChangeLink>} />
-        </li>
-        <li className="gf-item">
-          <SummaryRow stacked label="Fee" value="TZS 7,500 · with code" action={<OfferPill onClick={() => {}}>TZS 2,500 off</OfferPill>} />
-        </li>
-        <li className="gf-item">
-          <SummaryRow
-            stacked
-            label="Custodian of Amina and Hassan"
-            value="JUMA SALIM MRISHO · Father · 0712 345 678 · WhatsApp 0754 111 222 · already on file"
-            action={<ChangeLink small>Change</ChangeLink>}
-          />
-        </li>
-        <li className="gf-item">
-          <SummaryRow stacked label="Class · from the Admission form" value="STD 5 · 2027" />
-        </li>
-        <GuidedNote>
+        <GuidedStep
+          key="row-1"
+          state="folded"
+          summary={
+            <SummaryRow stacked label="Full name" value="AMINA JUMA SALIM" sub="Father: JUMA SALIM MRISHO" action={<ChangeLink small>Change</ChangeLink>} />
+          }
+        >
+          {null}
+        </GuidedStep>
+        <GuidedStep
+          key="row-2"
+          state="folded"
+          summary={
+            <SummaryRow
+              stacked
+              icon={<GuidedIcon name="user" small />}
+              label="STD 3 · 2027 · Boarding"
+              value="HASSAN JUMA SALIM"
+              action={<ChangeLink small>Change</ChangeLink>}
+            />
+          }
+        >
+          {null}
+        </GuidedStep>
+        <GuidedStep
+          key="row-3"
+          state="folded"
+          summary={
+            <SummaryRow stacked label="Discount code" value="No code" none action={<ChangeLink small>Change</ChangeLink>} />
+          }
+        >
+          {null}
+        </GuidedStep>
+        <GuidedStep
+          key="row-4"
+          state="folded"
+          summary={
+            <SummaryRow stacked label="Fee" value="TZS 7,500 · with code" action={<OfferPill onClick={() => {}}>TZS 2,500 off</OfferPill>} />
+          }
+        >
+          {null}
+        </GuidedStep>
+        <GuidedStep
+          key="row-5"
+          state="folded"
+          summary={
+            <SummaryRow
+              stacked
+              label="Custodian of Amina and Hassan"
+              value="JUMA SALIM MRISHO · Father · 0712 345 678 · WhatsApp 0754 111 222 · already on file"
+              action={<ChangeLink small>Change</ChangeLink>}
+            />
+          }
+        >
+          {null}
+        </GuidedStep>
+        <GuidedStep
+          key="row-6"
+          state="folded"
+          summary={
+            <SummaryRow stacked label="Class · from the Admission form" value="STD 5 · 2027" />
+          }
+        >
+          {null}
+        </GuidedStep>
+        <GuidedNote key="note">
           <Note>A free row in the stack, such as a note, is a GuidedNote.</Note>
         </GuidedNote>
-        <li className="gf-item">
-          <SummaryRow stacked value="AMINA JUMA SALIM · FORM 1" sub="Without a label, the answer sits on the top line beside Change." action={<ChangeLink small>Change</ChangeLink>} />
-        </li>
-      </ol>
+        <GuidedStep
+          key="row-7"
+          state="folded"
+          summary={
+            <SummaryRow stacked value="AMINA JUMA SALIM · FORM 1" sub="Without a label, the answer sits on the top line beside Change." action={<ChangeLink small>Change</ChangeLink>} />
+          }
+        >
+          {null}
+        </GuidedStep>
+      </GuidedStack>
     </Card>
   )
 }
@@ -1526,14 +1571,12 @@ function CardsChipsCard() {
         <p>Interview S/N 14 for 2027</p>
       </InsetBox>
       <InsetBox tone="wait">
-        <p>
-          <b>Unconfirmed Family match</b>
-        </p>
+        <p className="kit-text kit-strong">Unconfirmed Family match</p>
       </InsetBox>
       <p className="kit-spec">
         <code>InsetBox</code>: an outlined box inside a card that holds one item on its own, 20px corners and the 1.5px Indigo Line; <code>tone=&quot;wait&quot;</code>{" "}
         gives it the wait note&apos;s tint; <code>&quot;whisper&quot;</code>, <code>&quot;chrome&quot;</code> and <code>&quot;mist&quot;</code> fill it with that
-        Lavender tint, no line, and its quiet text turns Quiet on tint (the Sections card). Used on one screen: a student&apos;s record (the current and earlier interviews, Pre-Form One, Register for interview, a
+        Lavender tint, no line, and its quiet text turns Quiet on tint (the Sections card); <code>centred</code> centres its parts and words, for one case beside another (Back, and Go back, or Home). Used on one screen: a student&apos;s record (the current and earlier interviews, Pre-Form One, Register for interview, a
         Family step).
       </p>
       <StepCard title="Next step: Record the visit" caption="The family has not visited the school yet.">
@@ -1743,11 +1786,11 @@ function SectionsCard() {
             </li>
           </TickList>
         </Section>
-        <div className="kit-sec">
+        <div>
           <SectionTitle>A title on its own</SectionTitle>
           <p className="kit-text">Over a part that is not a Section of its own, such as a form&apos;s group of fields.</p>
         </div>
-        <div className="kit-sec">
+        <div>
           <SectionTitle as="p" rule>
             Father&apos;s name
           </SectionTitle>
@@ -1823,10 +1866,14 @@ function CompactListCard() {
         {FAMILIES.map((f) => (
           <CompactItem
             key={f.name}
-            title={<b>{f.name}</b>}
+            title={<span className="kit-strong">{f.name}</span>}
             caption={
               <>
-                {f.contact} · <a href={`tel:${f.phone.replaceAll(" ", "")}`}>{f.phone}</a> · {f.now} → {f.after}
+                {f.contact} ·{" "}
+                <TextLinkTo inText href={`tel:${f.phone.replaceAll(" ", "")}`}>
+                  {f.phone}
+                </TextLinkTo>{" "}
+                · <Change was={f.now} now={f.after} />
               </>
             }
           />
@@ -1995,9 +2042,14 @@ function CallRowCard() {
 function SeatRowCard() {
   return (
     <Card stack id="seat-row" title="Seat call row" data-bento="full">
-      <h3 className="kit-card-title">
-        Orange seats <CardCount>2</CardCount>
-      </h3>
+      <CardHead
+        level={3}
+        title={
+          <>
+            Orange seats <CardCount>2</CardCount>
+          </>
+        }
+      />
       <CallList label="Seats to call about">
         <SeatRow
           name="AMINA JUMA MRISHO"
@@ -2456,13 +2508,14 @@ function NoteCard() {
       </Note>
       <Note
         tone="wait"
+        title="The STD 6 streams are full."
         action={
           <Button size="small" variant="go">
             Open a new STD 6 stream
           </Button>
         }
       >
-        <b>The STD 6 streams are full.</b> A child who pays the deposit now goes over the seats of the stream with the fewest students.
+        A child who pays the deposit now goes over the seats of the stream with the fewest students.
       </Note>
       <p className="kit-spec">
         <code>NoteLines</code>: the bold title, then each line on its own, 4px apart; <code>list</code> makes the lines a list for a screen reader; <code>steps</code> numbers them as steps to follow, 20px in (Import agents&apos; In Google Sheets). <code>action</code>: a button or link under the words, 10px down,
@@ -2632,14 +2685,14 @@ function BackButtonCard() {
         with a Back uses this one part. Click one: it says where it would go.
       </p>
       <div className="kp-gb">
-        <div>
+        <InsetBox tone="chrome" centred>
           <small className="kit-small">From a page in the app</small>
           <BackButton fallback={page} cameFromApp onBack={() => setSaid("Back to the page you came from.")} />
-        </div>
-        <div>
+        </InsetBox>
+        <InsetBox tone="chrome" centred>
           <small className="kit-small">Opened directly</small>
           <BackButton fallback={page} cameFromApp={false} onBack={() => setSaid("To the page’s fallback, such as Applicants.")} />
-        </div>
+        </InsetBox>
       </div>
       <p className="kit-spec" role="status">
         {said}
@@ -2657,14 +2710,14 @@ function GoBackOrHomeCard() {
         directly (typed, a bookmark, a link from WhatsApp or another site) it goes Home. Public pages: Rudi nyuma · Go back, or Rudi mwanzo · Home.
       </p>
       <div className="kp-gb">
-        <div>
+        <InsetBox tone="chrome" centred>
           <small className="kit-small">From a page in the app</small>
           <GoBackOrHome homeHref={page} cameFromApp onBack={() => {}} size="small" />
-        </div>
-        <div>
+        </InsetBox>
+        <InsetBox tone="chrome" centred>
           <small className="kit-small">Opened directly</small>
           <GoBackOrHome homeHref={page} cameFromApp={false} size="small" />
-        </div>
+        </InsetBox>
       </div>
       <p className="kit-spec">
         <code>useCameFromApp()</code> answers the question for any part that needs the previous page; <code>PageTrail</code> in the root layout keeps the
@@ -2889,6 +2942,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "ring-chart": RingChartCard,
   "link-tile": LinkTileCard,
   "stat-tiles": StatTilesCard,
+  "sample-tile": SampleTileCard,
   "tile-grid": TileGridCard,
   tabs: TabsCard,
   pagination: PaginationCard,

@@ -1,5 +1,6 @@
 /* The kit tiles (tiles.tsx): Home's link tiles, the agents' linked number
-   tiles, and Reports' count cards beside a tall table. */
+   tiles, Reports' count cards beside a tall table, and the design site's
+   sample tiles. */
 
 /* ---------- a link tile (Home's Quick actions) ---------- */
 .kit-ltile {
@@ -62,3 +63,11 @@
 }
 /* Each place holds one card, which fills it, so the cards in a row are as tall as each other. */
 .kit-cgrid > * { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+
+/* ---------- a sample tile (the design site's icon and illustration galleries) ---------- */
+.kit-stile { margin: 0; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.kit-stile[data-tone="chrome"] { gap: 6px; padding: 12px 4px 8px; border-radius: 14px; background: var(--gf-chrome); }
+.kit-stile[data-tone="chrome"] > .gf-ic { width: 22px; height: 22px; }
+.kit-stile[data-tone="indigo"] { gap: 4px; padding: 8px 12px; border-radius: 14px; background: var(--gf-indigo); color: var(--gf-paper); --kit-quiet: var(--gf-paper); }
+.kit-stile[data-tone="line"] { gap: 10px; padding: 16px 12px 14px; border: var(--gf-stroke) solid var(--gf-line-soft); border-radius: 20px; background: var(--gf-paper); }
+.kit-stile > figcaption { display: flex; flex-direction: column; align-items: center; gap: 4px; }

@@ -57,6 +57,19 @@ export function PopoverBody({ children }: { children: ReactNode }) {
   return <div className="kit-pop-body">{children}</div>
 }
 
+/**
+ * A popup drawn open in place, standing still in the page: the popover's
+ * Paper, line, corners and lift at 288px by 330px, its parts in a column.
+ * Only for a picture of a popup on the design site (the value list).
+ */
+export function StillPopup({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("kit-pop", className)} data-still="">
+      {children}
+    </div>
+  )
+}
+
 /** Closes the popover it sits in; renders the given element, such as a kit `Button`. */
 export function PopoverClose({ render }: { render: ReactElement }) {
   return <BasePopover.Close render={render} />

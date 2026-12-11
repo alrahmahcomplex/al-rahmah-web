@@ -1727,6 +1727,7 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-inset[data-tone="whisper"] { background: var(--gf-whisper); }
 .kit-inset[data-tone="chrome"] { background: var(--gf-chrome); }
 .kit-inset[data-tone="mist"] { background: var(--gf-mist); }
+.kit-inset[data-centred] { align-items: center; text-align: center; }
 
 /* Actions stuck to the bottom of an ordinary Card (Import agents' check): the negative margins match the card's 22px 24px padding, 18px on a phone. */
 .kit-card-stickyfoot {

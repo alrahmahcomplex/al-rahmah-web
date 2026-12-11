@@ -2,31 +2,19 @@
    Text, cards and stacks are the kit's (#508 gap 4): its docs text (kit-prose,
    kit-spec, ...) lives in components/kit/kit.css. The new shell (#322) draws the stage around it. */
 
-.kp-icsz > .kp-on-indigo { padding: 8px 12px; border-radius: 14px; background: var(--gf-indigo); color: var(--gf-paper); }
-.kp-icsz > .kp-on-indigo small { color: var(--gf-paper); }
-
 .kp-rowx { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-/* Go back, or Home: its two cases side by side (#509, prototype v65). */
+/* Back, and Go back, or Home: their two cases side by side (#509, prototype v65), each a kit InsetBox. */
 .kp-gb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.kp-gb > div { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 10px; border-radius: 16px; background: var(--gf-chrome); text-align: center; --kit-quiet: var(--gf-quiet-on-tint); }
 @media (max-width: 640px) { .kp-gb { grid-template-columns: minmax(0, 1fr); } }
-.kp-year-head { justify-content: space-between; max-width: 420px; }
 /* Stat cards as wide as Home's side column, two to a row where they fit. */
 .kp-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 300px)); gap: 14px; }
-/* The prototype's icon grid (v38): each icon over its name; then the three sizes. */
-.kp-icg { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; color: var(--gf-indigo); }
-.kp-icg > span { padding: 12px 4px 8px; border-radius: 14px; background: var(--gf-chrome); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.kp-icg .gf-ic { width: 22px; height: 22px; }
-.kp-icsz > span { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; color: var(--gf-indigo); }
+/* The prototype's icon grid (v38): each icon over its name in a kit SampleTile; then the three sizes. */
+.kp-icg { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.kp-icsz > span:not(.kit-stile) { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
 
-/* The illustrations, style C, three to a row (two on a phone), each in a thin-lined tile. */
+/* The illustrations, style C, three to a row (two on a phone), each in a kit SampleTile. */
 .kp-ilg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 720px) { .kp-ilg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.kp-ilt {
-  margin: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 12px 14px; min-width: 0; text-align: center;
-  border: var(--gf-stroke) solid var(--gf-line-soft); border-radius: 20px; background: var(--gf-paper);
-}
-.kp-ilt figcaption { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 
 .kp-task { max-width: 640px; width: 100%; margin: 0 auto; }
 /* The bell and the person's pill (kit BellFrame and PersonPill) at the row's end, as the top bar holds them. */

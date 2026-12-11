@@ -17,7 +17,7 @@ export default function ErrorPage({ error, retry }: { error: Error & { digest?: 
   return (
     <PublicPage layout="centre">
       <PublicCentre>
-        <BrandCard plain wide big className="text-center">
+        <BrandCard plain wide big>
           <TaskTitle
             size="big"
             intro={

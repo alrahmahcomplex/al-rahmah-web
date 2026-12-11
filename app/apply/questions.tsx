@@ -18,7 +18,6 @@ import {
   Icon as FormIcon,
   InfoButton,
   LastNameChoice,
-  NoticeBox,
   OfferNote,
   OfferPill,
   PersonNameBoxes,
@@ -29,7 +28,7 @@ import {
   SummaryRow,
 } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
-import { Button, FeeSummary, FieldGroup, FieldWithButton, OptionalField, YearBand } from "@/components/kit"
+import { Button, FeeSummary, FieldGroup, FieldStack, FieldWithButton, LiveName, Note, OptionalField, YearBand } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import { MAX_CHILDREN, MAX_NAME_PART, type FormField, type NamePart } from "@/lib/admission-form"
 import { formatCount, tzs } from "@/lib/format"
@@ -185,7 +184,7 @@ export function questionItems(p: QuestionsProps): ReactElement[] {
   if (n >= MAX_CHILDREN && done.has(studentKey("board", children[n - 1].card))) {
     items.push(
       <GuidedNote key="max">
-        <NoticeBox tone="info">{copy.maxChildren(MAX_CHILDREN)}</NoticeBox>
+        <Note tone="info">{copy.maxChildren(MAX_CHILDREN)}</Note>
       </GuidedNote>,
     )
   }
@@ -347,15 +346,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
               onChange={(lastNameFrom) => p.on.child(child.card, { lastNameFrom })}
               labels={copy.lastName}
             />
-            <Hint className="gf-full-line text-center" aria-live="polite">
-              {full ? (
-                <>
-                  {copy.fullNameLine} <b>{full}</b>
-                </>
-              ) : (
-                "\u00a0"
-              )}
-            </Hint>
+            <LiveName label={copy.fullNameLine} name={full} />
             <FieldError id={`e-${id}`} message={error} />
           </FieldGroup>
           {next()}
@@ -499,7 +490,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
             </ChoiceTiles>
           </div>
           <Reveal open={other} id="custodian-names">
-            <FieldGroup className="pt-1">
+            <FieldGroup>
               <PersonNameBoxes
                 id="parent-name"
                 aria-labelledby={titleId}
@@ -643,16 +634,16 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
               can carry a code past a Discount code question the parent never
               opened. */}
           {p.discountCode.trim() !== "" && (
-            <NoticeBox tone="info" icon="tag">
+            <Note tone="info" icon="tag">
               <span data-notice-version={FORM_NOTICE_VERSION}>{FORM_NOTICE[p.language]}</span>
-            </NoticeBox>
+            </Note>
           )}
           {(p.notice || p.formProblem) && (
-            <NoticeBox tone="bad" role="alert" className="outline-none">
+            <Note tone="bad" role="alert">
               <span tabIndex={-1} data-form-problem={p.formProblem?.field} className="outline-none">
                 {p.notice ?? p.formProblem?.text}
               </span>
-            </NoticeBox>
+            </Note>
           )}
           {/* Inside the form, so its token is sent; invisible unless Cloudflare
               needs a click, and then right above Send. */}
@@ -674,9 +665,9 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
   if (filled && !error) {
     if (p.codeChecking) {
       notes.push(
-        <NoticeBox key="checking" tone="info" pending>
+        <Note key="checking" tone="info" pending>
           {copy.codeChecking}
-        </NoticeBox>,
+        </Note>,
       )
     } else if (answer) {
       // The code's own amount, which a Promo code or an agent may set: the
@@ -691,9 +682,9 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
             : answer.status
       const tone = { approved: "good", pending: "wait", switched_off: "info", unknown: "bad", unchecked: "info" } as const
       notes.push(
-        <NoticeBox key="status" tone={tone[status]}>
+        <Note key="status" tone={tone[status]}>
           {status === "approved" ? copy.discountNotes.approved(tzs(saving)) : copy.discountNotes[status]}
-        </NoticeBox>,
+        </Note>,
       )
       if (status === "approved") {
         notes.push(
@@ -759,15 +750,15 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
           />
         </FieldWithButton>
         <FieldError id="e-discount-code" message={error} />
-        <div id="code-notes" aria-live="polite" className="flex flex-col gap-2.5 empty:hidden">
+        <FieldStack id="code-notes" aria-live="polite" hidden={notes.length === 0}>
           {notes}
-        </div>
+        </FieldStack>
         {filled && (
-          <NoticeBox tone="info" icon="tag">
+          <Note tone="info" icon="tag">
             <span id="discount-code-holder-notice" data-notice-version={FORM_NOTICE_VERSION}>
               {FORM_NOTICE[p.language]}
             </span>
-          </NoticeBox>
+          </Note>
         )}
       </FieldGroup>
       {next(filled ? copy.continue : copy.codeSkip)}
@@ -778,11 +769,11 @@ function codeBody(p: QuestionsProps, next: (label?: string) => ReactElement, tit
 function FatherNote({ copy, father }: { copy: FormCopy; father: string }) {
   const note = copy.fatherNote(father)
   return (
-    <NoticeBox tone="good">
+    <Note tone="good">
       {note.before}
       <b>{note.name}</b>
       {note.after}
-    </NoticeBox>
+    </Note>
   )
 }
 

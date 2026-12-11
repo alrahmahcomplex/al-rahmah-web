@@ -10,7 +10,7 @@ Import from `@/components/kit`. Every piece, in every state, is on the design si
 .my-tinted-box { background: var(--gf-whisper); --kit-quiet: var(--gf-quiet-on-tint); }
 ```
 
-**Focus ring.** Every kit control's ring is 3px of `--gf-focus-ring`, 2px out (3.16:1 on Paper, 3.07:1 on Lavender Whisper), and so are the guided form's parts (`ChoiceTiles`, the `GuidedTask` controls), from `guided-form.css`, on staff and public pages alike. A screen's own focusable part uses the same token.
+**Focus ring.** Every kit control's ring is 3px of `--gf-focus-ring`, 2px out (3.16:1 on Paper, 3.07:1 on Lavender Whisper), and so are the guided form's parts (`ChoiceTiles`, the `GuidedTask` controls), from `guided-form.css`, on staff and public pages alike. A control drawn outside the kit takes the same ring with the `kit-focus` class (the Kiswahili | English switch).
 
 ## Use this, not that
 
@@ -23,7 +23,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `Button` (`variant`, `size`, `pending`), `ButtonLink` (`newTab` for an outside address such as a WhatsApp message) | `ui/button`, `staff/pending-button`; `variant="bad"` for `ui/button`'s `destructive`; a raw `kit-btn` class on an `<a>` |
 | `RoundButton` | `ui/button` with `size="icon"` |
 | `TextLink`, `TextLinkTo` (a link to a page inside a line; `tap` for a 44px target on its own line; `inText` for the size of the line or cell around it; `external` for another site in a new tab; `ink` keeps the line's own colour inside an error line; `scroll={false}` keeps the page where it is; `disabled` is Slate Quiet with no underline) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
-| `TaskTitle` (26px, `size="big"`, `intro`) | a public page's own Exo title and intro line |
+| `TaskTitle` (26px, `size="big"`, `intro`, `focusable`) | a public page's own Exo title and intro line; a guided form's question (`QuestionTitle`) |
 | `PublicCard` (`as="div"`) | a public form page's own white card class (the Admission form, the Discount code's `CARD`) |
 | `MenuDangerRow` (`icon`, `menuItem`) | a hand-made red row at a menu's foot (Sign out, Clear the whole form) |
 | `CodeDisplay` (big, `size="small"`) | a hand-made dashed code box |
@@ -58,7 +58,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `TextArea` | `ui/textarea` |
 | `PageStack`, `SkeletonPage stack` | a page's own flex column of cards with its own gap |
 | `Columns` (`fixedSide`, `stretch`, `collapse="page"`, `rail`) | a page's own two-column grid, a page's own container breakpoint for one, a page's own list rail beside a detail |
-| `ButtonRow` (`links`, `centre`, `stack`, `halves`), `ActionLine`, `ButtonLine` | a screen's own flex row or column of buttons or links with its own gap; a line with its action pushed to the end; a button with a line beside it |
+| `ButtonRow` (`links`, `centre`, `stack`, `halves`, `wide`), `ActionLine`, `ButtonLine` | a screen's own flex row or column of buttons or links with its own gap; a line with its action pushed to the end; a button with a line beside it |
 | `Checkbox`, `Switch` | `ui/checkbox` |
 | `Tabs` (links), `TabSwitch` (panels on one screen) | hand-made tab links, `FilterPills` as tabs |
 | `Pagination` | hand-made page links, Load more |
@@ -83,7 +83,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `CellNote` | a hand-made quiet line under a table cell's value |
 | `SwitchValue` | a hand-made value line under a Switch |
 | `SubPage`, `SkeletonBackPill` | a hand-made flex column around a sub-page, a skeleton pill with its own margin |
-| `KeyValueList`, `KeyValueRows` (`join`), `Section` (`actions`, `legend`, `note`, `as="section"`), `SectionTitle` | hand-made `dl` grids, a hand-made column of rows carrying on a list, a hand-made `kit-sec-title` heading or legend, a title-and-link row, a hand-made quiet line under a section's title |
+| `KeyValueList`, `KeyValueRows` (`join`), `Section` (`actions`, `legend`, `note`, `as="section"`), `SectionTitle` (`flush`, `rule`) | hand-made `dl` grids, a hand-made column of rows carrying on a list, a hand-made `kit-sec-title` heading or legend, a title-and-link row, a hand-made quiet line under a section's title |
 | `KeyFacts` | a hand-made row of facts under a record page's title |
 | `ValuePanel` in a `ColumnHeader`'s `filter` | a hand-made list of tick boxes in a column's popup |
 | `Timeline` | a hand-made list of dated entries |
@@ -340,7 +340,7 @@ A page's cards, one under another, go in a `PageStack`, 18px apart. A form's or 
 </Columns>
 ```
 
-Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces a row with text links in it 14px across, and `centre` centres the row under a centred part; `halves` gives two buttons half the row each, 10px apart (Register students' finish, the class-move question); a form in place (`InPlaceForm`) keeps it on the left. A card head's buttons stay in `CardHead`'s `actions`.
+Buttons side by side go in a `ButtonRow`, 8px apart and left-aligned; `links` spaces a row with text links in it 14px across, and `centre` centres the row under a centred part; `halves` gives two buttons half the row each, 10px apart (Register students' finish, the class-move question); `wide` puts two Wide buttons one under another, 12px apart (Clear the form, the first-visit language card); a form in place (`InPlaceForm`) keeps it on the left. A card head's buttons stay in `CardHead`'s `actions`.
 
 `StatCard` is a number card, such as Home's two (#520): `title` names the region, `icon` draws the 18px icon before it, `value` is the number, `trend` takes the `change` and its spoken `label`, `actions` takes the round buttons on the right of the title row, and `children` fills the bottom, such as Home's 7-day line. Hovering the card or focusing a button in it turns the icon's detail orange and shows a round highlight behind it; the screen draws none of this itself. A `StatCardHoverButton` in `actions` shows only while the card is hovered or holds focus, and always on a touch screen (Home's Reset). Home's two sit in a `StatColumn` beside the chart (Columns `fixedSide stretch`): one under another sharing its height, side by side once the column runs the page's width, one under another on a phone.
 

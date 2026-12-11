@@ -522,6 +522,10 @@ function ButtonsCard() {
         (Register students, Check in the family, Family). While it opens, <code>SkeletonPage sub</code> lays out the same way, and{" "}
         <code>SkeletonBackPill</code> stands for the Back pill.
       </p>
+      <p className="kit-spec">
+        Every control shows the 3px focus ring, 2px out. A control drawn outside the kit takes it with the <code>kit-focus</code> class: the
+        Kiswahili | English switch.
+      </p>
     </Card>
   )
 }
@@ -943,6 +947,14 @@ function ButtonRowCard() {
           View full record
         </Button>
       </ButtonRow>
+      <ButtonRow wide>
+        <Button variant="bad" size="wide">
+          Yes, clear the form
+        </Button>
+        <Button variant="ghost" size="wide">
+          No, keep my answers
+        </Button>
+      </ButtonRow>
       <ActionLine>
         <p className="kit-text">
           Year <b>2027</b>
@@ -961,7 +973,8 @@ function ButtonRowCard() {
         are <code>CardHead</code>&rsquo;s <code>actions</code>, 6px apart. <code>stack</code>: one under another, left-aligned, 8px apart, for a button
         with its error line under it (a re-application&apos;s Not this child). <code>halves</code>: two buttons half the row each, 10px apart, as tall as
         the taller; one alone takes the whole row (Register students&apos; finish, the class-move question). Slim and Wide buttons in a{" "}
-        <code>stack</code> keep their full width (the agents&apos; Share and Copy).
+        <code>stack</code> keep their full width (the agents&apos; Share and Copy). <code>wide</code>: two Wide buttons one under another, each across
+        the row, 12px apart (Clear the form&apos;s Yes and No, the first-visit language card&apos;s Kiswahili and English).
       </p>
       <p className="kit-spec">
         <code>ActionLine</code>: a line with its action at the end, 16px from it; with no room the action wraps under the line, 10px down. Used on one
@@ -1730,6 +1743,11 @@ function SectionsCard() {
           <SectionTitle>A title on its own</SectionTitle>
           <p className="kit-text">Over a part that is not a Section of its own, such as a form&apos;s group of fields.</p>
         </div>
+        <div className="kit-sec">
+          <SectionTitle as="p" rule>
+            Father&apos;s name
+          </SectionTitle>
+        </div>
       </CardStack>
       <p className="kit-spec">
         <code>Section</code> options: <code>actions</code> puts a link or button at the title&apos;s right on a 32px row (the Sibling group in a sheet, with Open
@@ -1737,7 +1755,8 @@ function SectionsCard() {
         with <code>titleId</code> makes a region named by its title, and <code>as=&quot;form&quot;</code> a section that is one form (Staff and roles&apos; Invite
         someone). <code>SectionTitle</code> is the title alone: an h3, <code>as=&quot;h2&quot;</code> for a
         page&apos;s heading over its cards (Reports), <code>as=&quot;legend&quot;</code> for a fieldset of fields (Fee schedule), and <code>flush</code> without its
-        8px below (Reports, where the column spaces its parts).
+        8px below (Reports, where the column spaces its parts). <code>rule</code> runs a dashed Indigo Line from the title to the end of its row, 10px
+        after it: the Admission form&apos;s &ldquo;Father&apos;s name&rdquo; over its boxes (<code>as=&quot;p&quot;</code> there, a group&apos;s name, not a heading).
       </p>
       <div className="kp-tints">
         {TINTS.map(([surface, name]) => (

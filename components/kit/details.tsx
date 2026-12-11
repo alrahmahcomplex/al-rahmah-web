@@ -94,15 +94,18 @@ export function KeyValueRows({ join, className, ...props }: HTMLAttributes<HTMLD
  * A Section title on its own: Exo 800 italic 15px Indigo, 8px above what
  * follows. An h3 by default; `as="h2"` for a page's own heading over its
  * cards (Reports), `as="legend"` for a fieldset's own legend. `flush` drops
- * the 8px, for a title in a column that spaces its parts itself.
+ * the 8px, for a title in a column that spaces its parts itself. `rule` runs
+ * a dashed Indigo Line from the title to the end of its row, 10px after it:
+ * the "Father's name" over its boxes on the Admission form.
  */
 export function SectionTitle({
   as: Tag = "h3",
   flush,
+  rule,
   className,
   ...props
-}: HTMLAttributes<HTMLElement> & { as?: "h2" | "h3" | "legend"; flush?: boolean }) {
-  return <Tag {...props} className={cn("kit-sec-title", className)} data-flush={flush ? "" : undefined} />
+}: HTMLAttributes<HTMLElement> & { as?: "h2" | "h3" | "legend" | "p"; flush?: boolean; rule?: boolean }) {
+  return <Tag {...props} className={cn("kit-sec-title", className)} data-flush={flush ? "" : undefined} data-rule={rule ? "" : undefined} />
 }
 
 type SectionProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {

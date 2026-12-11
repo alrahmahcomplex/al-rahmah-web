@@ -304,7 +304,7 @@ export function SummaryRow({
   none?: boolean
 }) {
   const dot = (
-    <span className="grid size-7 flex-none place-items-center rounded-full bg-blue-50 text-blue-600">
+    <span className="grid size-7 flex-none place-items-center rounded-full bg-gf-whisper text-gf-indigo">
       {icon ?? <Icon name="check" small className={stacked ? "size-[15px]" : undefined} />}
     </span>
   )

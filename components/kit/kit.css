@@ -20,8 +20,9 @@
 /* A quiet line kept to a 62-character reading width, the page header's line's own (a re-application's notes). */
 .kit-measure { max-width: 62ch; }
 
-/* One focus ring for buttons, choices, links and rows; fields draw their own. */
-:is(.kit-btn, .kit-round, .kit-link, .kit-chipb, .kit-fpill, .kit-row, .kit-tr-open, .kit-tw):focus-visible {
+/* One focus ring for buttons, choices, links and rows; fields draw their own. `kit-focus` gives it to a control drawn
+   outside the kit (the public pages' Kiswahili | English switch). */
+:is(.kit-btn, .kit-round, .kit-link, .kit-chipb, .kit-fpill, .kit-row, .kit-tr-open, .kit-tw, .kit-focus):focus-visible {
   outline: 3px solid var(--gf-focus-ring);
   outline-offset: 2px;
 }
@@ -609,6 +610,8 @@ html.rm .kit-stat-ic::before { transform: none; }
 .kit-btnrow[data-links] { gap: 6px 14px; }
 .kit-btnrow[data-centre] { justify-content: center; }
 .kit-btnrow[data-stack] { flex-direction: column; align-items: flex-start; }
+/* ButtonRow wide: two wide buttons one under another, 12px apart (Clear the form, the first-visit language card). */
+.kit-btnrow[data-wide] { flex-direction: column; align-items: stretch; gap: 12px; }
 /* halves: two buttons half and half, 10px apart, stretched to the taller; one alone spans the row. */
 .kit-btnrow[data-halves] { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
 .kit-btnrow[data-halves] > :only-child { grid-column: 1 / -1; }
@@ -867,6 +870,9 @@ a.kit-row { border-radius: 14px; }
 .kit-entry-meta { margin: 0; color: var(--gf-quiet); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .kit-sec-title { margin: 0 0 8px; font: italic 800 15px/1.3 var(--font-exo), "Exo", system-ui, sans-serif; color: var(--gf-indigo); }
 .kit-sec-title[data-flush] { margin: 0; }
+/* SectionTitle rule: a dashed Indigo Line runs from the title to the end of its row (the father's name boxes on the Admission form). */
+.kit-sec-title[data-rule] { display: flex; align-items: center; gap: 10px; }
+.kit-sec-title[data-rule]::after { content: ""; flex: 1; border-top: 0.75px dashed var(--gf-line); }
 /* Section note: a quiet 12.5px line under the title at the body's 1.5, 8px above what follows. */
 .kit-sec-note { margin: 0 0 8px; font-size: 12.5px; line-height: 1.5; color: var(--kit-quiet, var(--gf-quiet)); }
 legend.kit-sec-title { padding: 0; }
@@ -1726,7 +1732,7 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 /* A field's hint line and a choice group's name (FieldHint, FieldLegend). */
 .kit-hint { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--kit-quiet, var(--gf-quiet)); }
 /* Under a left-aligned box (`inset`): in line with the box's words, 20px in. A line that names what was found is Ink; one that refuses, red. */
-.kit-hint[data-inset] { padding-left: 20px; }
+.kit-hint[data-inset], .kit-quiet[data-inset] { padding-left: 20px; }
 .kit-hint[data-tone="ink"] { color: var(--gf-ink); }
 .kit-hint[data-tone="bad"] { color: var(--gf-red); font-weight: 500; }
 .kit-legend { font-size: 13px; font-weight: 600; color: var(--gf-ink); }
@@ -1767,7 +1773,7 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-title-w[data-intro="big"] { gap: 12px; }
 .kit-title-w[data-intro="big"] > .kit-title-intro { font-size: 16px; line-height: 1.625; color: var(--gf-ink); }
 /* BrandCard big: a big card's parts (the landing page, 404 and 500). */
-.kit-bigstack { align-items: center; }
+.kit-bigstack { align-items: center; text-align: center; }
 .kit-bigstack > * + * { margin-top: 32px; }
 .kit-bigstack > .ill + * { margin-top: 12px; }
 .kit-bigstack > .kit-pgerr-ref { margin-top: 14px; }

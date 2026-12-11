@@ -2,7 +2,7 @@
 
 import { useRef, type RefObject } from "react"
 
-import { CallOffice, ChangeLink, Confetti, LiveCountPill, NoticeBox, OfferNote } from "@/components/guided-form"
+import { CallOffice, ChangeLink, Confetti, LiveCountPill, OfferNote } from "@/components/guided-form"
 import { ButtonLink, CopyResult, FinishedState, Note } from "@/components/kit"
 import { formatCount, tzs } from "@/lib/format"
 import { whatsAppShareHref } from "@/lib/whatsapp"
@@ -67,11 +67,11 @@ export function Confirmation({
       <Confetti originRef={mark} />
 
       {smsTo && (
-        <NoticeBox icon="smscode" size="large">
+        <Note icon="smscode">
           {copy.smsSending(outcomes.length).before}
-          <b className="whitespace-nowrap">{smsTo}</b>
+          <b className="kit-nowrap">{smsTo}</b>
           {copy.smsSending(outcomes.length).after}
-        </NoticeBox>
+        </Note>
       )}
 
       {alreadySent && (

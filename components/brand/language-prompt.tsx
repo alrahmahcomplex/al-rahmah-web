@@ -8,7 +8,8 @@ import { prefersReducedMotion } from "@/components/guided-form/motion"
 import { storeLanguage, useChooseLanguage } from "@/components/page-language"
 import type { Language } from "@/lib/language"
 import { Button } from "@/components/kit/button"
-import { TaskTitle } from "@/components/kit/public-parts"
+import { ButtonRow } from "@/components/kit/page-layout"
+import { TaskTitle } from "@/components/kit/task-title"
 import { cn } from "@/lib/utils"
 
 import { catchMenuButton } from "./brand-menu"
@@ -189,7 +190,7 @@ export function LanguagePrompt({ show, menuButtonRef, inPlace = false, demo = fa
             {words.heading}
           </TaskTitle>
           <div className="gf-lp-act">
-            <div className="gf-lp-btns flex w-full flex-col gap-2.5">
+            <ButtonRow wide>
               {(["sw", "en"] as const).map((lang) => (
                 <Button
                   key={lang}
@@ -204,7 +205,7 @@ export function LanguagePrompt({ show, menuButtonRef, inPlace = false, demo = fa
                   {LANGUAGE_PROMPT_PICKS[lang]}
                 </Button>
               ))}
-            </div>
+            </ButtonRow>
           </div>
           <div className="gf-lp-hint">
             <p>{words.hint}</p>

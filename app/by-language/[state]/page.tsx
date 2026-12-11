@@ -67,10 +67,10 @@ export default async function HomePage({ params }: Props) {
       <LanguageSwitch language={language} returnTo="/" className="self-end" />
 
       <PublicCentre>
-        <BrandCard wide big className="text-center">
+        <BrandCard wide big>
           {/* The band above is the card's; the page's heading is the welcome. */}
           <TaskTitle size="big" intro={copy.pitch} introSize="big">
-            {copy.welcome} <span className="whitespace-nowrap">Al-Rahmah Schools</span>
+            {copy.welcome} <span className="kit-nowrap">Al-Rahmah Schools</span>
           </TaskTitle>
 
           <ButtonLink href="/apply" size="wide" chevron>

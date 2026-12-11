@@ -12,15 +12,11 @@ export default function NotFound() {
   return (
     <PublicPage layout="centre">
       <PublicCentre>
-        <BrandCard plain wide big className="text-center">
+        <BrandCard plain wide big>
           <Illustration name="notfound" size={150} />
           <TaskTitle
             size="big"
-            intro={
-              <>
-                <span lang="sw">Anwani hii haipo.</span> This page does not exist.
-              </>
-            }
+            intro={[<span key="sw" lang="sw">Anwani hii haipo.</span>, "This page does not exist."]}
           >
             <span lang="sw">Ukurasa haupatikani</span>
           </TaskTitle>

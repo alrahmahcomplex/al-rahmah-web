@@ -175,11 +175,8 @@ legend:has(> .gf-qhead) { margin-bottom: 14px; }
 .gf-names-sub { grid-column: 1 / -1; }
 .gf-name { min-width: 0; }
 .gf-name[data-wide] { grid-column: 1 / -1; }
-.gf-names-head {
-  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 6px 0 -2px;
-  font: italic 800 15px/1.3 var(--font-exo), "Exo", sans-serif; color: var(--gf-indigo);
-}
-.gf-names-head::after { content: ""; flex: 1; border-top: 0.75px dashed var(--gf-line); }
+/* The "Father's name" over its boxes is the kit SectionTitle with its dashed rule; here only its place in the grid. */
+.gf-names-sub > .kit-sec-title { grid-column: 1 / -1; margin: 6px 0 -2px; }
 
 /* ---------- the switch row (prototype v38, "The father is the custodian") ---------- */
 .gf-swrow {
@@ -220,9 +217,6 @@ legend:has(> .gf-qhead) { margin-bottom: 14px; }
 .gf-reveal-in { padding: 20px 6px 6px; }
 .gf-reveal.gf-on { grid-template-rows: 1fr; opacity: 1; }
 
-/* the full name the boxes build, under them */
-.gf-full-line { min-height: 21px; overflow-wrap: anywhere; }
-.gf-full-line b { color: var(--gf-ink); font-weight: 600; letter-spacing: 0.02em; }
 
 /* ---------- choices: radio rows with the tick on the right, the one-tap default tile ---------- */
 .gf-choice { position: relative; display: block; }
@@ -548,7 +542,8 @@ html.rm .gf-bar-row.gf-chip-up .gf-secname { animation: none; }
 .gf-seg.gf-lnp span b { font: italic 800 16px/1.2 var(--font-exo), "Exo", sans-serif; letter-spacing: 0.02em; color: var(--gf-indigo); overflow-wrap: anywhere; transition: color var(--gf-t-med); }
 .gf-seg.gf-lnp input:checked + span small { color: rgb(255 255 255 / 0.82); }
 .gf-seg.gf-lnp input:checked + span b { color: var(--gf-paper); }
-.gf-lnp-head { margin: 0 0 8px; font-size: 14px; color: var(--gf-quiet); text-align: center; }
+/* Its question is the kit's quiet text; here only its place over the tiles. */
+.gf-lnp-head { margin: 0 0 8px; text-align: center; }
 
 /* ---------- #511, prototype v53: the type-ahead field and its list over the page ---------- */
 .gf-ta { position: relative; min-width: 0; }

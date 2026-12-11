@@ -76,7 +76,7 @@ Prototype CSS: `.bar-row`, `.navslot`, `.backbtn`, `.resetbtn`, `.prog`, `.pg`, 
 - Children of `GuidedStack` need stable `key`s. A removed child folds shut before it leaves; a new one unfolds. Pass `instant` for a full restart.
 - The hidden half of a step is `inert`, so Tab reaches only the open question and the Change links.
 - `onOpened(li)` runs after a step opens again (and on first paint with `openOnMount`). Focus the field there, or the `QuestionTitle` (it has `tabIndex={-1}` and takes a `ref`). `revealStep(li)` scrolls it into the top third: of the window, or of the nearest `data-stage-scroll` element on a staff page.
-- `GuidedNote` holds a free row such as a `NoticeBox` or a student's folded line; `flush` takes the space above and below away, for a row that brings its own.
+- `GuidedNote` holds a free row such as a kit `Note` or a student's folded line; `flush` takes the space above and below away, for a row that brings its own.
 - `GuidedSubHead` is the 15px heading inside one student's part of a step (Mwanafunzi 2), with an `aside` such as Remove pushed to the right. It takes `tabIndex={-1}` so a step can focus it.
 
 Prototype CSS: `.stack`, `.item`, `.step`, `.sum-w`, `.fold`, `.settled`, `.head`, `.note`, `.body`, `.sum`.
@@ -87,14 +87,14 @@ Prototype CSS: `.stack`, `.item`, `.step`, `.sum-w`, `.fold`, `.settled`, `.head
 |---|---|---|
 | `SummaryRow` | Folded answer. Default: tick dot and label on the left, right-aligned answer and action on the right, stacking when narrow. `stacked`: 13px grey label with right-aligned action (`ChangeLink small`) on the top line, full-width 16px bold answer underneath (`none` renders plain regular grey), and optional 13.5px `sub` line below | `.sum` / `.rowx` |
 | `ChangeLink` | Change button on a folded row; give it an `aria-label` naming the student when there are several. `small` draws the 13px regular-weight link (with inline icon alignment) for `SummaryRow stacked` and `GuidedHead` `aside`; `tone="quiet"` turns it slate, for Remove beside a student's name | `.btn-text` / `.chg` |
-| `QuestionTitle` | Centred Exo italic question; `htmlFor` makes it the field label; `hint` (with `hintId`) puts the grey help line 8px under it | `h2.q` |
-| `Hint` (`inset`: 20px in, the password rule) | Grey help line | `.hint` |
+| `QuestionTitle` | The kit `TaskTitle` as an h2, focusable; `htmlFor` makes it the field label; `hint` (with `hintId`) puts the grey help line 8px under it | `h2.q` |
+| `Hint` (`inset`: 20px in, the password rule) | Grey help line, the kit's quiet text (`kit-quiet`) | `.hint` |
 | `FieldInput` | Pill input, 52px, centred text; `invalid`, `icon`, `alignStart` | `.input` |
 | `FieldError` | The kit's red line that folds open under a field and is read out at once | `.kit-err` |
 | `ChoiceTiles` | Radios; `layout="rows"` (Boy/Girl, Day/Boarding and the custodian's The father / Someone else: tick on the right, an optional line under each label), `"two"` (year), `"four"` (relationship), `"pair"` (two big tiles with a line under each label, #511; no screen uses it since the custodian moved to rows) | `.choice`, `.seg`, `.cpk` |
 | `DefaultTile` | One-tap answer with tagline, e.g. FORM 1 with "Wazazi wengi huchagua" | `.pop` |
 | `ContinuePill` | Orange "Endelea ›" (`variant="go"`, chevron always added) or outlined (`variant="ghost"`, `icon="plus"` for "Ndiyo, ongeza mwanafunzi"); `pending` shows a spinner; `size="inline"` is the ghost pill at its own width, 52px high, beside a field (Check code), full width under 381px; `dimDisabled` fades it to 60% while disabled (Send again) | `.btn-go`, `.btn-ghost` |
-| `NoticeBox` | `tone` good, wait, bad or info; optional `role`; `size="large"` for 15px words, when the note is the screen's main message; `pending` swaps the icon for a spinner while a check runs | `.notice` |
+| `NoticeBox` | Being replaced by the kit `Note` (#508); the Admission form uses `Note`. `tone` good, wait, bad or info; optional `role`; `size="large"` for 15px words; `pending` swaps the icon for a spinner while a check runs | `.notice` |
 | `StepIcon` | A 64px Lavender Whisper disc holding one icon, above a step's title on the agent sign-up's Choose, Check your SMS, email and Set password steps (prototype v5) | `.disc` |
 | `CallOffice` | The office's number as a tel link with the phone icon, at a sign-up step's foot; `label` is the line above it; `small` gives the public sign-in pages' smaller line and link | `.call` |
 | `OfferNote` | Clock, title, body on orange tint; `pulse` for the entrance, `centred` on the success screen | `.offer` |

@@ -8,6 +8,7 @@ import { SyncPageLanguage, usePageLanguage, useSwitchAndRefresh, useSwitchInPlac
 import { cn } from "@/lib/utils"
 
 import { LANGUAGE_OPTIONS } from "./copy"
+import "@/components/kit/kit.css"
 
 const GROUP_LABEL: Record<Language, string> = { sw: "Lugha", en: "Language" }
 
@@ -65,8 +66,8 @@ export function LanguageButtons({ language, label, size = "card" }: { language: 
       aria-label={label}
       className={
         menu
-          ? "flex w-full rounded-full border border-blue-600/22 bg-white p-[3px]"
-          : "inline-flex max-w-full flex-wrap items-stretch justify-center rounded-[1.5rem] border border-blue-600/30 bg-white p-0.5 shadow-sm sm:rounded-full sm:p-1"
+          ? "flex w-full rounded-full border border-gf-line bg-gf-paper p-[3px]"
+          : "inline-flex max-w-full flex-wrap items-stretch justify-center rounded-[1.5rem] border border-gf-indigo/30 bg-gf-paper p-0.5 shadow-sm sm:rounded-full sm:p-1"
       }
     >
       {LANGUAGE_OPTIONS.map(({ lang, label: name }) => {
@@ -80,9 +81,9 @@ export function LanguageButtons({ language, label, size = "card" }: { language: 
             lang={lang}
             aria-pressed={current}
             className={cn(
-              "min-h-11 rounded-full font-exo text-sm font-bold italic transition-colors outline-none focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)",
+              "kit-focus min-h-11 rounded-full font-exo text-sm font-bold italic transition-colors",
               menu ? "flex-1 px-3.5" : "grow px-3 sm:min-h-[34px] sm:px-4",
-              current ? "bg-blue-600 text-white" : "text-blue-600 hover:bg-blue-50",
+              current ? "bg-gf-indigo text-gf-paper" : "text-gf-indigo hover:bg-gf-whisper",
             )}
           >
             {name}

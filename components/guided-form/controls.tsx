@@ -4,6 +4,7 @@ import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNo
 
 import { Icon as KitIcon } from "@/components/icons"
 import { Change } from "@/components/kit/figures"
+import { TaskTitle } from "@/components/kit/task-title"
 import { cn } from "@/lib/utils"
 
 import { Icon, type IconName } from "./icons"
@@ -32,8 +33,8 @@ export function ChangeLink({
       type={type}
       className={cn(
         small
-          ? "relative inline-flex flex-none cursor-pointer items-center gap-1 text-[13px] leading-[1.35] font-normal whitespace-nowrap text-blue-600 underline decoration-1 underline-offset-[3px] outline-none before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-[''] hover:decoration-2 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
-          : "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[15px] font-semibold whitespace-nowrap text-blue-600 underline decoration-blue-600/35 underline-offset-4 transition-colors outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring) active:scale-[0.97] max-[380px]:whitespace-normal",
+          ? "relative inline-flex flex-none cursor-pointer items-center gap-1 text-[13px] leading-[1.35] font-normal whitespace-nowrap text-gf-indigo underline decoration-1 underline-offset-[3px] outline-none before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-[''] hover:decoration-2 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
+          : "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[15px] font-semibold whitespace-nowrap text-gf-indigo underline decoration-gf-indigo/35 underline-offset-4 transition-colors outline-none hover:bg-gf-whisper focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring) active:scale-[0.97] max-[380px]:whitespace-normal",
         tone === "quiet" && "text-gf-ink-soft",
         className,
       )}
@@ -45,11 +46,12 @@ export function ChangeLink({
 }
 
 /**
- * The open question (`h2.q`): centred Exo extra-bold italic, 26px. It takes
- * focus (tabIndex -1) so a new question can be announced. Pass `htmlFor` to
- * make the title the field's label. `hint` puts the grey help line 8px under
- * it, the one way a hint sits under a question, over boxes or in a choice
- * question's legend alike; `hintId` names it for aria-describedby.
+ * The open question: the kit TaskTitle as an h2 (Exo 800 italic, 26px,
+ * centred). It takes focus (tabIndex -1) so a new question can be announced.
+ * Pass `htmlFor` to make the title the field's label. `hint` puts the grey
+ * help line 8px under it, the one way a hint sits under a question, over
+ * boxes or in a choice question's legend alike; `hintId` names it for
+ * aria-describedby.
  */
 export function QuestionTitle({
   id,
@@ -69,15 +71,7 @@ export function QuestionTitle({
   hintId?: string
 }) {
   const title = (
-    <h2
-      ref={ref}
-      id={id}
-      tabIndex={-1}
-      className={cn(
-        "m-0 w-full text-center font-exo text-[26px] leading-[1.18] font-extrabold tracking-[-0.01em] text-balance text-blue-600 italic [overflow-wrap:anywhere] hyphens-auto outline-none",
-        className,
-      )}
-    >
+    <TaskTitle as="h2" ref={ref} id={id} focusable className={className}>
       {htmlFor ? (
         <label htmlFor={htmlFor} className="cursor-pointer">
           {children}
@@ -85,7 +79,7 @@ export function QuestionTitle({
       ) : (
         children
       )}
-    </h2>
+    </TaskTitle>
   )
   if (hint === undefined) return title
   return (
@@ -97,12 +91,13 @@ export function QuestionTitle({
 }
 
 /**
- * Small grey help line under a question (`.hint`). `inset` sets it 20px in,
- * under a password box's words (the password rule), as FieldHint's does.
+ * The grey help line under a question: the kit's quiet text (14px Slate
+ * Quiet). `inset` sets it 20px in, under a password box's words (the
+ * password rule), as FieldHint's does.
  */
 export function Hint({ children, className, inset, ...props }: HTMLAttributes<HTMLParagraphElement> & { children: ReactNode; inset?: boolean }) {
   return (
-    <p {...props} className={cn("m-0 text-sm text-gf-quiet", inset && "pl-5", className)}>
+    <p {...props} className={cn("kit-quiet", className)} data-inset={inset ? "" : undefined}>
       {children}
     </p>
   )
@@ -124,7 +119,7 @@ export function FieldInput({ ref, invalid, icon, alignStart, className, ...props
       ref={ref}
       aria-invalid={invalid || undefined}
       className={cn(
-        "h-13 w-full rounded-full border-[1.5px] border-blue-600/22 bg-gf-paper px-5 text-[17px] text-gf-ink caret-orange-500 transition-[border-color,box-shadow] outline-none placeholder:text-(--gf-placeholder) focus:border-blue-600 focus:shadow-(--gf-focus-glow)",
+        "h-13 w-full rounded-full border-[1.5px] border-gf-line bg-gf-paper px-5 text-[17px] text-gf-ink caret-gf-orange transition-[border-color,box-shadow] outline-none placeholder:text-(--gf-placeholder) focus:border-gf-indigo focus:shadow-(--gf-focus-glow)",
         "aria-invalid:border-gf-red aria-invalid:shadow-(--gf-bad-glow)",
         alignStart ? "text-left" : "text-center",
         icon && "pr-12 pl-12",
@@ -259,8 +254,8 @@ export function ContinuePill({ variant = "go", icon, pending, size, dimDisabled,
       className={cn(
         "inline-flex w-full items-center justify-center gap-2 rounded-full px-6 font-exo text-lg font-semibold italic outline-none select-none focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)",
         go
-          ? "gf-go min-h-13 bg-orange-500 text-white hover:bg-orange-600 active:bg-orange-600"
-          : "gf-ghost min-h-16 rounded-[24px] border-[1.5px] border-blue-600/45 bg-transparent text-blue-600 transition-[background,transform] hover:bg-blue-50 active:scale-[0.96]",
+          ? "gf-go min-h-13 bg-gf-orange text-gf-paper hover:bg-gf-ember active:bg-gf-ember"
+          : "gf-ghost min-h-16 rounded-[24px] border-[1.5px] border-gf-line-strong bg-transparent text-gf-indigo transition-[background,transform] hover:bg-gf-whisper active:scale-[0.96]",
         size === "inline" && "min-h-13 w-auto flex-none rounded-full px-[18px] text-base max-[380px]:w-full",
         dimDisabled && "disabled:opacity-60",
         className,
@@ -278,7 +273,7 @@ const NOTICE_TONES = {
   good: "bg-(--gf-green-tint) text-(--gf-note-good-ink)",
   wait: "bg-gf-orange-tint text-(--gf-note-wait-ink)",
   bad: "bg-(--gf-red-tint) text-(--gf-note-bad-ink)",
-  info: "bg-blue-50 text-blue-900",
+  info: "bg-gf-whisper text-gf-indigo-night",
 } as const
 
 /**
@@ -325,13 +320,13 @@ export function OfferNote({ title, children, pulse, centred, className }: { titl
     <div
       role="note"
       className={cn(
-        "gf-offer m-0 flex w-full gap-3 rounded-[20px] border-[1.5px] border-orange-500/35 bg-gf-orange-tint px-4 py-3.5 text-(--gf-note-wait-ink)",
+        "gf-offer m-0 flex w-full gap-3 rounded-[20px] border-[1.5px] border-gf-orange/35 bg-gf-orange-tint px-4 py-3.5 text-(--gf-note-wait-ink)",
         centred ? "flex-col items-center text-center" : "items-start text-left",
         pulse && "gf-pulse",
         className,
       )}
     >
-      <Icon name="clock" className={cn("gf-clk flex-none text-orange-500", !centred && "mt-0.5")} />
+      <Icon name="clock" className={cn("gf-clk flex-none text-gf-orange", !centred && "mt-0.5")} />
       <div>
         <b className="mb-0.5 block text-[15px] text-(--gf-offer-ink)">{title}</b>
         <span className="text-sm leading-[1.45]">{children}</span>
@@ -348,11 +343,11 @@ export function OfferPill({ children, onClick, className }: { children: ReactNod
       aria-haspopup="dialog"
       onClick={onClick}
       className={cn(
-        "gf-offerpill inline-flex min-h-[30px] flex-none items-center gap-1.5 rounded-full border-[1.5px] border-orange-700 bg-gf-orange-tint px-3 py-1 text-[11px] font-bold tracking-[0.06em] text-orange-700 uppercase outline-none hover:bg-(--gf-orange-tint-hover) focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)",
+        "gf-offerpill inline-flex min-h-[30px] flex-none items-center gap-1.5 rounded-full border-[1.5px] border-gf-orange-deep bg-gf-orange-tint px-3 py-1 text-[11px] font-bold tracking-[0.06em] text-gf-orange-deep uppercase outline-none hover:bg-(--gf-orange-tint-hover) focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)",
         className,
       )}
     >
-      <span className="size-1.5 rounded-full bg-orange-500" aria-hidden="true" />
+      <span className="size-1.5 rounded-full bg-gf-orange" aria-hidden="true" />
       {children}
     </button>
   )
@@ -366,7 +361,7 @@ export function InfoButton({ label, onClick, className }: { label: string; onCli
       aria-haspopup="dialog"
       aria-label={label}
       onClick={onClick}
-      className={cn("gf-ibtn mr-1.5 inline-grid size-[22px] place-items-center rounded-full border-0 bg-transparent p-0 align-[-5px] text-orange-700 outline-none focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)", className)}
+      className={cn("gf-ibtn mr-1.5 inline-grid size-[22px] place-items-center rounded-full border-0 bg-transparent p-0 align-[-5px] text-gf-orange-deep outline-none focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)", className)}
     >
       <Icon name="info" className="size-[18px]" />
     </button>
@@ -426,7 +421,7 @@ export function LiveCountPill({ children, bumpKey }: { children: ReactNode; bump
     <b
       key={bumpKey}
       className={cn(
-        "gf-live mx-auto my-2.5 table rounded-full border-[1.5px] border-orange-500/35 bg-gf-paper px-[18px] py-1 font-exo text-[22px] leading-[1.3] font-bold whitespace-nowrap text-orange-700 italic tabular-nums shadow-(--gf-count-glow)",
+        "gf-live mx-auto my-2.5 table rounded-full border-[1.5px] border-gf-orange/35 bg-gf-paper px-[18px] py-1 font-exo text-[22px] leading-[1.3] font-bold whitespace-nowrap text-gf-orange-deep italic tabular-nums shadow-(--gf-count-glow)",
         bumpKey !== undefined && "gf-bump",
       )}
     >
@@ -442,7 +437,7 @@ export function LiveCountPill({ children, bumpKey }: { children: ReactNode; bump
  */
 export function StepIcon({ name, className }: { name: IconName; className?: string }) {
   return (
-    <span className={cn("mx-auto -mb-1 grid size-16 flex-none place-items-center rounded-full bg-gf-whisper text-blue-600", className)} data-step-icon>
+    <span className={cn("mx-auto -mb-1 grid size-16 flex-none place-items-center rounded-full bg-gf-whisper text-gf-indigo", className)} data-step-icon>
       <Icon name={name} />
     </span>
   )
@@ -462,7 +457,7 @@ export function CallOffice({ label, phone, small, className }: { label: ReactNod
         <p className="font-exo text-[13px] text-gf-quiet">{label}</p>
         <a
           href={`tel:${phone.replace(/\s/g, "")}`}
-          className="inline-flex items-center gap-2 font-exo text-[14px] font-bold italic text-blue-600 underline underline-offset-2"
+          className="inline-flex items-center gap-2 font-exo text-[14px] font-bold italic text-gf-indigo underline underline-offset-2"
         >
           <KitIcon name="phone" size={16} />
           {small.call}: {phone}
@@ -474,7 +469,7 @@ export function CallOffice({ label, phone, small, className }: { label: ReactNod
       <p className="text-sm text-gf-ink-soft">{label}</p>
       <a
         href={`tel:${phone.replaceAll(" ", "")}`}
-        className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-exo text-lg font-bold text-blue-600 italic outline-none hover:bg-blue-50 focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
+        className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-exo text-lg font-bold text-gf-indigo italic outline-none hover:bg-gf-whisper focus-visible:ring-3 focus-visible:ring-(color:--gf-focus-ring)"
       >
         <Icon name="phone" />
         {phone}

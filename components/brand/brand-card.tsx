@@ -62,7 +62,7 @@ export const PUBLIC_WASH = "bg-gf-paper bg-(image:--gf-public-wash) bg-fixed"
  * contents kept at 288px so the extra width is white space on each side. On
  * a phone the card fills the screen and the contents fill the card. The 404
  * and 500 leave out the logo and band (`plain`). `big` spaces a big card's
- * parts (the landing page, 404 and 500): 32px apart, centred, a picture 12px
+ * parts (the landing page, 404 and 500): 32px apart, centred with their words, a picture 12px
  * above the title, an error's reference 14px under its button. Without
  * `big` the card spaces a sign-in page's parts (kit-signstack): 20px apart,
  * so the title sits 20px over the form; a QuietLink (Forgot your password?)

@@ -2,6 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type CompositionEvent, type KeyboardEvent, type ReactNode } from "react"
 
+import { SectionTitle } from "@/components/kit/details"
 import type { LastNameFrom } from "@/lib/names"
 import { cn } from "@/lib/utils"
 
@@ -154,9 +155,9 @@ function NameBoxGroup<K extends string>({ boxes, heading, ...props }: Common<Rec
       {boxes.slice(0, split).map((b, i) => box(b, i))}
       {heading && (
         <div role="group" aria-labelledby={`${base}-head`} className="gf-names-sub">
-          <p id={`${base}-head`} className="gf-names-head">
+          <SectionTitle as="p" rule id={`${base}-head`}>
             {heading.label}
-          </p>
+          </SectionTitle>
           {boxes.slice(split).map((b, i) => box(b, split + i))}
         </div>
       )}
@@ -305,7 +306,7 @@ export function LastNameChoice({
   return (
     <Reveal open={open}>
       <div role="radiogroup" aria-labelledby={head} className="pt-1">
-        <p id={head} className="gf-lnp-head">
+        <p id={head} className="kit-quiet gf-lnp-head">
           {labels.group}
         </p>
         <div className="gf-seg gf-two gf-lnp">

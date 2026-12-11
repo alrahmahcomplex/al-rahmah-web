@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 // password, the expired-link request and the staff invite's Set password use them.
 
 const INPUT =
-  "h-11 w-full rounded-full border border-blue-600/30 bg-white pl-10 pr-4 text-base text-gf-ink outline-none transition-colors placeholder:text-gf-quiet focus:border-blue-600"
+  "h-11 w-full rounded-full border border-gf-indigo/30 bg-gf-paper pl-10 pr-4 text-base text-gf-ink outline-none transition-colors placeholder:text-gf-quiet focus:border-gf-indigo"
 
 type FieldProps = { id: string; label: string; ref?: Ref<HTMLInputElement> } & Omit<
   InputHTMLAttributes<HTMLInputElement>,

@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useRef, useState } from "react"
 
-import { NoticeBox } from "@/components/guided-form"
 import { Button, ButtonLink, CardPart, FieldStack, Note, QuietLink, SignInField, SignInPasswordField, StatusWithLinks, TaskTitle } from "@/components/kit"
 import { TurnstileWidget, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
@@ -75,8 +74,8 @@ export function LoginForm({
 
       <form ref={form} action={formAction} className="flex flex-col">
         <FieldStack>
-          {noteKind === "moved" && <NoticeBox tone="info">{copy.movedNote}</NoticeBox>}
-          {noteKind === "students" && <NoticeBox tone="info">{copy.studentsNote}</NoticeBox>}
+          {noteKind === "moved" && <Note tone="info">{copy.movedNote}</Note>}
+          {noteKind === "students" && <Note tone="info">{copy.studentsNote}</Note>}
           {/* An email or a mobile number (#503), so a plain text box: the
               browser fills in whichever the person signs in with. */}
           <SignInField
@@ -118,16 +117,16 @@ export function LoginForm({
           )}
 
           {message && <LoginMessageView language={language} message={message} />}
+
+          {/* Invisible unless Cloudflare needs a click, and then right above
+              Ingia. Out of sight it takes no room in the stack, so the hidden
+              check leaves no gap (#273). */}
+          <TurnstileWidget ref={turnstile} action="sign-in" language={language} stack />
+
+          <Button type="submit" size="wide" chevron pending={pending}>
+            {pending ? copy.processing : copy.logIn}
+          </Button>
         </FieldStack>
-
-        {/* Invisible unless Cloudflare needs a click, and then right above
-            Ingia. Its spacing applies only while it shows, so the hidden
-            check leaves no gap (#273). */}
-        <TurnstileWidget ref={turnstile} action="sign-in" language={language} className="mt-3" />
-
-        <Button type="submit" size="wide" chevron pending={pending} className="mt-3">
-          {pending ? copy.processing : copy.logIn}
-        </Button>
       </form>
 
       {!message?.forgot && (

@@ -19,7 +19,6 @@ export {
   Hint,
   InfoButton,
   LiveCountPill,
-  NoticeBox,
   OfferNote,
   OfferPill,
   PriceAnchor,

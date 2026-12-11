@@ -9,13 +9,12 @@ import {
   ContinuePill,
   FieldInput,
   Hint,
-  NoticeBox,
   QuestionTitle,
   StepIcon,
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { FieldGroup, FieldStack, GuidedPasswordField, PublicCard, TaskTitle, TextLink, useCountdown } from "@/components/kit"
+import { FieldGroup, FieldStack, GuidedPasswordField, Note, PublicCard, TaskTitle, TextLink, useCountdown } from "@/components/kit"
 import { formatSeconds, localMobile } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
@@ -213,7 +212,7 @@ export function SelfConfirmFlow({
 
   return (
     // The card spaces each step's parts as the sign-in card does: 20px apart.
-    <PublicCard stack className="text-center">
+    <PublicCard stack centred>
       {step.at === "choose" && (
         <>
           <StepIcon name="lock" />
@@ -243,7 +242,6 @@ export function SelfConfirmFlow({
         <>
           <StepIcon name="mail" />
           <form
-            className="flex flex-col"
             noValidate
             onSubmit={(event) => {
               event.preventDefault()
@@ -271,13 +269,13 @@ export function SelfConfirmFlow({
                 onChange={(event) => setEmail(event.target.value)}
                 aria-describedby="self-confirm-email-hint"
               />
+              {/* Today's claim goes through the security check, out of sight unless it
+                  is slow or fails; out of sight it takes no room in the stack (#273). */}
+              {started.emailClaim && <QuietCheck check={claimCheck} language={language} stack />}
+              <ContinuePill type="submit" pending={pending || claimCheck.waiting} disabled={pending || claimCheck.waiting}>
+                {copy.continue}
+              </ContinuePill>
             </FieldStack>
-            {/* Today's claim goes through the security check, out of sight unless it
-                is slow or fails. Out of the gap stack: its 12px shows only while it does (#273). */}
-            {started.emailClaim && <QuietCheck check={claimCheck} language={language} className="mt-3" />}
-            <ContinuePill type="submit" pending={pending || claimCheck.waiting} disabled={pending || claimCheck.waiting} className="mt-3">
-              {copy.continue}
-            </ContinuePill>
           </form>
         </>
       )}
@@ -304,9 +302,9 @@ export function SelfConfirmFlow({
           <TaskTitle ref={heading}>
             {copy.mobileUsedTitle}
           </TaskTitle>
-          <NoticeBox role="alert" tone="info">
+          <Note role="alert" tone="info">
             {copy.mobileUsed}
-          </NoticeBox>
+          </Note>
           {emailWay && (
             <ContinuePill type="button" pending={pending} disabled={pending} onClick={emailInstead}>
               {copy.useEmail}
@@ -333,9 +331,9 @@ export function SelfConfirmFlow({
         </>
       )}
       {problem && (
-        <NoticeBox role="alert" tone="info">
+        <Note role="alert" tone="info">
           {problem}
-        </NoticeBox>
+        </Note>
       )}
       {call}
     </PublicCard>
@@ -460,13 +458,13 @@ function Sms({
         {copy.smsTitle}
       </TaskTitle>
       {step.onRecord && !step.masked && (
-        <NoticeBox role="note" tone="info">
+        <Note role="note" tone="info">
           {copy.smsNotTyped}
-        </NoticeBox>
+        </Note>
       )}
       <ConfirmationNumber ref={boxes} label={copy.number} digitLabel={copy.digit} onComplete={check} onSettled={settled} disabled={pending} autoFocus />
       {note && (
-        <NoticeBox role="alert" tone="info">
+        <Note role="alert" tone="info">
           {noteText(note)}
           {(note.status === "wrong" || note.status === "unavailable") && (
             <>
@@ -480,7 +478,7 @@ function Sms({
               <TextLink onClick={onEmail}>{copy.useEmail}</TextLink>
             </>
           )}
-        </NoticeBox>
+        </Note>
       )}
       <FieldStack>
         {/* Outlined across the card, with its countdown (the approved prototype v58). */}
@@ -495,11 +493,11 @@ function Sms({
             copy.sendAgain
           )}
         </ContinuePill>
-        <TextLink onClick={() => setNoSms((open) => !open)} aria-expanded={noSms} className="self-center">
+        <TextLink onClick={() => setNoSms((open) => !open)} aria-expanded={noSms}>
           {copy.noSms}
         </TextLink>
         {noSms && (
-          <FieldStack className="text-left">
+          <FieldStack start>
             <Hint>{copy.noSmsHint}</Hint>
             {onEmail && (
               <>
@@ -577,10 +575,9 @@ function Password({
         }
         onSubmit?.()
       }}
-      className="flex flex-col text-left"
       noValidate
     >
-      <FieldStack>
+      <FieldStack start>
         <TaskTitle
           ref={headingRef}
           intro={
@@ -619,16 +616,16 @@ function Password({
           aria-describedby="self-confirm-rule"
         />
         {message && (
-          <NoticeBox role="alert" tone="info">
+          <Note role="alert" tone="info">
             {message}
-          </NoticeBox>
+          </Note>
         )}
+        {/* Out of sight, the check takes no room in the stack (#273). */}
+        <QuietCheck check={check} language={language} stack />
+        <ContinuePill type="submit" pending={waiting} disabled={waiting}>
+          {waiting ? copy.saving : copy.setPassword}
+        </ContinuePill>
       </FieldStack>
-      {/* Out of the gap stack: the check's 12px shows only while it does (#273). */}
-      <QuietCheck check={check} language={language} className="mt-3" />
-      <ContinuePill type="submit" pending={waiting} disabled={waiting} className="mt-3">
-        {waiting ? copy.saving : copy.setPassword}
-      </ContinuePill>
     </form>
   )
 }

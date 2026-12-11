@@ -14,16 +14,20 @@ const PUBLIC_CARD =
  * under the part above, a CardPart at the foot 16px under. For a card of
  * steps outside a guided stack: the Discount code's self-confirm and Set
  * password. A part placed straight in it must render nothing while hidden.
+ * `centred` (with `stack`) centres the card's words, and a text link on its
+ * own line in one of its FieldStacks; a `FieldStack start` in it reads from
+ * the left (the self-confirm's password form).
  */
 export function PublicCard({
   as: Tag = "section",
   stack,
+  centred,
   className,
   children,
   ...props
-}: { as?: "section" | "div"; stack?: boolean; className?: string; children: ReactNode } & Omit<HTMLAttributes<HTMLElement>, "children" | "className">) {
+}: { as?: "section" | "div"; stack?: boolean; centred?: boolean; className?: string; children: ReactNode } & Omit<HTMLAttributes<HTMLElement>, "children" | "className">) {
   return (
-    <Tag className={cn(PUBLIC_CARD, stack && "flex flex-col kit-signstack", className)} {...props}>
+    <Tag className={cn(PUBLIC_CARD, stack && "flex flex-col kit-signstack", className)} data-centred={centred ? "" : undefined} {...props}>
       {children}
     </Tag>
   )

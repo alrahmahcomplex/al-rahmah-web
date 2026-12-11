@@ -74,7 +74,7 @@ export function SetPasswordForm({
         <FinishedState mark="none">
           {message && <AccountMessageView language={language} message={message} />}
           {!message?.signIn && (
-            <TextLinkTo href="/auth" tap className="self-center">
+            <TextLinkTo href="/auth" tap>
               {copy.goToSignIn}
             </TextLinkTo>
           )}

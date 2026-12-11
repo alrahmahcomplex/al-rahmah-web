@@ -122,7 +122,7 @@ export function ResetPasswordForm({
       ) : (
         <FinishedState mark="none">
           {message && <AccountMessageView language={language} message={message} />}
-          <TextLinkTo href="/auth" className="self-center">
+          <TextLinkTo href="/auth">
             {copy.goToSignIn}
           </TextLinkTo>
         </FinishedState>

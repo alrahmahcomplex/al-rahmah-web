@@ -110,7 +110,7 @@ export function FieldWithButtonCard() {
       </Note>
       <p className="kit-spec">
         <code>FieldWithButton</code>: a box that takes the room with a ghost button beside it, 8px apart and centred on the box; under 380px the box takes the whole row and the button drops below it.{" "}
-        <code>Note pending</code> (and the form&apos;s <code>NoticeBox pending</code>) swaps the icon for a 16px indigo spinner while the
+        <code>Note pending</code> swaps the icon for a 16px indigo spinner while the
         check runs. The Admission form&apos;s Discount code question, and Staff and roles&apos; New role name with its Small Add.
       </p>
     </Card>
@@ -384,7 +384,8 @@ export function PublicCardCard() {
         <code>PublicCard</code>: white, 32px corners on a phone, 26px under 330px wide, 40px from 640px, 20px at the sides and 24px top and bottom inside
         (12px at the sides under 330px, 28px and 32px from 640px) and the indigo lift. The Admission form and every Discount code page.{" "}
         <code>stack</code> spaces its parts as the sign-in card does, 20px apart, for a card of steps outside a guided stack: the Discount
-        code&apos;s self-confirm and Set password. A part placed straight in it must render nothing while hidden. Under the sign-up form,
+        code&apos;s self-confirm and Set password. A part placed straight in it must render nothing while hidden. <code>centred</code> centres its words
+        and its text links, as the self-confirm; a <code>FieldStack start</code> in it keeps a form&apos;s words at the start. Under the sign-up form,
         &quot;Already set a password? Sign in&quot; is the card&apos;s foot, <code>CardPart foot</code>: 16px under the form, kit quiet text, centred.
       </p>
     </Card>

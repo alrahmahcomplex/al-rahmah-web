@@ -1774,12 +1774,19 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-title-w[data-intro="big"] > .kit-title-intro { font-size: 16px; line-height: 1.625; color: var(--gf-ink); }
 /* BrandCard big: a big card's parts (the landing page, 404 and 500). */
 .kit-bigstack { align-items: center; text-align: center; }
+/* A text link on its own line in a result (FinishedState) or a card's stack is centred: Go to sign-in, Didn't get the SMS?. */
+.kit-done > .kit-link, .kit-signstack > .kit-link, .kit-signstack[data-centred] .kit-fieldstack > .kit-link { align-self: center; }
+/* PublicCard centred: the card's words centred (the Discount code's self-confirm); a FieldStack start in it reads from the left. */
+.kit-signstack[data-centred] { text-align: center; }
+.kit-fieldstack[data-start] { text-align: start; }
+/* The security check in a FieldStack (TurnstileWidget stack): out of sight it cancels the stack's 12px, so it leaves no gap. */
+.kit-check[data-stack]:not([data-shown]) { margin-top: -12px; }
 .kit-bigstack > * + * { margin-top: 32px; }
 .kit-bigstack > .ill + * { margin-top: 12px; }
 .kit-bigstack > .kit-pgerr-ref { margin-top: 14px; }
 /* BrandCard without big, and PublicCard stack: a sign-in page's parts, 20px apart (the title 20px over the form); a QuietLink 4px under the part above, centred; a CardPart at the foot 16px under, its words centred. */
 .kit-signstack > * + * { margin-top: 20px; }
-.kit-signstack > .kit-link[data-quiet] { margin-top: 4px; align-self: center; }
+.kit-signstack > .kit-link[data-quiet] { margin-top: 4px; }
 .kit-signstack > .kit-part { margin-top: 16px; text-align: center; }
 /* CodeDisplay: a person's own code, large in a dashed outline; small for an address. */
 .kit-codeshow {

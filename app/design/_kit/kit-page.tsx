@@ -1790,11 +1790,9 @@ function SectionsCard() {
           <SectionTitle>A title on its own</SectionTitle>
           <p className="kit-text">Over a part that is not a Section of its own, such as a form&apos;s group of fields.</p>
         </div>
-        <div>
-          <SectionTitle as="p" rule>
-            Father&apos;s name
-          </SectionTitle>
-        </div>
+        <SectionTitle as="p" rule>
+          Father&apos;s name
+        </SectionTitle>
       </CardStack>
       <p className="kit-spec">
         <code>Section</code> options: <code>actions</code> puts a link or button at the title&apos;s right on a 32px row (the Sibling group in a sheet, with Open

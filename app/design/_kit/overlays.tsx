@@ -84,7 +84,7 @@ function feeImpact(apps: SheetApplicant[], a: SheetApplicant, choice: string) {
   // One row a child, as the real fee editor's "Before you save" lists them.
   const rows = [
     { app: a, here: true, before: feeOf(a), after: next === current ? null : feeFor(a.cls) * (1 - next), why: next ? "Sibling 10%" : "Full fee" },
-    ...siblings.map((x) => ({ app: x, here: false, before: feeOf(x), after: x === heir ? feeFor(x.cls) : null, why: "The new full payer" })),
+    ...siblings.map((x) => ({ app: x, here: false, before: feeOf(x), after: x === heir ? feeFor(x.cls) : null, why: "Full fee" })),
   ]
   return { next, current, heir, rows }
 }

@@ -1076,9 +1076,8 @@ html.rm .kit-bone { animation: none; }
 /* A small edit inside a sheet's body. */
 .kit-inline { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--gf-line); text-align: center; }
 .kit-inline-act { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
-.kit-inline .kit-sheet-hint { text-align: center; }
-/* A note, a fold or a loading line inside keeps its own alignment. */
-.kit-inline :is(.kit-note, .kit-dsc, .kit-loadline) { text-align: start; }
+/* A note, a fold, a loading line or a change preview inside keeps its own alignment. */
+.kit-inline :is(.kit-note, .kit-dsc, .kit-loadline, .kit-cpv) { text-align: start; }
 
 /* ---------- menus and popovers ---------- */
 /* Above a sheet (61), so a sheet's More opens over it, as the popups do. */

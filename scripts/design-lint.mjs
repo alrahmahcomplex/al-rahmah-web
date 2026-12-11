@@ -3,9 +3,10 @@
 // staff app redesign (#316) cannot drift screen by screen:
 //
 // 1. Exo is always italic (The Lean Forward Rule), in app/ and components/.
-// 2. No hex colour in the kit, the icons, the guided form, the brand parts,
-//    the staff shell, a staff route or the design site's pages: those use
-//    the tokens of app/tokens.css, the one file where a hex may be written.
+// 2. No hex colour and no Tailwind palette colour (bg-blue-600, text-white)
+//    in the kit, the icons, the guided form, the brand parts, the staff
+//    shell, a staff route or the design site's pages: those use the tokens
+//    of app/tokens.css, the one file where a hex may be written.
 // 3. No CountPill in a staff route: the bell is the only count (#316, lead's
 //    answer 2).
 //
@@ -335,6 +336,28 @@ export function hexColours(text, file = "x.tsx") {
   return problems
 }
 
+const PALETTE = "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose"
+const COLOUR_UTILITY = "bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|fill|stroke|from|via|to|decoration|caret|accent|divide|placeholder|shadow"
+const PALETTE_CLASS = new RegExp(`(?<![\\w-])(?:${COLOUR_UTILITY})-(?:white|black|(?:${PALETTE})-\\d{2,3})(?:\\/\\d+)?(?![\\w-])`, "g")
+const PALETTE_VAR = new RegExp(`var\\(\\s*--color-(?:white|black|(?:${PALETTE})-\\d{2,3})\\s*\\)`, "g")
+
+/**
+ * Finds Tailwind's own palette colours in strings, templates, JSX text and
+ * stylesheets, never in comments: a class such as bg-blue-600, md:text-white
+ * or border-orange-500/30, or a var(--color-blue-600). The tokens of
+ * app/tokens.css (bg-gf-indigo, text-gf-paper) are the colours to use.
+ */
+export function paletteColours(text, file = "x.tsx") {
+  const problems = []
+  const kept = colourText(text, file)
+  for (const pattern of [PALETTE_CLASS, PALETTE_VAR]) {
+    for (const match of kept.matchAll(pattern)) {
+      problems.push({ line: lineOf(text, match.index), message: `palette colour ${match[0]}: use a token from ${TOKEN_STYLESHEET}` })
+    }
+  }
+  return problems.sort((a, b) => a.line - b.line)
+}
+
 // A string that names CountPill as code does: import { "CountPill" as P },
 // export { P as "CountPill" }, export * as "CountPill" from …,
 // kit["CountPill"], kit[("CountPill")], kit["CountPill" as const],
@@ -500,6 +523,7 @@ export function lint(root) {
     if (file === TOKEN_STYLESHEET || !HEX_SOURCE.test(file)) continue
     checkSyntax(file)
     add(file, hexColours(read(file), file))
+    if (!file.endsWith(".svg")) add(file, paletteColours(read(file), file))
     if (converted.has(file) && SCRIPT.test(file)) add(file, countPills(read(file), file))
   }
   return problems

@@ -90,29 +90,29 @@ export function LinkRequestForm({
         )}
 
         {status && <AccountMessageView language={language} message={copy.messages[status]} />}
+
+        {/* Invisible unless Cloudflare needs a click, and then right above Send.
+            Out of sight it takes no room in the stack, so the hidden check
+            leaves no gap (#276). */}
+        <TurnstileWidget ref={turnstile} action="agent-link" language={language} stack />
+
+        {guided ? (
+          <ContinuePill type="submit" pending={pending} disabled={pending}>
+            {pending ? copy.sending : copy.send}
+          </ContinuePill>
+        ) : (
+          <Button type="submit" size="wide" chevron pending={pending}>
+            {pending ? copy.sending : copy.send}
+          </Button>
+        )}
       </FieldStack>
-
-      {/* Invisible unless Cloudflare needs a click, and then right above Send.
-          Its spacing applies only while it shows, so the hidden check leaves
-          no gap (#276). */}
-      <TurnstileWidget ref={turnstile} action="agent-link" language={language} className="mt-3" />
-
-      {guided ? (
-        <ContinuePill type="submit" pending={pending} disabled={pending} className="mt-3">
-          {pending ? copy.sending : copy.send}
-        </ContinuePill>
-      ) : (
-        <Button type="submit" size="wide" chevron pending={pending} className="mt-3">
-          {pending ? copy.sending : copy.send}
-        </Button>
-      )}
     </form>
   )
 }
 
 export function SignInLink({ language }: { language: Language }) {
   return (
-    <TextLinkTo href="/auth" className="self-center">
+    <TextLinkTo href="/auth">
       {LINK_REQUEST_COPY[language].goToSignIn}
     </TextLinkTo>
   )

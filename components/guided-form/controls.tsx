@@ -269,47 +269,6 @@ export function ContinuePill({ variant = "go", icon, pending, size, dimDisabled,
   )
 }
 
-const NOTICE_TONES = {
-  good: "bg-(--gf-green-tint) text-(--gf-note-good-ink)",
-  wait: "bg-gf-orange-tint text-(--gf-note-wait-ink)",
-  bad: "bg-(--gf-red-tint) text-(--gf-note-bad-ink)",
-  info: "bg-gf-whisper text-gf-indigo-night",
-} as const
-
-/**
- * A tinted note (`.notice`): good, wait, bad or info, with a small icon.
- * Left-aligned. `pending` swaps the icon for the kit's 16px indigo spinner
- * while something is checked ("Checking the code…").
- */
-export function NoticeBox({
-  tone = "info",
-  icon,
-  pending,
-  role,
-  size,
-  children,
-  className,
-}: {
-  tone?: keyof typeof NOTICE_TONES
-  icon?: IconName | ReactNode
-  pending?: boolean
-  role?: "alert" | "status" | "note"
-  /** `large`: 15px words, for a note that is the screen's main message, as on the confirmation. */
-  size?: "large"
-  children: ReactNode
-  className?: string
-}) {
-  const glyph = pending
-    ? <span className="kit-note-spin" aria-hidden="true" />
-    : typeof icon === "string" ? <Icon name={icon as IconName} small className="mt-px" /> : (icon ?? <Icon name={tone === "good" ? "check" : "alert"} small className="mt-px" />)
-  return (
-    <p role={role} className={cn("m-0 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-left text-sm", NOTICE_TONES[tone], size === "large" && "text-[15px]", className)}>
-      {glyph}
-      <span>{children}</span>
-    </p>
-  )
-}
-
 /**
  * The limited-time note (`.offer`): clock icon, bold title, body, on the
  * orange tint. `pulse` plays the entrance and the clock's wiggle once.

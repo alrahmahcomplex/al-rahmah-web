@@ -15,7 +15,6 @@ import {
   GuidedStack,
   GuidedStep,
   Hint,
-  NoticeBox,
   PersonNameBoxes,
   ProgressBar,
   QuestionTitle,
@@ -23,7 +22,7 @@ import {
   SummaryRow,
   type PersonName,
 } from "@/components/guided-form"
-import { answerPause, Button, ButtonLink, ButtonRow, CallOffice, CardPart, CodeDisplay, FieldGroup, FinishedState, LinkBox, OptionalField, PublicCard, selectToCopy, StartOverSheet, TextLinkTo, toast } from "@/components/kit"
+import { answerPause, Button, ButtonLink, ButtonRow, CallOffice, CardPart, CodeDisplay, FieldGroup, FinishedState, LinkBox, Note, OptionalField, PublicCard, selectToCopy, StartOverSheet, TextLinkTo, toast } from "@/components/kit"
 import { rainConfetti } from "@/components/kit/confetti"
 import { agentCodePrefix, agentFullName, agentRegistrationProblem, type AgentDraft, type AgentField } from "@/lib/agent-registration"
 import { copyText } from "@/lib/clipboard"
@@ -579,9 +578,9 @@ export function DiscountCodeForm({
         >
           <GuidedStack instant={instant}>
             <GuidedNote key="intro">
-              <NoticeBox tone="info">
+              <Note tone="info">
                 {copy.intro(discount === null ? null : tzs(discount))}
-              </NoticeBox>
+              </Note>
             </GuidedNote>
 
             {visible("name") && (
@@ -792,7 +791,7 @@ export function DiscountCodeForm({
               <GuidedStep key="send" state="open" onOpened={focusFirstField} openOnMount>
                 <QuestionTitle hint={copy.reviewHint}>{copy.reviewQuestion}</QuestionTitle>
                 {/* Only the person's own initials: the whole code shows after sending. */}
-                <NoticeBox tone="info">
+                <Note tone="info">
                   {/* In self-confirm's order a code holder's names are matched, then they
                       choose how to sign in (O-N1); a new agent sees the code at the end (O-N61). */}
                   {entries.hasCode ? (
@@ -804,9 +803,9 @@ export function DiscountCodeForm({
                       {askEmail ? copy.newCodeNote.after : copy.newCodeNoteAtEnd}
                     </>
                   )}
-                </NoticeBox>
+                </Note>
                 {notice && (
-                  <NoticeBox tone={CALM.has(notice) ? "info" : "bad"} role="alert">
+                  <Note tone={CALM.has(notice) ? "info" : "bad"} role="alert">
                     {noticeText(copy, notice)}
                     {notice === "joined" && (
                       <>
@@ -814,7 +813,7 @@ export function DiscountCodeForm({
                         <TextLinkTo href="/auth">{copy.signIn}</TextLinkTo>
                       </>
                     )}
-                  </NoticeBox>
+                  </Note>
                 )}
                 {/* Inside the form, so its token is sent; invisible unless Cloudflare
                     needs a click, and then right above Send. A slow or failed check
@@ -895,13 +894,13 @@ function Confirmation({
 
         {done.status === "registered" ? (
           <>
-            <NoticeBox tone="wait" size="large">{copy.confirmNote}</NoticeBox>
-            <NoticeBox tone="info" size="large">
+            <Note tone="wait">{copy.confirmNote}</Note>
+            <Note tone="info">
               <span className="kit-break">{copy.emailNote(done.email)}</span>
-            </NoticeBox>
+            </Note>
           </>
         ) : (
-          <NoticeBox tone="info" size="large">{copy.claimDoneNote}</NoticeBox>
+          <Note tone="info">{copy.claimDoneNote}</Note>
         )}
 
         <ButtonLink href="/home" size="wide" chevron wrap>

@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { ContinuePill, NoticeBox } from "@/components/guided-form"
-import { FieldStack } from "@/components/kit"
+import { ContinuePill } from "@/components/guided-form"
+import { FieldStack, Note } from "@/components/kit"
 import { TurnstileWidget, type CheckStatus, type TurnstileWidgetHandle } from "@/components/kit/turnstile-widget"
 import type { Language } from "@/lib/language"
 
@@ -148,14 +148,15 @@ export function useQuietCheck() {
 export function QuietCheck({
   check,
   language,
-  className,
+  stack = false,
 }: {
   check: Pick<ReturnType<typeof useQuietCheck>, "bindWidget" | "onStatus" | "problem" | "retry">
   language: Language
-  className?: string
+  /** In a FieldStack between the fields and the button: the check takes no room while out of sight (TurnstileWidget `stack`). */
+  stack?: boolean
 }) {
   const { bindWidget, onStatus, problem, retry } = check
-  return <CheckParts bind={bindWidget} onStatus={onStatus} problem={problem} onRetry={retry} language={language} className={className} />
+  return <CheckParts bind={bindWidget} onStatus={onStatus} problem={problem} onRetry={retry} language={language} stack={stack} />
 }
 
 function CheckParts({
@@ -164,24 +165,24 @@ function CheckParts({
   problem,
   onRetry,
   language,
-  className,
+  stack,
 }: {
   bind: (handle: TurnstileWidgetHandle | null) => void
   onStatus: (status: CheckStatus, token: string | null) => void
   problem: CheckProblem | null
   onRetry: () => void
   language: Language
-  className?: string
+  stack: boolean
 }) {
   const words = CHECK_COPY[language]
   return (
     <>
-      <TurnstileWidget ref={bind} action="agent" language={language} quiet onStatus={onStatus} className={className} />
+      <TurnstileWidget ref={bind} action="agent" language={language} quiet onStatus={onStatus} stack={stack} />
       {problem && (
-        <FieldStack className={className} data-check-problem={problem}>
-          <NoticeBox role="alert" tone={problem === "slow" ? "wait" : "bad"} icon={problem === "slow" ? "clock" : "alert"}>
+        <FieldStack data-check-problem={problem}>
+          <Note role="alert" tone={problem === "slow" ? "wait" : "bad"} icon={problem === "slow" ? "clock" : "alert"}>
             {words[problem]}
-          </NoticeBox>
+          </Note>
           <ContinuePill variant="ghost" icon="reset" onClick={onRetry}>
             {words.again}
           </ContinuePill>

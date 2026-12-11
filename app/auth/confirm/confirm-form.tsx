@@ -77,7 +77,7 @@ export function ConfirmForm({ tokenHash, agentSession = false }: { tokenHash: st
           ) : (
             <FinishedState mark="none">
               <StatusLine centred>{message}</StatusLine>
-              <TextLinkTo href="/auth" className="self-center">
+              <TextLinkTo href="/auth">
                 Go to sign-in
               </TextLinkTo>
             </FinishedState>

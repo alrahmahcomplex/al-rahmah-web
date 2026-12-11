@@ -215,7 +215,8 @@ export function TurnstileCard() {
       <p className="kit-spec">
         <code>TurnstileWidget</code> from <code>components/kit/turnstile-widget.tsx</code> (its own path) draws Cloudflare&apos;s check and stays hidden
         until it needs a click. Before sending, a form checks for <code>cf-turnstile-response</code> and calls <code>reveal()</code> when it is
-        missing. Used by /apply, sign-in, Forgot password and the agent sign-up. Not drawn here: it needs the site&apos;s key.
+        missing. Used by /apply, sign-in, Forgot password and the agent sign-up. In a form&apos;s <code>FieldStack</code> it takes{" "}
+        <code>stack</code>, so the stack&apos;s 12px over it shows only while the check does. Not drawn here: it needs the site&apos;s key.
       </p>
     </Card>
   )

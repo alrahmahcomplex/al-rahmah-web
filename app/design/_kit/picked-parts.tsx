@@ -11,14 +11,13 @@ import {
   FieldError,
   FullNameBox,
   hasTwoNames,
-  NoticeBox,
   PersonNameBoxes,
   StepIcon,
   StudentNameBoxes,
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { Accordion, Avatar, AvatarGroup, type AvatarTone, Button, Card, FieldStack, InitialsDisc, Pagination, RoundButton, StepSlider, Tabs, TabSwitch, TextLink, Timeline, type TimelineItem, Tooltip } from "@/components/kit"
+import { Accordion, Avatar, AvatarGroup, type AvatarTone, Button, Card, FieldStack, InitialsDisc, Note, Pagination, RoundButton, StepSlider, Tabs, TabSwitch, TextLink, Timeline, type TimelineItem, Tooltip } from "@/components/kit"
 
 // The parts the owner picked on prototype v38's Design system page (#402),
 // with the prototype's own example words. Nothing is saved.
@@ -233,11 +232,11 @@ export function ConfirmationNumberCard() {
       </p>
       <ConfirmationNumber ref={boxes} label="Confirmation number" digitLabel={(n) => `Digit ${n} of 6`} onComplete={check} onSettled={setResult} />
       {result && (
-        <NoticeBox role={result === "ok" ? "status" : "alert"} tone={result === "ok" ? "good" : "info"}>
+        <Note role={result === "ok" ? "status" : "alert"} tone={result === "ok" ? "good" : "info"}>
           {result === "ok" ? "Right number. The next step opens by itself." : "That number isn't right. Check it, then try again."}
           <br />
           <TextLink onClick={() => (setResult(null), boxes.current?.reset())}>Try again</TextLink>
-        </NoticeBox>
+        </Note>
       )}
     </Card>
   )

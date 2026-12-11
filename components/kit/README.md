@@ -24,7 +24,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `RoundButton` | `ui/button` with `size="icon"` |
 | `TextLink`, `TextLinkTo` (a link to a page inside a line; `tap` for a 44px target on its own line; `inText` for the size of the line or cell around it; `external` for another site in a new tab; `ink` keeps the line's own colour inside an error line; `scroll={false}` keeps the page where it is; `disabled` is Slate Quiet with no underline) | an underlined `ui/button` `variant="link"`, a hand-made underlined `Link` |
 | `TaskTitle` (26px, `size="big"`, `intro`, `focusable`) | a public page's own Exo title and intro line; a guided form's question (`QuestionTitle`) |
-| `PublicCard` (`as="div"`) | a public form page's own white card class (the Admission form, the Discount code's `CARD`) |
+| `PublicCard` (`as="div"`, `stack`, `centred`) | a public form page's own white card class (the Admission form, the Discount code's `CARD`) |
 | `MenuDangerRow` (`icon`, `menuItem`) | a hand-made red row at a menu's foot (Sign out, Clear the whole form) |
 | `CodeDisplay` (big, `size="small"`) | a hand-made dashed code box |
 | `OptionalField` | a hand-made "My WhatsApp number is different" link and box that pops in |
@@ -51,7 +51,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `ChoiceTiles`, `DefaultTile`, `ChipButtons` | `ui/radio-group`, `ui/select` for a few short options |
 | `Select` | a native `<select>`, `ui/select` |
 | `FieldPair` (`collapse`: one under another on a phone) | a hand-made row of two fields that share the width |
-| `FieldStack` (`as="form"`, `narrow`), `FieldGroup`, `TextLines` (`as="li"` for an entry in an `EntryList`), `CardStack narrow` (`"centre"` to centre it) | a hand-made flex column of a form's fields, a hand-made 6px column of a field with its hint and error, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
+| `FieldStack` (`as="form"`, `narrow`, `start`), `FieldGroup`, `TextLines` (`as="li"` for an entry in an `EntryList`), `CardStack narrow` (`"centre"` to centre it) | a hand-made flex column of a form's fields, a hand-made 6px column of a field with its hint and error, a hand-made 2px column of short lines, a hand-made 36rem cap on a card's parts |
 | `DateField`, `DateTimeField`, `Calendar` | `<input type="date">`, `datetime-local`, `ui/calendar` |
 | `YearBand` | a hand-made "Joining in 2027" band with its own icon and Change Year link |
 | `ReadOut` (`name` names its message box, as "SMS text") | a ready message under its own label in a hand-made tinted box or in quotes |
@@ -135,7 +135,7 @@ A staff screen uses only the kit. The old parts are left only for the public pag
 | `useRememberedRows`, `useLatestPick`, `scrollStageToTop`, `scrollCardToTop`, `writeListAddress`, `ScrollToAnchor`, `useInBrowser` from the kit; `pageAfter` from `@/lib/list-board` (design/behaviours/lists-and-pages.md) | a rows cookie read in a list, `document.querySelector("[data-stage-scroll]")`, a hand-written first-page rule, a filter's own list of picks still loading, a list's own `replaceState`, `closest(".kit-card-body")`, `useSyncExternalStore` for a browser flag |
 | `useOpenWithToday`, `useFreshOpen` and `useFreshState` (a hook-owned step, such as Recreate, calls `start()` when its step begins and holds each value with `useFreshState`), `useLastShown`, `focusNextFrame`, `focusNextFrameInPlace`, `focusSheetTitle`, `afterFold`, `keepShowing`, `answerAgain`, `answerPause`, the named waits `START_OVER_WAIT` and `FINISH_WAIT`, `useCountdown`, `prefersReducedMotion`, `useSearchShortcut`, `useAnnouncer` and `LiveAnnouncer` from the kit; `MotionProvider` from `components/kit/motion-provider`; `laterDay` and `formatSeconds` from `@/lib/` (design/behaviours/sheets-and-focus.md) | a hand-written Opening… transition, a `laterOf` and an opening counter, a remembered row in a sheet, `requestAnimationFrame` focus, a `scrollIntoView` on a field, a re-pick click handler, a wait in milliseconds written on a screen, a `setInterval` countdown, a `matchMedia` reduced-motion check, a document `keydown` shortcut, an `aria-live` region emptied by hand |
 | `useLeaveGuard(dirty)` and `askBeforeLeaving(to)` from the kit (design/behaviours/browser.md) | a screen's own `beforeunload`, link-click capture or Back guard for unsaved changes |
-| `TurnstileWidget` from `components/kit/turnstile-widget`; the bell's memory from `components/kit/shell/bell-seen` (design/behaviours/saving-and-lookups.md, browser.md) | a second Cloudflare widget, a bell's own localStorage |
+| `TurnstileWidget` from `components/kit/turnstile-widget` (`stack` inside a form's `FieldStack`); the bell's memory from `components/kit/shell/bell-seen` (design/behaviours/saving-and-lookups.md, browser.md) | a second Cloudflare widget, a bell's own localStorage |
 
 The shell (`Shell`, #322) draws every staff route, the agents app and the design site; ESLint refuses the old parts in every file under `app/staff/` (#332). Its page column carries `data-rise="page"` (`rise.css`), so each block of a page rises on a page change; mark a narrow column or a grid `data-rise="group"` to stagger its own blocks.
 

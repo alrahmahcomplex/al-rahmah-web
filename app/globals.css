@@ -17,29 +17,6 @@
     --font-sans: var(--font-sans);
     --font-exo: var(--font-exo);
 
-    /* Al-Rahmah Color Palette Overrides */
-    --color-blue-50: #f2f0fc;
-    --color-blue-100: #e0dcf9;
-    --color-blue-200: #b5aef0;
-    --color-blue-300: #8c82e7;
-    --color-blue-400: #5a4bda;
-    --color-blue-500: #3b28b5;
-    --color-blue-600: #0900bb;
-    --color-blue-700: #070099;
-    --color-blue-800: #050073;
-    --color-blue-900: #03004d;
-
-    /* The action orange: the owner's choice on 2026-11-09, replacing
-       ShuleFasta's #fd6914. orange-500 is every primary action, white text on
-       it (DESIGN.md, The ShuleFasta Button Rule); orange-600 is its hover;
-       orange-700 is deep orange text on white or the orange tint. */
-    --color-orange-50: #fff4ec;
-    --color-orange-100: #ffe1cc;
-    --color-orange-400: #ff9a5c;
-    --color-orange-500: #ee7300;
-    --color-orange-600: #cc6200;
-    --color-orange-700: #b35500;
-
     /* The design tokens of app/tokens.css as Tailwind utilities, for the kit
        and converted staff screens: bg-gf-whisper, text-gf-indigo,
        border-gf-line, shadow-gf-card, ease-gf-out and so on. Tailwind writes

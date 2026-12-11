@@ -145,6 +145,7 @@ export function TurnstileWidget({
   action,
   language,
   className,
+  stack = false,
   quiet = false,
   onStatus,
   ref,
@@ -155,6 +156,10 @@ export function TurnstileWidget({
   language: Language
   // Spacing around the check, used only while it shows.
   className?: string
+  // In a FieldStack, between the fields and the button: while it is out of
+  // sight it takes no room (it cancels the stack's 12px), so the button sits
+  // 12px under the fields; once it shows, the stack sets it 12px from each.
+  stack?: boolean
   // The form shows its own words for a slow or failed check (agent sign-up,
   // prototype v5): the widget shows only Cloudflare's box when it needs a
   // click, and its own lines are read to screen readers only.
@@ -330,7 +335,12 @@ export function TurnstileWidget({
   // The polite region is always there, so a prompt added later is read out.
   // A problem is added as role="alert", which is announced when it appears.
   return (
-    <div ref={wrapper} className={cn("flex w-full flex-col items-center gap-2", shown && className)}>
+    <div
+      ref={wrapper}
+      className={cn("kit-check flex w-full flex-col items-center gap-2", shown && className)}
+      data-stack={stack ? "" : undefined}
+      data-shown={shown ? "" : undefined}
+    >
       <p
         ref={prompt}
         tabIndex={-1}

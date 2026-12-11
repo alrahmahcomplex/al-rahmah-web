@@ -217,7 +217,7 @@ export function GuidedSubHead({ id, children, aside }: { id?: string; children: 
   )
 }
 
-/** A free row in the stack, e.g. a `NoticeBox` or a student's folded line (`li.item.note`). */
+/** A free row in the stack, e.g. a kit `Note` or a student's folded line (`li.item.note`). */
 export function GuidedNote({
   children,
   leaving,

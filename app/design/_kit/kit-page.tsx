@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 
-import { ChangeLink, GuidedHead, GuidedNote, Icon as GuidedIcon, NoticeBox, OfferPill, SummaryRow } from "@/components/guided-form"
+import { ChangeLink, GuidedHead, GuidedNote, Icon as GuidedIcon, OfferPill, SummaryRow } from "@/components/guided-form"
 import { ProgressBar, type ProgressGroup } from "@/components/guided-form/progress-bar"
 import { Icon, ICONS, type IconName } from "@/components/icons"
 import { Illustration, type IllustrationName } from "@/components/illustrations"
@@ -907,7 +907,7 @@ function SummaryRowsCard() {
           <SummaryRow stacked label="Class · from the Admission form" value="STD 5 · 2027" />
         </li>
         <GuidedNote>
-          <NoticeBox>A free row in the stack, such as a note, is a GuidedNote.</NoticeBox>
+          <Note>A free row in the stack, such as a note, is a GuidedNote.</Note>
         </GuidedNote>
         <li className="gf-item">
           <SummaryRow stacked value="AMINA JUMA SALIM · FORM 1" sub="Without a label, the answer sits on the top line beside Change." action={<ChangeLink small>Change</ChangeLink>} />

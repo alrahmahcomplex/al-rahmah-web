@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 
-import { countPills, hexColours, lint, newRoutes, readRouteLooks, routeFiles, syntaxErrors, UPRIGHT_EXO_ALLOWED, uprightExoInCss, uprightExoInScript } from "./design-lint.mjs"
+import { countPills, hexColours, lint, paletteColours, newRoutes, readRouteLooks, routeFiles, syntaxErrors, UPRIGHT_EXO_ALLOWED, uprightExoInCss, uprightExoInScript } from "./design-lint.mjs"
 
 const lines = (problems) => problems.map((p) => p.line)
 
@@ -288,4 +288,32 @@ test("the upright Exo allowance holds a count: one more fails, one fewer asks to
 test("the repository passes", () => {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)))
   assert.deepEqual(lint(root), [])
+})
+
+test("a Tailwind palette colour is reported, a token is not", () => {
+  const source = [
+    '<b className="bg-blue-600 text-white" />',
+    '<b className="hover:border-orange-500/30 bg-gf-indigo" />',
+    "// bg-red-500 in a comment",
+    "const ok = cn('text-gf-paper', 'border-gf-line')",
+    "const label = 'blue-600'",
+  ].join("\n")
+  assert.deepEqual(lines(paletteColours(source)), [1, 1, 2])
+  assert.deepEqual(lines(paletteColours(".a { color: var(--color-blue-600); }\n/* var(--color-white) */\n.b { color: var(--gf-indigo); }", "x.css")), [1])
+})
+
+test("lint reports palette colours in the guided form and the brand parts", () => {
+  withTree(
+    {
+      "components/guided-form/a.tsx": 'export const A = () => <p className="text-blue-600" />\n',
+      "components/brand/b.tsx": 'export const B = () => <p className="text-gf-indigo" />\n',
+      "app/apply/c.tsx": 'export const C = () => <p className="bg-white" />\n',
+    },
+    (root) => {
+      assert.deepEqual(
+        lint(root).map((p) => p.file),
+        ["components/guided-form/a.tsx"],
+      )
+    },
+  )
 })

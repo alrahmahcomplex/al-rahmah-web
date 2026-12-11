@@ -49,8 +49,8 @@ export function TaskTitleCard() {
         Welcome to Al-Rahmah Schools
       </TaskTitle>
       <p className="kit-spec">
-        <code>TaskTitle</code>: a public step&apos;s or result&apos;s title, Exo 800 italic Indigo, 26px, balanced. With a <code>ref</code> it
-        takes focus without a ring when a step changes. <code>intro</code> is the 14px Slate Ink Soft line under it.{" "}
+        <code>TaskTitle</code>: a public step&apos;s or result&apos;s title, Exo 800 italic Indigo, 26px, balanced. With a <code>ref</code>, or{" "}
+        <code>focusable</code> where the step finds it by its id (a guided form&apos;s question), it takes focus without a ring when a step changes. <code>intro</code> is the 14px Slate Ink Soft line under it.{" "}
         <code>size=&quot;big&quot;</code> (26–32px) is for the landing page, 404 and 500. A list as the intro gives one paragraph each;{" "}
         <code>introSize=&quot;big&quot;</code> sets them 16px Ink, 12px apart and under the title: the landing page&apos;s welcome. The sign-in pages, the Discount code and the
         Admission form.

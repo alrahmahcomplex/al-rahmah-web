@@ -542,8 +542,9 @@ html.rm .gf-bar-row.gf-chip-up .gf-secname { animation: none; }
 .gf-seg.gf-lnp span b { font: italic 800 16px/1.2 var(--font-exo), "Exo", sans-serif; letter-spacing: 0.02em; color: var(--gf-indigo); overflow-wrap: anywhere; transition: color var(--gf-t-med); }
 .gf-seg.gf-lnp input:checked + span small { color: rgb(255 255 255 / 0.82); }
 .gf-seg.gf-lnp input:checked + span b { color: var(--gf-paper); }
-/* Its question is the kit's quiet text; here only its place over the tiles. */
-.gf-lnp-head { margin: 0 0 8px; text-align: center; }
+/* Its question is the kit's quiet text; here only its place over the tiles. html outranks kit-quiet's margin
+   whatever order the two files load in (kit.css, #380). */
+html .gf-lnp-head { margin: 0 0 8px; text-align: center; }
 
 /* ---------- #511, prototype v53: the type-ahead field and its list over the page ---------- */
 .gf-ta { position: relative; min-width: 0; }

@@ -522,6 +522,10 @@ function ButtonsCard() {
         (Register students, Check in the family, Family). While it opens, <code>SkeletonPage sub</code> lays out the same way, and{" "}
         <code>SkeletonBackPill</code> stands for the Back pill.
       </p>
+      <p className="kit-spec">
+        Every control shows the 3px focus ring, 2px out. A control drawn outside the kit takes it with the <code>kit-focus</code> class: the
+        Kiswahili | English switch.
+      </p>
     </Card>
   )
 }

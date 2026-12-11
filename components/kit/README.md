@@ -10,7 +10,7 @@ Import from `@/components/kit`. Every piece, in every state, is on the design si
 .my-tinted-box { background: var(--gf-whisper); --kit-quiet: var(--gf-quiet-on-tint); }
 ```
 
-**Focus ring.** Every kit control's ring is 3px of `--gf-focus-ring`, 2px out (3.16:1 on Paper, 3.07:1 on Lavender Whisper), and so are the guided form's parts (`ChoiceTiles`, the `GuidedTask` controls), from `guided-form.css`, on staff and public pages alike. A screen's own focusable part uses the same token.
+**Focus ring.** Every kit control's ring is 3px of `--gf-focus-ring`, 2px out (3.16:1 on Paper, 3.07:1 on Lavender Whisper), and so are the guided form's parts (`ChoiceTiles`, the `GuidedTask` controls), from `guided-form.css`, on staff and public pages alike. A control drawn outside the kit takes the same ring with the `kit-focus` class (the Kiswahili | English switch).
 
 ## Use this, not that
 

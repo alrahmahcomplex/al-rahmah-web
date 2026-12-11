@@ -600,6 +600,8 @@ html.rm .kit-stat-ic::before { transform: none; }
 .kit-pagestack > .kit-lfoot { margin-top: -6px; }
 /* A page's cards, 18px apart. */
 .kit-pagestack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+/* A Bento straight in a PageStack takes the stack's gap, not its own 14px on top. */
+.kit-pagestack > .kit-bento-w + .kit-bento-w { margin-top: 0; }
 /* SubPage: a sub-page's back, header and body, spaced by the parts themselves. */
 .kit-subpage { display: flex; flex-direction: column; min-width: 0; }
 /* Beside: a part with a small button at its right, top-aligned, 8px apart. */
@@ -1720,8 +1722,6 @@ html.rm :is(.kit-ck .gf-ic, .kit-sel-chev, .kit-dsc-chev, .kit-sw-knob, .kit-pro
 .kit-inset[data-tone="whisper"] { background: var(--gf-whisper); }
 .kit-inset[data-tone="chrome"] { background: var(--gf-chrome); }
 .kit-inset[data-tone="mist"] { background: var(--gf-mist); }
-/* A Bento straight in a PageStack takes the stack's gap, not its own 14px on top. */
-.kit-pagestack > .kit-bento-w + .kit-bento-w { margin-top: 0; }
 
 /* Actions stuck to the bottom of an ordinary Card (Import agents' check): the negative margins match the card's 22px 24px padding, 18px on a phone. */
 .kit-card-stickyfoot {

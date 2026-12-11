@@ -853,7 +853,7 @@ function ConfirmInPlaceDemo() {
             }}
           >
             <p className="kit-text">
-              <b className="kit-strong">End TRIP26?</b>{" "}
+              <span className="kit-strong">End TRIP26?</span>{" "}
               <span className="kit-quiet">Ended for good. The code stays in history and on its students, gives nothing off, and can never be reused.</span>
             </p>
             <Field size="compact" alignStart placeholder="Reason" aria-label="Reason" value={reason} onChange={(event) => setReason(event.target.value)} />

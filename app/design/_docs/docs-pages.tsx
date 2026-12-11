@@ -84,9 +84,9 @@ export function PartFrame({ part, children }: { part: PartPageFacts; children: R
                 { key: "Code", value: part.sources.join("; ") },
               ]}
             />
-            <div className="kp-rowx">
+            <ButtonRow>
               <AiPath path={`parts/${part.id}`} />
-            </div>
+            </ButtonRow>
           </Card>
           {part.rules.length > 0 && (
             <Card stack id="part-rules" title="Rules" caption="The rules for this part, from DESIGN.md.">

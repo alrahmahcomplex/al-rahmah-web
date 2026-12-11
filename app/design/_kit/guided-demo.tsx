@@ -12,9 +12,11 @@ import { answerAgain, ButtonLink, ChoiceTiles, DefaultTile, Field, FieldError, F
 const GROUPS = ["Students", "Custodians", "Finish"]
 const CLASSES = ["DAY CARE", "KG 1", "KG 2", "STD 1", "STD 2", "STD 3", "STD 4", "STD 5", "STD 6", "STD 7", "FORM 1", "FORM 2", "FORM 3", "FORM 4"]
 // The Admission form's name boxes (StudentNameBoxes), in English.
-const NAME_LABELS = { first: "First name", middle: "Middle name", last: "Last name", student: "Student's name", father: "Father's name" }
+const NAME_LABELS = { first: "First name", middle: "Middle name", last: "Last name", student: "Student’s name", father: "Father’s name" }
 const NAME_KEYS = ["firstName", "fatherFirst", "fatherMiddle", "fatherLast"] as const
-const REQUIRED_NAME_KEYS = ["firstName", "fatherFirst", "fatherLast"] as const
+// The form asks for all four, and the full name is the student's own, the
+// father's first and his last (the Admission form's rule, app/apply/flow.ts).
+const fullName = (parts: string[]) => [parts[0], parts[1], parts[3]].filter(Boolean).join(" ")
 const MOST = 8
 const YES = "Yes, the father"
 const NO = "No, someone else"
@@ -330,7 +332,7 @@ function nameAnswer(i: number, parts: string[], t: Tools) {
   return (a: Answers): Answers => {
     const father = parts.slice(1).filter(Boolean).join(" ")
     const old = a.students[i]?.father
-    const next = t.setStudent(i, { parts, name: parts.filter(Boolean).join(" "), father })(a)
+    const next = t.setStudent(i, { parts, name: fullName(parts), father })(a)
     return old !== undefined && old !== father ? { ...next, custodian: undefined } : next
   }
 }
@@ -378,13 +380,13 @@ function NameQuestion({ index, student, onDone }: { index: number; student: Stud
   const [bad, setBad] = useState<keyof StudentName | null>(null)
   const id = `kgd-${index}-name`
   const parts = NAME_KEYS.map((k) => clean(name[k]))
-  const full = parts.filter(Boolean).join(" ")
+  const full = fullName(parts)
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const missing = REQUIRED_NAME_KEYS.find((k) => !clean(name[k]))
+    const missing = NAME_KEYS.find((k) => !clean(name[k]))
     if (missing) {
-      setError("Type the student’s name and the father’s first and last names.")
+      setError("Type the student’s name and all three of the father’s names.")
       setBad(missing)
       document.getElementById(`${id}-${missing}`)?.focus()
       return

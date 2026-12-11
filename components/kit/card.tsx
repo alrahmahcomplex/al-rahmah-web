@@ -201,7 +201,9 @@ export function TaskCard({ className, children, ref, ...props }: HTMLAttributes<
  * An outlined box inside a card that holds one item on its own, such as the
  * current interview: 20px corners and the 1.5px Indigo Line. `tone="wait"`
  * gives it the wait note's tint, for something that waits on staff (an
- * unconfirmed Family match). Used on one screen: a student's record.
+ * unconfirmed Family match); `"whisper"`, `"chrome"` and `"mist"` fill it
+ * with that Lavender tint, no line, and its quiet text turns Quiet on tint.
+ * Used on a student's record; the tints on the design site's Sections card.
  */
 export function InsetBox({
   as: Tag = "div",
@@ -209,7 +211,7 @@ export function InsetBox({
   className,
   children,
   ...props
-}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "article"; tone?: "wait" }) {
+}: HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "article"; tone?: "wait" | "whisper" | "chrome" | "mist" }) {
   return (
     <Tag className={cn("kit-inset", className)} data-tone={tone} {...props}>
       {children}

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { Card, CardStack, Checkbox, EntryList, SaveBar, Tag, toast } from "@/components/kit"
+import { Card, CardStack, Checkbox, EntryList, SaveBar, Tag, TickLabel, TickList, toast } from "@/components/kit"
 
 // The save bar (Roles save once, prototype VthmqWypofP6y4c9ZpY2uL v3), built
 // in components/kit/ and shown here before a screen uses it (DESIGN.md, The
@@ -96,22 +96,20 @@ export function SaveBarCard() {
             )
           }
         >
-          <ul className="kp-savebar-list">
+          <TickList>
             {BOXES.map((box) => {
               const on = shown[box.id]
+              const id = `kp-savebar-${box.id}`
               return (
                 <li key={box.id}>
-                  <Checkbox
-                    label={box.label}
-                    checked={on}
-                    disabled={saving}
-                    onCheckedChange={(next) => setShown((s) => ({ ...s, [box.id]: next }))}
-                  />
-                  {on !== saved[box.id] && <Tag tone={on ? "ok" : "bad"}>{on ? "Added" : "Removed"}</Tag>}
+                  <Checkbox id={id} checked={on} disabled={saving} onCheckedChange={(next) => setShown((s) => ({ ...s, [box.id]: next }))} />
+                  <TickLabel htmlFor={id} off={!on} tag={on !== saved[box.id] && <Tag tone={on ? "ok" : "bad"}>{on ? "Added" : "Removed"}</Tag>}>
+                    {box.label}
+                  </TickLabel>
                 </li>
               )
             })}
-          </ul>
+          </TickList>
         </Card>
       </div>
       <p className="kit-spec">

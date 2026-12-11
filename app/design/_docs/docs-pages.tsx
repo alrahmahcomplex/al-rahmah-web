@@ -1,6 +1,6 @@
 "use client"
 
-import { Bento, Card, CodeBlock, CodeChip, KeyValueList, ListRow, PageHeader, Tag } from "@/components/kit"
+import { Bento, ButtonRow, Card, CodeBlock, CodeChip, KeyValueList, ListRow, PageHeader, PageStack, Tag } from "@/components/kit"
 import { PART_GROUPS, partsIn } from "@/lib/design-site/catalog"
 import { HOME_LEAD, HOME_RULES } from "@/lib/design-site/home"
 
@@ -32,20 +32,22 @@ export function StartPage() {
   return (
     <>
       <PageHeader title="Design system" subtitle={HOME_LEAD} />
-      <Card id="rules" title="Rules" caption="These rules apply to each screen. Open a rule to read all of it." className="kp-part">
-        {HOME_RULES.map((rule, i) => (
-          <ListRow key={rule.text} inset leading={<Tag tone="line">{i + 1}</Tag>} title={rule.text} href={rule.path ? `${base}/${pageOf(rule.path)}` : undefined} />
-        ))}
-      </Card>
-      <Bento columns={3} className="kp-part">
-        {groups.map(({ group, parts }) => (
-          <Card key={group} title={group} caption={parts.length === 1 ? "1 part" : `${parts.length} parts`}>
-            {parts.map((part) => (
-              <ListRow key={part.id} inset title={part.title} href={`${base}/parts/${part.id}`} />
-            ))}
-          </Card>
-        ))}
-      </Bento>
+      <PageStack>
+        <Card id="rules" title="Rules" caption="These rules apply to each screen. Open a rule to read all of it.">
+          {HOME_RULES.map((rule, i) => (
+            <ListRow key={rule.text} inset leading={<Tag tone="line">{i + 1}</Tag>} title={rule.text} href={rule.path ? `${base}/${pageOf(rule.path)}` : undefined} />
+          ))}
+        </Card>
+        <Bento columns={3}>
+          {groups.map(({ group, parts }) => (
+            <Card key={group} title={group} caption={parts.length === 1 ? "1 part" : `${parts.length} parts`}>
+              {parts.map((part) => (
+                <ListRow key={part.id} inset title={part.title} href={`${base}/parts/${part.id}`} />
+              ))}
+            </Card>
+          ))}
+        </Bento>
+      </PageStack>
     </>
   )
 }
@@ -67,34 +69,36 @@ export function PartFrame({ part, children }: { part: PartPageFacts; children: R
   return (
     <>
       <PageHeader title={part.title} subtitle={part.summary} trail={[{ label: "Design system", href: base || "/" }]} />
-      {children}
-      <Bento columns={2} className="kp-part">
-        <Card stack id="use" title="Use it" caption="Import the part. Do not draw it again.">
-          {code && (
-            <CodeBlock copyValue={code} copyLabel="Copy import" {...COPY_BLOCK}>
-              {code}
-            </CodeBlock>
-          )}
-          <KeyValueList
-            items={[
-              { key: "Group", value: part.group },
-              { key: "Code", value: part.sources.join("; ") },
-            ]}
-          />
-          <div className="kp-rowx">
-            <AiPath path={`parts/${part.id}`} />
-          </div>
-        </Card>
-        {part.rules.length > 0 && (
-          <Card stack id="part-rules" title="Rules" caption="The rules for this part, from DESIGN.md.">
-            <div>
-              {part.rules.map((rule) => (
-                <ListRow key={rule.path} inset title={rule.heading} href={`${base}/${rule.path}`} />
-              ))}
-            </div>
+      <PageStack>
+        {children}
+        <Bento columns={2}>
+          <Card stack id="use" title="Use it" caption="Import the part. Do not draw it again.">
+            {code && (
+              <CodeBlock copyValue={code} copyLabel="Copy import" {...COPY_BLOCK}>
+                {code}
+              </CodeBlock>
+            )}
+            <KeyValueList
+              items={[
+                { key: "Group", value: part.group },
+                { key: "Code", value: part.sources.join("; ") },
+              ]}
+            />
+            <ButtonRow>
+              <AiPath path={`parts/${part.id}`} />
+            </ButtonRow>
           </Card>
-        )}
-      </Bento>
+          {part.rules.length > 0 && (
+            <Card stack id="part-rules" title="Rules" caption="The rules for this part, from DESIGN.md.">
+              <div>
+                {part.rules.map((rule) => (
+                  <ListRow key={rule.path} inset title={rule.heading} href={`${base}/${rule.path}`} />
+                ))}
+              </div>
+            </Card>
+          )}
+        </Bento>
+      </PageStack>
     </>
   )
 }
@@ -121,25 +125,27 @@ export function RulePage({ rule }: { rule: RulePageFacts }) {
   return (
     <>
       <PageHeader title={rule.heading} subtitle={top ? "The design rules, from DESIGN.md. Open one section." : undefined} trail={trail} />
-      <Bento columns={2} className="kp-part">
-        {rule.body && (
-          <Card data-bento="full">
-            <Prose text={rule.body} label={rule.heading} />
-          </Card>
-        )}
-        {rule.children.length > 0 && (
-          <Card stack id="sections" title={top ? "Sections" : "In this section"} data-bento="full">
-            <div>
-              {rule.children.map((child) => (
-                <ListRow key={child.path} inset title={child.heading} href={`${base}/${child.path}`} />
-              ))}
-            </div>
-          </Card>
-        )}
-      </Bento>
-      <div className="kp-rowx kp-part">
-        <AiPath path={rule.path} />
-      </div>
+      <PageStack>
+        <Bento columns={2}>
+          {rule.body && (
+            <Card data-bento="full">
+              <Prose text={rule.body} label={rule.heading} />
+            </Card>
+          )}
+          {rule.children.length > 0 && (
+            <Card stack id="sections" title={top ? "Sections" : "In this section"} data-bento="full">
+              <div>
+                {rule.children.map((child) => (
+                  <ListRow key={child.path} inset title={child.heading} href={`${base}/${child.path}`} />
+                ))}
+              </div>
+            </Card>
+          )}
+        </Bento>
+        <ButtonRow>
+          <AiPath path={rule.path} />
+        </ButtonRow>
+      </PageStack>
     </>
   )
 }

@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 
-import { ChangeLink, ContinuePill, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, SummaryRow, type ProgressGroup } from "@/components/guided-form"
-import { answerAgain, ButtonLink, ChoiceTiles, DefaultTile, Field, FieldError, FINISH_WAIT, GuidedReveal, GuidedTask, Note, START_OVER_WAIT, TextLink, toast } from "@/components/kit"
+import { ChangeLink, ContinuePill, GuidedHead, GuidedStack, GuidedStep, Hint, QuestionTitle, revealStep, StudentNameBoxes, SummaryRow, type ProgressGroup, type StudentName } from "@/components/guided-form"
+import { answerAgain, ButtonLink, ChoiceTiles, DefaultTile, Field, FieldError, FieldGroup, FINISH_WAIT, GuidedReveal, GuidedTask, LiveName, Note, START_OVER_WAIT, TextLink, toast } from "@/components/kit"
 
 // The guided form on a staff page (#321), played with the prototype's own
 // registration questions and words (version 13, "Register students"),
@@ -11,7 +11,12 @@ import { answerAgain, ButtonLink, ChoiceTiles, DefaultTile, Field, FieldError, F
 
 const GROUPS = ["Students", "Custodians", "Finish"]
 const CLASSES = ["DAY CARE", "KG 1", "KG 2", "STD 1", "STD 2", "STD 3", "STD 4", "STD 5", "STD 6", "STD 7", "FORM 1", "FORM 2", "FORM 3", "FORM 4"]
-const NAME_PARTS = ["First name", "Father’s name", "Last name", "Surname (if any)"]
+// The Admission form's name boxes (StudentNameBoxes), in English.
+const NAME_LABELS = { first: "First name", middle: "Middle name", last: "Last name", student: "Student’s name", father: "Father’s name" }
+const NAME_KEYS = ["firstName", "fatherFirst", "fatherMiddle", "fatherLast"] as const
+// The form asks for all four, and the full name is the student's own, the
+// father's first and his last (the Admission form's rule, app/apply/flow.ts).
+const fullName = (parts: string[]) => [parts[0], parts[1], parts[3]].filter(Boolean).join(" ")
 const MOST = 8
 const YES = "Yes, the father"
 const NO = "No, someone else"
@@ -327,7 +332,7 @@ function nameAnswer(i: number, parts: string[], t: Tools) {
   return (a: Answers): Answers => {
     const father = parts.slice(1).filter(Boolean).join(" ")
     const old = a.students[i]?.father
-    const next = t.setStudent(i, { parts, name: parts.filter(Boolean).join(" "), father })(a)
+    const next = t.setStudent(i, { parts, name: fullName(parts), father })(a)
     return old !== undefined && old !== father ? { ...next, custodian: undefined } : next
   }
 }
@@ -367,59 +372,52 @@ function PickQuestion({ name, title, options, layout, saved, onPick }: { name: s
 }
 
 function NameQuestion({ index, student, onDone }: { index: number; student: Student; onDone: (parts: string[]) => void }) {
-  const [parts, setParts] = useState<string[]>(() => student.parts ?? ["", "", "", ""])
+  const [name, setName] = useState<StudentName>(() => {
+    const [firstName = "", fatherFirst = "", fatherMiddle = "", fatherLast = ""] = student.parts ?? []
+    return { firstName, fatherFirst, fatherMiddle, fatherLast }
+  })
   const [error, setError] = useState("")
-  const [bad, setBad] = useState(-1)
-  const refs = useRef<(HTMLInputElement | null)[]>([])
-  const father = parts.slice(1).map(clean).filter(Boolean).join(" ")
-  const errId = `kgd-${index}-name-error`
+  const [bad, setBad] = useState<keyof StudentName | null>(null)
+  const id = `kgd-${index}-name`
+  const parts = NAME_KEYS.map((k) => clean(name[k]))
+  const full = fullName(parts)
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const v = parts.map(clean)
-    const missing = v.findIndex((p, k) => k < 3 && !p)
-    if (missing >= 0) {
-      setError("Type at least three names: the student’s own name, the father’s name and the last name.")
+    const missing = NAME_KEYS.find((k) => !clean(name[k]))
+    if (missing) {
+      setError("Type the student’s name and all three of the father’s names.")
       setBad(missing)
-      refs.current[missing]?.focus()
+      document.getElementById(`${id}-${missing}`)?.focus()
       return
     }
-    onDone(v)
+    onDone(parts)
   }
 
   return (
     <>
-      <QuestionTitle hint="Start with the student’s own name. The names after it are taken as the father’s name.">
+      <QuestionTitle id={`${id}-q`} hint="As it is on the birth certificate." hintId={`${id}-hint`}>
         {index ? "What is the next student’s full name?" : "What is the student’s full name?"}
       </QuestionTitle>
       <form noValidate onSubmit={submit}>
-        <div className="kp-names">
-          {NAME_PARTS.map((ph, k) => (
-            <Field
-              key={ph}
-              ref={(el) => {
-                refs.current[k] = el
-              }}
-              placeholder={ph}
-              aria-label={ph}
-              autoComplete="off"
-              autoCapitalize="words"
-              value={parts[k]}
-              invalid={bad === k}
-              aria-describedby={bad === k ? errId : undefined}
-              onChange={(e) => {
-                const value = e.target.value
-                setParts((p) => p.map((x, j) => (j === k ? value : x)))
-                setError("")
-                setBad(-1)
-              }}
-            />
-          ))}
-        </div>
-        <p className="gf-hint kp-fa-live" aria-live="polite">
-          {father && `Father: ${father}`}
-        </p>
-        <FieldError id={errId} message={error} />
+        <FieldGroup>
+          <StudentNameBoxes
+            id={id}
+            aria-labelledby={`${id}-q`}
+            aria-describedby={`${id}-hint ${id}-error`}
+            labels={NAME_LABELS}
+            required={false}
+            value={name}
+            invalid={bad ? { [bad]: true } : undefined}
+            onChange={(next) => {
+              setName(next)
+              setError("")
+              setBad(null)
+            }}
+          />
+          <LiveName label="Student’s full name:" name={full} />
+          <FieldError id={`${id}-error`} message={error} />
+        </FieldGroup>
         <ContinuePill type="submit">Continue</ContinuePill>
       </form>
     </>

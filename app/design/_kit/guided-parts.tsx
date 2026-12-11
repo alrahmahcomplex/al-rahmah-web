@@ -110,12 +110,12 @@ export function GuidedIcons() {
       {(["user", "phone", "clock", "globe", "trash"] as const).map((name) => (
         <span key={name}>
           <Icon name={name} />
-          <small>{name}</small>
+          <span className="kit-small">{name}</span>
         </span>
       ))}
       <span>
         <Icon name="plus" small />
-        <small>small</small>
+        <span className="kit-small">small</span>
       </span>
     </div>
   )

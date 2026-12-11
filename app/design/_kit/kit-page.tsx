@@ -253,7 +253,7 @@ const ILLUSTRATIONS: { name: IllustrationName; kind: "Empty" | "Loading" | "Work
 ]
 const KIND_TONE = { Empty: "line", Loading: "wait", Working: "wait", Error: "bad", "No access": "line", "Not found": "line" } as const
 
-// Kit quiet text on each tint a screen may draw a box in (#380): the box sets --kit-quiet (kit-page.css).
+// Kit quiet text on each tint a box may take (#380): InsetBox's tint tones set --kit-quiet.
 const TINTS = [
   ["whisper", "Lavender Whisper"],
   ["chrome", "Lavender Chrome"],
@@ -883,7 +883,7 @@ function SummaryRowsCard() {
         <li className="gf-item">
           <SummaryRow
             stacked
-            icon={<GuidedIcon name="user" className="size-[15px]" />}
+            icon={<GuidedIcon name="user" small />}
             label="STD 3 · 2027 · Boarding"
             value="HASSAN JUMA SALIM"
             action={<ChangeLink small>Change</ChangeLink>}
@@ -957,7 +957,7 @@ function ButtonRowCard() {
       </ButtonRow>
       <ActionLine>
         <p className="kit-text">
-          Year <b>2027</b>
+          Year <NumberText>2027</NumberText>
         </p>
         <Button variant="ghost" size="small">
           Bring up streams
@@ -1123,7 +1123,6 @@ function FilterTableCard({ linkFilter }: { linkFilter: string }) {
       )}
       <FilterPills
         label="Filter by status, as links"
-        className="kp-links"
         options={FILTERS.map((f) => ({ label: f, href: filterHref(f) }))}
         current={filterHref(FILTERS.includes(linkFilter) ? linkFilter : "All")}
         scroll={false}
@@ -1531,7 +1530,8 @@ function CardsChipsCard() {
       </InsetBox>
       <p className="kit-spec">
         <code>InsetBox</code>: an outlined box inside a card that holds one item on its own, 20px corners and the 1.5px Indigo Line; <code>tone=&quot;wait&quot;</code>{" "}
-        gives it the wait note&apos;s tint. Used on one screen: a student&apos;s record (the current and earlier interviews, Pre-Form One, Register for interview, a
+        gives it the wait note&apos;s tint; <code>&quot;whisper&quot;</code>, <code>&quot;chrome&quot;</code> and <code>&quot;mist&quot;</code> fill it with that
+        Lavender tint, no line, and its quiet text turns Quiet on tint (the Sections card). Used on one screen: a student&apos;s record (the current and earlier interviews, Pre-Form One, Register for interview, a
         Family step).
       </p>
       <StepCard title="Next step: Record the visit" caption="The family has not visited the school yet.">
@@ -1631,18 +1631,20 @@ function ApplicantDetail({ a }: { a: Applicant }) {
       </Section>
       {a.fee && (
         <Section title="School fee">
-          <KeyValueList
-            items={[
-              { key: "Fee this year", keyReason: "Band 2, Boarding", value: a.fee, reason: "Full fee", numeric: true },
-              { key: "Paid so far", value: a.paid, numeric: true },
-            ]}
-          />
-          <div className="kp-rowx" style={{ marginTop: 12 }}>
-            <Button variant="ghost" size="small">
-              Record payment
-            </Button>
-            <TextLink>Edit fee</TextLink>
-          </div>
+          <CardStack>
+            <KeyValueList
+              items={[
+                { key: "Fee this year", keyReason: "Band 2, Boarding", value: a.fee, reason: "Full fee", numeric: true },
+                { key: "Paid so far", value: a.paid, numeric: true },
+              ]}
+            />
+            <ButtonRow links>
+              <Button variant="ghost" size="small">
+                Record payment
+              </Button>
+              <TextLink>Edit fee</TextLink>
+            </ButtonRow>
+          </CardStack>
         </Section>
       )}
       <Note>Next step: {a.next}.</Note>
@@ -1693,13 +1695,13 @@ function EntryListCard() {
       <EntryList ordered aria-label="History">
         <TextLines as="li">
           <p className="kit-text">
-            <b>FATUMA ALLY</b> gave this role Delete records
+            <span className="kit-strong">FATUMA ALLY</span> gave this role Delete records
           </p>
           <EntryMeta>4 Dec 2026, 10:20</EntryMeta>
         </TextLines>
         <TextLines as="li">
           <p className="kit-text">
-            <b>TEST ADMISSIONS</b> renamed the role
+            <span className="kit-strong">TEST ADMISSIONS</span> renamed the role
           </p>
           <EntryMeta>1 Dec 2026, 08:02</EntryMeta>
         </TextLines>
@@ -1758,13 +1760,11 @@ function SectionsCard() {
         8px below (Reports, where the column spaces its parts). <code>rule</code> runs a dashed Indigo Line from the title to the end of its row, 10px
         after it: the Admission form&apos;s &ldquo;Father&apos;s name&rdquo; over its boxes (<code>as=&quot;p&quot;</code> there, a group&apos;s name, not a heading).
       </p>
-      <div className="kp-tints">
-        {TINTS.map(([surface, name]) => (
-          <div key={surface} data-surface={surface}>
-            <KeyValueList items={[{ key: name, value: FEE_SCHEDULE[0][1], reason: "Full fee", numeric: true }]} />
-          </div>
-        ))}
-      </div>
+      {TINTS.map(([surface, name]) => (
+        <InsetBox key={surface} tone={surface}>
+          <KeyValueList items={[{ key: name, value: FEE_SCHEDULE[0][1], reason: "Full fee", numeric: true }]} />
+        </InsetBox>
+      ))}
       <KeyValueList
         items={[
           { key: "Father", value: <EmptyValue /> },
@@ -1908,12 +1908,12 @@ function WaitingRequestCard() {
         hint="Requested by you on 7 Dec 2026. Waiting for the Admissions Manager."
         note={"Her brother is in FORM 3.\nThe father's name is spelt two ways."}
       >
-        <div className="kp-rowx">
+        <ButtonRow>
           <Button size="small">Approve</Button>
           <Button variant="ghost" size="small">
             Reject
           </Button>
-        </div>
+        </ButtonRow>
       </WaitingRequest>
       <p className="kit-spec">
         A request waiting for a Manager, on the record: the Waiting tag beside its first line (600 when it names the request), who asked and when in quiet

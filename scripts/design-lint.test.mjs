@@ -302,6 +302,16 @@ test("a Tailwind palette colour is reported, a token is not", () => {
   assert.deepEqual(lines(paletteColours(".a { color: var(--color-blue-600); }\n/* var(--color-white) */\n.b { color: var(--gf-indigo); }", "x.css")), [1])
 })
 
+test("palette colours count in Tailwind 4.3's newer palettes, the shadow utilities and every form of the palette's variable", () => {
+  assert.deepEqual(lines(paletteColours('<p className="bg-mauve-500 text-olive-700" />')), [1, 1])
+  assert.deepEqual(lines(paletteColours('<p className="drop-shadow-blue-500 text-shadow-orange-400 inset-shadow-taupe-300 inset-ring-mist-200" />')), [1, 1, 1, 1])
+  assert.deepEqual(lines(paletteColours('<p className="bg-(--color-blue-600)" />\n<p className="bg-[--color-blue-600]" />\n<p className="bg-(--gf-indigo) text-gf-mist" />')), [1, 2])
+  assert.deepEqual(
+    lines(paletteColours(".a { color: var(--color-blue-600, #0900bb); }\n.b { color: theme(--color-orange-500); }\n.c { --color-blue-50: x; }\n.d { color: var(--color-gf-indigo); }", "x.css")),
+    [1, 2, 3],
+  )
+})
+
 test("lint reports palette colours in the guided form and the brand parts", () => {
   withTree(
     {

@@ -49,7 +49,7 @@ export function ChangeLinesCard() {
     <Card stack id="change-lines" title="Changed fields">
       <FieldStack className="kp-col">
         <p className="kit-text">
-          <b>ZAWADI HASSANI</b> changed Admissions Officer
+          <span className="kit-strong">ZAWADI HASSANI</span> changed Admissions Officer
         </p>
         <ChangeLines
           changes={[
@@ -59,7 +59,7 @@ export function ChangeLinesCard() {
           ]}
         />
         <p className="kit-text">
-          <b>TEST ADMISSIONS</b> changed the student
+          <span className="kit-strong">TEST ADMISSIONS</span> changed the student
         </p>
         <ChangeLines
           trail

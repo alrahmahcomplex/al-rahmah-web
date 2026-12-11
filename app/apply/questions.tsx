@@ -24,6 +24,7 @@ import {
   PriceAnchor,
   QuestionTitle,
   Reveal,
+  StepGroup,
   StudentNameBoxes,
   SummaryRow,
 } from "@/components/guided-form"
@@ -385,7 +386,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
       const error = p.message("class_name", index) ?? p.message("enrollment_year", index)
       const yearsId = `years-${child.card}`
       return (
-        <div role="group" aria-labelledby={titleId} className="flex flex-col gap-4">
+        <StepGroup labelledBy={titleId}>
           <QuestionTitle id={titleId}>{copy.classQ(firstName(child))}</QuestionTitle>
           <YearBand id={`yl-${child.card}`} changeLabel={copy.change.year} open={p.yearOpen.has(child.card)} controls={yearsId} onChange={() => p.on.toggleYear(child.card)}>
             {joining.before} <b>{joining.year}</b>
@@ -417,7 +418,7 @@ function body(p: QuestionsProps, key: StepKey): ReactNode {
           </ContinuePill>
           <FieldError id={`e-class-${child.card}`} message={error} />
           {p.done.has(key) && next()}
-        </div>
+        </StepGroup>
       )
     }
     case "board": {

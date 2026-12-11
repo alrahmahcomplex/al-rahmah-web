@@ -6,7 +6,7 @@ import "./roles.css"
 // then the role rail beside the chosen role, both the stage's height.
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading staff and roles…" className="ro-skel-page" fill>
+    <SkeletonPage label="Loading staff and roles…" fill>
       <SkeletonHeader title={240} />
       <Columns rail>
         <SkeletonBlock shape="card" className="ro-skel-rail" />

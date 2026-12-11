@@ -1,9 +1,10 @@
 import type { FormHTMLAttributes, ReactNode } from "react"
 
-import { Hint, QuestionTitle, StepIcon } from "@/components/guided-form"
+import { Hint, QuestionTitle } from "@/components/guided-form"
 import type { IconName } from "@/components/icons"
 
 import { TaskCard } from "./card"
+import { IconDisc } from "./states"
 import "./kit.css"
 
 /**
@@ -33,7 +34,7 @@ export function LockCard({
   return (
     <TaskCard className="kit-lockcard">
       {heading && <h1 className="sr-only">{heading}</h1>}
-      <StepIcon name={icon} />
+      <IconDisc name={icon} step />
       <div className="kit-lockcard-head">
         <QuestionTitle>{title}</QuestionTitle>
         <Hint className="text-center">{hint}</Hint>

@@ -115,6 +115,22 @@ export function FinishMark({ className, ref }: { className?: string; ref?: Ref<H
 }
 
 /**
+ * An icon in a 64px Lavender Whisper disc, the icon 28px and indigo
+ * (FinishedState's `mark`; the agent sign-up's steps, as the approved v58
+ * drew them). `featured` turns its detail orange, as on a result that is not
+ * a success. `step` puts it above a step's title, 4px closer to it than the
+ * stack's own gap: the Discount code's self-confirm steps and the lock card.
+ * Decorative: the title names the step.
+ */
+export function IconDisc({ name, featured, step, className, ref }: { name: IconName; featured?: boolean; step?: boolean; className?: string; ref?: Ref<HTMLSpanElement> }) {
+  return (
+    <span ref={ref} className={cn("kit-disc", className)} data-step={step ? "" : undefined} aria-hidden="true">
+      <Icon name={name} size={24} featured={featured} />
+    </span>
+  )
+}
+
+/**
  * One result row. `action` sits at its right, such as a Copy text link;
  * `tag` sits 5px under the label, such as Check in's Registered for
  * interview.
@@ -192,9 +208,7 @@ export function FinishedState({
       {picture ? (
         <Illustration name={picture} size={150} className="kit-done-pic" />
       ) : mark === "none" ? null : mark ? (
-        <span ref={markRef} className="kit-done-disc" aria-hidden="true">
-          <Icon name={mark} size={24} featured />
-        </span>
+        <IconDisc ref={markRef} name={mark} featured />
       ) : (
         <FinishMark ref={markRef} />
       )}
@@ -344,7 +358,7 @@ export function SkeletonPage({
 }: {
   label: string
   className?: string
-  /** The page fills the stage (`data-stage-fill` in the shell), as Staff and roles does. */
+  /** The page fills the stage (`data-stage-fill` in the shell), as Staff and roles does: its last block takes the height left, as the shell gives the real page's. */
   fill?: boolean
   /** The blocks stand 18px apart, as the page's own PageStack. */
   stack?: boolean
@@ -353,7 +367,7 @@ export function SkeletonPage({
   children: ReactNode
 }) {
   return (
-    <div role="status" aria-busy="true" className={cn(stack && "kit-pagestack", sub && "kit-subpage", className)} data-stage-fill={fill ? "" : undefined}>
+    <div role="status" aria-busy="true" className={cn(stack && "kit-pagestack", sub && "kit-subpage", fill && "kit-skel-fill", className)} data-stage-fill={fill ? "" : undefined}>
       <span className="sr-only">{label}</span>
       {children}
     </div>

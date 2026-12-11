@@ -9,8 +9,6 @@
 
 .gf-icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .gf-icon.gf-s { width: 16px; height: 16px; }
-/* StepIcon: the 28px icon in its 64px disc above a step's title. */
-[data-step-icon] > .gf-icon { width: 28px; height: 28px; }
 
 /* ---------- round 44px outlined buttons: back, start over, menu ---------- */
 .gf-round {
@@ -158,8 +156,10 @@ html.rm .gf-gn.gf-cheer { animation: none; }
 .gf-head .gf-item-in { display: flex; align-items: center; gap: 8px; padding: 14px 0 0; }
 .gf-note .gf-item-in { padding: 12px 0; }
 
-.gf-body { display: flex; flex-direction: column; gap: 16px; padding: 20px 0 24px; text-align: center; min-width: 0; max-width: 100%; }
-.gf-body > * { min-width: 0; max-width: 100%; }
+/* A step's parts, 16px apart; a StepGroup inside it spaces its own parts the same way. */
+.gf-body, .gf-stepgroup { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 100%; }
+.gf-body { padding: 20px 0 24px; text-align: center; }
+:is(.gf-body, .gf-stepgroup) > * { min-width: 0; max-width: 100%; }
 .gf-stack > .gf-item:first-child .gf-body { padding-top: 0; }
 .gf-stack > .gf-item:last-child .gf-body { padding-bottom: 0; }
 .gf-body legend { padding: 0; margin: 0 0 14px; width: 100%; }
@@ -498,7 +498,8 @@ html.rm .gf-ld-menu { opacity: 1; transform: none; }
 .gf-cp-opt.gf-on { background: var(--gf-whisper); }
 .gf-cp-opt.gf-on b { color: var(--gf-indigo); }
 .gf-cp-opt mark { background: none; color: var(--gf-indigo); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-.gf-cp-empty { padding: 18px 14px 14px; text-align: center; color: var(--gf-quiet); font-size: 14px; }
+/* Nothing matches: the kit's one-line empty state, centred (EmptyState size="line"); the row only places it. */
+.gf-cp-empty { padding: 18px 14px 14px; }
 html.rm .gf-cp-panel { animation: none; }
 html.rm .gf-cp-arrow svg { transition: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -612,7 +613,8 @@ html .gf-lnp-head { margin: 0 0 8px; text-align: center; }
 .gf-ta-opt.gf-pin { margin-bottom: 5px; font-weight: 600; color: var(--gf-indigo); }
 .gf-ta-opt.gf-pin[aria-selected="true"] { color: var(--gf-paper); }
 .gf-ta-opt.gf-pin::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -4px; border-top: 1px solid var(--gf-mist); }
-.gf-ta-none { margin: 0; padding: 12px 14px; font-size: 14px; color: var(--gf-quiet); }
+/* Nothing matches: the kit's one-line empty state (EmptyState size="line"), placed in the list. */
+.gf-ta-none { padding: 12px 14px; }
 @media (pointer: coarse) { .gf-ta-opt { min-height: 44px; } }
 html.rm .gf-ta-panel, html.rm .gf-reset-end { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {

@@ -188,7 +188,9 @@ import {
   FieldWithButtonCard,
   FinishedResultsCard,
   GuidedPasswordCard,
+  IconDiscCard,
   GuidedSubHeadCard,
+  StepGroupCard,
   LanguageSwitchCard,
   LogoLoaderCard,
   MenuDangerRowCard,
@@ -2694,7 +2696,8 @@ function SkeletonCard() {
       <FieldStack>
         <p className="kit-spec">
           <code>SkeletonHeader</code> draws a page’s header in PageHeader’s own boxes, so it takes the header’s spacing at every width. Wrap a page’s blocks in{" "}
-          <code>SkeletonPage</code>, inside the page’s own layout classes.
+          <code>SkeletonPage</code>, inside the page’s own layout classes. <code>fill</code> is for a page that fills the stage: its last
+          block takes the height left, as the shell gives the real page (Staff and roles).
         </p>
         <SkeletonHeader title={180} count subtitle="min(24rem, 90%)" actions={[110]} actionHeight={36} />
       </FieldStack>
@@ -2959,6 +2962,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "in-place-form": InPlaceFormCard,
   "task-title": TaskTitleCard,
   "guided-subhead": GuidedSubHeadCard,
+  "step-group": StepGroupCard,
   "fee-summary": FeeSummaryCard,
   "optional-field": OptionalFieldCard,
   "field-with-button": FieldWithButtonCard,
@@ -2968,6 +2972,7 @@ const CARDS: Record<string, () => ReactNode> = {
   "public-card": PublicCardCard,
   "menu-danger-row": MenuDangerRowCard,
   "guided-password": GuidedPasswordCard,
+  "icon-disc": IconDiscCard,
   "finished-results": FinishedResultsCard,
   "start-over-sheet": StartOverSheetCard,
   "brand-card": BrandCardCard,

@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { BrandCard } from "@/components/brand/brand-card"
 import { LanguageButtons } from "@/components/brand/language-switch"
-import { FieldInput, GuidedSubHead, ChangeLink, Hint, InfoButton } from "@/components/guided-form"
+import { FieldInput, GuidedSubHead, ChangeLink, ContinuePill, DefaultTile, Hint, InfoButton, QuestionTitle, StepGroup } from "@/components/guided-form"
 import { Icon } from "@/components/icons"
 import {
   Button,
@@ -18,6 +18,7 @@ import {
   FieldStack,
   FieldWithButton,
   FinishedState,
+  IconDisc,
   GuidedPasswordField,
   IconList,
   LogoLoader,
@@ -217,6 +218,42 @@ export function FinishedResultsCard() {
   )
 }
 
+export function IconDiscCard() {
+  return (
+    <Card stack id="icon-disc" title="Icon disc">
+      <div className="kp-rowx">
+        <IconDisc name="clock" featured />
+        <IconDisc name="lock" />
+        <IconDisc name="smscode" />
+      </div>
+      <p className="kit-spec">
+        <code>IconDisc</code>: an icon on its own above a title, 28px and indigo in a 64px Lavender Whisper disc. <code>featured</code>{" "}
+        turns its detail orange: FinishedState&apos;s <code>mark</code>, for a result that is not a success (the paused code).{" "}
+        <code>step</code> puts it above a guided step&apos;s title, 4px closer to the title than the stack&apos;s gap: the Discount
+        code&apos;s self-confirm steps and the lock card. Decorative: the title names it.
+      </p>
+    </Card>
+  )
+}
+
+export function StepGroupCard() {
+  const [picked, setPicked] = useState(false)
+  return (
+    <Card stack id="step-group" title="Step group">
+      <StepGroup labelledBy="kp-stepgroup-q">
+        <QuestionTitle id="kp-stepgroup-q">Which class will AMINA join?</QuestionTitle>
+        <DefaultTile label="FORM 1" tagline="Most parents choose" pressed={picked} onClick={() => setPicked((on) => !on)} />
+        <ContinuePill variant="ghost">Choose another class</ContinuePill>
+      </StepGroup>
+      <p className="kit-spec">
+        <code>StepGroup</code>: a step&apos;s parts as one group its question names (<code>labelledBy</code>, the{" "}
+        <code>QuestionTitle</code>&apos;s id), 16px apart as the step spaces them. Used on one screen: the Admission form&apos;s class
+        question (the year band, the class tiles, Choose another class).
+      </p>
+    </Card>
+  )
+}
+
 export function GuidedSubHeadCard() {
   return (
     <Card stack id="guided-subhead" title="Sub-heading">
@@ -262,7 +299,7 @@ export function BrandCardCard() {
         and 500: the title 12px under the picture, every other part 32px apart, the 500&apos;s reference 14px under its button. Without{" "}
         <code>big</code> the card spaces a sign-in page&apos;s parts: 20px apart, so the title sits 20px over the form; a{" "}
         <code>QuietLink</code> (Forgot your password?) 4px under the part above, centred; a <code>CardPart</code> at the foot (Sign up) 16px
-        under, its words centred. A part placed straight in the card must render nothing while it is hidden, or it takes 20px.{" "}
+        under, its words centred. A text link on its own line, straight in the card or in a <code>FieldStack</code> in it, sits centred (Go to sign-in, Forgot password&apos;s Send again). A part placed straight in the card must render nothing while it is hidden, or it takes 20px.{" "}
         <code>PublicPage</code> is the full-height page on <code>--gf-public-wash</code>: the lavender wash at 135°, fixed while the page
         scrolls. Its <code>layout</code> gives the public edges (16px; from 640px, 32px at the sides and 24px above and below) and the column:{" "}
         <code>centre</code> holds one card in the middle of the height left (<code>PublicCentre</code>: the landing page, the sign-in pages, 404 and 500),{" "}

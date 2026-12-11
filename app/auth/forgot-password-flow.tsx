@@ -251,20 +251,18 @@ function SmsStep({
             </Note>
           )}
           <TurnstileWidget ref={turnstile} action="agent-link" language={language} stack />
-          <div className="flex flex-col items-center">
-            <TextLink tap onClick={resend} disabled={resending || checking || left > 0}>
-              {left > 0 ? (
-                <>
-                  {sms.sendAgainIn} <span className="kit-num">{formatSeconds(left)}</span>
-                </>
-              ) : note?.kind === "expired" ? (
-                sms.sendNew
-              ) : (
-                sms.sendAgain
-              )}
-            </TextLink>
-            {resendStatus && resendStatus !== "sent" && <AccountMessageView language={language} message={copy.messages[resendStatus]} />}
-          </div>
+          <TextLink tap onClick={resend} disabled={resending || checking || left > 0}>
+            {left > 0 ? (
+              <>
+                {sms.sendAgainIn} <span className="kit-num">{formatSeconds(left)}</span>
+              </>
+            ) : note?.kind === "expired" ? (
+              sms.sendNew
+            ) : (
+              sms.sendAgain
+            )}
+          </TextLink>
+          {resendStatus && resendStatus !== "sent" && <AccountMessageView language={language} message={copy.messages[resendStatus]} />}
         </FieldStack>
       </form>
     </>

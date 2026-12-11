@@ -77,6 +77,7 @@ Prototype CSS: `.bar-row`, `.navslot`, `.backbtn`, `.resetbtn`, `.prog`, `.pg`, 
 - The hidden half of a step is `inert`, so Tab reaches only the open question and the Change links.
 - `onOpened(li)` runs after a step opens again (and on first paint with `openOnMount`). Focus the field there, or the `QuestionTitle` (it has `tabIndex={-1}` and takes a `ref`). `revealStep(li)` scrolls it into the top third: of the window, or of the nearest `data-stage-scroll` element on a staff page.
 - `GuidedNote` holds a free row such as a kit `Note` or a student's folded line; `flush` takes the space above and below away, for a row that brings its own.
+- `StepGroup` makes a step's parts one group named by its question (`labelledBy`, the `QuestionTitle`'s id), 16px apart as the step spaces them: the Admission form's class question.
 - `GuidedSubHead` is the 15px heading inside one student's part of a step (Mwanafunzi 2), with an `aside` such as Remove pushed to the right. It takes `tabIndex={-1}` so a step can focus it.
 
 Prototype CSS: `.stack`, `.item`, `.step`, `.sum-w`, `.fold`, `.settled`, `.head`, `.note`, `.body`, `.sum`.
@@ -94,7 +95,6 @@ Prototype CSS: `.stack`, `.item`, `.step`, `.sum-w`, `.fold`, `.settled`, `.head
 | `ChoiceTiles` | Radios; `layout="rows"` (Boy/Girl, Day/Boarding and the custodian's The father / Someone else: tick on the right, an optional line under each label), `"two"` (year), `"four"` (relationship), `"pair"` (two big tiles with a line under each label, #511; no screen uses it since the custodian moved to rows) | `.choice`, `.seg`, `.cpk` |
 | `DefaultTile` | One-tap answer with tagline, e.g. FORM 1 with "Wazazi wengi huchagua" | `.pop` |
 | `ContinuePill` | Orange "Endelea ›" (`variant="go"`, chevron always added) or outlined (`variant="ghost"`, `icon="plus"` for "Ndiyo, ongeza mwanafunzi"); `pending` shows a spinner; `size="inline"` is the ghost pill at its own width, 52px high, beside a field (Check code), full width under 381px; `dimDisabled` fades it to 60% while disabled (Send again) | `.btn-go`, `.btn-ghost` |
-| `StepIcon` | A 64px Lavender Whisper disc holding one icon, above a step's title on the agent sign-up's Choose, Check your SMS, email and Set password steps (prototype v5) | `.disc` |
 | `CallOffice` | The office's number as a tel link with the phone icon, at a sign-up step's foot; `label` is the line above it; `small` gives the public sign-in pages' smaller line and link | `.call` |
 | `OfferNote` | Clock, title, body on orange tint; `pulse` for the entrance, `centred` on the success screen | `.offer` |
 | `OfferPill` | "OFA YA MUDA MAALUM" pill (CSS uppercases it) that opens the sheet | `.offerpill` |

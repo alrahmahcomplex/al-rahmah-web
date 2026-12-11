@@ -10,11 +10,10 @@ import {
   FieldInput,
   Hint,
   QuestionTitle,
-  StepIcon,
   type ConfirmationNumberHandle,
   type ConfirmationResult,
 } from "@/components/guided-form"
-import { FieldGroup, FieldStack, GuidedPasswordField, Note, PublicCard, TaskTitle, TextLink, useCountdown } from "@/components/kit"
+import { FieldGroup, FieldStack, GuidedPasswordField, IconDisc, Note, PublicCard, TaskTitle, TextLink, useCountdown } from "@/components/kit"
 import { formatSeconds, localMobile } from "@/lib/format"
 import type { Language } from "@/lib/language"
 import { MINIMUM_PASSWORD_LENGTH } from "@/lib/password"
@@ -215,13 +214,13 @@ export function SelfConfirmFlow({
     <PublicCard stack centred>
       {step.at === "choose" && (
         <>
-          <StepIcon name="lock" />
+          <IconDisc name="lock" step />
           <Choose key={String(smsOff)} copy={copy} started={smsOff ? { ...started, canText: false } : started} pending={pending} headingRef={heading} onMobile={sendNumber} onEmail={emailInstead} />
         </>
       )}
       {step.at === "sms" && (
         <>
-          <StepIcon name="smscode" />
+          <IconDisc name="smscode" step />
           <Sms
             // A new number starts the step afresh: empty boxes, no note.
             key={step.sentAt}
@@ -240,7 +239,7 @@ export function SelfConfirmFlow({
       )}
       {step.at === "ask-email" && (
         <>
-          <StepIcon name="mail" />
+          <IconDisc name="mail" step />
           <form
             noValidate
             onSubmit={(event) => {
@@ -281,7 +280,7 @@ export function SelfConfirmFlow({
       )}
       {step.at === "email" && (
         <>
-          <StepIcon name="mail" />
+          <IconDisc name="mail" step />
           <TaskTitle
             ref={heading}
             intro={
@@ -314,7 +313,7 @@ export function SelfConfirmFlow({
       )}
       {step.at === "password" && (
         <>
-          <StepIcon name="lock" />
+          <IconDisc name="lock" step />
           <Password
             copy={copy}
             language={language}

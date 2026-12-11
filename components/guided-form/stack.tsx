@@ -187,6 +187,20 @@ export function GuidedStep({ state, summary, children, onOpened, openOnMount = f
   )
 }
 
+/**
+ * A step's parts as one group that its question names (`labelledBy`, the
+ * QuestionTitle's id), spaced as the step spaces its parts: 16px apart. For a
+ * question whose answer takes several parts, such as the Admission form's
+ * class question (the year band, the class tiles, Choose another class).
+ */
+export function StepGroup({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-labelledby={labelledBy} className="gf-stepgroup">
+      {children}
+    </div>
+  )
+}
+
 /** A group title in the stack ("Mwanafunzi", "Msimamizi", "Usaili"): `li.item.head` with the kit card title (Exo 800 italic 17px Indigo). */
 export function GuidedHead({ children, aside, leaving, instant, as: Tag = "h3", className }: ItemProps & { children: ReactNode; aside?: ReactNode; as?: "h2" | "h3" | "h4"; className?: string }) {
   const motion = useItemMotion(leaving, instant)

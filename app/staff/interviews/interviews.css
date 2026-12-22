@@ -1,0 +1,5 @@
+/* Interviews while it opens (loading.tsx): the table's card takes the stage's height left, as the standard table's does. */
+.iv-skel-table {
+  flex: 1 1 auto;
+  min-height: 0;
+}

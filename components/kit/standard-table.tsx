@@ -505,9 +505,9 @@ export function StandardTable<Row>({
   const head = useRef<HTMLTableSectionElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<Active>(null)
-  // The tick boxes hide in edit mode and on a phone (prototype v10), where the frozen name needs the room.
+  // The tick boxes hide in edit mode. On a phone they scroll with the row and only the name stays (CSS), so the other columns keep their room.
   const phone = usePhoneScreen()
-  const showPick = !!pick && !editing && !phone
+  const showPick = !!pick && !editing
   const store = edit?.store ?? null
 
   // Leaving edit mode closes an open editor.
@@ -527,7 +527,7 @@ export function StandardTable<Row>({
   const pickWidth = showPick ? 48 : 0
   const tableWidth = widths.reduce((sum, width) => sum + width, pickWidth)
   const frozenAt = columns.findIndex((column) => column.frozen)
-  const pinAt = frozenAt > 0 ? widths.slice(0, frozenAt).reduce((sum, width) => sum + width, 0) : 0
+  const pinAt = (frozenAt > 0 ? widths.slice(0, frozenAt).reduce((sum, width) => sum + width, 0) : 0) + (phone ? pickWidth : 0)
 
   const focusCell = useCallback((id: string, key: string) => {
     requestAnimationFrame(() => {

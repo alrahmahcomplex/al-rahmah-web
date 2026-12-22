@@ -300,7 +300,7 @@ describe("a sibling in a school the caller can't see", () => {
     expect(await call(primaryOnly, "all")).toEqual({ refused: "sibling_not_seen", detail: null })
     // No step to ask: the only sibling is hidden, so the name saves as this student's own.
     const plain = await call(primaryOnly, null)
-    expect(plain).toMatchObject({ answer: { result: "updated", left_group: true } })
+    expect(plain).toMatchObject({ answer: { result: "updated", left_group: true, sibling_ids: [] } })
   })
 
   test("the Super Admin, who sees both, is asked and can write both", async () => {

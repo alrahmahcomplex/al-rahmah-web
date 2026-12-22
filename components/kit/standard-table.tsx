@@ -879,7 +879,6 @@ export function EditTableButton({
   return <RoundButton icon="pen" size={40} label={on ? stopLabel : label} aria-pressed={on} className="kit-st-pen" onClick={() => onChange(!on)} />
 }
 
-/** Whether this screen is wide enough for edit mode (over 860px); false on the server. */
 /** Whether the screen is a phone's (860px or less); false until the page is drawn, so a laptop's first paint stays as it is. */
 function usePhoneScreen(): boolean {
   const [phone, setPhone] = useState(false)
@@ -894,6 +893,7 @@ function usePhoneScreen(): boolean {
   return phone
 }
 
+/** Whether this screen is wide enough for edit mode (over 860px); false on the server. */
 export function useWideScreen(): boolean {
   const [wide, setWide] = useState(false)
   useEffect(() => {

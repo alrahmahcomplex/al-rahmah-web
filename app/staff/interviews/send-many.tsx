@@ -289,5 +289,6 @@ export function useSendMany(rows: readonly BoardRow[]) {
     return null
   }
 
-  return { pick, bar, sheet, sentCell }
+  // `busy` while a send runs, so edit mode stays off; `clear` unticks every row, as edit mode starts.
+  return { pick, bar, sheet, sentCell, busy, clear }
 }

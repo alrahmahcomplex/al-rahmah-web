@@ -20,7 +20,8 @@ const changesWord = (n: number) => `${n} ${n === 1 ? "change" : "changes"}`
  * The bar under the toolbar while changes wait (the look of the bar over
  * ticked rows, as a pill): how many cells changed, in red how many are wrong
  * or were refused, then Discard and Save changes. Save stays off while any
- * cell is wrong.
+ * cell is wrong, or while every change waiting was refused: a refused cell
+ * is saved again only once it is changed again.
  */
 export function TableSaveBar({
   count,
@@ -71,7 +72,7 @@ export function TableSaveBar({
         <Button variant="ghost" size="small" onClick={onDiscard} disabled={saving}>
           {words.discard}
         </Button>
-        <Button variant="go" size="small" onClick={onSave} disabled={wrong > 0} pending={saving}>
+        <Button variant="go" size="small" onClick={onSave} disabled={wrong > 0 || refused >= count} pending={saving}>
           {words.save}
         </Button>
       </span>

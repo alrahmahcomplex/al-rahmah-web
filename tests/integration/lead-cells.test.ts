@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { beforeAll, describe, expect, test } from "vitest"
 
 import { tanzaniaToday } from "@/lib/school-calendar"
+import { assignApplicant, getApplicantAssignee } from "@/lib/services/applicant-assignees"
 import { registerForInterview } from "@/lib/services/interviews"
 import { getCellChange, previewLeadFee, saveLeadCells, type LeadCellChange } from "@/lib/services/lead-cells"
 import { declineLead } from "@/lib/services/lead-closure"
@@ -300,7 +301,7 @@ describe("the School fee an unsaved change would give", () => {
 
     expect(await previewLeadFee(editor, leadId, { dayOrBoarding: "Boarding" })).toEqual({
       ok: true,
-      data: { hasSchedule: true, changes: true, schoolFee: bands.day, schoolFeeAfter: bands.boarding },
+      data: { hasSchedule: true, changes: true, schoolFee: bands.day, schoolFeeAfter: bands.boarding, assigneeCleared: null },
     })
     expect(await previewLeadFee(editor, leadId, { className: "STD 5", dayOrBoarding: "Boarding" })).toMatchObject({
       ok: true,
@@ -311,7 +312,7 @@ describe("the School fee an unsaved change would give", () => {
     const noFees = await signedIn(await createThrowawayStaff(["leads.view", "school.primary", "school.secondary"]))
     expect(await previewLeadFee(noFees, leadId, { dayOrBoarding: "Boarding" })).toEqual({
       ok: true,
-      data: { hasSchedule: true, changes: true, schoolFee: null, schoolFeeAfter: null },
+      data: { hasSchedule: true, changes: true, schoolFee: null, schoolFeeAfter: null, assigneeCleared: null },
     })
 
     const unchanged = await inRolledBackTransaction(async (sql) => {
@@ -335,3 +336,23 @@ describe("a student of a school the caller can't see", () => {
     expect(await stored(leadId, interviewId)).toMatchObject({ day_or_boarding: "Day" })
   })
 })
+
+// The Save check's assignee line (#799): the preview says whom a Class change
+// would remove, as the save would, and removes no one.
+describe("the assignee a Class change would remove", () => {
+  test("is named only when the assignee's role can't see the new school", async () => {
+    const { leadId, interviewId } = await registeredStudent("STD 2")
+    const head = await createThrowawayStaff(["leads.view", "leads.assign"])
+    const primaryOnly = await createThrowawayStaff(["leads.view", "school.primary"])
+    await asSystem((sql) => sql.query("insert into public.role_managed_roles (role_id, managed_role_id) values ($1, $2)", [head.roleId, primaryOnly.roleId]))
+    expect(await assignApplicant(await signedIn(head), leadId, primaryOnly.id)).toMatchObject({ ok: true })
+
+    expect(await previewLeadFee(editor, leadId, { className: "FORM 1" })).toMatchObject({ ok: true, data: { assigneeCleared: primaryOnly.name } })
+    expect(await previewLeadFee(editor, leadId, { className: "STD 5" })).toMatchObject({ ok: true, data: { assigneeCleared: null } })
+    expect(await previewLeadFee(editor, leadId, { dayOrBoarding: "Boarding" })).toMatchObject({ ok: true, data: { assigneeCleared: null } })
+    // Rolled back: the assignee stays, and the class is as it was.
+    expect(await getApplicantAssignee(await signedIn(head), leadId)).toMatchObject({ ok: true, data: { id: primaryOnly.id } })
+    expect(await stored(leadId, interviewId)).toMatchObject({ class_name: "STD 2" })
+  })
+})
+

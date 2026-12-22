@@ -184,17 +184,23 @@ export function ValuePanel({
   clearLabel,
   doneLabel = "Done",
   onDone,
+  onReset,
+  canReset,
   ...list
 }: ValueListProps & {
   /** What the reset does, such as "Show every agent". */
   clearLabel: string
   doneLabel?: string
   onDone: () => void
+  /** The reset, when it clears more than the list on show (every value showing gives `onChange(null)`). */
+  onReset?: () => void
+  /** Whether the reset is on; while the list shows a pick when left out. */
+  canReset?: boolean
 }) {
   return (
     <div className="kit-vpanel">
       <ValueList {...list} />
-      <PopFoot onReset={() => list.onChange(null)} resetLabel={clearLabel} canReset={list.value !== null}>
+      <PopFoot onReset={onReset ?? (() => list.onChange(null))} resetLabel={clearLabel} canReset={canReset ?? list.value !== null}>
         <Button variant="ghost" size="small" onClick={onDone}>
           {doneLabel}
         </Button>

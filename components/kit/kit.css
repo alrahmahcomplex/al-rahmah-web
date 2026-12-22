@@ -477,7 +477,19 @@ p.kit-eyebrow {
   transition: background var(--gf-t-med) var(--gf-ease-out);
 }
 .kit-vbar:hover i, .kit-vbar[data-drag] i { background: var(--gf-line-strong); }
-@media (pointer: coarse) { .kit-vbar { display: none; } }
+/* Turned sideways (axis="x"): under what it scrolls, the same bar along its width. */
+.kit-hbar {
+  position: absolute; z-index: 2; height: 4.5px; border-radius: 999px; opacity: 0; pointer-events: none; touch-action: none;
+  transition: opacity var(--gf-t-med) var(--gf-ease-out);
+}
+.kit-hbar[data-on] { opacity: 1; pointer-events: auto; }
+.kit-hbar::before { content: ""; position: absolute; inset: -5px 0; }
+.kit-hbar i {
+  position: absolute; left: 0; top: 0; height: 100%; width: 36px; border-radius: 999px; background: var(--gf-scroll-thumb);
+  transition: background var(--gf-t-med) var(--gf-ease-out);
+}
+.kit-hbar:hover i, .kit-hbar[data-drag] i { background: var(--gf-line-strong); }
+@media (pointer: coarse) { .kit-vbar, .kit-hbar { display: none; } }
 @media (max-width: 860px) { .kit-card[data-fill] > .kit-card-body { padding: 18px; } }
 
 /* ---------- save bar: a filling card's foot while changes wait ---------- */
@@ -1355,6 +1367,11 @@ html.rm .kit-cf { display: none; }
 .kit-cal-on .kit-cal-day { background: var(--gf-indigo); color: var(--gf-paper); font-weight: 700; box-shadow: none; }
 .kit-cal-off .kit-cal-day { color: var(--gf-day-off); cursor: not-allowed; }
 .kit-cal-off .kit-cal-day:hover { background: none; }
+/* A From–To range (MonthGrid range): the days between on Lavender Whisper, each end's cell half lit towards the other. */
+.kit-cal-in { background: var(--gf-whisper); }
+.kit-cal-rs { background: linear-gradient(90deg, transparent 50%, var(--gf-whisper) 50%); }
+.kit-cal-re { background: linear-gradient(90deg, var(--gf-whisper) 50%, transparent 50%); }
+.kit-cal-in .kit-cal-day:hover { background: var(--gf-mist); }
 .kit-cal-foot { display: flex; justify-content: center; margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--gf-mist); }
 /* Week mode: the chosen week is one indigo band, the week under the pointer a Lavender Mist band. */
 .kit-cal-wk .kit-cal-cell { padding: 2px 0; }

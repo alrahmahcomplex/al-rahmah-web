@@ -102,6 +102,8 @@
   --gf-scroll-thumb: #cbc5f6;
   /* a calendar day that may not be chosen (DESIGN.md, Inputs; #358) */
   --gf-day-off: #b6bdc9;
+  /* a table cell changed and not saved yet (spec #794, prototype v10) */
+  --gf-draft: #ebe8fb;
   /* Home's charts (#405): the lighter steps of the one indigo hue, from
      prototype v38: the ring's shades in turn, and a part still running */
   --gf-chart-2: #4c44e6;

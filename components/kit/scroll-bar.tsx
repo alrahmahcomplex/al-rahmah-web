@@ -15,9 +15,10 @@ import "./kit.css"
  * takes presses and drags. Not on a touch screen, where the finger scrolls.
  *
  * Place it beside the scrolling element, inside a positioned parent; the
- * `className` sets where it sits.
+ * `className` sets where it sits. `axis="x"` turns it sideways, under what
+ * it scrolls (the standard table's bar under the card's bottom edge).
  */
-export function ScrollBar({ target, className }: { target: RefObject<HTMLElement | null>; className?: string }) {
+export function ScrollBar({ target, axis = "y", className }: { target: RefObject<HTMLElement | null>; axis?: "x" | "y"; className?: string }) {
   const barRef = useRef<HTMLDivElement>(null)
   const thumbRef = useRef<HTMLElement>(null)
 
@@ -28,19 +29,32 @@ export function ScrollBar({ target, className }: { target: RefObject<HTMLElement
     if (!scroll || !bar || !thumb) return
     if (typeof matchMedia !== "function" || typeof ResizeObserver !== "function" || matchMedia("(pointer: coarse)").matches) return
 
+    const across = axis === "x"
+    // Along the bar: its length, the content's, what shows of it and how far it has scrolled.
+    const length = () => (across ? bar.clientWidth : bar.clientHeight)
+    const full = () => (across ? scroll.scrollWidth : scroll.scrollHeight)
+    const view = () => (across ? scroll.clientWidth : scroll.clientHeight)
+    const at = () => (across ? scroll.scrollLeft : scroll.scrollTop)
+    const go = (to: number) => {
+      if (across) scroll.scrollLeft = to
+      else scroll.scrollTop = to
+    }
+    const pointer = (event: PointerEvent) => (across ? event.clientX : event.clientY)
+    const thumbLength = () => (across ? thumb.offsetWidth : thumb.offsetHeight)
+
     let frame = 0
     const sync = () => {
       frame = 0
-      const height = bar.clientHeight
-      const range = scroll.scrollHeight - scroll.clientHeight
-      if (range < 2 || height < 40) {
+      const size = length()
+      const range = full() - view()
+      if (range < 2 || size < 40) {
         bar.removeAttribute("data-on")
         return
       }
       bar.setAttribute("data-on", "")
-      const size = Math.max(36, (height * scroll.clientHeight) / scroll.scrollHeight)
-      thumb.style.height = `${size}px`
-      thumb.style.transform = `translateY(${((height - size) * scroll.scrollTop) / range}px)`
+      const thumbSize = Math.max(36, (size * view()) / full())
+      thumb.style[across ? "width" : "height"] = `${thumbSize}px`
+      thumb.style.transform = `translate${across ? "X" : "Y"}(${((size - thumbSize) * at()) / range}px)`
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(sync)
@@ -48,21 +62,20 @@ export function ScrollBar({ target, className }: { target: RefObject<HTMLElement
 
     // A press on the track jumps there, then the drag carries on from that spot.
     const press = (event: PointerEvent) => {
-      const travel = bar.clientHeight - thumb.offsetHeight
-      const range = scroll.scrollHeight - scroll.clientHeight
+      const travel = length() - thumbLength()
+      const range = full() - view()
       if (travel <= 0) return
       if (event.target !== thumb) {
-        const at = (event.clientY - bar.getBoundingClientRect().top - thumb.offsetHeight / 2) / travel
-        scroll.scrollTop = range * Math.min(1, Math.max(0, at))
+        const box = bar.getBoundingClientRect()
+        const spot = (pointer(event) - (across ? box.left : box.top) - thumbLength() / 2) / travel
+        go(range * Math.min(1, Math.max(0, spot)))
       }
-      const start = event.clientY
-      const from = scroll.scrollTop
+      const start = pointer(event)
+      const from = at()
       bar.setPointerCapture(event.pointerId)
       bar.setAttribute("data-drag", "")
       event.preventDefault()
-      const move = (e: PointerEvent) => {
-        scroll.scrollTop = from + ((e.clientY - start) * range) / travel
-      }
+      const move = (e: PointerEvent) => go(from + ((pointer(e) - start) * range) / travel)
       const up = () => {
         bar.removeAttribute("data-drag")
         bar.removeEventListener("pointermove", move)
@@ -74,7 +87,7 @@ export function ScrollBar({ target, className }: { target: RefObject<HTMLElement
       bar.addEventListener("pointercancel", up)
     }
 
-    // The content's height changes without the scrolling element's: watch
+    // The content's size changes without the scrolling element's: watch
     // each child too, and the children that come and go.
     const sizes = new ResizeObserver(schedule)
     const watch = () => {
@@ -98,10 +111,10 @@ export function ScrollBar({ target, className }: { target: RefObject<HTMLElement
       sizes.disconnect()
       children.disconnect()
     }
-  }, [target])
+  }, [target, axis])
 
   return (
-    <div ref={barRef} className={cn("kit-vbar", className)} aria-hidden="true">
+    <div ref={barRef} className={cn(axis === "x" ? "kit-hbar" : "kit-vbar", className)} aria-hidden="true">
       <i ref={thumbRef} />
     </div>
   )

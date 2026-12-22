@@ -132,8 +132,8 @@ export type TableProps<Row> = {
   className?: string
 }
 
-/** The box column, 48px, before the others. Its box stops the click, so ticking never opens the row. */
-function pickColumn<Row>(pick: TablePick<Row>, rows: Row[], rowKey: (row: Row) => string): TableColumn<Row> {
+/** The box column, 48px, before the others. Its box stops the click, so ticking never opens the row. The standard table takes it too. */
+export function pickColumn<Row>(pick: TablePick<Row>, rows: Row[], rowKey: (row: Row) => string): TableColumn<Row> {
   const open = rows.filter(pick.can).map(rowKey)
   const ticked = open.filter((key) => pick.picked.has(key))
   const full = pick.most !== undefined && pick.picked.size >= pick.most

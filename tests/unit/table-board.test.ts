@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { pickFrom } from "@/lib/list-board"
+
 import {
   hideColumn,
   isDefaultView,
@@ -221,6 +223,16 @@ describe("ranges", () => {
     const address = read(query)
     expect(write(address)).toBe(query)
     expect(shown(address)).toEqual([3])
+  })
+})
+
+describe("a text column's pick in a narrowed list", () => {
+  it("keeps the names the list leaves out, as the table makes it over the whole column", () => {
+    const whole = ["A", "B", "C", "D", "E"]
+    const listed = ["A", "B", "C"]
+    const once = pickFrom(["A", "C"], listed, whole, null)
+    expect(once).toEqual({ keep: false, values: ["B"] })
+    expect(pickFrom(["A"], listed, whole, once)).toEqual({ keep: false, values: ["B", "C"] })
   })
 })
 

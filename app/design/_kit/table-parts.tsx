@@ -587,6 +587,10 @@ export function StandardTableCard() {
             const column = columns.find((each) => each.key === key)!
             return [...new Set(rows.filter((row) => passes(row, key)).map((row) => textOf(column.value(row))))]
           }}
+          columnValues={(key) => {
+            const column = columns.find((each) => each.key === key)!
+            return [...new Set(rows.map((row) => textOf(column.value(row))))]
+          }}
           rowLabel={nameOf}
           onOpen={(row) => toast(`Opens ${row.name}’s interview.`, { tone: "info" })}
           pick={
@@ -813,6 +817,7 @@ export function CellStatesCard() {
           sort={null}
           onSort={() => {}}
           listValues={() => []}
+          columnValues={() => []}
           rowLabel={() => "ASHA JUMA"}
           editing={on}
           edit={{

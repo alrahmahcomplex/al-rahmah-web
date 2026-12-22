@@ -449,6 +449,8 @@ export type StandardTableProps<Row> = {
   onSort: (key: string) => void
   /** A text column's values for its tick-box list: the rows the other filters leave, every value the pick names included. */
   listValues: (key: string) => string[]
+  /** A text column's values in every row, whatever the filters say: the pick is made over them, so a value the list leaves out keeps its tick. */
+  columnValues: (key: string) => string[]
   /** Opens a row's sheet; not in edit mode. */
   onOpen?: (row: Row) => void
   /** A row's name, such as the student's. Pass functions that keep their identity (declared outside the page, or useCallback), and memoised columns, so a change redraws only its own row. */
@@ -483,6 +485,7 @@ export function StandardTable<Row>({
   sort,
   onSort,
   listValues,
+  columnValues,
   onOpen,
   rowLabel,
   openKey,
@@ -682,6 +685,7 @@ export function StandardTable<Row>({
                               filter={filters[column.key]}
                               onFilter={(next) => onFilter(column.key, next)}
                               values={listValues}
+                              whole={columnValues}
                               words={words}
                               close={close}
                             />
@@ -748,6 +752,7 @@ function ColumnFilter<Row>({
   filter,
   onFilter,
   values,
+  whole,
   words,
   close,
 }: {
@@ -755,6 +760,7 @@ function ColumnFilter<Row>({
   filter: TableFilter | undefined
   onFilter: (filter: TableFilter | null) => void
   values: (key: string) => string[]
+  whole: (key: string) => string[]
   words: TableWords
   close: () => void
 }) {
@@ -772,8 +778,8 @@ function ColumnFilter<Row>({
         values={listed}
         value={picked}
         onChange={(next) => {
-          // A value the list doesn't offer now keeps what the pick said of it (pickFrom).
-          const kept = pickFrom(next, listed, listed, pick)
+          // A value the list doesn't offer now keeps what the pick said of it, and the shorter form is chosen over the whole column (pickFrom).
+          const kept = pickFrom(next, listed, whole(column.key), pick)
           onFilter(kept ? { pick: kept } : null)
         }}
         clearLabel={clearLabel}

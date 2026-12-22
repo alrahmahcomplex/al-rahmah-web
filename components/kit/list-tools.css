@@ -108,6 +108,7 @@
   transition: background var(--gf-t-fast) var(--gf-ease-out), border-color var(--gf-t-fast) var(--gf-ease-out), color var(--gf-t-fast), transform var(--gf-t-fast) var(--gf-ease-out);
 }
 .kit-schip[data-wide] { grid-column: span 3; }
+.kit-schip[data-full] { grid-column: span 6; }
 .kit-schip > span { overflow: hidden; text-overflow: ellipsis; }
 .kit-schip:hover { background: var(--gf-chrome); border-color: var(--gf-line-strong); }
 .kit-schip:active { transform: scale(0.97); }

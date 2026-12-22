@@ -321,6 +321,9 @@ type ChoicesBase = {
   half?: boolean
 }
 
+/** The longest choice that still fits two small select chips across; a longer one takes the whole row ("Declined and Inactive"). */
+const TWO_ACROSS_LETTERS = 16
+
 /**
  * One filter's choices, as rows with their counts, as chips, or as a grid of
  * small select chips. A one-choice
@@ -355,6 +358,7 @@ export function FilterChoices(
             type="button"
             className="kit-schip"
             data-wide={half || i < wide ? "" : undefined}
+            data-full={option.label.length > TWO_ACROSS_LETTERS ? "" : undefined}
             aria-pressed={pressed(option.value)}
             onClick={() => choose(option.value)}
           >

@@ -210,6 +210,11 @@ as $function$
                 if request_state is null then
                     raise exception 'siblings_changed';
                 end if;
+            elsif save_student_name.father_choice = 'own' and save_student_name.request_id is not null and exists (
+                -- This step's own Sibling request went: `request` went through.
+                select 1 from public.discount_requests r where r.request_id = save_student_name.request_id
+            ) then
+                raise exception 'siblings_changed';
             end if;
         end if;
 

@@ -1,10 +1,16 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useMemo, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 
 import {
+  askBeforeLeaving,
+  type CellGetter,
   ChangeView,
+  createDraftStore,
+  type DraftStore,
+  EditTableButton,
   EmptyState,
   type FilterGroup,
   FilterGroupsMenu,
@@ -20,16 +26,21 @@ import {
   Select,
   StandardTable,
   type StandardColumn,
+  type TableEditing,
   TableStage,
   Tag,
   TextLink,
   ToolsRow,
   useRememberedRows,
   useRememberedView,
+  useWideScreen,
   writeListAddress,
 } from "@/components/kit"
 import { pickWords } from "@/lib/list-board"
+import { schoolOfClass } from "@/lib/school-of-class"
 import { formatDate } from "@/lib/school-calendar"
+import { LEAD_CLASSES } from "@/lib/services/leads"
+import type { School } from "@/lib/services/no-access"
 import { chipsTwoAcross, filterOn, hideColumn, isDefaultView, shownColumns, textOf, withFilter, type CellValue, type TableFilter } from "@/lib/table-board"
 
 import {
@@ -49,9 +60,51 @@ import {
   type BoardState,
   type ColumnKey,
 } from "./board"
+import type { EditModeProps, Refused } from "./edit-mode"
 import { InterviewSheet } from "./interview-sheet"
 import { recordFromInterviews } from "./record-link"
+import { afterEdit, blockedWhy, checkCell, CELL_FIELDS, interviewedBounds } from "./rules"
 import { useSendMany } from "./send-many"
+
+// Edit mode's own code loads when the pencil is first pressed, or when changes wait from before a reload.
+const EditMode = dynamic<EditModeProps>(() => import("./edit-mode"), { ssr: false })
+
+// What each person may change (spec #794, Interviews columns), from their permissions.
+export type InterviewEditRights = {
+  // leads.edit: Student, Gender, Class and Day or boarding.
+  details: boolean
+  // interviews.record: Interviewed, Result and Score.
+  results: boolean
+  // interview_payments.record: Interview fee.
+  fee: boolean
+}
+
+const DETAIL_KEYS: readonly ColumnKey[] = ["student", "gender", "class", "boarding"]
+const RESULT_KEYS: readonly ColumnKey[] = ["interviewed", "result", "score"]
+// Why a column no one changes here is locked (prototype v10).
+const LOCK_WHY: Partial<Record<ColumnKey, string>> = {
+  sn: "Given at registration",
+  registered: "The day the S/N was given",
+  admission: "Given by the system",
+  status: "Closed and reopened on the record",
+  sent: "Set when the result is sent by SMS",
+}
+
+function mayEdit(key: ColumnKey, rights: InterviewEditRights): boolean {
+  if (DETAIL_KEYS.includes(key)) return rights.details
+  if (RESULT_KEYS.includes(key)) return rights.results
+  return key === "fee" && rights.fee
+}
+
+// The drafted rows' ids, as one string, so the board draws again only when a row gains or loses its first change.
+function useDraftedIds(store: { subscribe: (listener: () => void) => () => void; get: () => Readonly<Record<string, unknown>> }): string {
+  const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store])
+  return useSyncExternalStore(
+    subscribe,
+    () => Object.keys(store.get()).join(","),
+    () => "",
+  )
+}
 
 // What the Student column's sort button says the next press does.
 const NAME_SORT_WORDS = {
@@ -78,12 +131,20 @@ function tableColumns({
   today,
   count,
   sentCell,
+  rights,
+  sees,
+  openName,
 }: {
   terms: readonly string[]
   today: string
   count: number
   sentCell: (row: BoardRow) => ReactNode
+  rights: InterviewEditRights
+  sees: readonly School[]
+  openName: (row: BoardRow) => void
 }): (StandardColumn<BoardRow> & { key: ColumnKey; noun?: string })[] {
+  // A class change goes only to the classes of the schools the person sees, as on the record (ADR 0011).
+  const seenClasses = LEAD_CLASSES.filter((className) => sees.includes(schoolOfClass(className)))
   const looks: Record<ColumnKey, Look> = {
     sn: {
       label: "S/N",
@@ -105,6 +166,8 @@ function tableColumns({
       noun: "students",
       sortWords: NAME_SORT_WORDS,
       cell: (row) => <NameCell name={<Highlight text={row.studentName} marks={nameMarks(row.studentName, terms)} />} closed={!!row.closed} />,
+      // The name saves from its own sheet, at once, never as a draft.
+      editor: openName,
     },
     admission: {
       label: "Admission Number",
@@ -131,7 +194,8 @@ function tableColumns({
     class: {
       label: "Class",
       width: 100,
-      cell: (row) => <span className="kit-nowrap">{row.className}</span>,
+      cell: (_, value) => <span className="kit-nowrap">{String(value)}</span>,
+      editOptions: () => seenClasses,
     },
     boarding: { label: "Day or boarding", width: 136 },
     interviewed: {
@@ -140,12 +204,13 @@ function tableColumns({
       noneLabel: "Not yet",
       dayBounds: { max: today },
       cell: (_, value) => (value ? day(value) : quiet("Not yet")),
+      editBounds: (row) => interviewedBounds(row, today),
     },
     result: {
       label: "Result",
       width: 124,
       noneOption: "No result yet",
-      cell: (row) => (row.result === null ? <span className="kit-st-none kit-nowrap">No result yet</span> : <ResultTag result={row.result} />),
+      cell: (_, value) => (value === null ? <span className="kit-st-none kit-nowrap">No result yet</span> : <ResultTag result={value as NonNullable<BoardRow["result"]>} />),
     },
     score: {
       label: "Score",
@@ -154,12 +219,12 @@ function tableColumns({
       noun: "scores",
       filterHint: "In %.",
       placeholders: ["0", "100"],
-      cell: (row) => (row.score === null ? quiet("–") : `${row.score}%`),
+      cell: (_, value) => (value === null || value === "" ? quiet("–") : `${value}%`),
     },
     fee: {
       label: "Interview fee",
       width: 128,
-      cell: (row) => <Tag tone={row.feeStatus === "Paid" ? "ok" : "wait"}>{row.feeStatus}</Tag>,
+      cell: (_, value) => <Tag tone={value === "Paid" ? "ok" : "wait"}>{String(value)}</Tag>,
     },
     sent: {
       label: "Result sent",
@@ -170,6 +235,9 @@ function tableColumns({
   return INTERVIEW_COLUMNS.map((column) => ({
     ...column,
     ...looks[column.key],
+    editable: mayEdit(column.key, rights),
+    lockWhy: LOCK_WHY[column.key],
+    blockedWhy: CELL_FIELDS[column.key] ? (row: BoardRow, get: CellGetter) => blockedWhy(column.key, row, get) : undefined,
   }))
 }
 
@@ -193,8 +261,12 @@ function filterWords(column: StandardColumn<BoardRow> & { noun?: string }, filte
  * type. Each column sorts and filters by its type from its heading; Change
  * view picks the columns, kept on this computer. The state is the address,
  * written with replaceState, so nothing goes back to the server until the
- * year changes or a save refreshes the rows. Read-only: edit mode comes with
- * #799.
+ * year changes or a save refreshes the rows.
+ *
+ * The pencil after Filter turns on edit mode (#799, laptops only, for staff
+ * who may change a column): cells change in place, wait as drafts in the
+ * tab's session storage, and save together after the Save check
+ * (edit-mode.tsx). The rules are the page's own (rules.ts).
  */
 export function InterviewsBoard({
   year,
@@ -204,6 +276,8 @@ export function InterviewsBoard({
   canRecord,
   canMarkFee,
   canSend,
+  rights,
+  sees,
   savedRows,
   savedView,
 }: {
@@ -217,6 +291,10 @@ export function InterviewsBoard({
   canMarkFee: boolean
   // Whether the viewer may send results, so ready rows can be ticked to send by SMS.
   canSend: boolean
+  // What the viewer may change in edit mode.
+  rights: InterviewEditRights
+  // The schools the viewer sees.
+  sees: readonly School[]
   // Rows per page this computer last picked (its cookie), for an address that doesn't say.
   savedRows: RowsPerPage
   // The view cookie's value the server read, so the first paint shows the same columns.
@@ -232,8 +310,61 @@ export function InterviewsBoard({
   const terms = useMemo(() => searchTerms(state.q), [state.q])
   const many = useSendMany(rows)
 
+  // ---------- edit mode ----------
+  const wide = useWideScreen()
+  const canEditAny = rights.details || rights.results || rights.fee
+  // One year's changes, kept in this tab until saved or discarded.
+  const store = useMemo(() => createDraftStore({ storageKey: `drafts:interviews:${year}` }), [year])
+  const draftedKey = useDraftedIds(store)
+  const drafted = useMemo(() => new Set(draftedKey ? draftedKey.split(",") : []), [draftedKey])
+  const [editingOn, setEditingOn] = useState(false)
+  const editing = editingOn && wide && canEditAny
+  const [refused, setRefused] = useState<Refused>({})
+  const refusedText = useMemo(
+    () => Object.fromEntries(Object.entries(refused).map(([id, cells]) => [id, Object.fromEntries(Object.entries(cells).map(([key, cell]) => [key, cell.text]))])),
+    [refused],
+  )
+  const [waiting, setWaiting] = useState<(() => void) | null>(null)
+  const [nameRow, setNameRow] = useState<BoardRow | null>(null)
+  const openName = useCallback((row: BoardRow) => setNameRow(row), [])
+  const closeName = useCallback(() => setNameRow(null), [])
+
+  // Changes kept from before a reload come back with edit mode on. A change to a row no longer
+  // on the list, or to a column the person may no longer change, is let go.
+  const [restored, setRestored] = useState<DraftStore | null>(null)
+  useEffect(() => {
+    if (restored === store || !wide) return
+    /* eslint-disable react-hooks/set-state-in-effect -- reading the tab's storage after hydration */
+    setRestored(store)
+    const kept = store.get()
+    for (const [id, cells] of Object.entries(kept)) {
+      if (!rows.some((row) => row.id === id)) store.drop(id)
+      else for (const key of Object.keys(cells)) if (!CELL_FIELDS[key as ColumnKey] || !mayEdit(key as ColumnKey, rights)) store.drop(id, key)
+    }
+    if (store.count() > 0 && canEditAny) setEditingOn(true)
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [restored, wide, store, rows, rights, canEditAny])
+
+  // A row that leaves the list as it is read again (moved to a school out of sight, or deleted) takes its changes with it.
+  useEffect(() => {
+    for (const id of Object.keys(store.get())) if (!rows.some((row) => row.id === id)) store.drop(id)
+  }, [store, rows])
+
   // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
   const set = (changes: Partial<BoardState>) => writeListAddress(state, changes, (next) => interviewsHref(year, next, null))
+
+  const setEditing = (on: boolean) => {
+    if (on) {
+      // Results go only from saved values: the ticks clear, and the sheet closes.
+      many.clear()
+      if (state.open) set({ open: null })
+      setEditingOn(true)
+    } else if (store.count() > 0) setWaiting(() => () => setEditingOn(false))
+    else {
+      setRefused({})
+      setEditingOn(false)
+    }
+  }
 
   const columns = useMemo(
     () =>
@@ -242,8 +373,11 @@ export function InterviewsBoard({
         today,
         count: rows.length,
         sentCell: many.sentCell,
+        rights,
+        sees,
+        openName,
       }),
-    [terms, today, rows.length, many.sentCell],
+    [terms, today, rows.length, many.sentCell, rights, sees, openName],
   )
   const address = { filters: state.filters, sort: state.sort }
   const onShow = shownColumns(INTERVIEW_COLUMNS, hidden, address)
@@ -251,13 +385,43 @@ export function InterviewsBoard({
   const offShow = new Set(INTERVIEW_COLUMNS.filter((column) => !onShow.includes(column.key)).map((column) => column.key))
   const drawn = columns.filter((column) => onShow.includes(column.key))
 
+  const edit: TableEditing<BoardRow> = {
+    store,
+    check: (row, key, get) => checkCell(row, key, get, today),
+    afterEdit: (row, key, to, get) => afterEdit(row, key, to, get, today),
+    refused: refusedText,
+    // Changing a refused cell again sends it again, with the interview cells refused only because it was; a cell refused on its own waits until it is changed too.
+    onEdit: (id, key) => {
+      const cells = refused[id]
+      if (!cells) return
+      const partners = RESULT_KEYS.includes(key as ColumnKey) ? RESULT_KEYS.filter((each) => each !== key && cells[each]?.partner) : []
+      const clear = [key, ...partners].filter((each) => each in cells)
+      if (clear.length === 0) return
+      // A partner the colleague saved with the same value has nothing left to send.
+      const row = rows.find((each) => each.id === id)
+      const drafted = store.row(id)
+      for (const each of partners) {
+        const column = columns.find((one) => one.key === each)
+        if (row && column && drafted?.[each] && drafted[each].to === column.value(row)) store.drop(id, each)
+      }
+      setRefused((now) => {
+        if (!now[id]) return now
+        const next = { ...now[id] }
+        for (const each of clear) delete next[each]
+        return { ...now, [id]: next }
+      })
+    },
+    columns,
+  }
+
+  // Filtering and sorting use the saved values; a row with changes stays in the list whatever the filters say.
   const shown = useMemo(
     () =>
       sortRows(
-        rows.filter((row) => passes(row, state, terms)),
+        rows.filter((row) => drafted.has(row.id) || passes(row, state, terms)),
         state.sort,
       ),
-    [rows, state, terms],
+    [rows, state, terms, drafted],
   )
   const { page, rows: pageRows, from } = pageOf(shown, state.page, state.rows)
 
@@ -349,7 +513,11 @@ export function InterviewsBoard({
               label: String(each.year),
               hint: `· ${each.count} ${each.count === 1 ? "interview" : "interviews"}`,
             }))}
-            onValueChange={(value) => router.push(interviewsHref(Number(value)))}
+            onValueChange={(value) => {
+              // With changes waiting, another year asks Save, Discard or Keep editing first.
+              const to = interviewsHref(Number(value))
+              if (!askBeforeLeaving(to)) router.push(to)
+            }}
           />
           <ChangeView
             columns={columns.map((column) => ({
@@ -363,14 +531,31 @@ export function InterviewsBoard({
             onReset={defaultView}
           />
           <FilterGroupsMenu title="Filter interviews by" groups={groups} onClear={clearMenu} clearLabel="Clear these filters" />
+          {canEditAny && wide && <EditTableButton on={editing} onChange={setEditing} disabled={many.busy && !editing} />}
         </ToolsRow>
+
+        {(editing || drafted.size > 0 || nameRow) && (
+          <EditMode
+            store={store}
+            rows={rows}
+            columns={columns}
+            edit={edit}
+            editing={editing}
+            refused={refused}
+            setRefused={setRefused}
+            waiting={waiting}
+            onWaitingDone={() => setWaiting(null)}
+            nameRow={nameRow}
+            onNameClose={closeName}
+          />
+        )}
 
         {on.length > 0 && <FilterLine filters={on} onClear={clearFilters} />}
         <p className="sr-only" aria-live="polite">
           {matching ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : ""}
         </p>
 
-        {canSend && many.bar}
+        {canSend && !editing && many.bar}
 
         <StandardTable
           page={page}
@@ -385,6 +570,8 @@ export function InterviewsBoard({
           listValues={listValues}
           columnValues={columnValues}
           onOpen={(row) => set({ open: row.id })}
+          editing={editing}
+          edit={edit}
           rowLabel={rowLabel}
           openKey={state.open}
           pick={canSend ? many.pick : undefined}

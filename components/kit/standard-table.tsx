@@ -79,6 +79,8 @@ export type StandardColumn<Row> = BoardColumn<Row> & {
   blockedWhy?: (row: Row, get: CellGetter) => string | null
   /** How the cell is changed; by type when left out (text and number in the cell, class and choice chips, date calendar). A function opens the page's own sheet. */
   editor?: "inline" | "chips" | "calendar" | ((row: Row) => void)
+  /** Class and choice: the options a row's editor offers, when fewer than the filter's (such as only the classes of the schools the person sees). */
+  editOptions?: (row: Row) => readonly string[]
   /** Calendar: the first and last days a row's cell may take. */
   editBounds?: (row: Row, get: CellGetter) => { min?: string; max?: string }
   /** Inline: the value typed; text goes to capitals with single spaces, numbers to a number, empty to nothing. */
@@ -93,6 +95,8 @@ export type TableEditing<Row> = {
   afterEdit?: (row: Row, key: string, to: CellValue, get: CellGetter) => DraftChange[]
   /** Cells the last save refused, by row and column, with why. */
   refused?: Readonly<Record<string, Readonly<Record<string, string>>>>
+  /** Told after a cell is changed in the table, so the page can drop that cell's refusal. */
+  onEdit?: (id: string, key: string) => void
   /** Says why a cell can't be changed; an info toast when left out. */
   onBlocked?: (why: string) => void
   /** Every column, hidden ones too, so `check` and `afterEdit` read a hidden column's value. The columns drawn when left out. */
@@ -353,7 +357,8 @@ function TypedEditor<Row>({ row, column, value, get, actions, label, id }: Edito
   const finish = (keep: boolean, stay: boolean) => {
     if (done.current) return
     done.current = true
-    if (keep && text !== textOf(value)) actions.current.commit(row, column, parseTyped(column, text), get, stay)
+    // The same text kept still commits the value as it is, so a refused cell can be confirmed again.
+    if (keep) actions.current.commit(row, column, text !== textOf(value) ? parseTyped(column, text) : value, get, stay)
     else actions.current.close(id, column.key, stay)
   }
   return (
@@ -368,7 +373,8 @@ function TypedEditor<Row>({ row, column, value, get, actions, label, id }: Edito
       aria-label={label}
       onFocus={(event) => event.currentTarget.select()}
       onChange={(event) => setText(event.target.value)}
-      onBlur={() => finish(true, false)}
+      // A click away keeps a change; only Enter or Tab confirms the same text again (a refused cell's value).
+      onBlur={() => finish(text !== textOf(value), false)}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault()
@@ -415,8 +421,8 @@ function PopEditor<Row>({ row, column, value, get, actions, label, id }: EditorP
                     label={column.label}
                     look="grid"
                     noAll
-                    half={chipsTwoAcross(column.type, (column.options ?? []).map((option) => column.optionLabel?.(option) ?? option))}
-                    options={(column.options ?? []).map((option) => ({
+                    half={chipsTwoAcross(column.type, (column.editOptions?.(row) ?? column.options ?? []).map((option) => column.optionLabel?.(option) ?? option))}
+                    options={(column.editOptions?.(row) ?? column.options ?? []).map((option) => ({
                       value: option,
                       label: column.optionLabel?.(option) ?? option,
                     }))}
@@ -557,9 +563,13 @@ export function StandardTable<Row>({
       },
       commit: (row, column, to, get, stay) => {
         const id = rowKey(row)
-        if (store && to !== get(column.key)) {
+        // A refused cell's change starts again from the value saved now (a colleague's), even when the same value is picked again.
+        const refused = !!store?.row(id)?.[column.key] && !!edit?.refused?.[id]?.[column.key]
+        if (store && (to !== get(column.key) || refused)) {
+          if (refused) store.drop(id, column.key)
           const after = edit?.afterEdit?.(row, column.key, to, (key) => (key === column.key ? to : get(key))) ?? []
           store.set([{ id, key: column.key, from: column.value(row), to }, ...after])
+          edit?.onEdit?.(id, column.key)
         }
         setActive(null)
         if (stay) focusCell(id, column.key)
@@ -868,15 +878,18 @@ function ColumnFilter<Row>({
 export function EditTableButton({
   on,
   onChange,
+  disabled = false,
   label = "Edit the table",
   stopLabel = "Stop editing the table",
 }: {
   on: boolean
   onChange: (on: boolean) => void
+  /** Off while something else the table does runs, such as sending results. */
+  disabled?: boolean
   label?: string
   stopLabel?: string
 }) {
-  return <RoundButton icon="pen" size={40} label={on ? stopLabel : label} aria-pressed={on} className="kit-st-pen" onClick={() => onChange(!on)} />
+  return <RoundButton icon="pen" size={40} label={on ? stopLabel : label} aria-pressed={on} className="kit-st-pen" disabled={disabled} onClick={() => onChange(!on)} />
 }
 
 /** Whether the screen is a phone's (860px or less); false until the page is drawn, so a laptop's first paint stays as it is. */

@@ -141,14 +141,16 @@ const ROWS = makeRows()
 const quiet = (words: string) => <span className="kit-st-none">{words}</span>
 const tag = (value: string) => <Tag tone={TONE[value]}>{value}</Tag>
 
-type Role = "officer" | "cashier" | "viewer"
+type Role = "officer" | "primary" | "cashier" | "viewer"
 const ROLE_OPTIONS = [
   { value: "officer", label: "Admissions Officer" },
+  { value: "primary", label: "Admissions Officer, primary school only" },
   { value: "cashier", label: "Cashier" },
   { value: "viewer", label: "Receptionist" },
 ]
 const CAN: Record<Role, readonly string[]> = {
   officer: ["edit", "rec", "fee"],
+  primary: ["edit", "rec", "fee"],
   cashier: ["fee"],
   viewer: [],
 }
@@ -237,6 +239,8 @@ function interviewColumns(role: Role): StandardColumn<Interview>[] {
       width: 100,
       value: (r) => r.cls,
       options: CLASSES,
+      // A class change goes only to the classes of the schools the person sees.
+      editOptions: role === "primary" ? () => CLASSES.filter((c) => !c.startsWith("FORM")) : undefined,
       param: "class",
       sortParam: "class",
       editable: may("edit"),
@@ -418,17 +422,32 @@ export function StandardTableCard() {
     check: checkCell,
     afterEdit,
     refused,
+    // Changing a refused cell again lets it be saved again.
+    onEdit: (id, key) =>
+      setRefused((now) => {
+        if (!now[id]?.[key]) return now
+        const cells = { ...now[id] }
+        delete cells[key]
+        return { ...now, [id]: cells }
+      }),
     columns,
   }
   const wrong = wrongCells(drafts, rowIn, columns, edit)
   const count = countDrafts(drafts)
-  const checkRows: SaveCheckRow[] = Object.entries(drafts).map(([id, cells]) => {
+  // A refused cell waits until it is changed again: it is left out of the check and the save.
+  const waiting = (id: string, key: string) => !!refused[id]?.[key]
+  const sendable = Object.fromEntries(
+    Object.entries(drafts)
+      .map(([id, cells]) => [id, Object.entries(cells).filter(([key]) => !waiting(id, key))] as const)
+      .filter(([, cells]) => cells.length > 0),
+  )
+  const checkRows: SaveCheckRow[] = Object.entries(sendable).map(([id, cells]) => {
     const row = rowIn(id)!
     return {
       id,
       name: row.name,
       note: `S/N ${row.sn}`,
-      changes: Object.entries(cells).map(([key, draft]) => {
+      changes: cells.map(([key, draft]) => {
         const column = columns.find((each) => each.key === key)!
         return {
           label: column.label,
@@ -449,7 +468,7 @@ export function StandardTableCard() {
   const apply = (skip?: { id: string; key: string }) =>
     setRows((now) =>
       now.map((row) => {
-        const cells = Object.entries(drafts[row.id] ?? {}).filter(([key]) => !(skip && skip.id === row.id && skip.key === key))
+        const cells = (sendable[row.id] ?? []).filter(([key]) => !(skip && skip.id === row.id && skip.key === key))
         if (cells.length === 0) return row
         const next = { ...row, ...Object.fromEntries(cells.map(([key, draft]) => [key, draft.to])) } as Interview
         return cells.some(([key]) => key === "res") ? { ...next, sent: null } : next
@@ -457,30 +476,18 @@ export function StandardTableCard() {
     )
   const save = () => {
     setDialog(null)
-    const first = Object.keys(drafts)[0]
-    if (clash && first) {
-      const key = Object.keys(drafts[first])[0]
-      const kept = drafts[first][key]
-      apply({ id: first, key })
-      store.clear()
-      store.set({ id: first, key, from: kept.from, to: kept.to })
-      setRefused({
-        [first]: {
-          [key]: `ASHA M. changed this at 10:42. It now says ${shown(
-            columns.find((c) => c.key === key)!,
-            kept.from,
-          )}.`,
-        },
-      })
-      toast(`${count - 1} ${count - 1 === 1 ? "change" : "changes"} saved. 1 refused.`, { tone: "info" })
+    const cells = Object.entries(sendable).flatMap(([id, list]) => list.map(([key, draft]) => ({ id, key, draft })))
+    // Someone else changed the first: it is refused and stays red; the others save.
+    const clashed = clash ? cells[0] : undefined
+    apply(clashed)
+    for (const cell of cells) if (cell !== clashed) store.drop(cell.id, cell.key)
+    if (clashed) {
+      const words = `ASHA M. changed this at 10:42. It now says ${shown(columns.find((c) => c.key === clashed.key)!, clashed.draft.from)}.`
+      setRefused((now) => ({ ...now, [clashed.id]: { ...now[clashed.id], [clashed.key]: words } }))
+      toast(`${cells.length - 1} ${cells.length - 1 === 1 ? "change" : "changes"} saved. 1 refused.`, { tone: "info" })
       return
     }
-    apply()
-    store.clear()
-    setRefused({})
-    toast(`${count} ${count === 1 ? "change" : "changes"} saved.`, {
-      tone: "good",
-    })
+    toast(`${cells.length} ${cells.length === 1 ? "change" : "changes"} saved.`, { tone: "good" })
   }
   const discard = () => {
     setDialog(null)
@@ -650,7 +657,7 @@ export function StandardTableCard() {
         actions={[
           {
             label: "Save",
-            onClick: () => setDialog(wrong.some((cell) => !cell.refused) ? null : "check"),
+            onClick: () => setDialog(wrong.some((cell) => !cell.refused) || Object.keys(sendable).length === 0 ? null : "check"),
           },
           { label: "Discard", onClick: () => (discard(), setEditing(false)) },
           { label: "Keep editing", onClick: () => setDialog(null) },

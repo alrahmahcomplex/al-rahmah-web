@@ -98,6 +98,9 @@ export type FeePreview = {
   // Whole TZS, now and after; null without payments.view.
   schoolFee: number | null
   schoolFeeAfter: number | null
+  // The assignee a Class change would remove (their role can't see the new
+  // school), by name, or null.
+  assigneeCleared: string | null
 }
 
 export type FeePreviewError = "forbidden" | "not_found" | "lead_closed" | "invalid" | "unavailable"
@@ -124,7 +127,7 @@ export async function previewLeadFee(
     console.error("Could not preview a School fee", error)
     return { ok: false, error: "unavailable" }
   }
-  const row = data as { has_schedule: boolean; changes: boolean; school_fee: number | null; school_fee_after: number | null }
+  const row = data as { has_schedule: boolean; changes: boolean; school_fee: number | null; school_fee_after: number | null; assignee_cleared?: string | null }
   return {
     ok: true,
     data: {
@@ -132,6 +135,7 @@ export async function previewLeadFee(
       changes: row.changes === true,
       schoolFee: row.school_fee ?? null,
       schoolFeeAfter: row.school_fee_after ?? null,
+      assigneeCleared: row.assignee_cleared ?? null,
     },
   }
 }

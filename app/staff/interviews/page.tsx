@@ -11,11 +11,16 @@ import { createClient } from "@/utils/supabase/server"
 
 import { closedState } from "../applicants/[id]/closed-state"
 import { NoAccessPage } from "../no-access/no-access-page"
-import { accessNeeds, opensStudentPage } from "../no-access/needs"
+import { accessNeeds, opensStudentPage, schoolsSeen } from "../no-access/needs"
 import { requireStaff } from "../session"
 import { defaultInterviewYear, parseYear, type BoardRow } from "./board"
 import { InterviewsBoard } from "./interviews-board"
 import { interviewRows } from "./rows"
+
+// Edit mode saves through a Server Action of this page, which stops starting
+// students at 45 seconds (edit-actions.ts). Sixty seconds is within Vercel
+// Hobby's function limit with or without Fluid compute.
+export const maxDuration = 60
 
 export const metadata: Metadata = {
   title: pageTitle("Interviews"),
@@ -96,6 +101,12 @@ export default async function InterviewsPage({
       canRecord={staff.permissions.includes("interviews.record")}
       canMarkFee={staff.permissions.includes("interview_payments.record")}
       canSend={staff.permissions.includes("results.send")}
+      rights={{
+        details: staff.permissions.includes("leads.edit"),
+        results: staff.permissions.includes("interviews.record"),
+        fee: staff.permissions.includes("interview_payments.record"),
+      }}
+      sees={schoolsSeen(staff)}
       savedRows={parseRows(jar.get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
       savedView={jar.get(listViewCookie("interviews"))?.value}
     />

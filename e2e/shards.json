@@ -10,6 +10,7 @@
     "cached-pages.spec.ts": 8.3,
     "discount-code.spec.ts": 39.4,
     "discount-code.turnstile-fails.spec.ts": 5.3,
+    "interviews-edit.spec.ts": 8.4,
     "login.spec.ts": 13.7,
     "result-release.spec.ts": 21.8,
     "school-fee-payments.spec.ts": 6.8,

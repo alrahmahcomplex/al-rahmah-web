@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 
@@ -8,13 +8,15 @@ import { readRange, type Range } from "@/lib/table-board"
 
 // The From and To boxes on a page that keeps its filters in the address: what
 // it reads back is the typed range in order, or nothing while an end can't be read.
-let clear: () => void = () => {}
-
 function AddressPanel() {
   const [value, setValue] = useState<Range | null>(null)
-  clear = () => setValue(null)
   return (
-    <NumberRangePanel label="Score" value={value} onChange={(next) => setValue(next && readRange(next))} clearLabel="Show every score" onDone={() => {}} />
+    <>
+      <NumberRangePanel label="Score" value={value} onChange={(next) => setValue(next && readRange(next))} clearLabel="Show every score" onDone={() => {}} />
+      <button type="button" onClick={() => setValue(null)}>
+        Clear filters
+      </button>
+    </>
   )
 }
 
@@ -57,7 +59,7 @@ describe("NumberRangePanel", () => {
     render(<AddressPanel />)
     type(from(), "50")
     type(to(), "80")
-    act(() => clear())
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
     expect([from().value, to().value]).toEqual(["", ""])
   })
 })

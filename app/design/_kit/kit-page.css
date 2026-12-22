@@ -56,3 +56,16 @@
 /* The public parts (#508 step 8): a FieldStack of demos 420px wide at most, and the public wash behind the brand cards. */
 .kp-col { max-width: 420px; }
 .kp-wash { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; padding: 24px 12px; border-radius: 20px; background: var(--gf-paper) var(--gf-public-wash); }
+/* The standard table's demos (table-parts.tsx): a box of a laptop list's height, which the table fills. */
+.kp-st-demo { height: 640px; display: flex; flex-direction: column; gap: 14px; padding-right: 18px; }
+.kp-st-demo > * { flex: none; }
+.kp-st-demo > .kit-st { flex: 1 1 auto; }
+.kp-st-name { font-weight: 600; color: var(--gf-ink); }
+.kp-st-empty { margin: 24px 0; text-align: center; color: var(--gf-ink-soft); }
+.kp-st-heads { display: flex; flex-wrap: wrap; gap: 24px; }
+.kp-st-head { display: flex; flex-direction: column; gap: 8px; width: 168px; padding: 6px 12px 10px; border-bottom: 1px solid var(--gf-mist); font-size: 12px; font-weight: 600; color: var(--gf-quiet); }
+.kp-st-head small { font-weight: 400; font-size: 12.5px; }
+.kp-st-pops { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.kit-pop.kp-st-pop { position: static; box-shadow: none; border: var(--gf-stroke) solid var(--gf-line); }
+.kp-st-states { padding-right: 18px; }
+@media (max-width: 860px) { .kp-st-demo { height: 560px; padding-right: 0; } }

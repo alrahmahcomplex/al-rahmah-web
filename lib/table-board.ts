@@ -1,0 +1,304 @@
+import { DAY, parsePick, pickPasses, plain, sortBy, writePick, type SortOf, type ValuePick } from "@/lib/list-board"
+
+// The standard table's filters, sort, address and view (spec #794, prototype
+// v10): one set of rules per column type, beside the older per-page helpers in
+// lib/list-board.ts, which go once the last page moves. Pure, so a page, the
+// kit's table and the tests share it.
+//
+// A column's type picks its filter, its sort and its editor:
+//   text    a tick-box list of its values with search (a ValuePick)
+//   number  From and To boxes (a range), or an old link's list of values
+//   date    a From–To calendar (a range of "YYYY-MM-DD")
+//   class   chips, in the school's class order
+//   choice  chips, in the column's own order
+
+export type ColumnType = "text" | "number" | "date" | "class" | "choice"
+
+/** A cell's saved value: text, a number, a day "YYYY-MM-DD", an option, or nothing. */
+export type CellValue = string | number | null
+
+/** A range as typed or picked; "" leaves that end open. Numbers are kept as typed. */
+export type Range = { from: string; to: string }
+
+/**
+ * A column's filter. Text columns keep a pick; number columns a range, or the
+ * pick an old link carried; date columns a range; class and choice columns the
+ * options ticked, "" standing for no value.
+ */
+export type TableFilter = { pick: ValuePick } | { range: Range } | { options: string[] }
+
+export type TableFilters = Readonly<Record<string, TableFilter>>
+
+export type TableSort = SortOf<string>
+
+export type BoardColumn<Row> = {
+  /** The column's stable key, kept in the view cookie. */
+  key: string
+  type: ColumnType
+  /** The saved value; filtering and sorting read only this, never a draft. */
+  value: (row: Row) => CellValue
+  /** Class and choice: the options in their order, which the sort follows. */
+  options?: readonly string[]
+  /** The value's place when sorting, if not the value itself (text sorts by its plain letters). */
+  sortValue?: (row: Row) => string | number | null
+  /** The filter's name in the address; the key when left out. */
+  param?: string
+  /** The column's name in the address's `sort`; the param when left out. */
+  sortParam?: string
+  /** Class and choice: each option's word in the address; "none" stands for no value. The option itself when left out. */
+  codes?: Readonly<Record<string, string>>
+}
+
+const NONE_CODE = "none"
+const RANGE = ".."
+
+// ---------- filters ----------
+
+/** Whether a filter narrows its column. A pick of nothing ticked does: it shows no rows. */
+export function filterOn(filter: TableFilter | undefined): boolean {
+  if (!filter) return false
+  if ("pick" in filter) return true
+  if ("range" in filter) return filter.range.from !== "" || filter.range.to !== ""
+  return filter.options.length > 0
+}
+
+/** The text a text column's list shows for a row, "" for no value. */
+export function textOf(value: CellValue): string {
+  return value === null ? "" : String(value)
+}
+
+function inRange(value: CellValue, range: Range, type: ColumnType): boolean {
+  if (value === null || value === "") return false
+  if (type === "number") {
+    const at = Number(value)
+    const from = range.from === "" ? -Infinity : Number(range.from)
+    const to = range.to === "" ? Infinity : Number(range.to)
+    return at >= from && at <= to
+  }
+  const day = String(value)
+  return (range.from === "" || day >= range.from) && (range.to === "" || day <= range.to)
+}
+
+/** Whether a row passes one column's filter. */
+export function passesFilter<Row>(column: BoardColumn<Row>, row: Row, filter: TableFilter | undefined): boolean {
+  if (!filterOn(filter) || !filter) return true
+  const value = column.value(row)
+  if ("pick" in filter) return pickPasses(filter.pick, textOf(value))
+  if ("range" in filter) return inRange(value, filter.range, column.type)
+  return filter.options.includes(value === null ? "" : String(value))
+}
+
+/** Whether a row passes every column's filter, leaving out `skip` (so a column's own list offers what the others leave). */
+export function passesFilters<Row>(columns: readonly BoardColumn<Row>[], row: Row, filters: TableFilters, skip?: string): boolean {
+  return columns.every((column) => column.key === skip || passesFilter(column, row, filters[column.key]))
+}
+
+/** The filters without one column's, as hiding a column leaves them. */
+export function withoutFilter(filters: TableFilters, key: string): TableFilters {
+  if (!(key in filters)) return filters
+  const next = { ...filters }
+  delete next[key]
+  return next
+}
+
+/** The filters with one column's set, or taken away when `filter` narrows nothing. */
+export function withFilter(filters: TableFilters, key: string, filter: TableFilter | null): TableFilters {
+  if (!filter || (!("pick" in filter) && !filterOn(filter))) return withoutFilter(filters, key)
+  return { ...filters, [key]: filter }
+}
+
+// ---------- sort ----------
+
+/** A column's place for a row when sorting: options by their order, text by its plain letters, the rest as they are. */
+export function sortValueOf<Row>(column: BoardColumn<Row>, row: Row): string | number | null {
+  if (column.sortValue) return column.sortValue(row)
+  const value = column.value(row)
+  if (value === null || value === "") return null
+  if (column.type === "class" || column.type === "choice") {
+    const at = column.options?.indexOf(String(value)) ?? -1
+    return at === -1 ? String(value) : at
+  }
+  if (column.type === "text") return plain(String(value)).trim()
+  return value
+}
+
+/** The rows in the sort's order; with no sort, or a sort on no column, the page's own order (`own`). Empty values go last. */
+export function sortTable<Row>(rows: readonly Row[], columns: readonly BoardColumn<Row>[], sort: TableSort | null, own: (a: Row, b: Row) => number): Row[] {
+  const column = sort ? columns.find((each) => each.key === sort.key) : undefined
+  if (!sort || !column) return [...rows].sort(own)
+  return sortBy(rows, sort, { [sort.key]: (row: Row) => sortValueOf(column, row) }, own)
+}
+
+// ---------- the address ----------
+
+type Params = {
+  get(name: string): string | null
+  getAll(name: string): string[]
+}
+
+const paramOf = (column: { key: string; param?: string }) => column.param ?? column.key
+const sortParamOf = (column: { key: string; param?: string; sortParam?: string }) => column.sortParam ?? paramOf(column)
+const NUMBER = /^-?\d{1,9}(\.\d{1,4})?$/
+
+function parseRange(text: string, type: "number" | "date"): Range | null {
+  const end = (part: string) => (part === "" || (type === "date" ? DAY.test(part) : NUMBER.test(part)) ? part : null)
+  const at = text.indexOf(RANGE)
+  const from = end(at === -1 ? text : text.slice(0, at))
+  const to = end(at === -1 ? text : text.slice(at + RANGE.length))
+  if (from === null || to === null || (from === "" && to === "")) return null
+  if (from !== "" && to !== "" && (type === "number" ? Number(from) > Number(to) : from > to)) return { from: to, to: from }
+  return { from, to }
+}
+
+function writeRange(range: Range): string {
+  return range.from === range.to ? range.from : `${range.from}${RANGE}${range.to}`
+}
+
+/**
+ * One column's filter from the address, or undefined. A range reads as
+ * `from..to`, `from..` or `..to`, and one value as from it to itself, so an
+ * old `date=2026-09-25` reads as that day. An old number column's list of
+ * values (`sn=12&sn=14`, `sn-not`, `sn-none`) keeps its pick.
+ */
+export function parseColumnFilter<Row>(params: Params, column: BoardColumn<Row>): TableFilter | undefined {
+  const name = paramOf(column)
+  if (column.type === "text") {
+    const pick = parsePick(params, name)
+    return pick ? { pick } : undefined
+  }
+  if (column.type === "date") {
+    const range = parseRange(params.get(name) ?? "", "date")
+    return range ? { range } : undefined
+  }
+  if (column.type === "number") {
+    const all = params.getAll(name)
+    if (all.length === 1 && all[0].includes(RANGE)) {
+      const range = parseRange(all[0], "number")
+      return range ? { range } : undefined
+    }
+    const pick = parsePick(params, name)
+    return pick ? { pick } : undefined
+  }
+  const codes = column.codes ?? {}
+  const optionOf = (code: string) => {
+    if (code === NONE_CODE) return ""
+    return column.options?.find((option) => (codes[option] ?? option) === code)
+  }
+  const options = (params.get(name) ?? "")
+    .split(",")
+    .map(optionOf)
+    .filter((option): option is string => option !== undefined)
+  const wanted = [...new Set(options)]
+  return wanted.length ? { options: wanted } : undefined
+}
+
+/** One column's filter into the address. */
+export function writeColumnFilter<Row>(params: URLSearchParams, column: BoardColumn<Row>, filter: TableFilter | undefined): void {
+  if (!filter) return
+  const name = paramOf(column)
+  if ("pick" in filter) return writePick(params, name, filter.pick)
+  if ("range" in filter) {
+    if (filterOn(filter)) params.set(name, writeRange(filter.range))
+    return
+  }
+  if (!filter.options.length) return
+  const codes = column.codes ?? {}
+  const order = column.options ?? []
+  const ordered = [...filter.options].sort((a, b) => (a === "" ? -1 : b === "" ? 1 : order.indexOf(a) - order.indexOf(b)))
+  params.set(name, ordered.map((option) => (option === "" ? NONE_CODE : (codes[option] ?? option))).join(","))
+}
+
+export type TableAddress = { filters: TableFilters; sort: TableSort | null }
+
+/** The filters and sort the address asks of a table; anything unreadable means none. */
+export function parseTableAddress<Row>(params: Params, columns: readonly BoardColumn<Row>[]): TableAddress {
+  const filters: Record<string, TableFilter> = {}
+  for (const column of columns) {
+    const filter = parseColumnFilter(params, column)
+    if (filter) filters[column.key] = filter
+  }
+  const sortName = params.get("sort")
+  const dir = params.get("dir")
+  const sorted = sortName ? columns.find((column) => sortParamOf(column) === sortName) : undefined
+  return {
+    filters,
+    sort: sorted && (dir === "asc" || dir === "desc") ? { key: sorted.key, dir } : null,
+  }
+}
+
+/** Writes a table's filters and sort into the address, in the columns' order. */
+export function writeTableAddress<Row>(params: URLSearchParams, columns: readonly BoardColumn<Row>[], { filters, sort }: TableAddress): void {
+  for (const column of columns) writeColumnFilter(params, column, filters[column.key])
+  const sorted = sort ? columns.find((column) => column.key === sort.key) : undefined
+  if (sort && sorted) {
+    params.set("sort", sortParamOf(sorted))
+    params.set("dir", sort.dir)
+  }
+}
+
+// ---------- the view: which columns show ----------
+
+export type ViewColumn = {
+  key: string
+  /** Hidden until the person shows it in Change view. */
+  hidden?: boolean
+  /** Always shown, such as the student's name: Change view can't hide it. */
+  always?: boolean
+}
+
+const VIEW_KEY = /^[a-z][a-z0-9_]{0,39}$/
+const VIEW_MOST = 60
+
+/**
+ * The hidden columns, from the view cookie's value: the columns that differ
+ * from the defaults, by key, `-key` hidden and `+key` shown, joined by dots.
+ * Unknown keys, an always-shown column and anything unreadable are ignored.
+ */
+export function parseView(value: string | undefined, columns: readonly ViewColumn[]): Set<string> {
+  const hidden = new Set(columns.filter((column) => column.hidden && !column.always).map((column) => column.key))
+  for (const token of (value ?? "").split(".").slice(0, VIEW_MOST)) {
+    const sign = token[0]
+    const key = token.slice(1)
+    const column = VIEW_KEY.test(key) ? columns.find((each) => each.key === key) : undefined
+    if (!column || column.always) continue
+    if (sign === "-") hidden.add(key)
+    else if (sign === "+") hidden.delete(key)
+  }
+  return hidden
+}
+
+/** The view cookie's value for these hidden columns, or null when they are the defaults (the cookie then goes). */
+export function writeView(hidden: ReadonlySet<string>, columns: readonly ViewColumn[]): string | null {
+  const tokens: string[] = []
+  for (const column of columns) {
+    if (column.always) continue
+    const isHidden = hidden.has(column.key)
+    if (isHidden && !column.hidden) tokens.push(`-${column.key}`)
+    if (!isHidden && column.hidden) tokens.push(`+${column.key}`)
+  }
+  return tokens.length ? tokens.join(".") : null
+}
+
+/** Whether the hidden columns are the defaults. */
+export function isDefaultView(hidden: ReadonlySet<string>, columns: readonly ViewColumn[]): boolean {
+  return writeView(hidden, columns) === null
+}
+
+/**
+ * The keys of the columns on show: those the view doesn't hide, and for this
+ * visit any hidden column the address filters or sorts on, so a shared link
+ * still makes sense. The saved view doesn't change.
+ */
+export function shownColumns(columns: readonly ViewColumn[], hidden: ReadonlySet<string>, { filters, sort }: TableAddress): string[] {
+  return columns
+    .filter((column) => column.always || !hidden.has(column.key) || filterOn(filters[column.key]) || sort?.key === column.key)
+    .map((column) => column.key)
+}
+
+/** The address once a column is hidden: its filter and its sort go with it. */
+export function hideColumn(address: TableAddress, key: string): TableAddress {
+  return {
+    filters: withoutFilter(address.filters, key),
+    sort: address.sort?.key === key ? null : address.sort,
+  }
+}

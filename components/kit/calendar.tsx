@@ -51,8 +51,8 @@ function DayButton({ day, modifiers, ...props }: DayButtonProps) {
       {...props}
       data-day={isoOf(day.date)}
       aria-current={modifiers.today ? "date" : undefined}
-      // In week mode each day of the chosen week says so, as the prototype's pressed days do.
-      aria-pressed={modifiers.band ? true : undefined}
+      // In week mode each day of the chosen week says so, as the prototype's pressed days do; a range's two ends too.
+      aria-pressed={modifiers.band || modifiers.rangeEnd ? true : undefined}
     />
   )
 }
@@ -73,6 +73,12 @@ export type MonthGridProps = {
   max?: string
   /** Focus the chosen day (or today) when it appears, as in the date field's popup. */
   autoFocus?: boolean
+  /**
+   * A From–To range in place of `value` (the standard table's date filter,
+   * prototype v10): its two ends pressed in indigo, the days between on
+   * Lavender Whisper. "" leaves an end open.
+   */
+  range?: { from: string; to: string }
   words?: Partial<DateWords>
   className?: string
 }
@@ -86,9 +92,11 @@ export type MonthGridProps = {
  * rounded ends and the week under the pointer a Lavender Mist band.
  * On react-day-picker.
  */
-export function MonthGrid({ mode = "day", value, onPick, min, max, autoFocus, words: wordsProp, className }: MonthGridProps) {
+export function MonthGrid({ mode = "day", value, onPick, min, max, autoFocus, range, words: wordsProp, className }: MonthGridProps) {
   const words = { ...DATE_WORDS, ...wordsProp }
-  const chosen = isIsoDate(value) ? value : ""
+  const from = range && isIsoDate(range.from) ? range.from : ""
+  const to = range && isIsoDate(range.to) ? range.to : ""
+  const chosen = range ? from || to : isIsoDate(value) ? value : ""
   const today = useDeviceToday()
   // The month on screen: the chosen day's, else today's once the browser knows it.
   const [picked, setMonth] = useState<Date | null>(() => (chosen ? localOf(chosen) : null))
@@ -106,6 +114,16 @@ export function MonthGrid({ mode = "day", value, onPick, min, max, autoFocus, wo
   const inWeek = (monday: string) => (date: Date) => !!monday && mondayOf(isoOf(date)) === monday
   const bandStart = (date: Date) => date.getDay() === 1 || date.getDate() === 1
   const bandEnd = (date: Date) => date.getDay() === 0 || isoOf(date) === addDays(isoOf(new Date(date.getFullYear(), date.getMonth() + 1, 1)), -1)
+  // A range: both ends pressed; with the ends apart, the days between lit and each end's cell half lit towards the other.
+  const spread = !!from && !!to && from !== to
+  const rangeModifiers = range
+    ? {
+        rangeEnd: (date: Date) => [from, to].includes(isoOf(date)),
+        rangeIn: (date: Date) => spread && isoOf(date) > from && isoOf(date) < to,
+        rangeStart: (date: Date) => spread && isoOf(date) === from,
+        rangeStop: (date: Date) => spread && isoOf(date) === to,
+      }
+    : undefined
 
   // On the server, with no day chosen, there is no month to show yet; the browser draws it.
   if (!month) return <div className={cn("kit-cal", className)} />
@@ -114,7 +132,7 @@ export function MonthGrid({ mode = "day", value, onPick, min, max, autoFocus, wo
     <DayPicker
       // A week is a band of modifiers, not a selection; in day mode the chosen day is the selection.
       mode="single"
-      selected={mode === "day" && chosen ? localOf(chosen) : undefined}
+      selected={mode === "day" && !range && chosen ? localOf(chosen) : undefined}
       onDayClick={(date, modifiers) => {
         if (!modifiers.disabled) onPick(isoOf(date))
       }}
@@ -131,8 +149,17 @@ export function MonthGrid({ mode = "day", value, onPick, min, max, autoFocus, wo
       startMonth={min ? localOf(min) : undefined}
       endMonth={max ? localOf(max) : undefined}
       disabled={(date: Date) => !withinBounds(isoOf(date), min, max)}
-      modifiers={mode === "week" ? { band: inWeek(week), lit: inWeek(hovered), bandStart, bandEnd } : undefined}
-      modifiersClassNames={{ band: "kit-cal-band", lit: "kit-cal-lit", bandStart: "kit-cal-a", bandEnd: "kit-cal-z" }}
+      modifiers={mode === "week" ? { band: inWeek(week), lit: inWeek(hovered), bandStart, bandEnd } : rangeModifiers}
+      modifiersClassNames={{
+        band: "kit-cal-band",
+        lit: "kit-cal-lit",
+        bandStart: "kit-cal-a",
+        bandEnd: "kit-cal-z",
+        rangeEnd: "kit-cal-on",
+        rangeIn: "kit-cal-in",
+        rangeStart: "kit-cal-rs",
+        rangeStop: "kit-cal-re",
+      }}
       formatters={{
         formatCaption: (date) => `${words.months[date.getMonth()]} ${date.getFullYear()}`,
         formatWeekdayName: (date) => words.weekdays[(date.getDay() + 6) % 7],

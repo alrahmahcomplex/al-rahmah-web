@@ -203,6 +203,19 @@ import {
   TaskTitleCard,
 } from "./public-cards"
 import { SaveBarCard, ScrollBarCard } from "./save-parts"
+import {
+  CellStatesCard,
+  ChangeViewCard,
+  ConfirmPopupCard,
+  RangeFiltersCard,
+  RememberedViewCard,
+  SaveCheckCard,
+  StandardTableCard,
+  TableAddressCard,
+  TableDraftsCard,
+  TableHeaderCard,
+  TableSaveBarCard,
+} from "./table-parts"
 import { KeyHintCard, SearchBoxKeysCard, SearchResultsCard } from "./search-parts"
 import { CheckInBarCard, ChipPickerCard, ColumnHeaderCard, DateChoiceCard, FilterGroupsCard, ListFootCard, ListToolbarCard, SearchFieldCard, SearchMatchCard, SelectChipsCard } from "./list-tools-parts"
 import { AccountMenuCard, BellCard, PersonPillCard, QuietRoundButton, TopBarSearchCard } from "./shell-parts"
@@ -2932,6 +2945,14 @@ const CARDS: Record<string, () => ReactNode> = {
   "button-row": ButtonRowCard,
   "filter-table": FilterTableSlot,
   table: TableCard,
+  "standard-table": StandardTableCard,
+  "table-header": TableHeaderCard,
+  "range-filters": RangeFiltersCard,
+  "change-view": ChangeViewCard,
+  "cell-states": CellStatesCard,
+  "table-save-bar": TableSaveBarCard,
+  "save-check": SaveCheckCard,
+  "confirm-popup": ConfirmPopupCard,
   "list-row": ListRowCard,
   "stat-card": StatCardCard,
   spark: SparkCard,
@@ -3086,6 +3107,9 @@ const CARDS: Record<string, () => ReactNode> = {
   "bell-seen": BellSeenCard,
   "step-in-address": StepInAddressCard,
   "remembered-rows": RememberedRowsCard,
+  "remembered-view": RememberedViewCard,
+  "table-address": TableAddressCard,
+  "table-drafts": TableDraftsCard,
   "scroll-to-anchor": ScrollToAnchorCard,
   "card-scroll-top": CardScrollTopCard,
   "shell-memory": ShellMemoryCard,

@@ -315,6 +315,10 @@ type ChoicesBase = {
   look?: "rows" | "chips" | "grid"
   /** In a grid, how many chips from the start (All included) sit two across, for longer words. */
   wideFirst?: number
+  /** No All chip or row: the reset clears instead (the standard table's chips, prototype v10). */
+  noAll?: boolean
+  /** In a grid, every chip two across: four or fewer choices with longer words. */
+  half?: boolean
 }
 
 /**
@@ -327,7 +331,7 @@ export function FilterChoices(
   props: ChoicesBase &
     ({ many?: false; value: string; onChange: (value: string) => void } | { many: true; value: readonly string[]; onChange: (value: string[]) => void }),
 ) {
-  const { label, options, allLabel = "All", look = "rows" } = props
+  const { label, options, allLabel = "All", look = "rows", noAll = false, half = false } = props
   const chosen = (value: string) => (props.many ? props.value.includes(value) : props.value === value)
   const none = props.many ? props.value.length === 0 : props.value === ""
   const choose = (value: string) => {
@@ -336,7 +340,7 @@ export function FilterChoices(
     props.onChange(props.value.includes(value) ? props.value.filter((v) => v !== value) : [...props.value, value])
   }
   const all: FilterChoice = { value: "", label: allLabel }
-  const items = [all, ...options]
+  const items = noAll ? [...options] : [all, ...options]
 
   if (look === "grid") {
     const wide = props.wideFirst ?? 0
@@ -347,7 +351,7 @@ export function FilterChoices(
             key={option.value}
             type="button"
             className="kit-schip"
-            data-wide={i < wide ? "" : undefined}
+            data-wide={half || i < wide ? "" : undefined}
             aria-pressed={option.value === "" ? none : chosen(option.value)}
             onClick={() => choose(option.value)}
           >
@@ -488,6 +492,10 @@ type ChipPanelProps = {
   value: readonly string[]
   onChange: (value: string[]) => void
   allLabel?: string
+  /** No All chip: the reset clears. */
+  noAll?: boolean
+  /** Every chip two across. */
+  half?: boolean
   /** What the reset does, such as "Show every class". */
   clearLabel: string
   doneLabel?: string
@@ -497,12 +505,24 @@ type ChipPanelProps = {
  * One many-choice group as small select chips three across, with the reset
  * and Done under it: the body of a ChipPicker, or of a column's filter.
  */
-export function ChipPanel({ label, hint, options, value, onChange, allLabel = "All", clearLabel, doneLabel = "Done", onDone }: ChipPanelProps & { onDone: () => void }) {
+export function ChipPanel({
+  label,
+  hint,
+  options,
+  value,
+  onChange,
+  allLabel = "All",
+  noAll,
+  half,
+  clearLabel,
+  doneLabel = "Done",
+  onDone,
+}: ChipPanelProps & { onDone: () => void }) {
   return (
     <div className="kit-chippanel">
       <section className="kit-fgroup">
         <GroupHead label={label} hint={hint} />
-        <FilterChoices label={label} many look="grid" allLabel={allLabel} options={options} value={value} onChange={onChange} />
+        <FilterChoices label={label} many look="grid" allLabel={allLabel} noAll={noAll} half={half} options={options} value={value} onChange={onChange} />
       </section>
       <PopFoot onReset={() => onChange([])} resetLabel={clearLabel} canReset={value.length > 0}>
         <Button variant="ghost" size="small" onClick={onDone}>
@@ -598,7 +618,10 @@ const SORT_WORDS = { lowest: "lowest first", highest: "highest first", usual: "b
  * A column heading for a Table. With `onSort`, two small chevrons follow the
  * name: both faint until pressed, then the one in use bright. With `filter`,
  * the name (dotted underline) opens that column's filter, and an orange dot
- * follows it while the filter is on. Give the column `ariaSort` too.
+ * follows it while the filter is on. Give the column `ariaSort` too. With
+ * `lock`, a small lock comes first: a standard table's column that can't be
+ * changed, in edit mode only (prototype v10); its words say why on hover and
+ * to a screen reader.
  */
 export function ColumnHeader({
   label,
@@ -608,8 +631,11 @@ export function ColumnHeader({
   filterOn = false,
   filterWide = false,
   sortWords = SORT_WORDS,
+  lock,
 }: {
   label: string
+  /** Why the column can't be edited, said on hover and to a screen reader; "" when the person may not. Left out: no lock. */
+  lock?: string
   /** The column's sort now: null when another column, or none, sorts the list. */
   sort?: SortDirection | null
   onSort?: () => void
@@ -624,6 +650,12 @@ export function ColumnHeader({
   const next = !sort ? sortWords.lowest : sort === "asc" ? sortWords.highest : sortWords.usual
   return (
     <span className="kit-th">
+      {lock !== undefined && (
+        <span className="kit-th-lock" title={lock || "You can’t edit this column"}>
+          <Icon name="lock" size={16} />
+          <span className="sr-only">{lock ? `Can’t be edited: ${lock}` : "You can’t edit this column"}</span>
+        </span>
+      )}
       {filter ? (
         <BasePopover.Root open={open} onOpenChange={setOpen} modal="trap-focus">
           <BasePopover.Trigger

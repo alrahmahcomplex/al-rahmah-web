@@ -1,0 +1,307 @@
+import { randomInt, randomUUID } from "node:crypto"
+
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { beforeAll, describe, expect, test } from "vitest"
+
+import { tanzaniaToday } from "@/lib/school-calendar"
+import { registerForInterview } from "@/lib/services/interviews"
+import { getCellChange, previewLeadFee, saveLeadCells, type LeadCellChange } from "@/lib/services/lead-cells"
+import { declineLead } from "@/lib/services/lead-closure"
+import { createLead, type LeadClass } from "@/lib/services/leads"
+
+import { asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn, unusedAdmissionNumber } from "../support/db"
+import { ADMISSIONS, MANAGER } from "../support/fixtures"
+
+// Saving the standard table's cells (#796): save_lead_cells, preview_lead_fee
+// and lead_cell_change, against local Supabase. Each test makes students of
+// its own; the seeded ones are only read.
+
+const DAY = 24 * 60 * 60 * 1000
+const today = tanzaniaToday()
+const yesterday = tanzaniaToday(new Date(Date.now() - DAY))
+const thisYear = Number(today.slice(0, 4))
+
+const EDITS = ["leads.view", "leads.edit", "interviews.record", "visits.record", "interview_payments.record", "payments.view"]
+
+let editor: SupabaseClient
+let editorName: string
+
+beforeAll(async () => {
+  const staff = await createThrowawayStaff(EDITS)
+  editor = await signedIn(staff)
+  editorName = staff.name
+})
+
+// A Visited student registered for interview, no result yet, fee Not Paid.
+async function registeredStudent(className: LeadClass = "STD 2") {
+  const created = await createLead(await signedIn(ADMISSIONS), {
+    guardian: {
+      // A leading 05 keeps it clear of the seeded 700 000 numbers and the
+      // other files' numbers.
+      contact: { fullName: "Cells Parent", relationship: "Mother", phone: `05${String(randomInt(0, 100_000_000)).padStart(8, "0")}` },
+    },
+    student: { fullName: `Cells ${randomUUID().slice(0, 8)}`, className, enrollmentYear: thisYear + 1, dayOrBoarding: "Day" },
+    start: { kind: "walk-in", visitDate: yesterday },
+  })
+  if (!created.ok) throw new Error(`setup failed: ${JSON.stringify(created.error)}`)
+  const registered = await registerForInterview(await signedIn(ADMISSIONS), created.data.leadId)
+  if (!registered.ok) throw new Error(`registration failed: ${registered.error}`)
+  return { leadId: created.data.leadId, interviewId: registered.data.interviewId }
+}
+
+type Stored = {
+  class_name: string
+  day_or_boarding: string
+  gender: string | null
+  status: string
+  interview_date: string | null
+  result: string | null
+  score: string | null
+  fee_status: string
+  locked_amount: number | null
+}
+
+async function stored(leadId: string, interviewId: string): Promise<Stored> {
+  return inRolledBackTransaction(async (sql) => {
+    const { rows } = await sql.query<Stored>(
+      `select l.class_name::text, l.day_or_boarding::text, l.gender::text, l.status::text,
+              i.interview_date::text, i.result::text, i.score::text, i.fee_status::text, i.locked_amount
+       from public.leads l join public.interviews i on i.lead = l.id
+       where l.id = $1 and i.id = $2`,
+      [leadId, interviewId],
+    )
+    return rows[0]
+  })
+}
+
+function outcomes(cells: { field: string; outcome: string; code?: string; reason?: string; now?: unknown }[]) {
+  return Object.fromEntries(cells.map(({ field, ...rest }) => [field, rest]))
+}
+
+async function save(client: SupabaseClient, leadId: string, interviewId: string | null, changes: LeadCellChange[]) {
+  const saved = await saveLeadCells(client, leadId, interviewId, changes)
+  if (!saved.ok) throw new Error(`save failed: ${saved.error}`)
+  return saved.data
+}
+
+describe("saving a student's changed cells", () => {
+  test("saves every group through today's saves, with their side effects", async () => {
+    const { leadId, interviewId } = await registeredStudent()
+    const before = await stored(leadId, interviewId)
+
+    const saved = await save(editor, leadId, interviewId, [
+      { field: "class_name", from: "STD 2", to: "STD 3" },
+      { field: "day_or_boarding", from: "Day", to: "Boarding" },
+      { field: "gender", from: before.gender as "Boy" | "Girl" | null, to: "Girl" },
+      { field: "interviewed_on", from: null, to: today },
+      { field: "result", from: null, to: "Passed" },
+      { field: "score", from: null, to: 72.5 },
+      { field: "interview_fee", from: "Not Paid", to: "Paid" },
+    ])
+
+    expect(saved.cells.map((cell) => cell.outcome)).toEqual(Array(7).fill("saved"))
+    expect(saved.assigneeCleared).toBeNull()
+    const after = await stored(leadId, interviewId)
+    expect(after).toMatchObject({
+      class_name: "STD 3",
+      day_or_boarding: "Boarding",
+      gender: "Girl",
+      // The first result moves the student on, as Record result does.
+      status: "Interviewed",
+      interview_date: today,
+      result: "Passed",
+      score: "72.5",
+      fee_status: "Paid",
+    })
+    expect(after.locked_amount).not.toBeNull()
+  })
+
+  test("refuses one group and still saves the others", async () => {
+    const { leadId, interviewId } = await registeredStudent()
+    const before = await stored(leadId, interviewId)
+
+    const saved = await save(editor, leadId, interviewId, [
+      { field: "gender", from: before.gender as "Boy" | "Girl" | null, to: "Boy" },
+      { field: "interviewed_on", from: null, to: today },
+      { field: "result", from: null, to: "Passed" },
+      { field: "score", from: null, to: 150 },
+    ])
+
+    expect(outcomes(saved.cells)).toEqual({
+      gender: { outcome: "saved" },
+      score: { outcome: "refused", code: "invalid", reason: "score_out_of_range" },
+      interviewed_on: { outcome: "refused", code: "partner_refused" },
+      result: { outcome: "refused", code: "partner_refused" },
+    })
+    expect(await stored(leadId, interviewId)).toMatchObject({ gender: "Boy", result: null, score: null, status: "Visited" })
+  })
+
+  test("refuses a cell someone changed since, and says who changed it, when and to what", async () => {
+    const { leadId, interviewId } = await registeredStudent()
+    const manager = await signedIn(MANAGER)
+    const moved = await manager.rpc("update_lead_details", { lead_id: leadId, changes: { class_name: "STD 4" } })
+    expect(moved.error).toBeNull()
+    const recorded = await (await signedIn(ADMISSIONS)).rpc("record_interview_result", {
+      interview_id: interviewId,
+      interviewed_on: today,
+      outcome: "Failed",
+      score: 40,
+    })
+    expect(recorded.error).toBeNull()
+
+    const saved = await save(editor, leadId, interviewId, [
+      // Stale: the screen showed STD 2.
+      { field: "class_name", from: "STD 2", to: "STD 3" },
+      // Stale, and its partner refused with it.
+      { field: "result", from: null, to: "Passed" },
+      { field: "interviewed_on", from: today, to: yesterday },
+      // Untouched since: saved.
+      { field: "day_or_boarding", from: "Day", to: "Boarding" },
+    ])
+
+    expect(outcomes(saved.cells)).toEqual({
+      class_name: { outcome: "refused", code: "stale", now: "STD 4" },
+      result: { outcome: "refused", code: "stale", now: "Failed" },
+      interviewed_on: { outcome: "refused", code: "partner_refused" },
+      day_or_boarding: { outcome: "saved" },
+    })
+    expect(await stored(leadId, interviewId)).toMatchObject({ class_name: "STD 4", day_or_boarding: "Boarding", result: "Failed", score: "40" })
+
+    const classChange = await getCellChange(editor, leadId, null, "class_name")
+    expect(classChange).toMatchObject({ ok: true, data: { actorKind: "staff", staffName: MANAGER.name, value: "STD 4" } })
+    const resultChange = await getCellChange(editor, leadId, interviewId, "result")
+    expect(resultChange).toMatchObject({ ok: true, data: { actorKind: "staff", staffName: ADMISSIONS.name, value: "Failed" } })
+    // The editor's own save is the newest change of Day or boarding.
+    expect(await getCellChange(editor, leadId, null, "day_or_boarding")).toMatchObject({
+      ok: true,
+      data: { staffName: editorName, value: "Boarding" },
+    })
+    // Another student's interview is not this student's.
+    const other = await registeredStudent()
+    expect(await getCellChange(editor, leadId, other.interviewId, "result")).toEqual({ ok: false, error: "not_found" })
+  })
+
+  test("a cell already holding its new value is no conflict", async () => {
+    const { leadId, interviewId } = await registeredStudent()
+    const manager = await signedIn(MANAGER)
+    expect((await manager.rpc("update_lead_details", { lead_id: leadId, changes: { day_or_boarding: "Boarding" } })).error).toBeNull()
+
+    const saved = await save(editor, leadId, interviewId, [{ field: "day_or_boarding", from: "Day", to: "Boarding" }])
+    expect(outcomes(saved.cells)).toEqual({ day_or_boarding: { outcome: "saved" } })
+  })
+
+  test("refuses every cell of a closed student", async () => {
+    const { leadId, interviewId } = await registeredStudent()
+    expect(await declineLead(await signedIn(MANAGER), leadId, { reason: "Fees or cost" })).toEqual({ ok: true, data: null })
+
+    const saved = await save(editor, leadId, interviewId, [
+      { field: "day_or_boarding", from: "Day", to: "Boarding" },
+      { field: "interview_fee", from: "Not Paid", to: "Paid" },
+    ])
+    expect(outcomes(saved.cells)).toEqual({
+      day_or_boarding: { outcome: "refused", code: "closed" },
+      interview_fee: { outcome: "refused", code: "closed" },
+    })
+    expect(await stored(leadId, interviewId)).toMatchObject({ day_or_boarding: "Day", fee_status: "Not Paid" })
+    expect(await previewLeadFee(editor, leadId, { dayOrBoarding: "Boarding" })).toEqual({ ok: false, error: "lead_closed" })
+  })
+
+  test("refuses the groups a caller has no permission for, and saves the rest", async () => {
+    const { leadId, interviewId } = await registeredStudent()
+    const cashier = await signedIn(await createThrowawayStaff(["leads.view", "interview_payments.record"]))
+
+    const saved = await save(cashier, leadId, interviewId, [
+      { field: "interview_fee", from: "Not Paid", to: "Paid" },
+      { field: "class_name", from: "STD 2", to: "STD 3" },
+      { field: "result", from: null, to: "Passed" },
+    ])
+    expect(outcomes(saved.cells)).toEqual({
+      interview_fee: { outcome: "saved" },
+      class_name: { outcome: "refused", code: "not_permitted" },
+      result: { outcome: "refused", code: "not_permitted" },
+    })
+    expect(await stored(leadId, interviewId)).toMatchObject({ class_name: "STD 2", result: null, fee_status: "Paid" })
+
+    // Staff with none of the three permissions can't call it at all.
+    const reader = await signedIn(await createThrowawayStaff(["leads.view"]))
+    expect(await saveLeadCells(reader, leadId, interviewId, [{ field: "class_name", from: "STD 2", to: "STD 3" }])).toEqual({
+      ok: false,
+      error: "forbidden",
+    })
+  })
+
+  test("refuses a malformed change whole", async () => {
+    const { leadId, interviewId } = await registeredStudent()
+    const twice: LeadCellChange[] = [
+      { field: "class_name", from: "STD 2", to: "STD 3" },
+      { field: "class_name", from: "STD 2", to: "STD 4" },
+    ]
+    expect(await saveLeadCells(editor, leadId, interviewId, twice)).toEqual({ ok: false, error: "invalid" })
+    // An interview cell needs its interview.
+    expect(await saveLeadCells(editor, leadId, null, [{ field: "result", from: null, to: "Passed" }])).toEqual({ ok: false, error: "invalid" })
+    expect(await stored(leadId, interviewId)).toMatchObject({ class_name: "STD 2" })
+  })
+})
+
+describe("the School fee an unsaved change would give", () => {
+  test("is the fee the save would give, and writes nothing", async () => {
+    // A student in 2027, the seeded year with a Fee schedule, whatever the
+    // date the test runs on.
+    const leadId = randomUUID()
+    const number = await unusedAdmissionNumber()
+    const bands = await asSystem(async (sql) => {
+      const contact = await sql.query<{ id: string }>(
+        "insert into public.guardian_contacts (full_name, phone, origin) values ('FEE PREVIEW PARENT', $1, 'front_desk') returning id",
+        [`+2555${String(randomInt(0, 100_000_000)).padStart(8, "0")}`],
+      )
+      await sql.query(
+        `insert into public.leads (id, admission_number, student_name, class_name, enrollment_year, day_or_boarding, status, visit_date, guardian_contact_id, custodian_relationship)
+         values ($1, $2, $3, 'STD 2', 2027, 'Day', 'Visited', date '2026-09-14', $4, 'Mother')`,
+        [leadId, number, `FEE PREVIEW ${randomUUID().slice(0, 8).toUpperCase()}`, contact.rows[0].id],
+      )
+      const { rows } = await sql.query<{ day: number; boarding: number; upper_boarding: number }>(
+        `select lower.day_fee as day, lower.boarding_fee as boarding, upper.boarding_fee as upper_boarding
+         from public.fee_band_amounts lower, public.fee_band_amounts upper
+         where lower.enrollment_year = 2027 and lower.band = public.fee_band_of('STD 2')
+           and upper.enrollment_year = 2027 and upper.band = public.fee_band_of('STD 5')`,
+      )
+      return rows[0]
+    })
+
+    expect(await previewLeadFee(editor, leadId, { dayOrBoarding: "Boarding" })).toEqual({
+      ok: true,
+      data: { hasSchedule: true, changes: true, schoolFee: bands.day, schoolFeeAfter: bands.boarding },
+    })
+    expect(await previewLeadFee(editor, leadId, { className: "STD 5", dayOrBoarding: "Boarding" })).toMatchObject({
+      ok: true,
+      data: { schoolFeeAfter: bands.upper_boarding },
+    })
+
+    // Without payments.view: whether it changes, no amounts.
+    const noFees = await signedIn(await createThrowawayStaff(["leads.view", "school.primary", "school.secondary"]))
+    expect(await previewLeadFee(noFees, leadId, { dayOrBoarding: "Boarding" })).toEqual({
+      ok: true,
+      data: { hasSchedule: true, changes: true, schoolFee: null, schoolFeeAfter: null },
+    })
+
+    const unchanged = await inRolledBackTransaction(async (sql) => {
+      const lead = await sql.query("select class_name::text, day_or_boarding::text from public.leads where id = $1", [leadId])
+      const log = await sql.query("select 1 from public.audit_log where table_name = 'leads' and row_id = $1 and action = 'update'", [leadId])
+      return { lead: lead.rows[0], updates: log.rowCount }
+    })
+    expect(unchanged).toEqual({ lead: { class_name: "STD 2", day_or_boarding: "Day" }, updates: 0 })
+  })
+})
+
+describe("a student of a school the caller can't see", () => {
+  test("is refused by all three functions", async () => {
+    const { leadId, interviewId } = await registeredStudent("FORM 1")
+    const primaryOnly = await signedIn(await createThrowawayStaff([...EDITS, "school.primary"]))
+    const refused = { ok: false, error: "no_access", school: "secondary" }
+
+    expect(await saveLeadCells(primaryOnly, leadId, interviewId, [{ field: "day_or_boarding", from: "Day", to: "Boarding" }])).toEqual(refused)
+    expect(await previewLeadFee(primaryOnly, leadId, { dayOrBoarding: "Boarding" })).toEqual(refused)
+    expect(await getCellChange(primaryOnly, leadId, interviewId, "result")).toEqual(refused)
+    expect(await stored(leadId, interviewId)).toMatchObject({ day_or_boarding: "Day" })
+  })
+})

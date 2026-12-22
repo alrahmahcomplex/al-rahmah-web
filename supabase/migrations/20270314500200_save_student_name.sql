@@ -53,6 +53,9 @@ as $function$
         sibling uuid;
         counted_before boolean := false;
         by_name boolean := false;
+        father_sent boolean := true;
+        member_group uuid;
+        in_view uuid[] := '{}';
         check_verdict text;
         details jsonb;
         saved jsonb;
@@ -104,6 +107,10 @@ as $function$
             new_father := public.derive_father_full_name(btrim(save_student_name.changes ->> 'full_name'));
         else
             new_father := lead.father_full_name;
+            -- Changes that leave the father's name alone hold it only when
+            -- they change nothing: the repeat of a save that went through.
+            father_sent := save_student_name.changes ? 'full_name'
+                and btrim(coalesce(save_student_name.changes ->> 'full_name', '')) = lead.student_name;
         end if;
 
         -- The father's name the screen showed: a save from a sheet opened
@@ -113,7 +120,8 @@ as $function$
         if save_student_name.changes ? 'father_full_name_before'
            and public.normalize_father_name(save_student_name.changes ->> 'father_full_name_before')
                is distinct from public.normalize_father_name(lead.father_full_name)
-           and public.normalize_father_name(new_father) is distinct from public.normalize_father_name(lead.father_full_name) then
+           and not (father_sent
+                    and public.normalize_father_name(new_father) is not distinct from public.normalize_father_name(lead.father_full_name)) then
             raise exception 'father_changed';
         end if;
 
@@ -228,13 +236,22 @@ as $function$
             return saved;
         end;
 
+        -- Every member the caller sees: `own` and `request` move the group's fees.
+        member_group := member.group_id;
+        select coalesce(array_agg(m.lead_id order by m.lead_id), '{}') into in_view
+        from public.sibling_group_members m
+        join public.leads l on l.id = m.lead_id
+        where m.group_id = member_group
+          and m.lead_id <> lead.id
+          and (l.class_name is null or l.class_name = any ((select public.staff_classes())::public.lead_class[]));
+
         select * into member from public.sibling_group_members m where m.lead_id = lead.id;
         return jsonb_build_object(
             'result', 'updated',
             'assignee_cleared', saved -> 'assignee_cleared',
             'siblings_written', written,
-            -- The siblings the caller sees, for the screens to refresh.
-            'sibling_ids', to_jsonb(seen),
+            -- The group's members the caller sees, for the screens to refresh.
+            'sibling_ids', to_jsonb(in_view),
             'left_group', counted_before and not (
                 member.group_id is not null and not member.legacy and public.sibling_basis_counts(member.basis)
             ),

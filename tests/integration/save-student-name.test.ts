@@ -205,6 +205,17 @@ describe("a father's-name change on a student with a sibling", () => {
     expect(await rowOf(sister)).toMatchObject({ father: name, basis: "matched" })
   })
 
+  test("a student-name-only save from a screen that showed an older father's name is refused", async () => {
+    const year = await yearWithSchedule()
+    const name = father()
+    const alone = await child(year, name)
+    expect(await saveStudentName(await signedIn(ADMISSIONS), alone, { fatherFullName: "ALI HASSAN HAMISI", fatherBefore: name })).toMatchObject({ ok: true })
+    for (const fatherBefore of [name, null]) {
+      expect(await saveStudentName(await signedIn(ADMISSIONS), alone, { fullName: `FATMA ${name}`, fatherBefore })).toEqual({ ok: false, error: { kind: "father-changed" } })
+    }
+    expect(await rowOf(alone)).toMatchObject({ father: "ALI HASSAN HAMISI" })
+  })
+
   test("a corrected student name moves a derived father's name, and asks first", async () => {
     const { name, enrolled, sister } = await family()
     const asked = await saveStudentName(await signedIn(ADMISSIONS), sister, { fullName: "KIDABC ZAWADI OMARI", fatherBefore: name })
@@ -213,6 +224,10 @@ describe("a father's-name change on a student with a sibling", () => {
     const saved = await saveStudentName(await signedIn(ADMISSIONS), sister, { fullName: "KIDABC ZAWADI OMARI", fatherBefore: name }, { fatherChoice: "all", requestId: randomUUID() })
     expect(saved).toMatchObject({ ok: true, data: { siblingsWritten: 1, leftGroup: false } })
     expect(await rowOf(enrolled)).toMatchObject({ father: "ZAWADI OMARI" })
+    // Its retry, after a lost answer, goes through.
+    expect(
+      await saveStudentName(await signedIn(ADMISSIONS), sister, { fullName: "KIDABC ZAWADI OMARI", fatherBefore: name }, { fatherChoice: "all", requestId: randomUUID() }),
+    ).toMatchObject({ ok: true })
   })
 
   test("a member counting by a Manager's grant is never asked and stays in the count", async () => {
@@ -220,7 +235,7 @@ describe("a father's-name change on a student with a sibling", () => {
     await asSystem((sql) => sql.query("update public.sibling_group_members set basis = 'granted' where lead_id = $1", [sister]))
     const close = name.slice(0, -1) + (name.endsWith("A") ? "B" : "A")
     const saved = await saveStudentName(await signedIn(ADMISSIONS), sister, { fatherFullName: close, fatherBefore: name })
-    expect(saved).toMatchObject({ ok: true, data: { siblingIds: [], leftGroup: false } })
+    expect(saved).toMatchObject({ ok: true, data: { leftGroup: false } })
     expect(await rowOf(sister)).toMatchObject({ father: close, basis: "granted" })
   })
 

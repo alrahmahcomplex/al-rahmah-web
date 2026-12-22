@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { InterviewFeeStatus, InterviewResult } from "./interviews"
-import { isClosed, type DayOrBoarding, type LeadClass, type LeadClosure, type LeadStatus } from "./leads"
+import { isClosed, type DayOrBoarding, type LeadClass, type LeadClosure, type LeadStatus, type StudentGender } from "./leads"
 import type { Result } from "./result"
 
 // The Interviews screen's list: one enrollment year's interview
@@ -22,13 +22,15 @@ export type InterviewListItem = {
     studentName: string
     className: LeadClass
     dayOrBoarding: DayOrBoarding
+    gender: StudentGender | null
     status: LeadStatus
     closure: LeadClosure | null
     // Declined, Inactive or Archived. A closed lead stays on the list, so the
     // S/Ns run without gaps.
     closed: boolean
   }
-  // The date, result and score are all set or all empty.
+  // The day of the interview ("YYYY-MM-DD"), result and score are all set or all empty.
+  interviewDate: string | null
   result: InterviewResult | null
   score: number | null
   feeStatus: InterviewFeeStatus
@@ -38,6 +40,7 @@ type InterviewListRow = {
   id: string
   serial_number: number
   registered_at: string
+  interview_date: string | null
   result: InterviewResult | null
   score: number | string | null
   fee_status: InterviewFeeStatus
@@ -47,13 +50,14 @@ type InterviewListRow = {
     student_name: string
     class_name: LeadClass
     day_or_boarding: DayOrBoarding
+    gender: StudentGender | null
     status: LeadStatus
     closure: LeadClosure | null
   }
 }
 
 const INTERVIEW_LIST_COLUMNS =
-  "id, serial_number, registered_at, result, score, fee_status, lead:leads!inner(id, admission_number, student_name, class_name, day_or_boarding, status, closure)"
+  "id, serial_number, registered_at, interview_date, result, score, fee_status, lead:leads!inner(id, admission_number, student_name, class_name, day_or_boarding, gender, status, closure)"
 
 // The API hands back at most 1,000 rows a request (supabase/config.toml,
 // max_rows), so a year is read in chunks of that size.
@@ -89,12 +93,14 @@ export async function listYearInterviews(
       id: row.id,
       serialNumber: row.serial_number,
       registeredAt: row.registered_at,
+      interviewDate: row.interview_date,
       lead: {
         id: row.lead.id,
         admissionNumber: row.lead.admission_number,
         studentName: row.lead.student_name,
         className: row.lead.class_name,
         dayOrBoarding: row.lead.day_or_boarding,
+        gender: row.lead.gender,
         status: row.lead.status,
         closure: row.lead.closure,
         closed: isClosed(row.lead),

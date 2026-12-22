@@ -4,7 +4,7 @@ import { Popover as BasePopover } from "@base-ui/react/popover"
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 
 import { listedValues, pickFrom } from "@/lib/list-board"
-import { filterOn, textOf, type BoardColumn, type CellValue, type Range, type TableFilter, type TableFilters, type TableSort } from "@/lib/table-board"
+import { chipsTwoAcross, filterOn, textOf, type BoardColumn, type CellValue, type Range, type TableFilter, type TableFilters, type TableSort } from "@/lib/table-board"
 import { cn } from "@/lib/utils"
 
 import { RoundButton } from "./button"
@@ -415,7 +415,7 @@ function PopEditor<Row>({ row, column, value, get, actions, label, id }: EditorP
                     label={column.label}
                     look="grid"
                     noAll
-                    half={column.type !== "class" && (column.options?.length ?? 0) <= 4}
+                    half={chipsTwoAcross(column.type, (column.options ?? []).map((option) => column.optionLabel?.(option) ?? option))}
                     options={(column.options ?? []).map((option) => ({
                       value: option,
                       label: column.optionLabel?.(option) ?? option,
@@ -467,6 +467,8 @@ export type StandardTableProps<Row> = {
   editing?: boolean
   edit?: TableEditing<Row>
   words?: Partial<TableWords>
+  /** The page on show. When it changes, the rows go back to the top, so every list that turns a page starts at its first row. */
+  page?: number
   className?: string
 }
 
@@ -495,6 +497,7 @@ export function StandardTable<Row>({
   editing = false,
   edit,
   words: wordsProp,
+  page,
   className,
 }: StandardTableProps<Row>) {
   const words = { ...TABLE_WORDS, ...wordsProp }
@@ -502,6 +505,8 @@ export function StandardTable<Row>({
   const head = useRef<HTMLTableSectionElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<Active>(null)
+  // The tick boxes hide in edit mode. On a phone they scroll with the row and only the name stays (CSS), so the other columns keep their room.
+  const phone = usePhoneScreen()
   const showPick = !!pick && !editing
   const store = edit?.store ?? null
 
@@ -522,7 +527,7 @@ export function StandardTable<Row>({
   const pickWidth = showPick ? 48 : 0
   const tableWidth = widths.reduce((sum, width) => sum + width, pickWidth)
   const frozenAt = columns.findIndex((column) => column.frozen)
-  const pinAt = frozenAt > 0 ? widths.slice(0, frozenAt).reduce((sum, width) => sum + width, 0) : 0
+  const pinAt = (frozenAt > 0 ? widths.slice(0, frozenAt).reduce((sum, width) => sum + width, 0) : 0) + (phone ? pickWidth : 0)
 
   const focusCell = useCallback((id: string, key: string) => {
     requestAnimationFrame(() => {
@@ -573,6 +578,22 @@ export function StandardTable<Row>({
     if (!thead || !box || typeof ResizeObserver === "undefined") return
     const watch = new ResizeObserver(() => box.style.setProperty("--kit-st-head", `${thead.offsetHeight}px`))
     watch.observe(thead)
+    return () => watch.disconnect()
+  }, [])
+
+  // A new page starts at its first row: only the rows scroll, so the card's scroll area goes back to the top.
+  useEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0
+  }, [page])
+
+  // The empty state stays centred in the part of a wide table that shows.
+  useEffect(() => {
+    const body = scroll.current
+    if (!body || typeof ResizeObserver === "undefined") return
+    const fit = () => body.style.setProperty("--kit-tw-w", `${body.clientWidth}px`)
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(body)
     return () => watch.disconnect()
   }, [])
 
@@ -830,7 +851,7 @@ function ColumnFilter<Row>({
       hint={column.filterHint ?? (column.type === "class" ? words.classHint : words.chipHint)}
       options={options}
       noAll
-      half={column.type !== "class" && options.length <= 4}
+      half={chipsTwoAcross(column.type, options.map((option) => option.label))}
       value={filter && "options" in filter ? filter.options : []}
       onChange={(next) => onFilter(next.length ? { options: next } : null)}
       clearLabel={clearLabel}
@@ -856,6 +877,20 @@ export function EditTableButton({
   stopLabel?: string
 }) {
   return <RoundButton icon="pen" size={40} label={on ? stopLabel : label} aria-pressed={on} className="kit-st-pen" onClick={() => onChange(!on)} />
+}
+
+/** Whether the screen is a phone's (860px or less); false until the page is drawn, so a laptop's first paint stays as it is. */
+function usePhoneScreen(): boolean {
+  const [phone, setPhone] = useState(false)
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return
+    const query = matchMedia("(max-width: 860px)")
+    const update = () => setPhone(query.matches)
+    update()
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
+  return phone
 }
 
 /** Whether this screen is wide enough for edit mode (over 860px); false on the server. */

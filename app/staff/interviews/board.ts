@@ -1,22 +1,30 @@
 import type { InterviewFeeStatus, InterviewResult } from "@/lib/services/interviews"
 import { DEFAULT_ROWS, parseRows, type RowsPerPage } from "@/components/kit/rows"
-import { DAY, matchesAdmission, parsePage, parsePick, pickPasses, plain, sortBy, startsNameWord, UUID, writePick, type SortOf, type ValuePick } from "@/lib/list-board"
-import { LEAD_CLASSES, type LeadClass } from "@/lib/services/leads"
+import { matchesAdmission, parsePage, startsNameWord, UUID } from "@/lib/list-board"
+import { DAY_OR_BOARDING, LEAD_CLASSES, STUDENT_GENDERS, type DayOrBoarding, type LeadClass, type StudentGender } from "@/lib/services/leads"
+import {
+  parseTableAddress,
+  passesFilters,
+  sortTable,
+  writeTableAddress,
+  type BoardColumn,
+  type TableFilters,
+  type TableSort,
+  type ViewColumn,
+} from "@/lib/table-board"
 
 // The standard list page's shared rules, as this board's own (lib/list-board.ts).
 export { admissionMarks, nameMarks, nextSort, pageCount, pageKeeping, pageOf, parseYear, searchTerms } from "@/lib/list-board"
 
-// The Interviews list's search, filters, sort and pages, worked out in the
-// browser over the whole enrollment year (prototype 1MpUKuX27V6pc1CS1z1URz
-// v5). Pure, so the screen and its tests share one set of rules. The state
-// lives in the address (year, q, date, class, result, fee, sent, sn, student,
-// score, sort, dir, page, rows, open), so a list can be shared and Back works.
-// Every column sorts and filters (#666 decision 12). Rows per page is
-// also kept on the computer (a cookie) for the next visit. Class and Result take
-// several values, comma-separated (prototype XmeNSdGyrZk4HWkgc7nJnW).
-
-// Which results the list shows: no result yet, Passed, Conditional or Failed.
-export type InterviewResultFilter = "none" | InterviewResult
+// The Interviews list on the standard table (spec #794, prototype v10): its
+// columns, search, filters, sort and pages, worked out in the browser over
+// the whole enrollment year. Pure, so the screen and its tests share one set
+// of rules. The state lives in the address (year, q, each column's filter,
+// sort, dir, page, rows, open), so a list can be shared and Back works. Every
+// address the list wrote before keeps its rows: the columns read today's
+// filter names word for word, and `date=D` reads as Registered from D to D.
+// Which columns show is kept on the computer (Change view, a cookie), and so
+// is rows per page.
 
 export type BoardRow = {
   id: string
@@ -25,9 +33,14 @@ export type BoardRow = {
   admissionNumber: string
   studentName: string
   className: LeadClass
-  dayOrBoarding: string
+  dayOrBoarding: DayOrBoarding
+  gender: StudentGender | null
+  // "Open", or how the lead closed (closedState): "Declined", "Inactive", "Declined and Archived".
+  status: string
   // The day the S/N was issued, in Tanzania, "YYYY-MM-DD".
   registeredOn: string
+  // The day of the interview, "YYYY-MM-DD"; null until a result is recorded.
+  interviewedOn: string | null
   result: InterviewResult | null
   score: number | null
   feeStatus: InterviewFeeStatus
@@ -36,29 +49,106 @@ export type BoardRow = {
   sentOn: string | null
   // Whether its result can be sent now, so the row can be ticked to send by SMS.
   readyToSend: boolean
-  // A closed lead stays on the list, marked with how it closed.
+  // A closed lead stays on the list, its name faded, marked with how it closed.
   closed: { text: string; declined: boolean } | null
 }
 
-export type SortKey = "sn" | "registered" | "name" | "class" | "result" | "score" | "fee" | "sent"
-export type Sort = SortOf<SortKey>
-export type SentFilter = "sent" | "not-sent"
+// The Status column's options: open, then each way a lead closes.
+export const STATUS_OPTIONS = ["Open", "Declined", "Inactive", "Archived", "Declined and Inactive", "Declined and Archived"] as const
+export const RESULT_OPTIONS: readonly InterviewResult[] = ["Passed", "Conditional", "Failed"]
+export const FEE_OPTIONS: readonly InterviewFeeStatus[] = ["Paid", "Not Paid"]
+export const SENT_OPTIONS = ["Sent", "Not sent"] as const
+
+export type ColumnKey =
+  "sn" | "registered" | "student" | "admission" | "status" | "gender" | "class" | "boarding" | "interviewed" | "result" | "score" | "fee" | "sent"
+
+export type InterviewColumn = BoardColumn<BoardRow> & ViewColumn & { key: ColumnKey }
+
+// The columns in the order the table shows them (spec #794, Interviews
+// columns). Each key is kept in the view cookie, so it never changes. The
+// params and codes are the ones the list's addresses have always used.
+export const INTERVIEW_COLUMNS: readonly InterviewColumn[] = [
+  { key: "sn", type: "number", value: (row) => row.serialNumber },
+  {
+    key: "registered",
+    type: "date",
+    value: (row) => row.registeredOn,
+    param: "date",
+    sortParam: "registered",
+    hidden: true,
+  },
+  {
+    key: "student",
+    type: "text",
+    value: (row) => row.studentName,
+    sortParam: "name",
+    always: true,
+  },
+  {
+    key: "admission",
+    type: "text",
+    value: (row) => row.admissionNumber,
+    hidden: true,
+  },
+  {
+    key: "status",
+    type: "choice",
+    value: (row) => row.status,
+    options: STATUS_OPTIONS,
+    hidden: true,
+  },
+  {
+    key: "gender",
+    type: "choice",
+    value: (row) => row.gender,
+    options: STUDENT_GENDERS,
+    hidden: true,
+  },
+  {
+    key: "class",
+    type: "class",
+    value: (row) => row.className,
+    options: LEAD_CLASSES,
+  },
+  {
+    key: "boarding",
+    type: "choice",
+    value: (row) => row.dayOrBoarding,
+    options: DAY_OR_BOARDING,
+  },
+  { key: "interviewed", type: "date", value: (row) => row.interviewedOn },
+  {
+    key: "result",
+    type: "choice",
+    value: (row) => row.result,
+    options: RESULT_OPTIONS,
+    codes: { Passed: "passed", Conditional: "conditional", Failed: "failed" },
+  },
+  { key: "score", type: "number", value: (row) => row.score },
+  {
+    key: "fee",
+    type: "choice",
+    value: (row) => row.feeStatus,
+    options: FEE_OPTIONS,
+    codes: { Paid: "paid", "Not Paid": "not-paid" },
+  },
+  {
+    key: "sent",
+    type: "choice",
+    value: (row) => (row.sentOn === null ? "Not sent" : "Sent"),
+    options: SENT_OPTIONS,
+    codes: { Sent: "sent", "Not sent": "not-sent" },
+    // By the day it was sent, as before; never sent goes last.
+    sortValue: (row) => row.sentOn,
+  },
+]
 
 export type BoardState = {
   q: string
-  // "YYYY-MM-DD" registered on that day, or "" for any day.
-  date: string
-  classes: LeadClass[]
-  // Any of these results; [] for every result.
-  result: InterviewResultFilter[]
-  fee: InterviewFeeStatus | ""
-  sent: SentFilter | ""
-  // The tick-box value lists of the S/N, Student and Score columns; "" stands for no score yet.
-  sn: ValuePick | null
-  student: ValuePick | null
-  score: ValuePick | null
+  // Each column's filter, by column key.
+  filters: TableFilters
   // null: the page's own order, the newest registration first.
-  sort: Sort | null
+  sort: TableSort | null
   page: number
   // Rows a page shows: 25, 50 or 100 (prototype XmeNSdGyrZk4HWkgc7nJnW v12).
   rows: RowsPerPage
@@ -68,14 +158,7 @@ export type BoardState = {
 
 export const EMPTY_BOARD: BoardState = {
   q: "",
-  date: "",
-  classes: [],
-  result: [],
-  fee: "",
-  sent: "",
-  sn: null,
-  student: null,
-  score: null,
+  filters: {},
   sort: null,
   page: 1,
   rows: DEFAULT_ROWS,
@@ -91,57 +174,14 @@ export const EMPTY_BOARD: BoardState = {
  */
 export function matchesSearch(row: Pick<BoardRow, "studentName" | "admissionNumber" | "serialNumber">, terms: readonly string[]): boolean {
   if (terms.length === 0) return true
-  return terms.every(
-    (term) => startsNameWord(row.studentName, term) || matchesAdmission(row.admissionNumber, term) || term === String(row.serialNumber),
-  )
+  return terms.every((term) => startsNameWord(row.studentName, term) || matchesAdmission(row.admissionNumber, term) || term === String(row.serialNumber))
 }
 
-// ---------- filters ----------
+// ---------- filters and sort ----------
 
-export type FilterKey = "date" | "classes" | "result" | "fee" | "sent" | "sn" | "student" | "score"
-
-/** Whether a row passes the search and every filter, leaving out `skip` (for that filter's own counts). */
-export function passes(row: BoardRow, state: BoardState, terms: readonly string[], skip?: FilterKey): boolean {
-  if (skip !== "date" && state.date && row.registeredOn !== state.date) return false
-  if (skip !== "classes" && state.classes.length > 0 && !state.classes.includes(row.className)) return false
-  if (skip !== "result" && state.result.length > 0 && !state.result.some((want) => (want === "none" ? row.result === null : row.result === want))) return false
-  if (skip !== "fee" && state.fee && row.feeStatus !== state.fee) return false
-  if (skip !== "sent" && state.sent && (state.sent === "sent") !== (row.sentOn !== null)) return false
-  if (skip !== "sn" && !pickPasses(state.sn, String(row.serialNumber))) return false
-  if (skip !== "student" && !pickPasses(state.student, row.studentName)) return false
-  if (skip !== "score" && !pickPasses(state.score, row.score === null ? "" : String(row.score))) return false
-  return matchesSearch(row, terms)
-}
-
-/** Whether anything narrows the list: the search or any filter. */
-export function narrowed(state: BoardState): boolean {
-  return (
-    state.q.trim() !== "" ||
-    state.date !== "" ||
-    state.classes.length > 0 ||
-    state.result.length > 0 ||
-    state.fee !== "" ||
-    state.sent !== "" ||
-    state.sn !== null ||
-    state.student !== null ||
-    state.score !== null
-  )
-}
-
-// ---------- sort ----------
-
-const RESULT_ORDER: readonly InterviewResult[] = ["Passed", "Conditional", "Failed"]
-
-const SORT_VALUE: Record<SortKey, (row: BoardRow) => string | number | null> = {
-  sn: (row) => row.serialNumber,
-  registered: (row) => row.registeredOn,
-  // Alphabetical, A to Z, read as search reads it: case and accents never split the order (Élia sorts with E).
-  name: (row) => plain(row.studentName).trim(),
-  class: (row) => LEAD_CLASSES.indexOf(row.className),
-  result: (row) => (row.result === null ? null : RESULT_ORDER.indexOf(row.result)),
-  score: (row) => row.score,
-  fee: (row) => (row.feeStatus === "Paid" ? 0 : 1),
-  sent: (row) => row.sentOn,
+/** Whether a row passes the search and every column's filter, leaving out `skip` (for that column's own list). */
+export function passes(row: BoardRow, state: Pick<BoardState, "filters">, terms: readonly string[], skip?: string): boolean {
+  return passesFilters(INTERVIEW_COLUMNS, row, state.filters, skip) && matchesSearch(row, terms)
 }
 
 /**
@@ -149,45 +189,28 @@ const SORT_VALUE: Record<SortKey, (row: BoardRow) => string | number | null> = {
  * highest S/N) first. Empty values go last either way; ties keep the newest
  * first.
  */
-export function sortRows(rows: readonly BoardRow[], sort: Sort | null): BoardRow[] {
-  return sortBy(rows, sort, SORT_VALUE, (a, b) => b.serialNumber - a.serialNumber)
+export function sortRows(rows: readonly BoardRow[], sort: TableSort | null): BoardRow[] {
+  return sortTable(rows, INTERVIEW_COLUMNS, sort, (a, b) => b.serialNumber - a.serialNumber)
 }
 
 // ---------- the address ----------
 
-type Params = { get(name: string): string | null; getAll(name: string): string[] }
-
-const RESULT_PARAMS: Record<string, InterviewResultFilter> = { none: "none", passed: "Passed", conditional: "Conditional", failed: "Failed" }
-const RESULT_PARAM: Record<InterviewResultFilter, string> = { none: "none", Passed: "passed", Conditional: "conditional", Failed: "failed" }
-// The results in the order the list names them.
-export const RESULT_FILTERS: readonly InterviewResultFilter[] = ["none", "Passed", "Conditional", "Failed"]
-const FEE_PARAMS: Record<string, InterviewFeeStatus> = { paid: "Paid", "not-paid": "Not Paid" }
-const FEE_PARAM: Record<InterviewFeeStatus, string> = { Paid: "paid", "Not Paid": "not-paid" }
-const SORT_KEYS: readonly SortKey[] = ["sn", "registered", "name", "class", "result", "score", "fee", "sent"]
+type Params = {
+  get(name: string): string | null
+  getAll(name: string): string[]
+}
 
 /**
  * What the address asks of the list. Anything unreadable means no filter, the page's own order and the first page.
  * With no rows in the address, `rows` is what this computer last picked (its cookie), or 50.
  */
 export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): BoardState {
-  const classes = (params.get("class") ?? "")
-    .split(",")
-    .filter((name): name is LeadClass => (LEAD_CLASSES as readonly string[]).includes(name))
-  const sortKey = params.get("sort") as SortKey | null
-  const dir = params.get("dir")
+  const { filters, sort } = parseTableAddress(params, INTERVIEW_COLUMNS)
   const open = params.get("open")
-  const sent = params.get("sent")
   return {
     q: (params.get("q") ?? "").slice(0, 100),
-    date: DAY.test(params.get("date") ?? "") ? params.get("date")! : "",
-    classes: [...new Set(classes)],
-    result: RESULT_FILTERS.filter((want) => (params.get("result") ?? "").split(",").some((part) => RESULT_PARAMS[part] === want)),
-    fee: FEE_PARAMS[params.get("fee") ?? ""] ?? "",
-    sent: sent === "sent" || sent === "not-sent" ? sent : "",
-    sn: parsePick(params, "sn"),
-    student: parsePick(params, "student"),
-    score: parsePick(params, "score"),
-    sort: sortKey && SORT_KEYS.includes(sortKey) && (dir === "asc" || dir === "desc") ? { key: sortKey, dir } : null,
+    filters,
+    sort,
     page: parsePage(params.get("page")),
     rows: parseRows(params.get("rows")) ?? rows,
     open: open && UUID.test(open) ? open : null,
@@ -204,18 +227,10 @@ export function parseBoard(params: Params, rows: RowsPerPage = DEFAULT_ROWS): Bo
 export function boardQuery(state: BoardState, remembered: RowsPerPage | null = DEFAULT_ROWS): URLSearchParams {
   const params = new URLSearchParams()
   if (state.q.trim()) params.set("q", state.q)
-  if (state.date) params.set("date", state.date)
-  if (state.classes.length > 0) params.set("class", [...state.classes].sort((a, b) => LEAD_CLASSES.indexOf(a) - LEAD_CLASSES.indexOf(b)).join(","))
-  if (state.result.length > 0) params.set("result", RESULT_FILTERS.filter((want) => state.result.includes(want)).map((want) => RESULT_PARAM[want]).join(","))
-  if (state.fee) params.set("fee", FEE_PARAM[state.fee])
-  if (state.sent) params.set("sent", state.sent)
-  writePick(params, "sn", state.sn)
-  writePick(params, "student", state.student)
-  writePick(params, "score", state.score)
-  if (state.sort) {
-    params.set("sort", state.sort.key)
-    params.set("dir", state.sort.dir)
-  }
+  writeTableAddress(params, INTERVIEW_COLUMNS, {
+    filters: state.filters,
+    sort: state.sort,
+  })
   if (state.page > 1) params.set("page", String(state.page))
   if (state.rows !== remembered) params.set("rows", String(state.rows))
   if (state.open) params.set("open", state.open)

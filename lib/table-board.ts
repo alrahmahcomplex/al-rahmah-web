@@ -54,8 +54,8 @@ const RANGE = ".."
 
 // ---------- filters ----------
 
-/** A typed range as the address reads it (ends in order), or null when it can't be read and so narrows nothing. */
-function readRange(range: Range): Range | null {
+/** A typed range as the address reads it (ends in order), or null when it can't be read and so narrows nothing. The kit's From and To boxes compare it with what is typed. */
+export function readRange(range: Range): Range | null {
   const text = `${range.from}${RANGE}${range.to}`
   return parseRange(text, "number") ?? parseRange(text, "date")
 }
@@ -169,6 +169,19 @@ function parseRange(text: string, type: "number" | "date"): Range | null {
   if (from === null || to === null || (from === "" && to === "")) return null
   if (from !== "" && to !== "" && (type === "number" ? Number(from) > Number(to) : from > to)) return { from: to, to: from }
   return { from, to }
+}
+
+/** The longest choice that still fits three chips across. */
+const THREE_ACROSS_LETTERS = 10
+
+/**
+ * Whether a column's small select chips sit two across: four or fewer
+ * choices, or a choice too long for three across ("Declined and Inactive").
+ * A class column stays three across. `labels` are the chips' words, the
+ * None chip included.
+ */
+export function chipsTwoAcross(type: BoardColumn<unknown>["type"], labels: readonly string[]): boolean {
+  return type !== "class" && (labels.length <= 4 || labels.some((label) => label.length > THREE_ACROSS_LETTERS))
 }
 
 function writeRange(range: Range): string {

@@ -38,6 +38,7 @@ import {
 } from "@/components/kit"
 import { nextSort, pageOf, searchTerms, startsNameWord } from "@/lib/list-board"
 import {
+  chipsTwoAcross,
   filterOn,
   hideColumn,
   isDefaultView,
@@ -553,7 +554,7 @@ export function StandardTableCard() {
                 many: true as const,
                 look: "grid" as const,
                 noAll: true,
-                half: column.type !== "class" && all.length <= 4,
+                half: chipsTwoAcross(column.type, all.map((option) => option.label)),
                 options: all,
                 value: filter && "options" in filter ? filter.options : [],
                 onChange: (next: string[]) => setFilter(column.key, next.length ? { options: next } : null),
@@ -578,6 +579,7 @@ export function StandardTableCard() {
           label="Interviews for 2027"
           columns={onShow}
           rows={cut.rows}
+          page={cut.page}
           rowKey={(row) => row.id}
           filters={address.filters}
           onFilter={setFilter}

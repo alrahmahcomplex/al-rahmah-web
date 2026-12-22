@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 
 import { Note, PageHeader, pageTitle } from "@/components/kit"
 import { DEFAULT_ROWS, parseRows } from "@/components/kit/rows"
-import { LIST_ROWS_COOKIE } from "@/components/kit/shell/cookies"
+import { LIST_ROWS_COOKIE, listViewCookie } from "@/components/kit/shell/cookies"
 import { currentAdmissionYear, tanzaniaToday } from "@/lib/school-calendar"
 import { listInterviewYearCounts, listYearInterviews } from "@/lib/services/interview-list"
 import { listYearReleaseStatus } from "@/lib/services/result-release"
@@ -22,8 +22,10 @@ export const metadata: Metadata = {
 }
 
 // Every interview registration of an enrollment year, newest first, searched,
-// filtered and sorted in the browser (prototype 1MpUKuX27V6pc1CS1z1URz v5).
-// The server reads the year; the rest of the address is the list's.
+// filtered and sorted in the browser on the standard table (spec #794,
+// prototype v10). The server reads the year; the rest of the address is the
+// list's. The rows-per-page and Change view cookies are read here, so the
+// first paint matches what this computer last picked.
 export default async function InterviewsPage({
   searchParams,
 }: {
@@ -67,7 +69,10 @@ export default async function InterviewsPage({
     studentName: interview.lead.studentName,
     className: interview.lead.className,
     dayOrBoarding: interview.lead.dayOrBoarding,
+    gender: interview.lead.gender,
+    status: interview.lead.closed ? closedState(interview.lead) : "Open",
     registeredOn: tanzaniaToday(new Date(interview.registeredAt)),
+    interviewedOn: interview.interviewDate,
     result: interview.result,
     score: interview.score,
     feeStatus: interview.feeStatus,
@@ -80,6 +85,7 @@ export default async function InterviewsPage({
   // year list always says which one is open.
   const offered = [...new Set([...years, year])].sort((a, b) => a - b)
   const counts = new Map(counted.data.map((each) => [each.year, each.count]))
+  const jar = await cookies()
 
   return (
     <InterviewsBoard
@@ -90,7 +96,8 @@ export default async function InterviewsPage({
       canRecord={staff.permissions.includes("interviews.record")}
       canMarkFee={staff.permissions.includes("interview_payments.record")}
       canSend={staff.permissions.includes("results.send")}
-      savedRows={parseRows((await cookies()).get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
+      savedRows={parseRows(jar.get(LIST_ROWS_COOKIE)?.value) ?? DEFAULT_ROWS}
+      savedView={jar.get(listViewCookie("interviews"))?.value}
     />
   )
 }

@@ -4,7 +4,7 @@ import { Popover as BasePopover } from "@base-ui/react/popover"
 import { useId, useState } from "react"
 
 import { Icon } from "@/components/icons"
-import type { Range } from "@/lib/table-board"
+import { readRange, type Range } from "@/lib/table-board"
 import { cn } from "@/lib/utils"
 
 import { Button } from "./button"
@@ -136,10 +136,23 @@ export function NumberRangePanel({
   words?: { from: string; to: string; between: string }
 }) {
   const id = useId()
-  const range = value ?? { from: "", to: "" }
+  // The boxes keep what is typed. The page may read it back in order, or drop it while an end can't be read
+  // (an address does both); a value that only reads the typed text back that way changes neither box.
+  const [range, setRange] = useState<Range>(value ?? NO_RANGE)
+  const [seen, setSeen] = useState(value)
+  if (!sameRange(value, seen)) {
+    setSeen(value)
+    const typed = orNull(range)
+    if (!sameRange(value, typed) && !sameRange(value, typed && readRange(typed))) setRange(value ?? NO_RANGE)
+  }
   const set = (end: "from" | "to", text: string) => {
     const next = { ...range, [end]: text.trim() }
-    onChange(next.from === "" && next.to === "" ? null : next)
+    setRange(next)
+    onChange(orNull(next))
+  }
+  const reset = () => {
+    setRange(NO_RANGE)
+    onChange(null)
   }
   const box = (end: "from" | "to", word: string, placeholder: string) => (
     <label className="kit-nbox">
@@ -177,7 +190,7 @@ export function NumberRangePanel({
           {box("to", words.to, placeholders[1])}
         </div>
       </section>
-      <PopFoot onReset={() => onChange(null)} resetLabel={clearLabel} canReset={canReset ?? !!value}>
+      <PopFoot onReset={reset} resetLabel={clearLabel} canReset={(canReset ?? !!value) || orNull(range) !== null}>
         <Button variant="ghost" size="small" onClick={onDone}>
           {doneLabel}
         </Button>
@@ -185,6 +198,10 @@ export function NumberRangePanel({
     </div>
   )
 }
+
+const NO_RANGE: Range = { from: "", to: "" }
+const orNull = (range: Range): Range | null => (range.from === "" && range.to === "" ? null : range)
+const sameRange = (a: Range | null, b: Range | null) => (a === null || b === null ? a === b : a.from === b.from && a.to === b.to)
 
 export type ViewChoice = { key: string; label: string; always?: boolean }
 

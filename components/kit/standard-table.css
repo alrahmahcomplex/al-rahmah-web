@@ -46,6 +46,10 @@
 .kit-st-wrap > .kit-hbar { left: 18px; right: 18px; bottom: -14px; }
 .kit-st-foot { margin-top: 20px; }
 @media (max-width: 860px) {
+  /* On a phone only the name stays; the tick boxes scroll away with the row, so the other columns keep their room. */
+  .kit-st-tbl tbody [data-pick] { position: static; }
+  .kit-st-tbl thead [data-pick] { left: auto; z-index: 3; }
+  .kit-st-tbl [data-frozen] { left: 0; }
   .kit-st-card { padding: 12px 18px 14px; }
   .kit-st-scroll { margin-right: -18px; }
   .kit-st-inner { padding-right: 10px; }

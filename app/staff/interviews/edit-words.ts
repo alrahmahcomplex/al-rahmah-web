@@ -142,6 +142,11 @@ export function rowRefusalText(reason: Extract<RowSaveOutcome, { status: "refuse
   }
 }
 
+/** A student whose row leaves the list as the page reads again, said in the toast since no cell is left to say it. */
+export function goneText(name: string, reason: "no_access" | "not_found"): string {
+  return reason === "no_access" ? `${name.toUpperCase()} is now in a school you can’t see.` : `${name.toUpperCase()}’s interview could not be found.`
+}
+
 /** The toast after a save: "3 changes saved." or "2 changes saved. 1 refused.", and how many are left when time ran out. */
 export function savedText({ saved, refused, left }: { saved: number; refused: number; left: number }): string {
   return `${plural(saved)} saved.${refused ? ` ${refused} refused.` : ""}${left ? ` ${left} left to save.` : ""}`

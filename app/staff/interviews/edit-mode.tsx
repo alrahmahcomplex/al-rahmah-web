@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useTransition } from "react"
 
 import {
   ConfirmPopup,
@@ -18,12 +18,12 @@ import {
   wrongCells,
 } from "@/components/kit"
 import { orLost } from "@/lib/save"
-import type { LeadClass } from "@/lib/services/leads"
+import type { LeadClass, StudentGender } from "@/lib/services/leads"
 
 import { NameSheet } from "../student-name/name-sheet"
 import type { BoardRow, ColumnKey } from "./board"
 import { readNameDetails, readSaveCheck, saveInterviewCells, type CellSaveRow, type CheckRead, type NameDetails, type SaveCellsOutcome } from "./edit-actions"
-import { changeWarning, columnLabel, discardTitle, leaveTitle, refusalText, rowRefusalText, savedText, shownValue } from "./edit-words"
+import { changeWarning, columnLabel, discardTitle, goneText, leaveTitle, refusalText, rowRefusalText, savedText, shownValue } from "./edit-words"
 import { cellChanges, CELL_FIELDS, columnOfField } from "./rules"
 
 // The Interviews table's edit mode (#799, prototype v10), loaded when the
@@ -32,7 +32,19 @@ import { cellChanges, CELL_FIELDS, columnOfField } from "./rules"
 // and the Student cell's name sheet. The changes wait in the table's draft
 // store, kept in the tab's session storage, until they are saved.
 
-export type Refused = Readonly<Record<string, Readonly<Record<string, string>>>>
+// Why the last save refused a cell. `partner`: refused only because a cell saved with it was.
+export type Refusal = { text: string; partner?: true }
+export type Refused = Readonly<Record<string, Readonly<Record<string, Refusal>>>>
+
+// What a save did, applied once the page has read its rows again.
+type Landed = {
+  drop: { id: string; key: string }[]
+  gone: string[]
+  marks: Record<string, Record<string, Refusal>>
+  toast: string
+  tone: "info" | "good"
+  after: (() => void) | null
+}
 
 const NOT_SAVED: Record<Exclude<SaveCellsOutcome, { ok: true }>["reason"] | "lost", string> = {
   not_read: "Some details could not be read. Reload the page and try again.",
@@ -65,6 +77,9 @@ export default function EditMode({ store, rows, columns, edit, editing, refused,
   const [dialog, setDialog] = useState<"check" | "discard" | null>(null)
   const [checking, setChecking] = useState(false)
   const [saving, setSaving] = useState(false)
+  // A save's answer waits for the rows read again, so a refused cell changed again starts from the colleague's value.
+  const [landed, setLanded] = useState<Landed | null>(null)
+  const [refreshing, startRefresh] = useTransition()
   const [reads, setReads] = useState<ReadonlyMap<string, CheckRead>>(new Map())
   const { leaving, leave, keepEditing } = useLeaveGuard(count > 0)
   // What runs once a Save from the leave question has saved every change.
@@ -117,6 +132,7 @@ export default function EditMode({ store, rows, columns, edit, editing, refused,
           className: to("class") as LeadClass | null,
           dayOrBoarding: to("boarding") as string | null,
           seat: keys.includes("class") || keys.includes("gender"),
+          gender: (to("gender") as StudentGender | null) ?? row.gender,
         },
       ]
     })
@@ -157,12 +173,14 @@ export default function EditMode({ store, rows, columns, edit, editing, refused,
       const changes = cellChanges(drafts[id], new Set(Object.keys(refused[id] ?? {})))
       return changes.length ? [{ rowId: id, leadId: row.leadId, interviewId: row.id, changes }] : []
     })
+    const next = after
+    setAfter(null)
     if (batch.length === 0) return setDialog(null)
     setSaving(true)
     const outcome = await orLost<SaveCellsOutcome | { ok: false; reason: "lost" }>(() => saveInterviewCells(batch), { ok: false, reason: "lost" })
     setSaving(false)
-    setDialog(null)
     if (!outcome.ok) {
+      setDialog(null)
       toast(NOT_SAVED[outcome.reason], { tone: "bad" })
       return
     }
@@ -170,7 +188,10 @@ export default function EditMode({ store, rows, columns, edit, editing, refused,
     let saved = 0
     let refusedNow = 0
     let left = 0
-    const marks: Record<string, Record<string, string>> = {}
+    const drop: Landed["drop"] = []
+    const gone: string[] = []
+    const words: string[] = []
+    const marks: Landed["marks"] = {}
     for (const answer of outcome.rows) {
       const sent = batch.find((row) => row.rowId === answer.rowId)!
       if (answer.status === "not_tried") {
@@ -178,36 +199,58 @@ export default function EditMode({ store, rows, columns, edit, editing, refused,
         continue
       }
       if (answer.status === "refused") {
-        const why = rowRefusalText(answer.reason)
-        for (const change of sent.changes) (marks[answer.rowId] ??= {})[columnOfField(change.field)] = why
         refusedNow += sent.changes.length
+        // Moved out of sight or gone: the row leaves the list, and its changes with it.
+        if (answer.reason === "no_access" || answer.reason === "not_found") {
+          gone.push(answer.rowId)
+          words.push(goneText(rowOf(answer.rowId)?.studentName ?? "", answer.reason))
+          continue
+        }
+        const text = rowRefusalText(answer.reason)
+        for (const change of sent.changes) (marks[answer.rowId] ??= {})[columnOfField(change.field)] = { text }
         continue
       }
       for (const cell of answer.cells) {
         const key = columnOfField(cell.field)
         if (cell.outcome === "saved") {
-          store.drop(answer.rowId, key)
+          drop.push({ id: answer.rowId, key })
           saved += 1
         } else {
-          ;(marks[answer.rowId] ??= {})[key] = refusalText(cell, answer.cells)
+          ;(marks[answer.rowId] ??= {})[key] = cell.code === "partner_refused" ? { text: refusalText(cell, answer.cells), partner: true } : { text: refusalText(cell, answer.cells) }
           refusedNow += 1
         }
       }
     }
+    // The rows read again: the saved values, a colleague's, and the Result sent column. The check stays open until they are in.
+    setLanded({
+      drop,
+      gone,
+      marks,
+      toast: [savedText({ saved, refused: refusedNow, left }), ...words].join(" "),
+      tone: refusedNow || left ? "info" : "good",
+      after: next,
+    })
+    startRefresh(() => router.refresh())
+  }
+
+  useEffect(() => {
+    if (!landed || refreshing) return
+    for (const { id, key } of landed.drop) store.drop(id, key)
+    for (const id of landed.gone) store.drop(id)
+    /* eslint-disable react-hooks/set-state-in-effect -- the save's answer, once the rows it changed are read again */
+    setLanded(null)
+    setDialog(null)
     setRefused((now) => {
-      const next: Record<string, Record<string, string>> = {}
+      const next: Record<string, Record<string, Refusal>> = {}
       for (const [id, cells] of Object.entries(now)) next[id] = { ...cells }
-      for (const [id, cells] of Object.entries(marks)) next[id] = { ...(next[id] ?? {}), ...cells }
+      for (const [id, cells] of Object.entries(landed.marks)) next[id] = { ...(next[id] ?? {}), ...cells }
       return next
     })
-    toast(savedText({ saved, refused: refusedNow, left }), { tone: refusedNow || left ? "info" : "good" })
-    // What waited goes on only when nothing is left, in this same moment, so the leave guard lets it go.
-    // The rows read again: the saved values, a colleague's, and the Result sent column.
-    router.refresh()
-    const next = after
-    setAfter(null)
-    if (next && store.count() === 0) next()
-  }
+    /* eslint-enable react-hooks/set-state-in-effect */
+    toast(landed.toast, { tone: landed.tone })
+    // What waited goes on only when nothing is left, so the leave guard lets it go.
+    if (landed.after && store.count() === 0) landed.after()
+  }, [landed, refreshing, store, setRefused])
 
   return (
     <>
@@ -216,7 +259,7 @@ export default function EditMode({ store, rows, columns, edit, editing, refused,
           count={count}
           wrong={wrongCount}
           refused={refusedCount}
-          saving={checking || saving}
+          saving={checking || saving || landed !== null}
           onDiscard={() => setDialog("discard")}
           onSave={() => void openCheck()}
         />
@@ -224,7 +267,7 @@ export default function EditMode({ store, rows, columns, edit, editing, refused,
       <SaveCheck
         open={dialog === "check"}
         rows={checkRows}
-        saving={saving}
+        saving={saving || landed !== null}
         onSave={() => void save()}
         onBack={() => {
           setDialog(null)

@@ -357,7 +357,8 @@ function TypedEditor<Row>({ row, column, value, get, actions, label, id }: Edito
   const finish = (keep: boolean, stay: boolean) => {
     if (done.current) return
     done.current = true
-    if (keep && text !== textOf(value)) actions.current.commit(row, column, parseTyped(column, text), get, stay)
+    // The same text kept still commits the value as it is, so a refused cell can be confirmed again.
+    if (keep) actions.current.commit(row, column, text !== textOf(value) ? parseTyped(column, text) : value, get, stay)
     else actions.current.close(id, column.key, stay)
   }
   return (

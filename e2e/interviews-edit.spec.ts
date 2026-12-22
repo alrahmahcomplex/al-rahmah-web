@@ -79,4 +79,17 @@ test("changes wait over a reload; Save keeps a colleague's newer value and saves
   const interviews = await getLeadInterviews(await signedIn(ADMISSIONS), b.leadId)
   if (!interviews.ok) throw new Error(interviews.error)
   expect(interviews.data[0]).toMatchObject({ id: b.interviewId, result: "Passed", score: 75, interviewDate: today })
+
+  // Changed again, the refused cell starts from the colleague's value and saves.
+  await cell(a, "class").click()
+  await pop("Class", a).getByRole("button", { name: "STD 6", exact: true }).click()
+  await bar.getByRole("button", { name: "Save" }).click()
+  const again = page.getByRole("dialog", { name: "Check your 1 change" })
+  await expect(again).toContainText(/Class\s*STD 3\s*to\s*STD 6/)
+  await again.getByRole("button", { name: "Save 1 change" }).click()
+  await expect(page.getByText("1 change saved.", { exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(bar).toHaveCount(0)
+  const moved = await getLead(await signedIn(ADMISSIONS), a.leadId)
+  if (!moved.ok) throw new Error(moved.error)
+  expect(moved.data.className).toBe("STD 6")
 })

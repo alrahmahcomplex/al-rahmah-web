@@ -320,6 +320,10 @@ export function InterviewsBoard({
   const [editingOn, setEditingOn] = useState(false)
   const editing = editingOn && wide && canEditAny
   const [refused, setRefused] = useState<Refused>({})
+  const refusedText = useMemo(
+    () => Object.fromEntries(Object.entries(refused).map(([id, cells]) => [id, Object.fromEntries(Object.entries(cells).map(([key, cell]) => [key, cell.text]))])),
+    [refused],
+  )
   const [waiting, setWaiting] = useState<(() => void) | null>(null)
   const [nameRow, setNameRow] = useState<BoardRow | null>(null)
   const openName = useCallback((row: BoardRow) => setNameRow(row), [])
@@ -340,6 +344,11 @@ export function InterviewsBoard({
     if (store.count() > 0 && canEditAny) setEditingOn(true)
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [restored, wide, store, rows, rights, canEditAny])
+
+  // A row that leaves the list as it is read again (moved to a school out of sight, or deleted) takes its changes with it.
+  useEffect(() => {
+    for (const id of Object.keys(store.get())) if (!rows.some((row) => row.id === id)) store.drop(id)
+  }, [store, rows])
 
   // The list's own address always names its rows per page, so a shared or saved address shows the same rows on any computer.
   const set = (changes: Partial<BoardState>) => writeListAddress(state, changes, (next) => interviewsHref(year, next, null))
@@ -380,16 +389,18 @@ export function InterviewsBoard({
     store,
     check: (row, key, get) => checkCell(row, key, get, today),
     afterEdit: (row, key, to, get) => afterEdit(row, key, to, get, today),
-    refused,
-    // Changing a refused cell again sends it again; the cells saved with it go with it.
+    refused: refusedText,
+    // Changing a refused cell again sends it again, with the interview cells refused only because it was; a cell refused on its own waits until it is changed too.
     onEdit: (id, key) =>
       setRefused((now) => {
-        if (!now[id]) return now
-        const keys = RESULT_KEYS.includes(key as ColumnKey) ? RESULT_KEYS : [key]
-        if (!keys.some((each) => each in now[id])) return now
-        const cells = { ...now[id] }
-        for (const each of keys) delete cells[each]
-        return { ...now, [id]: cells }
+        const cells = now[id]
+        if (!cells) return now
+        const partners = RESULT_KEYS.includes(key as ColumnKey) ? RESULT_KEYS.filter((each) => each !== key && cells[each]?.partner) : []
+        const clear = [key, ...partners].filter((each) => each in cells)
+        if (clear.length === 0) return now
+        const next = { ...cells }
+        for (const each of clear) delete next[each]
+        return { ...now, [id]: next }
       }),
     columns,
   }

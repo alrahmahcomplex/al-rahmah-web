@@ -657,7 +657,7 @@ export function StandardTableCard() {
         actions={[
           {
             label: "Save",
-            onClick: () => setDialog(wrong.some((cell) => !cell.refused) ? null : "check"),
+            onClick: () => setDialog(wrong.some((cell) => !cell.refused) || Object.keys(sendable).length === 0 ? null : "check"),
           },
           { label: "Discard", onClick: () => (discard(), setEditing(false)) },
           { label: "Keep editing", onClick: () => setDialog(null) },

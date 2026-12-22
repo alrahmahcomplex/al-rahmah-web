@@ -6,8 +6,8 @@ import type { LastNameFrom } from "@/lib/names"
 import { getCellChange, previewLeadFee, saveLeadCells, type CellRefusal, type LeadCellChange, type LeadCellField } from "@/lib/services/lead-cells"
 import { getLeadFatherAndSchool } from "@/lib/services/lead-details"
 import { getStaffUser } from "@/lib/services/staff-auth"
-import { getSeatOutlook, type StreamTakes } from "@/lib/services/streams"
-import type { LeadClass } from "@/lib/services/leads"
+import { getGenderOutlook, getSeatOutlook, type StreamTakes } from "@/lib/services/streams"
+import { STUDENT_GENDERS, type LeadClass, type StudentGender } from "@/lib/services/leads"
 import { createClient } from "@/utils/supabase/server"
 
 import { revalidateLeads } from "../applicants/[id]/father-save"
@@ -187,6 +187,8 @@ export type CheckAsk = {
   dayOrBoarding: string | null
   // Whether Class or Gender changed, so the student's stream seat is read.
   seat: boolean
+  // The student's gender, drafted or saved: the seat is read with it when the role can't see payments.
+  gender: StudentGender | null
 }
 
 export type CheckRead = {
@@ -206,10 +208,15 @@ export async function readSaveCheck(input: CheckAsk[]): Promise<CheckRead[] | nu
     if (!ask || typeof ask !== "object" || !isId(ask.rowId) || !isId(ask.leadId)) return null
     if ((ask.className !== null && typeof ask.className !== "string") || (ask.dayOrBoarding !== null && typeof ask.dayOrBoarding !== "string")) return null
     if (typeof ask.seat !== "boolean") return null
+    if (ask.gender !== null && !STUDENT_GENDERS.includes(ask.gender)) return null
   }
   const supabase = await createClient()
   const staff = await getStaffUser(supabase)
   if (!staff.ok || !staff.data.permissions.includes("leads.view")) return null
+  // The seat outlook asks for payments.view; without it, the gender outlook gives the same seat (it asks for leads.edit, which a Class or Gender change needs).
+  const seesPayments = staff.data.permissions.includes("payments.view")
+  const seatOf = (ask: CheckAsk) =>
+    !ask.seat ? null : seesPayments ? getSeatOutlook(supabase, ask.leadId) : ask.gender ? getGenderOutlook(supabase, ask.leadId, ask.gender) : null
 
   const readOne = async (ask: CheckAsk): Promise<CheckRead> => {
     const read: CheckRead = { rowId: ask.rowId, fee: null, assigneeCleared: null, seat: null }
@@ -218,7 +225,7 @@ export async function readSaveCheck(input: CheckAsk[]): Promise<CheckRead[] | nu
         ask.className !== null || ask.dayOrBoarding !== null
           ? previewLeadFee(supabase, ask.leadId, { className: ask.className, dayOrBoarding: ask.dayOrBoarding as never })
           : null,
-        ask.seat ? getSeatOutlook(supabase, ask.leadId) : null,
+        seatOf(ask),
       ])
       if (preview?.ok) {
         const { changes, schoolFee, schoolFeeAfter, assigneeCleared } = preview.data

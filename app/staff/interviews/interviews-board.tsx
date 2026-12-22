@@ -247,6 +247,8 @@ export function InterviewsBoard({
   )
   const address = { filters: state.filters, sort: state.sort }
   const onShow = shownColumns(INTERVIEW_COLUMNS, hidden, address)
+  // Change view and its Default view read what is on screen, a column the address shows for this visit included.
+  const offShow = new Set(INTERVIEW_COLUMNS.filter((column) => !onShow.includes(column.key)).map((column) => column.key))
   const drawn = columns.filter((column) => onShow.includes(column.key))
 
   const shown = useMemo(
@@ -354,8 +356,8 @@ export function InterviewsBoard({
               label: column.label,
               always: column.always,
             }))}
-            hidden={new Set(INTERVIEW_COLUMNS.filter((column) => !onShow.includes(column.key)).map((column) => column.key))}
-            isDefault={isDefaultView(hidden, INTERVIEW_COLUMNS)}
+            hidden={offShow}
+            isDefault={isDefaultView(offShow, INTERVIEW_COLUMNS)}
             onToggle={toggleColumn}
             onReset={defaultView}
           />

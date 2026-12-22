@@ -137,8 +137,6 @@ export function rowRefusalText(reason: Extract<RowSaveOutcome, { status: "refuse
       return "This interview could not be found. Reload the page."
     case "forbidden":
       return "Your role can’t make this change."
-    case "failed":
-      return "Could not be saved. Try again in a moment."
   }
 }
 
@@ -147,7 +145,7 @@ export function goneText(name: string, reason: "no_access" | "not_found"): strin
   return reason === "no_access" ? `${name.toUpperCase()} is now in a school you can’t see.` : `${name.toUpperCase()}’s interview could not be found.`
 }
 
-/** The toast after a save: "3 changes saved." or "2 changes saved. 1 refused.", and how many are left when time ran out. */
+/** The toast after a save: "3 changes saved." or "2 changes saved. 1 refused.", and how many are left to save again (time ran out, or a save failed for a moment). */
 export function savedText({ saved, refused, left }: { saved: number; refused: number; left: number }): string {
   return `${plural(saved)} saved.${refused ? ` ${refused} refused.` : ""}${left ? ` ${left} left to save.` : ""}`
 }

@@ -215,6 +215,9 @@ export default function EditMode({ store, rows, columns, edit, editing, refused,
         if (cell.outcome === "saved") {
           drop.push({ id: answer.rowId, key })
           saved += 1
+        } else if (cell.code === "failed") {
+          // A moment's failure: the change stays to save again.
+          left += 1
         } else {
           ;(marks[answer.rowId] ??= {})[key] = cell.code === "partner_refused" ? { text: refusalText(cell, answer.cells), partner: true } : { text: refusalText(cell, answer.cells) }
           refusedNow += 1

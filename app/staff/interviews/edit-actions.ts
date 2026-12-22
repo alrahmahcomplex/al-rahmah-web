@@ -56,9 +56,9 @@ export type CellResult =
 
 export type RowSaveOutcome =
   | { rowId: string; status: "done"; cells: CellResult[]; assigneeCleared: string | null }
-  // Refused whole: the student moved to a school the caller can't see, or can't be found or saved.
-  | { rowId: string; status: "refused"; reason: "no_access" | "not_found" | "forbidden" | "failed" }
-  // The budget ran out before this student.
+  // Refused whole: the student moved to a school the caller can't see, can't be found, or the role can't save.
+  | { rowId: string; status: "refused"; reason: "no_access" | "not_found" | "forbidden" }
+  // The budget ran out before this student, or the save failed for a moment: the changes stay to save again.
   | { rowId: string; status: "not_tried" }
 
 export type SaveCellsOutcome = { ok: true; rows: RowSaveOutcome[] } | { ok: false; reason: "not_read" | "forbidden" | "signed_out" | "unavailable" }
@@ -119,8 +119,8 @@ export async function saveInterviewCells(input: CellSaveRow[]): Promise<SaveCell
     try {
       const saved = await saveLeadCells(supabase, row.leadId, row.interviewId, row.changes)
       if (!saved.ok) {
-        const reason = saved.error === "no_access" || saved.error === "not_found" || saved.error === "forbidden" ? saved.error : "failed"
-        return { rowId: row.rowId, status: "refused", reason }
+        if (saved.error === "no_access" || saved.error === "not_found" || saved.error === "forbidden") return { rowId: row.rowId, status: "refused", reason: saved.error }
+        return { rowId: row.rowId, status: "not_tried" }
       }
       const cells: CellResult[] = []
       for (const cell of saved.data.cells) {
@@ -133,7 +133,7 @@ export async function saveInterviewCells(input: CellSaveRow[]): Promise<SaveCell
       return { rowId: row.rowId, status: "done", cells, assigneeCleared: saved.data.assigneeCleared }
     } catch (error) {
       console.error("Could not save a student's table cells", error)
-      return { rowId: row.rowId, status: "refused", reason: "failed" }
+      return { rowId: row.rowId, status: "not_tried" }
     }
   }
   const inTime = () => Date.now() - started < SAVE_BUDGET_MS

@@ -578,6 +578,7 @@ export function StandardTableCard() {
           label="Interviews for 2027"
           columns={onShow}
           rows={cut.rows}
+          page={cut.page}
           rowKey={(row) => row.id}
           filters={address.filters}
           onFilter={setFilter}

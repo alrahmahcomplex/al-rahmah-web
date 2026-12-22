@@ -187,11 +187,6 @@ function filterWords(column: StandardColumn<BoardRow> & { noun?: string }, filte
   return filter.options.map((option) => (option === "" ? (column.noneOption ?? "None") : option)).join(", ")
 }
 
-/** Back to the first row once the page changes: only the rows scroll. */
-function rowsToTop() {
-  requestAnimationFrame(() => document.querySelector(".iv-table .kit-st-scroll")?.scrollTo({ top: 0 }))
-}
-
 /**
  * The Interviews list on the standard table (spec #794, prototype v10): the
  * whole enrollment year, searched, filtered, sorted and paged here as staff
@@ -375,7 +370,7 @@ export function InterviewsBoard({
         {canSend && many.bar}
 
         <StandardTable
-          className="iv-table"
+          page={page}
           label={`Interviews for ${year}`}
           columns={drawn}
           rows={pageRows}
@@ -432,10 +427,7 @@ export function InterviewsBoard({
                   label: "Interview pages",
                   page,
                   pageCount: pageCount(shown.length, state.rows),
-                  onPage: (each) => {
-                    set({ page: each })
-                    rowsToTop()
-                  },
+                  onPage: (each) => set({ page: each }),
                   previousLabel: "Previous page",
                   nextLabel: "Next page",
                   pageLabel: (each) => `Page ${each}`,

@@ -467,6 +467,8 @@ export type StandardTableProps<Row> = {
   editing?: boolean
   edit?: TableEditing<Row>
   words?: Partial<TableWords>
+  /** The page on show. When it changes, the rows go back to the top, so every list that turns a page starts at its first row. */
+  page?: number
   className?: string
 }
 
@@ -495,6 +497,7 @@ export function StandardTable<Row>({
   editing = false,
   edit,
   words: wordsProp,
+  page,
   className,
 }: StandardTableProps<Row>) {
   const words = { ...TABLE_WORDS, ...wordsProp }
@@ -575,6 +578,11 @@ export function StandardTable<Row>({
     watch.observe(thead)
     return () => watch.disconnect()
   }, [])
+
+  // A new page starts at its first row: only the rows scroll, so the card's scroll area goes back to the top.
+  useEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0
+  }, [page])
 
   // Once columns slide under the frozen one, its faint line shows.
   useEffect(() => {

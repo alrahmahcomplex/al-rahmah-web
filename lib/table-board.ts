@@ -67,7 +67,10 @@ export function textOf(value: CellValue): string {
   return value === null ? "" : String(value)
 }
 
-function inRange(value: CellValue, range: Range, type: ColumnType): boolean {
+function inRange(value: CellValue, typed: Range, type: ColumnType): boolean {
+  // The address's rules, so a list reads the same before and after a reload: ends put in order, and a range it can't read narrows nothing.
+  const range = parseRange(`${typed.from}${RANGE}${typed.to}`, type === "number" ? "number" : "date")
+  if (!range) return true
   if (value === null || value === "") return false
   if (type === "number") {
     const at = Number(value)

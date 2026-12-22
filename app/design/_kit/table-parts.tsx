@@ -417,6 +417,7 @@ export function StandardTableCard() {
     check: checkCell,
     afterEdit,
     refused,
+    columns,
   }
   const wrong = wrongCells(drafts, rowIn, columns, edit)
   const count = countDrafts(drafts)

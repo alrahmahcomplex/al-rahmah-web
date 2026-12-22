@@ -188,6 +188,14 @@ describe("ranges", () => {
     expect(shown(read("sn=1"))).toEqual([1])
   })
 
+  it("filters a typed range as its address reads back", () => {
+    const typed = (from: string, to: string) => ROWS.filter((row) => passesFilters(COLUMNS, row, { score: { range: { from, to } } })).map((row) => row.sn)
+    expect(typed("70", "50")).toEqual(shown(read("score=70..50")))
+    expect(typed("70", "50")).toEqual([4])
+    expect(typed("1e2", "")).toEqual([1, 2, 3, 4])
+    expect(shown(read("score=1e2.."))).toEqual([1, 2, 3, 4])
+  })
+
   it("puts the ends in order", () => {
     expect(read("date=2026-09-05..2026-09-01").filters.reg).toEqual({
       range: { from: "2026-09-01", to: "2026-09-05" },

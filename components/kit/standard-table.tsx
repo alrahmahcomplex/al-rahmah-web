@@ -95,6 +95,8 @@ export type TableEditing<Row> = {
   refused?: Readonly<Record<string, Readonly<Record<string, string>>>>
   /** Says why a cell can't be changed; an info toast when left out. */
   onBlocked?: (why: string) => void
+  /** Every column, hidden ones too, so `check` and `afterEdit` read a hidden column's value. The columns drawn when left out. */
+  columns?: readonly StandardColumn<Row>[]
 }
 
 export type TableWords = {
@@ -217,6 +219,8 @@ type RowProps<Row> = {
   /** The cell the keyboard reaches the rows by in edit mode (the first one that can be changed), in this row only. */
   entry: string | null
   refused: Readonly<Record<string, string>> | undefined
+  /** The columns the row's rules read: every column, hidden ones too. */
+  ruleColumns: readonly StandardColumn<Row>[]
   picked: boolean
   pickCell: ReactNode
   open: boolean
@@ -251,6 +255,7 @@ function StandardRowInner<Row>({
   active,
   entry,
   refused,
+  ruleColumns,
   picked,
   pickCell,
   open,
@@ -260,7 +265,7 @@ function StandardRowInner<Row>({
   actions,
 }: RowProps<Row>) {
   const drafts = useRowDrafts(store, id)
-  const get = getterOf(row, columns, drafts)
+  const get = getterOf(row, ruleColumns, drafts)
   const changed = !!drafts
   const opens = canOpen && !editing
   return (
@@ -700,6 +705,7 @@ export function StandardTable<Row>({
                         active={active?.id === id ? active.key : null}
                         entry={entryRow === id ? entryKey : null}
                         refused={edit?.refused?.[id]}
+                        ruleColumns={edit?.columns ?? columns}
                         picked={showPick && !!pick?.picked.has(id)}
                         pickCell={
                           pickHead ? (

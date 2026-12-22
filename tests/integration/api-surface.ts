@@ -849,6 +849,16 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     args: {},
     agent: { returns: [false] },
   },
+  // Who last changed one table cell (#796): leads.view.
+  "public.lead_cell_change(lead_id uuid, interview_id uuid, field text)": {
+    roles: ["authenticated"],
+    args: {
+      lead_id: "'1ead0000-0000-4000-8000-000000000503'",
+      interview_id: "'1e7e0000-0000-4000-8000-000000000503'",
+      field: "'interview_fee'",
+    },
+    agent: { refused: "not_permitted" },
+  },
   "public.lead_closure(lead_id uuid)": {
     roles: ["authenticated"],
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'" },
@@ -1083,6 +1093,13 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
   "public.preview_father_name_change(lead_id uuid, father_full_name text)": {
     roles: ["authenticated"],
     args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'", father_full_name: "'SAMPLE FATHER NAME'" },
+    agent: { refused: "not_permitted" },
+  },
+  // The School fee an unsaved Class or Day or boarding would give (#796):
+  // leads.view, the amounts with payments.view.
+  "public.preview_lead_fee(lead_id uuid, class_name text, day_or_boarding text)": {
+    roles: ["authenticated"],
+    args: { lead_id: "'1ead0000-0000-4000-8000-000000000431'", class_name: "'STD 3'", day_or_boarding: "null" },
     agent: { refused: "not_permitted" },
   },
   "public.preview_school_fee_payment(lead_id uuid, payment_type text, amount numeric, paid_on date)": {
@@ -1380,6 +1397,17 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
       role_id: "'b0b0b0b0-0000-4000-8000-000000000188'",
     },
     agent: { refused: "forbidden" },
+  },
+  // Saving the standard table's cells (#796): each group with today's
+  // permission (leads.edit, interviews.record, interview_payments.record).
+  "public.save_lead_cells(lead_id uuid, interview_id uuid, changes jsonb)": {
+    roles: ["authenticated"],
+    args: {
+      lead_id: "'1ead0000-0000-4000-8000-000000000501'",
+      interview_id: "'1e7e0000-0000-4000-8000-000000000501'",
+      changes: '\'[{"field": "day_or_boarding", "from": "Day", "to": "Boarding"}]\'::jsonb',
+    },
+    agent: { refused: "not_permitted" },
   },
   "public.save_fee_schedule(schedule_year integer, amounts jsonb)": {
     roles: ["authenticated"],

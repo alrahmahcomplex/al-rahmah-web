@@ -4,7 +4,7 @@ import { Popover as BasePopover } from "@base-ui/react/popover"
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 
 import { listedValues, pickFrom } from "@/lib/list-board"
-import { filterOn, textOf, type BoardColumn, type CellValue, type Range, type TableFilter, type TableFilters, type TableSort } from "@/lib/table-board"
+import { chipsTwoAcross, filterOn, textOf, type BoardColumn, type CellValue, type Range, type TableFilter, type TableFilters, type TableSort } from "@/lib/table-board"
 import { cn } from "@/lib/utils"
 
 import { RoundButton } from "./button"
@@ -415,7 +415,7 @@ function PopEditor<Row>({ row, column, value, get, actions, label, id }: EditorP
                     label={column.label}
                     look="grid"
                     noAll
-                    half={column.type !== "class" && (column.options?.length ?? 0) <= 4}
+                    half={chipsTwoAcross(column.type, (column.options ?? []).map((option) => column.optionLabel?.(option) ?? option))}
                     options={(column.options ?? []).map((option) => ({
                       value: option,
                       label: column.optionLabel?.(option) ?? option,
@@ -838,7 +838,7 @@ function ColumnFilter<Row>({
       hint={column.filterHint ?? (column.type === "class" ? words.classHint : words.chipHint)}
       options={options}
       noAll
-      half={column.type !== "class" && options.length <= 4}
+      half={chipsTwoAcross(column.type, options.map((option) => option.label))}
       value={filter && "options" in filter ? filter.options : []}
       onChange={(next) => onFilter(next.length ? { options: next } : null)}
       clearLabel={clearLabel}

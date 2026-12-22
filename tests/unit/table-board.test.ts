@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { pickFrom } from "@/lib/list-board"
 
 import {
+  chipsTwoAcross,
   hideColumn,
   isDefaultView,
   parseTableAddress,
@@ -296,5 +297,17 @@ describe("the view cookie", () => {
     const after = hideColumn(address, "reg")
     expect(after.filters).toEqual({ cls: { options: ["KG 1"] } })
     expect(after.sort).toBeNull()
+  })
+})
+
+describe("chipsTwoAcross", () => {
+  it("puts four or fewer choices two across, and a class column never", () => {
+    expect(chipsTwoAcross("choice", ["Passed", "Conditional", "Failed", "No result yet"])).toBe(true)
+    expect(chipsTwoAcross("choice", ["Day", "Boarding", "Weekly", "Other", "None"])).toBe(false)
+    expect(chipsTwoAcross("class", ["KG 1", "KG 2"])).toBe(false)
+  })
+
+  it("puts a list two across when one choice is too long for three across", () => {
+    expect(chipsTwoAcross("choice", ["Open", "Declined", "Inactive", "Archived", "Declined and Inactive", "Declined and Archived"])).toBe(true)
   })
 })

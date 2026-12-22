@@ -30,7 +30,7 @@ import {
 } from "@/components/kit"
 import { pickWords } from "@/lib/list-board"
 import { formatDate } from "@/lib/school-calendar"
-import { filterOn, hideColumn, isDefaultView, shownColumns, textOf, withFilter, type CellValue, type TableFilter } from "@/lib/table-board"
+import { chipsTwoAcross, filterOn, hideColumn, isDefaultView, shownColumns, textOf, withFilter, type CellValue, type TableFilter } from "@/lib/table-board"
 
 import {
   admissionMarks,
@@ -274,7 +274,8 @@ export function InterviewsBoard({
   // Hiding a column takes its filter and sort with it; a column the address alone shows hides the same way.
   const hideAll = (keys: readonly string[]) => {
     const next = keys.reduce((now, key) => hideColumn(now, key), address)
-    if (next.filters !== state.filters || next.sort !== state.sort) set({ filters: next.filters, sort: next.sort })
+    // A filter or sort taken away changes the list, so it starts again at page 1.
+    if (next.filters !== state.filters || next.sort !== state.sort) set({ filters: next.filters, sort: next.sort, page: 1 })
   }
   const toggleColumn = (key: string, show: boolean) => {
     const next = new Set(hidden)
@@ -306,7 +307,7 @@ export function InterviewsBoard({
       many: true,
       look: "grid",
       noAll: true,
-      half: column.type !== "class" && all.length <= 4,
+      half: chipsTwoAcross(column.type, all.map((option) => option.label)),
       options: all,
       value: filter && "options" in filter ? filter.options : [],
       onChange: (next: string[]) => setFilter(column.key, next.length ? { options: next } : null),

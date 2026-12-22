@@ -1907,6 +1907,17 @@ export const FUNCTIONS: Record<string, FunctionEntry> = {
     },
     agent: { refused: "not_permitted" },
   },
+  // The name sheet and its sibling step (#797): leads.edit.
+  "public.save_student_name(lead_id uuid, changes jsonb, father_choice text, request_id uuid)": {
+    roles: ["authenticated"],
+    args: {
+      lead_id: "'1ead0000-0000-4000-8000-000000000431'",
+      changes: '\'{"full_name": "Asha Referral"}\'::jsonb',
+      father_choice: "null",
+      request_id: "null",
+    },
+    agent: { refused: "not_permitted" },
+  },
   "public.update_lead_details(lead_id uuid, changes jsonb)": {
     roles: ["authenticated"],
     args: {

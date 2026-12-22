@@ -131,8 +131,6 @@ export function ApplicantSheet({
                   leadId={answer.view.id}
                   studentName={answer.view.studentName}
                   father={answer.view.fatherAndSchool.father}
-                  enrolled={answer.view.status === "Enrolled"}
-                  compareWith={answer.view.sibling?.compareWith ?? null}
                   canEdit={answer.view.canEdit}
                   onChanged={onChanged}
                 />

@@ -182,6 +182,22 @@ as $function$
             if not (new_father is not null and public.father_name_match(lead.father_full_name, new_father) = 'same') then
                 raise exception 'siblings_changed';
             end if;
+            -- The repeat answers the choice that went through: `all` left no
+            -- sibling on the name the screen showed, `own` and `request` left
+            -- them on it. A different choice after a lost answer is refused,
+            -- never reported as saved.
+            if save_student_name.changes ? 'father_full_name_before' and member.group_id is not null
+               and public.normalize_father_name(save_student_name.changes ->> 'father_full_name_before')
+                   is distinct from public.normalize_father_name(lead.father_full_name)
+               and (save_student_name.father_choice = 'all') = exists (
+                   select 1 from public.sibling_group_members m
+                   join public.leads l on l.id = m.lead_id
+                   where m.group_id = member.group_id and m.lead_id <> lead.id
+                     and public.normalize_father_name(l.father_full_name)
+                         = public.normalize_father_name(save_student_name.changes ->> 'father_full_name_before')
+               ) then
+                raise exception 'siblings_changed';
+            end if;
             if save_student_name.father_choice = 'request' then
                 select 'sent' into request_state from public.discount_requests r
                 where r.request_id = save_student_name.request_id and r.lead_id = lead.id;
@@ -190,6 +206,9 @@ as $function$
                     where r.lead_id = lead.id and r.kind = 'sibling' and r.state = 'pending'
                 ) then
                     request_state := 'already_pending';
+                end if;
+                if request_state is null then
+                    raise exception 'siblings_changed';
                 end if;
             end if;
         end if;

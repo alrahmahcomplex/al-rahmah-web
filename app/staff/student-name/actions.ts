@@ -1,5 +1,7 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
+
 import { LAST_NAME_FROM, type LastNameFrom } from "@/lib/names"
 import { requirePermission } from "@/lib/services/staff-auth"
 import { FATHER_CHOICES, saveStudentName, type FatherChoice, type StudentNameChanges } from "@/lib/services/student-name"
@@ -72,6 +74,7 @@ export async function saveName(
 
   const saved = await saveStudentName(supabase, leadId, changes, choice)
   if (!saved.ok) return nameSaveRefusal(saved.error)
-  revalidateLeads([leadId])
+  revalidateLeads([leadId, ...saved.data.siblingIds])
+  revalidatePath("/staff/family")
   return { status: "saved", siblingsWritten: saved.data.siblingsWritten, leftGroup: saved.data.leftGroup, request: saved.data.request }
 }

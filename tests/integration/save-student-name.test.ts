@@ -128,7 +128,7 @@ describe("a father's-name change on a student with a sibling", () => {
   test("for both: every sibling takes the name, still siblings, fees unchanged", async () => {
     const { enrolled, sister } = await family()
     const saved = await saveStudentName(await signedIn(ADMISSIONS), sister, { fatherFullName: "ZAWADI OMARI JUMA" }, { fatherChoice: "all", requestId: randomUUID() })
-    expect(saved).toEqual({ ok: true, data: { assigneeCleared: null, siblingsWritten: 1, leftGroup: false, request: null } })
+    expect(saved).toEqual({ ok: true, data: { assigneeCleared: null, siblingsWritten: 1, siblingIds: [enrolled], leftGroup: false, request: null } })
     expect(await rowOf(sister)).toMatchObject({ father: "ZAWADI OMARI JUMA", basis: "matched" })
     expect(await rowOf(enrolled)).toMatchObject({ father: "ZAWADI OMARI JUMA" })
     expect(await feeOf(sister)).toBe(tenOff(STD2))
@@ -137,7 +137,7 @@ describe("a father's-name change on a student with a sibling", () => {
   test("for this student only: the sibling keeps the old name, the student leaves the count and pays the full fee", async () => {
     const { name, enrolled, sister } = await family()
     const saved = await saveStudentName(await signedIn(ADMISSIONS), sister, { fatherFullName: "ZAWADI OMARI JUMA" }, { fatherChoice: "own", requestId: randomUUID() })
-    expect(saved).toEqual({ ok: true, data: { assigneeCleared: null, siblingsWritten: 0, leftGroup: true, request: null } })
+    expect(saved).toEqual({ ok: true, data: { assigneeCleared: null, siblingsWritten: 0, siblingIds: [enrolled], leftGroup: true, request: null } })
     expect(await rowOf(sister)).toMatchObject({ father: "ZAWADI OMARI JUMA", basis: "request_needed" })
     expect(await rowOf(enrolled)).toMatchObject({ father: name })
     expect(await feeOf(sister)).toBe(STD2)
@@ -148,7 +148,7 @@ describe("a father's-name change on a student with a sibling", () => {
     const { name, enrolled, sister } = await family()
     const requestId = randomUUID()
     const saved = await saveStudentName(await signedIn(ADMISSIONS), sister, { fatherFullName: "ZAWADI OMARI JUMA" }, { fatherChoice: "request", requestId })
-    expect(saved).toEqual({ ok: true, data: { assigneeCleared: null, siblingsWritten: 0, leftGroup: true, request: "sent" } })
+    expect(saved).toEqual({ ok: true, data: { assigneeCleared: null, siblingsWritten: 0, siblingIds: [enrolled], leftGroup: true, request: "sent" } })
     expect(await rowOf(enrolled)).toMatchObject({ father: name })
     expect(await feeOf(sister)).toBe(STD2)
     expect(await siblingRequestsOf(sister)).toEqual([{ note: "Same mother.", state: "pending" }])
@@ -174,6 +174,54 @@ describe("a father's-name change on a student with a sibling", () => {
     expect(
       await saveStudentName(await signedIn(ADMISSIONS), alone, { fatherFullName: "ZAWADI OMARI JUMAA" }, { fatherChoice: "all", requestId: randomUUID() }),
     ).toEqual({ ok: false, error: { kind: "siblings-changed" } })
+  })
+
+  test("a retry of a save whose answer was lost goes through, with the name the screen showed", async () => {
+    const { name, enrolled, sister } = await family()
+    const change = { fatherFullName: "ZAWADI OMARI JUMA", fatherBefore: name }
+    for (const fatherChoice of ["all", "all"] as const) {
+      expect(await saveStudentName(await signedIn(ADMISSIONS), sister, change, { fatherChoice, requestId: randomUUID() })).toMatchObject({ ok: true })
+    }
+    expect(await rowOf(enrolled)).toMatchObject({ father: "ZAWADI OMARI JUMA" })
+
+    const other = await family()
+    const requestId = randomUUID()
+    const asked = { fatherFullName: "ZAWADI OMARI JUMA", fatherBefore: other.name }
+    expect(await saveStudentName(await signedIn(ADMISSIONS), other.sister, asked, { fatherChoice: "request", requestId })).toMatchObject({ ok: true, data: { request: "sent" } })
+    expect(await saveStudentName(await signedIn(ADMISSIONS), other.sister, asked, { fatherChoice: "request", requestId })).toMatchObject({ ok: true, data: { request: "sent" } })
+    expect(await siblingRequestsOf(other.sister)).toHaveLength(1)
+  })
+
+  test("a save from a screen that showed an older father's name is refused, null included", async () => {
+    const { name, sister } = await family()
+    expect(await saveStudentName(await signedIn(ADMISSIONS), sister, { fatherFullName: "ZAWADI OMARI JUMA", fatherBefore: "SOMEONE ELSE" })).toEqual({
+      ok: false,
+      error: { kind: "father-changed" },
+    })
+    expect(await saveStudentName(await signedIn(ADMISSIONS), sister, { fatherFullName: "ZAWADI OMARI JUMA", fatherBefore: null })).toEqual({
+      ok: false,
+      error: { kind: "father-changed" },
+    })
+    expect(await rowOf(sister)).toMatchObject({ father: name, basis: "matched" })
+  })
+
+  test("a corrected student name moves a derived father's name, and asks first", async () => {
+    const { name, enrolled, sister } = await family()
+    const asked = await saveStudentName(await signedIn(ADMISSIONS), sister, { fullName: "KIDABC ZAWADI OMARI", fatherBefore: name })
+    expect(asked).toMatchObject({ ok: false, error: { kind: "father-choice", fatherFullName: "ZAWADI OMARI" } })
+    expect(await rowOf(sister)).toMatchObject({ father: name, basis: "matched" })
+    const saved = await saveStudentName(await signedIn(ADMISSIONS), sister, { fullName: "KIDABC ZAWADI OMARI", fatherBefore: name }, { fatherChoice: "all", requestId: randomUUID() })
+    expect(saved).toMatchObject({ ok: true, data: { siblingsWritten: 1, leftGroup: false } })
+    expect(await rowOf(enrolled)).toMatchObject({ father: "ZAWADI OMARI" })
+  })
+
+  test("a member counting by a Manager's grant is never asked and stays in the count", async () => {
+    const { name, sister } = await family()
+    await asSystem((sql) => sql.query("update public.sibling_group_members set basis = 'granted' where lead_id = $1", [sister]))
+    const close = name.slice(0, -1) + (name.endsWith("A") ? "B" : "A")
+    const saved = await saveStudentName(await signedIn(ADMISSIONS), sister, { fatherFullName: close, fatherBefore: name })
+    expect(saved).toMatchObject({ ok: true, data: { siblingIds: [], leftGroup: false } })
+    expect(await rowOf(sister)).toMatchObject({ father: close, basis: "granted" })
   })
 
   test("a caller without leads.edit is refused", async () => {

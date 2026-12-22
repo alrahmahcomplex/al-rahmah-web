@@ -5,7 +5,7 @@ import type { NameSibling, StudentNameError, StudentNameSaved } from "@/lib/serv
 // What the name sheet and the record's father form are told after a name
 // save (#797).
 export type NameSaveOutcome =
-  | ({ status: "saved" } & Omit<StudentNameSaved, "assigneeCleared">)
+  | ({ status: "saved" } & Omit<StudentNameSaved, "assigneeCleared" | "siblingIds">)
   // The father's name changed on a student whose siblings hold the old one:
   // nothing was saved; ask where the new name goes.
   | { status: "choose"; father: string; siblings: NameSibling[] }

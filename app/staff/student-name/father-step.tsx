@@ -37,7 +37,7 @@ export const stepTitle = (ask: FatherAsk) => `${ask.first} and ${othersOf(ask)} 
 
 function savedMessage(ask: FatherAsk, choice: FatherChoice, saved: Extract<NameSaveOutcome, { status: "saved" }>) {
   if (choice === "all") return `Father’s name saved for ${ask.first} and ${othersOf(ask)}.`
-  if (choice === "own") return `Name saved. ${ask.first} is out of the sibling group.`
+  if (choice === "own") return saved.leftGroup ? `Name saved. ${ask.first} is out of the sibling group.` : "Name saved."
   return saved.request === "already_pending" ? `Name saved. ${ask.first}’s Sibling request stays open.` : "Name saved. Sibling request sent: same mother."
 }
 

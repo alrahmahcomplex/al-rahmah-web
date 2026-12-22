@@ -35,6 +35,8 @@ export type StudentNameSaved = {
   assigneeCleared: string | null
   // How many siblings took the new name (`all`).
   siblingsWritten: number
+  // The siblings the caller sees, whose records may have moved.
+  siblingIds: string[]
   // The student counted in the sibling group before and not now.
   leftGroup: boolean
   // The Sibling request of `request`: sent now, or one already open kept.
@@ -53,7 +55,7 @@ export type StudentNameError =
   | { kind: "request-refused" }
 
 type Row =
-  | { result: "updated"; assignee_cleared: string | null; siblings_written: number; left_group: boolean; request: "sent" | "already_pending" | null }
+  | { result: "updated"; assignee_cleared: string | null; siblings_written: number; sibling_ids?: unknown[]; left_group: boolean; request: "sent" | "already_pending" | null }
   | { result: "duplicate"; lead_id: string; admission_number: string; status: LeadStatus; closure: LeadClosure | null }
 
 function detailOf(details: string | null | undefined): Record<string, unknown> {
@@ -87,7 +89,8 @@ export async function saveStudentName(
 ): Promise<Result<StudentNameSaved, StudentNameError> | NoAccess> {
   const parts = "nameParts" in changes ? changes.nameParts : null
   const plain = "nameParts" in changes ? null : changes
-  const before = changes.fatherBefore != null ? { father_full_name_before: changes.fatherBefore } : {}
+  // null is sent too: a record with no father's name yet that someone fills in meanwhile is refused.
+  const before = changes.fatherBefore !== undefined ? { father_full_name_before: changes.fatherBefore } : {}
   const { data, error } = await supabase.rpc("save_student_name", {
     lead_id: leadId,
     changes: parts
@@ -142,6 +145,7 @@ export async function saveStudentName(
     data: {
       assigneeCleared: row.assignee_cleared ?? null,
       siblingsWritten: row.siblings_written ?? 0,
+      siblingIds: Array.isArray(row.sibling_ids) ? row.sibling_ids.filter((id): id is string => typeof id === "string") : [],
       leftGroup: row.left_group === true,
       request: row.request ?? null,
     },

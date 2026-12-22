@@ -8,9 +8,12 @@
 --     full_name, father_full_name, or the parts first_name, father_first,
 --     father_middle, father_last with last_name_from; and optionally
 --     father_full_name_before, the father's name the screen showed, which
---     refuses the save as father_changed when the record no longer holds it.
+--     refuses the save as father_changed when the record no longer holds it
+--     (unless it already holds the new name: a retry of a lost answer).
 --   * The siblings are the other members of the student's sibling group
---     whose father's name is the student's stored one. Without a choice,
+--     whose father's name is the student's stored one, asked about only for
+--     a student counting by its father's name (matched or typo_confirmed),
+--     the members the father's-name trigger re-checks. Without a choice,
 --     a father's-name change with siblings the caller sees is refused as
 --     father_name_choice, naming them, and nothing is saved.
 --   * father_choice `all`: the new name goes on every sibling too. Every
@@ -49,6 +52,7 @@ as $function$
         seen uuid[] := '{}';
         sibling uuid;
         counted_before boolean := false;
+        by_name boolean := false;
         check_verdict text;
         details jsonb;
         saved jsonb;
@@ -87,31 +91,42 @@ as $function$
         perform public.require_lead_access(lead.id);
         perform public.assert_lead_open(lead.id);
 
-        -- The father's name the screen showed: a save from a sheet opened
-        -- before someone else changed it never undoes their change.
-        if save_student_name.changes ? 'father_full_name_before'
-           and public.normalize_father_name(save_student_name.changes ->> 'father_full_name_before')
-               is distinct from public.normalize_father_name(lead.father_full_name) then
-            raise exception 'father_changed';
-        end if;
-
-        -- The father's name these changes give, as update_lead_details builds it.
+        -- The father's name these changes give, as update_lead_details builds
+        -- it: a derived or backfilled one follows a corrected student name.
         if save_student_name.changes ?| array['first_name', 'father_first', 'father_middle', 'father_last'] then
             select * into named from public.registration_name(save_student_name.changes, null);
             new_father := named.father_full_name;
         elsif save_student_name.changes ? 'father_full_name' then
             new_father := public.clean_father_name(save_student_name.changes ->> 'father_full_name');
+        elsif save_student_name.changes ? 'full_name'
+              and btrim(coalesce(save_student_name.changes ->> 'full_name', '')) is distinct from lead.student_name
+              and lead.father_full_name_source in ('derived', 'backfilled') then
+            new_father := public.derive_father_full_name(btrim(save_student_name.changes ->> 'full_name'));
         else
             new_father := lead.father_full_name;
         end if;
 
+        -- The father's name the screen showed: a save from a sheet opened
+        -- before someone else changed it never undoes their change. A record
+        -- that already holds the new name is a repeat of this save, whose
+        -- answer was lost, and goes on.
+        if save_student_name.changes ? 'father_full_name_before'
+           and public.normalize_father_name(save_student_name.changes ->> 'father_full_name_before')
+               is distinct from public.normalize_father_name(lead.father_full_name)
+           and public.normalize_father_name(new_father) is distinct from public.normalize_father_name(lead.father_full_name) then
+            raise exception 'father_changed';
+        end if;
+
         select * into member from public.sibling_group_members m where m.lead_id = lead.id;
         counted_before := member.group_id is not null and not member.legacy and public.sibling_basis_counts(member.basis);
+        -- Counts by its father's name, so a new one can take it out of the
+        -- count (the father's-name trigger's own test). A granted member
+        -- counts by a Manager's decision and is never asked.
+        by_name := member.group_id is not null and not member.legacy and member.basis in ('matched', 'typo_confirmed');
 
         -- The siblings: members holding the student's stored father's name,
-        -- as write_typo_spelling finds them. A legacy member is never checked
-        -- by name, so it has none.
-        if member.group_id is not null and not member.legacy
+        -- as write_typo_spelling finds them.
+        if by_name
            and lead.father_full_name is not null and new_father is not null
            and public.father_name_match(lead.father_full_name, new_father) is distinct from 'same' then
             select coalesce(array_agg(l.id order by l.id), '{}'),
@@ -162,6 +177,12 @@ as $function$
             if save_student_name.father_choice = 'request' then
                 select 'sent' into request_state from public.discount_requests r
                 where r.request_id = save_student_name.request_id and r.lead_id = lead.id;
+                if request_state is null and exists (
+                    select 1 from public.discount_requests r
+                    where r.lead_id = lead.id and r.kind = 'sibling' and r.state = 'pending'
+                ) then
+                    request_state := 'already_pending';
+                end if;
             end if;
         end if;
 
@@ -173,7 +194,7 @@ as $function$
                 -- father's-name trigger leaves their basis alone.
                 perform public.write_typo_spelling(member.group_id, new_father, lead.father_full_name);
                 written := cardinality(siblings);
-            elsif counted_before and new_father is not null
+            elsif by_name and new_father is not null
                   and public.father_name_match(lead.father_full_name, new_father) is distinct from 'same' then
                 -- `own`, `request` or no siblings: a name close to a counting
                 -- member's is saved as a different name. The trigger then
@@ -212,6 +233,8 @@ as $function$
             'result', 'updated',
             'assignee_cleared', saved -> 'assignee_cleared',
             'siblings_written', written,
+            -- The siblings the caller sees, for the screens to refresh.
+            'sibling_ids', to_jsonb(seen),
             'left_group', counted_before and not (
                 member.group_id is not null and not member.legacy and public.sibling_basis_counts(member.basis)
             ),

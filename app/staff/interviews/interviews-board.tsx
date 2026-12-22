@@ -391,17 +391,26 @@ export function InterviewsBoard({
     afterEdit: (row, key, to, get) => afterEdit(row, key, to, get, today),
     refused: refusedText,
     // Changing a refused cell again sends it again, with the interview cells refused only because it was; a cell refused on its own waits until it is changed too.
-    onEdit: (id, key) =>
+    onEdit: (id, key) => {
+      const cells = refused[id]
+      if (!cells) return
+      const partners = RESULT_KEYS.includes(key as ColumnKey) ? RESULT_KEYS.filter((each) => each !== key && cells[each]?.partner) : []
+      const clear = [key, ...partners].filter((each) => each in cells)
+      if (clear.length === 0) return
+      // A partner the colleague saved with the same value has nothing left to send.
+      const row = rows.find((each) => each.id === id)
+      const drafted = store.row(id)
+      for (const each of partners) {
+        const column = columns.find((one) => one.key === each)
+        if (row && column && drafted?.[each] && drafted[each].to === column.value(row)) store.drop(id, each)
+      }
       setRefused((now) => {
-        const cells = now[id]
-        if (!cells) return now
-        const partners = RESULT_KEYS.includes(key as ColumnKey) ? RESULT_KEYS.filter((each) => each !== key && cells[each]?.partner) : []
-        const clear = [key, ...partners].filter((each) => each in cells)
-        if (clear.length === 0) return now
-        const next = { ...cells }
+        if (!now[id]) return now
+        const next = { ...now[id] }
         for (const each of clear) delete next[each]
         return { ...now, [id]: next }
-      }),
+      })
+    },
     columns,
   }
 

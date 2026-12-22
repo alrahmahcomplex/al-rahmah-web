@@ -214,9 +214,10 @@ export async function readSaveCheck(input: CheckAsk[]): Promise<CheckRead[] | nu
   const staff = await getStaffUser(supabase)
   if (!staff.ok || !staff.data.permissions.includes("leads.view")) return null
   // The seat outlook asks for payments.view; without it, the gender outlook gives the same seat (it asks for leads.edit, which a Class or Gender change needs).
+  // The seat held is read whatever gender is asked about, so a student with none given is asked about as a boy.
   const seesPayments = staff.data.permissions.includes("payments.view")
   const seatOf = (ask: CheckAsk) =>
-    !ask.seat ? null : seesPayments ? getSeatOutlook(supabase, ask.leadId) : ask.gender ? getGenderOutlook(supabase, ask.leadId, ask.gender) : null
+    !ask.seat ? null : seesPayments ? getSeatOutlook(supabase, ask.leadId) : getGenderOutlook(supabase, ask.leadId, ask.gender ?? "Boy")
 
   const readOne = async (ask: CheckAsk): Promise<CheckRead> => {
     const read: CheckRead = { rowId: ask.rowId, fee: null, assigneeCleared: null, seat: null }

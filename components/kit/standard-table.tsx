@@ -373,7 +373,8 @@ function TypedEditor<Row>({ row, column, value, get, actions, label, id }: Edito
       aria-label={label}
       onFocus={(event) => event.currentTarget.select()}
       onChange={(event) => setText(event.target.value)}
-      onBlur={() => finish(true, false)}
+      // A click away keeps a change; only Enter or Tab confirms the same text again (a refused cell's value).
+      onBlur={() => finish(text !== textOf(value), false)}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault()

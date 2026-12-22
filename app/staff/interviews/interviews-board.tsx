@@ -247,7 +247,7 @@ export function InterviewsBoard({
   )
   const address = { filters: state.filters, sort: state.sort }
   const onShow = shownColumns(INTERVIEW_COLUMNS, hidden, address)
-  // Change view and its Default view read what is on screen, a column the address shows for this visit included.
+  // Change view ticks what is on screen, a column the address shows for this visit included; Default view is on while that or the saved view differs from the defaults.
   const offShow = new Set(INTERVIEW_COLUMNS.filter((column) => !onShow.includes(column.key)).map((column) => column.key))
   const drawn = columns.filter((column) => onShow.includes(column.key))
 
@@ -358,7 +358,7 @@ export function InterviewsBoard({
               always: column.always,
             }))}
             hidden={offShow}
-            isDefault={isDefaultView(offShow, INTERVIEW_COLUMNS)}
+            isDefault={isDefaultView(offShow, INTERVIEW_COLUMNS) && isDefaultView(hidden, INTERVIEW_COLUMNS)}
             onToggle={toggleColumn}
             onReset={defaultView}
           />

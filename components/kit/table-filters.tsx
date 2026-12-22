@@ -190,7 +190,7 @@ export function NumberRangePanel({
           {box("to", words.to, placeholders[1])}
         </div>
       </section>
-      <PopFoot onReset={reset} resetLabel={clearLabel} canReset={canReset ?? !!value}>
+      <PopFoot onReset={reset} resetLabel={clearLabel} canReset={(canReset ?? !!value) || orNull(range) !== null}>
         <Button variant="ghost" size="small" onClick={onDone}>
           {doneLabel}
         </Button>

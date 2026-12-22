@@ -505,7 +505,9 @@ export function StandardTable<Row>({
   const head = useRef<HTMLTableSectionElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<Active>(null)
-  const showPick = !!pick && !editing
+  // The tick boxes hide in edit mode and on a phone (prototype v10), where the frozen name needs the room.
+  const phone = usePhoneScreen()
+  const showPick = !!pick && !editing && !phone
   const store = edit?.store ?? null
 
   // Leaving edit mode closes an open editor.
@@ -583,6 +585,17 @@ export function StandardTable<Row>({
   useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0
   }, [page])
+
+  // The empty state stays centred in the part of a wide table that shows.
+  useEffect(() => {
+    const body = scroll.current
+    if (!body || typeof ResizeObserver === "undefined") return
+    const fit = () => body.style.setProperty("--kit-tw-w", `${body.clientWidth}px`)
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(body)
+    return () => watch.disconnect()
+  }, [])
 
   // Once columns slide under the frozen one, its faint line shows.
   useEffect(() => {
@@ -867,6 +880,20 @@ export function EditTableButton({
 }
 
 /** Whether this screen is wide enough for edit mode (over 860px); false on the server. */
+/** Whether the screen is a phone's (860px or less); false until the page is drawn, so a laptop's first paint stays as it is. */
+function usePhoneScreen(): boolean {
+  const [phone, setPhone] = useState(false)
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return
+    const query = matchMedia("(max-width: 860px)")
+    const update = () => setPhone(query.matches)
+    update()
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
+  return phone
+}
+
 export function useWideScreen(): boolean {
   const [wide, setWide] = useState(false)
   useEffect(() => {

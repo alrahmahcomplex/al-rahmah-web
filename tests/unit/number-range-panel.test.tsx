@@ -43,6 +43,16 @@ describe("NumberRangePanel", () => {
     expect([from().value, to().value]).toEqual(["50", "1e2"])
   })
 
+  it("keeps the reset on while a box holds what the address can't read, and the reset empties both", () => {
+    render(<AddressPanel />)
+    type(from(), "50")
+    type(to(), "1e2")
+    const reset = screen.getByRole("button", { name: "Show every score" }) as HTMLButtonElement
+    expect(reset.disabled).toBe(false)
+    fireEvent.click(reset)
+    expect([from().value, to().value]).toEqual(["", ""])
+  })
+
   it("empties the boxes when the filter is cleared from outside", () => {
     render(<AddressPanel />)
     type(from(), "50")

@@ -65,6 +65,13 @@ function rangeTyped(range: Range): boolean {
   return range.from !== "" || range.to !== ""
 }
 
+/** Whether a filter is kept: one that narrows, a pick, or a range whose boxes hold anything, so they aren't emptied mid-typing. */
+function filterKept(filter: TableFilter | undefined): boolean {
+  if (!filter) return false
+  if ("pick" in filter) return true
+  return "range" in filter ? rangeTyped(filter.range) : filterOn(filter)
+}
+
 /** Whether a filter narrows its column. A pick of nothing ticked does: it shows no rows. A range the address can't read doesn't. */
 export function filterOn(filter: TableFilter | undefined): boolean {
   if (!filter) return false
@@ -117,9 +124,7 @@ export function withoutFilter(filters: TableFilters, key: string): TableFilters 
 
 /** The filters with one column's set, or taken away when `filter` narrows nothing. */
 export function withFilter(filters: TableFilters, key: string, filter: TableFilter | null): TableFilters {
-  // A range stays while its boxes hold anything, so a box isn't emptied while it is being typed in.
-  const keep = filter && ("pick" in filter || ("range" in filter ? rangeTyped(filter.range) : filterOn(filter)))
-  if (!filter || !keep) return withoutFilter(filters, key)
+  if (!filter || !filterKept(filter)) return withoutFilter(filters, key)
   return { ...filters, [key]: filter }
 }
 
@@ -309,7 +314,7 @@ export function isDefaultView(hidden: ReadonlySet<string>, columns: readonly Vie
  */
 export function shownColumns(columns: readonly ViewColumn[], hidden: ReadonlySet<string>, { filters, sort }: TableAddress): string[] {
   return columns
-    .filter((column) => column.always || !hidden.has(column.key) || filterOn(filters[column.key]) || sort?.key === column.key)
+    .filter((column) => column.always || !hidden.has(column.key) || filterKept(filters[column.key]) || sort?.key === column.key)
     .map((column) => column.key)
 }
 

@@ -268,6 +268,11 @@ describe("the view cookie", () => {
     expect(shownColumns(VIEW, new Set(["reg", "adm"]), { filters: {}, sort: null })).toEqual(["sn", "name", "cls"])
   })
 
+  it("keeps a shown hidden column while its range boxes hold anything", () => {
+    const typing = { filters: { sn: { range: { from: "1", to: "1.12345" } } }, sort: null }
+    expect(shownColumns(VIEW, new Set(["reg", "adm", "sn"]), typing)).toEqual(["sn", "name", "cls"])
+  })
+
   it("drops a column's filter and sort as it is hidden", () => {
     const address = read("date=2026-09-05&class=KG+1&sort=registered&dir=asc")
     const after = hideColumn(address, "reg")

@@ -234,6 +234,12 @@ describe("a text column's pick in a narrowed list", () => {
     expect(once).toEqual({ keep: false, values: ["B"] })
     expect(pickFrom(["A"], listed, whole, once)).toEqual({ keep: false, values: ["B", "C"] })
   })
+
+  it("keeps the names left out when every name on show is ticked", () => {
+    const whole = ["A", "B", "C", "D", "E"]
+    expect(pickFrom(["A", "B"], ["A", "B"], whole, { keep: true, values: ["A"] })).toEqual({ keep: true, values: ["A", "B"] })
+    expect(pickFrom(["A", "B", "C"], ["A", "B", "C"], whole, { keep: false, values: ["B"] })).toBeNull()
+  })
 })
 
 describe("sortTable", () => {

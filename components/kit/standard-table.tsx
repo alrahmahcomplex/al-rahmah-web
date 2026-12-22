@@ -778,10 +778,13 @@ function ColumnFilter<Row>({
         values={listed}
         value={picked}
         onChange={(next) => {
-          // A value the list doesn't offer now keeps what the pick said of it, and the shorter form is chosen over the whole column (pickFrom).
-          const kept = pickFrom(next, listed, whole(column.key), pick)
+          // Every value on show ticked is that, not the reset: a value the list doesn't offer keeps what the pick said of it,
+          // and the shorter form is chosen over the whole column (pickFrom).
+          const kept = pickFrom(next ?? listed, listed, whole(column.key), pick)
           onFilter(kept ? { pick: kept } : null)
         }}
+        onReset={() => onFilter(null)}
+        canReset={pick !== null}
         clearLabel={clearLabel}
         onDone={close}
       />

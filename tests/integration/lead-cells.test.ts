@@ -9,7 +9,7 @@ import { getCellChange, previewLeadFee, saveLeadCells, type LeadCellChange } fro
 import { declineLead } from "@/lib/services/lead-closure"
 import { createLead, type LeadClass } from "@/lib/services/leads"
 
-import { asSystem, createThrowawayStaff, inRolledBackTransaction, signedIn, unusedAdmissionNumber } from "../support/db"
+import { asSystem, createThrowawayStaff, inRolledBackTransaction, secretClient, signedIn, unusedAdmissionNumber } from "../support/db"
 import { ADMISSIONS, MANAGER } from "../support/fixtures"
 
 // Saving the standard table's cells (#796): save_lead_cells, preview_lead_fee
@@ -32,16 +32,18 @@ beforeAll(async () => {
   editorName = staff.name
 })
 
-// A Visited student registered for interview, no result yet, fee Not Paid.
-async function registeredStudent(className: LeadClass = "STD 2") {
-  const created = await createLead(await signedIn(ADMISSIONS), {
+// A student registered for interview, no result yet, fee Not Paid: Visited
+// from a walk-in, or Applied from the Admission form.
+async function registeredStudent(className: LeadClass = "STD 2", { applied = false } = {}) {
+  // The Admission form creates with the secret key, as the public form does.
+  const created = await createLead(applied ? secretClient() : await signedIn(ADMISSIONS), {
     guardian: {
       // A leading 05 keeps it clear of the seeded 700 000 numbers and the
       // other files' numbers.
       contact: { fullName: "Cells Parent", relationship: "Mother", phone: `05${String(randomInt(0, 100_000_000)).padStart(8, "0")}` },
     },
     student: { fullName: `Cells ${randomUUID().slice(0, 8)}`, className, enrollmentYear: thisYear + 1, dayOrBoarding: "Day" },
-    start: { kind: "walk-in", visitDate: yesterday },
+    start: applied ? { kind: "admission-form" } : { kind: "walk-in", visitDate: yesterday },
   })
   if (!created.ok) throw new Error(`setup failed: ${JSON.stringify(created.error)}`)
   const registered = await registerForInterview(await signedIn(ADMISSIONS), created.data.leadId)
@@ -134,6 +136,29 @@ describe("saving a student's changed cells", () => {
       result: { outcome: "refused", code: "partner_refused" },
     })
     expect(await stored(leadId, interviewId)).toMatchObject({ gender: "Boy", result: null, score: null, status: "Visited" })
+    // A cell never given a value has no change on record.
+    expect(await getCellChange(editor, leadId, interviewId, "result")).toEqual({ ok: true, data: null })
+  })
+
+  test("refuses a first result on an Applied student from staff who can't record the visit", async () => {
+    const { leadId, interviewId } = await registeredStudent("STD 2", { applied: true })
+    const noVisits = await signedIn(await createThrowawayStaff(EDITS.filter((p) => p !== "visits.record")))
+    const before = await stored(leadId, interviewId)
+    expect(before.status).toBe("Applied")
+
+    const saved = await save(noVisits, leadId, interviewId, [
+      { field: "gender", from: before.gender as "Boy" | "Girl" | null, to: "Boy" },
+      { field: "interviewed_on", from: null, to: today },
+      { field: "result", from: null, to: "Passed" },
+      { field: "score", from: null, to: 60 },
+    ])
+    expect(outcomes(saved.cells)).toEqual({
+      gender: { outcome: "saved" },
+      interviewed_on: { outcome: "refused", code: "not_permitted" },
+      result: { outcome: "refused", code: "not_permitted" },
+      score: { outcome: "refused", code: "not_permitted" },
+    })
+    expect(await stored(leadId, interviewId)).toMatchObject({ gender: "Boy", result: null, status: "Applied" })
   })
 
   test("refuses a cell someone changed since, and says who changed it, when and to what", async () => {
@@ -203,6 +228,11 @@ describe("saving a student's changed cells", () => {
       interview_fee: { outcome: "refused", code: "closed" },
     })
     expect(await stored(leadId, interviewId)).toMatchObject({ day_or_boarding: "Day", fee_status: "Not Paid" })
+    // A cell the caller may not change is refused for that first, as today's saves do.
+    const cashier = await signedIn(await createThrowawayStaff(["leads.view", "interview_payments.record"]))
+    expect(outcomes((await save(cashier, leadId, interviewId, [{ field: "class_name", from: "STD 2", to: "STD 3" }])).cells)).toEqual({
+      class_name: { outcome: "refused", code: "not_permitted" },
+    })
     expect(await previewLeadFee(editor, leadId, { dayOrBoarding: "Boarding" })).toEqual({ ok: false, error: "lead_closed" })
   })
 

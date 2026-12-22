@@ -150,9 +150,14 @@ begin
     if not found then
         raise exception 'not_found';
     end if;
+    -- Again under the lock: the student may have moved school since.
+    perform public.require_lead_access(lead.id);
     if save_lead_cells.interview_id is not null then
-        select * into interview from public.interviews i where i.id = save_lead_cells.interview_id for update;
-        if not found or interview.lead <> lead.id then
+        -- Only the student's own interview is locked.
+        select * into interview from public.interviews i
+        where i.id = save_lead_cells.interview_id and i.lead = lead.id
+        for update;
+        if not found then
             raise exception 'not_found';
         end if;
     end if;
@@ -166,8 +171,9 @@ begin
         closed := true;
     end;
 
-    -- The checks, before anything is written: closed, then each group's
-    -- permission, then each cell against its value now. A cell already
+    -- The checks, before anything is written: each group's permission,
+    -- then closed, as today's saves order them, then each cell against its
+    -- value now. A cell already
     -- holding its new value is no conflict.
     foreach field in array fields loop
         if not sent ? field then
@@ -179,10 +185,10 @@ begin
             else 'interviews.record'
         end;
         current_value := public.lead_cell_value(lead, interview, field);
-        if closed then
-            verdict := verdict || jsonb_build_object(field, jsonb_build_object('code', 'closed'));
-        elsif not public.has_permission(permission) then
+        if not public.has_permission(permission) then
             verdict := verdict || jsonb_build_object(field, jsonb_build_object('code', 'not_permitted'));
+        elsif closed then
+            verdict := verdict || jsonb_build_object(field, jsonb_build_object('code', 'closed'));
         elsif not public.lead_cell_same(field, sent -> field -> 'from', current_value)
               and not public.lead_cell_same(field, sent -> field -> 'to', current_value) then
             verdict := verdict || jsonb_build_object(field, jsonb_build_object('code', 'stale')
@@ -342,34 +348,36 @@ begin
     perform public.require_lead_access(preview_lead_fee.lead_id);
     sees_fees := public.has_permission('payments.view');
 
-    select * into lead from public.leads l where l.id = preview_lead_fee.lead_id;
-    if not found then
-        raise exception 'not_found';
-    end if;
-    perform public.assert_lead_open(lead.id);
-
-    begin
-        new_class := coalesce(preview_lead_fee.class_name::public.lead_class, lead.class_name);
-    exception when invalid_text_representation then
-        raise exception 'invalid' using detail = jsonb_build_object('field', 'class_name')::text;
-    end;
-    begin
-        new_boarding := coalesce(preview_lead_fee.day_or_boarding::public.day_or_boarding, lead.day_or_boarding);
-    exception when invalid_text_representation then
-        raise exception 'invalid' using detail = jsonb_build_object('field', 'day_or_boarding')::text;
-    end;
-    -- update_lead_details' rule: a current student keeps their class.
-    if lead.current_student and new_class <> lead.class_name then
-        raise exception 'not_permitted';
-    end if;
-
-    select f.has_schedule, f.school_fee into before_fee from public.lead_fee_amounts(lead.id) f;
-
     -- Made and rolled back. Only this block raises U0796, so any other error
-    -- leaves the function. The Family lock first, the order the save takes.
-    -- Variables keep their values after the rollback; the rows don't.
+    -- leaves the function. The Family lock and the student's row first, the
+    -- order the save takes, so the fee before and after are read from one
+    -- state. Variables keep their values after the rollback; the rows don't.
     begin
-        perform public.lock_lead_family(lead.id);
+        perform public.lock_lead_family(preview_lead_fee.lead_id);
+        select * into lead from public.leads l where l.id = preview_lead_fee.lead_id for update;
+        if not found then
+            raise exception 'not_found';
+        end if;
+        -- Again under the lock: the student may have moved school since.
+        perform public.require_lead_access(lead.id);
+        perform public.assert_lead_open(lead.id);
+
+        begin
+            new_class := coalesce(preview_lead_fee.class_name::public.lead_class, lead.class_name);
+        exception when invalid_text_representation then
+            raise exception 'invalid' using detail = jsonb_build_object('field', 'class_name')::text;
+        end;
+        begin
+            new_boarding := coalesce(preview_lead_fee.day_or_boarding::public.day_or_boarding, lead.day_or_boarding);
+        exception when invalid_text_representation then
+            raise exception 'invalid' using detail = jsonb_build_object('field', 'day_or_boarding')::text;
+        end;
+        -- update_lead_details' rule: a current student keeps their class.
+        if lead.current_student and new_class <> lead.class_name then
+            raise exception 'not_permitted';
+        end if;
+
+        select f.has_schedule, f.school_fee into before_fee from public.lead_fee_amounts(lead.id) f;
         update public.leads l
         set class_name = new_class, day_or_boarding = new_boarding
         where l.id = lead.id;
@@ -448,6 +456,8 @@ begin
     where a.table_name = case when on_interview then 'interviews' else 'leads' end
       and a.row_id = row_key
       and a.new_values ? column_name
+      -- An insert logs every column; an empty one there was never set.
+      and not (a.action = 'insert' and jsonb_typeof(a.new_values -> column_name) = 'null')
     order by a.created_at desc, a.id desc
     limit 1;
     if not found then

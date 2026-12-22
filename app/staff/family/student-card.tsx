@@ -14,9 +14,8 @@ import { DeleteRecordButton } from "../_delete-records/delete-sheet"
 import { NO_SCHOOL_ASKED } from "../check-in/new/model"
 import { GenderSheet } from "../applicants/[id]/gender-sheet"
 import { registerInterview } from "../applicants/[id]/interview-actions"
-import type { SiblingPerson } from "../applicants/[id]/sibling-read"
+import { NameSheet, type NameBusy } from "../student-name/name-sheet"
 import { BoardingSheet, ClassSheet, SchoolSheet } from "./detail-sheets"
-import { NameSheet, type NameBusy } from "./name-sheet"
 import type { StudentDetails } from "./saving"
 
 // One student on the Family page (#512, prototype v54): every answer with
@@ -29,7 +28,6 @@ export type StudentCardData = {
   lastNameFrom: LastNameFrom | null
   previousSchool: LeadPreviousSchool
   interview: "registered" | "can-register" | "none"
-  compareWith: SiblingPerson | null
 }
 
 type Editing = "name" | "class" | "board" | "school" | null
@@ -176,8 +174,6 @@ export function StudentCard({
             studentName={lead.studentName}
             father={student.father}
             lastNameFrom={student.lastNameFrom}
-            enrolled={lead.status === "Enrolled"}
-            compareWith={student.compareWith}
             {...sheetOpen("name")}
           />
           {!lead.currentStudent && <ClassSheet key={`class-${session.class}`} details={details} sees={sees} {...sheetOpen("class")} />}

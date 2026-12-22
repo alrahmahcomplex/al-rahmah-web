@@ -101,7 +101,7 @@ type CreateLeadRow =
   | { result: "created"; lead_id: string; admission_number: string }
   | { result: "duplicate"; lead_id: string; admission_number: string; status: LeadStatus; closure: LeadClosure | null }
 
-function invalidFieldOf(details: string | null | undefined): InvalidField | null {
+export function invalidFieldOf(details: string | null | undefined): InvalidField | null {
   try {
     const parsed = details ? (JSON.parse(details) as { field?: InvalidField }) : {}
     return parsed.field ?? null

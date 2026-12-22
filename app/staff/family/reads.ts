@@ -11,7 +11,7 @@ import type { School } from "@/lib/services/no-access"
 import { schoolOfClass } from "@/lib/school-of-class"
 import { createClient } from "@/utils/supabase/server"
 
-import { readSiblingGroup, type SiblingPerson } from "../applicants/[id]/sibling-read"
+import { readSiblingGroup } from "../applicants/[id]/sibling-read"
 import { byCustodian, custodianMembers } from "./model"
 
 // Everything the Family page shows, read lead by lead with the staff
@@ -37,8 +37,6 @@ export type FamilyStudent = {
   broughtBy: string | null
   // On the interview list with no result yet; or may be registered now (first interview or retake).
   interview: "registered" | "can-register" | "none"
-  // Whom a Sibling request after a father's name change compares with.
-  compareWith: SiblingPerson | null
   // For staff who may view payments; null otherwise.
   fee: FamilyFee | null
 }
@@ -96,7 +94,6 @@ async function readStudent(leadId: string, permissions: readonly Permission[]) {
         : interviews.ok && interviews.data.some((row) => row.result === null)
           ? "registered"
           : "none",
-    compareWith: sibling?.compareWith ?? null,
     fee: !fee
       ? null
       : !fee.ok

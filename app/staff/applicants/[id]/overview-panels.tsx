@@ -50,9 +50,8 @@ export async function StudentPanel({ lead, staff, open }: LeadPanelProps) {
   // A closed lead is read-only: it offers no corrections.
   const canEditDetails = open && staff.permissions.includes("leads.edit")
   const canCorrectVisit = open && lead.visitDate !== null && staff.permissions.includes("visits.record")
-  const [details, group, streams] = await Promise.all([
+  const [details, streams] = await Promise.all([
     readFatherAndSchool(lead.id),
-    readSiblingView(lead.id, staff.permissions.join(",")),
     readStudentSeat(lead, staff.permissions.includes("payments.view")),
   ])
   const rows = studentRows(lead).map(([key, value]) => ({ key, value: value as React.ReactNode }))
@@ -91,8 +90,6 @@ export async function StudentPanel({ lead, staff, open }: LeadPanelProps) {
             leadId={lead.id}
             studentName={lead.studentName}
             father={details.data.fatherFullName}
-            enrolled={lead.status === "Enrolled"}
-            compareWith={group?.compareWith ?? null}
             canEdit={canEditDetails}
           />
           <PreviousSchoolRow leadId={lead.id} className={lead.className} school={details.data.previousSchool} canEdit={canEditDetails} />

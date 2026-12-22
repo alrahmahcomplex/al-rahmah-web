@@ -3,24 +3,22 @@
 import { useId, useState, useTransition } from "react"
 
 import { FatherNameBoxes, type FatherName } from "@/components/guided-form/names"
-import { Button, ButtonRow, EmptyValue, FieldStack, InPlaceForm, KeyValueList, SchoolFields, StatusLine, Tag, TextLink, toast, useSchoolFields } from "@/components/kit"
+import { Button, ButtonRow, EmptyValue, FieldStack, InPlaceForm, KeyValueList, SchoolFields, Sheet, StatusLine, Tag, TextLink, toast, useSchoolFields } from "@/components/kit"
 import { OUTSIDE_TANZANIA } from "@/lib/places"
 import { orLost, SAVE_LOST } from "@/lib/save"
 import type { LeadPreviousSchool } from "@/lib/services/lead-details"
 import type { LeadClass } from "@/lib/services/leads"
 
 import { NO_SCHOOL_ASKED, REGIONS } from "../../check-in/new/model"
-import { useFatherNameFlow } from "./father-flow"
+import { stepTitle, useNameSave } from "../../student-name/father-step"
 import { savePreviousSchool } from "./sibling-actions"
 import { useRefreshed } from "./sibling-group"
-import type { SiblingPerson } from "./sibling-read"
 import "./lead.css"
 
 // The father's full name and the previous school under Student, on the lead
 // record and in the Applicants side sheet (#310), each with its Edit (or
-// Add) for staff with leads.edit. A father's name close to a sibling's asks
-// "One name, or two?" before anything is saved; one that no longer matches
-// says what changed and offers the Sibling request (father-flow.tsx).
+// Add) for staff with leads.edit. A father's name change on a student whose
+// siblings hold the old name opens the name sheet's sibling step (#797).
 
 const NAME_LABELS = { first: "First name", middle: "Middle name", last: "Last name" }
 
@@ -44,37 +42,32 @@ export function FatherNameRow({
   leadId,
   studentName,
   father,
-  enrolled,
-  // The sibling a request compares with, for the request after a change.
-  compareWith,
   canEdit,
   onChanged,
 }: {
   leadId: string
   studentName: string
   father: string | null
-  enrolled: boolean
-  compareWith: SiblingPerson | null
   canEdit: boolean
+  // Replaces the page refresh after a save.
   onChanged?: () => void
 }) {
   const [editing, setEditing] = useState(false)
   const [parts, setParts] = useState<FatherName>(() => partsOf(father))
   const [error, setError] = useState<string | null>(null)
   const errorId = useId()
-  const { send, pending, sheets } = useFatherNameFlow({
+  const refreshed = useRefreshed(onChanged)
+  const named = useNameSave({
     leadId,
     studentName,
-    father,
-    enrolled,
-    compareWith,
-    onChanged,
-    onSaved: ({ message }) => {
+    onSaved: (message) => {
       setEditing(false)
-      if (message) toast(message)
+      toast(message, { tone: "good" })
+      refreshed()
     },
     onRefused: setError,
   })
+  const { pending, ask } = named
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -87,7 +80,7 @@ export function FatherNameRow({
       return
     }
     setError(null)
-    send(name)
+    named.save({ kind: "full", fatherFullName: name, fatherBefore: father }, "Father’s name saved.")
   }
 
   return (
@@ -145,7 +138,24 @@ export function FatherNameRow({
           </ButtonRow>
         </InPlaceForm>
       )}
-      {sheets}
+      {/* A change that reaches siblings holding the old name asks where it goes (#797). Back returns to the form as typed. */}
+      <Sheet
+        open={ask !== null}
+        onOpenChange={(next) => !next && named.close()}
+        busy={pending}
+        placement="centre"
+        title={ask ? stepTitle(ask) : ""}
+        closeLabel="Close"
+        onBack={named.back}
+        backLabel="Back to the name"
+        foot={
+          <Button size="wide" chevron pending={pending} onClick={named.saveStep}>
+            {pending ? "Saving…" : "Save"}
+          </Button>
+        }
+      >
+        {named.step}
+      </Sheet>
     </FieldStack>
   )
 }

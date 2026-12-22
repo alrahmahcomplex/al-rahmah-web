@@ -126,7 +126,6 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                 lastNameFrom: s.lastNameFrom,
                 previousSchool: s.previousSchool,
                 interview: s.interview,
-                compareWith: s.compareWith,
               }}
               canEdit={mayEdit && s.open}
               showYear={fromRecord}

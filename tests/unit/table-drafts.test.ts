@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { createDraftStore, readDrafts } from "@/components/kit/table-drafts"
+import { countDrafts, createDraftStore, readDrafts } from "@/components/kit/table-drafts"
 
 // The standard table's draft store (spec #794, ticket #795): what a page keeps
 // between the first edit and Save, and across a reload of the tab.
@@ -35,6 +35,22 @@ describe("createDraftStore", () => {
     store.drop("a", "score")
     expect(store.get()).toEqual({})
     expect(store.count()).toBe(0)
+  })
+
+  it("keeps an empty cell's first value through a second change", () => {
+    const store = createDraftStore({ storage: null })
+    store.set({ id: "a", key: "score", from: null, to: 70 })
+    store.set({ id: "a", key: "score", from: 70, to: 80 })
+    expect(store.get()).toEqual({ a: { score: { from: null, to: 80 } } })
+    store.set({ id: "a", key: "score", from: 80, to: 70 })
+    expect(store.get()).toEqual({ a: { score: { from: null, to: 70 } } })
+    store.set({ id: "a", key: "score", from: 70, to: null })
+    expect(store.get()).toEqual({})
+  })
+
+  it("counts the changed cells of every row", () => {
+    expect(countDrafts({})).toBe(0)
+    expect(countDrafts({ a: { cls: { from: "KG 1", to: "KG 2" }, score: { from: null, to: 5 } }, b: { res: { from: null, to: "Passed" } } })).toBe(3)
   })
 
   it("tells its listeners once a change, and not for nothing", () => {

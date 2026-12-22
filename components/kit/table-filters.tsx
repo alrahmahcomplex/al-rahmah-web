@@ -59,13 +59,25 @@ export function DateRangePanel({
     onChange(day < range.from ? { from: day, to: range.from } : { from: range.from, to: day })
     setHalf(false)
   }
-  const said = !range.from ? null : range.to && range.to !== range.from ? (
-    <>
-      <b>{formatDay(range.from)}</b> to <b>{formatDay(range.to)}</b>
-    </>
-  ) : (
-    <b>{formatDay(range.from)}</b>
-  )
+  // An address can leave either end open: "from 1 Dec", "up to 10 Dec".
+  const said =
+    range.from && range.to ? (
+      range.from === range.to ? (
+        <b>{formatDay(range.from)}</b>
+      ) : (
+        <>
+          <b>{formatDay(range.from)}</b> to <b>{formatDay(range.to)}</b>
+        </>
+      )
+    ) : range.from ? (
+      <>
+        from <b>{formatDay(range.from)}</b>
+      </>
+    ) : range.to ? (
+      <>
+        up to <b>{formatDay(range.to)}</b>
+      </>
+    ) : null
   return (
     <div className="kit-rangepanel">
       <p className="kit-fgroup-h kit-range-h">{label}</p>
@@ -105,6 +117,7 @@ export function NumberRangePanel({
   clearLabel,
   doneLabel = "Done",
   onDone,
+  canReset,
   words = { from: "From", to: "To", between: "to" },
 }: {
   label: string
@@ -118,6 +131,8 @@ export function NumberRangePanel({
   clearLabel: string
   doneLabel?: string
   onDone: () => void
+  /** Whether the reset is on; while the column is filtered at all, an old link's list included. */
+  canReset?: boolean
   words?: { from: string; to: string; between: string }
 }) {
   const id = useId()
@@ -162,7 +177,7 @@ export function NumberRangePanel({
           {box("to", words.to, placeholders[1])}
         </div>
       </section>
-      <PopFoot onReset={() => onChange(null)} resetLabel={clearLabel} canReset={!!value}>
+      <PopFoot onReset={() => onChange(null)} resetLabel={clearLabel} canReset={canReset ?? !!value}>
         <Button variant="ghost" size="small" onClick={onDone}>
           {doneLabel}
         </Button>

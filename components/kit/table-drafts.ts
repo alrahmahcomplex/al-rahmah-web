@@ -44,6 +44,13 @@ const MOST_ROWS = 2000
 
 const isValue = (value: unknown): value is CellValue => value === null || typeof value === "string" || (typeof value === "number" && Number.isFinite(value))
 
+/** How many cells are changed. Count the drafts useDrafts gives, so the first render matches the server's. */
+export function countDrafts(drafts: Drafts): number {
+  let n = 0
+  for (const cells of Object.values(drafts)) n += Object.keys(cells).length
+  return n
+}
+
 /** The changes kept in session storage, or nothing when they are missing, from another version or unreadable. */
 export function readDrafts(raw: string | null): Drafts {
   if (!raw) return EMPTY
@@ -122,9 +129,7 @@ export function createDraftStore({ storageKey, storage }: { storageKey?: string;
     },
     count() {
       load()
-      let n = 0
-      for (const cells of Object.values(drafts)) n += Object.keys(cells).length
-      return n
+      return countDrafts(drafts)
     },
     set(changes) {
       load()
@@ -133,7 +138,8 @@ export function createDraftStore({ storageKey, storage }: { storageKey?: string;
       let changed = false
       for (const { id, key, from, to } of list) {
         const cells = { ...(next[id] ?? {}) }
-        const first = cells[key]?.from ?? from
+        // The saved value is the first change's `from`, even when it is null.
+        const first = key in cells ? cells[key].from : from
         if (first === to) {
           if (!(key in cells)) continue
           delete cells[key]

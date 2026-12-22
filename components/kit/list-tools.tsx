@@ -334,9 +334,12 @@ export function FilterChoices(
   const { label, options, allLabel = "All", look = "rows", noAll = false, half = false } = props
   const chosen = (value: string) => (props.many ? props.value.includes(value) : props.value === value)
   const none = props.many ? props.value.length === 0 : props.value === ""
+  // "" is the All choice, unless there is no All: then it is a choice of its own, such as "No result yet".
+  const isAll = (value: string) => !noAll && value === ""
+  const pressed = (value: string) => (isAll(value) ? none : chosen(value))
   const choose = (value: string) => {
     if (!props.many) return props.onChange(value)
-    if (value === "") return props.onChange([])
+    if (isAll(value)) return props.onChange([])
     props.onChange(props.value.includes(value) ? props.value.filter((v) => v !== value) : [...props.value, value])
   }
   const all: FilterChoice = { value: "", label: allLabel }
@@ -352,7 +355,7 @@ export function FilterChoices(
             type="button"
             className="kit-schip"
             data-wide={half || i < wide ? "" : undefined}
-            aria-pressed={option.value === "" ? none : chosen(option.value)}
+            aria-pressed={pressed(option.value)}
             onClick={() => choose(option.value)}
           >
             <span>{option.label}</span>
@@ -365,7 +368,7 @@ export function FilterChoices(
     return (
       <div role="group" aria-label={label} className="kit-fchips">
         {items.map((option) => (
-          <button key={option.value} type="button" className="kit-chipb" aria-pressed={option.value === "" ? none : chosen(option.value)} onClick={() => choose(option.value)}>
+          <button key={option.value} type="button" className="kit-chipb" aria-pressed={pressed(option.value)} onClick={() => choose(option.value)}>
             {option.label}
           </button>
         ))}
@@ -375,8 +378,8 @@ export function FilterChoices(
   return (
     <div role="group" aria-label={label} className="kit-fchoices">
       {items.map((option) => {
-        const on = option.value === "" ? none : chosen(option.value)
-        const box = props.many && option.value !== ""
+        const on = pressed(option.value)
+        const box = props.many && !isAll(option.value)
         return (
           <button key={option.value} type="button" className="kit-filter-opt" data-box={box ? "" : undefined} aria-pressed={on} onClick={() => choose(option.value)}>
             {box && (

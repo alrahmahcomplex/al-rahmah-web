@@ -158,5 +158,5 @@ export { SCHOOL_PROBLEMS, SchoolFields, useSchoolFields, type SchoolCheck, type 
 export { columnWidth, EditTableButton, rowGetter, StandardTable, TABLE_WORDS, TableStage, useWideScreen, wrongCells, type CellGetter, type SortWords, type StandardColumn, type StandardTableProps, type TableEditing, type TableWords } from "./standard-table"
 export { ChangeView, DateRangePanel, NumberRangePanel, type ViewChoice } from "./table-filters"
 export { ConfirmPopup, SaveCheck, TableSaveBar, type SaveCheckChange, type SaveCheckRow } from "./table-save"
-export { createDraftStore, readDrafts, useDrafts, useRowDrafts, type Draft, type DraftChange, type Drafts, type DraftStore, type RowDrafts } from "./table-drafts"
+export { countDrafts, createDraftStore, readDrafts, useDrafts, useRowDrafts, type Draft, type DraftChange, type Drafts, type DraftStore, type RowDrafts } from "./table-drafts"
 export { useRememberedView } from "./use-remembered-view"

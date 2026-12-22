@@ -157,8 +157,9 @@ function writeRange(range: Range): string {
 /**
  * One column's filter from the address, or undefined. A range reads as
  * `from..to`, `from..` or `..to`, and one value as from it to itself, so an
- * old `date=2026-09-25` reads as that day. An old number column's list of
- * values (`sn=12&sn=14`, `sn-not`, `sn-none`) keeps its pick.
+ * old `date=2026-09-25` reads as that day, and `score=50` as 50 to 50. An
+ * old number column's list of values (`sn=12&sn=14`, `sn-not`, `sn-none`)
+ * keeps its pick.
  */
 export function parseColumnFilter<Row>(params: Params, column: BoardColumn<Row>): TableFilter | undefined {
   const name = paramOf(column)
@@ -172,7 +173,8 @@ export function parseColumnFilter<Row>(params: Params, column: BoardColumn<Row>)
   }
   if (column.type === "number") {
     const all = params.getAll(name)
-    if (all.length === 1 && all[0].includes(RANGE)) {
+    // One value, or one range, reads as a range: a range of one value is written as that value.
+    if (all.length === 1 && (all[0].includes(RANGE) || NUMBER.test(all[0]))) {
       const range = parseRange(all[0], "number")
       return range ? { range } : undefined
     }

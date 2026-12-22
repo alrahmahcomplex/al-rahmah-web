@@ -34,7 +34,8 @@
 .kit-st-tbl [data-pick] { left: 0; z-index: 2; }
 .kit-st-tbl [data-frozen] { left: var(--kit-st-frz, 0px); }
 .kit-st-tbl thead :is([data-frozen], [data-pick]) { z-index: 4; }
-.kit-st-wrap[data-pinned] .kit-st-tbl [data-frozen] { box-shadow: inset -1px 0 0 var(--gf-mist); }
+/* :where keeps the line under the focus, editor and wrong rings below. */
+:where(.kit-st-wrap[data-pinned]) .kit-st-tbl [data-frozen] { box-shadow: inset -1px 0 0 var(--gf-mist); }
 .kit-st-tbl tbody .kit-tr-open:is(:hover, [data-open]) > :is([data-frozen], [data-pick]) { background: var(--gf-chrome); }
 .kit-st-tbl tbody .kit-tr-open[data-open] { background: var(--gf-chrome); }
 .kit-st-tbl tbody tr[data-picked] > :is([data-frozen], [data-pick]) { background: var(--gf-whisper); }

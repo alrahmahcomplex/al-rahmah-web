@@ -180,6 +180,14 @@ describe("ranges", () => {
     ).toBe("score=60..")
   })
 
+  it("reads a range of one value back as that range", () => {
+    const address = { filters: { score: { range: { from: "40.5", to: "40.5" } } }, sort: null }
+    expect(write(address)).toBe("score=40.5")
+    expect(read("score=40.5").filters.score).toEqual({ range: { from: "40.5", to: "40.5" } })
+    expect(shown(read("score=40.50"))).toEqual([3])
+    expect(shown(read("sn=1"))).toEqual([1])
+  })
+
   it("puts the ends in order", () => {
     expect(read("date=2026-09-05..2026-09-01").filters.reg).toEqual({
       range: { from: "2026-09-01", to: "2026-09-05" },

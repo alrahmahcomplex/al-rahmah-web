@@ -25,6 +25,7 @@ import {
   Tag,
   toast,
   ToolsRow,
+  countDrafts,
   useDrafts,
   useWideScreen,
   wrongCells,
@@ -418,7 +419,7 @@ export function StandardTableCard() {
     refused,
   }
   const wrong = wrongCells(drafts, rowIn, columns, edit)
-  const count = store.count()
+  const count = countDrafts(drafts)
   const checkRows: SaveCheckRow[] = Object.entries(drafts).map(([id, cells]) => {
     const row = rowIn(id)!
     return {
@@ -642,7 +643,7 @@ export function StandardTableCard() {
         actions={[
           {
             label: "Save",
-            onClick: () => setDialog(wrong.length ? null : "check"),
+            onClick: () => setDialog(wrong.some((cell) => !cell.refused) ? null : "check"),
           },
           { label: "Discard", onClick: () => (discard(), setEditing(false)) },
           { label: "Keep editing", onClick: () => setDialog(null) },

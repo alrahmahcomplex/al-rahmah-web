@@ -3,7 +3,7 @@
 import { Popover as BasePopover } from "@base-ui/react/popover"
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 
-import { pickFrom } from "@/lib/list-board"
+import { listedValues, pickFrom } from "@/lib/list-board"
 import { filterOn, textOf, type BoardColumn, type CellValue, type Range, type TableFilter, type TableFilters, type TableSort } from "@/lib/table-board"
 import { cn } from "@/lib/utils"
 
@@ -284,7 +284,8 @@ function StandardRowInner<Row>({
       {columns.map((column) => {
         const value = get(column.key)
         const draft = drafts?.[column.key]
-        const wrong = editing ? (refused?.[column.key] ?? (changed && check ? check(row, column.key, get) : null)) : null
+        // A wrong value shows over a refusal; a refusal shows only while the cell still holds the refused change.
+        const wrong = editing ? ((changed && check ? check(row, column.key, get) : null) ?? (draft ? refused?.[column.key] : null) ?? null) : null
         const canEdit = editing && !!column.editable
         const Cell = column.frozen ? "th" : "td"
         return (
@@ -409,7 +410,7 @@ function PopEditor<Row>({ row, column, value, get, actions, label, id }: EditorP
                     label={column.label}
                     look="grid"
                     noAll
-                    half={column.type !== "class"}
+                    half={column.type !== "class" && (column.options?.length ?? 0) <= 4}
                     options={(column.options ?? []).map((option) => ({
                       value: option,
                       label: column.optionLabel?.(option) ?? option,
@@ -755,7 +756,8 @@ function ColumnFilter<Row>({
   const range: Range | null = filter && "range" in filter ? filter.range : null
   if (column.type === "text") {
     const pick = filter && "pick" in filter ? filter.pick : null
-    const listed = values(column.key)
+    // A ticked value the other filters now leave out stays in the list, so the next tick keeps it.
+    const listed = listedValues(values(column.key), pick)
     const picked = pick === null ? null : pick.keep ? pick.values : listed.filter((value) => !pick.values.includes(value))
     return (
       <ValuePanel
@@ -796,6 +798,7 @@ function ColumnFilter<Row>({
         onChange={(next) => onFilter(next ? { range: next } : null)}
         placeholders={column.placeholders}
         clearLabel={clearLabel}
+        canReset={filterOn(filter)}
         onDone={close}
       />
     )
@@ -871,9 +874,10 @@ export function wrongCells<Row>(
     if (!row) continue
     const get = getterOf(row, columns, drafts[id])
     for (const column of columns) {
-      const refused = edit.refused?.[id]?.[column.key]
-      const why = refused ?? edit.check?.(row, column.key, get) ?? null
-      if (why) out.push({ id, key: column.key, why, refused: !!refused })
+      const invalid = edit.check?.(row, column.key, get) ?? null
+      const refused = column.key in drafts[id] ? edit.refused?.[id]?.[column.key] : undefined
+      const why = invalid ?? refused ?? null
+      if (why) out.push({ id, key: column.key, why, refused: !invalid })
     }
   }
   return out

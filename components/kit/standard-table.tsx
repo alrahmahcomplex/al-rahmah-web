@@ -804,7 +804,7 @@ function ColumnFilter<Row>({
         onChange={(next) => onFilter(next ? { range: next } : null)}
         placeholders={column.placeholders}
         clearLabel={clearLabel}
-        canReset={filterOn(filter)}
+        canReset={filterOn(filter) || (!!range && (range.from !== "" || range.to !== ""))}
         onDone={close}
       />
     )

@@ -54,11 +54,22 @@ const RANGE = ".."
 
 // ---------- filters ----------
 
-/** Whether a filter narrows its column. A pick of nothing ticked does: it shows no rows. */
+/** A typed range as the address reads it (ends in order), or null when it can't be read and so narrows nothing. */
+function readRange(range: Range): Range | null {
+  const text = `${range.from}${RANGE}${range.to}`
+  return parseRange(text, "number") ?? parseRange(text, "date")
+}
+
+/** Whether something is typed in a range's boxes, read or not: the filter stays, so the boxes keep it. */
+function rangeTyped(range: Range): boolean {
+  return range.from !== "" || range.to !== ""
+}
+
+/** Whether a filter narrows its column. A pick of nothing ticked does: it shows no rows. A range the address can't read doesn't. */
 export function filterOn(filter: TableFilter | undefined): boolean {
   if (!filter) return false
   if ("pick" in filter) return true
-  if ("range" in filter) return filter.range.from !== "" || filter.range.to !== ""
+  if ("range" in filter) return readRange(filter.range) !== null
   return filter.options.length > 0
 }
 
@@ -69,7 +80,7 @@ export function textOf(value: CellValue): string {
 
 function inRange(value: CellValue, typed: Range, type: ColumnType): boolean {
   // The address's rules, so a list reads the same before and after a reload: ends put in order, and a range it can't read narrows nothing.
-  const range = parseRange(`${typed.from}${RANGE}${typed.to}`, type === "number" ? "number" : "date")
+  const range = readRange(typed)
   if (!range) return true
   if (value === null || value === "") return false
   if (type === "number") {
@@ -106,7 +117,9 @@ export function withoutFilter(filters: TableFilters, key: string): TableFilters 
 
 /** The filters with one column's set, or taken away when `filter` narrows nothing. */
 export function withFilter(filters: TableFilters, key: string, filter: TableFilter | null): TableFilters {
-  if (!filter || (!("pick" in filter) && !filterOn(filter))) return withoutFilter(filters, key)
+  // A range stays while its boxes hold anything, so a box isn't emptied while it is being typed in.
+  const keep = filter && ("pick" in filter || ("range" in filter ? rangeTyped(filter.range) : filterOn(filter)))
+  if (!filter || !keep) return withoutFilter(filters, key)
   return { ...filters, [key]: filter }
 }
 

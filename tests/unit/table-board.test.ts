@@ -5,10 +5,12 @@ import {
   isDefaultView,
   parseTableAddress,
   parseView,
+  filterOn,
   passesFilters,
   shownColumns,
   sortTable,
   writeTableAddress,
+  withFilter,
   writeView,
   type BoardColumn,
   type TableAddress,
@@ -193,6 +195,11 @@ describe("ranges", () => {
     expect(typed("70", "50")).toEqual(shown(read("score=70..50")))
     expect(typed("70", "50")).toEqual([4])
     expect(typed("1e2", "")).toEqual([1, 2, 3, 4])
+    expect(filterOn({ range: { from: "1e2", to: "" } })).toBe(false)
+    expect(filterOn({ range: { from: "60", to: "1e2" } })).toBe(false)
+    expect(filterOn({ range: { from: "60", to: "" } })).toBe(true)
+    expect(withFilter({}, "score", { range: { from: "1e2", to: "" } })).toEqual({ score: { range: { from: "1e2", to: "" } } })
+    expect(withFilter({ score: { range: { from: "1", to: "" } } }, "score", { range: { from: "", to: "" } })).toEqual({})
     expect(shown(read("score=1e2.."))).toEqual([1, 2, 3, 4])
   })
 

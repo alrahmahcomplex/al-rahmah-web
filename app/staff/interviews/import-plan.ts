@@ -29,6 +29,8 @@ export type ImportRows = readonly ImportRecord<ColumnKey>[]
 
 // They say which student a row is; a name is changed in its own sheet.
 const NAMES_THE_ROW: readonly ColumnKey[] = ["admission", "student"]
+// They find the interview, so they are never listed as columns left out.
+const FOUND_BY: readonly ColumnKey[] = ["admission", "sn"]
 // The Result first: Interviewed and Score come with it.
 const ORDER: readonly ColumnKey[] = ["class", "boarding", "gender", "result", "interviewed", "score", "fee"]
 
@@ -68,7 +70,7 @@ export function readDay(text: string): string | null {
 type Read = { ok: true; value: CellValue } | { ok: false; why: string }
 
 /** A file's cell as the table holds it. */
-function readCell(key: ColumnKey, text: string, sees: readonly School[]): Read {
+function readCell(key: ColumnKey, text: string, sees: readonly School[], now: CellValue): Read {
   const cannot: Read = { ok: false, why: `${COLUMN_LABELS[key]} can’t be “${text}”.` }
   if (key === "interviewed") {
     const day = readDay(text)
@@ -78,8 +80,8 @@ function readCell(key: ColumnKey, text: string, sees: readonly School[]): Read {
     const typed = /^(\d{1,6}(?:\.\d+)?)\s*(%?)$/.exec(text)
     if (!typed) return cannot
     const score = Number(typed[1])
-    // Excel keeps 74% as 0.74 and 100% as 1.
-    if (!typed[2] && score > 0 && score <= 1) return { ok: false, why: "Write the score as 74, not 74%." }
+    // Excel keeps 74% as 0.74 and 100% as 1. A score that is already that low, in a file exported from the table, stays.
+    if (!typed[2] && score > 0 && score <= 1 && score !== now) return { ok: false, why: "Write the score as 74, not 74%." }
     return { ok: true, value: score }
   }
   const options: readonly string[] =
@@ -99,8 +101,10 @@ export type ImportPlan = {
 }
 
 /**
- * What a file changes. Its rows are matched by Admission Number; a cell left
- * empty changes nothing. A row with a value that can't be read, or that this
+ * What a file changes. Its rows are matched by Admission Number, and by S/N
+ * when the file has it: a student who took a retake has two interviews in the
+ * year, and a row without its S/N could be either. A cell left empty changes
+ * nothing. A row with a value that can't be read, or that this
  * student can't take, is left out whole, with why. A score or date that only
  * breaks a rule goes in and shows red, as when it is typed.
  */
@@ -108,12 +112,11 @@ export function planImport(
   records: ImportRows,
   { rows, drafts, mayEdit, sees, today }: { rows: readonly BoardRow[]; drafts: (id: string) => RowDrafts | undefined; mayEdit: (key: ColumnKey) => boolean; sees: readonly School[]; today: string },
 ): ImportPlan {
-  // A student registered twice this year is their newest interview.
-  const byNumber = new Map<string, BoardRow>()
+  // More than one when the student took a retake.
+  const byNumber = new Map<string, BoardRow[]>()
   for (const row of rows) {
     const number = row.admissionNumber.toUpperCase()
-    const other = byNumber.get(number)
-    if (!other || row.serialNumber > other.serialNumber) byNumber.set(number, row)
+    byNumber.set(number, [...(byNumber.get(number) ?? []), row])
   }
   const saved = (row: BoardRow, key: string) => INTERVIEW_COLUMNS.find((column) => column.key === key)!.value(row)
   const plan: ImportPlan = { changes: [], rows: 0, refused: [], locked: [] }
@@ -127,14 +130,24 @@ export function planImport(
       refuse("No Admission Number.")
       continue
     }
-    const row = byNumber.get(number.toUpperCase())
-    if (!row) {
+    const interviews = byNumber.get(number.toUpperCase())
+    if (!interviews) {
       refuse(`No student with Admission Number ${number}.`)
+      continue
+    }
+    const sn = cells.sn.trim()
+    if (!sn && interviews.length > 1) {
+      refuse(`${number} has ${interviews.length} interviews this year. Add the S/N of the one to change.`)
+      continue
+    }
+    const row = sn ? interviews.find((each) => each.serialNumber === Number(sn)) : interviews[0]
+    if (!row) {
+      refuse(`S/N ${sn} is not an interview of ${number}.`)
       continue
     }
     const before = seen.get(row.id)
     if (before !== undefined) {
-      refuse(`The same student as row ${before}.`)
+      refuse(`The same interview as row ${before}.`)
       continue
     }
     seen.set(row.id, sheetRow)
@@ -150,13 +163,13 @@ export function planImport(
 
     let why: string | null = null
     for (const { key } of INTERVIEW_COLUMNS) {
-      if (key === "admission" || given(key) === null) continue
+      if (FOUND_BY.includes(key) || given(key) === null) continue
       if (key === "student" ? given(key)!.toUpperCase() !== row.studentName.toUpperCase() : !CELL_FIELDS[key] || !mayEdit(key)) locked.add(key)
     }
     for (const key of ORDER) {
       const text = given(key)
       if (text === null || !mayEdit(key)) continue
-      const read = readCell(key, text, sees)
+      const read = readCell(key, text, sees, get(key))
       if (!read.ok) why = read.why
       else if (read.value !== get(key)) {
         why = blockedWhy(key, row, get)

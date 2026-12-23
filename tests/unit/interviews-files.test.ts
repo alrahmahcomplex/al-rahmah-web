@@ -83,8 +83,9 @@ function file(...cells: Partial<Record<ColumnKey, string>>[]): ImportRows {
   return cells.map((given, index) => ({ sheetRow: index + 2, cells: Object.fromEntries(all.map((key) => [key, given[key] ?? ""])) as Record<ColumnKey, string> }))
 }
 
-const plan = (records: ImportRows, { drafts = {}, may = () => true, sees = ["primary", "secondary"] }: { drafts?: Record<string, RowDrafts>; may?: (key: ColumnKey) => boolean; sees?: School[] } = {}) =>
-  planImport(records, { rows: ROWS, drafts: (id) => drafts[id], mayEdit: may, sees, today: TODAY })
+type PlanWith = { rows?: BoardRow[]; drafts?: Record<string, RowDrafts>; may?: (key: ColumnKey) => boolean; sees?: School[] }
+const plan = (records: ImportRows, { rows = ROWS, drafts = {}, may = () => true, sees = ["primary", "secondary"] }: PlanWith = {}) =>
+  planImport(records, { rows, drafts: (id) => drafts[id], mayEdit: may, sees, today: TODAY })
 
 describe("what an imported file changes", () => {
   it("puts a file exported from the table back with no changes", () => {
@@ -95,6 +96,27 @@ describe("what an imported file changes", () => {
     expect(back).toMatchObject({ changes: [], rows: 0, refused: [] })
     expect(back.locked).not.toContain(HEADERS.student)
     expect(back.locked).not.toContain(HEADERS.class)
+  })
+
+  it("keeps a retaken student's two interviews apart by their S/N, and asks for it when it is missing", () => {
+    // Exported with the older interview first, as a file sorted by S/N is.
+    const rows = [row(4, { result: "Failed", score: 1, interviewedOn: "2026-10-02" }), row(9, { admissionNumber: "ADMSN-00004", result: "Passed", score: 66, interviewedOn: "2026-12-15" })]
+    const csv = sheetCsv(interviewsSheet({ scope: "full", year: 2027, state: list("sort=sn"), columns: all }, rows))
+    const read = readImportFile(new TextEncoder().encode(csv), IMPORT_COLUMNS)
+    if (!read.ok) throw new Error(JSON.stringify(read.error))
+    expect(plan(read.data.rows, { rows })).toMatchObject({ changes: [], refused: [] })
+
+    const { changes, refused } = plan(
+      file({ admission: "ADMSN-00004", sn: "4", score: "35" }, { admission: "ADMSN-00004", score: "70" }, { admission: "ADMSN-00004", sn: "5", score: "70" }),
+      { rows },
+    )
+    expect(changes).toEqual([{ id: rows[0].id, key: "score", from: 1, to: 35 }])
+    expect(refused).toEqual([
+      { row: 3, why: "ADMSN-00004 has 2 interviews this year. Add the S/N of the one to change." },
+      { row: 4, why: "S/N 5 is not an interview of ADMSN-00004." },
+    ])
+    // 74% and 100% typed in Excel arrive as 0.74 and 1.
+    expect(plan(file({ admission: "ADMSN-00004", sn: "9", score: "1" }), { rows }).refused).toEqual([{ row: 2, why: "Write the score as 74, not 74%." }])
   })
 
   it("brings today's date with a first result, keeps the file's own date, and leaves empty cells alone", () => {
@@ -138,7 +160,7 @@ describe("what an imported file changes", () => {
       { row: 2, why: "No Admission Number." },
       { row: 3, why: "No student with Admission Number ADMSN-99999." },
       { row: 4, why: "Class can’t be “STD 4”." },
-      { row: 5, why: "The same student as row 4." },
+      { row: 5, why: "The same interview as row 4." },
       { row: 6, why: "Pick a Result first. The date and score come with it." },
       { row: 7, why: "Class can’t be “STD 3”." },
     ])

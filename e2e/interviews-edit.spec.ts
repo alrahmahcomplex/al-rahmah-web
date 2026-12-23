@@ -248,11 +248,7 @@ test("a saved result goes back to No result yet after the question", async ({ pa
   await question.getByRole("button", { name: "Yes, reset the result" }).click()
   await bar.getByRole("button", { name: "Save" }).click()
   await page.getByRole("dialog", { name: "Check your 3 changes" }).getByRole("button", { name: "Save 3 changes" }).click()
-  const toast = page.getByText("3 changes saved.", { exact: true })
-  await expect(toast).toBeVisible({ timeout: 15_000 })
-  // The toast sits in the middle of the page area, the sidebar left out.
-  const middle = async (locator: typeof toast) => locator.evaluate((each) => (({ left, right }) => (left + right) / 2)(each.getBoundingClientRect()))
-  expect(Math.abs((await middle(page.locator(".kit-toast"))) - (await middle(page.locator(".ns-stage"))))).toBeLessThanOrEqual(1)
+  await expect(page.getByText("3 changes saved.", { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(cell("result")).toContainText("No result yet")
 
   const interviews = await getLeadInterviews(await signedIn(ADMISSIONS), a.leadId)

@@ -5,11 +5,13 @@ import {
   bringUpPlan,
   movingGender,
   previewTakes,
+  seatNeeds,
   seatsSoNobodyWaits,
   type TakesPlan,
 } from "@/app/staff/seats/stream-rules"
+import { needCaption } from "@/app/staff/_home/seats-named"
 import type { LeadClass } from "@/lib/services/leads"
-import type { ClassStreams, Stream, StreamTakes, WaitingChild } from "@/lib/services/streams"
+import type { ClassStreams, Stream, StreamRequest, StreamTakes, WaitingChild } from "@/lib/services/streams"
 
 // The Seats screen's suggestions and notices (#449, v42). The database
 // decides; these must agree with it on what they suggest.
@@ -178,5 +180,61 @@ describe("current students take their seats first", () => {
     const before = previewTakes({ streams: [a, b], placed: [moved], waiting: [applicant], change: { streamId: a.id, takes: "Girls", seats: 1 } })
     expect(before.fromWaiting).toEqual([{ child: applicant, to: b.id }])
     expect(before.stranded).toBe(1)
+  })
+})
+
+// A class whose only streams are for the other gender (#606): it needs a
+// stream once a child waits for one or staff ask for one, and says nothing
+// before that. Home's Seats caption reads the same needs.
+describe.each([
+  { only: "Girls", need: "Boys", gender: "Boy", other: "Girl", said: "boys" },
+  { only: "Boys", need: "Girls", gender: "Girl", other: "Boy", said: "girls" },
+] as const)("a class with only a $only stream", ({ only, need, gender, other, said }) => {
+  const request = (extra: Partial<StreamRequest> = {}): StreamRequest => ({
+    id: "r1",
+    className: "FORM 1",
+    need,
+    leadId: null,
+    studentName: null,
+    requestedByName: "Asha",
+    requestedByRole: null,
+    requestedAt: "2027-01-10T07:00:00Z",
+    resolvedAt: null,
+    resolvedByStreamId: null,
+    ...extra,
+  })
+  // The stream has free seats for its own gender, and none for the other.
+  const form1 = (waiting: WaitingChild[] = [], freeForOwn = true): ClassStreams => ({
+    ...cls("FORM 1", [stream("A", only)], only === "Girls" ? { freeForBoy: false, freeForGirl: freeForOwn } : { freeForBoy: freeForOwn, freeForGirl: false }),
+    waiting,
+  })
+  const caption = (classes: ClassStreams[], requests: StreamRequest[]) => needCaption({ year: 2027, classes, requests })
+
+  test("needs nothing while no child waits and no request is open", () => {
+    // A closed request, another class's and one for the stream's own gender ask for nothing here.
+    const requests = [request({ resolvedAt: "2027-01-11T07:00:00Z" }), request({ className: "FORM 2" }), request({ need: only })]
+    expect(seatNeeds([form1()], [])).toEqual([])
+    expect(seatNeeds([form1([child("own", other)])], requests)).toEqual([])
+    expect(caption([form1()], requests)).toBeNull()
+  })
+
+  test.each([
+    { state: "waiting only", waiting: [child("w1", gender), child("w2", gender, 2), child("own", other, 3)], requests: [], count: 2, asked: null },
+    { state: "a request only", waiting: [], requests: [request()], count: 0, asked: "r1" },
+    { state: "both", waiting: [child("w1", gender)], requests: [request({ id: "older", leadId: "w1", requestedAt: "2027-01-09T07:00:00Z" }), request()], count: 1, asked: "r1" },
+  ])("needs a stream with $state", ({ waiting, requests, count, asked }) => {
+    const classes = [form1(waiting)]
+    const needs = seatNeeds(classes, requests)
+    expect(needs).toHaveLength(1)
+    expect(needs[0]).toMatchObject({ className: "FORM 1", need, fullStream: null, waiting: count, askFor: null })
+    expect(needs[0].request?.id ?? null).toBe(asked)
+    expect(caption(classes, requests)).toBe(`FORM 1 needs a new stream for ${said}`)
+  })
+
+  test("its own full stream is still named, beside the other gender's need", () => {
+    const full = form1([child("w1", gender)], false)
+    expect(seatNeeds([full], []).map((n) => [n.need, n.fullStream?.id ?? null])).toEqual(
+      only === "Girls" ? [["Boys", null], ["Girls", full.streams[0].id]] : [["Boys", full.streams[0].id], ["Girls", null]],
+    )
   })
 })

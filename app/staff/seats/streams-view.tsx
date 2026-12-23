@@ -35,6 +35,12 @@ export function mixLine(stream: Stream): string {
 
 const needWord = (need: "Boys" | "Girls") => (need === "Boys" ? "boys" : "girls")
 
+/** " 2 boys wait for a seat.", or children when the need is for any child. */
+function waitingText(need: SeatNeed["need"], waiting: number): string {
+  const [one, many] = need === "Boys" ? ["boy", "boys"] : need === "Girls" ? ["girl", "girls"] : ["child", "children"]
+  return ` ${waiting} ${waiting === 1 ? `${one} waits` : `${many} wait`} for a seat.`
+}
+
 const andList = (names: string[]) => (names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`)
 
 /**
@@ -122,7 +128,7 @@ function NeedNotice({ need, year, classStreams, who }: { need: SeatNeed; year: n
     return (
       <Note tone="wait" action={open} title={need.need ? `Open a new ${need.className} stream for ${needWord(need.need)}.` : `Open a new ${need.className} stream.`}>
         {full}
-        {!need.need && need.waiting > 0 && ` ${need.waiting} ${need.waiting === 1 ? "child waits" : "children wait"} for a seat.`}
+        {need.fullStream === null && need.waiting > 0 && waitingText(need.need, need.waiting)}
         {askedBy}
       </Note>
     )
